@@ -19,6 +19,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/kitchen"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -252,6 +253,10 @@ func (s *Service) LinkGuardian(ctx context.Context, req *corev1.LinkGuardianRequ
 	if err := s.checkDomain(req.GetEmail()); err != nil {
 		return nil, err
 	}
+	span, err := spanOf(req.GetValidFrom(), req.GetValidUntil())
+	if err != nil {
+		return nil, err
+	}
 	var linkedUser string
 	out := &corev1.LinkGuardianResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "LinkGuardian", out, func(tx pgx.Tx, now time.Time) error {
@@ -260,10 +265,17 @@ func (s *Service) LinkGuardian(ctx context.Context, req *corev1.LinkGuardianRequ
 			req.GetStudentId()).Scan(&locale) != nil {
 			return ErrNotFound
 		}
+		if !req.GetRestrictedPersonConfirmed() {
+			if may, err := mayBeRestricted(ctx, tx, s.today(), p.UserID, req.GetFirstName(), req.GetLastName(), req.GetEmail()); err != nil {
+				return err
+			} else if may {
+				return errRestrictedPerson
+			}
+		}
 		flags := flagsOf(req.GetFlags())
 		guardianID, created, linked, err := LinkGuardian(ctx, tx, now, s.today(), req.GetStudentId(), NewGuardian{
 			FirstName: req.GetFirstName(), LastName: req.GetLastName(), Email: req.GetEmail(), Locale: i18n.Locale(locale),
-			Flags: flags, CreatedBy: p.UserID,
+			Flags: flags, CreatedBy: p.UserID, Span: span,
 		})
 		if err != nil {
 			return err
@@ -278,7 +290,7 @@ func (s *Service) LinkGuardian(ctx context.Context, req *corev1.LinkGuardianRequ
 		}
 		if err := audit.Append(ctx, tx, now, audit.Entry{
 			ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.GuardianLinked, SubjectKind: audit.KindGuardian, SubjectID: guardianID,
-			RelatedID: req.GetStudentId(), Field: "flags", After: strings.Join(flags.Names(), ","),
+			RelatedID: req.GetStudentId(), Field: "flags", After: rightsText(link{flags: flags, from: span.From, until: span.Until}, s.today()),
 		}); err != nil {
 			return err
 		}
@@ -290,7 +302,7 @@ func (s *Service) LinkGuardian(ctx context.Context, req *corev1.LinkGuardianRequ
 		linkedUser = userID
 		// She alone is told, about her own access; an account not yet invited is not.
 		if err := s.tellGuardian(ctx, tx, now, p, notify.KindGuardianLinked, userID, req.GetStudentId(), notify.Params{
-			After: strings.Join(flags.Names(), ","),
+			After: strings.Join(flags.Names(), ","), From: s.later(span.From), Until: lastDayOf(span.Until),
 		}); err != nil {
 			return err
 		}
@@ -298,6 +310,17 @@ func (s *Service) LinkGuardian(ctx context.Context, req *corev1.LinkGuardianRequ
 			return err
 		}
 		if err := s.hooks.PeopleChanged(ctx, tx, now, req.GetStudentId(), guardianID); err != nil {
+			return err
+		}
+		if req.GetInvite() {
+			// An account that is in use already is left as it is.
+			wave, _, err := Invite(ctx, tx, now, s.today(), actorOf(p), []string{guardianID})
+			if err != nil {
+				return err
+			}
+			out.Invited = wave.Sent > 0
+		}
+		if err := pickupChanged(ctx, tx, now, req.GetStudentId()); err != nil {
 			return err
 		}
 		return changed(ctx, tx, now, req.GetStudentId())
@@ -319,29 +342,43 @@ func (s *Service) SetGuardianFlags(ctx context.Context, req *corev1.SetGuardianF
 	if err := requireAdmin(p); err != nil {
 		return nil, err
 	}
+	span, err := spanOf(req.GetValidFrom(), req.GetValidUntil())
+	if err != nil {
+		return nil, err
+	}
+	span.Reason = req.GetReason()
 	var affected string
 	out := &corev1.SetGuardianFlagsResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "SetGuardianFlags", out, func(tx pgx.Tx, now time.Time) error {
-		after := flagsOf(req.GetFlags())
-		userID, before, err := setFlags(ctx, tx, now, s.today(), actorOf(p), req.GetStudentId(), req.GetGuardianId(), after)
-		if err != nil || before == nil {
+		c, err := SetRights(ctx, tx, now, s.today(), actorOf(p), req.GetStudentId(), req.GetGuardianId(), Rights{
+			Flags: flagsOf(req.GetFlags()), Informed: req.GetInformed(), Span: span, Version: req.GetRowVersion(),
+		})
+		if err != nil || c == nil {
 			return err
 		}
-		affected = userID
-		// UJ-17.S8: the guardian alone is told, with her rights before and after; the child's other
+		affected = c.UserID
+		// UJ-17.S8, UJ-10.S3: the guardian alone is told, with her rights before and after, never the reason; the child's other
 		// guardians are not.
-		if err := s.tellGuardian(ctx, tx, now, p, notify.KindGuardianFlags, userID, req.GetStudentId(), notify.Params{
-			Before: strings.Join(before.Names(), ","), After: strings.Join(after.Names(), ","),
-		}); err != nil {
+		if c.Told() {
+			if err := s.tellGuardian(ctx, tx, now, p, notify.KindGuardianFlags, c.UserID, c.StudentID, notify.Params{
+				Before: strings.Join(c.Before.Names(), ","), After: strings.Join(c.After.Names(), ","), From: s.later(c.From), Until: lastDayOf(c.Until),
+			}); err != nil {
+				return err
+			}
+			if err := s.followRights(ctx, tx, now, *c); err != nil {
+				return err
+			}
+		}
+		if err := childrenChanged(ctx, tx, now, c.StudentID, c.UserID); err != nil {
 			return err
 		}
-		if err := childrenChanged(ctx, tx, now, req.GetStudentId(), userID); err != nil {
+		if err := s.hooks.PeopleChanged(ctx, tx, now, c.StudentID, c.GuardianID); err != nil {
 			return err
 		}
-		if err := s.hooks.PeopleChanged(ctx, tx, now, req.GetStudentId(), req.GetGuardianId()); err != nil {
+		if err := pickupChanged(ctx, tx, now, c.StudentID); err != nil {
 			return err
 		}
-		return changed(ctx, tx, now, req.GetStudentId())
+		return changed(ctx, tx, now, c.StudentID)
 	})
 	if err != nil {
 		return nil, s.commandError(err, "changing a guardian's rights")
@@ -374,10 +411,17 @@ func (s *Service) UnlinkGuardian(ctx context.Context, req *corev1.UnlinkGuardian
 		}); err != nil {
 			return err
 		}
+		if err := s.followRights(ctx, tx, now, RightsChange{StudentID: req.GetStudentId(), GuardianID: req.GetGuardianId(), UserID: userID,
+			Before: before, From: s.today()}); err != nil {
+			return err
+		}
 		if err := childrenChanged(ctx, tx, now, req.GetStudentId(), userID); err != nil {
 			return err
 		}
 		if err := s.hooks.PeopleChanged(ctx, tx, now, req.GetStudentId(), req.GetGuardianId()); err != nil {
+			return err
+		}
+		if err := pickupChanged(ctx, tx, now, req.GetStudentId()); err != nil {
 			return err
 		}
 		return changed(ctx, tx, now, req.GetStudentId())
@@ -562,6 +606,54 @@ func (s *Service) tellGuardian(ctx context.Context, tx pgx.Tx, now time.Time, p 
 	return batch.Close(ctx, tx)
 }
 
+// spanOf reads the days of a request; the last day of the wire is inclusive.
+func spanOf(first, last *commonv1.LocalDate) (Span, error) {
+	var s Span
+	if first != nil {
+		day, ok := localDate(first)
+		if !ok {
+			return s, status.Error(codes.InvalidArgument, "period")
+		}
+		s.From = day
+	}
+	if last != nil {
+		day, ok := localDate(last)
+		if !ok {
+			return s, status.Error(codes.InvalidArgument, "period")
+		}
+		s.Until = day.AddDate(0, 0, 1)
+	}
+	return s, nil
+}
+
+// later is a first day as a notice writes it, "" for today.
+func (s *Service) later(from time.Time) string {
+	if !from.After(s.today()) {
+		return ""
+	}
+	return from.Format("02.01.2006")
+}
+
+// lastDayOf is the last day of rights that end before the given day, as the notice names it; empty without an end.
+func lastDayOf(until time.Time) string {
+	if until.IsZero() {
+		return ""
+	}
+	return until.AddDate(0, 0, -1).Format("02.01.2006")
+}
+
+// followRights lets the features follow a change of a guardian's rights and gives finance the contract to check, when she pays for the child
+// and a feature turns the billable lines into invoices (PROFILES §3; UJ-10.S3). Finance reads whom and since when, never why.
+func (s *Service) followRights(ctx context.Context, tx pgx.Tx, now time.Time, c RightsChange) error {
+	if err := s.hooks.rightsChanged(ctx, tx, now, c); err != nil {
+		return err
+	}
+	if !s.invoiced() || !c.Before.Billing && !c.After.Billing {
+		return nil
+	}
+	return openFamilyCheck(ctx, tx, now, c)
+}
+
 // facts tells the live streams of the accounts that their authorization facts changed (after a
 // commit; an account of "" is none, as after a repeated command).
 func (s *Service) facts(userIDs ...string) {
@@ -591,13 +683,26 @@ func (f *Family) ListMyChildren(ctx context.Context, _ *corev1.ListMyChildrenReq
 		return nil, f.people.internal("the children")
 	}
 	out := &corev1.ListMyChildrenResponse{}
+	if out.Holidays, err = nextHolidays(ctx, f.people.pool, f.people.today()); err != nil {
+		return nil, f.people.internal("the next holidays")
+	}
 	for _, c := range children {
-		out.Children = append(out.Children, &corev1.MyChild{
+		child := &corev1.MyChild{
 			StudentId: c.StudentID, FirstName: c.FirstName, LastName: c.LastName, ClassName: c.ClassName,
 			ClassTeacherName: c.ClassTeacherName, CoachName: c.CoachName, InfoOnly: c.InfoOnly, HasLogin: c.HasLogin,
 			SeesTimetable: c.SeesTimetable, Custody: c.Custody,
 			CoachSince: dateProto(c.CoachSince),
-		})
+			AskSchool:  c.AskSchool, Rights: flagsProto(c.Rights),
+		}
+		if c.RightsBefore != nil {
+			child.RightsBefore, child.RightsSince = flagsProto(flagsOfMask(*c.RightsBefore)), dateProto(c.RightsSince)
+		}
+		if c.Rights.Pickup && !c.SeesTimetable && !c.AskSchool {
+			if child.Days, err = f.people.collectDays(ctx, c.StudentID); err != nil {
+				return nil, f.people.internal("the school days")
+			}
+		}
+		out.Children = append(out.Children, child)
 	}
 	return out, nil
 }

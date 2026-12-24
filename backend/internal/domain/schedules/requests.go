@@ -442,7 +442,7 @@ func concerned(ctx context.Context, db Querier, today time.Time, r request, decl
 			CROSS JOIN LATERAL (VALUES (c.class_teacher_user_id), (e.coach_user_id)) x (user_id)
 			WHERE e.student_id = $1::uuid AND e.active_period @> $2::date AND x.user_id IS NOT NULL)
 		SELECT u.user_id::text, u.first_name || ' ' || u.last_name, bool_or(who.family) FROM who JOIN users u USING (user_id)
-		GROUP BY u.user_id ORDER BY 3 DESC, 2, 1`, r.student, iso(today), iso(r.from), asked)
+		GROUP BY u.user_id, u.first_name, u.last_name ORDER BY 3 DESC, 2, 1`, r.student, iso(today), iso(r.from), asked)
 	if err != nil {
 		return nil, err
 	}

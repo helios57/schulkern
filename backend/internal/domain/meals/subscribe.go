@@ -95,7 +95,7 @@ func (s *Service) QuoteMeals(ctx context.Context, req *mealsv1.QuoteMealsRequest
 	}
 	out := &mealsv1.QuoteMealsResponse{}
 	err = s.read(ctx, "quoting a subscription", func(tx pgx.Tx, now time.Time) error {
-		c, err := access(ctx, tx, p, req.GetStudentId(), dayOf(now))
+		c, err := mayChange(ctx, tx, p, req.GetStudentId(), dayOf(now))
 		if err != nil {
 			return err
 		}
@@ -236,7 +236,7 @@ func (s *Service) SubscribeMeals(ctx context.Context, req *mealsv1.SubscribeMeal
 	out := &mealsv1.SubscribeMealsResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "SubscribeMeals", out, func(tx pgx.Tx, now time.Time) error {
 		today := dayOf(now)
-		c, err := access(ctx, tx, p, req.GetStudentId(), today)
+		c, err := mayChange(ctx, tx, p, req.GetStudentId(), today)
 		if err != nil {
 			return err
 		}

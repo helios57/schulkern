@@ -12,6 +12,7 @@ import { longDate } from '../format/local-date';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
 import { deviceChange } from './device-audit';
+import { familyChange } from './family-audit';
 import { mealChange } from './meal-audit';
 import { AuditText, drawn } from './audit-text';
 import { dayTime, phases, range, running, share, unconfirmed } from './enrolment-card';
@@ -357,6 +358,8 @@ export class DashboardPage {
             : 'people.audit.studentCreated';
       return this.i18n.t(key, { name });
     }
+    const family = familyChange(this.i18n, entry);
+    if (family) return `${entry.subjectName}: ${family}`;
     return mealChange(this.i18n, entry) ?? deviceChange(this.i18n, entry) ?? entry.action;
   }
 

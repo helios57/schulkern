@@ -47,7 +47,7 @@ func init() {
 // Swiss German writes ss, never the sharp s (AGENTS.md §5).
 var studentAbsenceCatalogs = map[Locale]map[Key]string{
 	DeCH: {
-		NoticeTopicStudentAbsence:         "Absenz",
+		NoticeTopicStudentAbsence:  "Absenz",
 		NoticeAbsenceReported:      "{student} ist abgemeldet: {days}.",
 		NoticeAbsenceWithdrawn:     "{student} wird wieder erwartet: {before}.",
 		NoticeAbsenceShortened:     "{student} wird wieder erwartet: {before}. Weiterhin abgemeldet: {days}.",
@@ -64,7 +64,7 @@ var studentAbsenceCatalogs = map[Locale]map[Key]string{
 		weekdaySunday:              "So",
 	},
 	FrCH: {
-		NoticeTopicStudentAbsence:         "Absence",
+		NoticeTopicStudentAbsence:  "Absence",
 		NoticeAbsenceReported:      "{student} est annoncé·e absent·e : {days}.",
 		NoticeAbsenceWithdrawn:     "{student} est de nouveau attendu·e : {before}.",
 		NoticeAbsenceShortened:     "{student} est de nouveau attendu·e : {before}. Toujours absent·e : {days}.",
@@ -81,7 +81,7 @@ var studentAbsenceCatalogs = map[Locale]map[Key]string{
 		weekdaySunday:              "Di",
 	},
 	ItCH: {
-		NoticeTopicStudentAbsence:         "Assenza",
+		NoticeTopicStudentAbsence:  "Assenza",
 		NoticeAbsenceReported:      "È stata segnalata l'assenza di {student}: {days}.",
 		NoticeAbsenceWithdrawn:     "{student} è di nuovo atteso/a: {before}.",
 		NoticeAbsenceShortened:     "{student} è di nuovo atteso/a: {before}. Resta assente: {days}.",
@@ -98,7 +98,7 @@ var studentAbsenceCatalogs = map[Locale]map[Key]string{
 		weekdaySunday:              "Do",
 	},
 	En: {
-		NoticeTopicStudentAbsence:         "Absence",
+		NoticeTopicStudentAbsence:  "Absence",
 		NoticeAbsenceReported:      "{student} is reported absent: {days}.",
 		NoticeAbsenceWithdrawn:     "{student} is expected again: {before}.",
 		NoticeAbsenceShortened:     "{student} is expected again: {before}. Still reported absent: {days}.",

@@ -1,6 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
-import { MasterDataServiceDefinition, PersonKind, PersonStatus } from '../../frontend/src/gen/schulkern/core/v1/people';
+import {
+  SetGuardianFlagsRequest,
+  MasterDataServiceDefinition,
+  PersonKind,
+  PersonStatus,
+} from '../../frontend/src/gen/schulkern/core/v1/people';
 import { SettingsServiceDefinition } from '../../frontend/src/gen/schulkern/core/v1/settings';
 import { MealMenu, MealPeriod, MealServiceDefinition } from '../../frontend/src/gen/schulkern/meals/v1/meals';
 import { setUpSites } from './grids';
@@ -145,19 +150,23 @@ export async function nobodyPays(admin: Page, server: Server, student: string): 
     for (const guardian of rows)
       for (const child of guardian.children.filter((c) => c.name === student))
         await firstValueFrom(
-          rpc.transport.request(people, people.methods.setGuardianFlags, {
-            idempotencyKey: key(),
-            studentId: child.studentId,
-            guardianId: guardian.id,
-            flags: {
-              custody: true,
-              academicView: true,
-              billing: false,
-              pickup: true,
-              consentAuthority: true,
-              infoOnly: false,
-            },
-          }),
+          rpc.transport.request(
+            people,
+            people.methods.setGuardianFlags,
+            SetGuardianFlagsRequest.fromPartial({
+              idempotencyKey: key(),
+              studentId: child.studentId,
+              guardianId: guardian.id,
+              flags: {
+                custody: true,
+                academicView: true,
+                billing: false,
+                pickup: true,
+                consentAuthority: true,
+                infoOnly: false,
+              },
+            }),
+          ),
         );
   } finally {
     rpc.close();

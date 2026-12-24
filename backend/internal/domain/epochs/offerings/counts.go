@@ -115,7 +115,7 @@ func FillCounts(ctx context.Context, db querier, now time.Time, list []*epochsv1
 // Limited lists the released offerings of an epoch with a maximum or a minimum, as the caller sees them, with
 // the counts (the office's enrolment overview; an under-filled one is cancelled there, slice 2D.3).
 func Limited(ctx context.Context, db querier, now time.Time, p session.Principal, epochID string) ([]*epochsv1.Offering, error) {
-	rows, err := list(ctx, db, p, `WHERE o.epoch_id = $2::uuid AND o.status = 'RELEASED' AND (o.max_participants > 0 OR o.min_participants > 0)
+	rows, err := list(ctx, db, p, now, `WHERE o.epoch_id = $2::uuid AND o.status = 'RELEASED' AND (o.max_participants > 0 OR o.min_participants > 0)
 		ORDER BY o.weekday NULLS LAST, o.first_window NULLS LAST, lower(m.title), o.group_label NULLS FIRST, m.code, o.offering_id`, epochID)
 	if err != nil {
 		return nil, err
@@ -132,7 +132,7 @@ func Limited(ctx context.Context, db querier, now time.Time, p session.Principal
 // Get reads one offering as the caller sees it, with the counts: NOT_FOUND for none, a draft or a
 // personal offering she may not see.
 func Get(ctx context.Context, db querier, now time.Time, p session.Principal, id string) (*epochsv1.Offering, error) {
-	r, err := one(ctx, db, p, id)
+	r, err := one(ctx, db, p, now, id)
 	if err != nil {
 		return nil, err
 	}

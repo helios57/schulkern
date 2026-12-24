@@ -157,6 +157,8 @@ type NewGuardian struct {
 	Status   auth.Status
 	Flags    Flags
 	External *External
+	// Span are the days of the link; without one it holds from today on.
+	Span Span
 	// CreatedBy is who added the guardian by hand ("" for an import and the seed).
 	CreatedBy string
 }
@@ -248,7 +250,7 @@ func AddStudent(ctx context.Context, db DB, now time.Time, s NewStudent) (string
 	return id, nil
 }
 
-// LinkGuardian links a guardian to a student from today on and returns the guardian's ID and
+// LinkGuardian links a guardian to a student for the days of g.Span (from today on without one) and returns the guardian's ID and
 // whether the guardian was created. A known account (by UserID or email) is linked, never
 // duplicated: it gains the guardian role if it lacks it. A link that exists already keeps its
 // rights and creates no second one (linked is false then). A new link is a row of the link's
@@ -324,19 +326,24 @@ func LinkGuardian(ctx context.Context, db DB, now time.Time, today time.Time, st
 		return "", false, false, fmt.Errorf("people: adding a guardian: %w", err)
 	}
 	f := g.Flags
+	from, err := g.Span.start(today)
+	if err != nil {
+		return "", false, false, err
+	}
 	tag, err := db.Exec(ctx, `
 		INSERT INTO student_guardians (student_id, guardian_id, custody, academic_view, billing, pickup, consent_authority, info_only, valid_period)
-		SELECT $1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, daterange($9::date, NULL)
+		SELECT $1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, daterange($10::date, $11::date)
 		WHERE NOT EXISTS (SELECT 1 FROM student_guardians
 		                  WHERE student_id = $1::uuid AND guardian_id = $2::uuid AND valid_period && daterange($9::date, NULL))`,
-		studentID, guardianID, f.Custody, f.AcademicView, f.Billing, f.Pickup, f.ConsentAuthority, f.InfoOnly, today.Format(time.DateOnly))
+		studentID, guardianID, f.Custody, f.AcademicView, f.Billing, f.Pickup, f.ConsentAuthority, f.InfoOnly, today.Format(time.DateOnly),
+		dateArg(from), dateArg(g.Span.Until))
 	if err != nil {
 		return "", false, false, fmt.Errorf("people: linking a guardian: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
 		return guardianID, created, false, nil
 	}
-	if err := recordLink(ctx, db, now, g.CreatedBy, studentID, guardianID, linkLinked, nil, &f); err != nil {
+	if err := recordLink(ctx, db, now, g.CreatedBy, studentID, guardianID, linkLinked, nil, &f, Span{From: from, Until: g.Span.Until}); err != nil {
 		return "", false, false, err
 	}
 	return guardianID, created, true, nil

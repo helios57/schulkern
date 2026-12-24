@@ -47,7 +47,7 @@ func tellDates(ctx context.Context, tx DB, p session.Principal, now time.Time, b
 		    SELECT s.user_id::text AS u FROM students s JOIN student_enrollments se ON se.student_id = s.student_id AND se.active_period @> $1::date
 		    UNION ALL SELECT g.user_id::text FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
 		            JOIN student_enrollments se ON se.student_id = sg.student_id AND se.active_period @> $1::date
-		            WHERE sg.valid_period @> $1::date AND (sg.custody OR sg.academic_view) AND NOT sg.info_only
+		            WHERE sg.valid_period @> $1::date AND guardian_is_told(sg.info_only, sg.informed, sg.custody, sg.academic_view)
 		    UNION ALL SELECT t.user_id::text FROM module_offering_teachers t JOIN module_offerings o ON o.offering_id = t.offering_id
 		            WHERE o.epoch_id = $2::uuid AND o.status = 'RELEASED') x
 		WHERE u IS NOT NULL ORDER BY u`, today, after.ID)

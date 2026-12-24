@@ -103,7 +103,7 @@ func (s *Service) GetWeekProgramme(ctx context.Context, req *epochsv1.GetWeekPro
 	if err != nil {
 		return nil, err
 	}
-	r, err := one(ctx, s.pool, p, req.GetOfferingId())
+	r, err := one(ctx, s.pool, p, s.clock.Now(), req.GetOfferingId())
 	if err == nil {
 		_, err = s.seesGrid(ctx, p, r)
 	}
@@ -132,7 +132,7 @@ func (s *Service) SaveWeekProgramme(ctx context.Context, req *epochsv1.SaveWeekP
 	}
 	out := &epochsv1.SaveWeekProgrammeResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "SaveWeekProgramme", out, func(tx pgx.Tx, now time.Time) error {
-		r, err := lockFor(ctx, tx, p, req.GetOfferingId())
+		r, err := lockFor(ctx, tx, p, now, req.GetOfferingId())
 		if err != nil {
 			return err
 		}
@@ -185,7 +185,7 @@ func (s *Service) SaveWeekProgramme(ctx context.Context, req *epochsv1.SaveWeekP
 			r.offering.Id, now); err != nil {
 			return err
 		}
-		if r, err = one(ctx, tx, p, r.offering.Id); err != nil {
+		if r, err = one(ctx, tx, p, now, r.offering.Id); err != nil {
 			return err
 		}
 		if out.Weeks, err = programme(ctx, tx, r.offering.Id, r.offering.Fields.EpochId, catalog.Day(now)); err != nil {

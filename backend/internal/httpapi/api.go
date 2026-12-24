@@ -151,12 +151,24 @@ func (a *API) RegisterService(sd *grpc.ServiceDesc, ss any) {
 	}
 }
 
-// Registrar registers every service with the socket's server and with the API, so a new RPC is in both.
-func Registrar(ws *wsgrpc.Server, api *API) grpc.ServiceRegistrar { return both{ws, api} }
+// Guard is asked before a unary method runs, once its request is decoded and the caller's roles allow the RPC: it returns the context the method
+// runs in, or the refusal.
+type Guard func(ctx context.Context, fullMethod string, req any) (context.Context, error)
+
+// Registrar registers every service with the socket's server and with the API, so a new RPC is in both, behind the guard (nil: none).
+func Registrar(ws *wsgrpc.Server, api *API, guard Guard) grpc.ServiceRegistrar {
+	if guard == nil {
+		guard = unguarded
+	}
+	return both{ws, api, guard}
+}
+
+func unguarded(ctx context.Context, _ string, _ any) (context.Context, error) { return ctx, nil }
 
 type both struct {
-	ws  *wsgrpc.Server
-	api *API
+	ws    *wsgrpc.Server
+	api   *API
+	guard Guard
 }
 
 func (b both) RegisterService(sd *grpc.ServiceDesc, ss any) {
@@ -164,15 +176,15 @@ func (b both) RegisterService(sd *grpc.ServiceDesc, ss any) {
 	if r := refusalsOf(b.ws); r != nil && len(r.tell) > 0 {
 		told = r.wrap(sd)
 	}
-	sd = inViews(sd)
-	b.ws.RegisterService(inViews(told), ss)
+	sd = inViews(sd, b.guard)
+	b.ws.RegisterService(inViews(told, b.guard), ss)
 	b.api.RegisterService(sd, ss)
 }
 
-// inViews is sd with every unary method run in the view its request names (session.WithView). The interceptors of wsgrpc run before the
+// inViews is sd with every unary method run in the view its request names (session.WithView) and behind the guard. The interceptors of wsgrpc run before the
 // request is decoded, so the method's own one does it. An interceptor the caller passes runs first and decides whether the method runs at
 // all, so it does not matter which wrapper of a service is the outer one.
-func inViews(sd *grpc.ServiceDesc) *grpc.ServiceDesc {
+func inViews(sd *grpc.ServiceDesc, guard Guard) *grpc.ServiceDesc {
 	out := *sd
 	out.Methods = slices.Clone(sd.Methods)
 	for i, m := range sd.Methods {
@@ -181,6 +193,9 @@ func inViews(sd *grpc.ServiceDesc) *grpc.ServiceDesc {
 				inView := func(ctx context.Context, req any) (any, error) {
 					ctx, err := session.WithView(ctx, req)
 					if err != nil {
+						return nil, err
+					}
+					if ctx, err = guard(ctx, info.FullMethod, req); err != nil {
 						return nil, err
 					}
 					return handler(ctx, req)
@@ -192,7 +207,34 @@ func inViews(sd *grpc.ServiceDesc) *grpc.ServiceDesc {
 			})
 		}
 	}
+	out.Streams = slices.Clone(sd.Streams)
+	for i, st := range sd.Streams {
+		out.Streams[i].Handler = func(srv any, stream grpc.ServerStream) error {
+			return st.Handler(srv, &guardedStream{ServerStream: stream, ctx: stream.Context(), method: "/" + sd.ServiceName + "/" + st.StreamName, guard: guard})
+		}
+	}
 	return &out
+}
+
+// guardedStream asks the guard about the request of a stream, as inViews does for a unary call; the method takes its context after it.
+type guardedStream struct {
+	grpc.ServerStream
+	ctx    context.Context
+	method string
+	guard  Guard
+}
+
+func (s *guardedStream) Context() context.Context { return s.ctx }
+
+func (s *guardedStream) RecvMsg(m any) error {
+	if err := s.ServerStream.RecvMsg(m); err != nil {
+		return err
+	}
+	ctx, err := s.guard(s.ctx, s.method, m)
+	if err == nil {
+		s.ctx = ctx
+	}
+	return err
 }
 
 // apiError is the JSON form of an error (API-AND-MCP §2).

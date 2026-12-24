@@ -228,6 +228,20 @@ func (h *Hooks) Attended(ctx context.Context, db Querier, students []string, fro
 	return h.presence.Attended(ctx, db, students, from, to)
 }
 
+// AtSchool tells on which half-days of a school day the student is at school by her week (people.WeekAttendance): both while nothing is known.
+func (h *Hooks) AtSchool(ctx context.Context, db people.Querier, studentID string, day time.Time) (morning, afternoon bool, err error) {
+	known, err := h.Attended(ctx, db, []string{studentID}, day, day.AddDate(0, 0, 1))
+	if err != nil {
+		return false, false, err
+	}
+	attends := All
+	for _, p := range known[studentID] {
+		attends = p.Attends
+	}
+	weekday := int(day.Weekday())
+	return attends&HalfDay{Weekday: weekday}.Mask() != 0, attends&HalfDay{Weekday: weekday, Afternoon: true}.Mask() != 0, nil
+}
+
 // HalfDayEffects are the lines of every registered feature, in the order of the features. They say where and when the child is somewhere, so a
 // guardian whom a pickup restriction names on one of the days reads none of them (REQ-CUST-SAFE-012), whatever feature writes them.
 func (h *Hooks) HalfDayEffects(ctx context.Context, db Querier, now time.Time, c Change) ([]Effect, error) {

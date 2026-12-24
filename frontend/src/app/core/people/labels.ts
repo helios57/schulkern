@@ -83,6 +83,16 @@ export const DefaultFlags: GuardianFlags = {
   infoOnly: false,
 };
 
+/** No right: how the form for a person added by hand starts (REQ-CUST-GOV-010). */
+export const NoFlags: GuardianFlags = {
+  custody: false,
+  academicView: false,
+  billing: false,
+  pickup: false,
+  consentAuthority: false,
+  infoOnly: false,
+};
+
 /** The rights granted and not granted. */
 export function flagKeys(flags: GuardianFlags | undefined): { granted: I18nKey[]; denied: I18nKey[] } {
   const granted: I18nKey[] = [];

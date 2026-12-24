@@ -224,6 +224,9 @@ func (c *CoachingService) reads(ctx context.Context, db querier, now time.Time, 
 	if err != nil {
 		return "", err
 	}
+	if rel.WhereaboutsWithheld(requested) {
+		return "", denied
+	}
 	if p.Roles.Has(authz.RoleGuardian) && rel.GuardianOf(requested) {
 		if rel.ActsFor(requested) {
 			return requested, nil

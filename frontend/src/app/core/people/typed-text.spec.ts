@@ -6,6 +6,7 @@ import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { expect, it } from 'vitest';
 import { GetCoachingResponse, Person, PersonKind, PersonStatus } from '../../../gen/schulkern/core/v1/people';
 import { Role } from '../../../gen/schulkern/core/v1/session';
+import { PickupApi } from '../family/pickup.api';
 import { I18n } from '../i18n/i18n';
 import { EventStream } from '../rpc/events';
 import { SessionStore } from '../rpc/session.store';
@@ -33,6 +34,7 @@ async function render(page: Type<unknown>, api: object) {
         useValue: { createTransport: () => ({ request: () => NEVER }), connectionState$: NEVER },
       },
       { provide: EventStream, useValue: { of: () => NEVER, snapshots: NEVER } },
+      { provide: PickupApi, useValue: { changes: signal(0), restrictions: async () => [] } },
     ],
   });
   const i18n = TestBed.inject(I18n);

@@ -109,6 +109,10 @@ Every RPC belongs to one row of [PROFILES §3](../user-profiles/PROFILES.md). Th
 | `MasterDataService.SetStudentClass` | A student's real grade and class by hand from today on |
 | `MasterDataService.SetCoachDeputy` (coach, deputy, first and last day; with the ID of an existing one it changes it), `RemoveCoachDeputy` | Appoint a deputy for a coach for a date range |
 | `MasterDataService` (guardian links and flags, lock and unlock); `StaffService` (own file `staff.proto`: `GetStaffStanding`, `OpenStaffRecovery`, `ApproveStaffRecovery`, `DeclineStaffRecovery`, `WithdrawStaffRecovery`, `PreviewStaffExit`, `PlanStaffExit`, `LiftStaffExit`, `CompleteStaffHandover`) | Roles, staff lifecycle, guardian links and flags, account locks |
+| `PickupService.ListPickupRestrictions` (the secretary reads), `SavePickupRestriction` (`FAILED_PRECONDITION` `similar_person` until the caller says whether an account with the name is the person), `EndPickupRestriction` (also `mistaken` with a reason), `FindPickupPersons` (school admin; own file `pickup.proto`; fewer days and the end ask for the step-up; `LinkGuardian` and `CreateStaff` answer `restricted_person` until the warning is confirmed) | Pickup restriction (court or KESB): record, change, end |
+| `PickupService.GetPickupList` (care staff, secretary, school admin) | Pickup verification & restrictions |
+| `FamilyChangeService` (`family_changes.proto`: `ListFamilyChanges`, `CompleteContractCheck`) | Changes in a family: check the contract |
+| `MasterDataService.GetGuardianDefaults`, `SaveGuardianDefaults` | Roles, staff lifecycle, guardian links and flags, account locks |
 | `AdapterService` (roster upload, sync runs, enrolments export) | Roster import/sync, exports, pupil lists |
 | `AdapterService` (import kind `catalog`) | Move, cancel an offering with enrolments, import the catalog |
 | `AdapterService` (calendar links of other people) | Calendar links of other people |

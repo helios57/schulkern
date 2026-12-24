@@ -9,6 +9,7 @@ import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
 import { SelfModule } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { longDate } from '../../../core/format/local-date';
+import { ChildStanding } from '../../../core/family/child-standing';
 import { numericDate } from '../../../core/people/labels';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { chosenChild } from '../../../core/people/chosen-child';
@@ -63,6 +64,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
     Chip,
     CoachingCard,
     Icon,
+    ChildStanding,
     MyGoalField,
     NoFixedBlock,
     PrintButton,
@@ -302,9 +304,18 @@ export class MyWeekPage {
   /** Counts the loads: only the answer of the last one is shown, so never the week of the epoch or the child she left. */
   private loads = 0;
 
+  /** The week of this child is not for this guardian: she only collects her, or the school tells by phone where she is (slice 9B.2). */
+  protected readonly noWeek = computed(() => !!this.child() && !this.child()!.seesTimetable);
+
   private async load(): Promise<void> {
     const mine = ++this.loads;
     try {
+      await this.api.ensureChildren();
+      if (this.noWeek()) {
+        this.model.set(undefined);
+        this.failed.set(false);
+        return;
+      }
       let grid = await this.api.grid(this.picked() || this.model()?.grid.epoch?.id || '');
       if (mine !== this.loads) return;
       this.epochs.set(grid.epochs);

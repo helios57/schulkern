@@ -41,6 +41,12 @@ func (s *site) guardian(email string) string {
 	return get[string](s, `SELECT guardian_id::text FROM guardians WHERE user_id = $1::uuid`, s.user(email))
 }
 
+// linkVersion is the version of a guardian's link, as the form of her rights reads it.
+func (s *site) linkVersion(student, email string) int64 {
+	s.t.Helper()
+	return get[int64](s, `SELECT max(row_version) FROM student_guardians WHERE student_id = $1::uuid AND guardian_id = $2::uuid`, student, s.guardian(email))
+}
+
 // enterPhone releases a number for a child.
 func (s *site) enterPhone(email, student, label, number string) error {
 	_, err := s.phones.SavePhoneEntry(s.as(email), &commv1.SavePhoneEntryRequest{IdempotencyKey: key(), StudentId: student, Label: label, Number: number, TextVersion: 2, Per: byLevel})

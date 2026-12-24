@@ -1,6 +1,7 @@
 {
   "title": "School lunch",
   "child": "Child",
+  "byPhone": "The school tells you by phone when and where {name} is. Changes to the lunch are made with the school by phone too.",
   "none": "{name} has no lunch subscription.",
   "noChild": "Your children appear here once the school has linked them to your account.",
   "subscribe": "Sign up {name}",

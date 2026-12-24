@@ -481,7 +481,7 @@ func (s *Service) ConfirmWeekdays(ctx context.Context, req *mealsv1.ConfirmWeekd
 	}
 	out := &mealsv1.ConfirmWeekdaysResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "ConfirmWeekdays", out, func(tx pgx.Tx, now time.Time) error {
-		c, err := access(ctx, tx, p, req.GetStudentId(), dayOf(now))
+		c, err := mayChange(ctx, tx, p, req.GetStudentId(), dayOf(now))
 		if err != nil {
 			return err
 		}

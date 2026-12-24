@@ -36,7 +36,26 @@
   </p>
 }
 
-@if (none()) {
+@if (gone()) {
+  <section class="sk-card sk-vstack" role="alert" aria-labelledby="sd-t-gone" data-e2e="schedule.gone">
+    <h2 class="sk-h3 sk-m0" id="sd-t-gone">{{ i18n.t('family.rights.gone') }}</h2>
+    <p class="sk-m0">{{ i18n.t('family.rights.gone.text') }}</p>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('family.rights.ask') }}</p>
+    <a skButton variant="primary" class="sk-self-start" routerLink="/" data-e2e="schedule.gone.home">{{
+      i18n.t('family.rights.gone.home')
+    }}</a>
+  </section>
+}
+
+@for (c of byPhone(); track c.studentId) {
+  <div class="sk-row sk-row--info sk-pk-note" role="note" data-e2e="schedule.askSchool">
+    <sk-icon name="phone" /><span class="sk-grow sk-min0">{{
+      i18n.t('family.askSchool', { child: c.firstName })
+    }}</span>
+  </div>
+}
+
+@if (none() && byPhone().length === 0) {
   <div class="sk-card sk-empty" data-e2e="schedule.noChild">{{ i18n.t('schedules.noChild') }}</div>
 }
 

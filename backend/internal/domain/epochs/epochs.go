@@ -202,6 +202,8 @@ func Feature() feature.Feature {
 				r.People.AddTaught(plans.Facts{})
 				// What a teacher who leaves hands to her successor (slice 5C.3).
 				r.People.AddLifecycle(offerings.Handover{})
+				// The appointments of children who are kept from the reader (REQ-CUST-SAFE-012).
+				r.People.AddHidden(plans.Hidden...)
 			}
 			// Whom a teacher teaches, for whoever asks (the allergies on a student's page, slice 6A.1).
 			if r.Duty != nil {

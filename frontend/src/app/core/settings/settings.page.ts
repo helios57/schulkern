@@ -48,6 +48,7 @@ import { DAY_SHORT, gridSummary } from './time-windows';
 import { PALETTE, PALETTE_NAMES } from './palette';
 import { ApiAccessCard } from './api-access-card';
 import { ClassesCard } from './classes-card';
+import { GuardianDefaultsCard } from './guardian-defaults-card';
 import { LanguagesCard } from './languages-card';
 import { RolesCard } from './roles-card';
 import { LevelsCard } from './levels-card';
@@ -157,6 +158,7 @@ const DAILY_LINKS: readonly {
     Field,
     Icon,
     Input,
+    GuardianDefaultsCard,
     LanguagesCard,
     RolesCard,
     LevelsCard,

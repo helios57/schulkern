@@ -1,9 +1,11 @@
 package events
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -43,6 +45,15 @@ type Service struct {
 	sources []GridSource
 	// alive is told on every heartbeat who still has a stream (WithAlive).
 	alive func(ctx context.Context, p session.Principal)
+	// keptFrom tells who is kept from an account (WithKept); kept holds the answer (keptIDs) for every account with a stream.
+	keptFrom func(ctx context.Context, userID string) ([]string, error)
+	kept     sync.Map
+}
+
+// keptIDs are the IDs whose events stay away from an account; unknown while the database cannot tell: then every event does.
+type keptIDs struct {
+	ids     []string
+	unknown bool
 }
 
 // GridYear is a time grid in a school year: the scope grid:<grid>:<year> of a stream.
@@ -67,6 +78,34 @@ func (s *Service) WithClock(c clock.Clock) *Service {
 func (s *Service) WithAlive(f func(ctx context.Context, p session.Principal)) *Service {
 	s.alive = f
 	return s
+}
+
+// WithKept sets who is kept from an account by a pickup restriction (REQ-CUST-SAFE-012): the IDs of the children, of their other guardians and of
+// the accounts of both. An event that holds one of them does not reach her stream.
+func (s *Service) WithKept(f func(ctx context.Context, userID string) ([]string, error)) *Service {
+	s.keptFrom = f
+	return s
+}
+
+// readKept reads who is kept from the account: when a stream of hers opens, and when what she may see changed.
+func (s *Service) readKept(ctx context.Context, userID string) error {
+	if s.keptFrom == nil {
+		return nil
+	}
+	ids, err := s.keptFrom(ctx, userID)
+	s.kept.Store(userID, keptIDs{ids: ids, unknown: err != nil})
+	return err
+}
+
+// withheld reports whether an event stays away from a person's stream: it holds the ID of somebody kept from her. What is written to her own
+// scope is meant for her (her rights changed).
+func (s *Service) withheld(p session.Principal, scopes []string, entityID string, payload []byte) bool {
+	v, _ := s.kept.Load(p.UserID)
+	k, _ := v.(keptIDs)
+	if p.Device != "" || slices.Contains(scopes, UserScope(p.UserID)) || slices.Contains(scopes, SessionScope(p.SessionID)) {
+		return false
+	}
+	return k.unknown || slices.ContainsFunc(k.ids, func(id string) bool { return id == entityID || bytes.Contains(payload, []byte(id)) })
 }
 
 // NewService returns the service.
@@ -159,6 +198,9 @@ func (s *Service) ScopesOf(ctx context.Context, p session.Principal) []string {
 // their sessions have now (read from the database); a stream whose session ended or lost a scope
 // ends. It returns how many streams ended.
 func (s *Service) FactsChanged(ctx context.Context, userIDs []string) int {
+	for _, id := range userIDs {
+		_ = s.readKept(ctx, id) // unknown keeps every event away until she subscribes again
+	}
 	return s.hub.Revise(userIDs, func(o Owner) ([]string, bool) {
 		var roles int32
 		var now *time.Time // without a clock no day is over
@@ -186,6 +228,9 @@ func (s *Service) Subscribe(req *eventsv1.SubscribeRequest, stream grpc.ServerSt
 	if !ok {
 		return status.Error(codes.Unauthenticated, "no session")
 	}
+	if err := s.readKept(ctx, p.UserID); err != nil {
+		return status.Error(codes.Unavailable, "subscribe again")
+	}
 	scopes := s.ScopesOf(ctx, p)
 	sub, head := s.hub.SubscribeAs(Owner{UserID: p.UserID, SessionID: p.SessionID}, scopes)
 	defer s.hub.Unsubscribe(sub)
@@ -197,11 +242,11 @@ func (s *Service) Subscribe(req *eventsv1.SubscribeRequest, stream grpc.ServerSt
 		// The client knows more than the server (a restored database, the nightly reset): reload.
 		first.SnapshotRequired = &eventsv1.SnapshotRequired{}
 	case last > 0 && last < head:
-		missed, err := s.replay(ctx, last, head, scopes)
+		missed, more, err := s.replay(ctx, p, last, head, scopes)
 		if err != nil {
 			return status.Error(codes.Unavailable, "replay failed")
 		}
-		if len(missed) > MaxReplay {
+		if more {
 			first.SnapshotRequired = &eventsv1.SnapshotRequired{}
 		} else {
 			first.Events = missed
@@ -256,8 +301,11 @@ func (s *Service) Subscribe(req *eventsv1.SubscribeRequest, stream grpc.ServerSt
 				if e.Seq <= sent {
 					continue
 				}
-				batch.Events = append(batch.Events, wire(e))
 				sent = e.Seq
+				if s.withheld(p, e.Scopes, e.EntityID, e.Payload) {
+					continue
+				}
+				batch.Events = append(batch.Events, wire(e))
 				if len(batch.Events) == maxBatch {
 					batch.Head = sent
 					if err := stream.Send(batch); err != nil {
@@ -277,23 +325,26 @@ func (s *Service) Subscribe(req *eventsv1.SubscribeRequest, stream grpc.ServerSt
 	}
 }
 
-// replay reads the events after last up to head that the scopes may see; one more than
-// MaxReplay tells that there are too many.
-func (s *Service) replay(ctx context.Context, last, head int64, scopes []string) ([]*eventsv1.Event, error) {
+// replay reads the events after last up to head that the scopes may see; more tells that there are over MaxReplay.
+func (s *Service) replay(ctx context.Context, p session.Principal, last, head int64, scopes []string) (missed []*eventsv1.Event, more bool, err error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT published_seq, type, entity_id::text, row_version, payload
+		SELECT published_seq, type, entity_id::text, row_version, payload, scopes
 		FROM domain_events
 		WHERE published_seq > $1 AND published_seq <= $2 AND scopes && $3::text[]
 		ORDER BY published_seq
 		LIMIT $4`, last, head, scopes, MaxReplay+1)
 	if err != nil {
-		return nil, fmt.Errorf("events: replay: %w", err)
+		return nil, false, fmt.Errorf("events: replay: %w", err)
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (*eventsv1.Event, error) {
-		e := &eventsv1.Event{}
-		err := row.Scan(&e.PublishedSeq, &e.Type, &e.EntityId, &e.RowVersion, &e.Payload)
-		return e, err
+	var x Event
+	read := 0
+	_, err = pgx.ForEachRow(rows, []any{&x.Seq, &x.Type, &x.EntityID, &x.RowVersion, &x.Payload, &x.Scopes}, func() error {
+		if read++; !s.withheld(p, x.Scopes, x.EntityID, x.Payload) {
+			missed = append(missed, wire(x))
+		}
+		return nil
 	})
+	return missed, read > MaxReplay, err
 }
 
 func wire(e Event) *eventsv1.Event {

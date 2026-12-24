@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net"
 	"net/http"
 	"net/url"
@@ -179,6 +180,10 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 		poolCfg.ConnConfig = opts.DB
 	}
 	poolCfg.MaxConns = poolMaxConns
+	// Whoever a pickup restriction names reads a school without the child (REQ-CUST-SAFE-012).
+	peopleHooks := &people.Hooks{}
+	keeper := people.NewKeeper(a.clock, a.log, peopleHooks)
+	poolCfg.PrepareConn = keeper.PrepareConn
 
 	if a.migrations, err = migrate.Load(migrations.FS); err != nil {
 		return nil, fmt.Errorf("app: %w", err)
@@ -263,7 +268,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	// The JSON API with personal keys (slice 1D.20, ADR-29): every service registers with both, so every RPC is
 	// also POST /api/v1/{service}/{method}, through the same feature switch and authz.
 	a.api = httpapi.NewAPI(sessions, a.clock, a.log, a.features.Unimplemented, a.features.Denied)
-	rpc := httpapi.Registrar(a.rpc, a.api)
+	rpc := httpapi.Registrar(a.rpc, a.api, keeper.Guard(a.pool))
 	build := Build()
 	a.api.SetBuild(build)
 	// The own account (slice 1C.2): appearance and language, read again by every WhoAmI.
@@ -283,7 +288,6 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	if err := devices.Register(ctx, a.jobs); err != nil {
 		return nil, fmt.Errorf("app: starting the job of the devices: %w", err)
 	}
-	peopleHooks := &people.Hooks{}
 	corev1.RegisterSessionServiceServer(rpc, session.New(sessions, a.clock, a.features.Enabled).Installation(string(cfg.Env), build).WithPreferences(accounts.Preferences).WithGradeLabels(func(ctx context.Context) ([]*corev1.GradeLabel, error) {
 		labels, err := settings.ReadGradeLabels(ctx, a.pool)
 		out := make([]*corev1.GradeLabel, 0, len(labels))
@@ -319,7 +323,9 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
-	eventService := events.NewService(a.pool, a.hub).WithClock(a.clock).WithAlive(func(ctx context.Context, p session.Principal) {
+	eventService := events.NewService(a.pool, a.hub).WithClock(a.clock).WithKept(func(ctx context.Context, userID string) ([]string, error) {
+		return keeper.KeptFrom(ctx, a.pool, userID)
+	}).WithAlive(func(ctx context.Context, p session.Principal) {
 		err := error(nil)
 		if p.Device != "" {
 			err = sessions.TouchDevice(ctx, p.SessionID)
@@ -334,6 +340,8 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	// The people (slices 1A.1–1A.3): a lock or a role change ends the person's sessions and closes
 	// their sockets with 1008; a change of roles or of a guardian's link or rights revises the
 	// person's live streams (AuthzFactsChanged).
+	// Which half-days the children attend and who takes the billable lines: filled while the enabled features start.
+	halfDays, invoices := &halfdays.Hooks{}, new(billing.Sink)
 	// The requests to the owners of soft rules (slice 2D.4): the enabled features register the kinds they own.
 	overrides := override.NewRegistry()
 	corev1.RegisterOverrideServiceServer(rpc, override.NewService(a.pool, a.clock, a.log, overrides, a.jobs.Wake))
@@ -346,7 +354,8 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 		eventService.FactsChanged(context.WithoutCancel(ctx), userIDs)
 	}).WithFieldKeys(cfg.FieldKeys).WithHooks(peopleHooks).WithRequests(func(ctx context.Context, db people.Querier, now time.Time, owner string) (int, *corev1.OldestRequest, error) {
 		return overrides.Summary(ctx, db, now, owner)
-	}).WithRecoveries(staff.OpenRecoveries)
+	}).WithRecoveries(staff.OpenRecoveries).WithHalfDays(halfDays).WithInvoices(invoices.Invoiced)
+	corev1.RegisterPickupServiceServer(rpc, peopleService.Pickup())
 	// A staff member's recovery with two people (slice 5C.2): its approval ends her sessions with 1008.
 	staffService := staff.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain, a.jobs.Wake, endSessions).WithPeople(peopleService).Register(a.jobs)
 	peopleService.WithHandovers(staffService.OpenHandovers).OnLastRole(staffService.EndLastRole)
@@ -356,6 +365,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	sessions.OnInvitationUndeliverable(people.InvitationUndeliverable)
 	peopleService.OnInvitationPreview(sessions.InvitationPreview)
 	corev1.RegisterFamilyServiceServer(rpc, peopleService.Family())
+	corev1.RegisterFamilyChangeServiceServer(rpc, peopleService.FamilyChanges())
 	// The school settings (slice 1B.1); the enabled features count what uses the lists (slice 2A.8).
 	usages := &settings.Usages{}
 	// A change of the time grids, the levels or the sites moves students to another grid: the streams of the
@@ -426,15 +436,32 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	calendar := &ical.Sources{}
 	calendar.Add(ical.Holidays{}) // the school's calendar is core's
 	calendar.Add(dates.CalendarSource{Clock: a.clock})
-	calendars := ical.NewService(a.pool, a.clock, a.log, calendar)
+	calendars := ical.NewService(a.pool, a.clock, a.log, calendar).WithReading(func(ctx context.Context, p session.Principal) (context.Context, error) {
+		return keeper.Reading(ctx, a.pool, p)
+	})
 	accountv1.RegisterCalendarServiceServer(rpc, calendars)
 	corev1.RegisterOfficeCalendarServiceServer(rpc, ical.NewOffice(calendars, a.jobs.Wake))
 
+	person := httpapi.PersonOf(sessions, a.log)
+	around := func(h http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if p, ok := person(r); ok {
+				ctx, err := keeper.Reading(r.Context(), a.pool, p)
+				if err != nil {
+					a.log.Error("a file of a feature", "class", "database")
+					http.Error(w, "internal", http.StatusInternalServerError)
+					return
+				}
+				r = r.WithContext(ctx)
+			}
+			h.ServeHTTP(w, r)
+		})
+	}
 	// The enabled features (slice K7): services, jobs, routes, fact handlers, notices, import kinds.
-	halfDays, who := &halfdays.Hooks{}, &presence.Hooks{}
+	who := &presence.Hooks{}
 	who.SetAttends(presence.ByWeek(halfDays))
-	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides, Calendar: calendar, Topics: topics, HalfDays: halfDays, Presence: who, Billing: new(billing.Sink),
-		FieldKeys: cfg.FieldKeys, Duty: dutyHooks, Blobs: a.blobs, Person: httpapi.PersonOf(sessions, a.log), Wake: a.jobs.Wake}, rpc, a.jobs); err != nil {
+	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides, Calendar: calendar, Topics: topics, HalfDays: halfDays, Presence: who, Billing: invoices,
+		FieldKeys: cfg.FieldKeys, Duty: dutyHooks, Blobs: a.blobs, Person: person, Around: around, Wake: a.jobs.Wake}, rpc, a.jobs); err != nil {
 		return nil, fmt.Errorf("app: %w", err)
 	}
 	coreRoutes := routes
@@ -580,6 +607,9 @@ func (a *App) Ready(ctx context.Context) error {
 	}
 	return nil
 }
+
+// NoticeKinds are the kinds of notices the running installation renders, by name: a test walks them all (REQ-CUST-SAFE-012).
+func (a *App) NoticeKinds() []string { return slices.Sorted(maps.Keys(a.notices.Kinds())) }
 
 // Quiesce returns when the installation has nothing left to do at the current
 // clock time: every due job has run, also one the runner had already started,

@@ -1,0 +1,61 @@
+/* Who may collect a child, the pickup restrictions and what a guardian's rights mean (slice 9B.2; boards Guardians, PickupRestrictions,
+   AddressChange). Semantic tokens only, no colour literals. Phone first: one column of cards. */
+
+.sk-pk-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.sk-pk-set {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.sk-pk-search {
+  max-width: 420px;
+}
+
+.sk-pk-ban {
+  border-color: var(--sk-danger);
+  background: var(--sk-danger-soft);
+}
+
+.sk-pk-ban .sk-i {
+  color: var(--sk-danger);
+}
+
+.sk-pk-people {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sk-pk-people > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 44px;
+}
+
+.sk-pk-phone {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 650;
+  color: var(--sk-primary-text);
+}
+
+.sk-pk-note {
+  align-items: flex-start;
+  padding: 10px 12px;
+}

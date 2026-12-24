@@ -99,11 +99,21 @@ var matrix = map[string]map[string]bool{
 	// The real grade and class (UJ-17.E145): UP-09 and UP-12; UP-04, her coach, UP-01 and she herself are refused.
 	"/schulkern.core.v1.MasterDataService/SetStudentClass": office,
 	// Guardian links and flags, account locks (slice 1A.2): the school admin.
-	"/schulkern.core.v1.MasterDataService/LinkGuardian":     schoolAdmin,
-	"/schulkern.core.v1.MasterDataService/SetGuardianFlags": schoolAdmin,
-	"/schulkern.core.v1.MasterDataService/UnlinkGuardian":   schoolAdmin,
-	"/schulkern.core.v1.MasterDataService/LockAccount":      schoolAdmin,
-	"/schulkern.core.v1.MasterDataService/UnlockAccount":    schoolAdmin,
+	"/schulkern.core.v1.MasterDataService/LinkGuardian":         schoolAdmin,
+	"/schulkern.core.v1.MasterDataService/SetGuardianFlags":     schoolAdmin,
+	"/schulkern.core.v1.MasterDataService/UnlinkGuardian":       schoolAdmin,
+	"/schulkern.core.v1.MasterDataService/LockAccount":          schoolAdmin,
+	"/schulkern.core.v1.MasterDataService/UnlockAccount":        schoolAdmin,
+	"/schulkern.core.v1.MasterDataService/GetGuardianDefaults":  schoolAdmin,
+	"/schulkern.core.v1.MasterDataService/SaveGuardianDefaults": schoolAdmin,
+	// The pickup restrictions (slice 9B.2; UJ-10.S3, E50): the secretary reads, the school admin records; the list of who may collect a
+	// child is for the care staff and the office; the contract to check for finance and the school admin.
+	"/schulkern.core.v1.PickupService/ListPickupRestrictions":      office,
+	"/schulkern.core.v1.PickupService/SavePickupRestriction":       schoolAdmin,
+	"/schulkern.core.v1.PickupService/EndPickupRestriction":        schoolAdmin,
+	"/schulkern.core.v1.PickupService/GetPickupList":               pickupReaders,
+	"/schulkern.core.v1.FamilyChangeService/ListFamilyChanges":     familyChecks,
+	"/schulkern.core.v1.FamilyChangeService/CompleteContractCheck": familyChecks,
 	// Roles (slice 1A.3): the school admin; the secretary is denied (UJ-17.E6).
 	"/schulkern.core.v1.MasterDataService/SetRoles": office,
 	// A staff member's recovery (slice 5C.2; UJ-11.E41): the secretary and the school admin open it, the school admin alone
@@ -867,6 +877,18 @@ var planReaders = map[string]bool{
 var office = map[string]bool{
 	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
+}
+
+// pickupReaders is the row "Pickup verification & restrictions": the care staff and the office.
+var pickupReaders = map[string]bool{
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
+}
+
+// familyChecks is the row "Changes in a family: check the contract": finance and the school admin.
+var familyChecks = map[string]bool{
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": true, "UP-09": true, "UP-10": false, "UP-12": false,
 }
 
 // schoolAdmin is the row of an RPC of the school admin alone.

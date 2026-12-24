@@ -198,6 +198,11 @@
 - /api/v1/schulkern.core.v1.EmergencyContactService/RemoveEmergencyContact  [roles GUARDIAN]: Takes a person off the list.
 - /api/v1/schulkern.core.v1.EmergencyContactService/SaveEmergencyContact  [roles GUARDIAN]: Adds a person to the list or changes one that is on it.
 
+### FamilyChangeService
+
+- /api/v1/schulkern.core.v1.FamilyChangeService/CompleteContractCheck  [roles FINANCE_ADMIN,SCHOOL_ADMIN]: Marks a contract as checked; one audit row, nobody is told.
+- /api/v1/schulkern.core.v1.FamilyChangeService/ListFamilyChanges  [read only; roles FINANCE_ADMIN,SCHOOL_ADMIN]: The contracts to check, the oldest first, and those checked in the last 30 days.
+
 ### FamilyService
 
 - /api/v1/schulkern.core.v1.FamilyService/ListMyChildren  [read only; every role]: The children the caller is a guardian of today, sorted by first name.
@@ -222,6 +227,7 @@
 - /api/v1/schulkern.core.v1.MasterDataService/ExportClassList  [roles SECRETARY,SCHOOL_ADMIN]: The class list of the students the filter selects, sorted by last name, with each guardian's rights, address, phone numbers and email; never the AHV number or the statistics data.
 - /api/v1/schulkern.core.v1.MasterDataService/GetCoaching  [read only; roles SECRETARY,SCHOOL_ADMIN]: Klassen und Coaches: the classes of the current year with grades, class teacher and size, every teacher with the number of coachees, the students with their coach, and the newest coach changes.
 - /api/v1/schulkern.core.v1.MasterDataService/GetDashboard  [read only; roles SECRETARY,SCHOOL_ADMIN]: What needs attention (open and missing invitations, refused addresses, the enrolment card, the open requests to the owners of soft rules) and the newest 5 entries of the audit trail.
+- /api/v1/schulkern.core.v1.MasterDataService/GetGuardianDefaults  [read only; roles SCHOOL_ADMIN]: The rights the form proposes for a guardian who is added by hand: none, unless the school admin chose some.
 - /api/v1/schulkern.core.v1.MasterDataService/GetInvitations  [read only; roles SECRETARY,SCHOOL_ADMIN]: The invitations page: who waits for an invitation, by group, the invitation email in each language of them, and the sent waves with what became of them.
 - /api/v1/schulkern.core.v1.MasterDataService/GetPerson  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: One person.
 - /api/v1/schulkern.core.v1.MasterDataService/InvitePeople  [roles SECRETARY,SCHOOL_ADMIN]: Sends each person her invitation: an account that is not yet invited or invited becomes INVITED, and a job mails a new link valid for 7 days (an earlier link stops working).
@@ -236,9 +242,10 @@
 - /api/v1/schulkern.core.v1.MasterDataService/RestoreClass  [roles SCHOOL_ADMIN]: Brings an archived class back (INVALID_ARGUMENT "class_id" for an active or unknown one).
 - /api/v1/schulkern.core.v1.MasterDataService/SaveClass  [roles SCHOOL_ADMIN]: Creates or changes a class of the school year in the settings: name, site and class teacher; one audit row per changed field.
 - /api/v1/schulkern.core.v1.MasterDataService/SaveCoachSettings  [step-up; roles SCHOOL_ADMIN]: Sets who can be a coach: every teacher, or only a person with the role coach.
+- /api/v1/schulkern.core.v1.MasterDataService/SaveGuardianDefaults  [roles SCHOOL_ADMIN]: Sets them; one audit row, nobody is told, and no link changes.
 - /api/v1/schulkern.core.v1.MasterDataService/SetCoachDeputy  [roles SECRETARY,SCHOOL_ADMIN]: Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id: from the first day to the end of the last day the deputy acts as the coach on the coach's coachees of that day.
 - /api/v1/schulkern.core.v1.MasterDataService/SetCoachRole  [roles SCHOOL_ADMIN]: Gives a teacher the role coach or takes it away; whoever has coachees keeps them.
-- /api/v1/schulkern.core.v1.MasterDataService/SetGuardianFlags  [roles SCHOOL_ADMIN]: Sets the six rights of a guardian for a student.
+- /api/v1/schulkern.core.v1.MasterDataService/SetGuardianFlags  [roles SCHOOL_ADMIN]: Sets the six rights of a guardian for a student, from today or from a later day on.
 - /api/v1/schulkern.core.v1.MasterDataService/SetRoles  [step-up; roles SECRETARY,SCHOOL_ADMIN]: Sets the roles of a staff member (slices 1A.3 and 9B.9): the whole set, each from and until its day; a role of the staff that is not named goes, and what she is besides (a guardian) stays.
 - /api/v1/schulkern.core.v1.MasterDataService/SetStudentClass  [roles SECRETARY,SCHOOL_ADMIN]: Changes the real grade and class of a student from today on: her enrolment of today ends yesterday and one with the new grade and class runs to its end, as after a roster sync, so her level, her time grid and a coach ...
 - /api/v1/schulkern.core.v1.MasterDataService/SetStudentLevel  [roles TEACHER,SCHOOL_ADMIN]: Sets a student's level by hand from from_day on until the end of the current school year, or, with an empty level_id, resets it from that day on to the level of her grade (issue #361).
@@ -259,6 +266,14 @@
 
 - /api/v1/schulkern.core.v1.OverrideService/DecideOverrideRequest  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Approves or declines a request.
 - /api/v1/schulkern.core.v1.OverrideService/ListOverrideRequests  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The open requests the caller owns (the school admin: all), oldest first; with decided = true the decided ones of the last 30 days, newest first.
+
+### PickupService
+
+- /api/v1/schulkern.core.v1.PickupService/EndPickupRestriction  [step-up; roles SCHOOL_ADMIN]: Ends a restriction at once, because the authority lifted it or, with mistaken, because it was recorded by mistake: it holds no more, and stays in the list as ended.
+- /api/v1/schulkern.core.v1.PickupService/FindPickupPersons  [read only; roles SCHOOL_ADMIN]: The accounts of guardians and staff members whose name may be that of a person: the school admin says which one she is, or none.
+- /api/v1/schulkern.core.v1.PickupService/GetPickupList  [read only; roles SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: The children enrolled today with who may collect them and who may not, by last name; query narrows them by name.
+- /api/v1/schulkern.core.v1.PickupService/ListPickupRestrictions  [read only; roles SECRETARY,SCHOOL_ADMIN]: The restrictions of the school, those of one child with student_id: the active and coming ones first, then those that are over.
+- /api/v1/schulkern.core.v1.PickupService/SavePickupRestriction  [step-up; roles SCHOOL_ADMIN]: Records a restriction, or changes the one named by restriction_id.
 
 ### SchoolDatesService
 

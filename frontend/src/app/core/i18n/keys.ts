@@ -10,6 +10,7 @@ import type absences from '../../../i18n/de-CH/absences.json';
 import type bus from '../../../i18n/de-CH/bus.json';
 import type care from '../../../i18n/de-CH/care.json';
 import type epochs from '../../../i18n/de-CH/epochs.json';
+import type family from '../../../i18n/de-CH/family.json';
 import type feedback from '../../../i18n/de-CH/feedback.json';
 import type health from '../../../i18n/de-CH/health.json';
 import type lists from '../../../i18n/de-CH/lists.json';
@@ -39,6 +40,7 @@ interface Dictionaries {
   bus: typeof bus;
   care: typeof care;
   epochs: typeof epochs;
+  family: typeof family;
   feedback: typeof feedback;
   health: typeof health;
   lists: typeof lists;

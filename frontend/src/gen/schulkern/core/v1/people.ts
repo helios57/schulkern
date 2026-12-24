@@ -543,6 +543,8 @@ export interface GetDashboardResponse {
    * admin only.
    */
   handovers: StaffHandover[];
+  /** How many pickup restrictions name a person who may have an account by now (REQ-CUST-SAFE-012); for the school admin only. */
+  restrictionMatches: number;
 }
 
 /** The request that has waited longest: since when, and who owns the rule. */
@@ -977,6 +979,34 @@ export interface GuardianLink {
     | undefined;
   /** The guardian's phone numbers. */
   phones: Phone[];
+  /** The version of the link, for the next change of its rights. */
+  rowVersion: bigint;
+  /** The first day of the link; unset once it has begun. */
+  validFrom:
+    | LocalDate
+    | undefined;
+  /** The last day of the link; unset without an end. */
+  validUntil:
+    | LocalDate
+    | undefined;
+  /** The rights planned for a later day; unset without. */
+  plannedFlags:
+    | GuardianFlags
+    | undefined;
+  /** The first day of planned_flags. */
+  plannedFrom:
+    | LocalDate
+    | undefined;
+  /** An information-only guardian who gets the automatic notices about the child all the same (REQ-CUST-GOV-010). */
+  informed: boolean;
+  /** Who last changed the rights; empty when nobody did since the link began, or the account is gone. */
+  changedByName: string;
+  /** When the rights were last changed; unset when nobody did. */
+  changedAt:
+    | Date
+    | undefined;
+  /** The reason of the last change, for the school admin only. */
+  changedReason: string;
 }
 
 /** Asks for the classes of the current school year; it has no parameters. */
@@ -1381,6 +1411,8 @@ export interface CreateStaffRequest {
   locale: string;
   /** At least one of TEACHER, SECRETARY and SCHOOL_ADMIN. */
   roles: Role[];
+  /** The caller read that a pickup restriction may name this person, and saves anyway. */
+  restrictedPersonConfirmed: boolean;
 }
 
 /** The staff member that was created. */
@@ -1485,13 +1517,29 @@ export interface LinkGuardianRequest {
   /** The guardian's email address; a known address links the existing guardian. */
   email: string;
   /** The rights the guardian gets for the student. */
-  flags: GuardianFlags | undefined;
+  flags:
+    | GuardianFlags
+    | undefined;
+  /** The first day; unset for today. INVALID_ARGUMENT "period" for a day in the past. */
+  validFrom:
+    | LocalDate
+    | undefined;
+  /** The last day; unset without an end. INVALID_ARGUMENT "period" for one before the first. */
+  validUntil:
+    | LocalDate
+    | undefined;
+  /** An account that waits for its invitation is invited in the same transaction (UJ-10.S2). */
+  invite: boolean;
+  /** The caller read that a pickup restriction may name this person, and saves anyway. */
+  restrictedPersonConfirmed: boolean;
 }
 
 /** The guardian that was linked. */
 export interface LinkGuardianResponse {
   /** The ID of the linked guardian, new or existing. */
   guardianId: string;
+  /** Her invitation left with this command. */
+  invited: boolean;
 }
 
 /** Asks to set the six rights of a guardian for a student. */
@@ -1503,11 +1551,56 @@ export interface SetGuardianFlagsRequest {
   /** The ID of the guardian. */
   guardianId: string;
   /** The new rights; they replace all six. */
-  flags: GuardianFlags | undefined;
+  flags:
+    | GuardianFlags
+    | undefined;
+  /** The version the form was opened with; 0 stands for a link nobody has changed yet. */
+  rowVersion: bigint;
+  /**
+   * The first day of the new rights; unset for today, and then in open pages at once. INVALID_ARGUMENT "period" for a day in the past.
+   * A change that was planned before is replaced.
+   */
+  validFrom:
+    | LocalDate
+    | undefined;
+  /** The last day of the link; unset without an end. INVALID_ARGUMENT "period" for one before the first. */
+  validUntil:
+    | LocalDate
+    | undefined;
+  /** The automatic notices about the child for an information-only guardian. */
+  informed: boolean;
+  /** Why, for the audit trail; at most 300 characters (INVALID_ARGUMENT "reason"). The page asks for it. */
+  reason: string;
 }
 
 /** Empty answer: the rights were saved. */
 export interface SetGuardianFlagsResponse {
+}
+
+/** Asks for the proposed rights; carries no fields. */
+export interface GetGuardianDefaultsRequest {
+}
+
+/** The rights proposed for a guardian added by hand. */
+export interface GetGuardianDefaultsResponse {
+  /** The rights. */
+  flags: GuardianFlags | undefined;
+}
+
+/** Sets the proposed rights. */
+export interface SaveGuardianDefaultsRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
+  idempotencyKey: string;
+  /** The new proposal. */
+  flags:
+    | GuardianFlags
+    | undefined;
+  /** The proposal the form was opened with. */
+  opened: GuardianFlags | undefined;
+}
+
+/** Empty answer: the proposal was saved. */
+export interface SaveGuardianDefaultsResponse {
 }
 
 /** Asks to end a guardian's link to a student from today on. */
@@ -3479,6 +3572,7 @@ function createBaseGetDashboardResponse(): GetDashboardResponse {
     oldestRequest: undefined,
     recoveries: [],
     handovers: [],
+    restrictionMatches: 0,
   };
 }
 
@@ -3513,6 +3607,9 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
     }
     for (const v of message.handovers) {
       StaffHandover.encode(v!, writer.uint32(82).fork()).join();
+    }
+    if (message.restrictionMatches !== 0) {
+      writer.uint32(88).int32(message.restrictionMatches);
     }
     return writer;
   },
@@ -3610,6 +3707,14 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
             message.handovers.push(StaffHandover.decode(reader, reader.uint32()));
             continue;
           }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.restrictionMatches = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3662,6 +3767,11 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
       handovers: globalThis.Array.isArray(object?.handovers)
         ? object.handovers.map((e: any) => StaffHandover.fromJSON(e))
         : [],
+      restrictionMatches: isSet(object.restrictionMatches)
+        ? globalThis.Number(object.restrictionMatches)
+        : isSet(object.restriction_matches)
+        ? globalThis.Number(object.restriction_matches)
+        : 0,
     };
   },
 
@@ -3697,6 +3807,9 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
     if (message.handovers?.length) {
       obj.handovers = message.handovers.map((e) => StaffHandover.toJSON(e));
     }
+    if (message.restrictionMatches !== 0) {
+      obj.restrictionMatches = Math.round(message.restrictionMatches);
+    }
     return obj;
   },
 
@@ -3719,6 +3832,7 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
       : undefined;
     message.recoveries = object.recoveries?.map((e) => StaffRecovery.fromPartial(e)) || [];
     message.handovers = object.handovers?.map((e) => StaffHandover.fromPartial(e)) || [];
+    message.restrictionMatches = object.restrictionMatches ?? 0;
     return message;
   },
 };
@@ -7112,7 +7226,24 @@ export const Account: MessageFns<Account> = {
 };
 
 function createBaseGuardianLink(): GuardianLink {
-  return { guardianId: "", name: "", email: "", status: 0, flags: undefined, address: undefined, phones: [] };
+  return {
+    guardianId: "",
+    name: "",
+    email: "",
+    status: 0,
+    flags: undefined,
+    address: undefined,
+    phones: [],
+    rowVersion: 0n,
+    validFrom: undefined,
+    validUntil: undefined,
+    plannedFlags: undefined,
+    plannedFrom: undefined,
+    informed: false,
+    changedByName: "",
+    changedAt: undefined,
+    changedReason: "",
+  };
 }
 
 export const GuardianLink: MessageFns<GuardianLink> = {
@@ -7137,6 +7268,36 @@ export const GuardianLink: MessageFns<GuardianLink> = {
     }
     for (const v of message.phones) {
       Phone.encode(v!, writer.uint32(58).fork()).join();
+    }
+    if (message.rowVersion !== 0n) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(64).int64(message.rowVersion);
+    }
+    if (message.validFrom !== undefined) {
+      LocalDate.encode(message.validFrom, writer.uint32(74).fork()).join();
+    }
+    if (message.validUntil !== undefined) {
+      LocalDate.encode(message.validUntil, writer.uint32(82).fork()).join();
+    }
+    if (message.plannedFlags !== undefined) {
+      GuardianFlags.encode(message.plannedFlags, writer.uint32(90).fork()).join();
+    }
+    if (message.plannedFrom !== undefined) {
+      LocalDate.encode(message.plannedFrom, writer.uint32(98).fork()).join();
+    }
+    if (message.informed !== false) {
+      writer.uint32(104).bool(message.informed);
+    }
+    if (message.changedByName !== "") {
+      writer.uint32(114).string(message.changedByName);
+    }
+    if (message.changedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.changedAt), writer.uint32(122).fork()).join();
+    }
+    if (message.changedReason !== "") {
+      writer.uint32(130).string(message.changedReason);
     }
     return writer;
   },
@@ -7210,6 +7371,78 @@ export const GuardianLink: MessageFns<GuardianLink> = {
             message.phones.push(Phone.decode(reader, reader.uint32()));
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.validFrom = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.validUntil = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.plannedFlags = GuardianFlags.decode(reader, reader.uint32());
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.plannedFrom = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 13: {
+            if (tag !== 104) {
+              break;
+            }
+
+            message.informed = reader.bool();
+            continue;
+          }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.changedByName = reader.string();
+            continue;
+          }
+          case 15: {
+            if (tag !== 122) {
+              break;
+            }
+
+            message.changedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 16: {
+            if (tag !== 130) {
+              break;
+            }
+
+            message.changedReason = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -7235,6 +7468,47 @@ export const GuardianLink: MessageFns<GuardianLink> = {
       flags: isSet(object.flags) ? GuardianFlags.fromJSON(object.flags) : undefined,
       address: isSet(object.address) ? Address.fromJSON(object.address) : undefined,
       phones: globalThis.Array.isArray(object?.phones) ? object.phones.map((e: any) => Phone.fromJSON(e)) : [],
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : 0n,
+      validFrom: isSet(object.validFrom)
+        ? LocalDate.fromJSON(object.validFrom)
+        : isSet(object.valid_from)
+        ? LocalDate.fromJSON(object.valid_from)
+        : undefined,
+      validUntil: isSet(object.validUntil)
+        ? LocalDate.fromJSON(object.validUntil)
+        : isSet(object.valid_until)
+        ? LocalDate.fromJSON(object.valid_until)
+        : undefined,
+      plannedFlags: isSet(object.plannedFlags)
+        ? GuardianFlags.fromJSON(object.plannedFlags)
+        : isSet(object.planned_flags)
+        ? GuardianFlags.fromJSON(object.planned_flags)
+        : undefined,
+      plannedFrom: isSet(object.plannedFrom)
+        ? LocalDate.fromJSON(object.plannedFrom)
+        : isSet(object.planned_from)
+        ? LocalDate.fromJSON(object.planned_from)
+        : undefined,
+      informed: isSet(object.informed) ? globalThis.Boolean(object.informed) : false,
+      changedByName: isSet(object.changedByName)
+        ? globalThis.String(object.changedByName)
+        : isSet(object.changed_by_name)
+        ? globalThis.String(object.changed_by_name)
+        : "",
+      changedAt: isSet(object.changedAt)
+        ? fromJsonTimestamp(object.changedAt)
+        : isSet(object.changed_at)
+        ? fromJsonTimestamp(object.changed_at)
+        : undefined,
+      changedReason: isSet(object.changedReason)
+        ? globalThis.String(object.changedReason)
+        : isSet(object.changed_reason)
+        ? globalThis.String(object.changed_reason)
+        : "",
     };
   },
 
@@ -7261,6 +7535,33 @@ export const GuardianLink: MessageFns<GuardianLink> = {
     if (message.phones?.length) {
       obj.phones = message.phones.map((e) => Phone.toJSON(e));
     }
+    if (message.rowVersion !== 0n) {
+      obj.rowVersion = message.rowVersion.toString();
+    }
+    if (message.validFrom !== undefined) {
+      obj.validFrom = LocalDate.toJSON(message.validFrom);
+    }
+    if (message.validUntil !== undefined) {
+      obj.validUntil = LocalDate.toJSON(message.validUntil);
+    }
+    if (message.plannedFlags !== undefined) {
+      obj.plannedFlags = GuardianFlags.toJSON(message.plannedFlags);
+    }
+    if (message.plannedFrom !== undefined) {
+      obj.plannedFrom = LocalDate.toJSON(message.plannedFrom);
+    }
+    if (message.informed !== false) {
+      obj.informed = message.informed;
+    }
+    if (message.changedByName !== "") {
+      obj.changedByName = message.changedByName;
+    }
+    if (message.changedAt !== undefined) {
+      obj.changedAt = message.changedAt.toISOString();
+    }
+    if (message.changedReason !== "") {
+      obj.changedReason = message.changedReason;
+    }
     return obj;
   },
 
@@ -7280,6 +7581,25 @@ export const GuardianLink: MessageFns<GuardianLink> = {
       ? Address.fromPartial(object.address)
       : undefined;
     message.phones = object.phones?.map((e) => Phone.fromPartial(e)) || [];
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : 0n;
+    message.validFrom = (object.validFrom !== undefined && object.validFrom !== null)
+      ? LocalDate.fromPartial(object.validFrom)
+      : undefined;
+    message.validUntil = (object.validUntil !== undefined && object.validUntil !== null)
+      ? LocalDate.fromPartial(object.validUntil)
+      : undefined;
+    message.plannedFlags = (object.plannedFlags !== undefined && object.plannedFlags !== null)
+      ? GuardianFlags.fromPartial(object.plannedFlags)
+      : undefined;
+    message.plannedFrom = (object.plannedFrom !== undefined && object.plannedFrom !== null)
+      ? LocalDate.fromPartial(object.plannedFrom)
+      : undefined;
+    message.informed = object.informed ?? false;
+    message.changedByName = object.changedByName ?? "";
+    message.changedAt = object.changedAt ?? undefined;
+    message.changedReason = object.changedReason ?? "";
     return message;
   },
 };
@@ -11251,7 +11571,15 @@ export const CreateStudentResponse: MessageFns<CreateStudentResponse> = {
 };
 
 function createBaseCreateStaffRequest(): CreateStaffRequest {
-  return { idempotencyKey: "", firstName: "", lastName: "", email: "", locale: "", roles: [] };
+  return {
+    idempotencyKey: "",
+    firstName: "",
+    lastName: "",
+    email: "",
+    locale: "",
+    roles: [],
+    restrictedPersonConfirmed: false,
+  };
 }
 
 export const CreateStaffRequest: MessageFns<CreateStaffRequest> = {
@@ -11277,6 +11605,9 @@ export const CreateStaffRequest: MessageFns<CreateStaffRequest> = {
         writer.int32(v);
       }
       writer.join();
+    }
+    if (message.restrictedPersonConfirmed !== false) {
+      writer.uint32(56).bool(message.restrictedPersonConfirmed);
     }
     return writer;
   },
@@ -11352,6 +11683,14 @@ export const CreateStaffRequest: MessageFns<CreateStaffRequest> = {
 
             break;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.restrictedPersonConfirmed = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -11384,6 +11723,11 @@ export const CreateStaffRequest: MessageFns<CreateStaffRequest> = {
       email: isSet(object.email) ? globalThis.String(object.email) : "",
       locale: isSet(object.locale) ? globalThis.String(object.locale) : "",
       roles: globalThis.Array.isArray(object?.roles) ? object.roles.map((e: any) => roleFromJSON(e)) : [],
+      restrictedPersonConfirmed: isSet(object.restrictedPersonConfirmed)
+        ? globalThis.Boolean(object.restrictedPersonConfirmed)
+        : isSet(object.restricted_person_confirmed)
+        ? globalThis.Boolean(object.restricted_person_confirmed)
+        : false,
     };
   },
 
@@ -11407,6 +11751,9 @@ export const CreateStaffRequest: MessageFns<CreateStaffRequest> = {
     if (message.roles?.length) {
       obj.roles = message.roles.map((e) => roleToJSON(e));
     }
+    if (message.restrictedPersonConfirmed !== false) {
+      obj.restrictedPersonConfirmed = message.restrictedPersonConfirmed;
+    }
     return obj;
   },
 
@@ -11421,6 +11768,7 @@ export const CreateStaffRequest: MessageFns<CreateStaffRequest> = {
     message.email = object.email ?? "";
     message.locale = object.locale ?? "";
     message.roles = object.roles?.map((e) => e) || [];
+    message.restrictedPersonConfirmed = object.restrictedPersonConfirmed ?? false;
     return message;
   },
 };
@@ -12199,7 +12547,18 @@ export const RemoveCorrectionResponse: MessageFns<RemoveCorrectionResponse> = {
 };
 
 function createBaseLinkGuardianRequest(): LinkGuardianRequest {
-  return { idempotencyKey: "", studentId: "", firstName: "", lastName: "", email: "", flags: undefined };
+  return {
+    idempotencyKey: "",
+    studentId: "",
+    firstName: "",
+    lastName: "",
+    email: "",
+    flags: undefined,
+    validFrom: undefined,
+    validUntil: undefined,
+    invite: false,
+    restrictedPersonConfirmed: false,
+  };
 }
 
 export const LinkGuardianRequest: MessageFns<LinkGuardianRequest> = {
@@ -12221,6 +12580,18 @@ export const LinkGuardianRequest: MessageFns<LinkGuardianRequest> = {
     }
     if (message.flags !== undefined) {
       GuardianFlags.encode(message.flags, writer.uint32(50).fork()).join();
+    }
+    if (message.validFrom !== undefined) {
+      LocalDate.encode(message.validFrom, writer.uint32(58).fork()).join();
+    }
+    if (message.validUntil !== undefined) {
+      LocalDate.encode(message.validUntil, writer.uint32(66).fork()).join();
+    }
+    if (message.invite !== false) {
+      writer.uint32(72).bool(message.invite);
+    }
+    if (message.restrictedPersonConfirmed !== false) {
+      writer.uint32(80).bool(message.restrictedPersonConfirmed);
     }
     return writer;
   },
@@ -12286,6 +12657,38 @@ export const LinkGuardianRequest: MessageFns<LinkGuardianRequest> = {
             message.flags = GuardianFlags.decode(reader, reader.uint32());
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.validFrom = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.validUntil = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.invite = reader.bool();
+            continue;
+          }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.restrictedPersonConfirmed = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -12322,6 +12725,22 @@ export const LinkGuardianRequest: MessageFns<LinkGuardianRequest> = {
         : "",
       email: isSet(object.email) ? globalThis.String(object.email) : "",
       flags: isSet(object.flags) ? GuardianFlags.fromJSON(object.flags) : undefined,
+      validFrom: isSet(object.validFrom)
+        ? LocalDate.fromJSON(object.validFrom)
+        : isSet(object.valid_from)
+        ? LocalDate.fromJSON(object.valid_from)
+        : undefined,
+      validUntil: isSet(object.validUntil)
+        ? LocalDate.fromJSON(object.validUntil)
+        : isSet(object.valid_until)
+        ? LocalDate.fromJSON(object.valid_until)
+        : undefined,
+      invite: isSet(object.invite) ? globalThis.Boolean(object.invite) : false,
+      restrictedPersonConfirmed: isSet(object.restrictedPersonConfirmed)
+        ? globalThis.Boolean(object.restrictedPersonConfirmed)
+        : isSet(object.restricted_person_confirmed)
+        ? globalThis.Boolean(object.restricted_person_confirmed)
+        : false,
     };
   },
 
@@ -12345,6 +12764,18 @@ export const LinkGuardianRequest: MessageFns<LinkGuardianRequest> = {
     if (message.flags !== undefined) {
       obj.flags = GuardianFlags.toJSON(message.flags);
     }
+    if (message.validFrom !== undefined) {
+      obj.validFrom = LocalDate.toJSON(message.validFrom);
+    }
+    if (message.validUntil !== undefined) {
+      obj.validUntil = LocalDate.toJSON(message.validUntil);
+    }
+    if (message.invite !== false) {
+      obj.invite = message.invite;
+    }
+    if (message.restrictedPersonConfirmed !== false) {
+      obj.restrictedPersonConfirmed = message.restrictedPersonConfirmed;
+    }
     return obj;
   },
 
@@ -12361,18 +12792,29 @@ export const LinkGuardianRequest: MessageFns<LinkGuardianRequest> = {
     message.flags = (object.flags !== undefined && object.flags !== null)
       ? GuardianFlags.fromPartial(object.flags)
       : undefined;
+    message.validFrom = (object.validFrom !== undefined && object.validFrom !== null)
+      ? LocalDate.fromPartial(object.validFrom)
+      : undefined;
+    message.validUntil = (object.validUntil !== undefined && object.validUntil !== null)
+      ? LocalDate.fromPartial(object.validUntil)
+      : undefined;
+    message.invite = object.invite ?? false;
+    message.restrictedPersonConfirmed = object.restrictedPersonConfirmed ?? false;
     return message;
   },
 };
 
 function createBaseLinkGuardianResponse(): LinkGuardianResponse {
-  return { guardianId: "" };
+  return { guardianId: "", invited: false };
 }
 
 export const LinkGuardianResponse: MessageFns<LinkGuardianResponse> = {
   encode(message: LinkGuardianResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.guardianId !== "") {
       writer.uint32(10).string(message.guardianId);
+    }
+    if (message.invited !== false) {
+      writer.uint32(16).bool(message.invited);
     }
     return writer;
   },
@@ -12398,6 +12840,14 @@ export const LinkGuardianResponse: MessageFns<LinkGuardianResponse> = {
             message.guardianId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.invited = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -12417,6 +12867,7 @@ export const LinkGuardianResponse: MessageFns<LinkGuardianResponse> = {
         : isSet(object.guardian_id)
         ? globalThis.String(object.guardian_id)
         : "",
+      invited: isSet(object.invited) ? globalThis.Boolean(object.invited) : false,
     };
   },
 
@@ -12424,6 +12875,9 @@ export const LinkGuardianResponse: MessageFns<LinkGuardianResponse> = {
     const obj: any = {};
     if (message.guardianId !== "") {
       obj.guardianId = message.guardianId;
+    }
+    if (message.invited !== false) {
+      obj.invited = message.invited;
     }
     return obj;
   },
@@ -12434,12 +12888,23 @@ export const LinkGuardianResponse: MessageFns<LinkGuardianResponse> = {
   fromPartial(object: DeepPartial<LinkGuardianResponse>): LinkGuardianResponse {
     const message = createBaseLinkGuardianResponse();
     message.guardianId = object.guardianId ?? "";
+    message.invited = object.invited ?? false;
     return message;
   },
 };
 
 function createBaseSetGuardianFlagsRequest(): SetGuardianFlagsRequest {
-  return { idempotencyKey: "", studentId: "", guardianId: "", flags: undefined };
+  return {
+    idempotencyKey: "",
+    studentId: "",
+    guardianId: "",
+    flags: undefined,
+    rowVersion: 0n,
+    validFrom: undefined,
+    validUntil: undefined,
+    informed: false,
+    reason: "",
+  };
 }
 
 export const SetGuardianFlagsRequest: MessageFns<SetGuardianFlagsRequest> = {
@@ -12455,6 +12920,24 @@ export const SetGuardianFlagsRequest: MessageFns<SetGuardianFlagsRequest> = {
     }
     if (message.flags !== undefined) {
       GuardianFlags.encode(message.flags, writer.uint32(34).fork()).join();
+    }
+    if (message.rowVersion !== 0n) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(40).int64(message.rowVersion);
+    }
+    if (message.validFrom !== undefined) {
+      LocalDate.encode(message.validFrom, writer.uint32(50).fork()).join();
+    }
+    if (message.validUntil !== undefined) {
+      LocalDate.encode(message.validUntil, writer.uint32(58).fork()).join();
+    }
+    if (message.informed !== false) {
+      writer.uint32(64).bool(message.informed);
+    }
+    if (message.reason !== "") {
+      writer.uint32(74).string(message.reason);
     }
     return writer;
   },
@@ -12504,6 +12987,46 @@ export const SetGuardianFlagsRequest: MessageFns<SetGuardianFlagsRequest> = {
             message.flags = GuardianFlags.decode(reader, reader.uint32());
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.validFrom = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.validUntil = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.informed = reader.bool();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.reason = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -12534,6 +13057,23 @@ export const SetGuardianFlagsRequest: MessageFns<SetGuardianFlagsRequest> = {
         ? globalThis.String(object.guardian_id)
         : "",
       flags: isSet(object.flags) ? GuardianFlags.fromJSON(object.flags) : undefined,
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : 0n,
+      validFrom: isSet(object.validFrom)
+        ? LocalDate.fromJSON(object.validFrom)
+        : isSet(object.valid_from)
+        ? LocalDate.fromJSON(object.valid_from)
+        : undefined,
+      validUntil: isSet(object.validUntil)
+        ? LocalDate.fromJSON(object.validUntil)
+        : isSet(object.valid_until)
+        ? LocalDate.fromJSON(object.valid_until)
+        : undefined,
+      informed: isSet(object.informed) ? globalThis.Boolean(object.informed) : false,
+      reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
     };
   },
 
@@ -12551,6 +13091,21 @@ export const SetGuardianFlagsRequest: MessageFns<SetGuardianFlagsRequest> = {
     if (message.flags !== undefined) {
       obj.flags = GuardianFlags.toJSON(message.flags);
     }
+    if (message.rowVersion !== 0n) {
+      obj.rowVersion = message.rowVersion.toString();
+    }
+    if (message.validFrom !== undefined) {
+      obj.validFrom = LocalDate.toJSON(message.validFrom);
+    }
+    if (message.validUntil !== undefined) {
+      obj.validUntil = LocalDate.toJSON(message.validUntil);
+    }
+    if (message.informed !== false) {
+      obj.informed = message.informed;
+    }
+    if (message.reason !== "") {
+      obj.reason = message.reason;
+    }
     return obj;
   },
 
@@ -12565,6 +13120,17 @@ export const SetGuardianFlagsRequest: MessageFns<SetGuardianFlagsRequest> = {
     message.flags = (object.flags !== undefined && object.flags !== null)
       ? GuardianFlags.fromPartial(object.flags)
       : undefined;
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : 0n;
+    message.validFrom = (object.validFrom !== undefined && object.validFrom !== null)
+      ? LocalDate.fromPartial(object.validFrom)
+      : undefined;
+    message.validUntil = (object.validUntil !== undefined && object.validUntil !== null)
+      ? LocalDate.fromPartial(object.validUntil)
+      : undefined;
+    message.informed = object.informed ?? false;
+    message.reason = object.reason ?? "";
     return message;
   },
 };
@@ -12617,6 +13183,288 @@ export const SetGuardianFlagsResponse: MessageFns<SetGuardianFlagsResponse> = {
   },
   fromPartial(_: DeepPartial<SetGuardianFlagsResponse>): SetGuardianFlagsResponse {
     const message = createBaseSetGuardianFlagsResponse();
+    return message;
+  },
+};
+
+function createBaseGetGuardianDefaultsRequest(): GetGuardianDefaultsRequest {
+  return {};
+}
+
+export const GetGuardianDefaultsRequest: MessageFns<GetGuardianDefaultsRequest> = {
+  encode(_: GetGuardianDefaultsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetGuardianDefaultsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetGuardianDefaultsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): GetGuardianDefaultsRequest {
+    return {};
+  },
+
+  toJSON(_: GetGuardianDefaultsRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetGuardianDefaultsRequest>): GetGuardianDefaultsRequest {
+    return GetGuardianDefaultsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<GetGuardianDefaultsRequest>): GetGuardianDefaultsRequest {
+    const message = createBaseGetGuardianDefaultsRequest();
+    return message;
+  },
+};
+
+function createBaseGetGuardianDefaultsResponse(): GetGuardianDefaultsResponse {
+  return { flags: undefined };
+}
+
+export const GetGuardianDefaultsResponse: MessageFns<GetGuardianDefaultsResponse> = {
+  encode(message: GetGuardianDefaultsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.flags !== undefined) {
+      GuardianFlags.encode(message.flags, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetGuardianDefaultsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetGuardianDefaultsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.flags = GuardianFlags.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetGuardianDefaultsResponse {
+    return { flags: isSet(object.flags) ? GuardianFlags.fromJSON(object.flags) : undefined };
+  },
+
+  toJSON(message: GetGuardianDefaultsResponse): unknown {
+    const obj: any = {};
+    if (message.flags !== undefined) {
+      obj.flags = GuardianFlags.toJSON(message.flags);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetGuardianDefaultsResponse>): GetGuardianDefaultsResponse {
+    return GetGuardianDefaultsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetGuardianDefaultsResponse>): GetGuardianDefaultsResponse {
+    const message = createBaseGetGuardianDefaultsResponse();
+    message.flags = (object.flags !== undefined && object.flags !== null)
+      ? GuardianFlags.fromPartial(object.flags)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseSaveGuardianDefaultsRequest(): SaveGuardianDefaultsRequest {
+  return { idempotencyKey: "", flags: undefined, opened: undefined };
+}
+
+export const SaveGuardianDefaultsRequest: MessageFns<SaveGuardianDefaultsRequest> = {
+  encode(message: SaveGuardianDefaultsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.flags !== undefined) {
+      GuardianFlags.encode(message.flags, writer.uint32(18).fork()).join();
+    }
+    if (message.opened !== undefined) {
+      GuardianFlags.encode(message.opened, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveGuardianDefaultsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveGuardianDefaultsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.flags = GuardianFlags.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.opened = GuardianFlags.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveGuardianDefaultsRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      flags: isSet(object.flags) ? GuardianFlags.fromJSON(object.flags) : undefined,
+      opened: isSet(object.opened) ? GuardianFlags.fromJSON(object.opened) : undefined,
+    };
+  },
+
+  toJSON(message: SaveGuardianDefaultsRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.flags !== undefined) {
+      obj.flags = GuardianFlags.toJSON(message.flags);
+    }
+    if (message.opened !== undefined) {
+      obj.opened = GuardianFlags.toJSON(message.opened);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveGuardianDefaultsRequest>): SaveGuardianDefaultsRequest {
+    return SaveGuardianDefaultsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveGuardianDefaultsRequest>): SaveGuardianDefaultsRequest {
+    const message = createBaseSaveGuardianDefaultsRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.flags = (object.flags !== undefined && object.flags !== null)
+      ? GuardianFlags.fromPartial(object.flags)
+      : undefined;
+    message.opened = (object.opened !== undefined && object.opened !== null)
+      ? GuardianFlags.fromPartial(object.opened)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseSaveGuardianDefaultsResponse(): SaveGuardianDefaultsResponse {
+  return {};
+}
+
+export const SaveGuardianDefaultsResponse: MessageFns<SaveGuardianDefaultsResponse> = {
+  encode(_: SaveGuardianDefaultsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveGuardianDefaultsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveGuardianDefaultsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): SaveGuardianDefaultsResponse {
+    return {};
+  },
+
+  toJSON(_: SaveGuardianDefaultsResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveGuardianDefaultsResponse>): SaveGuardianDefaultsResponse {
+    return SaveGuardianDefaultsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<SaveGuardianDefaultsResponse>): SaveGuardianDefaultsResponse {
+    const message = createBaseSaveGuardianDefaultsResponse();
     return message;
   },
 };
@@ -15012,9 +15860,10 @@ export const MasterDataServiceDefinition = {
       options: {},
     },
     /**
-     * Sets the six rights of a guardian for a student. NOT_FOUND "not found" without a current link. Only the school
-     * admin (PERMISSION_DENIED otherwise). Rights that equal the current ones change and tell nothing; otherwise
-     * the guardian is told, before and after.
+     * Sets the six rights of a guardian for a student, from today or from a later day on. NOT_FOUND "not found" without a
+     * current or coming link; ABORTED "stale" when somebody changed them since row_version. Only the school admin
+     * (PERMISSION_DENIED otherwise). A save that changes nothing tells nothing; otherwise the guardian is told, before and after,
+     * never the reason, and her open pages follow. Her unused WebSocket tickets end with it (REQ-TECH-SEC-003).
      */
     setGuardianFlags: {
       name: "SetGuardianFlags",
@@ -15025,8 +15874,33 @@ export const MasterDataServiceDefinition = {
       options: {},
     },
     /**
+     * The rights the form proposes for a guardian who is added by hand (slice 9B.2): none, unless the school admin chose some. It has no error
+     * of its own beyond authorization (PERMISSION_DENIED for anyone but the school admin).
+     */
+    getGuardianDefaults: {
+      name: "GetGuardianDefaults",
+      requestType: GetGuardianDefaultsRequest as typeof GetGuardianDefaultsRequest,
+      requestStream: false,
+      responseType: GetGuardianDefaultsResponse as typeof GetGuardianDefaultsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Sets them; one audit row, nobody is told, and no link changes. ABORTED "stale" when somebody else saved since the form was opened (opened
+     * is neither the stored state nor already the wanted one).
+     */
+    saveGuardianDefaults: {
+      name: "SaveGuardianDefaults",
+      requestType: SaveGuardianDefaultsRequest as typeof SaveGuardianDefaultsRequest,
+      requestStream: false,
+      responseType: SaveGuardianDefaultsResponse as typeof SaveGuardianDefaultsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
      * Ends a guardian's link to a student from today on; the history keeps it. NOT_FOUND "not found" without a
-     * current link. Only the school admin (PERMISSION_DENIED otherwise). The guardian is told, nobody else.
+     * current or coming link. Only the school admin (PERMISSION_DENIED otherwise). The guardian is told, nobody else. Her unused
+     * WebSocket tickets are deleted in the same transaction (UJ-10.E3).
      */
     unlinkGuardian: {
       name: "UnlinkGuardian",

@@ -26,6 +26,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -356,6 +357,11 @@ func (r *RuleService) SaveGridGradeRules(ctx context.Context, req *epochsv1.Save
 	}
 	if s.factsChanged != nil {
 		s.factsChanged(context.WithoutCancel(ctx), family)
+	}
+	if kept, named := people.Again(ctx); named {
+		if out.Rules, err = ruleList(kept, s.pool, s.clock.Now(), req.GetGridId()); err != nil {
+			return nil, s.done("saving the grid rules", err)
+		}
 	}
 	return out, nil
 }

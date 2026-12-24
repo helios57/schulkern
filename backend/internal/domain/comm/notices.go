@@ -58,9 +58,9 @@ func Renderers() map[string]notify.Renderer {
 		}
 		return v.Student.FirstName
 	}
-	// conference is a notice about a conference: {student}, {when} and {teacher}.
+	// conference is a notice about a conference: {student}, {when} and {teacher}. It is Own: who booked one hears of it whatever else is kept from her.
 	conference := func(key i18n.Key) notify.Renderer {
-		return notify.Renderer{AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+		return notify.Renderer{AboutStudent: true, Own: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConference, nil), Link: conferencesPath(v),
 				What: i18n.T(l, key, map[string]string{"student": first(v), "when": readStamp(v.Params.After), "teacher": v.Params.Subject})}
 		}}
@@ -101,12 +101,12 @@ func Renderers() map[string]notify.Renderer {
 		KindConferenceBooked: conference(i18n.NoticeConferenceBooked),
 		KindConferenceJoined: conference(i18n.NoticeConferenceJoined),
 		KindConferenceLeft:   conference(i18n.NoticeConferenceLeft),
-		KindConferenceMoved: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+		KindConferenceMoved: {AboutStudent: true, Own: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConference, nil), Link: conferencesPath(v), What: i18n.T(l, i18n.NoticeConferenceMoved,
 				map[string]string{"student": first(v), "teacher": v.Params.Subject, "before": readStamp(v.Params.Before), "after": readStamp(v.Params.After)})}
 		}},
 		KindConferenceOff: conference(i18n.NoticeConferenceOff),
-		KindConferenceDayOff: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+		KindConferenceDayOff: {AboutStudent: true, Own: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConference, nil), Link: conferencesPath(v), What: i18n.T(l, i18n.NoticeConferenceDayOff,
 				map[string]string{"teacher": v.Params.Subject, "when": readDay(v.Params.After), "which": v.Params.Before})}
 		}},

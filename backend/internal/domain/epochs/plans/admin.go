@@ -19,6 +19,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/override"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
@@ -549,6 +550,11 @@ func (a *AdminService) EnrolOverMaximum(ctx context.Context, req *epochsv1.Enrol
 	if err != nil {
 		return nil, a.s.done("enrolling over the maximum", err)
 	}
+	if kept, named := people.Again(ctx); named && out.Offering != nil {
+		if out.Offering, err = a.roster(kept, a.s.pool, p, a.s.clock.Now(), req.GetOfferingId()); err != nil {
+			return nil, a.s.done("enrolling over the maximum", err)
+		}
+	}
 	return out, nil
 }
 
@@ -719,6 +725,11 @@ func (a *AdminService) AddToWaitlist(ctx context.Context, req *epochsv1.AddToWai
 	})
 	if err != nil {
 		return nil, a.s.done("adding to the waitlist", err)
+	}
+	if kept, named := people.Again(ctx); named && out.Offering != nil {
+		if out.Offering, err = a.roster(kept, a.s.pool, p, a.s.clock.Now(), req.GetOfferingId()); err != nil {
+			return nil, a.s.done("adding to the waitlist", err)
+		}
 	}
 	return out, nil
 }

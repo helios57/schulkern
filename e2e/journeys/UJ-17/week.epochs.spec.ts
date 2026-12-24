@@ -101,6 +101,7 @@ test.describe('UJ-17 my week follows the office', () => {
     await page.getByRole('checkbox', { name: 'Sorgerecht' }).uncheck();
     await page.getByRole('checkbox', { name: 'Schulisches' }).uncheck();
     await page.getByRole('checkbox', { name: 'Nur Information' }).check();
+    await page.getByTestId('people.rights.reason').fill('Auf Wunsch der Familie');
     await shot('UJ-17.S54', 'PersonEdit');
     await page.getByTestId('people.rights.save').click();
     await expect(box.getByTestId('people.person.guardian.right')).toHaveText(['Nur Information']);

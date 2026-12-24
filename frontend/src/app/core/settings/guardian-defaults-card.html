@@ -1,0 +1,59 @@
+<section class="sk-card sk-st-card" aria-labelledby="st-t-gdef" data-e2e="settings.guardianDefaults">
+  <div class="sk-st-head">
+    <h2 class="sk-h3" id="st-t-gdef">{{ i18n.t('settings.guardianDefaults.title') }}</h2>
+    @if (!draft()) {
+      <button
+        skButton
+        variant="ghost"
+        class="sk-st-edit"
+        [attr.aria-label]="i18n.t('settings.guardianDefaults.edit')"
+        [disabled]="!stored()"
+        (click)="open()"
+        data-e2e="settings.guardianDefaults.edit"
+      >
+        {{ i18n.t('settings.edit') }}
+      </button>
+    }
+  </div>
+  <p class="sk-help sk-m0">{{ i18n.t('settings.guardianDefaults.help') }}</p>
+  @if (draft(); as d) {
+    <form class="sk-form" novalidate (submit)="$event.preventDefault(); save()">
+      <fieldset class="sk-st-set">
+        <legend class="sk-label">{{ i18n.t('settings.guardianDefaults.rights') }}</legend>
+        @for (f of list; track f.flag) {
+          <label class="sk-check">
+            <input
+              type="checkbox"
+              [checked]="d[f.flag]"
+              (change)="set(f.flag, checked($event))"
+              [attr.data-e2e]="`settings.guardianDefaults.${f.flag}`"
+            />
+            {{ i18n.t(f.key) }}
+          </label>
+        }
+      </fieldset>
+      <div class="sk-actions">
+        <button skButton (click)="close()">{{ i18n.t('settings.cancel') }}</button>
+        <button
+          skButton
+          variant="primary"
+          type="submit"
+          [disabled]="saving() || stale.is()"
+          data-e2e="settings.guardianDefaults.save"
+        >
+          {{ i18n.t('settings.save') }}
+        </button>
+      </div>
+    </form>
+  } @else if (stored()) {
+    <p class="sk-m0" data-e2e="settings.guardianDefaults.now">{{ text() }}</p>
+  }
+  <sk-save-note
+    okId="settings.guardianDefaults.ok"
+    badId="settings.guardianDefaults.failed"
+    [saved]="saved()"
+    [failed]="why()"
+    [stale]="stale.is()"
+    (reload)="reload()"
+  />
+</section>

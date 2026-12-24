@@ -5,6 +5,7 @@ import { GrpcError, GrpcStatus } from 'nggorpc';
 import { MyChild } from '../../../gen/schulkern/core/v1/family';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { GetScheduleResponse, SchedulePreview } from '../../../gen/schulkern/schedules/v1/schedules';
+import { familyDictionary } from '../../core/family/family.i18n';
 import { I18n } from '../../core/i18n/i18n';
 import { SessionStore } from '../../core/rpc/session.store';
 import { SchedulePage } from './schedule.page';
@@ -33,9 +34,10 @@ describe('the timetable of a child', () => {
     schedule: Parameters<typeof GetScheduleResponse.fromPartial>[0],
     seesTimetable = true,
     address: Record<string, string> = {},
+    askSchool = false,
   ) {
     const changes = signal(0);
-    const answer = { schedule };
+    const answer = { schedule, custody: true };
     const asked: string[] = [];
     TestBed.configureTestingModule({
       providers: [
@@ -50,10 +52,19 @@ describe('the timetable of a child', () => {
           useValue: {
             changes,
             children: () =>
-              Promise.resolve([MyChild.fromPartial({ studentId: 'leo', firstName: 'Leo', seesTimetable })]),
+              Promise.resolve([
+                MyChild.fromPartial({
+                  studentId: 'leo',
+                  firstName: 'Leo',
+                  seesTimetable: seesTimetable && answer.custody,
+                  askSchool,
+                  rights: { custody: answer.custody, infoOnly: !answer.custody },
+                }),
+              ]),
             schedule: (id: string) => {
               asked.push(id);
-              if (!seesTimetable) return Promise.reject(new GrpcError(GrpcStatus.NOT_FOUND, 'student'));
+              if (!seesTimetable || !answer.custody)
+                return Promise.reject(new GrpcError(GrpcStatus.NOT_FOUND, 'student'));
               return Promise.resolve(GetScheduleResponse.fromPartial(answer.schedule));
             },
             preview: () => Promise.resolve(SchedulePreview.fromPartial({})),
@@ -64,6 +75,7 @@ describe('the timetable of a child', () => {
     const i18n = TestBed.inject(I18n);
     await i18n.use('de-CH');
     await i18n.register('schedules', schedulesDictionary);
+    await i18n.register('family', familyDictionary);
     const fixture = TestBed.createComponent(SchedulePage);
     const settle = async () => {
       for (let round = 0; round < 4; round++) {
@@ -99,6 +111,7 @@ describe('the timetable of a child', () => {
         input.dispatchEvent(new Event('input'));
         await settle();
       },
+      withdrawCustody: () => (answer.custody = false),
       reload: async (next: typeof schedule) => {
         answer.schedule = next;
         changes.update((n) => n + 1);
@@ -171,5 +184,27 @@ describe('the timetable of a child', () => {
     expect(linked.asked).toEqual(['leo']);
     expect(linked.at('schedule.noChild')).not.toBeNull();
     expect(linked.at('schedule.failed')).toBeNull();
+  });
+
+  // UJ-10.S3
+  it('closes the open form when the right to the timetable ends, and says that nothing was saved', async () => {
+    const page = await render(LEO);
+    await page.click('schedule.ask');
+    await page.flip(7);
+    page.withdrawCustody();
+    await page.reload(LEO);
+    expect(page.at('schedule.form')).toBeNull();
+    expect(page.at('schedule.gone')?.textContent).toContain('Es wurde nichts gespeichert.');
+    expect(page.at('schedule.current')).toBeNull();
+  });
+
+  // UJ-10.S3; REQ-CUST-SAFE-012
+  it('sends a guardian the school tells by phone there, without a reason and without the way back', async () => {
+    const page = await render(LEO, false, {}, true);
+    expect(page.at('schedule.askSchool')?.textContent).toContain('am Telefon');
+    expect(page.at('schedule.askSchool')?.textContent).not.toMatch(/Abholverbot|KESB/);
+    expect(page.at('schedule.noChild')).toBeNull();
+    TestBed.resetTestingModule();
+    expect((await render(LEO)).at('schedule.askSchool')).toBeNull();
   });
 });

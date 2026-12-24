@@ -251,7 +251,7 @@ func assignments(ctx context.Context, db Querier, students []*corev1.ChoreStuden
 		FROM chore_assignments a JOIN chores ch USING (chore_id)
 		LEFT JOIN chore_checks k USING (assignment_id)
 		WHERE a.student_id = ANY($1::uuid[]) AND `+cond+`
-		GROUP BY a.assignment_id, ch.chore_id
+		GROUP BY a.assignment_id, a.student_id, a.first_week, a.last_week, ch.chore_id
 		ORDER BY a.first_week, ch.name, a.assignment_id`, ids, arg)
 	if err != nil {
 		return err

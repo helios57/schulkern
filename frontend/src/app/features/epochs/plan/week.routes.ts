@@ -4,6 +4,8 @@ import { Routes } from '@angular/router';
 import personCalendarsCss from '../../../../styles/person-calendars.css' with { loader: 'file' };
 import planCss from '../../../../styles/plan.css' with { loader: 'file' };
 import subjectColoursCss from '../../../../styles/subject-colours.css' with { loader: 'file' };
+import familyCss from '../../../../styles/family.css' with { loader: 'file' };
+import { familyDictionary } from '../../../core/family/family.i18n';
 import { I18n } from '../../../core/i18n/i18n';
 import { peopleDictionary } from '../../../core/people/people.i18n';
 import { loadStyles } from '../../../core/styles';
@@ -24,7 +26,8 @@ export const weekStartRoutes: Routes = [
       plan: () => inject(I18n).register('plan', planDictionary),
       modules: () => inject(I18n).register('modules', modulesDictionary),
       people: () => inject(I18n).register('people', peopleDictionary),
-      styles: () => loadStyles(personCalendarsCss, subjectColoursCss, planCss),
+      family: () => inject(I18n).register('family', familyDictionary),
+      styles: () => loadStyles(personCalendarsCss, subjectColoursCss, planCss, familyCss),
     },
     children: [{ path: '', loadComponent: () => import('./week.page').then((m) => m.MyWeekPage) }],
   },

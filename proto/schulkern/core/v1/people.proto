@@ -133,12 +133,20 @@ service MasterDataService {
   // "guardian_name" (a new guardian needs both names); NOT_FOUND "not found" for an unknown student. Only the
   // school admin (PERMISSION_DENIED otherwise). The guardian is told about her access, nobody else.
   rpc LinkGuardian(LinkGuardianRequest) returns (LinkGuardianResponse);
-  // Sets the six rights of a guardian for a student. NOT_FOUND "not found" without a current link. Only the school
-  // admin (PERMISSION_DENIED otherwise). Rights that equal the current ones change and tell nothing; otherwise
-  // the guardian is told, before and after.
+  // Sets the six rights of a guardian for a student, from today or from a later day on. NOT_FOUND "not found" without a
+  // current or coming link; ABORTED "stale" when somebody changed them since row_version. Only the school admin
+  // (PERMISSION_DENIED otherwise). A save that changes nothing tells nothing; otherwise the guardian is told, before and after,
+  // never the reason, and her open pages follow. Her unused WebSocket tickets end with it (REQ-TECH-SEC-003).
   rpc SetGuardianFlags(SetGuardianFlagsRequest) returns (SetGuardianFlagsResponse);
+  // The rights the form proposes for a guardian who is added by hand (slice 9B.2): none, unless the school admin chose some. It has no error
+  // of its own beyond authorization (PERMISSION_DENIED for anyone but the school admin).
+  rpc GetGuardianDefaults(GetGuardianDefaultsRequest) returns (GetGuardianDefaultsResponse);
+  // Sets them; one audit row, nobody is told, and no link changes. ABORTED "stale" when somebody else saved since the form was opened (opened
+  // is neither the stored state nor already the wanted one).
+  rpc SaveGuardianDefaults(SaveGuardianDefaultsRequest) returns (SaveGuardianDefaultsResponse);
   // Ends a guardian's link to a student from today on; the history keeps it. NOT_FOUND "not found" without a
-  // current link. Only the school admin (PERMISSION_DENIED otherwise). The guardian is told, nobody else.
+  // current or coming link. Only the school admin (PERMISSION_DENIED otherwise). The guardian is told, nobody else. Her unused
+  // WebSocket tickets are deleted in the same transaction (UJ-10.E3).
   rpc UnlinkGuardian(UnlinkGuardianRequest) returns (UnlinkGuardianResponse);
   // Locks the account of a person (student, guardian or staff): every session ends, nothing is
   // sent to the person but the neutral email "Konto gesperrt"; her open invitation and her personal API keys
@@ -468,6 +476,8 @@ message GetDashboardResponse {
   // The handovers of staff members who left that are still open (slice 5C.3; UJ-11.E49), the oldest first; for the school
   // admin only.
   repeated StaffHandover handovers = 10;
+  // How many pickup restrictions name a person who may have an account by now (REQ-CUST-SAFE-012); for the school admin only.
+  int32 restriction_matches = 11;
 }
 
 // The request that has waited longest: since when, and who owns the rule.
@@ -838,6 +848,24 @@ message GuardianLink {
   Address address = 6;
   // The guardian's phone numbers.
   repeated Phone phones = 7;
+  // The version of the link, for the next change of its rights.
+  int64 row_version = 8;
+  // The first day of the link; unset once it has begun.
+  schulkern.common.v1.LocalDate valid_from = 9;
+  // The last day of the link; unset without an end.
+  schulkern.common.v1.LocalDate valid_until = 10;
+  // The rights planned for a later day; unset without.
+  GuardianFlags planned_flags = 11;
+  // The first day of planned_flags.
+  schulkern.common.v1.LocalDate planned_from = 12;
+  // An information-only guardian who gets the automatic notices about the child all the same (REQ-CUST-GOV-010).
+  bool informed = 13;
+  // Who last changed the rights; empty when nobody did since the link began, or the account is gone.
+  string changed_by_name = 14;
+  // When the rights were last changed; unset when nobody did.
+  google.protobuf.Timestamp changed_at = 15;
+  // The reason of the last change, for the school admin only.
+  string changed_reason = 16;
 }
 
 // Asks for the classes of the current school year; it has no parameters.
@@ -1216,6 +1244,8 @@ message CreateStaffRequest {
   string locale = 5;
   // At least one of TEACHER, SECRETARY and SCHOOL_ADMIN.
   repeated Role roles = 6;
+  // The caller read that a pickup restriction may name this person, and saves anyway.
+  bool restricted_person_confirmed = 7;
 }
 
 // The staff member that was created.
@@ -1296,12 +1326,22 @@ message LinkGuardianRequest {
   string email = 5;
   // The rights the guardian gets for the student.
   GuardianFlags flags = 6;
+  // The first day; unset for today. INVALID_ARGUMENT "period" for a day in the past.
+  schulkern.common.v1.LocalDate valid_from = 7;
+  // The last day; unset without an end. INVALID_ARGUMENT "period" for one before the first.
+  schulkern.common.v1.LocalDate valid_until = 8;
+  // An account that waits for its invitation is invited in the same transaction (UJ-10.S2).
+  bool invite = 9;
+  // The caller read that a pickup restriction may name this person, and saves anyway.
+  bool restricted_person_confirmed = 10;
 }
 
 // The guardian that was linked.
 message LinkGuardianResponse {
   // The ID of the linked guardian, new or existing.
   string guardian_id = 1;
+  // Her invitation left with this command.
+  bool invited = 2;
 }
 
 // Asks to set the six rights of a guardian for a student.
@@ -1314,10 +1354,43 @@ message SetGuardianFlagsRequest {
   string guardian_id = 3;
   // The new rights; they replace all six.
   GuardianFlags flags = 4;
+  // The version the form was opened with; 0 stands for a link nobody has changed yet.
+  int64 row_version = 5;
+  // The first day of the new rights; unset for today, and then in open pages at once. INVALID_ARGUMENT "period" for a day in the past.
+  // A change that was planned before is replaced.
+  schulkern.common.v1.LocalDate valid_from = 6;
+  // The last day of the link; unset without an end. INVALID_ARGUMENT "period" for one before the first.
+  schulkern.common.v1.LocalDate valid_until = 7;
+  // The automatic notices about the child for an information-only guardian.
+  bool informed = 8;
+  // Why, for the audit trail; at most 300 characters (INVALID_ARGUMENT "reason"). The page asks for it.
+  string reason = 9;
 }
 
 // Empty answer: the rights were saved.
 message SetGuardianFlagsResponse {}
+
+// Asks for the proposed rights; carries no fields.
+message GetGuardianDefaultsRequest {}
+
+// The rights proposed for a guardian added by hand.
+message GetGuardianDefaultsResponse {
+  // The rights.
+  GuardianFlags flags = 1;
+}
+
+// Sets the proposed rights.
+message SaveGuardianDefaultsRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The new proposal.
+  GuardianFlags flags = 2;
+  // The proposal the form was opened with.
+  GuardianFlags opened = 3;
+}
+
+// Empty answer: the proposal was saved.
+message SaveGuardianDefaultsResponse {}
 
 // Asks to end a guardian's link to a student from today on.
 message UnlinkGuardianRequest {

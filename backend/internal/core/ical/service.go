@@ -50,6 +50,15 @@ type Service struct {
 	clock   clock.Clock
 	log     *slog.Logger
 	sources *Sources
+	// reading gives the context in which a person's calendar is read (WithReading).
+	reading func(ctx context.Context, p session.Principal) (context.Context, error)
+}
+
+// WithReading sets the context in which the calendar link of a person is read: without the children a pickup restriction keeps from her
+// (people.Keeper.Reading, REQ-CUST-SAFE-012), as the calendar file of the RPC is.
+func (s *Service) WithReading(f func(ctx context.Context, p session.Principal) (context.Context, error)) *Service {
+	s.reading = f
+	return s
 }
 
 // NewService returns the service; the sources are those of the enabled features (nil: every calendar is empty).
@@ -443,6 +452,11 @@ func (s *Service) Fetch(ctx context.Context, file string) (body []byte, found bo
 	now := s.clock.Now()
 	sc := scope{ok: true, student: studentID} // a student without an account
 	if userID != "" {
+		if s.reading != nil {
+			if ctx, err = s.reading(ctx, session.Principal{UserID: userID, Roles: authz.Role(roles)}); err != nil {
+				return nil, false, err
+			}
+		}
 		sc, err = s.scopeOf(ctx, day(now), userID, authz.Role(roles), kind)
 	} else {
 		sc.left, err = s.hasLeft(ctx, day(now), studentID)

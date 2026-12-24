@@ -1,0 +1,307 @@
+<header class="sk-pagehead">
+  <div>
+    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/people"
+      ><sk-icon name="back" />{{ i18n.t('people.title') }}</a
+    >
+    <h1 class="sk-h1" data-e2e="restrictions.title">{{ i18n.t('family.restriction.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('family.restriction.lead') }}</p>
+  </div>
+</header>
+
+@if (note(); as key) {
+  <div class="sk-row sk-row--info" role="status" data-e2e="restrictions.note">
+    <sk-icon name="check" /><span class="sk-grow sk-min0">{{ i18n.t(key) }}</span>
+  </div>
+}
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="restrictions.failed">{{ i18n.t('family.failed') }}</p>
+}
+
+@if (draft(); as d) {
+  <form class="sk-form" novalidate (submit)="$event.preventDefault(); save()" data-e2e="restrictions.form">
+    <h2 class="sk-h2 sk-m0">
+      {{ i18n.t(d.recorded ? 'family.restriction.change' : 'family.restriction.record') }}
+    </h2>
+    @if (d.recorded; as r) {
+      <p class="sk-m0" data-e2e="restrictions.form.about">
+        {{ i18n.t('family.restriction.line', { child: r.studentName, person: r.personName }) }}
+      </p>
+    } @else {
+      <div class="sk-fieldrow">
+        <sk-field [label]="i18n.t('family.restriction.child')" [error]="problems().student">
+          <select skInput (change)="student.set(value($event))" data-e2e="restrictions.form.child">
+            <option value="" [selected]="!student()">{{ i18n.t('family.restriction.choose') }}</option>
+            @for (s of students(); track s.id) {
+              <option [value]="s.id" [selected]="s.id === student()">{{ s.firstName }} {{ s.lastName }}</option>
+            }
+          </select>
+        </sk-field>
+        <sk-field [label]="i18n.t('family.restriction.person')" [error]="problems().person">
+          <select skInput (change)="person.set(value($event))" data-e2e="restrictions.form.person">
+            <option value="" [selected]="!person()">{{ i18n.t('family.restriction.choose') }}</option>
+            @for (g of guardians(); track g.guardianId) {
+              <option [value]="g.guardianId" [selected]="g.guardianId === person()">{{ g.name }}</option>
+            }
+            <option [value]="other" [selected]="person() === other">{{ i18n.t('family.restriction.other') }}</option>
+          </select>
+        </sk-field>
+      </div>
+      @if (person() === other) {
+        <sk-field [label]="i18n.t('family.restriction.name')" [error]="problems().name">
+          <input
+            skInput
+            type="text"
+            autocomplete="off"
+            maxlength="120"
+            [value]="name()"
+            (input)="rename(value($event))"
+            data-e2e="restrictions.form.name"
+          />
+        </sk-field>
+      }
+    }
+    @if (matches().length > 0) {
+      <fieldset class="sk-pk-set sk-vstack" data-e2e="restrictions.form.matches">
+        <legend class="sk-label">
+          {{ i18n.t('family.restriction.match', { person: d.recorded?.personName ?? name() }) }}
+        </legend>
+        <p class="sk-help sk-m0">{{ i18n.t('family.restriction.match.help') }}</p>
+        @for (m of matches(); track m.userId) {
+          <label class="sk-check">
+            <input
+              type="radio"
+              name="account"
+              [checked]="account() === m.userId"
+              (change)="account.set(m.userId)"
+              data-e2e="restrictions.form.match"
+            />
+            {{ i18n.t('family.restriction.match.yes', { name: matchText(m) }) }}
+          </label>
+        }
+        <label class="sk-check">
+          <input
+            type="radio"
+            name="account"
+            [checked]="account() === nobody"
+            (change)="account.set(nobody)"
+            data-e2e="restrictions.form.match.nobody"
+          />
+          {{ i18n.t('family.restriction.match.nobody') }}
+        </label>
+        @if (problems().match; as text) {
+          <p class="sk-error sk-m0" role="alert" data-e2e="restrictions.form.match.error">{{ text }}</p>
+        }
+      </fieldset>
+    }
+    <sk-field
+      [label]="i18n.t('family.restriction.reference')"
+      [help]="i18n.t('family.restriction.reference.help')"
+      [error]="problems().reference"
+    >
+      <input
+        skInput
+        type="text"
+        autocomplete="off"
+        maxlength="200"
+        [value]="reference()"
+        (input)="reference.set(value($event))"
+        data-e2e="restrictions.form.reference"
+      />
+    </sk-field>
+    <div class="sk-fieldrow">
+      <sk-field [label]="i18n.t('family.from')" [error]="problems().from">
+        <input
+          skInput
+          skDate
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="from()"
+          (input)="from.set(value($event))"
+          data-e2e="restrictions.form.from"
+        />
+      </sk-field>
+      <sk-field
+        [label]="i18n.t('family.until')"
+        [help]="i18n.t('family.restriction.until.help')"
+        [error]="problems().until"
+      >
+        <input
+          skInput
+          skDate
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="until()"
+          (input)="until.set(value($event))"
+          data-e2e="restrictions.form.until"
+        />
+      </sk-field>
+    </div>
+    <div class="sk-row sk-row--info sk-pk-note" role="note" data-e2e="restrictions.form.effect">
+      <sk-icon name="lock" />
+      <span class="sk-grow sk-min0"
+        >{{ i18n.t('family.restriction.effect.staff') }}
+        @if (who(); as name) {
+          {{ i18n.t('family.restriction.effect.person', { name }) }}
+        }
+      </span>
+    </div>
+    @if (stale()) {
+      <div class="sk-banner" role="alert" data-e2e="restrictions.stale">
+        <sk-icon name="alert" />
+        <div class="sk-vstack">
+          <span>{{ i18n.t('family.stale') }}</span>
+          <button skButton class="sk-self-start" (click)="reload()" data-e2e="restrictions.stale.reload">
+            {{ i18n.t('family.stale.load') }}
+          </button>
+        </div>
+      </div>
+    }
+    @if (error(); as key) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="restrictions.form.error">{{ i18n.t(key) }}</p>
+    }
+    <div class="sk-actions">
+      <button skButton (click)="cancel()" data-e2e="restrictions.form.cancel">{{ i18n.t('family.cancel') }}</button>
+      <button
+        skButton
+        variant="primary"
+        type="submit"
+        [disabled]="saving() || stale()"
+        data-e2e="restrictions.form.save"
+      >
+        {{ i18n.t('family.save') }}
+      </button>
+    </div>
+  </form>
+} @else {
+  <div class="sk-actions">
+    @if (admin()) {
+      <button skButton variant="primary" (click)="open()" data-e2e="restrictions.record">
+        <sk-icon name="plus" />{{ i18n.t('family.restriction.record') }}
+      </button>
+    }
+    <a skButton routerLink="/pickup" data-e2e="restrictions.list">{{ i18n.t('family.pickup.link') }}</a>
+  </div>
+  @if (list(); as rows) {
+    @if (rows.length === 0) {
+      <div class="sk-card sk-empty" data-e2e="restrictions.empty">{{ i18n.t('family.restriction.none') }}</div>
+    } @else {
+      <ul class="sk-pk-list">
+        @for (r of rows; track r.id) {
+          <li class="sk-card sk-vstack" data-e2e="restrictions.row">
+            <div class="sk-cluster">
+              <span class="sk-grow sk-strong" data-e2e="restrictions.row.title">{{
+                i18n.t('family.restriction.line', { child: r.studentName, person: r.personName })
+              }}</span>
+              @if (r.state === active) {
+                <span skChip tone="danger" data-e2e="restrictions.row.state"
+                  ><sk-icon name="lock" />{{ i18n.t('family.restriction.active') }}</span
+                >
+              } @else {
+                <span skChip data-e2e="restrictions.row.state">{{
+                  i18n.t(
+                    r.mistaken
+                      ? 'family.restriction.mistaken'
+                      : r.state === over
+                        ? 'family.restriction.over'
+                        : 'family.restriction.coming'
+                  )
+                }}</span>
+              }
+            </div>
+            <div class="sk-sm sk-muted sk-num" data-e2e="restrictions.row.meta">
+              {{ i18n.t('family.banner.meta', { days: days(r), reference: r.reference }) }}
+              @if (r.recordedByName) {
+                · {{ i18n.t('family.restriction.by', { name: r.recordedByName }) }}
+              }
+            </div>
+            @if (r.endReason) {
+              <div class="sk-sm" data-e2e="restrictions.row.reason">
+                {{ i18n.t('family.restriction.why.line', { reason: r.endReason }) }}
+              </div>
+            }
+            @if (admin() && r.matches.length > 0) {
+              <div class="sk-banner" role="note" data-e2e="restrictions.row.matches">
+                <sk-icon name="alert" />
+                <div class="sk-vstack">
+                  <span>{{ i18n.t('family.restriction.match.later', { names: names(r.matches) }) }}</span>
+                  <button skButton class="sk-self-start" (click)="edit(r)" data-e2e="restrictions.row.matches.decide">
+                    {{ i18n.t('family.restriction.match.decide') }}
+                  </button>
+                </div>
+              </div>
+            }
+            @if (ending()?.id === r.id) {
+              <div class="sk-vstack" role="group" data-e2e="restrictions.ending">
+                <p class="sk-m0">{{ i18n.t('family.restriction.end.ask', { person: r.personName }) }}</p>
+                <label class="sk-check">
+                  <input
+                    type="checkbox"
+                    [checked]="mistaken()"
+                    (change)="mistaken.set(checked($event))"
+                    data-e2e="restrictions.end.mistaken"
+                  />
+                  {{ i18n.t('family.restriction.mistaken') }}
+                </label>
+                @if (mistaken()) {
+                  <sk-field [label]="i18n.t('family.restriction.why')" [help]="i18n.t('family.restriction.why.help')">
+                    <textarea
+                      skInput
+                      rows="2"
+                      maxlength="300"
+                      [value]="reason()"
+                      (input)="reason.set(value($event))"
+                      data-e2e="restrictions.end.reason"
+                    ></textarea>
+                  </sk-field>
+                }
+                @if (stale()) {
+                  <p class="sk-error sk-m0" role="alert" data-e2e="restrictions.stale">{{ i18n.t('family.stale') }}</p>
+                  <button skButton class="sk-self-start" (click)="reload()" data-e2e="restrictions.stale.reload">
+                    {{ i18n.t('family.stale.load') }}
+                  </button>
+                }
+                @if (error(); as key) {
+                  <p class="sk-error sk-m0" role="alert" data-e2e="restrictions.end.error">{{ i18n.t(key) }}</p>
+                }
+                <div class="sk-actions">
+                  <button skButton (click)="cancel()">{{ i18n.t('family.cancel') }}</button>
+                  <button
+                    skButton
+                    variant="danger"
+                    [disabled]="saving() || stale()"
+                    (click)="end()"
+                    data-e2e="restrictions.end.confirm"
+                  >
+                    {{ i18n.t('family.restriction.end') }}
+                  </button>
+                </div>
+              </div>
+            } @else if (admin() && r.state !== over) {
+              <div class="sk-actions">
+                <button
+                  skButton
+                  (click)="edit(r)"
+                  [attr.aria-label]="i18n.t('family.restriction.edit.of', { person: r.personName })"
+                  data-e2e="restrictions.edit"
+                >
+                  {{ i18n.t('family.edit') }}
+                </button>
+                <button
+                  skButton
+                  variant="ghost"
+                  (click)="askEnd(r)"
+                  [attr.aria-label]="i18n.t('family.restriction.end.of', { person: r.personName })"
+                  data-e2e="restrictions.end"
+                >
+                  {{ i18n.t('family.restriction.end') }}
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+  }
+}

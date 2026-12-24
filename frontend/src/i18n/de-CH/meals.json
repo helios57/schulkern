@@ -1,6 +1,7 @@
 {
   "title": "Mittagstisch",
   "child": "Kind",
+  "byPhone": "Wann und wo {name} ist, sagt dir die Schule am Telefon. Auch den Mittagstisch änderst du mit ihr am Telefon.",
   "none": "{name} hat kein Abo für den Mittagstisch.",
   "noChild": "Hier stehen deine Kinder, sobald die Schule sie mit deinem Konto verbunden hat.",
   "subscribe": "{name} anmelden",

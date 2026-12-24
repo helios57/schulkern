@@ -11,6 +11,10 @@ var actionRows = map[Action]string{
 	ActionPeople:              "People list, manual entry, local corrections",
 	ActionStaffAndLinks:       "Roles, staff lifecycle, guardian links and flags, account locks",
 	ActionStaffRoles:          "Roles of a staff member: give and take, from and until a day, with a step-up",
+	ActionPickupRead:          "Pickup restriction (court or KESB): record, change, end",
+	ActionPickupRestrict:      "Pickup restriction (court or KESB): record, change, end",
+	ActionPickupList:          "Pickup verification & restrictions",
+	ActionFamilyChanges:       "Changes in a family: check the contract",
 	ActionStaffRecovery:       "Roles, staff lifecycle, guardian links and flags, account locks",
 	ActionRosterSync:          "Roster import/sync, exports, pupil lists",
 	ActionOthersCalendars:     "Calendar links of other people",
@@ -133,7 +137,7 @@ var rowOf = map[string]string{
 
 // stepUp are the RPCs that ask for a second factor not older than ten minutes (auth.StepUp); a key has no second
 // factor, so a call with a key answers FAILED_PRECONDITION "step_up_required" and the action is done in the browser.
-// CreateStaff asks for it only when the new account gets roles.
+// CreateStaff asks for it only when the new account gets roles, SavePickupRestriction only when a recorded one holds on fewer days.
 var stepUp = map[string]bool{
 	"/schulkern.core.v1.MasterDataService/CreateStaff":                    true,
 	"/schulkern.core.v1.MasterDataService/SetRoles":                       true,
@@ -161,13 +165,18 @@ var stepUp = map[string]bool{
 	"/schulkern.logins.v1.LoginsService/RevealLogin":                      true,
 	"/schulkern.logins.v1.LoginsService/PrintLogins":                      true,
 	"/schulkern.logins.v1.LoginsService/SaveLogins":                       true,
+	"/schulkern.core.v1.PickupService/SavePickupRestriction":              true,
+	"/schulkern.core.v1.PickupService/EndPickupRestriction":               true,
 }
 
 // StepUpCondition says when a marked RPC asks for the second factor: "roles" for CreateStaff, which asks only when the
-// new account gets roles; "" where it always asks.
+// new account gets roles, "shorter" for SavePickupRestriction, which asks only for fewer days; "" where it always asks.
 func StepUpCondition(fullMethod string) string {
-	if fullMethod == "/schulkern.core.v1.MasterDataService/CreateStaff" {
+	switch fullMethod {
+	case "/schulkern.core.v1.MasterDataService/CreateStaff":
 		return "roles"
+	case "/schulkern.core.v1.PickupService/SavePickupRestriction":
+		return "shorter"
 	}
 	return ""
 }

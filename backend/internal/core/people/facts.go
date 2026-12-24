@@ -25,24 +25,35 @@ func Relations(ctx context.Context, db Querier, today time.Time, userID string) 
 	return r, nil
 }
 
-// GuardianRelations reads only the guardian facts of Relations, for a check that asks nothing else (GuardianOf, ActsFor).
+// GuardianRelations reads only the guardian facts of Relations, for a check that asks nothing else (GuardianOf, ActsFor,
+// WhereaboutsWithheld).
 func GuardianRelations(ctx context.Context, db Querier, today time.Time, userID string) (authz.Relations, error) {
 	r := authz.Relations{
 		Guardian:     map[string]authz.GuardianRights{},
 		Coachees:     map[string]bool{},
 		ClassMembers: map[string]bool{},
+		Withheld:     map[string]bool{},
 	}
 	rows, err := db.Query(ctx, `
-		SELECT sg.student_id::text, sg.custody, sg.academic_view, sg.info_only
+		SELECT sg.student_id::text, true, sg.custody, sg.academic_view, sg.info_only, pickup_restricted(sg.student_id, g.user_id, daterange($2::date, NULL))
 		FROM student_guardians sg JOIN guardians g USING (guardian_id)
-		WHERE g.user_id = $1::uuid AND sg.valid_period @> $2::date`, userID, today.Format(time.DateOnly))
+		WHERE g.user_id = $1::uuid AND sg.valid_period @> $2::date
+		UNION ALL
+		SELECT DISTINCT r.student_id::text, false, false, false, false, true
+		FROM pickup_restrictions r WHERE pickup_restricted(r.student_id, $1::uuid, daterange($2::date, NULL))`, userID, today.Format(time.DateOnly))
 	if err != nil {
 		return authz.Relations{}, fmt.Errorf("people: reading relations: %w", err)
 	}
 	var student string
+	var linked bool
 	var rights authz.GuardianRights
-	if _, err := pgx.ForEachRow(rows, []any{&student, &rights.Custody, &rights.AcademicView, &rights.InfoOnly}, func() error {
-		r.Guardian[student] = rights
+	if _, err := pgx.ForEachRow(rows, []any{&student, &linked, &rights.Custody, &rights.AcademicView, &rights.InfoOnly, &rights.Restricted}, func() error {
+		if rights.Restricted {
+			r.Withheld[student] = true
+		}
+		if linked {
+			r.Guardian[student] = rights
+		}
 		return nil
 	}); err != nil {
 		return authz.Relations{}, fmt.Errorf("people: reading relations: %w", err)
@@ -90,7 +101,8 @@ func OwnCoachees(ctx context.Context, db Querier, day time.Time, userID string) 
 // as class teacher. She acts as coach for a student whose coach she is (the student's own assignment, else the class
 // teacher) or whose coach she stands in for as the deputy of today: the SQL rule acts_as_coach (slice 2D.19), asked with
 // the day of the injected clock, so a deputy's period starts and ends without a job. enrolled is the day of the enrolments (today, or
-// see CoachRelationsAt); students limits the rows (nil: all).
+// see CoachRelationsAt); students limits the rows (nil: all). Whoever a pickup restriction names for a student is not her coach here: she
+// reads nothing about where the student is, also not as staff (REQ-CUST-SAFE-012).
 func coachFacts(ctx context.Context, db Querier, enrolled, today time.Time, userID string, students []string, r *authz.Relations) error {
 	if students == nil {
 		students = []string{}
@@ -101,6 +113,7 @@ func coachFacts(ctx context.Context, db Querier, enrolled, today time.Time, user
 		       coalesce(c.class_teacher_user_id = $1::uuid, false)
 		FROM student_enrollments e JOIN classes c USING (class_id)
 		WHERE e.active_period @> $2::date AND (cardinality($3::uuid[]) = 0 OR e.student_id = ANY($3::uuid[]))
+		  AND NOT pickup_restricted(e.student_id, $1::uuid, daterange($4::date, NULL))
 		  AND (e.coach_user_id = $1::uuid OR c.class_teacher_user_id = $1::uuid
 		       OR coalesce(e.coach_user_id, c.class_teacher_user_id) IN (
 		          SELECT d.coach_user_id FROM coach_deputies d WHERE d.deputy_user_id = $1::uuid AND d.period @> $4::date))`,

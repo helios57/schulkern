@@ -204,6 +204,12 @@ a{color:inherit}
           </sc-if>
         </section>
 
+        <section class="sk-card" aria-labelledby="ss-t-gdef" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 8px; min-height: 44px"><h2 class="sk-h3" id="ss-t-gdef" style="flex: 1">Rechte neuer Bezugspersonen</h2><button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Vorgeschlagene Rechte bearbeiten">Bearbeiten</button></div>
+          <p class="sk-help" style="margin: 0">Was das Formular vorschlägt, wenn du bei einem Kind eine Person von Hand hinzufügst. Bestehende Rechte ändern sich nicht.</p>
+          <p style="margin: 0">keine</p>
+        </section>
+
         <section class="sk-card" aria-labelledby="ss-t-exit" style="display: flex; flex-direction: column; gap: 12px">
           <div style="display: flex; align-items: center; gap: 8px; min-height: 44px"><h2 class="sk-h3" id="ss-t-exit" style="flex: 1">Austritt</h2><sc-if value="{{xView}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Austritt bearbeiten"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button></sc-if></div>
           <sc-if value="{{xView}}" hint-placeholder-val="{{ false }}">

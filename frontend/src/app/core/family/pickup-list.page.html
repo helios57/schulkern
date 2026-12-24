@@ -1,0 +1,71 @@
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1" data-e2e="pickup.title">{{ i18n.t('family.pickup.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('family.pickup.lead') }}</p>
+  </div>
+  <span class="sk-xs sk-muted sk-live-label"
+    ><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('family.live') }}</span
+  >
+</header>
+
+<sk-field [label]="i18n.t('family.pickup.search')" class="sk-pk-search">
+  <input
+    skInput
+    type="search"
+    autocomplete="off"
+    maxlength="100"
+    [value]="query()"
+    (input)="query.set(value($event))"
+    data-e2e="pickup.search"
+  />
+</sk-field>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="pickup.failed">{{ i18n.t('family.failed') }}</p>
+}
+
+@if (data(); as d) {
+  <p class="sk-sm sk-muted sk-m0" role="status" data-e2e="pickup.count">
+    {{ i18n.t('family.pickup.count', { n: d.children.length, of: d.total }) }}
+  </p>
+  @if (d.children.length === 0) {
+    <div class="sk-card sk-empty" data-e2e="pickup.empty">
+      {{ i18n.t(query().trim() ? 'family.pickup.noMatch' : 'family.pickup.none') }}
+    </div>
+  }
+  <ul class="sk-pk-list">
+    @for (c of d.children; track c.studentId) {
+      <li class="sk-card sk-vstack" data-e2e="pickup.child">
+        <h2 class="sk-h3 sk-m0">
+          <span data-e2e="pickup.child.name">{{ c.name }}</span>
+          <span class="sk-sm sk-muted">{{ c.className }}</span>
+        </h2>
+        @for (r of c.restrictions; track r.id) {
+          <sk-restriction-banner [restriction]="r" [handOver]="true" />
+        }
+        <div class="sk-over" [id]="`pk-${c.studentId}`">{{ i18n.t('family.pickup.allowed') }}</div>
+        @if (c.allowed.length === 0) {
+          <p class="sk-sm sk-m0" data-e2e="pickup.child.nobody">{{ i18n.t('family.pickup.nobody') }}</p>
+        }
+        <ul class="sk-pk-people" [attr.aria-labelledby]="`pk-${c.studentId}`">
+          @for (p of c.allowed; track $index) {
+            <li data-e2e="pickup.person">
+              <span class="sk-strong" data-e2e="pickup.person.name">{{ p.name }}</span>
+              @if (p.since; as since) {
+                <span class="sk-sm sk-muted" data-e2e="pickup.person.new">{{
+                  i18n.t('family.pickup.new', { day: day(since) })
+                }}</span>
+              }
+              @for (ph of p.phones; track ph.kind) {
+                <a class="sk-pk-phone sk-num" [href]="`tel:${ph.number}`" data-e2e="pickup.person.phone">{{
+                  phoneText(ph)
+                }}</a>
+              }
+            </li>
+          }
+        </ul>
+      </li>
+    }
+  </ul>
+  <p class="sk-sm sk-muted sk-m0">{{ i18n.t('family.pickup.others') }}</p>
+}

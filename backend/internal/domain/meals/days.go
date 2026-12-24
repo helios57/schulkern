@@ -27,7 +27,7 @@ func (s *Service) CancelMeal(ctx context.Context, req *mealsv1.CancelMealRequest
 	}
 	out := &mealsv1.CancelMealResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "CancelMeal", out, func(tx pgx.Tx, now time.Time) error {
-		c, err := access(ctx, tx, p, req.GetStudentId(), dayOf(now))
+		c, err := mayChange(ctx, tx, p, req.GetStudentId(), dayOf(now))
 		if err != nil {
 			return err
 		}
@@ -108,7 +108,7 @@ func (s *Service) AddMeal(ctx context.Context, req *mealsv1.AddMealRequest) (*me
 	}
 	out := &mealsv1.AddMealResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "AddMeal", out, func(tx pgx.Tx, now time.Time) error {
-		c, err := access(ctx, tx, p, req.GetStudentId(), dayOf(now))
+		c, err := mayChange(ctx, tx, p, req.GetStudentId(), dayOf(now))
 		if err != nil {
 			return err
 		}
@@ -244,7 +244,7 @@ func (s *Service) WaiveMeal(ctx context.Context, req *mealsv1.WaiveMealRequest) 
 	}
 	out := &mealsv1.WaiveMealResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "WaiveMeal", out, func(tx pgx.Tx, now time.Time) error {
-		c, err := access(ctx, tx, p, req.GetStudentId(), dayOf(now))
+		c, err := mayChange(ctx, tx, p, req.GetStudentId(), dayOf(now))
 		if err != nil {
 			return err
 		}

@@ -96,6 +96,9 @@ type Deps struct {
 	// Person is who an HTTP request of a feature's route belongs to: a full browser session, never an API key (slice 8A.1). ok is
 	// false without one. Nil where no route is served.
 	Person func(r *http.Request) (session.Principal, bool)
+	// Around wraps every GET route of a feature: what a pickup restriction keeps from the person is not there while she reads
+	// (people.Keeper.Reading, REQ-CUST-SAFE-012). Nil where no route is served.
+	Around func(h http.Handler) http.Handler
 	// Wake makes the job runner look at once; a feature calls it after a commit that queued a job. Nil: the next look finds it.
 	Wake func()
 	// Billing says who takes the billable lines (slice 3A.6; BillingSink, ADR-24): the feature that turns them into invoices calls
@@ -424,6 +427,9 @@ func (r *Registrar) Service(sd *grpc.ServiceDesc, impl any) {
 func (r *Registrar) Route(pattern string, h http.Handler) {
 	if !r.open("the route " + pattern) {
 		return
+	}
+	if r.Around != nil && strings.HasPrefix(pattern, "GET ") {
+		h = r.Around(h)
 	}
 	r.reg.routes = append(r.reg.routes, route{pattern: pattern, handler: h})
 }

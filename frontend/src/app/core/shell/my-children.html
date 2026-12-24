@@ -27,6 +27,7 @@
             <dt>{{ i18n.t('shell.start.coach') }}</dt>
             <dd data-e2e="shell.child.coach">{{ c.coachName || i18n.t('shell.start.nobody') }}</dd>
           </dl>
+          <sk-child-standing [child]="c" [holidays]="holidays()" />
           @if (halfDays() && c.seesTimetable) {
             <a
               class="sk-row"

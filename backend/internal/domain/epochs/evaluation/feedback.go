@@ -14,6 +14,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
@@ -273,7 +274,21 @@ func (s *Service) SaveOfferingFeedback(ctx context.Context, req *epochsv1.SaveOf
 	if err != nil {
 		return nil, s.done("saving the feedback", err)
 	}
+	if kept, named := people.Again(ctx); named && out.Feedback != nil {
+		if out.Feedback, err = s.savedFeedback(kept, p, req.GetOfferingId()); err != nil {
+			return nil, s.done("saving the feedback", err)
+		}
+	}
 	return out, nil
+}
+
+// savedFeedback reads the feedback of an offering once more, for an answer without the children who are kept from the caller (people.Again).
+func (s *Service) savedFeedback(ctx context.Context, p session.Principal, offering string) (*epochsv1.OfferingFeedback, error) {
+	f, err := offeringOf(ctx, s.pool, p, offering)
+	if err != nil {
+		return nil, err
+	}
+	return s.feedbackOf(ctx, s.pool, s.clock.Now(), p, f)
 }
 
 // feedbackChanged sends the live event to the readers of a feedback; never to the student's family.

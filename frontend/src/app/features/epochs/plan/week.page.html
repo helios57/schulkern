@@ -73,6 +73,10 @@
   </section>
 }
 
+@if (child(); as c) {
+  <sk-child-standing [child]="c" [holidays]="api.holidays()" />
+}
+
 @if (failed()) {
   <p class="sk-error" role="alert" data-e2e="week.failed"><sk-icon name="alert" />{{ i18n.t('plan.failed') }}</p>
 }

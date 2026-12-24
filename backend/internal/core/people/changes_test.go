@@ -336,7 +336,7 @@ func TestSetGuardianFlags(t *testing.T) {
 		t.Fatalf("a bad ID: %v", err)
 	}
 	// A link for bills and pickup alone does not show the timetable (PROFILES §3).
-	if _, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(41), StudentId: elin, GuardianId: stefan,
+	if _, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(41), StudentId: elin, GuardianId: stefan, RowVersion: 2,
 		Flags: &corev1.GuardianFlags{Billing: true, Pickup: true}}); err != nil {
 		t.Fatal(err)
 	}
@@ -629,7 +629,7 @@ func TestChanges_brokenTransaction(t *testing.T) {
 			return err
 		},
 		"SetFlags": func(tx pgx.Tx) error {
-			_, _, err := people.SetFlags(bg, tx, now, day, actor, elin, stefan, people.Flags{InfoOnly: true})
+			_, err := people.SetRights(bg, tx, now, day, actor, elin, stefan, people.Rights{Flags: people.Flags{InfoOnly: true}})
 			return err
 		},
 		"Unlink": func(tx pgx.Tx) error {

@@ -1,6 +1,8 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import schedulesCss from '../../../styles/schedules.css' with { loader: 'file' };
+import familyCss from '../../../styles/family.css' with { loader: 'file' };
+import { familyDictionary } from '../../core/family/family.i18n';
 import { I18n } from '../../core/i18n/i18n';
 import { familyOnly } from '../../core/people/office';
 import { adminOnly } from '../../core/settings/admin';
@@ -15,7 +17,8 @@ export const schedulesRoutes: Routes = [
     providers: [SchedulesApi],
     resolve: {
       texts: () => inject(I18n).register('schedules', schedulesDictionary),
-      styles: () => loadStyles(schedulesCss),
+      family: () => inject(I18n).register('family', familyDictionary),
+      styles: () => loadStyles(schedulesCss, familyCss),
     },
     children: [
       {

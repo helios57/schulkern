@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
 import {
+  SetGuardianFlagsRequest,
+  LinkGuardianRequest,
   MasterDataServiceDefinition,
   PersonKind,
   PersonStatus,
@@ -236,19 +238,23 @@ test.describe('UJ-11 the notification list', () => {
       const person = await firstValueFrom(rpc.transport.request(people, people.methods.getPerson, { id: created.id }));
       const guardian = (name: string) => person.person!.guardians.find((g) => g.name === name)!.guardianId;
       await firstValueFrom(
-        rpc.transport.request(people, people.methods.setGuardianFlags, {
-          idempotencyKey: crypto.randomUUID(),
-          studentId: created.id,
-          guardianId: guardian(daniel.name),
-          flags: {
-            custody: false,
-            academicView: false,
-            billing: false,
-            pickup: false,
-            consentAuthority: false,
-            infoOnly: true,
-          },
-        }),
+        rpc.transport.request(
+          people,
+          people.methods.setGuardianFlags,
+          SetGuardianFlagsRequest.fromPartial({
+            idempotencyKey: crypto.randomUUID(),
+            studentId: created.id,
+            guardianId: guardian(daniel.name),
+            flags: {
+              custody: false,
+              academicView: false,
+              billing: false,
+              pickup: false,
+              consentAuthority: false,
+              infoOnly: true,
+            },
+          }),
+        ),
       );
       await invite(rpc, [guardian(anna.name), guardian(daniel.name)]);
       await acceptInvitation(annaPage, server, mail, anna.email!);
@@ -300,21 +306,25 @@ test.describe('UJ-11 the notification list', () => {
     try {
       // By mistake the school admin links Mirjam to Elin; then Elin gets another coach.
       await firstValueFrom(
-        rpc.transport.request(people, people.methods.linkGuardian, {
-          idempotencyKey: crypto.randomUUID(),
-          studentId: elinId,
-          firstName: mirjam.firstName,
-          lastName: mirjam.lastName,
-          email: mirjam.email,
-          flags: {
-            custody: true,
-            academicView: true,
-            billing: false,
-            pickup: false,
-            consentAuthority: false,
-            infoOnly: false,
-          },
-        }),
+        rpc.transport.request(
+          people,
+          people.methods.linkGuardian,
+          LinkGuardianRequest.fromPartial({
+            idempotencyKey: crypto.randomUUID(),
+            studentId: elinId,
+            firstName: mirjam.firstName,
+            lastName: mirjam.lastName,
+            email: mirjam.email,
+            flags: {
+              custody: true,
+              academicView: true,
+              billing: false,
+              pickup: false,
+              consentAuthority: false,
+              infoOnly: false,
+            },
+          }),
+        ),
       );
       await moveCoach(rpc, [elinId], petra.name);
     } finally {

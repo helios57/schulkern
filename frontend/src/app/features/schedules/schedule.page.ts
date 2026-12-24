@@ -72,6 +72,10 @@ export class SchedulePage {
   protected readonly failed = signal(false);
   /** The guardian has no child whose timetable she may read. */
   protected readonly none = signal(false);
+  /** The children of whom the school tells by phone when and where they are (REQ-CUST-SAFE-012). */
+  protected readonly byPhone = signal<readonly MyChild[]>([]);
+  /** Her rights changed while the form was open: it is gone, and nothing was saved (UJ-10.S3). */
+  protected readonly gone = signal(false);
 
   /** The form: open, the wished week, the first day as its field holds it, the reason. */
   protected readonly editing = signal(false);
@@ -168,24 +172,36 @@ export class SchedulePage {
 
   constructor() {
     // A guardian starts with her first child; a student has her own timetable.
-    if (this.session.view() === Role.ROLE_GUARDIAN) {
-      this.api.children().then(
+    let round = 0;
+    effect(() => {
+      this.api.changes();
+      if (this.session.view() !== Role.ROLE_GUARDIAN) return;
+      const call = ++round;
+      untracked(() => this.api.children()).then(
         (list) => {
+          if (call !== round) return;
+          this.byPhone.set(list.filter((c) => c.askSchool));
+          const rights = list.find((c) => c.studentId === this.studentId())?.rights;
+          if (this.editing() && !(rights?.custody && !rights.infoOnly)) {
+            this.editing.set(false);
+            this.gone.set(true);
+          }
           // A link for bills or pickup alone shows no timetable (PROFILES §3).
           const mine = list.filter((c) => c.seesTimetable);
           this.children.set(mine);
           this.none.set(mine.length === 0);
           if (mine.some((c) => c.studentId === this.studentId())) return;
-          // The address named a child that is not hers to see: what its timetable answered is no message of this page.
+          // The address named a child that is not hers to see, or no longer is: what its timetable answered is no message of this page.
           this.studentId.set(mine[0]?.studentId ?? '');
+          this.data.set(undefined);
           this.failed.set(false);
         },
         (error: unknown) => {
           console.warn('the children did not load', error);
-          this.failed.set(true);
+          if (call === round) this.failed.set(true);
         },
       );
-    }
+    });
     let latest = 0;
     effect(() => {
       this.api.changes();
@@ -276,6 +292,7 @@ export class SchedulePage {
   }
 
   protected ask(): void {
+    this.gone.set(false);
     this.late.set('');
     const today = this.session.me()?.today;
     const [d, first] = [this.data(), today ? isoDay(nextMonday(today)) : ''];
@@ -309,7 +326,10 @@ export class SchedulePage {
       console.warn('the request was not sent', error);
       // Another own request came first (a second window): the page shows it.
       if (error instanceof GrpcError && error.code === GrpcStatus.FAILED_PRECONDITION) this.editing.set(false);
-      else this.sendFailed.set(true);
+      else if (error instanceof GrpcError && error.code === GrpcStatus.PERMISSION_DENIED) {
+        this.editing.set(false);
+        this.gone.set(true);
+      } else this.sendFailed.set(true);
     } finally {
       this.busy.set(false);
     }

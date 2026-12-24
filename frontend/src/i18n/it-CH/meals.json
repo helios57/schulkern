@@ -1,6 +1,7 @@
 {
   "title": "Mensa",
   "child": "Figlio/a",
+  "byPhone": "La scuola ti dice al telefono quando e dove si trova {name}. Anche la mensa si modifica con lei al telefono.",
   "none": "{name} non ha un abbonamento alla mensa.",
   "noChild": "Qui compaiono i tuoi figli appena la scuola li ha collegati al tuo conto.",
   "subscribe": "Iscrivere {name}",

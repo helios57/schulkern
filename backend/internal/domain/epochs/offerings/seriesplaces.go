@@ -108,7 +108,7 @@ func announce(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal
 			continue
 		}
 		done[id] = true
-		o, err := one(ctx, tx, view, id)
+		o, err := one(ctx, tx, view, now, id)
 		if err != nil {
 			return err
 		}

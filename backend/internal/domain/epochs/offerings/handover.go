@@ -69,7 +69,7 @@ func (Handover) HandOver(ctx context.Context, tx pgx.Tx, now time.Time, h people
 
 func handOver(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, h people.Handover, u people.HandoverUnit, batch *notify.Batch) error {
 	id := u.ID
-	before, err := one(ctx, tx, p, id)
+	before, err := one(ctx, tx, p, now, id)
 	if err != nil {
 		return err
 	}
@@ -95,7 +95,7 @@ func handOver(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time
 	if _, err := tx.Exec(ctx, `UPDATE module_offerings SET updated_at = $2, row_version = row_version + 1 WHERE offering_id = $1::uuid`, id, now); err != nil {
 		return err
 	}
-	after, err := one(ctx, tx, p, id)
+	after, err := one(ctx, tx, p, now, id)
 	if err != nil {
 		return err
 	}

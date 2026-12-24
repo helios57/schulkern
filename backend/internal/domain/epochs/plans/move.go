@@ -14,6 +14,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -230,6 +231,11 @@ func (a *AdminService) MoveEnrolment(ctx context.Context, req *epochsv1.MoveEnro
 	})
 	if err != nil {
 		return nil, a.s.done("moving an enrolment", err)
+	}
+	if kept, named := people.Again(ctx); named && out.Offering != nil {
+		if out.Offering, err = a.roster(kept, a.s.pool, p, a.s.clock.Now(), req.GetOfferingId()); err != nil {
+			return nil, a.s.done("moving an enrolment", err)
+		}
 	}
 	return out, nil
 }

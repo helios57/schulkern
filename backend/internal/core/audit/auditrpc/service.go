@@ -55,13 +55,15 @@ func NewService(pool *pgxpool.Pool, log *slog.Logger) *Service {
 
 // ListAuditEntries returns a page of the trail and the number of entries the filters match.
 func (s *Service) ListAuditEntries(ctx context.Context, req *corev1.ListAuditEntriesRequest) (*corev1.ListAuditEntriesResponse, error) {
-	if _, ok := session.PrincipalFrom(ctx); !ok {
+	p, ok := session.PrincipalFrom(ctx)
+	if !ok {
 		return nil, status.Error(codes.Unauthenticated, "no session")
 	}
 	f, err := filterOf(req)
 	if err != nil {
 		return nil, err
 	}
+	f.Reader = p.UserID
 	limit := int(req.GetLimit())
 	if limit <= 0 || limit > MaxPage {
 		limit = MaxPage

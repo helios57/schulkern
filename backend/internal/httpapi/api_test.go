@@ -48,6 +48,7 @@ type apiSite struct {
 	api     *API
 	handler http.Handler
 	logs    bytes.Buffer // what the API and the MCP endpoint logged
+	guard   Guard        // what is asked before a method runs; nil lets everything pass
 }
 
 // newAPISite registers the session, account, chore and event services with the API; off names methods of a
@@ -60,7 +61,12 @@ func newAPISite(t *testing.T, off func(string) bool) *apiSite {
 	s.api = NewAPI(sessions, s.clock, log, off)
 	ws := NewRPCServer(nil, sessions.Tickets(), off)
 	t.Cleanup(func() { _ = ws.Shutdown(context.Background()) })
-	reg := Registrar(ws, s.api)
+	reg := Registrar(ws, s.api, func(ctx context.Context, method string, req any) (context.Context, error) {
+		if s.guard != nil {
+			return s.guard(ctx, method, req)
+		}
+		return ctx, nil
+	})
 	corev1.RegisterSessionServiceServer(reg, session.New(sessions, s.clock, nil))
 	accountv1.RegisterAccountServiceServer(reg, account.NewService(s.pool, s.clock, log).WithSessions(sessions))
 	corev1.RegisterChoreServiceServer(reg, chores.NewService(s.pool, s.clock, log, func() {}))

@@ -59,8 +59,12 @@ type Renderer struct {
 	// MessageInText: the text says what Params.Message holds (a name), so the list does not show it a second time as the message of
 	// the person who made the change.
 	MessageInText bool
-	// Whereabouts: the entry tells where the student is or will be (a ride, an absence). It disappears for a reader whom a pickup restriction
-	// names from today on, also one that begins later (REQ-CUST-SAFE-012).
+	// Own: the entry is also written to a guardian about a matter of her own (her rights, her conference), with her account as the subject and the
+	// student as the other record. Nothing else about a student is listed for a reader whom a pickup restriction names for her, in no role, also
+	// when the restriction begins later (REQ-CUST-SAFE-012): a new kind is closed to her.
+	Own bool
+	// Whereabouts: the entry tells when or where a student is without naming her (an offering of her plan moved). It disappears for a guardian
+	// whom a pickup restriction names for any student.
 	Whereabouts bool
 	Render      func(l i18n.Locale, v View) Text
 	// View is the role the notice is for, when it is for one alone (the coach's notice of a submitted plan), or the roles of the office: a
@@ -78,9 +82,9 @@ func NewRegistry() *Registry {
 	r := &Registry{renderers: map[string]Renderer{}}
 	r.Register(KindCoachChanged, Renderer{AboutStudent: true, Render: renderCoach})
 	r.Register(KindContactRoleGone, Renderer{AboutStudent: true, Render: renderContactRole})
-	r.Register(KindGuardianLinked, Renderer{AboutStudent: true, Render: renderGuardian(i18n.NoticeGuardianLinked)})
-	r.Register(KindGuardianFlags, Renderer{AboutStudent: true, Render: renderGuardian(i18n.NoticeGuardianFlags)})
-	r.Register(KindGuardianUnlinked, Renderer{Render: renderGuardian(i18n.NoticeGuardianUnlinked)})
+	r.Register(KindGuardianLinked, Renderer{AboutStudent: true, Own: true, Render: renderGuardian(i18n.NoticeGuardianLinked)})
+	r.Register(KindGuardianFlags, Renderer{AboutStudent: true, Own: true, Render: renderGuardian(i18n.NoticeGuardianFlags)})
+	r.Register(KindGuardianUnlinked, Renderer{Own: true, Render: renderGuardian(i18n.NoticeGuardianUnlinked)})
 	r.Register(KindRolesChanged, Renderer{Render: renderRoles})
 	r.Register(KindChoreAssigned, Renderer{AboutStudent: true, Render: renderChore})
 	r.Register(KindClassTeacherChanged, Renderer{Render: renderClassTeacher, View: authz.RoleTeacher})
@@ -383,10 +387,17 @@ func renderGuardian(key i18n.Key) func(l i18n.Locale, v View) Text {
 		if v.Student != nil {
 			student = v.Student.Name()
 		}
-		return Text{Topic: i18n.T(l, i18n.NoticeTopicGuardian, nil), Link: "/",
+		t := Text{Topic: i18n.T(l, i18n.NoticeTopicGuardian, nil), Link: "/",
 			What: i18n.T(l, key, map[string]string{
 				"student": student, "before": names(l, v.Params.Before, i18n.FlagKey), "after": names(l, v.Params.After, i18n.FlagKey),
 			})}
+		if v.Params.From != "" {
+			t.What += " " + i18n.T(l, i18n.NoticeGuardianFrom, map[string]string{"date": v.Params.From})
+		}
+		if v.Params.Until != "" {
+			t.What += " " + i18n.T(l, i18n.NoticeGuardianUntil, map[string]string{"date": v.Params.Until})
+		}
+		return t
 	}
 }
 

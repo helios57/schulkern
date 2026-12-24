@@ -11,6 +11,7 @@ import { dateChange } from './date-audit';
 import { deviceChange } from './device-audit';
 import { emergencyListChange } from './emergency-list-audit';
 import { loginServiceChange } from './login-audit';
+import { familyChange, linkExtras } from './family-audit';
 import { mealChange } from './meal-audit';
 
 /** The fields of a student's statistics as the audit row names them (slice 1A.10). */
@@ -36,6 +37,8 @@ const SETTINGS_SECTIONS: Readonly<Record<string, I18nKey>> = {
   bus_route: 'people.audit.settings.bus_route',
   care_offer: 'people.audit.settings.care_offer',
   broadcast_template: 'people.audit.settings.broadcast_template',
+  // Slice 9B.2: the rights proposed for a guardian added by hand.
+  new_guardian_flags: 'people.audit.settings.new_guardian_flags',
   time_windows: 'people.audit.settings.time_windows',
   // Slice 2A.1: the workload bands, and an epoch of the year (feature epochs).
   workload_bands: 'people.audit.settings.workload_bands',
@@ -117,6 +120,10 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   GUARDIAN_LINKED: 'people.trail.action.GUARDIAN_LINKED',
   GUARDIAN_FLAGS_CHANGED: 'people.trail.action.GUARDIAN_FLAGS_CHANGED',
   GUARDIAN_UNLINKED: 'people.trail.action.GUARDIAN_UNLINKED',
+  PICKUP_RESTRICTION_RECORDED: 'people.trail.action.PICKUP_RESTRICTION',
+  PICKUP_RESTRICTION_CHANGED: 'people.trail.action.PICKUP_RESTRICTION',
+  PICKUP_RESTRICTION_ENDED: 'people.trail.action.PICKUP_RESTRICTION',
+  FAMILY_CHECK_DONE: 'people.trail.action.FAMILY_CHECK_DONE',
   ACCOUNT_LOCKED: 'people.trail.action.ACCOUNT_LOCKED',
   ACCOUNT_UNLOCKED: 'people.trail.action.ACCOUNT_UNLOCKED',
   ADMIN_RECOVERED: 'people.trail.action.ADMIN_RECOVERED',
@@ -224,7 +231,17 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
   {
     id: 'guardians',
     key: 'people.trail.group.guardians',
-    actions: ['GUARDIAN_LINKED', 'GUARDIAN_FLAGS_CHANGED', 'GUARDIAN_UNLINKED', 'CONTACT_ROLE_SET', 'CONSENT_CHANGED'],
+    actions: [
+      'GUARDIAN_LINKED',
+      'GUARDIAN_FLAGS_CHANGED',
+      'GUARDIAN_UNLINKED',
+      'CONTACT_ROLE_SET',
+      'CONSENT_CHANGED',
+      'PICKUP_RESTRICTION_RECORDED',
+      'PICKUP_RESTRICTION_CHANGED',
+      'PICKUP_RESTRICTION_ENDED',
+      'FAMILY_CHECK_DONE',
+    ],
     overrides: false,
   },
   {
@@ -738,6 +755,7 @@ export class AuditText {
       consentAuthority: set.has('consent_authority'),
       infoOnly: set.has('info_only'),
     }).granted.map((key) => this.i18n.t(key));
+    granted.push(...linkExtras(this.i18n, names));
     return granted.length > 0 ? granted.join(', ') : this.i18n.t('people.none');
   }
 
@@ -1287,6 +1305,7 @@ export class AuditText {
       loginServiceChange(this.i18n, entry) ??
       emergencyListChange(this.i18n, entry) ??
       dateChange(this.i18n, entry) ??
+      familyChange(this.i18n, entry) ??
       entry.action
     );
   }

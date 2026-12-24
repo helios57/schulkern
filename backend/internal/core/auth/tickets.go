@@ -8,6 +8,7 @@ import (
 
 	wsgrpc "github.com/helios57/NgGoRPC/wsgrpc/v2"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 )
@@ -176,4 +177,20 @@ func (s *Service) SessionIdentity(ctx context.Context, sessionID string) (Identi
 		return Identity{}, fmt.Errorf("auth: reading the session: %w", err)
 	}
 	return id, nil
+}
+
+// DropTickets deletes the unused WebSocket tickets of an account in the caller's transaction (REQ-TECH-SEC-003, UJ-10.E3): whoever changes
+// what a person may see leaves her no ticket from before. It takes the account's row first (the lock order), so a ticket that is being
+// written is deleted too, or is written after the change.
+func DropTickets(ctx context.Context, tx interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}, userID string) error {
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM users WHERE user_id = $1::uuid FOR NO KEY UPDATE`, userID); err != nil {
+		return fmt.Errorf("auth: locking an account: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `
+		DELETE FROM auth_ws_tickets t USING auth_sessions s WHERE t.session_id = s.session_id AND s.user_id = $1::uuid`, userID); err != nil {
+		return fmt.Errorf("auth: deleting tickets: %w", err)
+	}
+	return nil
 }

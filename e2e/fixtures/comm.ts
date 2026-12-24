@@ -146,10 +146,14 @@ export async function rights(
   student: string,
   flags: Partial<GuardianFlags>,
 ): Promise<void> {
+  const studentId = await personId(admin, server, PersonKind.PERSON_KIND_STUDENT, student);
+  const { person } = await call(admin, server, MasterDataServiceDefinition, 'getPerson', { id: studentId });
+  const link = person!.guardians.find((g) => g.name === name)!;
   await call(admin, server, MasterDataServiceDefinition, 'setGuardianFlags', {
     idempotencyKey: key(),
-    studentId: await personId(admin, server, PersonKind.PERSON_KIND_STUDENT, student),
-    guardianId: await personId(admin, server, PersonKind.PERSON_KIND_GUARDIAN, name),
+    studentId,
+    guardianId: link.guardianId,
+    rowVersion: link.rowVersion,
     flags,
   });
 }

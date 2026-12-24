@@ -212,7 +212,7 @@ func (s *Service) ChangeMeals(ctx context.Context, req *mealsv1.ChangeMealsReque
 	out := &mealsv1.ChangeMealsResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "ChangeMeals", out, func(tx pgx.Tx, now time.Time) error {
 		today := dayOf(now)
-		c, err := access(ctx, tx, p, req.GetStudentId(), today)
+		c, err := mayChange(ctx, tx, p, req.GetStudentId(), today)
 		if err != nil {
 			return err
 		}
@@ -389,7 +389,7 @@ func (s *Service) EndMeals(ctx context.Context, req *mealsv1.EndMealsRequest) (*
 	out := &mealsv1.EndMealsResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "EndMeals", out, func(tx pgx.Tx, now time.Time) error {
 		today := dayOf(now)
-		c, err := access(ctx, tx, p, req.GetStudentId(), today)
+		c, err := mayChange(ctx, tx, p, req.GetStudentId(), today)
 		if err != nil {
 			return err
 		}

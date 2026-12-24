@@ -201,8 +201,7 @@ func remindable(ctx context.Context, tx querier, today time.Time, epochID string
 	if len(ids) == 0 {
 		return out, nil
 	}
-	// The family: the student's own account and the guardians with custody or academic view, not info-only,
-	// whose account was invited (a notice reaches no other).
+	// The family: the student's own account and the guardians who are told, whose account was invited (a notice reaches no other).
 	rows, err = tx.Query(ctx, `
 		SELECT student_id::text, user_id::text FROM (
 		    SELECT st.student_id, st.user_id FROM students st JOIN users u ON u.user_id = st.user_id
@@ -210,8 +209,8 @@ func remindable(ctx context.Context, tx querier, today time.Time, epochID string
 		    UNION
 		    SELECT sg.student_id, g.user_id FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
 		    JOIN users u ON u.user_id = g.user_id
-		    WHERE sg.student_id = ANY($1::uuid[]) AND sg.valid_period @> $2::date AND (sg.custody OR sg.academic_view)
-		      AND NOT sg.info_only AND u.status <> 'NOT_INVITED') f
+		    WHERE sg.student_id = ANY($1::uuid[]) AND sg.valid_period @> $2::date AND guardian_is_told(sg.info_only, sg.informed, sg.custody, sg.academic_view)
+		      AND NOT pickup_restricted(sg.student_id, g.user_id, daterange($2::date, NULL)) AND u.status <> 'NOT_INVITED') f
 		ORDER BY 1, 2`, ids, day)
 	if err != nil {
 		return out, err

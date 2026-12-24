@@ -198,6 +198,15 @@ func (st *state) wire(now time.Time, r rules, c caller) *mealsv1.StudentMeals {
 	if c.billing {
 		out.Lines, out.TotalRappen = st.wireLines(today)
 	}
+	if c.byPhone {
+		out.ByPhone, out.EndDays = true, nil
+		for _, x := range out.Subscriptions {
+			x.CanWithdraw, x.WeekdaysUnconfirmed = false, false
+		}
+		for _, d := range out.Days {
+			d.CanCancel, d.CanSignIn = false, false
+		}
+	}
 	return out
 }
 
@@ -309,15 +318,15 @@ func (s *Service) GetFamilyMeals(ctx context.Context, _ *mealsv1.GetFamilyMealsR
 		}
 		out.Rules = r.wire(now)
 		rows, err := tx.Query(ctx, `
-			SELECT s.student_id::text, bool_or(sg.billing) FROM students s JOIN student_guardians sg USING (student_id) JOIN guardians g USING (guardian_id)
+			SELECT s.student_id::text, bool_or(sg.billing), pickup_restricted(s.student_id, $1::uuid, daterange($2::date, NULL)) FROM students s JOIN student_guardians sg USING (student_id) JOIN guardians g USING (guardian_id)
 			WHERE g.user_id = $1::uuid AND sg.valid_period @> $2::date AND NOT sg.info_only AND (sg.custody OR sg.academic_view)
 			GROUP BY s.student_id ORDER BY s.first_name, s.last_name, s.student_id`, p.UserID, iso(dayOf(now)))
 		if err != nil {
 			return err
 		}
 		type kid struct {
-			ID      string
-			Billing bool
+			ID               string
+			Billing, ByPhone bool
 		}
 		kids, err := pgx.CollectRows(rows, pgx.RowToStructByPos[kid])
 		if err != nil {

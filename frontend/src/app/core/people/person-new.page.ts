@@ -171,6 +171,10 @@ export class PersonNewPage {
     () => this.classes().find((c) => c.id === this.classId())?.classTeacherName ?? '',
   );
 
+  /** The person a pickup restriction may name: the warning stands until another person is typed or she is saved anyway. */
+  protected readonly warned = signal('');
+  protected readonly typed = computed(() => [this.firstName(), this.lastName(), this.email()].join('\n'));
+
   /** Adds the typed guardian to the list; false when a field needs a correction. */
   protected addGuardian(): boolean {
     this.gTried.set(true);
@@ -197,7 +201,8 @@ export class PersonNewPage {
     this.guardians.update((list) => list.filter((g) => g.email !== email));
   }
 
-  protected async save(): Promise<void> {
+  /** Saves; anyway: the warning that a pickup restriction may name the person was read. */
+  protected async save(anyway = false): Promise<void> {
     if (this.saving()) return;
     this.tried.set(true);
     this.serverError.set(null);
@@ -215,6 +220,7 @@ export class PersonNewPage {
               email: this.email().trim(),
               locale: this.locale(),
               roles: [...this.roles()],
+              restrictedPersonConfirmed: anyway,
             })
           : await this.api.createStudent({
               idempotencyKey: this.key,
@@ -233,6 +239,10 @@ export class PersonNewPage {
       // Abbrechen in the step-up prompt: nothing saved, the form keeps its input.
       if (error instanceof StepUpCancelled) return;
       console.warn('saving the person failed', error);
+      if (error instanceof GrpcError && error.message === 'restricted_person') {
+        this.warned.set(this.typed());
+        return;
+      }
       this.serverError.set(serverErrorOf(error));
     } finally {
       this.saving.set(false);

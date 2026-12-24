@@ -16,7 +16,7 @@ import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Commands } from '../../core/rpc/attempt';
 import { EventStream } from '../../core/rpc/events';
-import { CHILDREN_EVENT } from '../../core/shell/my-children';
+import { CHILDREN_EVENT } from '../../core/shell/children-event';
 
 /** The conferences with parents (ConferenceService, slice 8A.6); `changes` moves with every live change. */
 @Injectable()

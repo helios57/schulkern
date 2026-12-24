@@ -6,6 +6,7 @@ import { GrpcError, GrpcStatus, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { NEVER, defer, of, throwError } from 'rxjs';
 import { Person, PersonKind, SetStudentLevelRequest } from '../../../gen/schulkern/core/v1/people';
 import { Role } from '../../../gen/schulkern/core/v1/session';
+import { PickupApi } from '../family/pickup.api';
 import { I18n } from '../i18n/i18n';
 import { EventStream } from '../rpc/events';
 import { SessionStore } from '../rpc/session.store';
@@ -65,6 +66,7 @@ describe('the enrolments that stay after a level was changed', () => {
         },
         { provide: NG_GO_RPC_CLIENT, useValue: { createTransport: () => transport } },
         { provide: EventStream, useValue: { of: () => NEVER, snapshots: NEVER } },
+        { provide: PickupApi, useValue: { changes: signal(0), restrictions: async () => [] } },
         provideRouter([
           { path: 'people/:id', component: PersonPage },
           { path: 'people/:id/edit', component: PersonEditPage },

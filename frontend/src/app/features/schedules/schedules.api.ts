@@ -15,6 +15,7 @@ import {
 } from '../../../gen/schulkern/schedules/v1/schedules';
 import { EventStream, HALF_DAYS_EVENT } from '../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../core/rpc/session.store';
+import { CHILDREN_EVENT } from '../../core/shell/children-event';
 
 /** The live event of a change of the school's rules for half-days (scope school). */
 const RULES_EVENT = 'schulkern.schedules.v1.ScheduleSettingsChanged';
@@ -36,6 +37,8 @@ export class SchedulesApi {
       events?.of(HALF_DAYS_EVENT).subscribe(bump),
       events?.of(RULES_EVENT).subscribe(bump),
       events?.of(SETTINGS_CHANGED).subscribe(bump),
+      // A guardian's rights or links changed: the page follows at once (slice 9B.2, UJ-10.S3).
+      events?.of(CHILDREN_EVENT).subscribe(bump),
       events?.snapshots.subscribe(bump),
     ];
     inject(DestroyRef).onDestroy(() => subs.forEach((s) => s?.unsubscribe()));

@@ -2,24 +2,23 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { RouterLink } from '@angular/router';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
-import { FamilyServiceDefinition, MyChild } from '../../../gen/schulkern/core/v1/family';
+import { FamilyServiceDefinition, MyChild, NextHolidays } from '../../../gen/schulkern/core/v1/family';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
+import { ChildStanding } from '../family/child-standing';
 import { I18n } from '../i18n/i18n';
 import { EventStream } from '../rpc/events';
 import { SessionStore } from '../rpc/session.store';
-
-/** The type of the live event of a change to a guardian's children (scope of the guardian's own account). */
-export const CHILDREN_EVENT = 'schulkern.core.v1.ChildrenChanged';
+import { CHILDREN_EVENT } from './children-event';
 
 /**
  * A guardian's children on the core start page (board Home, *Deine Kinder*): name, class, class
  * teacher and coach; an info-only link is marked. It loads again live when the office changes a link,
- * its rights or a child's master data (UJ-17.S8, S49).
+ * its rights or a child's master data (UJ-17.S8, S49); what the rights mean for a child stands on her card (ChildStanding, slice 9B.2).
  */
 @Component({
   selector: 'sk-my-children',
-  imports: [Chip, Icon, RouterLink],
+  imports: [Chip, ChildStanding, Icon, RouterLink],
   templateUrl: './my-children.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -34,6 +33,7 @@ export class MyChildren {
   /** Her documents, the finished reports, while the feature learning is on (slice 6B.3; UJ-02.S94). */
   protected readonly documents = computed(() => this.session?.features().includes('learning') ?? false);
   protected readonly children = signal<readonly MyChild[] | null>(null);
+  protected readonly holidays = signal<NextHolidays | undefined>(undefined);
   private latest = 0;
 
   constructor() {
@@ -53,7 +53,9 @@ export class MyChildren {
       const answer = await firstValueFrom(
         this.transport.request(FamilyServiceDefinition, FamilyServiceDefinition.methods.listMyChildren, {}),
       );
-      if (call === this.latest) this.children.set(answer.children);
+      if (call !== this.latest) return;
+      this.children.set(answer.children);
+      this.holidays.set(answer.holidays);
     } catch (error) {
       console.warn('the children did not load', error);
     }

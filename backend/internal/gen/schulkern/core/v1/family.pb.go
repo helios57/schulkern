@@ -66,7 +66,9 @@ func (*ListMyChildrenRequest) Descriptor() ([]byte, []int) {
 type ListMyChildrenResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The children the caller is a guardian of today; empty when the caller is no guardian.
-	Children      []*MyChild `protobuf:"bytes,1,rep,name=children,proto3" json:"children,omitempty"`
+	Children []*MyChild `protobuf:"bytes,1,rep,name=children,proto3" json:"children,omitempty"`
+	// The next holidays of the school, for whoever collects a child; unset when none are entered.
+	Holidays      *NextHolidays `protobuf:"bytes,2,opt,name=holidays,proto3" json:"holidays,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -108,6 +110,77 @@ func (x *ListMyChildrenResponse) GetChildren() []*MyChild {
 	return nil
 }
 
+func (x *ListMyChildrenResponse) GetHolidays() *NextHolidays {
+	if x != nil {
+		return x.Holidays
+	}
+	return nil
+}
+
+// Holidays of the school that are not over.
+type NextHolidays struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Their name.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The first day.
+	First *v1.LocalDate `protobuf:"bytes,2,opt,name=first,proto3" json:"first,omitempty"`
+	// The last day.
+	Last          *v1.LocalDate `protobuf:"bytes,3,opt,name=last,proto3" json:"last,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NextHolidays) Reset() {
+	*x = NextHolidays{}
+	mi := &file_schulkern_core_v1_family_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NextHolidays) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NextHolidays) ProtoMessage() {}
+
+func (x *NextHolidays) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_family_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NextHolidays.ProtoReflect.Descriptor instead.
+func (*NextHolidays) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_family_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *NextHolidays) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *NextHolidays) GetFirst() *v1.LocalDate {
+	if x != nil {
+		return x.First
+	}
+	return nil
+}
+
+func (x *NextHolidays) GetLast() *v1.LocalDate {
+	if x != nil {
+		return x.Last
+	}
+	return nil
+}
+
 // A child of the caller as the start page shows it.
 type MyChild struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -133,14 +206,26 @@ type MyChild struct {
 	// Since when she has this coach, when that changed within the last 30 days (UJ-11.S4); unset otherwise.
 	CoachSince *v1.LocalDate `protobuf:"bytes,10,opt,name=coach_since,json=coachSince,proto3" json:"coach_since,omitempty"`
 	// The caller has custody of the child: she keeps the child's health data and emergency contacts (PROFILES §3, "Emergency card").
-	Custody       bool `protobuf:"varint,11,opt,name=custody,proto3" json:"custody,omitempty"`
+	Custody bool `protobuf:"varint,11,opt,name=custody,proto3" json:"custody,omitempty"`
+	// Where the child is or will be is told by the school by phone: the pages show no time and no place of hers, and say so. They never
+	// say why (REQ-CUST-SAFE-012).
+	AskSchool bool `protobuf:"varint,12,opt,name=ask_school,json=askSchool,proto3" json:"ask_school,omitempty"`
+	// The caller's rights for the child.
+	Rights *GuardianFlags `protobuf:"bytes,13,opt,name=rights,proto3" json:"rights,omitempty"`
+	// Her rights before their last change, while that is at most 30 days ago; unset otherwise.
+	RightsBefore *GuardianFlags `protobuf:"bytes,14,opt,name=rights_before,json=rightsBefore,proto3" json:"rights_before,omitempty"`
+	// The day of that change.
+	RightsSince *v1.LocalDate `protobuf:"bytes,15,opt,name=rights_since,json=rightsSince,proto3" json:"rights_since,omitempty"`
+	// Today and the next day with the half-days the child is at school, for somebody who may collect her but does not see her timetable
+	// (UJ-10.S2); empty for everybody else.
+	Days          []*SchoolDay `protobuf:"bytes,16,rep,name=days,proto3" json:"days,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *MyChild) Reset() {
 	*x = MyChild{}
-	mi := &file_schulkern_core_v1_family_proto_msgTypes[2]
+	mi := &file_schulkern_core_v1_family_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -152,7 +237,7 @@ func (x *MyChild) String() string {
 func (*MyChild) ProtoMessage() {}
 
 func (x *MyChild) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_family_proto_msgTypes[2]
+	mi := &file_schulkern_core_v1_family_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -165,7 +250,7 @@ func (x *MyChild) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MyChild.ProtoReflect.Descriptor instead.
 func (*MyChild) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_family_proto_rawDescGZIP(), []int{2}
+	return file_schulkern_core_v1_family_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *MyChild) GetStudentId() string {
@@ -245,6 +330,105 @@ func (x *MyChild) GetCustody() bool {
 	return false
 }
 
+func (x *MyChild) GetAskSchool() bool {
+	if x != nil {
+		return x.AskSchool
+	}
+	return false
+}
+
+func (x *MyChild) GetRights() *GuardianFlags {
+	if x != nil {
+		return x.Rights
+	}
+	return nil
+}
+
+func (x *MyChild) GetRightsBefore() *GuardianFlags {
+	if x != nil {
+		return x.RightsBefore
+	}
+	return nil
+}
+
+func (x *MyChild) GetRightsSince() *v1.LocalDate {
+	if x != nil {
+		return x.RightsSince
+	}
+	return nil
+}
+
+func (x *MyChild) GetDays() []*SchoolDay {
+	if x != nil {
+		return x.Days
+	}
+	return nil
+}
+
+// A day of a child as somebody who collects her reads it.
+type SchoolDay struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The day.
+	Day *v1.LocalDate `protobuf:"bytes,1,opt,name=day,proto3" json:"day,omitempty"`
+	// She is at school in the morning.
+	Morning bool `protobuf:"varint,2,opt,name=morning,proto3" json:"morning,omitempty"`
+	// She is at school in the afternoon.
+	Afternoon     bool `protobuf:"varint,3,opt,name=afternoon,proto3" json:"afternoon,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SchoolDay) Reset() {
+	*x = SchoolDay{}
+	mi := &file_schulkern_core_v1_family_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SchoolDay) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SchoolDay) ProtoMessage() {}
+
+func (x *SchoolDay) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_family_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SchoolDay.ProtoReflect.Descriptor instead.
+func (*SchoolDay) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_family_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *SchoolDay) GetDay() *v1.LocalDate {
+	if x != nil {
+		return x.Day
+	}
+	return nil
+}
+
+func (x *SchoolDay) GetMorning() bool {
+	if x != nil {
+		return x.Morning
+	}
+	return false
+}
+
+func (x *SchoolDay) GetAfternoon() bool {
+	if x != nil {
+		return x.Afternoon
+	}
+	return false
+}
+
 // The live event of a change to a guardian's children (scope "user:<the guardian's account>"): a
 // link, its rights or a child's master data changed. It carries nothing; the start page loads again.
 type ChildrenChanged struct {
@@ -255,7 +439,7 @@ type ChildrenChanged struct {
 
 func (x *ChildrenChanged) Reset() {
 	*x = ChildrenChanged{}
-	mi := &file_schulkern_core_v1_family_proto_msgTypes[3]
+	mi := &file_schulkern_core_v1_family_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -267,7 +451,7 @@ func (x *ChildrenChanged) String() string {
 func (*ChildrenChanged) ProtoMessage() {}
 
 func (x *ChildrenChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_family_proto_msgTypes[3]
+	mi := &file_schulkern_core_v1_family_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -280,7 +464,7 @@ func (x *ChildrenChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChildrenChanged.ProtoReflect.Descriptor instead.
 func (*ChildrenChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_family_proto_rawDescGZIP(), []int{3}
+	return file_schulkern_core_v1_family_proto_rawDescGZIP(), []int{5}
 }
 
 // The live event of a change to who teaches a student (an enrolment in a lesson came or went; scopes: her family, her teachers and "teachers").
@@ -293,7 +477,7 @@ type TeachingChanged struct {
 
 func (x *TeachingChanged) Reset() {
 	*x = TeachingChanged{}
-	mi := &file_schulkern_core_v1_family_proto_msgTypes[4]
+	mi := &file_schulkern_core_v1_family_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -305,7 +489,7 @@ func (x *TeachingChanged) String() string {
 func (*TeachingChanged) ProtoMessage() {}
 
 func (x *TeachingChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_family_proto_msgTypes[4]
+	mi := &file_schulkern_core_v1_family_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -318,7 +502,7 @@ func (x *TeachingChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TeachingChanged.ProtoReflect.Descriptor instead.
 func (*TeachingChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_family_proto_rawDescGZIP(), []int{4}
+	return file_schulkern_core_v1_family_proto_rawDescGZIP(), []int{6}
 }
 
 // The live event of a change to what the kitchen shows of a child: her name, from when to when she is at the school, a tag that a consent covers, or
@@ -331,7 +515,7 @@ type KitchenListChanged struct {
 
 func (x *KitchenListChanged) Reset() {
 	*x = KitchenListChanged{}
-	mi := &file_schulkern_core_v1_family_proto_msgTypes[5]
+	mi := &file_schulkern_core_v1_family_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -343,7 +527,7 @@ func (x *KitchenListChanged) String() string {
 func (*KitchenListChanged) ProtoMessage() {}
 
 func (x *KitchenListChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_family_proto_msgTypes[5]
+	mi := &file_schulkern_core_v1_family_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -356,17 +540,22 @@ func (x *KitchenListChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KitchenListChanged.ProtoReflect.Descriptor instead.
 func (*KitchenListChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_family_proto_rawDescGZIP(), []int{5}
+	return file_schulkern_core_v1_family_proto_rawDescGZIP(), []int{7}
 }
 
 var File_schulkern_core_v1_family_proto protoreflect.FileDescriptor
 
 const file_schulkern_core_v1_family_proto_rawDesc = "" +
 	"\n" +
-	"\x1eschulkern/core/v1/family.proto\x12\x11schulkern.core.v1\x1a\x1fschulkern/common/v1/types.proto\"\x17\n" +
-	"\x15ListMyChildrenRequest\"P\n" +
+	"\x1eschulkern/core/v1/family.proto\x12\x11schulkern.core.v1\x1a\x1fschulkern/common/v1/types.proto\x1a\x1eschulkern/core/v1/people.proto\"\x17\n" +
+	"\x15ListMyChildrenRequest\"\x8d\x01\n" +
 	"\x16ListMyChildrenResponse\x126\n" +
-	"\bchildren\x18\x01 \x03(\v2\x1a.schulkern.core.v1.MyChildR\bchildren\"\x8c\x03\n" +
+	"\bchildren\x18\x01 \x03(\v2\x1a.schulkern.core.v1.MyChildR\bchildren\x12;\n" +
+	"\bholidays\x18\x02 \x01(\v2\x1f.schulkern.core.v1.NextHolidaysR\bholidays\"\x8c\x01\n" +
+	"\fNextHolidays\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x124\n" +
+	"\x05first\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x05first\x122\n" +
+	"\x04last\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x04last\"\xa1\x05\n" +
 	"\aMyChild\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1d\n" +
@@ -384,7 +573,17 @@ const file_schulkern_core_v1_family_proto_rawDesc = "" +
 	"\vcoach_since\x18\n" +
 	" \x01(\v2\x1e.schulkern.common.v1.LocalDateR\n" +
 	"coachSince\x12\x18\n" +
-	"\acustody\x18\v \x01(\bR\acustody\"\x11\n" +
+	"\acustody\x18\v \x01(\bR\acustody\x12\x1d\n" +
+	"\n" +
+	"ask_school\x18\f \x01(\bR\taskSchool\x128\n" +
+	"\x06rights\x18\r \x01(\v2 .schulkern.core.v1.GuardianFlagsR\x06rights\x12E\n" +
+	"\rrights_before\x18\x0e \x01(\v2 .schulkern.core.v1.GuardianFlagsR\frightsBefore\x12A\n" +
+	"\frights_since\x18\x0f \x01(\v2\x1e.schulkern.common.v1.LocalDateR\vrightsSince\x120\n" +
+	"\x04days\x18\x10 \x03(\v2\x1c.schulkern.core.v1.SchoolDayR\x04days\"u\n" +
+	"\tSchoolDay\x120\n" +
+	"\x03day\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03day\x12\x18\n" +
+	"\amorning\x18\x02 \x01(\bR\amorning\x12\x1c\n" +
+	"\tafternoon\x18\x03 \x01(\bR\tafternoon\"\x11\n" +
 	"\x0fChildrenChanged\"\x11\n" +
 	"\x0fTeachingChanged\"\x14\n" +
 	"\x12KitchenListChanged2v\n" +
@@ -403,26 +602,37 @@ func file_schulkern_core_v1_family_proto_rawDescGZIP() []byte {
 	return file_schulkern_core_v1_family_proto_rawDescData
 }
 
-var file_schulkern_core_v1_family_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_schulkern_core_v1_family_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_schulkern_core_v1_family_proto_goTypes = []any{
 	(*ListMyChildrenRequest)(nil),  // 0: schulkern.core.v1.ListMyChildrenRequest
 	(*ListMyChildrenResponse)(nil), // 1: schulkern.core.v1.ListMyChildrenResponse
-	(*MyChild)(nil),                // 2: schulkern.core.v1.MyChild
-	(*ChildrenChanged)(nil),        // 3: schulkern.core.v1.ChildrenChanged
-	(*TeachingChanged)(nil),        // 4: schulkern.core.v1.TeachingChanged
-	(*KitchenListChanged)(nil),     // 5: schulkern.core.v1.KitchenListChanged
-	(*v1.LocalDate)(nil),           // 6: schulkern.common.v1.LocalDate
+	(*NextHolidays)(nil),           // 2: schulkern.core.v1.NextHolidays
+	(*MyChild)(nil),                // 3: schulkern.core.v1.MyChild
+	(*SchoolDay)(nil),              // 4: schulkern.core.v1.SchoolDay
+	(*ChildrenChanged)(nil),        // 5: schulkern.core.v1.ChildrenChanged
+	(*TeachingChanged)(nil),        // 6: schulkern.core.v1.TeachingChanged
+	(*KitchenListChanged)(nil),     // 7: schulkern.core.v1.KitchenListChanged
+	(*v1.LocalDate)(nil),           // 8: schulkern.common.v1.LocalDate
+	(*GuardianFlags)(nil),          // 9: schulkern.core.v1.GuardianFlags
 }
 var file_schulkern_core_v1_family_proto_depIdxs = []int32{
-	2, // 0: schulkern.core.v1.ListMyChildrenResponse.children:type_name -> schulkern.core.v1.MyChild
-	6, // 1: schulkern.core.v1.MyChild.coach_since:type_name -> schulkern.common.v1.LocalDate
-	0, // 2: schulkern.core.v1.FamilyService.ListMyChildren:input_type -> schulkern.core.v1.ListMyChildrenRequest
-	1, // 3: schulkern.core.v1.FamilyService.ListMyChildren:output_type -> schulkern.core.v1.ListMyChildrenResponse
-	3, // [3:4] is the sub-list for method output_type
-	2, // [2:3] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	3,  // 0: schulkern.core.v1.ListMyChildrenResponse.children:type_name -> schulkern.core.v1.MyChild
+	2,  // 1: schulkern.core.v1.ListMyChildrenResponse.holidays:type_name -> schulkern.core.v1.NextHolidays
+	8,  // 2: schulkern.core.v1.NextHolidays.first:type_name -> schulkern.common.v1.LocalDate
+	8,  // 3: schulkern.core.v1.NextHolidays.last:type_name -> schulkern.common.v1.LocalDate
+	8,  // 4: schulkern.core.v1.MyChild.coach_since:type_name -> schulkern.common.v1.LocalDate
+	9,  // 5: schulkern.core.v1.MyChild.rights:type_name -> schulkern.core.v1.GuardianFlags
+	9,  // 6: schulkern.core.v1.MyChild.rights_before:type_name -> schulkern.core.v1.GuardianFlags
+	8,  // 7: schulkern.core.v1.MyChild.rights_since:type_name -> schulkern.common.v1.LocalDate
+	4,  // 8: schulkern.core.v1.MyChild.days:type_name -> schulkern.core.v1.SchoolDay
+	8,  // 9: schulkern.core.v1.SchoolDay.day:type_name -> schulkern.common.v1.LocalDate
+	0,  // 10: schulkern.core.v1.FamilyService.ListMyChildren:input_type -> schulkern.core.v1.ListMyChildrenRequest
+	1,  // 11: schulkern.core.v1.FamilyService.ListMyChildren:output_type -> schulkern.core.v1.ListMyChildrenResponse
+	11, // [11:12] is the sub-list for method output_type
+	10, // [10:11] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_core_v1_family_proto_init() }
@@ -430,13 +640,14 @@ func file_schulkern_core_v1_family_proto_init() {
 	if File_schulkern_core_v1_family_proto != nil {
 		return
 	}
+	file_schulkern_core_v1_people_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_core_v1_family_proto_rawDesc), len(file_schulkern_core_v1_family_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

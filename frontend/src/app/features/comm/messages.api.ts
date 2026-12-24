@@ -17,7 +17,7 @@ import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Commands } from '../../core/rpc/attempt';
 import { EventStream } from '../../core/rpc/events';
 import { SessionStore } from '../../core/rpc/session.store';
-import { CHILDREN_EVENT } from '../../core/shell/my-children';
+import { CHILDREN_EVENT } from '../../core/shell/children-event';
 
 /** The live events that change what a person reads: a message, the school's settings, who teaches whom, and the children and rights of a guardian. */
 const EVENTS = [

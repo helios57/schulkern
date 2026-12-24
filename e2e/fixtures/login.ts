@@ -142,7 +142,7 @@ export async function enterCode(page: Page, server: Server, email: string): Prom
 }
 
 /** Where a signed-in person starts: the office on /overview, the kitchen on its list while the lunch is on, everyone else on the start page /. */
-export const START = /^[^?#]*:\/\/[^/]+\/(overview|kitchen)?$/;
+export const START = /^[^?#]*:\/\/[^/]+\/(overview|kitchen|pickup)?$/;
 
 /**
  * The staff personas the setup project signs in for real once per run (setup/sessions.setup.ts):

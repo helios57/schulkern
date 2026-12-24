@@ -1,0 +1,216 @@
+// PickupService: who may collect a child, and the decisions of a court or the KESB that a person may not (board PickupRestrictions, and
+// the list of the care staff on the board Guardians). REQ-CUST-SAFE-012, REQ-CUST-GOV-010, REQ-CUST-OPS-011; UJ-10.S2, S3, E50–E52.
+syntax = "proto3";
+
+package schulkern.core.v1;
+
+import "google/protobuf/timestamp.proto";
+import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/people.proto";
+import "schulkern/core/v1/session.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
+
+// Authorization rows (PROFILES §3): "Pickup restriction (court or KESB): record, change, end" (the school admin; the secretary reads) and
+// "Pickup verification & restrictions" for the list (care staff, secretary, school admin). Whoever is named by a restriction never learns
+// of it, in no role: it is missing from every answer she gets, and a command about it answers NOT_FOUND "not found". A restriction has
+// no exception, not even for a day. Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no UUID
+// or that another person or another call used before.
+service PickupService {
+  // The restrictions of the school, those of one child with student_id: the active and coming ones first, then those that are over.
+  // INVALID_ARGUMENT "student_id" for an ID that is no UUID. Reading tells nobody.
+  rpc ListPickupRestrictions(ListPickupRestrictionsRequest) returns (ListPickupRestrictionsResponse);
+  // Records a restriction, or changes the one named by restriction_id. It holds at once on every screen, one audit row, and nobody is
+  // told (PROFILES §3). INVALID_ARGUMENT "student_id" (not at the school), "person" (neither a guardian of the child nor a name, or
+  // both), "reference" (empty or over 200 characters), "period" (a day that is none, or a last day before the first or before today);
+  // NOT_FOUND "not found" for an unknown restriction; ABORTED "stale" when somebody changed or ended it since row_version;
+  // FAILED_PRECONDITION "similar_person" when an account has the name of the person and neither user_id nor other_user_ids says who she is
+  // (FindPickupPersons names them), and "STEP_UP_REQUIRED" for a change after which it holds on fewer days.
+  rpc SavePickupRestriction(SavePickupRestrictionRequest) returns (SavePickupRestrictionResponse);
+  // Ends a restriction at once, because the authority lifted it or, with mistaken, because it was recorded by mistake: it holds no more, and
+  // stays in the list as ended. Nobody is told. FAILED_PRECONDITION "STEP_UP_REQUIRED"; INVALID_ARGUMENT "reason" (missing for a mistake, or over
+  // 300 characters); NOT_FOUND "not found"; ABORTED "stale" when somebody changed or ended it since row_version.
+  rpc EndPickupRestriction(EndPickupRestrictionRequest) returns (EndPickupRestrictionResponse);
+  // The accounts of guardians and staff members whose name may be that of a person: the school admin says which one she is, or none.
+  // INVALID_ARGUMENT "name" (empty or over 120 characters).
+  rpc FindPickupPersons(FindPickupPersonsRequest) returns (FindPickupPersonsResponse);
+  // The children enrolled today with who may collect them and who may not (REQ-CUST-SAFE-012), by last name; query narrows them by name.
+  // A child for whom a restriction names the caller is missing. INVALID_ARGUMENT "query" over 100 characters.
+  rpc GetPickupList(GetPickupListRequest) returns (GetPickupListResponse);
+}
+
+// Asks for the restrictions.
+message ListPickupRestrictionsRequest {
+  // The ID of one child; empty for the whole school.
+  string student_id = 1;
+}
+
+// The restrictions the caller may see.
+message ListPickupRestrictionsResponse {
+  // The restrictions: active and coming ones first, by child.
+  repeated PickupRestriction restrictions = 1;
+}
+
+// A decision that a person may not collect a child.
+message PickupRestriction {
+  // The ID of the restriction.
+  string id = 1;
+  // The ID of the child.
+  string student_id = 2;
+  // The child's name.
+  string student_name = 3;
+  // The ID of the guardian it names; empty for a person without an account.
+  string guardian_id = 4;
+  // The name of the person it names.
+  string person_name = 5;
+  // The number of the decision ("KESB 2027-014"); the paper itself stays in the files.
+  string reference = 6;
+  // The first day.
+  schulkern.common.v1.LocalDate valid_from = 7;
+  // The last day; unset while the decision names none.
+  schulkern.common.v1.LocalDate valid_until = 8;
+  // Whether it is active, begins later or is over.
+  PickupRestrictionState state = 9;
+  // Who recorded it; empty when the account is gone.
+  string recorded_by_name = 10;
+  // When it was recorded.
+  google.protobuf.Timestamp recorded_at = 11;
+  // The version for the next save.
+  int64 row_version = 12;
+  // The account the school admin chose for a person who is no guardian of the child; empty without one.
+  string user_id = 13;
+  // The accounts with a similar name about which the school admin said that they are somebody else.
+  repeated string other_user_ids = 14;
+  // The accounts with a similar name about which nobody has decided yet, for a restriction that names no account: one may be this person.
+  repeated PickupPersonMatch matches = 15;
+  // Whether it was recorded by mistake.
+  bool mistaken = 16;
+  // Why it was ended, where the school admin said so.
+  string end_reason = 17;
+}
+
+// An account that may be the person a restriction names.
+message PickupPersonMatch {
+  // The account.
+  string user_id = 1;
+  // The name.
+  string name = 2;
+  // Her roles as a member of the staff; empty for a guardian only.
+  repeated Role roles = 3;
+  // The children she is a guardian of, by name.
+  repeated string children = 4;
+}
+
+// Asks for the accounts with a similar name.
+message FindPickupPersonsRequest {
+  // The name of the person.
+  string name = 1;
+}
+
+// The accounts with a similar name.
+message FindPickupPersonsResponse {
+  // The accounts, by last name.
+  repeated PickupPersonMatch matches = 1;
+}
+
+// Whether a restriction holds.
+enum PickupRestrictionState {
+  // Not set.
+  PICKUP_RESTRICTION_STATE_UNSPECIFIED = 0;
+  // It holds today.
+  PICKUP_RESTRICTION_STATE_ACTIVE = 1;
+  // Its first day is still to come; what tells where the child is or will be is withheld already.
+  PICKUP_RESTRICTION_STATE_COMING = 2;
+  // Its last day is over, or it was ended.
+  PICKUP_RESTRICTION_STATE_OVER = 3;
+}
+
+// Records or changes a restriction.
+message SavePickupRestrictionRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The restriction to change; empty records a new one. The child and the person of a recorded one stay.
+  string restriction_id = 2;
+  // The child of a new one.
+  string student_id = 3;
+  // The guardian of the child it names, of a new one; empty for somebody else.
+  string guardian_id = 4;
+  // The name of somebody without an account, of a new one; empty for a guardian.
+  string person_name = 5;
+  // The number of the decision.
+  string reference = 6;
+  // The first day; unset is today for a new one, and an unchanged first day for a recorded one.
+  schulkern.common.v1.LocalDate valid_from = 7;
+  // The last day; unset without an end.
+  schulkern.common.v1.LocalDate valid_until = 8;
+  // The version the form was opened with, for a recorded one.
+  int64 row_version = 9;
+  // The account of the person named by person_name, when she has one; of a recorded one that names no account yet too.
+  string user_id = 10;
+  // The accounts with a similar name that are somebody else.
+  repeated string other_user_ids = 11;
+}
+
+// The restriction that was saved.
+message SavePickupRestrictionResponse {
+  // Its ID.
+  string restriction_id = 1;
+}
+
+// Ends a restriction.
+message EndPickupRestrictionRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The restriction.
+  string restriction_id = 2;
+  // The version the page showed.
+  int64 row_version = 3;
+  // It was recorded by mistake.
+  bool mistaken = 4;
+  // Why it ends; required for a mistake.
+  string reason = 5;
+}
+
+// Empty answer: the restriction ended.
+message EndPickupRestrictionResponse {}
+
+// Asks for the list of who may collect whom.
+message GetPickupListRequest {
+  // A part of a child's name; empty for every child.
+  string query = 1;
+}
+
+// The children and who may collect them.
+message GetPickupListResponse {
+  // The children enrolled today, by last name.
+  repeated PickupChild children = 1;
+  // How many children are enrolled today, without the filter.
+  int32 total = 2;
+}
+
+// A child with who may collect her.
+message PickupChild {
+  // The ID of the child.
+  string student_id = 1;
+  // Her name.
+  string name = 2;
+  // Her class; empty without one.
+  string class_name = 3;
+  // Who may collect her today: guardians with the pickup right or custody whom no restriction names, by name.
+  repeated PickupPerson allowed = 4;
+  // The restrictions that hold today.
+  repeated PickupRestriction restrictions = 5;
+}
+
+// Somebody who may collect a child.
+message PickupPerson {
+  // The name.
+  string name = 1;
+  // The phone numbers.
+  repeated Phone phones = 2;
+  // The day since which she may, when that is within the last 30 days; unset otherwise.
+  schulkern.common.v1.LocalDate since = 3;
+}
+
+// The live event of a change to who may collect a child (scopes office and care): the lists load again. It names nobody.
+message PickupChanged {}

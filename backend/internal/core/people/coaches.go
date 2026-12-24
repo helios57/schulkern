@@ -323,7 +323,7 @@ func moveCoachees(ctx context.Context, db TxDB, now, today time.Time, actor Acto
 // academic view, never info-only; PROFILES §3, *Family*), and the accounts of all her guardians.
 func familyOf(ctx context.Context, db Querier, today time.Time, studentID string) ([]string, []string, error) {
 	rows, err := db.Query(ctx, `
-		SELECT g.user_id::text, (sg.custody OR sg.academic_view) AND NOT sg.info_only
+		SELECT g.user_id::text, guardian_is_told(sg.info_only, sg.informed, sg.custody, sg.academic_view) AND NOT pickup_restricted(sg.student_id, g.user_id, daterange($2::date, NULL))
 		FROM student_guardians sg JOIN guardians g USING (guardian_id)
 		WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date
 		ORDER BY g.user_id`, studentID, today.Format(time.DateOnly))

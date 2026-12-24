@@ -357,6 +357,16 @@ const (
 	AbsenceConfirmed Action = "ABSENCE_CONFIRMED"
 	AbsenceChanged   Action = "ABSENCE_CHANGED"
 
+	// The actions of slice 9B.2 (subject the student, related the guardian it names, none for somebody without an account; field
+	// "pickup_restriction", before and after "KESB 2027-014 · 2027-01-11|2027-07-31", the last day empty without an end, with " · <name>"
+	// for somebody without an account). Whoever is named never reads the entry (Filter.Reader).
+	PickupRestrictionRecorded Action = "PICKUP_RESTRICTION_RECORDED"
+	PickupRestrictionChanged  Action = "PICKUP_RESTRICTION_CHANGED"
+	PickupRestrictionEnded    Action = "PICKUP_RESTRICTION_ENDED"
+	// FamilyCheckDone: finance has checked the contract after a change of a debtor's rights (subject the guardian, related the student, field
+	// "contract", before the day of the change).
+	FamilyCheckDone Action = "FAMILY_CHECK_DONE"
+
 	// APICall: a command made with a personal API key whose service wrote no row of its own (slice 1D.20,
 	// REQ-TECH-SEC-014; subject the school, field the method, after the result code such as "OK" or
 	// "INVALID_ARGUMENT"; never a body, a name or a reason). The row's via_api_key names the key.
@@ -465,7 +475,7 @@ const named = `
 		           WHEN 'STUDENT' THEN st.first_name || ' ' || st.last_name
 		           WHEN 'GUARDIAN' THEN gu.first_name || ' ' || gu.last_name
 		           ELSE su.first_name || ' ' || su.last_name END, ''),
-		       coalesce(rel.first_name || ' ' || rel.last_name, ''),
+		       coalesce(rel.first_name || ' ' || rel.last_name, ru.first_name || ' ' || ru.last_name, ''),
 		       coalesce(a.field, ''), coalesce(a.before_value, ''), coalesce(a.after_value, ''), coalesce(a.reason, ''), a.override, coalesce(a.via_api_key, '')
 		FROM admin_audit_log a
 		LEFT JOIN users actor ON actor.user_id = a.actor_user_id
@@ -473,13 +483,26 @@ const named = `
 		LEFT JOIN guardians g ON a.subject_kind = 'GUARDIAN' AND g.guardian_id = a.subject_id
 		LEFT JOIN users gu ON gu.user_id = g.user_id
 		LEFT JOIN users su ON a.subject_kind = 'STAFF' AND su.user_id = a.subject_id
-		LEFT JOIN students rel ON rel.student_id = a.related_id`
+		LEFT JOIN students rel ON rel.student_id = a.related_id
+		LEFT JOIN guardians rg ON a.action LIKE 'PICKUP_RESTRICTION_%' AND rg.guardian_id = a.related_id
+		LEFT JOIN users ru ON ru.user_id = rg.user_id`
+
+// readable keeps from the reader $%d the entries about a pickup restriction that names her: the named person never learns of it, also not
+// as a school admin or DPO (REQ-CUST-SAFE-012).
+const readable = `(a.action NOT LIKE 'PICKUP_RESTRICTION_%%' OR a.related_id IS NULL OR NOT EXISTS (
+	SELECT 1 FROM guardians me WHERE me.guardian_id = a.related_id AND me.user_id = NULLIF($%d, '')::uuid))`
 
 // Recent returns the newest limit entries, newest first.
 func Recent(ctx context.Context, db Querier, limit int) ([]Row, error) {
+	return RecentFor(ctx, db, "", limit)
+}
+
+// RecentFor returns the newest limit entries the reader may see, newest first.
+func RecentFor(ctx context.Context, db Querier, reader string, limit int) ([]Row, error) {
 	rows, err := db.Query(ctx, named+`
+		WHERE `+fmt.Sprintf(readable, 1)+`
 		ORDER BY a.at DESC, a.entry_id DESC
-		LIMIT $1`, limit)
+		LIMIT $2`, reader, limit)
 	if err != nil {
 		return nil, fmt.Errorf("audit: listing: %w", err)
 	}
@@ -495,6 +518,8 @@ type Cursor struct {
 
 // Filter selects entries for the full trail (UJ-17.S25). Zero values do not filter.
 type Filter struct {
+	// Reader is the account that reads: an entry about a pickup restriction that names her is not in the trail she sees.
+	Reader string
 	// From and To bound the instant: From <= at < To.
 	From, To time.Time
 	// ActorUserID is the person who acted.
@@ -514,6 +539,9 @@ func (f Filter) where() (string, []any) {
 	add := func(cond string, arg any) {
 		args = append(args, arg)
 		conds = append(conds, fmt.Sprintf(cond, len(args)))
+	}
+	if f.Reader != "" {
+		add(readable, f.Reader)
 	}
 	if !f.From.IsZero() {
 		add("a.at >= $%d", f.From)

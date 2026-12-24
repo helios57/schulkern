@@ -382,7 +382,7 @@ func coacheesOfClass(ctx context.Context, db Querier, classID string, today time
 		SELECT s.student_id::text, s.first_name || ' ' || s.last_name, coalesce(s.user_id::text, '')
 		FROM student_enrollments e JOIN students s ON s.student_id = e.student_id
 		WHERE e.class_id = $1::uuid AND e.active_period && daterange($2::date, NULL) AND e.coach_user_id IS NULL
-		GROUP BY s.student_id
+		GROUP BY s.student_id, s.first_name, s.last_name, s.user_id
 		ORDER BY s.last_name COLLATE "und-x-icu", s.first_name COLLATE "und-x-icu", s.student_id`, classID, today.Format(time.DateOnly))
 	if err != nil {
 		return nil, fmt.Errorf("people: reading the class: %w", err)

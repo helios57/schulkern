@@ -1,0 +1,54 @@
+@let c = child();
+<div role="status">
+  @if (justNow()) {
+    <div class="sk-row sk-row--info sk-pk-note" data-e2e="family.justChanged">
+      <sk-icon name="bell" />
+      <span class="sk-grow sk-min0"
+        ><strong>{{ i18n.t('family.rights.justNow', { child: c.firstName }) }}</strong>
+        {{ i18n.t('family.rights.justNow.more') }}</span
+      >
+    </div>
+  }
+</div>
+@if (c.askSchool) {
+  <div class="sk-row sk-row--info sk-pk-note" role="note" data-e2e="family.askSchool">
+    <sk-icon name="phone" /><span class="sk-grow sk-min0">{{
+      i18n.t('family.askSchool', { child: c.firstName })
+    }}</span>
+  </div>
+}
+@if (collects()) {
+  <div class="sk-cluster">
+    <span skChip tone="ok" data-e2e="family.collect"
+      ><sk-icon name="check" />{{ i18n.t('family.collect', { child: c.firstName }) }}</span
+    >
+  </div>
+}
+@if (c.days.length > 0) {
+  <dl class="sk-kv" data-e2e="family.days">
+    @for (d of c.days; track $index) {
+      <dt>{{ i18n.t($first ? 'family.day.today' : 'family.day.tomorrow') }}</dt>
+      <dd data-e2e="family.day">{{ school(d) }}</dd>
+    }
+    @if (holidays(); as h) {
+      <dt>{{ i18n.t('family.holidays') }}</dt>
+      <dd class="sk-num" data-e2e="family.holidays">{{ h.name }} {{ day(h.first) }}–{{ day(h.last) }}</dd>
+    }
+  </dl>
+  <p class="sk-sm sk-muted sk-m0" data-e2e="family.collect.only">{{ i18n.t('family.collect.only') }}</p>
+}
+@if (changed(); as x) {
+  <section class="sk-vstack" [attr.aria-labelledby]="`fs-${c.studentId}`" data-e2e="family.rights">
+    <h3 class="sk-h3 sk-m0" [id]="`fs-${c.studentId}`">{{ i18n.t('family.rights.since', { day: x.since }) }}</h3>
+    <dl class="sk-kv">
+      <dt>{{ i18n.t('family.rights.before') }}</dt>
+      <dd data-e2e="family.rights.before">{{ x.before }}</dd>
+      <dt>{{ i18n.t('family.rights.now') }}</dt>
+      <dd class="sk-strong" data-e2e="family.rights.now">{{ x.now }}</dd>
+    </dl>
+    @if (c.infoOnly) {
+      <p class="sk-sm sk-m0" data-e2e="family.rights.infoOnly">{{ i18n.t('family.rights.infoOnly') }}</p>
+    }
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('family.rights.ask') }}</p>
+  </section>
+}

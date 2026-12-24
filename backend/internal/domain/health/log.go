@@ -3,6 +3,7 @@ package health
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/accesslog"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	healthv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/health/v1"
 )
@@ -103,12 +105,15 @@ func (l *Log) ListHealthAccess(ctx context.Context, req *healthv1.ListHealthAcce
 		if len(list) > pageSize {
 			list, out.More = list[:pageSize], true
 		}
-		people, students, err := names(ctx, tx, list)
+		// The views of a reader whom a pickup restriction names do not reach the log (REQ-CUST-SAFE-012).
+		kept := people.LeftOut(ctx)
+		list = slices.DeleteFunc(list, func(e accesslog.Logged) bool { return slices.Contains(kept, e.Student) })
+		persons, students, err := names(ctx, tx, list)
 		if err != nil {
 			return err
 		}
 		for _, e := range list {
-			out.Entries = append(out.Entries, &healthv1.HealthAccess{No: e.No, At: timestamppb.New(e.At), ActorName: people[e.Actor], ActorRoles: strings.Split(e.Role, "|"),
+			out.Entries = append(out.Entries, &healthv1.HealthAccess{No: e.No, At: timestamppb.New(e.At), ActorName: persons[e.Actor], ActorRoles: strings.Split(e.Role, "|"),
 				Action: actionProto(e.Action), StudentName: students[e.Student], Fields: e.Fields, Purpose: e.Purpose, Reason: e.Reason, AboutStudent: e.Student != ""})
 		}
 		return nil

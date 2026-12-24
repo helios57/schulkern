@@ -204,9 +204,22 @@ func (s *Service) readerOf(ctx context.Context, tx pgx.Tx, p session.Principal, 
 func (r reader) sees(first int) (string, []any) {
 	n := func(i int) string { return "$" + string(rune('0'+first+i)) }
 	return `a.state <> 'DRAFT' AND (` + n(0) + `::boolean OR (` + n(1) + `::boolean AND a.audience_kind = 'SCHOOL') OR EXISTS (
-			SELECT 1 FROM announcement_students x WHERE x.announcement_id = a.announcement_id AND x.student_id = ANY(` + n(2) + `::uuid[])) OR EXISTS (
-			SELECT 1 FROM announcement_audiences o WHERE o.announcement_id = a.announcement_id AND o.offering_id = ANY(` + n(3) + `::uuid[])))`,
-		[]any{isOffice(r.p), r.p.Roles.Has(authz.RoleTeacher), append(keys(r.kids), keys(r.charges)...), r.teaches}
+			SELECT 1 FROM announcement_students x WHERE x.announcement_id = a.announcement_id AND x.student_id = ANY(` + n(2) + `::uuid[])
+			AND (a.kind <> 'EVENT' OR x.student_id <> ALL(` + n(3) + `::uuid[]))) OR EXISTS (
+			SELECT 1 FROM announcement_audiences o WHERE o.announcement_id = a.announcement_id AND o.offering_id = ANY(` + n(4) + `::uuid[])))`,
+		[]any{isOffice(r.p), r.p.Roles.Has(authz.RoleTeacher), append(keys(r.kids), keys(r.charges)...), r.withheld(), r.teaches}
+}
+
+// withheld are the children whose events the reader does not see: a pickup restriction names her (REQ-CUST-SAFE-012), and an event says when
+// and where the child will be. The letters and consent forms about them stay readable.
+func (r reader) withheld() []string {
+	out := []string{}
+	for id, k := range r.kids {
+		if k.withheld {
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 // readable loads an announcement the reader may read or manages; any other answers like an unknown one.
@@ -257,6 +270,9 @@ func (r reader) answers(ctx context.Context, tx pgx.Tx, list []record) (map[stri
 	var left bool
 	_, err = pgx.ForEachRow(rows, []any{&id, &student, &name, &coming, &given, &by, &at, &left}, func() error {
 		a := byID[id]
+		if a.kind == event && r.kids[student].withheld {
+			return nil
+		}
 		if a.kind == consent && r.kids[student].self {
 			// A student reads the form and never what her parents decided about her (PROFILES §3).
 			return nil

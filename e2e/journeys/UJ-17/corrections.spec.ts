@@ -188,6 +188,10 @@ test.describe('UJ-17 the office: corrections, guardians, locks', () => {
     await expect(page.getByTestId('people.rights.effect')).toHaveText(
       'Ändern sich Rechte oder Verknüpfungen eines Elternteils, wird dieser Elternteil informiert.',
     );
+    // Without a reason nothing is saved (UJ-10.S3).
+    await page.getByTestId('people.rights.save').click();
+    await expect(page.getByTestId('people.rights.status')).toContainText('Begründung');
+    await page.getByTestId('people.rights.reason').fill('Auf Wunsch der Familie');
     await shot('UJ-17.S8', 'PersonEdit');
     await page.getByTestId('people.rights.save').click();
 
@@ -218,8 +222,8 @@ test.describe('UJ-17 the office: corrections, guardians, locks', () => {
     await expect(page.getByTestId('people.rights.title')).toHaveText('Elternteil verknüpfen');
     await expect(page.getByTestId('people.rights.firstName')).toHaveValue('');
     await expect(page.getByTestId('people.rights.email')).toHaveValue('');
-    await expect(page.getByRole('checkbox', { name: 'Sorgerecht' })).toBeChecked();
-    await expect(page.getByRole('checkbox', { name: 'Nur Information' })).not.toBeChecked();
+    // Nobody gets a right that was not ticked (REQ-CUST-GOV-010).
+    for (const right of rights) await expect(page.getByRole('checkbox', { name: right })).not.toBeChecked();
   });
 
   test('a guardian linked by mistake is unlinked; her open page follows @UJ-17.S49', async ({
@@ -243,6 +247,7 @@ test.describe('UJ-17 the office: corrections, guardians, locks', () => {
     await page.getByTestId('people.rights.firstName').fill(mirjam.firstName);
     await page.getByTestId('people.rights.lastName').fill(mirjam.lastName);
     await page.getByTestId('people.rights.email').fill(mirjam.email);
+    await page.getByRole('checkbox', { name: 'Sorgerecht' }).check();
     await page.getByTestId('people.rights.save').click();
     const box = page.getByTestId('people.person.guardian').filter({ hasText: mirjam.name });
     await expect(box).toHaveCount(1);

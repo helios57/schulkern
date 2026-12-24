@@ -208,7 +208,7 @@ type querier interface {
 // office: the secretary and the school admin see every offering, drafts included.
 func office(p session.Principal) bool { return p.Roles&authz.Office != 0 }
 
-// selectOfferings reads offerings as the caller ($1) sees them; a condition adds $2, ….
+// selectOfferings reads offerings as the caller ($1) sees them on the day {today}; a condition adds $2, ….
 var selectOfferings = `
 	SELECT o.offering_id::text, o.module_id::text, m.title, m.code, o.epoch_id::text, e.number,
 	       coalesce(o.weekday, 0), coalesce(o.first_window, 0), coalesce(o.last_window, 0),
@@ -227,9 +227,9 @@ var selectOfferings = `
 	       -- the family of a personal offering: the student and her guardians (a guardian link that has an end is
 	       -- over); her coach and every other teacher read it as a teacher (question 11, slice 2D.9)
 	       o.grid_id::text, gr.name, o.kind IS NOT NULL AND NOT o.kind_chosen, CASE WHEN o.kind_chosen THEN coalesce(o.kind, '') ELSE '' END, o.type_from_module, m.excluded_from_evaluation,
-	       o.personal_for_student_id IS NOT NULL AND (ps.user_id = $1::uuid
+	       o.personal_for_student_id IS NOT NULL AND (coalesce(ps.user_id = $1::uuid, false)
 	         OR EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
-	                    WHERE sg.student_id = ps.student_id AND g.user_id = $1::uuid AND upper_inf(sg.valid_period)
+	                    WHERE sg.student_id = ps.student_id AND g.user_id = $1::uuid AND sg.valid_period @> {today}
 	                      AND (sg.custody OR sg.academic_view) AND NOT sg.info_only)),
 	       o.series_id IS NOT NULL, NOT EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.lead)
 	FROM module_offerings o
@@ -264,8 +264,9 @@ func (r row) visible(p session.Principal) bool {
 }
 
 // read reads offerings as the caller sees them, without their series and without what they show for their Art.
-func read(ctx context.Context, db querier, p session.Principal, where string, args ...any) ([]row, error) {
-	rows, err := db.Query(ctx, selectOfferings+` `+where, append([]any{p.UserID}, args...)...)
+func read(ctx context.Context, db querier, p session.Principal, now time.Time, where string, args ...any) ([]row, error) {
+	args = append(append([]any{p.UserID}, args...), catalog.Day(now).Format(time.DateOnly))
+	rows, err := db.Query(ctx, strings.ReplaceAll(selectOfferings+` `+where, "{today}", "$"+strconv.Itoa(len(args))+"::date"), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -296,8 +297,8 @@ func read(ctx context.Context, db querier, p session.Principal, where string, ar
 }
 
 // list reads offerings as read does, with their series and what each shows for its Art.
-func list(ctx context.Context, db querier, p session.Principal, where string, args ...any) ([]row, error) {
-	listed, err := read(ctx, db, p, where, args...)
+func list(ctx context.Context, db querier, p session.Principal, now time.Time, where string, args ...any) ([]row, error) {
+	listed, err := read(ctx, db, p, now, where, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -317,17 +318,17 @@ func list(ctx context.Context, db querier, p session.Principal, where string, ar
 }
 
 // one reads an offering as the caller sees it: NOT_FOUND for none and for a draft she may not see.
-func one(ctx context.Context, db querier, p session.Principal, id string) (row, error) {
-	return oneOf(ctx, db, p, id, list)
+func one(ctx context.Context, db querier, p session.Principal, now time.Time, id string) (row, error) {
+	return oneOf(ctx, db, p, now, id, list)
 }
 
 // oneOf is one with the read to use: list, or read where only the caller's right counts (no series, no Art).
-func oneOf(ctx context.Context, db querier, p session.Principal, id string,
-	from func(context.Context, querier, session.Principal, string, ...any) ([]row, error)) (row, error) {
+func oneOf(ctx context.Context, db querier, p session.Principal, now time.Time, id string,
+	from func(context.Context, querier, session.Principal, time.Time, string, ...any) ([]row, error)) (row, error) {
 	if !isUUID(id) {
 		return row{}, status.Error(codes.InvalidArgument, "offering_id")
 	}
-	rows, err := from(ctx, db, p, `WHERE o.offering_id = $2::uuid`, id)
+	rows, err := from(ctx, db, p, now, `WHERE o.offering_id = $2::uuid`, id)
 	if err != nil {
 		return row{}, err
 	}
@@ -341,6 +342,18 @@ func oneOf(ctx context.Context, db querier, p session.Principal, id string,
 // the offering must be one the student sees (student_sees_offering) for herself or for a child of the guardian
 // with custody or academic view (not info-only). Teachers and the office read every offering.
 func (s *Service) seesGrid(ctx context.Context, p session.Principal, r row) (string, error) {
+	today := catalog.Day(s.clock.Now()).Format(time.DateOnly)
+	// A personal offering says when and where one student is: whoever a pickup restriction names for her finds none, in no role
+	// (REQ-CUST-SAFE-012).
+	if student := r.offering.PersonalStudentId; student != "" {
+		var withheld bool
+		if err := s.pool.QueryRow(ctx, `SELECT pickup_restricted($1::uuid, $2::uuid, daterange($3::date, NULL))`, student, p.UserID, today).Scan(&withheld); err != nil {
+			return "", err
+		}
+		if withheld {
+			return "", status.Error(codes.NotFound, "offering")
+		}
+	}
 	if office(p) || r.teaches || p.Roles.Has(authz.RoleTeacher) {
 		return "", nil
 	}
@@ -350,10 +363,10 @@ func (s *Service) seesGrid(ctx context.Context, p session.Principal, r row) (str
 		    SELECT st.student_id::text FROM students st
 		    WHERE (st.user_id = $1::uuid
 		           OR EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
-		                      WHERE sg.student_id = st.student_id AND g.user_id = $1::uuid AND upper_inf(sg.valid_period)
+		                      WHERE sg.student_id = st.student_id AND g.user_id = $1::uuid AND sg.valid_period @> $3::date
 		                        AND (sg.custody OR sg.academic_view) AND NOT sg.info_only))
 		      AND student_sees_offering(st.student_id, $2::uuid, $3::date) ORDER BY st.student_id LIMIT 1), '')`,
-		p.UserID, r.offering.Id, catalog.Day(s.clock.Now()).Format(time.DateOnly)).Scan(&student)
+		p.UserID, r.offering.Id, today).Scan(&student)
 	if err != nil {
 		return "", err
 	}
@@ -370,7 +383,7 @@ func (s *Service) ListMyOfferings(ctx context.Context, _ *epochsv1.ListMyOfferin
 		return nil, err
 	}
 	now := s.clock.Now()
-	rows, err := list(ctx, s.pool, p, `WHERE EXISTS (SELECT 1 FROM module_offering_teachers t
+	rows, err := list(ctx, s.pool, p, now, `WHERE EXISTS (SELECT 1 FROM module_offering_teachers t
 		WHERE t.offering_id = o.offering_id AND t.user_id = $1::uuid) ORDER BY lower(e.active_period), lower(m.title), m.code`)
 	if err != nil {
 		return nil, s.done("listing the own offerings", err)
@@ -416,7 +429,7 @@ func (s *Service) GetOffering(ctx context.Context, req *epochsv1.GetOfferingRequ
 	if err != nil {
 		return nil, err
 	}
-	r, err := one(ctx, s.pool, p, req.GetOfferingId())
+	r, err := one(ctx, s.pool, p, s.clock.Now(), req.GetOfferingId())
 	student := ""
 	if err == nil {
 		student, err = s.seesGrid(ctx, p, r)
@@ -746,7 +759,7 @@ func (s *Service) CreateOffering(ctx context.Context, req *epochsv1.CreateOfferi
 				return err
 			}
 		}
-		r, err := one(ctx, tx, p, id)
+		r, err := one(ctx, tx, p, now, id)
 		if err != nil {
 			return err
 		}
@@ -830,12 +843,12 @@ func nullUUID(s string) any {
 // lockFor reads an offering for a change by the caller: NOT_FOUND as for GetOffering,
 // PERMISSION_DENIED for someone who neither teaches it nor is the school admin, FAILED_PRECONDITION
 // "cancelled" for a cancelled one.
-func lockFor(ctx context.Context, tx pgx.Tx, p session.Principal, id string) (row, error) {
+func lockFor(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, id string) (row, error) {
 	if !isUUID(id) {
 		return row{}, status.Error(codes.InvalidArgument, "offering_id")
 	}
 	// The right comes first, from a plain read: someone who may not change the offering locks nothing (neither it nor its series).
-	r, err := oneOf(ctx, tx, p, id, read)
+	r, err := oneOf(ctx, tx, p, now, id, read)
 	if err != nil {
 		return r, err
 	}
@@ -845,7 +858,7 @@ func lockFor(ctx context.Context, tx pgx.Tx, p session.Principal, id string) (ro
 	err = lockSeriesOf(ctx, tx, id)
 	if err == nil {
 		// Read again under the lock: the offering may have been cancelled or moved meanwhile.
-		r, err = one(ctx, tx, p, id)
+		r, err = one(ctx, tx, p, now, id)
 	}
 	if err != nil {
 		return r, err
@@ -895,7 +908,7 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 				return err
 			}
 		}
-		r, err := lockFor(ctx, tx, p, req.GetOfferingId())
+		r, err := lockFor(ctx, tx, p, now, req.GetOfferingId())
 		if err != nil {
 			return err
 		}
@@ -903,7 +916,7 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 		if kept, err := SettlePriority(ctx, tx, now, r.offering.Id); err != nil {
 			return err
 		} else if kept {
-			if r, err = one(ctx, tx, p, r.offering.Id); err != nil {
+			if r, err = one(ctx, tx, p, now, r.offering.Id); err != nil {
 				return err
 			}
 		}
@@ -1043,7 +1056,7 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 		if err := s.setSecond(ctx, tx, p, now, before.Id, was, f.second, len(switched) > 0); err != nil {
 			return err
 		}
-		after, err := one(ctx, tx, p, before.Id)
+		after, err := one(ctx, tx, p, now, before.Id)
 		if err != nil {
 			return err
 		}
@@ -1124,7 +1137,7 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 		if err := leadNotices(ctx, tx, p, now, before.Id, oldLead, lead, before.Fields.SecondTeacherId, f.second); err != nil {
 			return err
 		}
-		if after, err = one(ctx, tx, p, before.Id); err != nil {
+		if after, err = one(ctx, tx, p, now, before.Id); err != nil {
 			return err
 		}
 		out.Offering = after.offering
@@ -1210,7 +1223,7 @@ func (s *Service) ReleaseOffering(ctx context.Context, req *epochsv1.ReleaseOffe
 	}
 	out := &epochsv1.ReleaseOfferingResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "ReleaseOffering", out, func(tx pgx.Tx, now time.Time) error {
-		r, err := lockFor(ctx, tx, p, req.GetOfferingId())
+		r, err := lockFor(ctx, tx, p, now, req.GetOfferingId())
 		if err != nil {
 			return err
 		}
@@ -1264,7 +1277,7 @@ func (s *Service) ReleaseOffering(ctx context.Context, req *epochsv1.ReleaseOffe
 		if _, err := SettlePriority(ctx, tx, now, r.offering.Id); err != nil {
 			return err
 		}
-		if r, err = one(ctx, tx, p, r.offering.Id); err != nil {
+		if r, err = one(ctx, tx, p, now, r.offering.Id); err != nil {
 			return err
 		}
 		out.Offering = r.offering
@@ -1439,7 +1452,7 @@ func (s *Service) CopyOffering(ctx context.Context, req *epochsv1.CopyOfferingRe
 	}
 	out := &epochsv1.CopyOfferingResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "CopyOffering", out, func(tx pgx.Tx, now time.Time) error {
-		src, err := one(ctx, tx, p, req.GetOfferingId())
+		src, err := one(ctx, tx, p, now, req.GetOfferingId())
 		if err != nil {
 			return err
 		}
@@ -1461,7 +1474,7 @@ func (s *Service) CopyOffering(ctx context.Context, req *epochsv1.CopyOfferingRe
 				return err
 			}
 		}
-		r, err := one(ctx, tx, p, id)
+		r, err := one(ctx, tx, p, now, id)
 		if err != nil {
 			return err
 		}
@@ -1533,7 +1546,7 @@ func copyInto(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time
 	if err != nil {
 		return "", nil, nil, 0, err
 	}
-	r, err := one(ctx, tx, p, id)
+	r, err := one(ctx, tx, p, now, id)
 	if err != nil {
 		return "", nil, nil, 0, err
 	}
@@ -1614,7 +1627,7 @@ func (s *Service) ListEpochOfferings(ctx context.Context, req *epochsv1.ListEpoc
 	if id == "" {
 		return out, nil
 	}
-	rows, err := list(ctx, s.pool, p, `WHERE o.epoch_id = $2::uuid
+	rows, err := list(ctx, s.pool, p, now, `WHERE o.epoch_id = $2::uuid
 		ORDER BY o.weekday NULLS LAST, o.first_window NULLS LAST, lower(m.title), o.group_label NULLS FIRST, m.code, o.offering_id`, id)
 	if err != nil {
 		return nil, s.done("listing the offerings of an epoch", err)
@@ -1679,7 +1692,7 @@ func (s *Service) CopyEpochOfferings(ctx context.Context, req *epochsv1.CopyEpoc
 		for _, id := range ids {
 			_, teachers, _, _, err := copyInto(ctx, tx, p, now, id, target)
 			if errors.Is(err, errNeedsTime) {
-				r, err := one(ctx, tx, p, id)
+				r, err := one(ctx, tx, p, now, id)
 				if err != nil {
 					return err
 				}
@@ -1698,7 +1711,7 @@ func (s *Service) CopyEpochOfferings(ctx context.Context, req *epochsv1.CopyEpoc
 				return err
 			}
 			if left {
-				r, err := one(ctx, tx, p, id)
+				r, err := one(ctx, tx, p, now, id)
 				if err != nil {
 					return err
 				}
@@ -1748,7 +1761,7 @@ func Renderers() map[string]notify.Renderer {
 		KindTeacherLead:       text(i18n.NoticeTeacherLead),
 		KindTeacherSecond:     text(i18n.NoticeTeacherSecond),
 		KindOfferingCancelled: text(i18n.NoticeOfferingCancelled),
-		KindOfferingCancelledPlan: {Render: func(l i18n.Locale, v notify.View) notify.Text {
+		KindOfferingCancelledPlan: {Whereabouts: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			note := ""
 			if v.Params.Message != "" {
 				note = " «" + v.Params.Message + "»"

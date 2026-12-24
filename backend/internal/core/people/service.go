@@ -65,6 +65,10 @@ type Service struct {
 	requests func(ctx context.Context, db Querier, now time.Time, owner string) (int, *corev1.OldestRequest, error)
 	// recoveries reads the open recoveries of staff members the school admin can approve (WithRecoveries).
 	recoveries func(ctx context.Context, db Querier, adminID string) ([]*corev1.StaffRecovery, error)
+	// invoiced reports whether a feature turns the billable lines into invoices (WithInvoices).
+	invoiced func() bool
+	// halfDays knows on which half-days a child is at school (WithHalfDays); nil: every one.
+	halfDays WeekAttendance
 	// handovers reads the handovers of staff members who left that are still open (WithHandovers).
 	handovers func(ctx context.Context, db Querier) ([]*corev1.StaffHandover, error)
 	// lastRole ends the access of a person whose last role has ended (OnLastRole).
@@ -74,6 +78,24 @@ type Service struct {
 // WithHandovers sets the reader of the open handovers every school admin sees on her dashboard (slice 5C.3, UJ-11.S4).
 func (s *Service) WithHandovers(f func(ctx context.Context, db Querier) ([]*corev1.StaffHandover, error)) *Service {
 	s.handovers = f
+	return s
+}
+
+// WithInvoices sets what tells whether a feature turns the billable lines into invoices (billing.Sink, ADR-24): only then finance has
+// something to check when a family changes (slice 9B.2).
+func (s *Service) WithInvoices(f func() bool) *Service {
+	s.invoiced = f
+	return s
+}
+
+// WeekAttendance knows on which half-days of a day a child is at school by her week (core halfdays, which knows this package).
+type WeekAttendance interface {
+	AtSchool(ctx context.Context, db Querier, studentID string, day time.Time) (morning, afternoon bool, err error)
+}
+
+// WithHalfDays sets the hooks of the half-days, for the person who collects a child (slice 9B.2); they are filled while the features start.
+func (s *Service) WithHalfDays(h WeekAttendance) *Service {
+	s.halfDays = h
 	return s
 }
 
@@ -108,7 +130,7 @@ func (s *Service) OnFactsChanged(fn func(userIDs []string)) *Service {
 // NewService returns the service. domain is the public demo's mail domain (SCHULKERN_DEMO_MAIL_DOMAIN;
 // "" allows every address).
 func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, domain notify.MailDomain) *Service {
-	return &Service{pool: pool, clock: c, log: log, domain: domain, wake: func() {}, endSessions: func([]string) {}, factsChanged: func([]string) {}}
+	return &Service{pool: pool, clock: c, log: log, domain: domain, wake: func() {}, endSessions: func([]string) {}, factsChanged: func([]string) {}, invoiced: func() bool { return false }}
 }
 
 // Attach gives the service what account locks need: the mailer and the job runner of the neutral
@@ -186,6 +208,20 @@ func (s *Service) GetDashboard(ctx context.Context, _ *corev1.GetDashboardReques
 			out.OpenRequests, out.OldestRequest = int32(n), oldest
 		}
 	}
+	if p.Roles.Has(authz.RoleSchoolAdmin) {
+		list, err := restrictions(ctx, s.pool, s.today(), p.UserID, "", false)
+		if err == nil {
+			err = openNamesakes(ctx, s.pool, s.today(), p.UserID, list)
+		}
+		if err != nil {
+			return nil, s.internal("the pickup restrictions")
+		}
+		for _, r := range list {
+			if len(r.Matches) > 0 {
+				out.RestrictionMatches++
+			}
+		}
+	}
 	if s.recoveries != nil && p.Roles.Has(authz.RoleSchoolAdmin) {
 		if out.Recoveries, err = s.recoveries(ctx, s.pool, p.UserID); err != nil {
 			return nil, s.internal("the open recoveries")
@@ -200,7 +236,7 @@ func (s *Service) GetDashboard(ctx context.Context, _ *corev1.GetDashboardReques
 		return out, nil
 	}
 	out.AuditVisible = true
-	rows, err := audit.Recent(ctx, s.pool, RecentAudit)
+	rows, err := audit.RecentFor(ctx, s.pool, p.UserID, RecentAudit)
 	if err != nil {
 		return nil, s.internal("the audit entries")
 	}
@@ -379,6 +415,12 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 			return nil, s.internal("the role coach")
 		}
 	}
+	// Why the rights changed is for the school admin alone (UJ-10.S3).
+	if !pr.Roles.Has(authz.RoleSchoolAdmin) {
+		for _, g := range out.Guardians {
+			g.ChangedReason = ""
+		}
+	}
 	resp := &corev1.GetPersonResponse{Person: out}
 	if p.Kind == KindStudent {
 		if resp.Plan, err = s.hooks.plan(ctx, s.pool, s.clock.Now(), p.ID); err != nil {
@@ -398,6 +440,9 @@ func teacherView(p *corev1.Person, st Statistics) *corev1.Person {
 		CoachIsClassTeacher: p.CoachIsClassTeacher, Email: p.Email, Statistics: statisticsProto(st), Level: p.Level, EnteredOn: p.EnteredOn, Mobile: p.Mobile, NotTo: p.NotTo,
 	}
 	for _, g := range p.Guardians {
+		if g.ValidFrom != nil {
+			continue // a guardian who is linked from a later day on
+		}
 		out.Guardians = append(out.Guardians, &corev1.GuardianLink{Name: g.Name, Email: g.Email, Address: g.Address, Phones: g.Phones})
 	}
 	return out
@@ -567,6 +612,13 @@ func (s *Service) CreateStaff(ctx context.Context, req *corev1.CreateStaffReques
 		return nil, s.commandError(invalid("locale"), "adding a staff member")
 	}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "CreateStaff", out, func(tx pgx.Tx, now time.Time) error {
+		if !req.GetRestrictedPersonConfirmed() {
+			if may, err := mayBeRestricted(ctx, tx, s.today(), p.UserID, req.GetFirstName(), req.GetLastName(), req.GetEmail()); err != nil {
+				return err
+			} else if may {
+				return errRestrictedPerson
+			}
+		}
 		id, err := AddStaff(ctx, tx, now, NewStaff{
 			FirstName: req.GetFirstName(), LastName: req.GetLastName(), Email: req.GetEmail(), Locale: i18n.Locale(req.GetLocale()),
 			Roles: roles, CreatedBy: p.UserID,
@@ -742,6 +794,10 @@ func (s *Service) commandError(err error, what string) error {
 		return status.Error(codes.PermissionDenied, "admin_role")
 	case errors.Is(err, ErrLastAdmin):
 		return status.Error(codes.FailedPrecondition, "last_admin")
+	case errors.Is(err, errSimilar):
+		return status.Error(codes.FailedPrecondition, "similar_person")
+	case errors.Is(err, errRestrictedPerson):
+		return status.Error(codes.FailedPrecondition, "restricted_person")
 	case errors.Is(err, errLinked):
 		return status.Error(codes.AlreadyExists, "linked")
 	case errors.Is(err, ErrClassYearOver):
@@ -864,10 +920,19 @@ func personProto(p Person) *corev1.Person {
 		CoachUserId: p.CoachUserID, Mobile: p.Mobile,
 	}
 	for _, g := range p.Guardians {
-		out.Guardians = append(out.Guardians, &corev1.GuardianLink{
+		l := &corev1.GuardianLink{
 			GuardianId: g.GuardianID, Name: g.Name, Email: g.Email, Status: statusProto(g.Status), Flags: flagsProto(g.Flags),
-			Address: addressProto(g.Contact.Address), Phones: phonesProto(g.Contact.Phones),
-		})
+			Address: addressProto(g.Contact.Address), Phones: phonesProto(g.Contact.Phones), RowVersion: g.Version, Informed: g.Informed,
+			ValidFrom: dateProto(g.From), PlannedFrom: dateProto(g.PlannedFrom), ChangedByName: g.ChangedBy, ChangedAt: timeProto(g.ChangedAt), ChangedReason: g.Reason,
+		}
+		if g.Until != nil {
+			last := g.Until.AddDate(0, 0, -1)
+			l.ValidUntil = dateProto(&last)
+		}
+		if g.Planned != nil {
+			l.PlannedFlags = flagsProto(*g.Planned)
+		}
+		out.Guardians = append(out.Guardians, l)
 	}
 	if p.Kind == KindGuardian {
 		out.Address, out.Phones = addressProto(p.Contact.Address), phonesProto(p.Contact.Phones)

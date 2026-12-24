@@ -342,7 +342,7 @@ func TimeText(l i18n.Locale, v string) string {
 // changeRenderer is the text of the notice in the notification list; it links to the reader's start page,
 // where the family's and the teacher's week show the new time and room.
 func changeRenderer() notify.Renderer {
-	return notify.Renderer{Render: func(l i18n.Locale, v notify.View) notify.Text {
+	return notify.Renderer{Whereabouts: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 		var parts []string
 		for _, line := range strings.Split(v.Params.After, "\n") {
 			if t := changeText(l, line); t != "" {

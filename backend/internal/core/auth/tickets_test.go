@@ -18,6 +18,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/auth/passwords"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
@@ -977,5 +978,47 @@ func giveUpWhileHeld(t *testing.T, pool *pgxpool.Pool, holder pgx.Tx, name strin
 	var pgErr *pgconn.PgError
 	if !errors.Is(err, context.Canceled) && !(errors.As(err, &pgErr) && pgErr.Code == "57014") {
 		t.Fatalf("%s: gave up with %v, want the cancellation", name, err)
+	}
+}
+
+// UJ-10.E3: a change of what a person may see leaves her no ticket from before, and other people theirs.
+func TestDropTickets(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	mirjam, _ := f.identity(t, seed.Mirjam)
+	i := slices.IndexFunc(seed.Pupils, func(p seed.Pupil) bool { return p.Status == auth.StatusActive && p.Email() != "" })
+	pupil := seed.Pupils[i]
+	student, _ := f.identity(t, seed.Person{Email: pupil.Email(), FirstName: pupil.FirstName, LastName: pupil.LastName, Roles: authz.RoleStudentOS})
+	hers, _ := f.svc.IssueTicket(ctx, mirjam)
+	other, _ := f.svc.IssueTicket(ctx, student)
+	drop := func(before string) error {
+		tx, err := f.pool.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = tx.Rollback(ctx) }()
+		if before != "" {
+			if _, err := tx.Exec(ctx, before); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := auth.DropTickets(ctx, tx, mirjam.UserID); err != nil {
+			return err
+		}
+		return tx.Commit(ctx)
+	}
+	for _, broken := range []string{`ALTER TABLE users RENAME TO users_away`, `ALTER TABLE auth_ws_tickets RENAME TO tickets_away`} {
+		if err := drop(broken); err == nil {
+			t.Errorf("%s: no error", broken)
+		}
+	}
+	if err := drop(""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.Tickets().Redeem(ctx, hers); !errors.Is(err, wsgrpc.ErrTicketInvalid) {
+		t.Errorf("her ticket: %v", err)
+	}
+	if _, err := f.svc.Tickets().Redeem(ctx, other); err != nil {
+		t.Errorf("the ticket of somebody else: %v", err)
 	}
 }

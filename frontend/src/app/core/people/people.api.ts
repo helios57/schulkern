@@ -10,6 +10,7 @@ import {
   GetDashboardResponse,
   GetInvitationsResponse,
   GetPersonResponse,
+  GuardianFlags,
   InvitePeopleResponse,
   LinkGuardianRequest,
   ListClassesResponse,
@@ -224,6 +225,12 @@ export class PeopleApi {
   async linkGuardian(request: LinkGuardianRequest): Promise<string> {
     return (await firstValueFrom(this.transport.request(this.service, this.service.methods.linkGuardian, request)))
       .guardianId;
+  }
+
+  /** The rights the school proposes for a guardian added by hand (slice 9B.2). */
+  async guardianDefaults(): Promise<GuardianFlags | undefined> {
+    const call = this.service.methods.getGuardianDefaults;
+    return (await firstValueFrom(this.transport.request(this.service, call, {}))).flags;
   }
 
   async setGuardianFlags(request: SetGuardianFlagsRequest): Promise<void> {

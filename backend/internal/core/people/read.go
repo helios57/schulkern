@@ -346,6 +346,17 @@ type Guardian struct {
 	Status     Status
 	Flags      Flags
 	Contact    Contact
+	// Informed, From, Until and Version are of the link: the automatic notices of an information-only guardian, the first day of a coming
+	// link (nil once it began), the day after its last one (nil without an end) and the version for the next change.
+	Informed    bool
+	From, Until *time.Time
+	Version     int64
+	// Planned are the rights from PlannedFrom on; nil without a planned change.
+	Planned     *Flags
+	PlannedFrom *time.Time
+	// ChangedBy, ChangedAt and Reason are of the last change of the rights; nil and "" when nobody changed them.
+	ChangedBy, Reason string
+	ChangedAt         *time.Time
 }
 
 // Get returns the person with the ID: a student, a guardian or a staff member. ErrNotFound when
@@ -412,11 +423,23 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 	p.Status, p.Imported, p.LastSignInAt = Status(status), p.ExternalID != "", lastSignIn
 	rows, err := db.Query(ctx, `
 		SELECT g.guardian_id::text, u.first_name || ' ' || u.last_name, u.email::text, `+accountStatus+`,
-		       sg.custody, sg.academic_view, sg.billing, sg.pickup, sg.consent_authority, sg.info_only
+		       sg.custody, sg.academic_view, sg.billing, sg.pickup, sg.consent_authority, sg.info_only,
+		       sg.informed, CASE WHEN lower(sg.valid_period) > $2::date THEN lower(sg.valid_period) END, upper(coalesce(n.valid_period, sg.valid_period)),
+		       coalesce(n.row_version, sg.row_version),
+		       lower(n.valid_period), coalesce(n.custody, false), coalesce(n.academic_view, false), coalesce(n.billing, false), coalesce(n.pickup, false),
+		       coalesce(n.consent_authority, false), coalesce(n.info_only, false),
+		       coalesce(hu.first_name || ' ' || hu.last_name, ''), h.changed_at, coalesce(h.reason, '')
 		FROM student_guardians sg
 		JOIN guardians g USING (guardian_id)
 		JOIN users u ON u.user_id = g.user_id
-		WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date
+		LEFT JOIN LATERAL (SELECT x.* FROM student_guardians x WHERE x.student_id = sg.student_id AND x.guardian_id = sg.guardian_id
+			AND lower(x.valid_period) > $2::date AND lower(x.valid_period) > lower(sg.valid_period) ORDER BY x.valid_period DESC LIMIT 1) n ON true
+		LEFT JOIN LATERAL (SELECT x.* FROM guardian_link_history x WHERE x.student_id = sg.student_id AND x.guardian_id = sg.guardian_id
+			ORDER BY x.changed_at DESC, x.history_id DESC LIMIT 1) h ON h.change = 'FLAGS'
+		LEFT JOIN users hu ON hu.user_id = h.changed_by
+		WHERE sg.student_id = $1::uuid AND sg.valid_period && daterange($2::date, NULL)
+		  AND (sg.valid_period @> $2::date OR NOT EXISTS (SELECT 1 FROM student_guardians x WHERE x.student_id = sg.student_id AND x.guardian_id = sg.guardian_id
+			AND x.valid_period && daterange($2::date, lower(sg.valid_period))))
 		ORDER BY u.last_name COLLATE "und-x-icu", u.first_name COLLATE "und-x-icu", g.guardian_id`, id, today.Format(time.DateOnly))
 	if err != nil {
 		return Person{}, fmt.Errorf("people: reading guardians: %w", err)
@@ -424,9 +447,15 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 	p.Guardians, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (Guardian, error) {
 		var g Guardian
 		var status string
+		var next Flags
 		err := row.Scan(&g.GuardianID, &g.Name, &g.Email, &status, &g.Flags.Custody, &g.Flags.AcademicView, &g.Flags.Billing,
-			&g.Flags.Pickup, &g.Flags.ConsentAuthority, &g.Flags.InfoOnly)
+			&g.Flags.Pickup, &g.Flags.ConsentAuthority, &g.Flags.InfoOnly, &g.Informed, &g.From, &g.Until, &g.Version,
+			&g.PlannedFrom, &next.Custody, &next.AcademicView, &next.Billing, &next.Pickup, &next.ConsentAuthority, &next.InfoOnly,
+			&g.ChangedBy, &g.ChangedAt, &g.Reason)
 		g.Status = Status(status)
+		if g.PlannedFrom != nil {
+			g.Planned = &next
+		}
 		return g, err
 	})
 	if err != nil {

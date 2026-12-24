@@ -2,7 +2,7 @@ import { LocalDate } from '../../../../gen/schulkern/common/v1/types';
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
-import { FamilyServiceDefinition, MyChild } from '../../../../gen/schulkern/core/v1/family';
+import { FamilyServiceDefinition, MyChild, NextHolidays } from '../../../../gen/schulkern/core/v1/family';
 import {
   EnrolOverMaximumResponse,
   EnrolmentAdminServiceDefinition,
@@ -28,7 +28,7 @@ import { I18n } from '../../../core/i18n/i18n';
 import { EventStream, HALF_DAYS_EVENT } from '../../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
 import { Undo, removalOver, toldOf } from './plan';
-import { CHILDREN_EVENT } from '../../../core/shell/my-children';
+import { CHILDREN_EVENT } from '../../../core/shell/children-event';
 
 /** The live event of an offering (released offerings reach everyone, scope school). */
 const OFFERING_EVENT = 'schulkern.epochs.v1.OfferingChanged';
@@ -63,6 +63,7 @@ export class PlanApi {
    */
   readonly behalf = signal('');
   readonly children = signal<readonly MyChild[]>([]);
+  readonly holidays = signal<NextHolidays | undefined>(undefined);
   private childrenLoaded = false;
   /** The query of the last search list, so the way back from the planner keeps the filters. */
   lastSearch: Record<string, string> = {};
@@ -118,6 +119,7 @@ export class PlanApi {
         this.transport.request(FamilyServiceDefinition, FamilyServiceDefinition.methods.listMyChildren, {}),
       );
       this.children.set(answer.children);
+      this.holidays.set(answer.holidays);
       // The child on the screen stays unless the link is gone.
       if (!answer.children.some((c) => c.studentId === this.child()))
         this.child.set(answer.children[0]?.studentId ?? '');

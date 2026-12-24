@@ -39,7 +39,7 @@ func ImportDraft(ctx context.Context, tx pgx.Tx, now time.Time, p session.Princi
 	if _, err := tx.Exec(ctx, `UPDATE module_offerings SET external_source = $2, external_id = $3 WHERE offering_id = $1::uuid`, id, source, externalID); err != nil {
 		return "", err
 	}
-	r, err := one(ctx, tx, p, id)
+	r, err := one(ctx, tx, p, now, id)
 	if err != nil {
 		return "", err
 	}

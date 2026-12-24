@@ -1,8 +1,20 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import accountCss from '../../../styles/account.css' with { loader: 'file' };
+import familyCss from '../../../styles/family.css' with { loader: 'file' };
 import { accountDictionary } from '../account/account.i18n';
-import { auditOnly, listReaders, officeOnly, officeOrTeacher, officeStart, teacherOnly } from '../people/office';
+import {
+  careStart,
+  auditOnly,
+  familyChangesOnly,
+  listReaders,
+  officeOnly,
+  officeOrTeacher,
+  officeStart,
+  pickupOnly,
+  teacherOnly,
+} from '../people/office';
+import { familyDictionary } from '../family/family.i18n';
 import { adminOnly } from '../settings/admin';
 import { NotificationStore } from '../notifications/notifications.store';
 import { EventStream } from '../rpc/events';
@@ -17,7 +29,6 @@ import { loadStyles } from '../styles';
 import { featureRoutes, startRoutes, withEnd } from './features';
 import { OfflineReady } from './offline-ready';
 import { Shell } from './shell';
-import { StartPage } from './start.page';
 
 /**
  * The signed-in area (slice K3), loaded only after the session check (app.routes.ts). It brings
@@ -50,7 +61,17 @@ export const shellRoutes: Routes = [
       // everyone else on the start page (board Home).
       { path: '', pathMatch: 'full', canMatch: [officeStart], redirectTo: 'overview' },
       ...startRoutes(),
-      { path: '', component: StartPage, pathMatch: 'full' },
+      // The care staff start on the list of who may collect whom (slice 9B.2, board Guardians).
+      { path: '', pathMatch: 'full', canMatch: [careStart], redirectTo: 'pickup' },
+      {
+        path: '',
+        pathMatch: 'full',
+        resolve: {
+          family: () => inject(I18n).register('family', familyDictionary),
+          styles: () => loadStyles(familyCss),
+        },
+        loadComponent: () => import('./start.page').then((m) => m.StartPage),
+      },
       // The office's core area (slice 1A.1): only for the secretary's and the school admin's view.
       {
         path: 'overview',
@@ -67,6 +88,18 @@ export const shellRoutes: Routes = [
         path: 'lists',
         canMatch: [listReaders],
         loadChildren: () => import('../lists/lists.routes').then((m) => withEnd(m.listsRoutes)),
+      },
+      // Who may collect which child (slice 9B.2): the care staff and the office.
+      {
+        path: 'pickup',
+        canMatch: [pickupOnly],
+        loadChildren: () => import('../family/family.routes').then((m) => m.pickupRoutes),
+      },
+      // The contracts to check after a change in a family (slice 9B.2): finance and the school admin.
+      {
+        path: 'family-changes',
+        canMatch: [familyChangesOnly],
+        loadChildren: () => import('../family/family.routes').then((m) => m.familyChangeRoutes),
       },
       // A student's page for a teacher, read-only (slice 2D.16, board PersonDetail): only for the teacher's view.
       {

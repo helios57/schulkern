@@ -150,6 +150,9 @@ type Relations struct {
 	Coachees map[string]bool
 	// ClassMembers are the students of the classes the person teaches as class teacher.
 	ClassMembers map[string]bool
+	// Withheld are the students of whom she learns nothing about where they are or will be, because a pickup restriction names her, today or
+	// from a later day on (REQ-CUST-SAFE-012), also when she is not linked any more.
+	Withheld map[string]bool
 }
 
 // GuardianRights are the flags of a guardian's link that decide what she may see and do.
@@ -157,11 +160,21 @@ type GuardianRights struct {
 	Custody      bool
 	AcademicView bool
 	InfoOnly     bool
+	// Restricted: a pickup restriction names her for the child, today or from a later day on: she learns nothing about where the child
+	// is or will be (REQ-CUST-SAFE-012), in no role she has.
+	Restricted bool
 }
 
 // SeesTimetable reports whether the link lets the guardian read the child's timetable (PROFILES §3, "View child schedule &
-// calendar"): custody, academic view or information only; a link for bills or pickup alone does not.
-func (g GuardianRights) SeesTimetable() bool { return g.Custody || g.AcademicView || g.InfoOnly }
+// calendar"): custody, academic view or information only; a link for bills or pickup alone does not, and never one whom a pickup
+// restriction names.
+func (g GuardianRights) SeesTimetable() bool {
+	return !g.Restricted && (g.Custody || g.AcademicView || g.InfoOnly)
+}
+
+// WhereaboutsWithheld reports whether a pickup restriction keeps from the person where the student is or will be: her timetable, plan,
+// appointments, bus, care, pickup and absences. It holds in every role the person has, also as staff, and the answer never says why.
+func (r Relations) WhereaboutsWithheld(studentID string) bool { return r.Withheld[studentID] }
 
 // GuardianOf reports whether the person is a guardian of the student, with any rights.
 func (r Relations) GuardianOf(studentID string) bool {
@@ -179,6 +192,7 @@ func (r Relations) ActsFor(studentID string) bool {
 // SeesCalendarOf reports whether the person reads the days of the student, in the family calendar and on the page of the child (PROFILES §3, "View
 // child schedule & calendar"): a guardian with custody or the academic view, and the one for information only (REQ-CUST-GOV-010). A link for
 // bills or pickups alone shows nothing. Viewing is not acting, and `ActsFor` stays the narrower rule for commands.
+// A pickup restriction takes the child out of it: a calendar tells where she will be.
 func (r Relations) SeesCalendarOf(studentID string) bool {
 	return r.Guardian[studentID].SeesTimetable()
 }
@@ -240,6 +254,22 @@ const ActionStaffRoles Action = "people.staff_roles"
 // 5C.2): the ◐ of the secretary in the row of ActionStaffAndLinks, secretary and school admin. Approving and declining
 // ask for ActionStaffAndLinks; that opener and approver differ is a rule of the service.
 const ActionStaffRecovery Action = "people.staff_recovery"
+
+// ActionPickupRead is reading the pickup restrictions of the school (PickupService, slice 9B.2): the PROFILES §3 row "Pickup restriction
+// (court or KESB): record, change, end", R secretary, ✓ school admin. Whoever is named reads nothing, the service decides. Recording,
+// changing and ending is ActionPickupRestrict.
+const ActionPickupRead Action = "pickup.restrictions.read"
+
+// ActionPickupRestrict is recording, changing and ending a pickup restriction: the same row, the school admin alone.
+const ActionPickupRestrict Action = "pickup.restrictions.write"
+
+// ActionPickupList is the list of who may collect a child (PickupService.GetPickupList): the PROFILES §3 row "Pickup verification &
+// restrictions", ✓ care staff, secretary and school admin.
+const ActionPickupList Action = "pickup.list"
+
+// ActionFamilyChanges is checking a contract after a change in a family (FamilyChangeService): the PROFILES §3 row "Changes in a family:
+// check the contract", finance and the school admin.
+const ActionFamilyChanges Action = "family.changes"
 
 // ActionRosterSync is the roster import and sync (AdapterService): the PROFILES §3 row "Roster
 // import/sync, exports, pupil lists", secretary and school admin.
@@ -699,9 +729,13 @@ func Allow(s Subject, action Action) bool {
 	switch action {
 	case ActionOwnSession, ActionOwnFeedback, ActionSettingsRead, ActionMenuRead, ActionDatesRead:
 		return true // every signed-in person, whatever the role; the data is the caller's own
-	case ActionPeople, ActionContactRoles, ActionRosterSync, ActionOthersCalendars, ActionStaffRecovery, ActionStaffRoles, ActionDateLetters:
+	case ActionPeople, ActionContactRoles, ActionRosterSync, ActionOthersCalendars, ActionStaffRecovery, ActionStaffRoles, ActionDateLetters, ActionPickupRead:
 		return s.Roles&Office != 0
-	case ActionStaffAndLinks, ActionSettings, ActionCatalogImport, ActionSurveys, ActionMealsSettings, ActionDevices, ActionYearReportTemplates, ActionLoginServices, ActionDatesWrite, ActionDailySettings:
+	case ActionPickupList:
+		return s.Roles&(Office|RoleCareStaff) != 0
+	case ActionFamilyChanges:
+		return s.Roles&(RoleFinanceAdmin|RoleSchoolAdmin) != 0
+	case ActionStaffAndLinks, ActionPickupRestrict, ActionSettings, ActionCatalogImport, ActionSurveys, ActionMealsSettings, ActionDevices, ActionYearReportTemplates, ActionLoginServices, ActionDatesWrite, ActionDailySettings:
 		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionChoresRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|RoleCareStaff|Office) != 0

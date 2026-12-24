@@ -126,6 +126,18 @@
               </a>
             </li>
           }
+          @if (data()!.restrictionMatches > 0) {
+            <li>
+              <a class="sk-row sk-db-row" routerLink="/people/restrictions" data-e2e="people.dashboard.restricted">
+                <sk-icon name="alert" class="sk-db-bad" />
+                <span class="sk-grow sk-min0">
+                  <span class="sk-strong sk-block">{{ i18n.t('people.dashboard.restricted') }}</span>
+                  <span class="sk-xs sk-muted sk-block">{{ i18n.t('people.dashboard.restricted.hint') }}</span>
+                </span>
+                <sk-icon name="chevron" />
+              </a>
+            </li>
+          }
           @if (undeliverable() > 0) {
             <li>
               <a
@@ -159,7 +171,8 @@
             !invitations() &&
             !importIssue() &&
             !todos.any() &&
-            undeliverable() === 0
+            undeliverable() === 0 &&
+            data()!.restrictionMatches === 0
           ) {
             <li class="sk-sm sk-muted" data-e2e="people.dashboard.calm">{{ i18n.t('people.dashboard.calm') }}</li>
           }

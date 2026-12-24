@@ -1,0 +1,56 @@
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1" data-e2e="familyChanges.title">{{ i18n.t('family.changes.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('family.changes.lead') }}</p>
+  </div>
+  <span class="sk-xs sk-muted sk-live-label"
+    ><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('family.live') }}</span
+  >
+</header>
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="familyChanges.failed">{{ i18n.t('family.failed') }}</p>
+}
+@if (contracts(); as list) {
+  @if (list.length === 0) {
+    <div class="sk-card sk-empty" data-e2e="familyChanges.empty">{{ i18n.t('family.changes.none') }}</div>
+  }
+  <ul class="sk-pk-list">
+    @for (c of list; track c.id) {
+      <li class="sk-card sk-vstack" data-e2e="familyChanges.contract">
+        <div class="sk-cluster">
+          <h2 class="sk-h3 sk-m0 sk-grow" data-e2e="familyChanges.contract.title">
+            {{ i18n.t('family.changes.contract', { child: c.studentName }) }}
+          </h2>
+          @if (c.doneAt) {
+            <span skChip tone="ok" data-e2e="familyChanges.contract.state"
+              ><sk-icon name="check" />{{ i18n.t('family.changes.checked') }}</span
+            >
+          } @else {
+            <span skChip tone="warn" data-e2e="familyChanges.contract.state">{{ i18n.t('family.changes.open') }}</span>
+          }
+        </div>
+        <p class="sk-m0" data-e2e="familyChanges.contract.what">
+          {{ i18n.t('family.changes.what', { name: c.guardianName, day: day(c.changedOn) }) }}
+        </p>
+        <p class="sk-sm sk-muted sk-m0">{{ i18n.t('family.changes.reason') }}</p>
+        @if (c.doneAt) {
+          <p class="sk-sm sk-muted sk-m0 sk-num">{{ at(c.doneAt) }} {{ c.doneByName }}</p>
+        } @else {
+          @if (notSaved() === c.id) {
+            <p class="sk-error sk-m0" role="alert">{{ i18n.t('family.error.save') }}</p>
+          }
+          <button
+            skButton
+            class="sk-self-start"
+            [disabled]="busy() !== ''"
+            (click)="done(c)"
+            [attr.aria-label]="i18n.t('family.changes.done.of', { child: c.studentName })"
+            data-e2e="familyChanges.contract.done"
+          >
+            {{ i18n.t('family.changes.done') }}
+          </button>
+        }
+      </li>
+    }
+  </ul>
+}

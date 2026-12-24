@@ -10439,6 +10439,118 @@
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"contactId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"relationship\":\"\u003crelationship\u003e\",\"phones\":[\"\u003cphones\u003e\"],\"pickup\":\"\u003ctrue or false: ask the person\u003e\",\"place\":\"\u003cnumber\u003e\",\"roleId\":\"\u003cid from a List... answer\u003e\",\"phoneKinds\":[\"\u003cone of: PHONE_KIND_MOBILE, PHONE_KIND_PRIVATE, PHONE_KIND_WORK\u003e\"],\"email\":\"\u003cemail address\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.EmergencyContactService/SaveEmergencyContact"
   },
   {
+   "service": "FamilyChangeService",
+   "package": "schulkern.core.v1",
+   "name": "CompleteContractCheck",
+   "path": "/api/v1/schulkern.core.v1.FamilyChangeService/CompleteContractCheck",
+   "summary": "Marks a contract as checked; one audit row, nobody is told.",
+   "description": "Marks a contract as checked; one audit row, nobody is told. INVALID_ARGUMENT \"idempotency_key\"; NOT_FOUND \"not found\"; a second person who marks the same one changes nothing.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "family.changes",
+    "row": "Changes in a family: check the contract",
+    "roles": [
+     "FINANCE_ADMIN",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "idempotency_key"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "CompleteContractCheckRequest",
+    "fullName": "schulkern.core.v1.CompleteContractCheckRequest",
+    "description": "Marks a contract as checked.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "check_id",
+      "json": "checkId",
+      "type": "string",
+      "description": "The entry."
+     }
+    ]
+   },
+   "response": {
+    "name": "CompleteContractCheckResponse",
+    "fullName": "schulkern.core.v1.CompleteContractCheckResponse",
+    "description": "Empty answer: the contract is checked.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "checkId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"checkId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.FamilyChangeService/CompleteContractCheck"
+  },
+  {
+   "service": "FamilyChangeService",
+   "package": "schulkern.core.v1",
+   "name": "ListFamilyChanges",
+   "path": "/api/v1/schulkern.core.v1.FamilyChangeService/ListFamilyChanges",
+   "summary": "The contracts to check, the oldest first, and those checked in the last 30 days.",
+   "description": "The contracts to check, the oldest first, and those checked in the last 30 days. It has no error of its own beyond authorization (PERMISSION_DENIED).",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "family.changes",
+    "row": "Changes in a family: check the contract",
+    "roles": [
+     "FINANCE_ADMIN",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListFamilyChangesRequest",
+    "fullName": "schulkern.core.v1.ListFamilyChangesRequest",
+    "description": "Asks for the changes; carries no fields.",
+    "fields": []
+   },
+   "response": {
+    "name": "ListFamilyChangesResponse",
+    "fullName": "schulkern.core.v1.ListFamilyChangesResponse",
+    "description": "The changes in the families.",
+    "fields": [
+     {
+      "name": "contracts",
+      "json": "contracts",
+      "type": "ContractCheck[]",
+      "description": "The contracts to check, the open ones first."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.FamilyChangeService/ListFamilyChanges"
+  },
+  {
    "service": "FamilyService",
    "package": "schulkern.core.v1",
    "name": "ListMyChildren",
@@ -10488,6 +10600,12 @@
       "json": "children",
       "type": "MyChild[]",
       "description": "The children the caller is a guardian of today; empty when the caller is no guardian."
+     },
+     {
+      "name": "holidays",
+      "json": "holidays",
+      "type": "NextHolidays",
+      "description": "The next holidays of the school, for whoever collects a child; unset when none are entered."
      }
     ]
    },
@@ -11113,6 +11231,12 @@
        "ROLE_SCHOOL_ADMIN",
        "ROLE_DPO_AUDITOR"
       ]
+     },
+     {
+      "name": "restricted_person_confirmed",
+      "json": "restrictedPersonConfirmed",
+      "type": "bool",
+      "description": "The caller read that a pickup restriction may name this person, and saves anyway."
      }
     ]
    },
@@ -11137,9 +11261,10 @@
     "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
     "roles": [
      "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
-    ]
+    ],
+    "restrictedPersonConfirmed": "\u003ctrue or false: ask the person\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"firstName\":\"\u003cfirst name\u003e\",\"lastName\":\"\u003clast name\u003e\",\"email\":\"\u003cemail address\u003e\",\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\",\"roles\":[\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/CreateStaff"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"firstName\":\"\u003cfirst name\u003e\",\"lastName\":\"\u003clast name\u003e\",\"email\":\"\u003cemail address\u003e\",\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\",\"roles\":[\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"],\"restrictedPersonConfirmed\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/CreateStaff"
   },
   {
    "service": "MasterDataService",
@@ -11582,11 +11707,66 @@
       "json": "handovers",
       "type": "StaffHandover[]",
       "description": "The handovers of staff members who left that are still open, the oldest first; for the school admin only."
+     },
+     {
+      "name": "restriction_matches",
+      "json": "restrictionMatches",
+      "type": "int32",
+      "description": "How many pickup restrictions name a person who may have an account by now; for the school admin only."
      }
     ]
    },
    "example": {},
    "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/GetDashboard"
+  },
+  {
+   "service": "MasterDataService",
+   "package": "schulkern.core.v1",
+   "name": "GetGuardianDefaults",
+   "path": "/api/v1/schulkern.core.v1.MasterDataService/GetGuardianDefaults",
+   "summary": "The rights the form proposes for a guardian who is added by hand: none, unless the school admin chose some.",
+   "description": "The rights the form proposes for a guardian who is added by hand: none, unless the school admin chose some. It has no error of its own beyond authorization (PERMISSION_DENIED for anyone but the school admin).",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "people.staff_and_links",
+    "row": "Roles, staff lifecycle, guardian links and flags, account locks",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "GetGuardianDefaultsRequest",
+    "fullName": "schulkern.core.v1.GetGuardianDefaultsRequest",
+    "description": "Asks for the proposed rights; carries no fields.",
+    "fields": []
+   },
+   "response": {
+    "name": "GetGuardianDefaultsResponse",
+    "fullName": "schulkern.core.v1.GetGuardianDefaultsResponse",
+    "description": "The rights proposed for a guardian added by hand.",
+    "fields": [
+     {
+      "name": "flags",
+      "json": "flags",
+      "type": "GuardianFlags",
+      "description": "The rights."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/GetGuardianDefaults"
   },
   {
    "service": "MasterDataService",
@@ -11882,6 +12062,30 @@
       "json": "flags",
       "type": "GuardianFlags",
       "description": "The rights the guardian gets for the student."
+     },
+     {
+      "name": "valid_from",
+      "json": "validFrom",
+      "type": "LocalDate",
+      "description": "The first day; unset for today. INVALID_ARGUMENT \"period\" for a day in the past."
+     },
+     {
+      "name": "valid_until",
+      "json": "validUntil",
+      "type": "LocalDate",
+      "description": "The last day; unset without an end. INVALID_ARGUMENT \"period\" for one before the first."
+     },
+     {
+      "name": "invite",
+      "json": "invite",
+      "type": "bool",
+      "description": "An account that waits for its invitation is invited in the same transaction."
+     },
+     {
+      "name": "restricted_person_confirmed",
+      "json": "restrictedPersonConfirmed",
+      "type": "bool",
+      "description": "The caller read that a pickup restriction may name this person, and saves anyway."
      }
     ]
    },
@@ -11895,6 +12099,12 @@
       "json": "guardianId",
       "type": "string",
       "description": "The ID of the linked guardian, new or existing."
+     },
+     {
+      "name": "invited",
+      "json": "invited",
+      "type": "bool",
+      "description": "Her invitation left with this command."
      }
     ]
    },
@@ -11911,9 +12121,21 @@
      "pickup": "\u003ctrue or false: ask the person\u003e",
      "consentAuthority": "\u003ctrue or false: ask the person\u003e",
      "infoOnly": "\u003ctrue or false: ask the person\u003e"
-    }
+    },
+    "validFrom": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "validUntil": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "invite": "\u003ctrue or false: ask the person\u003e",
+    "restrictedPersonConfirmed": "\u003ctrue or false: ask the person\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"firstName\":\"\u003cfirst name\u003e\",\"lastName\":\"\u003clast name\u003e\",\"email\":\"\u003cemail address\u003e\",\"flags\":{\"custody\":\"\u003ctrue or false: ask the person\u003e\",\"academicView\":\"\u003ctrue or false: ask the person\u003e\",\"billing\":\"\u003ctrue or false: ask the person\u003e\",\"pickup\":\"\u003ctrue or false: ask the person\u003e\",\"consentAuthority\":\"\u003ctrue or false: ask the person\u003e\",\"infoOnly\":\"\u003ctrue or false: ask the person\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/LinkGuardian"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"firstName\":\"\u003cfirst name\u003e\",\"lastName\":\"\u003clast name\u003e\",\"email\":\"\u003cemail address\u003e\",\"flags\":{\"custody\":\"\u003ctrue or false: ask the person\u003e\",\"academicView\":\"\u003ctrue or false: ask the person\u003e\",\"billing\":\"\u003ctrue or false: ask the person\u003e\",\"pickup\":\"\u003ctrue or false: ask the person\u003e\",\"consentAuthority\":\"\u003ctrue or false: ask the person\u003e\",\"infoOnly\":\"\u003ctrue or false: ask the person\u003e\"},\"validFrom\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"validUntil\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"invite\":\"\u003ctrue or false: ask the person\u003e\",\"restrictedPersonConfirmed\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/LinkGuardian"
   },
   {
    "service": "MasterDataService",
@@ -12761,6 +12983,89 @@
   {
    "service": "MasterDataService",
    "package": "schulkern.core.v1",
+   "name": "SaveGuardianDefaults",
+   "path": "/api/v1/schulkern.core.v1.MasterDataService/SaveGuardianDefaults",
+   "summary": "Sets them; one audit row, nobody is told, and no link changes.",
+   "description": "Sets them; one audit row, nobody is told, and no link changes. ABORTED \"stale\" when somebody else saved since the form was opened (opened is neither the stored state nor already the wanted one).",
+   "command": true,
+   "template": true,
+   "notes": [
+    "Read the current flags first: all six are replaced, so a flag left out is switched off."
+   ],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "people.staff_and_links",
+    "row": "Roles, staff lifecycle, guardian links and flags, account locks",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "ABORTED"
+   ],
+   "reasons": [
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveGuardianDefaultsRequest",
+    "fullName": "schulkern.core.v1.SaveGuardianDefaultsRequest",
+    "description": "Sets the proposed rights.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "flags",
+      "json": "flags",
+      "type": "GuardianFlags",
+      "description": "The new proposal."
+     },
+     {
+      "name": "opened",
+      "json": "opened",
+      "type": "GuardianFlags",
+      "description": "The proposal the form was opened with."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveGuardianDefaultsResponse",
+    "fullName": "schulkern.core.v1.SaveGuardianDefaultsResponse",
+    "description": "Empty answer: the proposal was saved.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "flags": {
+     "custody": "\u003ctrue or false: ask the person\u003e",
+     "academicView": "\u003ctrue or false: ask the person\u003e",
+     "billing": "\u003ctrue or false: ask the person\u003e",
+     "pickup": "\u003ctrue or false: ask the person\u003e",
+     "consentAuthority": "\u003ctrue or false: ask the person\u003e",
+     "infoOnly": "\u003ctrue or false: ask the person\u003e"
+    },
+    "opened": {
+     "custody": "\u003ctrue or false: ask the person\u003e",
+     "academicView": "\u003ctrue or false: ask the person\u003e",
+     "billing": "\u003ctrue or false: ask the person\u003e",
+     "pickup": "\u003ctrue or false: ask the person\u003e",
+     "consentAuthority": "\u003ctrue or false: ask the person\u003e",
+     "infoOnly": "\u003ctrue or false: ask the person\u003e"
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"flags\":{\"custody\":\"\u003ctrue or false: ask the person\u003e\",\"academicView\":\"\u003ctrue or false: ask the person\u003e\",\"billing\":\"\u003ctrue or false: ask the person\u003e\",\"pickup\":\"\u003ctrue or false: ask the person\u003e\",\"consentAuthority\":\"\u003ctrue or false: ask the person\u003e\",\"infoOnly\":\"\u003ctrue or false: ask the person\u003e\"},\"opened\":{\"custody\":\"\u003ctrue or false: ask the person\u003e\",\"academicView\":\"\u003ctrue or false: ask the person\u003e\",\"billing\":\"\u003ctrue or false: ask the person\u003e\",\"pickup\":\"\u003ctrue or false: ask the person\u003e\",\"consentAuthority\":\"\u003ctrue or false: ask the person\u003e\",\"infoOnly\":\"\u003ctrue or false: ask the person\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SaveGuardianDefaults"
+  },
+  {
+   "service": "MasterDataService",
+   "package": "schulkern.core.v1",
    "name": "SetCoachDeputy",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/SetCoachDeputy",
    "summary": "Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id: from the first day to the end of the last day the deputy acts as the coach on the coach's coachees of that day.",
@@ -12940,8 +13245,8 @@
    "package": "schulkern.core.v1",
    "name": "SetGuardianFlags",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/SetGuardianFlags",
-   "summary": "Sets the six rights of a guardian for a student.",
-   "description": "Sets the six rights of a guardian for a student. NOT_FOUND \"not found\" without a current link. Only the school admin (PERMISSION_DENIED otherwise). Rights that equal the current ones change and tell nothing; otherwise the guardian is told, before and after.",
+   "summary": "Sets the six rights of a guardian for a student, from today or from a later day on.",
+   "description": "Sets the six rights of a guardian for a student, from today or from a later day on. NOT_FOUND \"not found\" without a current or coming link; ABORTED \"stale\" when somebody changed them since row_version. Only the school admin (PERMISSION_DENIED otherwise). A save that changes nothing tells nothing; otherwise the guardian is told, before and after, never the reason, and her open pages follow. Her unused WebSocket tickets end with it.",
    "command": true,
    "template": true,
    "notes": [
@@ -12961,9 +13266,12 @@
    },
    "codes": [
     "NOT_FOUND",
+    "ABORTED",
     "PERMISSION_DENIED"
    ],
-   "reasons": [],
+   "reasons": [
+    "stale"
+   ],
    "warningCodes": [],
    "request": {
     "name": "SetGuardianFlagsRequest",
@@ -12993,6 +13301,36 @@
       "json": "flags",
       "type": "GuardianFlags",
       "description": "The new rights; they replace all six."
+     },
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "The version the form was opened with; 0 stands for a link nobody has changed yet."
+     },
+     {
+      "name": "valid_from",
+      "json": "validFrom",
+      "type": "LocalDate",
+      "description": "The first day of the new rights; unset for today, and then in open pages at once. INVALID_ARGUMENT \"period\" for a day in the past. A change that was planned before is replaced."
+     },
+     {
+      "name": "valid_until",
+      "json": "validUntil",
+      "type": "LocalDate",
+      "description": "The last day of the link; unset without an end. INVALID_ARGUMENT \"period\" for one before the first."
+     },
+     {
+      "name": "informed",
+      "json": "informed",
+      "type": "bool",
+      "description": "The automatic notices about the child for an information-only guardian."
+     },
+     {
+      "name": "reason",
+      "json": "reason",
+      "type": "string",
+      "description": "Why, for the audit trail; at most 300 characters (INVALID_ARGUMENT \"reason\"). The page asks for it."
      }
     ]
    },
@@ -13013,9 +13351,22 @@
      "pickup": "\u003ctrue or false: ask the person\u003e",
      "consentAuthority": "\u003ctrue or false: ask the person\u003e",
      "infoOnly": "\u003ctrue or false: ask the person\u003e"
-    }
+    },
+    "rowVersion": "\u003cnumber\u003e",
+    "validFrom": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "validUntil": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "informed": "\u003ctrue or false: ask the person\u003e",
+    "reason": "\u003cfree text from the person\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"guardianId\":\"\u003cid from a List... answer\u003e\",\"flags\":{\"custody\":\"\u003ctrue or false: ask the person\u003e\",\"academicView\":\"\u003ctrue or false: ask the person\u003e\",\"billing\":\"\u003ctrue or false: ask the person\u003e\",\"pickup\":\"\u003ctrue or false: ask the person\u003e\",\"consentAuthority\":\"\u003ctrue or false: ask the person\u003e\",\"infoOnly\":\"\u003ctrue or false: ask the person\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SetGuardianFlags"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"guardianId\":\"\u003cid from a List... answer\u003e\",\"flags\":{\"custody\":\"\u003ctrue or false: ask the person\u003e\",\"academicView\":\"\u003ctrue or false: ask the person\u003e\",\"billing\":\"\u003ctrue or false: ask the person\u003e\",\"pickup\":\"\u003ctrue or false: ask the person\u003e\",\"consentAuthority\":\"\u003ctrue or false: ask the person\u003e\",\"infoOnly\":\"\u003ctrue or false: ask the person\u003e\"},\"rowVersion\":\"\u003cnumber\u003e\",\"validFrom\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"validUntil\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"informed\":\"\u003ctrue or false: ask the person\u003e\",\"reason\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SetGuardianFlags"
   },
   {
    "service": "MasterDataService",
@@ -13432,7 +13783,7 @@
    "name": "UnlinkGuardian",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/UnlinkGuardian",
    "summary": "Ends a guardian's link to a student from today on; the history keeps it.",
-   "description": "Ends a guardian's link to a student from today on; the history keeps it. NOT_FOUND \"not found\" without a current link. Only the school admin (PERMISSION_DENIED otherwise). The guardian is told, nobody else.",
+   "description": "Ends a guardian's link to a student from today on; the history keeps it. NOT_FOUND \"not found\" without a current or coming link. Only the school admin (PERMISSION_DENIED otherwise). The guardian is told, nobody else. Her unused WebSocket tickets are deleted in the same transaction.",
    "command": true,
    "template": true,
    "notes": [],
@@ -14294,6 +14645,431 @@
     "targetId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
    "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"decided\":false,\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"targetId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.OverrideService/ListOverrideRequests"
+  },
+  {
+   "service": "PickupService",
+   "package": "schulkern.core.v1",
+   "name": "EndPickupRestriction",
+   "path": "/api/v1/schulkern.core.v1.PickupService/EndPickupRestriction",
+   "summary": "Ends a restriction at once, because the authority lifted it or, with mistaken, because it was recorded by mistake: it holds no more, and stays in the list as ended.",
+   "description": "Ends a restriction at once, because the authority lifted it or, with mistaken, because it was recorded by mistake: it holds no more, and stays in the list as ended. Nobody is told. FAILED_PRECONDITION \"STEP_UP_REQUIRED\"; INVALID_ARGUMENT \"reason\" (missing for a mistake, or over 300 characters); NOT_FOUND \"not found\"; ABORTED \"stale\" when somebody changed or ended it since row_version.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "pickup.restrictions.write",
+    "row": "Pickup restriction (court or KESB): record, change, end",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": true
+   },
+   "codes": [
+    "FAILED_PRECONDITION",
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "ABORTED"
+   ],
+   "reasons": [
+    "step_up_required",
+    "reason",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "EndPickupRestrictionRequest",
+    "fullName": "schulkern.core.v1.EndPickupRestrictionRequest",
+    "description": "Ends a restriction.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "restriction_id",
+      "json": "restrictionId",
+      "type": "string",
+      "description": "The restriction."
+     },
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "The version the page showed."
+     },
+     {
+      "name": "mistaken",
+      "json": "mistaken",
+      "type": "bool",
+      "description": "It was recorded by mistake."
+     },
+     {
+      "name": "reason",
+      "json": "reason",
+      "type": "string",
+      "description": "Why it ends; required for a mistake."
+     }
+    ]
+   },
+   "response": {
+    "name": "EndPickupRestrictionResponse",
+    "fullName": "schulkern.core.v1.EndPickupRestrictionResponse",
+    "description": "Empty answer: the restriction ended.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "restrictionId": "\u003cid from a List... answer\u003e",
+    "rowVersion": "\u003cnumber\u003e",
+    "mistaken": "\u003ctrue or false: ask the person\u003e",
+    "reason": "\u003cfree text from the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"restrictionId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"mistaken\":\"\u003ctrue or false: ask the person\u003e\",\"reason\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.PickupService/EndPickupRestriction"
+  },
+  {
+   "service": "PickupService",
+   "package": "schulkern.core.v1",
+   "name": "FindPickupPersons",
+   "path": "/api/v1/schulkern.core.v1.PickupService/FindPickupPersons",
+   "summary": "The accounts of guardians and staff members whose name may be that of a person: the school admin says which one she is, or none.",
+   "description": "The accounts of guardians and staff members whose name may be that of a person: the school admin says which one she is, or none. INVALID_ARGUMENT \"name\" (empty or over 120 characters).",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "pickup.restrictions.write",
+    "row": "Pickup restriction (court or KESB): record, change, end",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "name"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "FindPickupPersonsRequest",
+    "fullName": "schulkern.core.v1.FindPickupPersonsRequest",
+    "description": "Asks for the accounts with a similar name.",
+    "fields": [
+     {
+      "name": "name",
+      "json": "name",
+      "type": "string",
+      "description": "The name of the person."
+     }
+    ]
+   },
+   "response": {
+    "name": "FindPickupPersonsResponse",
+    "fullName": "schulkern.core.v1.FindPickupPersonsResponse",
+    "description": "The accounts with a similar name.",
+    "fields": [
+     {
+      "name": "matches",
+      "json": "matches",
+      "type": "PickupPersonMatch[]",
+      "description": "The accounts, by last name."
+     }
+    ]
+   },
+   "example": {
+    "name": "Beispiel"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"name\":\"Beispiel\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.PickupService/FindPickupPersons"
+  },
+  {
+   "service": "PickupService",
+   "package": "schulkern.core.v1",
+   "name": "GetPickupList",
+   "path": "/api/v1/schulkern.core.v1.PickupService/GetPickupList",
+   "summary": "The children enrolled today with who may collect them and who may not, by last name; query narrows them by name.",
+   "description": "The children enrolled today with who may collect them and who may not, by last name; query narrows them by name. A child for whom a restriction names the caller is missing. INVALID_ARGUMENT \"query\" over 100 characters.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "pickup.list",
+    "row": "Pickup verification \u0026 restrictions",
+    "roles": [
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "query"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetPickupListRequest",
+    "fullName": "schulkern.core.v1.GetPickupListRequest",
+    "description": "Asks for the list of who may collect whom.",
+    "fields": [
+     {
+      "name": "query",
+      "json": "query",
+      "type": "string",
+      "description": "A part of a child's name; empty for every child."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetPickupListResponse",
+    "fullName": "schulkern.core.v1.GetPickupListResponse",
+    "description": "The children and who may collect them.",
+    "fields": [
+     {
+      "name": "children",
+      "json": "children",
+      "type": "PickupChild[]",
+      "description": "The children enrolled today, by last name."
+     },
+     {
+      "name": "total",
+      "json": "total",
+      "type": "int32",
+      "description": "How many children are enrolled today, without the filter."
+     }
+    ]
+   },
+   "example": {
+    "query": "Beispiel"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"query\":\"Beispiel\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.PickupService/GetPickupList"
+  },
+  {
+   "service": "PickupService",
+   "package": "schulkern.core.v1",
+   "name": "ListPickupRestrictions",
+   "path": "/api/v1/schulkern.core.v1.PickupService/ListPickupRestrictions",
+   "summary": "The restrictions of the school, those of one child with student_id: the active and coming ones first, then those that are over.",
+   "description": "The restrictions of the school, those of one child with student_id: the active and coming ones first, then those that are over. INVALID_ARGUMENT \"student_id\" for an ID that is no UUID. Reading tells nobody.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "pickup.restrictions.read",
+    "row": "Pickup restriction (court or KESB): record, change, end",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "student_id"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ListPickupRestrictionsRequest",
+    "fullName": "schulkern.core.v1.ListPickupRestrictionsRequest",
+    "description": "Asks for the restrictions.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The ID of one child; empty for the whole school."
+     }
+    ]
+   },
+   "response": {
+    "name": "ListPickupRestrictionsResponse",
+    "fullName": "schulkern.core.v1.ListPickupRestrictionsResponse",
+    "description": "The restrictions the caller may see.",
+    "fields": [
+     {
+      "name": "restrictions",
+      "json": "restrictions",
+      "type": "PickupRestriction[]",
+      "description": "The restrictions: active and coming ones first, by child."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.PickupService/ListPickupRestrictions"
+  },
+  {
+   "service": "PickupService",
+   "package": "schulkern.core.v1",
+   "name": "SavePickupRestriction",
+   "path": "/api/v1/schulkern.core.v1.PickupService/SavePickupRestriction",
+   "summary": "Records a restriction, or changes the one named by restriction_id.",
+   "description": "Records a restriction, or changes the one named by restriction_id. It holds at once on every screen, one audit row, and nobody is told (PROFILES §3). INVALID_ARGUMENT \"student_id\" (not at the school), \"person\" (neither a guardian of the child nor a name, or both), \"reference\" (empty or over 200 characters), \"period\" (a day that is none, or a last day before the first or before today); NOT_FOUND \"not found\" for an unknown restriction; ABORTED \"stale\" when somebody changed or ended it since row_version; FAILED_PRECONDITION \"similar_person\" when an account has the name of the person and neither user_id nor other_user_ids says who she is (FindPickupPersons names them), and \"STEP_UP_REQUIRED\" for a change after which it holds on fewer days.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "pickup.restrictions.write",
+    "row": "Pickup restriction (court or KESB): record, change, end",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": true,
+    "stepUpWhen": "shorter"
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "ABORTED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "student_id",
+    "person",
+    "reference",
+    "period",
+    "stale",
+    "similar_person",
+    "step_up_required"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SavePickupRestrictionRequest",
+    "fullName": "schulkern.core.v1.SavePickupRestrictionRequest",
+    "description": "Records or changes a restriction.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "restriction_id",
+      "json": "restrictionId",
+      "type": "string",
+      "description": "The restriction to change; empty records a new one. The child and the person of a recorded one stay."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child of a new one."
+     },
+     {
+      "name": "guardian_id",
+      "json": "guardianId",
+      "type": "string",
+      "description": "The guardian of the child it names, of a new one; empty for somebody else."
+     },
+     {
+      "name": "person_name",
+      "json": "personName",
+      "type": "string",
+      "description": "The name of somebody without an account, of a new one; empty for a guardian."
+     },
+     {
+      "name": "reference",
+      "json": "reference",
+      "type": "string",
+      "description": "The number of the decision."
+     },
+     {
+      "name": "valid_from",
+      "json": "validFrom",
+      "type": "LocalDate",
+      "description": "The first day; unset is today for a new one, and an unchanged first day for a recorded one."
+     },
+     {
+      "name": "valid_until",
+      "json": "validUntil",
+      "type": "LocalDate",
+      "description": "The last day; unset without an end."
+     },
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "The version the form was opened with, for a recorded one."
+     },
+     {
+      "name": "user_id",
+      "json": "userId",
+      "type": "string",
+      "description": "The account of the person named by person_name, when she has one; of a recorded one that names no account yet too."
+     },
+     {
+      "name": "other_user_ids",
+      "json": "otherUserIds",
+      "type": "string[]",
+      "description": "The accounts with a similar name that are somebody else."
+     }
+    ]
+   },
+   "response": {
+    "name": "SavePickupRestrictionResponse",
+    "fullName": "schulkern.core.v1.SavePickupRestrictionResponse",
+    "description": "The restriction that was saved.",
+    "fields": [
+     {
+      "name": "restriction_id",
+      "json": "restrictionId",
+      "type": "string",
+      "description": "Its ID."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "restrictionId": "\u003cid from a List... answer\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "guardianId": "\u003cid from a List... answer\u003e",
+    "personName": "\u003cperson name\u003e",
+    "reference": "\u003creference\u003e",
+    "validFrom": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "validUntil": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "rowVersion": "\u003cnumber\u003e",
+    "userId": "\u003cid from a List... answer\u003e",
+    "otherUserIds": [
+     "\u003cid from a List... answer\u003e"
+    ]
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"restrictionId\":\"\u003cid from a List... answer\u003e\",\"studentId\":\"\u003cid from a List... answer\u003e\",\"guardianId\":\"\u003cid from a List... answer\u003e\",\"personName\":\"\u003cperson name\u003e\",\"reference\":\"\u003creference\u003e\",\"validFrom\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"validUntil\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"rowVersion\":\"\u003cnumber\u003e\",\"userId\":\"\u003cid from a List... answer\u003e\",\"otherUserIds\":[\"\u003cid from a List... answer\u003e\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.PickupService/SavePickupRestriction"
   },
   {
    "service": "SchoolDatesService",

@@ -46,8 +46,12 @@ const (
 	NoticeCoachOwn Key = "notice.coach_own"
 	// NoticeGuardianLinked takes {student} and {after} (the rights); NoticeGuardianFlags {student},
 	// {before} and {after}; NoticeGuardianUnlinked {student}.
-	NoticeGuardianLinked   Key = "notice.guardian_linked"
-	NoticeGuardianFlags    Key = "notice.guardian_flags"
+	NoticeGuardianLinked Key = "notice.guardian_linked"
+	NoticeGuardianFlags  Key = "notice.guardian_flags"
+	// NoticeGuardianFrom follows it when the rights hold from a later day on: {date}.
+	NoticeGuardianFrom Key = "notice.guardian_from"
+	// NoticeGuardianUntil follows them when the rights have a last day: {date}.
+	NoticeGuardianUntil    Key = "notice.guardian_until"
 	NoticeGuardianUnlinked Key = "notice.guardian_unlinked"
 	// NoticeRoles takes {before} and {after} (the role names).
 	NoticeRoles Key = "notice.roles"
@@ -161,6 +165,8 @@ var catalogs = map[Locale]map[Key]string{
 		NoticeCoachOwn:         "Dein Coach: {before} → {after}",
 		NoticeGuardianLinked:   "{student} ist jetzt mit deinem Konto verknüpft. Deine Rechte: {after}",
 		NoticeGuardianFlags:    "Deine Rechte für {student}: {before} → {after}",
+		NoticeGuardianFrom:     "(ab {date})",
+		NoticeGuardianUntil:    "(bis {date})",
 		NoticeGuardianUnlinked: "{student} ist nicht mehr mit deinem Konto verknüpft.",
 		NoticeRoles:            "Deine Rollen: {before} → {after}",
 		MailPasswordSetSubject: "Neue Anmeldemethode: Passwort",
@@ -234,6 +240,8 @@ var catalogs = map[Locale]map[Key]string{
 		NoticeCoachOwn:         "Ton coach : {before} → {after}",
 		NoticeGuardianLinked:   "{student} est maintenant lié·e à ton compte. Tes droits : {after}",
 		NoticeGuardianFlags:    "Tes droits pour {student} : {before} → {after}",
+		NoticeGuardianFrom:     "(dès le {date})",
+		NoticeGuardianUntil:    "(jusqu’au {date})",
 		NoticeGuardianUnlinked: "{student} n’est plus lié·e à ton compte.",
 		NoticeRoles:            "Tes rôles : {before} → {after}",
 		MailPasswordSetSubject: "Nouvelle méthode de connexion : mot de passe",
@@ -307,6 +315,8 @@ var catalogs = map[Locale]map[Key]string{
 		NoticeCoachOwn:         "Il tuo coach: {before} → {after}",
 		NoticeGuardianLinked:   "{student} è ora collegato/a al tuo account. I tuoi diritti: {after}",
 		NoticeGuardianFlags:    "I tuoi diritti per {student}: {before} → {after}",
+		NoticeGuardianFrom:     "(dal {date})",
+		NoticeGuardianUntil:    "(fino al {date})",
 		NoticeGuardianUnlinked: "{student} non è più collegato/a al tuo account.",
 		NoticeRoles:            "I tuoi ruoli: {before} → {after}",
 		MailPasswordSetSubject: "Nuovo metodo di accesso: password",
@@ -380,6 +390,8 @@ var catalogs = map[Locale]map[Key]string{
 		NoticeCoachOwn:         "Your coach: {before} → {after}",
 		NoticeGuardianLinked:   "{student} is now linked to your account. Your rights: {after}",
 		NoticeGuardianFlags:    "Your rights for {student}: {before} → {after}",
+		NoticeGuardianFrom:     "(from {date})",
+		NoticeGuardianUntil:    "(until {date})",
 		NoticeGuardianUnlinked: "{student} is no longer linked to your account.",
 		NoticeRoles:            "Your roles: {before} → {after}",
 		MailPasswordSetSubject: "New sign-in method: password",

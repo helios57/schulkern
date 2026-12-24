@@ -106,7 +106,7 @@ func consents(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time
 		       array_remove(array_agg(u.first_name || ' ' || u.last_name ORDER BY u.last_name, u.first_name), NULL)
 		FROM students s LEFT JOIN student_guardians sg ON sg.student_id = s.student_id AND sg.valid_period @> $2::date
 		LEFT JOIN guardians g ON g.guardian_id = sg.guardian_id AND may_consent(g.user_id, s.student_id, $2::date) LEFT JOIN users u ON u.user_id = g.user_id
-		WHERE s.student_id = ANY($1::uuid[]) GROUP BY s.student_id ORDER BY s.birth_date DESC NULLS LAST, s.first_name, s.student_id`, students, today)
+		WHERE s.student_id = ANY($1::uuid[]) GROUP BY s.student_id, s.first_name, s.last_name, s.birth_date ORDER BY s.birth_date DESC NULLS LAST, s.first_name, s.student_id`, students, today)
 	if err != nil {
 		return nil, err
 	}

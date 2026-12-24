@@ -48,10 +48,12 @@ type Hooks struct {
 	lifecycles []Lifecycle
 	taught     []TaughtGroups
 	contacts   []ContactObserver
+	families   []FamilyObserver
 	reports    []ReportFollower
 	duties     []Duties
 	texts      OfferingTexts
 	fields     YearReportFields
+	hidden     []Hidden
 }
 
 // ContactObserver hears, in the transaction of the change, what a feature that shows the numbers of guardians to each other has to follow
@@ -86,6 +88,43 @@ func (h *Hooks) PeopleChanged(ctx context.Context, tx pgx.Tx, now time.Time, ids
 	}
 	for _, x := range h.contacts {
 		if err := x.PeopleChanged(ctx, tx, now, ids...); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// FamilyObserver hears, in the transaction of the change, what a feature that keeps something for a guardian has to follow (slice 9B.2).
+type FamilyObserver interface {
+	// RightsChanged: a guardian's rights for a child change from c.From on; a link that ends has no rights after it.
+	RightsChanged(ctx context.Context, tx pgx.Tx, now time.Time, c RightsChange) error
+	// PickupRestricted: a pickup restriction that names the guardian was recorded, or holds on other days now (REQ-CUST-SAFE-012). What she
+	// reported or set for a day still to come waits for the school from now on; the feature that keeps it turns it into a request.
+	// days are the days on which the restriction holds, from today on.
+	PickupRestricted(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, studentID, userID string, days Days) error
+}
+
+// AddFamilies registers a feature's FamilyObserver.
+func (h *Hooks) AddFamilies(x FamilyObserver) { h.families = append(h.families, x) }
+
+func (h *Hooks) rightsChanged(ctx context.Context, tx pgx.Tx, now time.Time, c RightsChange) error {
+	if h == nil {
+		return nil
+	}
+	for _, x := range h.families {
+		if err := x.RightsChanged(ctx, tx, now, c); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (h *Hooks) pickupRestricted(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, studentID, userID string, days Days) error {
+	if h == nil {
+		return nil
+	}
+	for _, x := range h.families {
+		if err := x.PickupRestricted(ctx, tx, now, actor, studentID, userID, days); err != nil {
 			return err
 		}
 	}

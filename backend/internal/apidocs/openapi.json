@@ -7558,6 +7558,25 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.CompleteContractCheckRequest": {
+        "description": "Marks a contract as checked.",
+        "properties": {
+          "checkId": {
+            "description": "The entry.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.CompleteContractCheckResponse": {
+        "description": "Empty answer: the contract is checked.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.core.v1.CompleteStaffHandoverRequest": {
         "description": "Asks to hand over what is still open.",
         "properties": {
@@ -7682,6 +7701,40 @@
           },
           "name": {
             "description": "Its name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ContractCheck": {
+        "description": "A contract to check because the rights of a guardian who pays changed.",
+        "properties": {
+          "changedOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day of the change."
+          },
+          "doneAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was checked; unset while it is open."
+          },
+          "doneByName": {
+            "description": "Who checked it.",
+            "type": "string"
+          },
+          "guardianName": {
+            "description": "The guardian whose rights changed.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The ID of the entry.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          },
+          "studentName": {
+            "description": "The child's name.",
             "type": "string"
           }
         },
@@ -7833,6 +7886,10 @@
           "locale": {
             "description": "Required: de-CH, fr-CH, it-CH or en.",
             "type": "string"
+          },
+          "restrictedPersonConfirmed": {
+            "description": "The caller read that a pickup restriction may name this person, and saves anyway.",
+            "type": "boolean"
           },
           "roles": {
             "description": "At least one of TEACHER, SECRETARY and SCHOOL_ADMIN.",
@@ -8186,6 +8243,41 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.EndPickupRestrictionRequest": {
+        "description": "Ends a restriction.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          },
+          "mistaken": {
+            "description": "It was recorded by mistake.",
+            "type": "boolean"
+          },
+          "reason": {
+            "description": "Why it ends; required for a mistake.",
+            "type": "string"
+          },
+          "restrictionId": {
+            "description": "The restriction.",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version the page showed.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.EndPickupRestrictionResponse": {
+        "description": "Empty answer: the restriction ended.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.core.v1.EnrolmentStanding": {
         "description": "The state of the epoch the enrolment card shows.",
         "properties": {
@@ -8515,6 +8607,29 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.FindPickupPersonsRequest": {
+        "description": "Asks for the accounts with a similar name.",
+        "properties": {
+          "name": {
+            "description": "The name of the person.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.FindPickupPersonsResponse": {
+        "description": "The accounts with a similar name.",
+        "properties": {
+          "matches": {
+            "description": "The accounts, by last name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.PickupPersonMatch"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.GetClassChoresRequest": {
         "description": "Asks for the chore view of one class.",
         "properties": {
@@ -8752,10 +8867,30 @@
             },
             "type": "array"
           },
+          "restrictionMatches": {
+            "description": "How many pickup restrictions name a person who may have an account by now; for the school admin only.",
+            "format": "int32",
+            "type": "integer"
+          },
           "undeliverable": {
             "description": "Invited people whose address the mail server refused.",
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.GetGuardianDefaultsRequest": {
+        "description": "Asks for the proposed rights; carries no fields.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.GetGuardianDefaultsResponse": {
+        "description": "The rights proposed for a guardian added by hand.",
+        "properties": {
+          "flags": {
+            "$ref": "#/components/schemas/schulkern.core.v1.GuardianFlags",
+            "description": "The rights."
           }
         },
         "type": "object"
@@ -8817,6 +8952,34 @@
           "plan": {
             "$ref": "#/components/schemas/schulkern.core.v1.PlanStanding",
             "description": "A student's plan of the epoch for the office (feature epochs); unset otherwise and for a teacher, who reads the person page without the plan (the answer leaves out the AHV number, the external ID, the corrections, the account and the guardians' rights)."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.GetPickupListRequest": {
+        "description": "Asks for the list of who may collect whom.",
+        "properties": {
+          "query": {
+            "description": "A part of a child's name; empty for every child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.GetPickupListResponse": {
+        "description": "The children and who may collect them.",
+        "properties": {
+          "children": {
+            "description": "The children enrolled today, by last name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.PickupChild"
+            },
+            "type": "array"
+          },
+          "total": {
+            "description": "How many children are enrolled today, without the filter.",
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -9023,6 +9186,18 @@
             "$ref": "#/components/schemas/schulkern.core.v1.Address",
             "description": "The household's address (absent without one) and the phone numbers."
           },
+          "changedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When the rights were last changed; unset when nobody did."
+          },
+          "changedByName": {
+            "description": "Who last changed the rights; empty when nobody did since the link began, or the account is gone.",
+            "type": "string"
+          },
+          "changedReason": {
+            "description": "The reason of the last change, for the school admin only.",
+            "type": "string"
+          },
           "email": {
             "description": "The guardian's email address.",
             "type": "string"
@@ -9035,6 +9210,10 @@
             "description": "The ID of the guardian.",
             "type": "string"
           },
+          "informed": {
+            "description": "An information-only guardian who gets the automatic notices about the child all the same.",
+            "type": "boolean"
+          },
           "name": {
             "description": "The guardian's name.",
             "type": "string"
@@ -9045,6 +9224,22 @@
               "$ref": "#/components/schemas/schulkern.core.v1.Phone"
             },
             "type": "array"
+          },
+          "plannedFlags": {
+            "$ref": "#/components/schemas/schulkern.core.v1.GuardianFlags",
+            "description": "The rights planned for a later day; unset without."
+          },
+          "plannedFrom": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day of planned_flags."
+          },
+          "rowVersion": {
+            "description": "The version of the link, for the next change of its rights.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
           },
           "status": {
             "description": "The status of the guardian's account.",
@@ -9059,6 +9254,14 @@
               "PERSON_STATUS_LEFT"
             ],
             "type": "string"
+          },
+          "validFrom": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day of the link; unset once it has begun."
+          },
+          "validUntil": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day of the link; unset without an end."
           }
         },
         "type": "object"
@@ -9418,13 +9621,29 @@
             "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
             "type": "string"
           },
+          "invite": {
+            "description": "An account that waits for its invitation is invited in the same transaction.",
+            "type": "boolean"
+          },
           "lastName": {
             "description": "The guardian's last name.",
             "type": "string"
           },
+          "restrictedPersonConfirmed": {
+            "description": "The caller read that a pickup restriction may name this person, and saves anyway.",
+            "type": "boolean"
+          },
           "studentId": {
             "description": "The ID of the student.",
             "type": "string"
+          },
+          "validFrom": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day; unset for today. INVALID_ARGUMENT \"period\" for a day in the past."
+          },
+          "validUntil": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day; unset without an end. INVALID_ARGUMENT \"period\" for one before the first."
           }
         },
         "type": "object"
@@ -9435,6 +9654,10 @@
           "guardianId": {
             "description": "The ID of the linked guardian, new or existing.",
             "type": "string"
+          },
+          "invited": {
+            "description": "Her invitation left with this command.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -9645,6 +9868,24 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.ListFamilyChangesRequest": {
+        "description": "Asks for the changes; carries no fields.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.ListFamilyChangesResponse": {
+        "description": "The changes in the families.",
+        "properties": {
+          "contracts": {
+            "description": "The contracts to check, the open ones first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.ContractCheck"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.ListFamilyChoresRequest": {
         "description": "Asks for the caller's own chores and those of her children; carries no fields.",
         "properties": {},
@@ -9718,6 +9959,10 @@
               "$ref": "#/components/schemas/schulkern.core.v1.MyChild"
             },
             "type": "array"
+          },
+          "holidays": {
+            "$ref": "#/components/schemas/schulkern.core.v1.NextHolidays",
+            "description": "The next holidays of the school, for whoever collects a child; unset when none are entered."
           }
         },
         "type": "object"
@@ -9859,6 +10104,29 @@
             "description": "By last name, then first name.",
             "items": {
               "$ref": "#/components/schemas/schulkern.core.v1.PersonCalendar"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ListPickupRestrictionsRequest": {
+        "description": "Asks for the restrictions.",
+        "properties": {
+          "studentId": {
+            "description": "The ID of one child; empty for the whole school.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ListPickupRestrictionsResponse": {
+        "description": "The restrictions the caller may see.",
+        "properties": {
+          "restrictions": {
+            "description": "The restrictions: active and coming ones first, by child.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.PickupRestriction"
             },
             "type": "array"
           }
@@ -10097,6 +10365,10 @@
       "schulkern.core.v1.MyChild": {
         "description": "A child of the caller as the start page shows it.",
         "properties": {
+          "askSchool": {
+            "description": "Where the child is or will be is told by the school by phone: the pages show no time and no place of hers, and say so. They never say why.",
+            "type": "boolean"
+          },
           "className": {
             "description": "The name of the child's class, empty when she has none.",
             "type": "string"
@@ -10117,6 +10389,13 @@
             "description": "The caller has custody of the child: she keeps the child's health data and emergency contacts (PROFILES §3, \"Emergency card\").",
             "type": "boolean"
           },
+          "days": {
+            "description": "Today and the next day with the half-days the child is at school, for somebody who may collect her but does not see her timetable; empty for everybody else.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.SchoolDay"
+            },
+            "type": "array"
+          },
           "firstName": {
             "description": "The child's first name.",
             "type": "string"
@@ -10132,6 +10411,18 @@
           "lastName": {
             "description": "The child's last name.",
             "type": "string"
+          },
+          "rights": {
+            "$ref": "#/components/schemas/schulkern.core.v1.GuardianFlags",
+            "description": "The caller's rights for the child."
+          },
+          "rightsBefore": {
+            "$ref": "#/components/schemas/schulkern.core.v1.GuardianFlags",
+            "description": "Her rights before their last change, while that is at most 30 days ago; unset otherwise."
+          },
+          "rightsSince": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day of that change."
           },
           "seesTimetable": {
             "description": "The caller may read the child's timetable (custody, academic view or information only); false for a link that is for bills or pickup alone: the page then offers no way to it.",
@@ -10171,6 +10462,24 @@
           },
           "lastName": {
             "description": "The guardian's last name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.NextHolidays": {
+        "description": "Holidays of the school that are not over.",
+        "properties": {
+          "first": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day."
+          },
+          "last": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day."
+          },
+          "name": {
+            "description": "Their name.",
             "type": "string"
           }
         },
@@ -10764,6 +11073,191 @@
           "number": {
             "description": "The number: E.164 in answers; on input also the Swiss national form.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.PickupChild": {
+        "description": "A child with who may collect her.",
+        "properties": {
+          "allowed": {
+            "description": "Who may collect her today: guardians with the pickup right or custody whom no restriction names, by name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.PickupPerson"
+            },
+            "type": "array"
+          },
+          "className": {
+            "description": "Her class; empty without one.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Her name.",
+            "type": "string"
+          },
+          "restrictions": {
+            "description": "The restrictions that hold today.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.PickupRestriction"
+            },
+            "type": "array"
+          },
+          "studentId": {
+            "description": "The ID of the child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.PickupPerson": {
+        "description": "Somebody who may collect a child.",
+        "properties": {
+          "name": {
+            "description": "The name.",
+            "type": "string"
+          },
+          "phones": {
+            "description": "The phone numbers.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.Phone"
+            },
+            "type": "array"
+          },
+          "since": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day since which she may, when that is within the last 30 days; unset otherwise."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.PickupPersonMatch": {
+        "description": "An account that may be the person a restriction names.",
+        "properties": {
+          "children": {
+            "description": "The children she is a guardian of, by name.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "The name.",
+            "type": "string"
+          },
+          "roles": {
+            "description": "Her roles as a member of the staff; empty for a guardian only.",
+            "items": {
+              "description": "The roles of AUTH-AND-SECURITY §3 (internal/core/authz).",
+              "enum": [
+                "ROLE_UNSPECIFIED",
+                "ROLE_GUARDIAN",
+                "ROLE_STUDENT_OS",
+                "ROLE_TEACHER",
+                "ROLE_SECRETARY",
+                "ROLE_KITCHEN_STAFF",
+                "ROLE_CARE_STAFF",
+                "ROLE_BUS_DRIVER",
+                "ROLE_FINANCE_ADMIN",
+                "ROLE_SCHOOL_ADMIN",
+                "ROLE_DPO_AUDITOR"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "userId": {
+            "description": "The account.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.PickupRestriction": {
+        "description": "A decision that a person may not collect a child.",
+        "properties": {
+          "endReason": {
+            "description": "Why it was ended, where the school admin said so.",
+            "type": "string"
+          },
+          "guardianId": {
+            "description": "The ID of the guardian it names; empty for a person without an account.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The ID of the restriction.",
+            "type": "string"
+          },
+          "matches": {
+            "description": "The accounts with a similar name about which nobody has decided yet, for a restriction that names no account: one may be this person.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.PickupPersonMatch"
+            },
+            "type": "array"
+          },
+          "mistaken": {
+            "description": "Whether it was recorded by mistake.",
+            "type": "boolean"
+          },
+          "otherUserIds": {
+            "description": "The accounts with a similar name about which the school admin said that they are somebody else.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "personName": {
+            "description": "The name of the person it names.",
+            "type": "string"
+          },
+          "recordedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was recorded."
+          },
+          "recordedByName": {
+            "description": "Who recorded it; empty when the account is gone.",
+            "type": "string"
+          },
+          "reference": {
+            "description": "The number of the decision (\"KESB 2027-014\"); the paper itself stays in the files.",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version for the next save.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "state": {
+            "description": "Whether it is active, begins later or is over.",
+            "enum": [
+              "PICKUP_RESTRICTION_STATE_UNSPECIFIED",
+              "PICKUP_RESTRICTION_STATE_ACTIVE",
+              "PICKUP_RESTRICTION_STATE_COMING",
+              "PICKUP_RESTRICTION_STATE_OVER"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The ID of the child.",
+            "type": "string"
+          },
+          "studentName": {
+            "description": "The child's name.",
+            "type": "string"
+          },
+          "userId": {
+            "description": "The account the school admin chose for a person who is no guardian of the child; empty without one.",
+            "type": "string"
+          },
+          "validFrom": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day."
+          },
+          "validUntil": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day; unset while the decision names none."
           }
         },
         "type": "object"
@@ -11711,6 +12205,96 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.SaveGuardianDefaultsRequest": {
+        "description": "Sets the proposed rights.",
+        "properties": {
+          "flags": {
+            "$ref": "#/components/schemas/schulkern.core.v1.GuardianFlags",
+            "description": "The new proposal."
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          },
+          "opened": {
+            "$ref": "#/components/schemas/schulkern.core.v1.GuardianFlags",
+            "description": "The proposal the form was opened with."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveGuardianDefaultsResponse": {
+        "description": "Empty answer: the proposal was saved.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.SavePickupRestrictionRequest": {
+        "description": "Records or changes a restriction.",
+        "properties": {
+          "guardianId": {
+            "description": "The guardian of the child it names, of a new one; empty for somebody else.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          },
+          "otherUserIds": {
+            "description": "The accounts with a similar name that are somebody else.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "personName": {
+            "description": "The name of somebody without an account, of a new one; empty for a guardian.",
+            "type": "string"
+          },
+          "reference": {
+            "description": "The number of the decision.",
+            "type": "string"
+          },
+          "restrictionId": {
+            "description": "The restriction to change; empty records a new one. The child and the person of a recorded one stay.",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version the form was opened with, for a recorded one.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "studentId": {
+            "description": "The child of a new one.",
+            "type": "string"
+          },
+          "userId": {
+            "description": "The account of the person named by person_name, when she has one; of a recorded one that names no account yet too.",
+            "type": "string"
+          },
+          "validFrom": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day; unset is today for a new one, and an unchanged first day for a recorded one."
+          },
+          "validUntil": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day; unset without an end."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SavePickupRestrictionResponse": {
+        "description": "The restriction that was saved.",
+        "properties": {
+          "restrictionId": {
+            "description": "Its ID.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.SaveSchoolDateRequest": {
         "description": "Asks to add or change a date.",
         "properties": {
@@ -12149,6 +12733,24 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.SchoolDay": {
+        "description": "A day of a child as somebody who collects her reads it.",
+        "properties": {
+          "afternoon": {
+            "description": "She is at school in the afternoon.",
+            "type": "boolean"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "morning": {
+            "description": "She is at school in the morning.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.SchoolIdentity": {
         "description": "The school as every page, email and printout names it.",
         "properties": {
@@ -12531,9 +13133,33 @@
             "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
             "type": "string"
           },
+          "informed": {
+            "description": "The automatic notices about the child for an information-only guardian.",
+            "type": "boolean"
+          },
+          "reason": {
+            "description": "Why, for the audit trail; at most 300 characters (INVALID_ARGUMENT \"reason\"). The page asks for it.",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version the form was opened with; 0 stands for a link nobody has changed yet.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
           "studentId": {
             "description": "The ID of the student.",
             "type": "string"
+          },
+          "validFrom": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day of the new rights; unset for today, and then in open pages at once. INVALID_ARGUMENT \"period\" for a day in the past. A change that was planned before is replaced."
+          },
+          "validUntil": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day of the link; unset without an end. INVALID_ARGUMENT \"period\" for one before the first."
           }
         },
         "type": "object"
@@ -34622,6 +35248,10 @@
             },
             "type": "array"
           },
+          "byPhone": {
+            "description": "The caller reads the lunch and changes nothing: the page says that the school does it with her by phone, never why.",
+            "type": "boolean"
+          },
           "days": {
             "description": "The meals of the last seven days that were cancelled and the coming meals, by date.",
             "items": {
@@ -44914,6 +45544,151 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.core.v1.FamilyChangeService/CompleteContractCheck": {
+      "post": {
+        "description": "Marks a contract as checked; one audit row, nobody is told. INVALID_ARGUMENT \"idempotency_key\"; NOT_FOUND \"not found\"; a second person who marks the same one changes nothing.\n\nRights: roles FINANCE_ADMIN, SCHOOL_ADMIN (row \"Changes in a family: check the contract\" of PROFILES §3).",
+        "operationId": "FamilyChangeService_CompleteContractCheck",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "checkId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.CompleteContractCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.CompleteContractCheckResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Marks a contract as checked; one audit row, nobody is told.",
+        "tags": [
+          "FamilyChangeService"
+        ],
+        "x-schulkern-action": "family.changes",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Changes in a family: check the contract",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key"
+        ],
+        "x-schulkern-roles": [
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.FamilyChangeService/ListFamilyChanges": {
+      "post": {
+        "description": "The contracts to check, the oldest first, and those checked in the last 30 days. It has no error of its own beyond authorization (PERMISSION_DENIED).\n\nRights: roles FINANCE_ADMIN, SCHOOL_ADMIN (row \"Changes in a family: check the contract\" of PROFILES §3); a read-only key may call it.",
+        "operationId": "FamilyChangeService_ListFamilyChanges",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.ListFamilyChangesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.ListFamilyChangesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The contracts to check, the oldest first, and those checked in the last 30 days.",
+        "tags": [
+          "FamilyChangeService"
+        ],
+        "x-schulkern-action": "family.changes",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Changes in a family: check the contract",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.core.v1.FamilyService/ListMyChildren": {
       "post": {
         "description": "The children the caller is a guardian of today, sorted by first name.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Own account and notifications\" of PROFILES §3); a read-only key may call it.",
@@ -45557,7 +46332,8 @@
                 "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
                 "roles": [
                   "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
-                ]
+                ],
+                "restrictedPersonConfirmed": "\u003ctrue or false: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.CreateStaffRequest"
@@ -45935,6 +46711,69 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.core.v1.MasterDataService/GetGuardianDefaults": {
+      "post": {
+        "description": "The rights the form proposes for a guardian who is added by hand: none, unless the school admin chose some. It has no error of its own beyond authorization (PERMISSION_DENIED for anyone but the school admin).\n\nRights: roles SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3); a read-only key may call it.",
+        "operationId": "MasterDataService_GetGuardianDefaults",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.GetGuardianDefaultsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.GetGuardianDefaultsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The rights the form proposes for a guardian who is added by hand: none, unless the school admin chose some.",
+        "tags": [
+          "MasterDataService"
+        ],
+        "x-schulkern-action": "people.staff_and_links",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Roles, staff lifecycle, guardian links and flags, account locks",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.core.v1.MasterDataService/GetInvitations": {
       "post": {
         "description": "The invitations page: who waits for an invitation, by group, the invitation email in each language of them, and the sent waves with what became of them. It has no error of its own beyond authorization.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3); a read-only key may call it.",
@@ -46180,7 +47019,19 @@
                   "pickup": "\u003ctrue or false: ask the person\u003e",
                   "consentAuthority": "\u003ctrue or false: ask the person\u003e",
                   "infoOnly": "\u003ctrue or false: ask the person\u003e"
-                }
+                },
+                "validFrom": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "validUntil": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "invite": "\u003ctrue or false: ask the person\u003e",
+                "restrictedPersonConfirmed": "\u003ctrue or false: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.LinkGuardianRequest"
@@ -47062,6 +47913,100 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.core.v1.MasterDataService/SaveGuardianDefaults": {
+      "post": {
+        "description": "Sets them; one audit row, nobody is told, and no link changes. ABORTED \"stale\" when somebody else saved since the form was opened (opened is neither the stored state nor already the wanted one).\n\nRights: roles SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3).",
+        "operationId": "MasterDataService_SaveGuardianDefaults",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "flags": {
+                  "custody": "\u003ctrue or false: ask the person\u003e",
+                  "academicView": "\u003ctrue or false: ask the person\u003e",
+                  "billing": "\u003ctrue or false: ask the person\u003e",
+                  "pickup": "\u003ctrue or false: ask the person\u003e",
+                  "consentAuthority": "\u003ctrue or false: ask the person\u003e",
+                  "infoOnly": "\u003ctrue or false: ask the person\u003e"
+                },
+                "opened": {
+                  "custody": "\u003ctrue or false: ask the person\u003e",
+                  "academicView": "\u003ctrue or false: ask the person\u003e",
+                  "billing": "\u003ctrue or false: ask the person\u003e",
+                  "pickup": "\u003ctrue or false: ask the person\u003e",
+                  "consentAuthority": "\u003ctrue or false: ask the person\u003e",
+                  "infoOnly": "\u003ctrue or false: ask the person\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SaveGuardianDefaultsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SaveGuardianDefaultsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Sets them; one audit row, nobody is told, and no link changes.",
+        "tags": [
+          "MasterDataService"
+        ],
+        "x-schulkern-action": "people.staff_and_links",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Roles, staff lifecycle, guardian links and flags, account locks",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.core.v1.MasterDataService/SetCoachDeputy": {
       "post": {
         "description": "Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id: from the first day to the end of the last day the deputy acts as the coach on the coach's coachees of that day. One audit row; the deputy (the old and the new one when it changes), the coach and the family of each of the coach's coachees are told, one notice per child. INVALID_ARGUMENT \"coach\" for an unknown coach, \"deputy_invalid\" for the coach herself or someone without the teacher role, \"period\" for a last day before the first or before today, or a change that moves the first day into the past (a started period keeps its first day), \"deputy_overlap:\u003cdeputy_id\u003e|\u003cname\u003e|\u003cfirst day\u003e|\u003clast day\u003e\" when the coach has another deputy on one of the days (that one, the days as YYYY-MM-DD); FAILED_PRECONDITION \"teacher_locked\" for a locked deputy; NOT_FOUND for an unknown or ended deputy_id. Another deputy on a started period takes over on the first day entered, at the earliest today: the old deputy's period ends the day before, so the days until then stay hers.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Appoint a deputy for a coach for a date range\" of PROFILES §3).",
@@ -47242,7 +48187,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/SetGuardianFlags": {
       "post": {
-        "description": "Sets the six rights of a guardian for a student. NOT_FOUND \"not found\" without a current link. Only the school admin (PERMISSION_DENIED otherwise). Rights that equal the current ones change and tell nothing; otherwise the guardian is told, before and after.\n\nRights: roles SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3).",
+        "description": "Sets the six rights of a guardian for a student, from today or from a later day on. NOT_FOUND \"not found\" without a current or coming link; ABORTED \"stale\" when somebody changed them since row_version. Only the school admin (PERMISSION_DENIED otherwise). A save that changes nothing tells nothing; otherwise the guardian is told, before and after, never the reason, and her open pages follow. Her unused WebSocket tickets end with it.\n\nRights: roles SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3).",
         "operationId": "MasterDataService_SetGuardianFlags",
         "parameters": [
           {
@@ -47269,7 +48214,20 @@
                   "pickup": "\u003ctrue or false: ask the person\u003e",
                   "consentAuthority": "\u003ctrue or false: ask the person\u003e",
                   "infoOnly": "\u003ctrue or false: ask the person\u003e"
-                }
+                },
+                "rowVersion": "\u003cnumber\u003e",
+                "validFrom": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "validUntil": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "informed": "\u003ctrue or false: ask the person\u003e",
+                "reason": "\u003cfree text from the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SetGuardianFlagsRequest"
@@ -47305,7 +48263,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Sets the six rights of a guardian for a student.",
+        "summary": "Sets the six rights of a guardian for a student, from today or from a later day on.",
         "tags": [
           "MasterDataService"
         ],
@@ -47313,12 +48271,15 @@
         "x-schulkern-browser-only": false,
         "x-schulkern-codes": [
           "NOT_FOUND",
+          "ABORTED",
           "PERMISSION_DENIED"
         ],
         "x-schulkern-command": true,
         "x-schulkern-profiles-row": "Roles, staff lifecycle, guardian links and flags, account locks",
         "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [],
+        "x-schulkern-reasons": [
+          "stale"
+        ],
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
@@ -47708,7 +48669,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/UnlinkGuardian": {
       "post": {
-        "description": "Ends a guardian's link to a student from today on; the history keeps it. NOT_FOUND \"not found\" without a current link. Only the school admin (PERMISSION_DENIED otherwise). The guardian is told, nobody else.\n\nRights: roles SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3).",
+        "description": "Ends a guardian's link to a student from today on; the history keeps it. NOT_FOUND \"not found\" without a current or coming link. Only the school admin (PERMISSION_DENIED otherwise). The guardian is told, nobody else. Her unused WebSocket tickets are deleted in the same transaction.\n\nRights: roles SCHOOL_ADMIN (row \"Roles, staff lifecycle, guardian links and flags, account locks\" of PROFILES §3).",
         "operationId": "MasterDataService_UnlinkGuardian",
         "parameters": [
           {
@@ -48531,6 +49492,404 @@
         ],
         "x-schulkern-step-up": false,
         "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.PickupService/EndPickupRestriction": {
+      "post": {
+        "description": "Ends a restriction at once, because the authority lifted it or, with mistaken, because it was recorded by mistake: it holds no more, and stays in the list as ended. Nobody is told. FAILED_PRECONDITION \"STEP_UP_REQUIRED\"; INVALID_ARGUMENT \"reason\" (missing for a mistake, or over 300 characters); NOT_FOUND \"not found\"; ABORTED \"stale\" when somebody changed or ended it since row_version.\n\nRights: roles SCHOOL_ADMIN (row \"Pickup restriction (court or KESB): record, change, end\" of PROFILES §3); asks for a second factor: not through a key.",
+        "operationId": "PickupService_EndPickupRestriction",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "restrictionId": "\u003cid from a List... answer\u003e",
+                "rowVersion": "\u003cnumber\u003e",
+                "mistaken": "\u003ctrue or false: ask the person\u003e",
+                "reason": "\u003cfree text from the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.EndPickupRestrictionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.EndPickupRestrictionResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Ends a restriction at once, because the authority lifted it or, with mistaken, because it was recorded by mistake: it holds no more, and stays in the list as ended.",
+        "tags": [
+          "PickupService"
+        ],
+        "x-schulkern-action": "pickup.restrictions.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Pickup restriction (court or KESB): record, change, end",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "step_up_required",
+          "reason",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.PickupService/FindPickupPersons": {
+      "post": {
+        "description": "The accounts of guardians and staff members whose name may be that of a person: the school admin says which one she is, or none. INVALID_ARGUMENT \"name\" (empty or over 120 characters).\n\nRights: roles SCHOOL_ADMIN (row \"Pickup restriction (court or KESB): record, change, end\" of PROFILES §3); a read-only key may call it.",
+        "operationId": "PickupService_FindPickupPersons",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "name": "Beispiel"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.FindPickupPersonsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.FindPickupPersonsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The accounts of guardians and staff members whose name may be that of a person: the school admin says which one she is, or none.",
+        "tags": [
+          "PickupService"
+        ],
+        "x-schulkern-action": "pickup.restrictions.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Pickup restriction (court or KESB): record, change, end",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "name"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.PickupService/GetPickupList": {
+      "post": {
+        "description": "The children enrolled today with who may collect them and who may not, by last name; query narrows them by name. A child for whom a restriction names the caller is missing. INVALID_ARGUMENT \"query\" over 100 characters.\n\nRights: roles SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Pickup verification \u0026 restrictions\" of PROFILES §3); a read-only key may call it.",
+        "operationId": "PickupService_GetPickupList",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "query": "Beispiel"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.GetPickupListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.GetPickupListResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The children enrolled today with who may collect them and who may not, by last name; query narrows them by name.",
+        "tags": [
+          "PickupService"
+        ],
+        "x-schulkern-action": "pickup.list",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Pickup verification \u0026 restrictions",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "query"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.PickupService/ListPickupRestrictions": {
+      "post": {
+        "description": "The restrictions of the school, those of one child with student_id: the active and coming ones first, then those that are over. INVALID_ARGUMENT \"student_id\" for an ID that is no UUID. Reading tells nobody.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Pickup restriction (court or KESB): record, change, end\" of PROFILES §3); a read-only key may call it.",
+        "operationId": "PickupService_ListPickupRestrictions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.ListPickupRestrictionsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.ListPickupRestrictionsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The restrictions of the school, those of one child with student_id: the active and coming ones first, then those that are over.",
+        "tags": [
+          "PickupService"
+        ],
+        "x-schulkern-action": "pickup.restrictions.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Pickup restriction (court or KESB): record, change, end",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "student_id"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.PickupService/SavePickupRestriction": {
+      "post": {
+        "description": "Records a restriction, or changes the one named by restriction_id. It holds at once on every screen, one audit row, and nobody is told (PROFILES §3). INVALID_ARGUMENT \"student_id\" (not at the school), \"person\" (neither a guardian of the child nor a name, or both), \"reference\" (empty or over 200 characters), \"period\" (a day that is none, or a last day before the first or before today); NOT_FOUND \"not found\" for an unknown restriction; ABORTED \"stale\" when somebody changed or ended it since row_version; FAILED_PRECONDITION \"similar_person\" when an account has the name of the person and neither user_id nor other_user_ids says who she is (FindPickupPersons names them), and \"STEP_UP_REQUIRED\" for a change after which it holds on fewer days.\n\nRights: roles SCHOOL_ADMIN (row \"Pickup restriction (court or KESB): record, change, end\" of PROFILES §3); asks for a second factor: not through a key.",
+        "operationId": "PickupService_SavePickupRestriction",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "restrictionId": "\u003cid from a List... answer\u003e",
+                "studentId": "\u003cid from a List... answer\u003e",
+                "guardianId": "\u003cid from a List... answer\u003e",
+                "personName": "\u003cperson name\u003e",
+                "reference": "\u003creference\u003e",
+                "validFrom": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "validUntil": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "rowVersion": "\u003cnumber\u003e",
+                "userId": "\u003cid from a List... answer\u003e",
+                "otherUserIds": [
+                  "\u003cid from a List... answer\u003e"
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SavePickupRestrictionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SavePickupRestrictionResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Records a restriction, or changes the one named by restriction_id.",
+        "tags": [
+          "PickupService"
+        ],
+        "x-schulkern-action": "pickup.restrictions.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "ABORTED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Pickup restriction (court or KESB): record, change, end",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student_id",
+          "person",
+          "reference",
+          "period",
+          "stale",
+          "similar_person",
+          "step_up_required"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "shorter",
         "x-schulkern-warnings": []
       }
     },
@@ -74609,6 +75968,10 @@
       "name": "ExportService"
     },
     {
+      "description": "The RPCs of schulkern.core.v1.FamilyChangeService.",
+      "name": "FamilyChangeService"
+    },
+    {
       "description": "The RPCs of schulkern.core.v1.FamilyService.",
       "name": "FamilyService"
     },
@@ -74675,6 +76038,10 @@
     {
       "description": "The RPCs of schulkern.comm.v1.PhoneListService.",
       "name": "PhoneListService"
+    },
+    {
+      "description": "The RPCs of schulkern.core.v1.PickupService.",
+      "name": "PickupService"
     },
     {
       "description": "The RPCs of schulkern.epochs.v1.PlanOverviewService.",

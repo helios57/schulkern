@@ -263,6 +263,25 @@
     </div>
   </div>
 
+  @if (warned() && warned() === typed()) {
+    <div class="sk-banner" role="alert" data-e2e="people.new.restricted">
+      <sk-icon name="alert" />
+      <div class="sk-vstack">
+        <span>{{ i18n.t('people.restricted.warning') }}</span>
+        <a class="sk-self-start" routerLink="/people/restrictions">{{ i18n.t('people.restricted.open') }}</a>
+        <button
+          skButton
+          type="button"
+          class="sk-self-start"
+          [disabled]="saving()"
+          (click)="save(true)"
+          data-e2e="people.new.restricted.anyway"
+        >
+          {{ i18n.t('people.restricted.anyway') }}
+        </button>
+      </div>
+    </div>
+  }
   <div class="sk-pe-foot">
     <div class="sk-sm sk-pe-status" role="status" data-e2e="people.new.status">
       @if (serverError(); as failed) {

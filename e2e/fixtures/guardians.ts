@@ -1,6 +1,10 @@
 import type { Page } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
-import { MasterDataServiceDefinition, PersonKind } from '../../frontend/src/gen/schulkern/core/v1/people';
+import {
+  MasterDataServiceDefinition,
+  PersonKind,
+  SetGuardianFlagsRequest,
+} from '../../frontend/src/gen/schulkern/core/v1/people';
 import { offerAll } from './behalf';
 import { withRpc } from './catalog';
 import type { Server } from './harness';
@@ -57,19 +61,23 @@ export async function makeInformedOnly(
     );
     const person = await firstValueFrom(admin.transport.request(people, people.methods.getPerson, { id: student.id }));
     await firstValueFrom(
-      admin.transport.request(people, people.methods.setGuardianFlags, {
-        idempotencyKey: crypto.randomUUID(),
-        studentId: student.id,
-        guardianId: person.person!.guardians.find((g) => g.name === daniel.name)!.guardianId,
-        flags: {
-          custody: false,
-          academicView: false,
-          billing: false,
-          pickup: false,
-          consentAuthority: false,
-          infoOnly: true,
-        },
-      }),
+      admin.transport.request(
+        people,
+        people.methods.setGuardianFlags,
+        SetGuardianFlagsRequest.fromPartial({
+          idempotencyKey: crypto.randomUUID(),
+          studentId: student.id,
+          guardianId: person.person!.guardians.find((g) => g.name === daniel.name)!.guardianId,
+          flags: {
+            custody: false,
+            academicView: false,
+            billing: false,
+            pickup: false,
+            consentAuthority: false,
+            infoOnly: true,
+          },
+        }),
+      ),
     );
     const offered = await offerAll(admin, [
       { title: 'Singen', teacher: 'Miriam Hofer', weekday: 2, window: 1, tenths: 10 },
@@ -116,6 +124,10 @@ export async function linkChildren(
             consentAuthority: true,
             infoOnly: false,
           },
+          validFrom: undefined,
+          validUntil: undefined,
+          invite: false,
+          restrictedPersonConfirmed: false,
         }),
       );
     }

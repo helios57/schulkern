@@ -71,7 +71,8 @@ type row struct {
 	hasStudent                                  bool
 	student                                     Student
 	roleNames                                   i18n.RoleNames
-	restricted                                  bool
+	restricted                                  bool // the student is kept from the reader
+	named                                       bool // some student is
 }
 
 // schoolDaySQL is the day whose enrolments decide what staff may see: the day $2, or in the summer, when no school year holds it and nobody
@@ -115,7 +116,8 @@ func load(ctx context.Context, db DB, userID string, today time.Time, ids []stri
 		       EXISTS (SELECT 1 FROM student_enrollments e WHERE e.student_id = st.student_id AND e.active_period @> (`+schoolDaySQL+`)),
 		       EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g USING (guardian_id)
 		               WHERE sg.student_id = st.student_id AND g.user_id = n.user_id AND sg.valid_period @> $2::date AND (sg.custody OR sg.academic_view) AND NOT sg.info_only),
-		       st.student_id IS NOT NULL AND pickup_restricted(st.student_id, n.user_id, daterange($2::date, NULL))
+		       st.student_id IS NOT NULL AND pickup_restricted(st.student_id, n.user_id, daterange($2::date, NULL)),
+		       (SELECT count(*) > 0 FROM pickup_restrictions r WHERE pickup_restricted(r.student_id, $1::uuid, daterange($2::date, NULL)))
 		FROM notifications n
 		LEFT JOIN users a ON a.user_id = n.actor_user_id
 		LEFT JOIN students st ON st.student_id = CASE WHEN n.subject_kind = 'STUDENT' THEN n.subject_id ELSE n.related_id END
@@ -128,7 +130,7 @@ func load(ctx context.Context, db DB, userID string, today time.Time, ids []stri
 	var r row
 	_, err = pgx.ForEachRow(rows, []any{&r.id, &r.kind, &r.subjectKind, &r.subjectID, &r.relatedID, &r.createdAt, &r.read, &r.payload,
 		&r.actorFirst, &r.actorLast, &r.actorRoles, &r.hasStudent, &r.student.ID, &r.student.FirstName, &r.student.LastName,
-		&r.student.Sight.Own, &r.student.Sight.Guardian, &r.student.Sight.Enrolled, &r.student.Keeps, &r.restricted}, func() error {
+		&r.student.Sight.Own, &r.student.Sight.Guardian, &r.student.Sight.Enrolled, &r.student.Keeps, &r.restricted, &r.named}, func() error {
 		out = append(out, r)
 		return nil
 	})
@@ -163,7 +165,10 @@ func (rd *Reader) render(l i18n.Locale, reader authz.Subject, r row) (Entry, boo
 	if renderer.AboutStudent && (v.Student == nil || !authz.SeesStudent(reader, v.Student.Sight)) {
 		return Entry{}, false
 	}
-	if renderer.Whereabouts && r.restricted {
+	if r.restricted && !(renderer.Own && r.subjectKind == SubjectAccount) {
+		return Entry{}, false
+	}
+	if renderer.Whereabouts && r.named && !r.hasStudent && reader.Roles.Has(authz.RoleGuardian) {
 		return Entry{}, false
 	}
 	params, err := ParseParams(r.payload)
@@ -322,6 +327,12 @@ func MarkSeen(ctx context.Context, tx pgx.Tx, now time.Time, userID, relatedID s
 		return nil
 	}
 	return changed(ctx, tx, now, userID)
+}
+
+// ListChanged tells the open devices of an account that its list shows something else for another reason than a new or read entry: a pickup
+// restriction hides or gives back entries (REQ-CUST-SAFE-012).
+func ListChanged(ctx context.Context, db outbox.DB, now time.Time, userID string) error {
+	return changed(ctx, db, now, userID)
 }
 
 // changed tells the open devices of each account that her list changed: one event per account, on

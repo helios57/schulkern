@@ -137,7 +137,9 @@ func ownChildren(ctx context.Context, tx pgx.Tx, today time.Time, userID string)
 type booking struct {
 	id, student, studentName, status string
 	users, names, all                []string
-	slot                             slot
+	// kept are those of them whom a pickup restriction names for the child: they learn of nobody else who comes (REQ-CUST-SAFE-012).
+	kept []string
+	slot slot
 }
 
 func (b booking) wire(now time.Time, userID string) *commv1.FamilyBooking {
@@ -145,7 +147,7 @@ func (b booking) wire(now time.Time, userID string) *commv1.FamilyBooking {
 	out := &commv1.FamilyBooking{BookingId: b.id, StudentName: b.studentName, TeacherName: b.slot.teacherName, Day: wireDay(&day),
 		StartsAt: hourOf(b.slot.from), EndsAt: hourOf(b.slot.to), RoomName: b.slot.room, Begun: b.slot.begun(now), SeriesId: b.slot.series, StudentId: b.student, SlotId: b.slot.id}
 	for i, u := range b.users {
-		if u != userID {
+		if u != userID && !slices.Contains(b.kept, userID) {
 			out.WithNames = append(out.WithNames, b.names[i])
 		}
 	}
@@ -161,7 +163,8 @@ func bookings(ctx context.Context, tx pgx.Tx, today time.Time, where string, arg
 		             WHERE a.booking_id = b.booking_id AND may_confer(a.user_id, b.student_id, {today}) ORDER BY u.last_name, u.first_name, a.user_id),
 		       ARRAY(SELECT u.first_name || ' ' || u.last_name FROM conference_booking_attendees a JOIN users u USING (user_id)
 		             WHERE a.booking_id = b.booking_id AND may_confer(a.user_id, b.student_id, {today}) ORDER BY u.last_name, u.first_name, a.user_id),
-		       ARRAY(SELECT a.user_id::text FROM conference_booking_attendees a WHERE a.booking_id = b.booking_id ORDER BY a.user_id)
+		       ARRAY(SELECT a.user_id::text FROM conference_booking_attendees a WHERE a.booking_id = b.booking_id ORDER BY a.user_id),
+		       ARRAY(SELECT a.user_id::text FROM conference_booking_attendees a WHERE a.booking_id = b.booking_id AND pickup_restricted(b.student_id, a.user_id, daterange({today}, NULL)))
 		FROM conference_bookings b JOIN students st USING (student_id) JOIN conference_slots s USING (slot_id) `+where+` ORDER BY lower(s.period), b.booking_id`,
 		"{today}", "$"+strconv.Itoa(len(args))+"::date")
 	rows, err := tx.Query(ctx, sql, args...)
@@ -170,7 +173,7 @@ func bookings(ctx context.Context, tx pgx.Tx, today time.Time, where string, arg
 	}
 	var ids []string
 	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (b booking, err error) {
-		err = r.Scan(&b.id, &b.student, &b.studentName, &b.status, &b.slot.id, &b.users, &b.names, &b.all)
+		err = r.Scan(&b.id, &b.student, &b.studentName, &b.status, &b.slot.id, &b.users, &b.names, &b.all, &b.kept)
 		ids = append(ids, b.slot.id)
 		return b, err
 	})
@@ -285,7 +288,7 @@ func offered(ctx context.Context, tx pgx.Tx, now time.Time, userID string, kids 
 			if c.Theirs != nil || b.slot.series != c.SeriesId || b.student != c.StudentId || len(b.users) == 0 {
 				continue
 			}
-			if meet, err := b.mayMeet(ctx, tx, userID); err != nil {
+			if meet, err := b.mayMeet(ctx, tx, dayOf(now), userID); err != nil {
 				return nil, err
 			} else if meet {
 				c.Theirs = b.wire(now, userID)
@@ -310,8 +313,16 @@ func (x slot) wire() *commv1.FamilySlot {
 }
 
 // mayMeet reports whether a guardian and those who booked come to one conference: they share it with everyone in a series without separate
-// slots, else only a household record makes two guardians a couple. Without records nobody assumes it, so neither learns of the other.
-func (b booking) mayMeet(ctx context.Context, tx pgx.Tx, person string) (ok bool, err error) {
+// slots, else only a household record makes two guardians a couple. Without records nobody assumes it, so neither learns of the other. Whoever a
+// pickup restriction names for the child meets nobody (REQ-CUST-SAFE-012).
+func (b booking) mayMeet(ctx context.Context, tx pgx.Tx, today time.Time, person string) (ok bool, err error) {
+	if len(b.kept) > 0 {
+		return false, nil
+	}
+	var kept bool
+	if err := tx.QueryRow(ctx, `SELECT pickup_restricted($1::uuid, $2::uuid, daterange($3::date, NULL))`, b.student, person, iso(today)).Scan(&kept); err != nil || kept {
+		return false, err
+	}
 	if !b.slot.separate {
 		return true, nil
 	}
@@ -355,7 +366,7 @@ func (s ConferenceService) BookConference(ctx context.Context, req *commv1.BookC
 			if len(b.users) == 0 {
 				continue // nobody who may come any more: the slot is free tomorrow
 			}
-			meet, err := b.mayMeet(ctx, tx, p.UserID)
+			meet, err := b.mayMeet(ctx, tx, dayOf(now), p.UserID)
 			if err != nil {
 				return err
 			}
@@ -536,11 +547,31 @@ func tell(ctx context.Context, tx pgx.Tx, now time.Time, actor, kind, student st
 // tellMoved is tell with the time before.
 func tellMoved(ctx context.Context, tx pgx.Tx, now time.Time, actor, kind, student string, x slot, before, message string, to ...string) error {
 	batch := notify.NewBatch(actor, now)
-	if _, err := batch.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: x.series,
+	if err := addToBatch(ctx, tx, now, batch, notify.Notice{Kind: kind, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: x.series,
 		Params: notify.Params{Before: before, After: stamp(x.from), Subject: x.teacherName, Message: message}}, to...); err != nil {
 		return err
 	}
 	return batch.Close(ctx, tx)
+}
+
+// addToBatch adds a notice about a conference of a child. A guardian whom a pickup restriction names for the child gets no notice about her, but
+// hers is the conference she booked: she is told about it with her own account as the subject.
+func addToBatch(ctx context.Context, tx pgx.Tx, now time.Time, batch *notify.Batch, n notify.Notice, to ...string) error {
+	if _, err := batch.Add(ctx, tx, n, to...); err != nil {
+		return err
+	}
+	own, err := column(ctx, tx, `
+		SELECT DISTINCT g.user_id::text FROM guardians g WHERE g.user_id::text = ANY($1) AND pickup_restricted($2::uuid, g.user_id, daterange($3::date, NULL)) ORDER BY 1`,
+		to, n.SubjectID, iso(dayOf(now)))
+	if err != nil {
+		return err
+	}
+	for _, u := range own {
+		if _, err := batch.Add(ctx, tx, notify.Notice{Kind: n.Kind, SubjectKind: notify.SubjectAccount, SubjectID: u, RelatedID: n.SubjectID, Params: n.Params}, u); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // conferencesLive tells every open page of the series: the families who may book, the teacher and the office.
@@ -587,7 +618,7 @@ func (s ConferenceService) JoinConference(ctx context.Context, req *commv1.JoinC
 		if !found || !kids[b.student] {
 			return denied("booking")
 		}
-		if meet, err := b.mayMeet(ctx, tx, p.UserID); err != nil || !meet {
+		if meet, err := b.mayMeet(ctx, tx, dayOf(now), p.UserID); err != nil || !meet {
 			if err == nil {
 				err = denied("booking")
 			}

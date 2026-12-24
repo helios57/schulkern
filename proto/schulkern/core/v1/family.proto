@@ -5,6 +5,7 @@ syntax = "proto3";
 package schulkern.core.v1;
 
 import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/people.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
 
@@ -22,6 +23,18 @@ message ListMyChildrenRequest {}
 message ListMyChildrenResponse {
   // The children the caller is a guardian of today; empty when the caller is no guardian.
   repeated MyChild children = 1;
+  // The next holidays of the school, for whoever collects a child; unset when none are entered.
+  NextHolidays holidays = 2;
+}
+
+// Holidays of the school that are not over.
+message NextHolidays {
+  // Their name.
+  string name = 1;
+  // The first day.
+  schulkern.common.v1.LocalDate first = 2;
+  // The last day.
+  schulkern.common.v1.LocalDate last = 3;
 }
 
 // A child of the caller as the start page shows it.
@@ -49,6 +62,28 @@ message MyChild {
   schulkern.common.v1.LocalDate coach_since = 10;
   // The caller has custody of the child: she keeps the child's health data and emergency contacts (PROFILES §3, "Emergency card").
   bool custody = 11;
+  // Where the child is or will be is told by the school by phone: the pages show no time and no place of hers, and say so. They never
+  // say why (REQ-CUST-SAFE-012).
+  bool ask_school = 12;
+  // The caller's rights for the child.
+  GuardianFlags rights = 13;
+  // Her rights before their last change, while that is at most 30 days ago; unset otherwise.
+  GuardianFlags rights_before = 14;
+  // The day of that change.
+  schulkern.common.v1.LocalDate rights_since = 15;
+  // Today and the next day with the half-days the child is at school, for somebody who may collect her but does not see her timetable
+  // (UJ-10.S2); empty for everybody else.
+  repeated SchoolDay days = 16;
+}
+
+// A day of a child as somebody who collects her reads it.
+message SchoolDay {
+  // The day.
+  schulkern.common.v1.LocalDate day = 1;
+  // She is at school in the morning.
+  bool morning = 2;
+  // She is at school in the afternoon.
+  bool afternoon = 3;
 }
 
 // The live event of a change to a guardian's children (scope "user:<the guardian's account>"): a

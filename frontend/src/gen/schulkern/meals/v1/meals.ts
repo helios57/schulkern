@@ -637,6 +637,8 @@ export interface StudentMeals {
   siteId: string;
   /** The next ends of a billing period that a guardian may choose as the last day; none while the last subscription ends by itself. */
   endDays: LocalDate[];
+  /** The caller reads the lunch and changes nothing: the page says that the school does it with her by phone, never why (REQ-CUST-SAFE-012). */
+  byPhone: boolean;
 }
 
 /** Asks for the lunch of the own children. */
@@ -2318,6 +2320,7 @@ function createBaseStudentMeals(): StudentMeals {
     billingNames: [],
     siteId: "",
     endDays: [],
+    byPhone: false,
   };
 }
 
@@ -2361,6 +2364,9 @@ export const StudentMeals: MessageFns<StudentMeals> = {
     }
     for (const v of message.endDays) {
       LocalDate.encode(v!, writer.uint32(98).fork()).join();
+    }
+    if (message.byPhone !== false) {
+      writer.uint32(104).bool(message.byPhone);
     }
     return writer;
   },
@@ -2474,6 +2480,14 @@ export const StudentMeals: MessageFns<StudentMeals> = {
             message.endDays.push(LocalDate.decode(reader, reader.uint32()));
             continue;
           }
+          case 13: {
+            if (tag !== 104) {
+              break;
+            }
+
+            message.byPhone = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2540,6 +2554,11 @@ export const StudentMeals: MessageFns<StudentMeals> = {
         : globalThis.Array.isArray(object?.end_days)
         ? object.end_days.map((e: any) => LocalDate.fromJSON(e))
         : [],
+      byPhone: isSet(object.byPhone)
+        ? globalThis.Boolean(object.byPhone)
+        : isSet(object.by_phone)
+        ? globalThis.Boolean(object.by_phone)
+        : false,
     };
   },
 
@@ -2581,6 +2600,9 @@ export const StudentMeals: MessageFns<StudentMeals> = {
     if (message.endDays?.length) {
       obj.endDays = message.endDays.map((e) => LocalDate.toJSON(e));
     }
+    if (message.byPhone !== false) {
+      obj.byPhone = message.byPhone;
+    }
     return obj;
   },
 
@@ -2603,6 +2625,7 @@ export const StudentMeals: MessageFns<StudentMeals> = {
     message.billingNames = object.billingNames?.map((e) => e) || [];
     message.siteId = object.siteId ?? "";
     message.endDays = object.endDays?.map((e) => LocalDate.fromPartial(e)) || [];
+    message.byPhone = object.byPhone ?? false;
     return message;
   },
 };

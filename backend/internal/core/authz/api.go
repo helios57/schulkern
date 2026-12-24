@@ -105,6 +105,11 @@ var reads = map[string]bool{
 	"/schulkern.core.v1.MasterDataService/ListClasses":                          true,
 	"/schulkern.core.v1.MasterDataService/GetCoaching":                          true,
 	"/schulkern.core.v1.MasterDataService/GetInvitations":                       true,
+	"/schulkern.core.v1.MasterDataService/GetGuardianDefaults":                  true,
+	"/schulkern.core.v1.PickupService/FindPickupPersons":                        true,
+	"/schulkern.core.v1.PickupService/ListPickupRestrictions":                   true,
+	"/schulkern.core.v1.PickupService/GetPickupList":                            true,
+	"/schulkern.core.v1.FamilyChangeService/ListFamilyChanges":                  true,
 	"/schulkern.core.v1.AdapterService/GetSyncRun":                              true,
 	"/schulkern.core.v1.AdapterService/DryRunRoster":                            true,
 	"/schulkern.core.v1.SettingsService/GetSchoolSettings":                      true,
@@ -256,4 +261,82 @@ func ReadOnlyRPCs() []string {
 		out = append(out, m)
 	}
 	return out
+}
+
+// openToNamed are the RPCs a guardian may still use for a child whom a pickup restriction keeps from her (REQ-CUST-SAFE-012, PROFILES §3), with the
+// reason: they say nothing of where the child is or will be, or what she reads or does there is her own. Everything else is closed to her.
+var openToNamed = map[string]string{
+	"/schulkern.account.v1.AccountService/ListNotifications":         "it judges every entry itself (notify.Renderer.Own)",
+	"/schulkern.core.v1.FamilyService/ListMyChildren":                "that the child is hers",
+	"/schulkern.core.v1.ChoreService/ListFamilyChores":               "what the child does in the class",
+	"/schulkern.core.v1.ChoreService/GetClassChores":                 "what the child does in the class",
+	"/schulkern.epochs.v1.ReportService/GetEpochReport":              "how the child does at school",
+	"/schulkern.epochs.v1.ReportService/GetEpochReportPdf":           "how the child does at school",
+	"/schulkern.epochs.v1.ReportService/GetYearReport":               "how the child does at school",
+	"/schulkern.epochs.v1.ReportService/GetYearReportPdf":            "how the child does at school",
+	"/schulkern.epochs.v1.EvaluationService/GetMyEvaluation":         "how the child does at school",
+	"/schulkern.epochs.v1.SurveyService/ListMySurveys":               "her own answer about the school",
+	"/schulkern.epochs.v1.SurveyService/GetSurveyForm":               "her own answer about the school",
+	"/schulkern.epochs.v1.SurveyService/AnswerSurvey":                "her own answer about the school",
+	"/schulkern.comm.v1.ConferenceService/ListFamilyConferences":     "her own conferences with the teachers",
+	"/schulkern.comm.v1.ConferenceService/BookConference":            "her own conferences with the teachers",
+	"/schulkern.comm.v1.ConferenceService/MoveConference":            "her own conferences with the teachers",
+	"/schulkern.comm.v1.ConferenceService/CancelConference":          "her own conferences with the teachers",
+	"/schulkern.comm.v1.AnnouncementService/ListAnnouncements":       "the letters; an event of the child is left out there",
+	"/schulkern.comm.v1.AnnouncementService/GetAnnouncement":         "the letters; an event of the child is left out there",
+	"/schulkern.comm.v1.AnnouncementService/MarkAnnouncementRead":    "the letters; an event of the child is left out there",
+	"/schulkern.comm.v1.ConsentService/ListConsents":                 "her own consents",
+	"/schulkern.comm.v1.ConsentService/SetPhotoConsent":              "her own consents",
+	"/schulkern.comm.v1.ConsentService/AnswerConsent":                "her own consents",
+	"/schulkern.comm.v1.ChildCalendarService/GetChildCalendar":       "it says itself that the school tells it by phone, and nothing else",
+	"/schulkern.comm.v1.MessageService/GetThreadForm":                "her own conversations; who has the child in care now is left out there",
+	"/schulkern.comm.v1.MessageService/ListThreads":                  "her own conversations; who has the child in care now is left out there",
+	"/schulkern.comm.v1.MessageService/GetThread":                    "her own conversations; who has the child in care now is left out there",
+	"/schulkern.comm.v1.MessageService/StartThread":                  "her own conversations; who has the child in care now is left out there",
+	"/schulkern.comm.v1.MessageService/SendMessage":                  "her own conversations; who has the child in care now is left out there",
+	"/schulkern.comm.v1.MessageService/MarkThreadRead":               "her own conversations; who has the child in care now is left out there",
+	"/schulkern.core.v1.SchoolDatesService/ListSchoolDates":          "the dates of the school; those of the child's site and level are left out there",
+	"/schulkern.learning.v1.YearReportService/ListMyYearReports":     "how the child does at school",
+	"/schulkern.learning.v1.YearReportService/GetFinishedYearReport": "how the child does at school",
+	"/schulkern.learning.v1.YearReportService/GetYearReportFile":     "how the child does at school",
+	"/schulkern.health.v1.HealthService/GetHealthProfile":            "her own consent and what she tells the school; who opened a card is not there",
+	"/schulkern.health.v1.HealthService/GiveHealthConsent":           "her own consent and what she tells the school; who opened a card is not there",
+	"/schulkern.health.v1.HealthService/RevokeHealthConsent":         "her own consent and what she tells the school; who opened a card is not there",
+	"/schulkern.health.v1.HealthService/SaveHealthData":              "her own consent and what she tells the school; who opened a card is not there",
+	"/schulkern.health.v1.HealthService/AskForHealthConsent":         "her own consent and what she tells the school; who opened a card is not there",
+	"/schulkern.absences.v1.AbsenceService/GetFamilyAbsences":        "what she reported herself, as she sent it",
+	"/schulkern.absences.v1.AbsenceService/PreviewAbsence":           "her own report, without what follows from it",
+	"/schulkern.absences.v1.AbsenceService/ReportAbsence":            "her own report, which waits for the office",
+	"/schulkern.absences.v1.AbsenceService/TakeBackReport":           "her own report that waits",
+	"/schulkern.meals.v1.MealService/GetFamilyMeals":                 "what is ordered and paid, as it was planned",
+	"/schulkern.meals.v1.MealService/GetStudentMeals":                "what is ordered and paid, as it was planned",
+}
+
+// judgesEverybody are the RPCs that judge for themselves what somebody named finds, in every role: the whole list a child stands on is closed to
+// her, and a school without the child could not tell which list that is.
+var judgesEverybody = map[string]bool{
+	"/schulkern.comm.v1.PhoneListService/GetPhoneList":        true,
+	"/schulkern.comm.v1.PhoneListService/GetSchoolPhoneList":  true,
+	"/schulkern.comm.v1.PhoneListService/ExportPhoneListPdf":  true,
+	"/schulkern.comm.v1.PhoneListService/GetPhoneEntries":     true,
+	"/schulkern.comm.v1.PhoneListService/SavePhoneEntry":      true,
+	"/schulkern.comm.v1.PhoneListService/RemovePhoneEntry":    true,
+	"/schulkern.comm.v1.PhoneListService/ConfirmPhoneEntries": true,
+}
+
+// JudgesEverybody reports whether an RPC judges for itself what somebody finds whom a pickup restriction names, whatever she is at the school.
+func JudgesEverybody(fullMethod string) bool { return judgesEverybody[fullMethod] }
+
+// JudgesNamed reports whether an RPC of openToNamed judges for itself what it shows her, in all her roles.
+func JudgesNamed(fullMethod string) bool {
+	return fullMethod == "/schulkern.account.v1.AccountService/ListNotifications"
+}
+
+// OpenToNamed reports whether a guardian may still use the RPC for a child whom a pickup restriction keeps from her.
+func OpenToNamed(fullMethod string) bool { return openToNamed[fullMethod] != "" }
+
+// Reads reports whether the RPC only reads or writes a file of what it reads (it may record that it ran), so its answer is a list, a page or a file.
+func Reads(fullMethod string) bool {
+	_, method, _ := strings.Cut(strings.TrimPrefix(fullMethod, "/"), "/")
+	return reads[fullMethod] || strings.HasPrefix(method, "Get") || strings.HasPrefix(method, "List") || strings.HasPrefix(method, "Export")
 }

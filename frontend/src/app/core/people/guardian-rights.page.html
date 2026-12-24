@@ -25,6 +25,15 @@
 }
 
 @if (student()) {
+  @if (overtaken(); as o) {
+    <div class="sk-banner sk-pe-col" role="alert" data-e2e="people.rights.overtaken">
+      <sk-icon name="alert" />
+      <div class="sk-grow sk-min0">
+        <strong>{{ i18n.t('people.rights.overtaken', { name: o.who, at: o.at }) }}</strong>
+        <p class="sk-m0">{{ i18n.t('people.rights.overtaken.more') }} {{ o.changes }}</p>
+      </div>
+    </div>
+  }
   <form
     class="sk-vstack sk-pe-col"
     [attr.aria-label]="i18n.t('people.rights.legend', { child: childName() })"
@@ -38,6 +47,9 @@
           <div class="sk-pd-box">
             <span class="sk-strong sk-block" data-e2e="people.rights.name">{{ g.name }}</span>
             <span class="sk-xs sk-muted sk-block sk-wrap-anywhere">{{ g.email }}</span>
+            @if (lastChange(g); as line) {
+              <span class="sk-xs sk-muted sk-block" data-e2e="people.rights.lastChange">{{ line }}</span>
+            }
           </div>
         } @else {
           <div class="sk-fieldrow">
@@ -100,10 +112,139 @@
             }
           </div>
         </fieldset>
-        <p class="sk-help sk-m0">{{ i18n.t(isNew ? 'people.new.noInvitation' : 'people.rights.help') }}</p>
+        @if (flags().pickup && !flags().custody && !flags().academicView && !flags().infoOnly) {
+          <p class="sk-help sk-m0" data-e2e="people.rights.pickupOnly">{{ i18n.t('people.rights.pickupOnly') }}</p>
+        }
+        @if (flags().infoOnly && !isNew) {
+          <label class="sk-switch">
+            <input
+              type="checkbox"
+              [checked]="informed()"
+              (change)="informed.set(checked($event))"
+              data-e2e="people.rights.informed"
+            /><span></span>
+            <span class="sk-grow sk-min0">
+              <span class="sk-sm sk-strong sk-block">{{
+                i18n.t('people.rights.informed', { child: childName() })
+              }}</span>
+              <span class="sk-xs sk-muted sk-block">{{ i18n.t('people.rights.informed.help') }}</span>
+            </span>
+          </label>
+        }
+        <div class="sk-fieldrow">
+          <sk-field
+            [label]="i18n.t('people.rights.from')"
+            [help]="i18n.t('people.rights.from.help')"
+            [error]="tried() && errors().from ? i18n.t(errors().from!) : undefined"
+          >
+            <input
+              skInput
+              skDate
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              [value]="from()"
+              (input)="from.set(value($event))"
+              data-e2e="people.rights.from"
+            />
+          </sk-field>
+          <sk-field
+            [label]="i18n.t('people.rights.until')"
+            [error]="tried() && errors().until ? i18n.t(errors().until!) : undefined"
+          >
+            <input
+              skInput
+              skDate
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              [value]="until()"
+              (input)="until.set(value($event))"
+              data-e2e="people.rights.untilDay"
+            />
+          </sk-field>
+        </div>
+        @if (!isNew) {
+          <sk-field
+            [label]="i18n.t('people.rights.reason')"
+            [help]="i18n.t('people.rights.reason.help')"
+            [error]="tried() && errors().reason ? i18n.t(errors().reason!) : undefined"
+          >
+            <textarea
+              skInput
+              rows="2"
+              maxlength="300"
+              [value]="reason()"
+              (input)="reason.set(value($event))"
+              data-e2e="people.rights.reason"
+            ></textarea>
+          </sk-field>
+        }
       </fieldset>
     </section>
+    @if (isNew) {
+      <label class="sk-check">
+        <input
+          type="checkbox"
+          [checked]="invite()"
+          (change)="invite.set(checked($event))"
+          data-e2e="people.rights.invite"
+        />
+        {{ i18n.t('people.rights.invite') }}
+      </label>
+    } @else {
+      <section class="sk-card sk-vstack" aria-labelledby="pr-lock" data-e2e="people.rights.restriction">
+        <h2 class="sk-h3 sk-m0" id="pr-lock">{{ i18n.t('people.rights.restriction') }}</h2>
+        @if (restrictions(); as list) {
+          @for (r of list; track r.id) {
+            <p class="sk-sm sk-m0" data-e2e="people.rights.restriction.text">{{ restrictionText(r) }}</p>
+          } @empty {
+            <p class="sk-sm sk-m0" data-e2e="people.rights.restriction.none">
+              {{ i18n.t('people.rights.restriction.none') }}
+            </p>
+          }
+        } @else if (restrictionsFailed()) {
+          <p class="sk-error sk-m0" role="alert" data-e2e="people.rights.restriction.unknown">
+            {{ i18n.t('people.rights.restriction.unknown') }}
+          </p>
+        }
+        <div class="sk-actions">
+          @if (restrictions()?.length !== 0) {
+            <a skButton routerLink="/people/restrictions" data-e2e="people.rights.restriction.change">{{
+              i18n.t('people.rights.restriction.change')
+            }}</a>
+          } @else {
+            <a
+              skButton
+              routerLink="/people/restrictions"
+              [queryParams]="{ student: id, guardian: guardian()?.guardianId }"
+              data-e2e="people.rights.restriction.record"
+              >{{ i18n.t('people.rights.restriction.record') }}</a
+            >
+          }
+        </div>
+      </section>
+    }
 
+    @if (warned() && warned() === typed()) {
+      <div class="sk-banner" role="alert" data-e2e="people.rights.restricted">
+        <sk-icon name="alert" />
+        <div class="sk-vstack">
+          <span>{{ i18n.t('people.restricted.warning') }}</span>
+          <a class="sk-self-start" routerLink="/people/restrictions">{{ i18n.t('people.restricted.open') }}</a>
+          <button
+            skButton
+            type="button"
+            class="sk-self-start"
+            [disabled]="saving()"
+            (click)="save(true)"
+            data-e2e="people.rights.restricted.anyway"
+          >
+            {{ i18n.t('people.restricted.anyway') }}
+          </button>
+        </div>
+      </div>
+    }
     <div class="sk-pe-foot">
       <div class="sk-sm sk-pe-status" role="status" data-e2e="people.rights.status">
         @if (serverError(); as failed) {
@@ -114,7 +255,9 @@
       </div>
       <div class="sk-actions">
         <a skButton [routerLink]="['/people', id]">{{ i18n.t('people.new.cancel') }}</a>
-        <sk-effect-line data-e2e="people.rights.effect">{{ i18n.t('people.rights.effect') }}</sk-effect-line>
+        <sk-effect-line data-e2e="people.rights.effect">{{
+          i18n.t(isNew ? 'people.rights.effect.new' : 'people.rights.effect')
+        }}</sk-effect-line>
         <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="people.rights.save">
           {{ i18n.t('people.new.save') }}
         </button>

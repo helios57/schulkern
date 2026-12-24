@@ -41,6 +41,7 @@ export class PeopleTabs {
     { id: 'coaches', link: '/lists/coaches', label: 'lists.tab.coaches', office: false },
     { id: 'classes', link: '/people/classes', label: 'lists.tab.classes', office: true },
     { id: 'invitations', link: '/people/invitations', label: 'lists.tab.invitations', office: true },
+    { id: 'restrictions', link: '/people/restrictions', label: 'lists.tab.restrictions', office: true },
     { id: 'import', link: '/people/import', label: 'lists.tab.import', office: true },
   ] as const;
   protected readonly tabs = computed(() => {

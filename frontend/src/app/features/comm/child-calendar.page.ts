@@ -28,7 +28,7 @@ import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { monthYear, numericDate } from '../../core/people/labels';
 import { EventStream } from '../../core/rpc/events';
 import { SessionStore } from '../../core/rpc/session.store';
-import { CHILDREN_EVENT } from '../../core/shell/my-children';
+import { CHILDREN_EVENT } from '../../core/shell/children-event';
 import { Button } from '../../ui/button';
 import { Icon, IconName } from '../../ui/icon';
 import { AGENDA_DAYS, CalendarDay, MOST_DAYS, Mode, daysOf, month, monday, plus, rangeOf, same } from './calendar-days';

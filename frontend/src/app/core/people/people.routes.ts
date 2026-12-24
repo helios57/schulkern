@@ -5,6 +5,9 @@ import datesCss from '../../../styles/dates.css' with { loader: 'file' };
 import invitationsCss from '../../../styles/invitations.css' with { loader: 'file' };
 import peopleCss from '../../../styles/people.css' with { loader: 'file' };
 import rosterImportCss from '../../../styles/roster-import.css' with { loader: 'file' };
+import familyCss from '../../../styles/family.css' with { loader: 'file' };
+import { familyDictionary } from '../family/family.i18n';
+import { PickupApi } from '../family/pickup.api';
 import { I18n } from '../i18n/i18n';
 import { ListsApi } from '../lists/lists.api';
 import { listsDictionary } from '../lists/lists.i18n';
@@ -37,10 +40,16 @@ export const overviewRoutes: Routes = [
   },
 ];
 
+/** The pages that show a pickup restriction (slice 9B.2). */
+const familyTexts = {
+  family: () => inject(I18n).register('family', familyDictionary),
+  familyStyles: () => loadStyles(familyCss),
+};
+
 export const peopleRoutes: Routes = [
   {
     path: '',
-    providers: [ListsApi, PeopleApi, RosterApi],
+    providers: [ListsApi, PeopleApi, RosterApi, PickupApi],
     resolve: texts,
     children: [
       { path: '', pathMatch: 'full', loadComponent: () => import('./people.page').then((m) => m.PeoplePage) },
@@ -60,15 +69,22 @@ export const peopleRoutes: Routes = [
         resolve: { styles: () => loadStyles(invitationsCss) },
         loadComponent: () => import('./invitations.page').then((m) => m.InvitationsPage),
       },
+      // The pickup restrictions (slice 9B.2, board PickupRestrictions).
+      {
+        path: 'restrictions',
+        resolve: familyTexts,
+        loadComponent: () => import('../family/restrictions.page').then((m) => m.RestrictionsPage),
+      },
       {
         path: ':id',
         // Where a member of the staff works (sk-staff-places).
-        resolve: { styles: () => loadStyles(datesCss) },
+        resolve: { ...familyTexts, styles: () => loadStyles(datesCss) },
         loadComponent: () => import('./person.page').then((m) => m.PersonPage),
       },
       { path: ':id/edit', loadComponent: () => import('./person-edit.page').then((m) => m.PersonEditPage) },
       {
         path: ':id/guardians/:guardian',
+        resolve: familyTexts,
         loadComponent: () => import('./guardian-rights.page').then((m) => m.GuardianRightsPage),
       },
     ],

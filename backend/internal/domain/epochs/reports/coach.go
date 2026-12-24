@@ -29,7 +29,7 @@ func coachChoices(ctx context.Context, db catalog.DB, day, today time.Time, p se
 		       ON se.active_period @> $2::date AND coalesce(se.coach_user_id, c.class_teacher_user_id) = u.user_id
 		LEFT JOIN coach_deputies d ON d.coach_user_id = u.user_id AND d.deputy_user_id = $1::uuid AND d.period @> $4::date
 		WHERE u.user_id = $1::uuid OR d.coach_user_id IS NOT NULL OR ($3 AND se.student_id IS NOT NULL)
-		GROUP BY u.user_id HAVING count(se.student_id) > 0 OR u.user_id = $1::uuid
+		GROUP BY u.user_id, u.first_name, u.last_name HAVING count(se.student_id) > 0 OR u.user_id = $1::uuid
 		ORDER BY u.user_id <> $1::uuid, u.last_name COLLATE "und-x-icu", u.first_name COLLATE "und-x-icu", u.user_id`,
 		p.UserID, dayText(day), p.Roles.Has(authz.RoleSchoolAdmin), dayText(today))
 	if err != nil {

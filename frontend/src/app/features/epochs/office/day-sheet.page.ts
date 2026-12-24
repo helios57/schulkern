@@ -72,8 +72,6 @@ export class DaySheetPage {
   protected readonly className = signal('');
   protected readonly printDate = signal(true);
   private seeded = false;
-  /** The number of the last call: an answer that a later one has overtaken is dropped. */
-  private latest = 0;
   /** The list of the absences exists: the feature that keeps them is on. */
   protected readonly hasAbsences = computed(() => this.session.features().includes('absences'));
   protected readonly absent = computed(() => this.data()?.absent ?? []);
@@ -130,7 +128,6 @@ export class DaySheetPage {
       if (left()) return;
       this.data.set(d);
       this.dataDate.set(isoOf(q.date));
-      this.marks.set(marks);
       this.epochs.set(d.epochs);
       this.grids.set(d.grids);
       this.error.set('');

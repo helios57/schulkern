@@ -43,6 +43,8 @@ const (
 	MasterDataService_RemoveCorrection_FullMethodName      = "/schulkern.core.v1.MasterDataService/RemoveCorrection"
 	MasterDataService_LinkGuardian_FullMethodName          = "/schulkern.core.v1.MasterDataService/LinkGuardian"
 	MasterDataService_SetGuardianFlags_FullMethodName      = "/schulkern.core.v1.MasterDataService/SetGuardianFlags"
+	MasterDataService_GetGuardianDefaults_FullMethodName   = "/schulkern.core.v1.MasterDataService/GetGuardianDefaults"
+	MasterDataService_SaveGuardianDefaults_FullMethodName  = "/schulkern.core.v1.MasterDataService/SaveGuardianDefaults"
 	MasterDataService_UnlinkGuardian_FullMethodName        = "/schulkern.core.v1.MasterDataService/UnlinkGuardian"
 	MasterDataService_LockAccount_FullMethodName           = "/schulkern.core.v1.MasterDataService/LockAccount"
 	MasterDataService_UnlockAccount_FullMethodName         = "/schulkern.core.v1.MasterDataService/UnlockAccount"
@@ -181,12 +183,20 @@ type MasterDataServiceClient interface {
 	// "guardian_name" (a new guardian needs both names); NOT_FOUND "not found" for an unknown student. Only the
 	// school admin (PERMISSION_DENIED otherwise). The guardian is told about her access, nobody else.
 	LinkGuardian(ctx context.Context, in *LinkGuardianRequest, opts ...grpc.CallOption) (*LinkGuardianResponse, error)
-	// Sets the six rights of a guardian for a student. NOT_FOUND "not found" without a current link. Only the school
-	// admin (PERMISSION_DENIED otherwise). Rights that equal the current ones change and tell nothing; otherwise
-	// the guardian is told, before and after.
+	// Sets the six rights of a guardian for a student, from today or from a later day on. NOT_FOUND "not found" without a
+	// current or coming link; ABORTED "stale" when somebody changed them since row_version. Only the school admin
+	// (PERMISSION_DENIED otherwise). A save that changes nothing tells nothing; otherwise the guardian is told, before and after,
+	// never the reason, and her open pages follow. Her unused WebSocket tickets end with it (REQ-TECH-SEC-003).
 	SetGuardianFlags(ctx context.Context, in *SetGuardianFlagsRequest, opts ...grpc.CallOption) (*SetGuardianFlagsResponse, error)
+	// The rights the form proposes for a guardian who is added by hand (slice 9B.2): none, unless the school admin chose some. It has no error
+	// of its own beyond authorization (PERMISSION_DENIED for anyone but the school admin).
+	GetGuardianDefaults(ctx context.Context, in *GetGuardianDefaultsRequest, opts ...grpc.CallOption) (*GetGuardianDefaultsResponse, error)
+	// Sets them; one audit row, nobody is told, and no link changes. ABORTED "stale" when somebody else saved since the form was opened (opened
+	// is neither the stored state nor already the wanted one).
+	SaveGuardianDefaults(ctx context.Context, in *SaveGuardianDefaultsRequest, opts ...grpc.CallOption) (*SaveGuardianDefaultsResponse, error)
 	// Ends a guardian's link to a student from today on; the history keeps it. NOT_FOUND "not found" without a
-	// current link. Only the school admin (PERMISSION_DENIED otherwise). The guardian is told, nobody else.
+	// current or coming link. Only the school admin (PERMISSION_DENIED otherwise). The guardian is told, nobody else. Her unused
+	// WebSocket tickets are deleted in the same transaction (UJ-10.E3).
 	UnlinkGuardian(ctx context.Context, in *UnlinkGuardianRequest, opts ...grpc.CallOption) (*UnlinkGuardianResponse, error)
 	// Locks the account of a person (student, guardian or staff): every session ends, nothing is
 	// sent to the person but the neutral email "Konto gesperrt"; her open invitation and her personal API keys
@@ -484,6 +494,26 @@ func (c *masterDataServiceClient) SetGuardianFlags(ctx context.Context, in *SetG
 	return out, nil
 }
 
+func (c *masterDataServiceClient) GetGuardianDefaults(ctx context.Context, in *GetGuardianDefaultsRequest, opts ...grpc.CallOption) (*GetGuardianDefaultsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetGuardianDefaultsResponse)
+	err := c.cc.Invoke(ctx, MasterDataService_GetGuardianDefaults_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *masterDataServiceClient) SaveGuardianDefaults(ctx context.Context, in *SaveGuardianDefaultsRequest, opts ...grpc.CallOption) (*SaveGuardianDefaultsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveGuardianDefaultsResponse)
+	err := c.cc.Invoke(ctx, MasterDataService_SaveGuardianDefaults_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *masterDataServiceClient) UnlinkGuardian(ctx context.Context, in *UnlinkGuardianRequest, opts ...grpc.CallOption) (*UnlinkGuardianResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(UnlinkGuardianResponse)
@@ -728,12 +758,20 @@ type MasterDataServiceServer interface {
 	// "guardian_name" (a new guardian needs both names); NOT_FOUND "not found" for an unknown student. Only the
 	// school admin (PERMISSION_DENIED otherwise). The guardian is told about her access, nobody else.
 	LinkGuardian(context.Context, *LinkGuardianRequest) (*LinkGuardianResponse, error)
-	// Sets the six rights of a guardian for a student. NOT_FOUND "not found" without a current link. Only the school
-	// admin (PERMISSION_DENIED otherwise). Rights that equal the current ones change and tell nothing; otherwise
-	// the guardian is told, before and after.
+	// Sets the six rights of a guardian for a student, from today or from a later day on. NOT_FOUND "not found" without a
+	// current or coming link; ABORTED "stale" when somebody changed them since row_version. Only the school admin
+	// (PERMISSION_DENIED otherwise). A save that changes nothing tells nothing; otherwise the guardian is told, before and after,
+	// never the reason, and her open pages follow. Her unused WebSocket tickets end with it (REQ-TECH-SEC-003).
 	SetGuardianFlags(context.Context, *SetGuardianFlagsRequest) (*SetGuardianFlagsResponse, error)
+	// The rights the form proposes for a guardian who is added by hand (slice 9B.2): none, unless the school admin chose some. It has no error
+	// of its own beyond authorization (PERMISSION_DENIED for anyone but the school admin).
+	GetGuardianDefaults(context.Context, *GetGuardianDefaultsRequest) (*GetGuardianDefaultsResponse, error)
+	// Sets them; one audit row, nobody is told, and no link changes. ABORTED "stale" when somebody else saved since the form was opened (opened
+	// is neither the stored state nor already the wanted one).
+	SaveGuardianDefaults(context.Context, *SaveGuardianDefaultsRequest) (*SaveGuardianDefaultsResponse, error)
 	// Ends a guardian's link to a student from today on; the history keeps it. NOT_FOUND "not found" without a
-	// current link. Only the school admin (PERMISSION_DENIED otherwise). The guardian is told, nobody else.
+	// current or coming link. Only the school admin (PERMISSION_DENIED otherwise). The guardian is told, nobody else. Her unused
+	// WebSocket tickets are deleted in the same transaction (UJ-10.E3).
 	UnlinkGuardian(context.Context, *UnlinkGuardianRequest) (*UnlinkGuardianResponse, error)
 	// Locks the account of a person (student, guardian or staff): every session ends, nothing is
 	// sent to the person but the neutral email "Konto gesperrt"; her open invitation and her personal API keys
@@ -890,6 +928,12 @@ func (UnimplementedMasterDataServiceServer) LinkGuardian(context.Context, *LinkG
 }
 func (UnimplementedMasterDataServiceServer) SetGuardianFlags(context.Context, *SetGuardianFlagsRequest) (*SetGuardianFlagsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetGuardianFlags not implemented")
+}
+func (UnimplementedMasterDataServiceServer) GetGuardianDefaults(context.Context, *GetGuardianDefaultsRequest) (*GetGuardianDefaultsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetGuardianDefaults not implemented")
+}
+func (UnimplementedMasterDataServiceServer) SaveGuardianDefaults(context.Context, *SaveGuardianDefaultsRequest) (*SaveGuardianDefaultsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveGuardianDefaults not implemented")
 }
 func (UnimplementedMasterDataServiceServer) UnlinkGuardian(context.Context, *UnlinkGuardianRequest) (*UnlinkGuardianResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UnlinkGuardian not implemented")
@@ -1308,6 +1352,42 @@ func _MasterDataService_SetGuardianFlags_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MasterDataService_GetGuardianDefaults_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetGuardianDefaultsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MasterDataServiceServer).GetGuardianDefaults(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MasterDataService_GetGuardianDefaults_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MasterDataServiceServer).GetGuardianDefaults(ctx, req.(*GetGuardianDefaultsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MasterDataService_SaveGuardianDefaults_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveGuardianDefaultsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MasterDataServiceServer).SaveGuardianDefaults(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MasterDataService_SaveGuardianDefaults_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MasterDataServiceServer).SaveGuardianDefaults(ctx, req.(*SaveGuardianDefaultsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _MasterDataService_UnlinkGuardian_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(UnlinkGuardianRequest)
 	if err := dec(in); err != nil {
@@ -1610,6 +1690,14 @@ var MasterDataService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetGuardianFlags",
 			Handler:    _MasterDataService_SetGuardianFlags_Handler,
+		},
+		{
+			MethodName: "GetGuardianDefaults",
+			Handler:    _MasterDataService_GetGuardianDefaults_Handler,
+		},
+		{
+			MethodName: "SaveGuardianDefaults",
+			Handler:    _MasterDataService_SaveGuardianDefaults_Handler,
 		},
 		{
 			MethodName: "UnlinkGuardian",

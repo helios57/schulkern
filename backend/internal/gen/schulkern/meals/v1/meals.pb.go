@@ -1107,7 +1107,9 @@ type StudentMeals struct {
 	// The site a new subscription or a single meal starts with: the one of the student's class; empty in a school without sites.
 	SiteId string `protobuf:"bytes,11,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
 	// The next ends of a billing period that a guardian may choose as the last day; none while the last subscription ends by itself.
-	EndDays       []*v1.LocalDate `protobuf:"bytes,12,rep,name=end_days,json=endDays,proto3" json:"end_days,omitempty"`
+	EndDays []*v1.LocalDate `protobuf:"bytes,12,rep,name=end_days,json=endDays,proto3" json:"end_days,omitempty"`
+	// The caller reads the lunch and changes nothing: the page says that the school does it with her by phone, never why (REQ-CUST-SAFE-012).
+	ByPhone       bool `protobuf:"varint,13,opt,name=by_phone,json=byPhone,proto3" json:"by_phone,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1224,6 +1226,13 @@ func (x *StudentMeals) GetEndDays() []*v1.LocalDate {
 		return x.EndDays
 	}
 	return nil
+}
+
+func (x *StudentMeals) GetByPhone() bool {
+	if x != nil {
+		return x.ByPhone
+	}
+	return false
 }
 
 // Asks for the lunch of the own children.
@@ -3784,7 +3793,7 @@ const file_schulkern_meals_v1_meals_proto_rawDesc = "" +
 	" \x01(\x05R\fquantityFull\x12/\n" +
 	"\x13discount_hundredths\x18\v \x01(\x05R\x12discountHundredths\x12'\n" +
 	"\x0fdiscount_rappen\x18\f \x01(\x03R\x0ediscountRappen\x127\n" +
-	"\aends_on\x18\r \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x06endsOn\"\xfa\x03\n" +
+	"\aends_on\x18\r \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x06endsOn\"\x95\x04\n" +
 	"\fStudentMeals\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1d\n" +
@@ -3801,7 +3810,8 @@ const file_schulkern_meals_v1_meals_proto_rawDesc = "" +
 	"\rbilling_names\x18\n" +
 	" \x03(\tR\fbillingNames\x12\x17\n" +
 	"\asite_id\x18\v \x01(\tR\x06siteId\x129\n" +
-	"\bend_days\x18\f \x03(\v2\x1e.schulkern.common.v1.LocalDateR\aendDays\"R\n" +
+	"\bend_days\x18\f \x03(\v2\x1e.schulkern.common.v1.LocalDateR\aendDays\x12\x19\n" +
+	"\bby_phone\x18\r \x01(\bR\abyPhone\"R\n" +
 	"\x15GetFamilyMealsRequest\x120\n" +
 	"\x04view\x18\x01 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
 	"\x05_view\"\x8b\x01\n" +

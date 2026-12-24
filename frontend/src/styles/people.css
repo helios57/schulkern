@@ -243,6 +243,9 @@
 .sk-db-warn {
   color: var(--sk-warn);
 }
+.sk-db-bad {
+  color: var(--sk-danger);
+}
 
 /* The people list's selection (board People): the bar of the chosen rows, the check of each row. */
 .sk-pp-all {

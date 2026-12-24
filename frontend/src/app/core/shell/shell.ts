@@ -284,6 +284,12 @@ export class Shell {
   );
   /** *Alltag* or *Präsenz*: the pages of the daily features under one entry (design/AUTHORING §4; slice 6C.0). */
   private readonly daily = computed(() => dailyEntry(this.session.view(), this.session.features()));
+  /** The care staff's view starts on who may collect whom (slice 9B.2). */
+  protected readonly care = computed(() => this.session.view() === Role.ROLE_CARE_STAFF);
+  /** *Familienänderungen* of finance (slice 9B.2): while a feature sends invoices. */
+  protected readonly familyChanges = computed(
+    () => this.session.view() === Role.ROLE_FINANCE_ADMIN && this.session.features().includes('finance'),
+  );
   /** The DPO's view has the audit trail in its menu (slice 1B.3); the school admin's reaches it from the settings. */
   protected readonly dpo = computed(() => this.session.view() === Role.ROLE_DPO_AUDITOR);
   /** *Zugangsdaten* while the logins feature is on (issue 398): the families, teachers and the office; the DPO reads the log. */
@@ -297,7 +303,9 @@ export class Shell {
     const all: (NavEntry | false)[] = [
       this.kitchen() && { id: 'kitchen', link: '/kitchen', icon: 'meal', label: 'shell.nav.kitchen', exact: true },
       this.kitchen() && { id: 'menu', link: '/kitchen/menu', icon: 'calendar', label: 'shell.nav.menu' },
+      this.care() && { id: 'pickup', link: '/pickup', icon: 'people', label: 'shell.nav.pickup' },
       !this.kitchen() &&
+        !this.care() &&
         !this.office() && { id: 'start', link: '/', icon: 'home', label: 'shell.nav.start', exact: true },
       // The second place: in an emergency it is never behind *Mehr*.
       this.teacher() &&
@@ -372,6 +380,12 @@ export class Shell {
       this.planner() && this.modules() && { id: 'plan', link: '/plan', icon: 'calendar', label: 'shell.nav.modules' },
       this.documents() && { id: 'documents', link: '/documents', icon: 'file', label: 'shell.nav.documents' },
       this.post() && { id: 'post', link: '/post', icon: 'mail', label: 'shell.nav.post' },
+      this.familyChanges() && {
+        id: 'familyChanges',
+        link: '/family-changes',
+        icon: 'people',
+        label: 'shell.nav.familyChanges',
+      },
       // The dates of the school year: everybody has some.
       { id: 'dates', link: '/dates', icon: 'calendar', label: 'shell.nav.dates' },
       this.logins() && {

@@ -79,7 +79,7 @@ func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 			return err
 		}
 	}
-	r, err := lockFor(ctx, tx, p, req.GetOfferingId())
+	r, err := lockFor(ctx, tx, p, now, req.GetOfferingId())
 	if err != nil {
 		return err
 	}
@@ -160,7 +160,7 @@ func (s *Service) cancelIn(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		return err
 	}
 	out.Warnings = nil
-	if r, err = one(ctx, tx, p, r.offering.Id); err != nil {
+	if r, err = one(ctx, tx, p, now, r.offering.Id); err != nil {
 		return err
 	}
 	out.Offering = r.offering

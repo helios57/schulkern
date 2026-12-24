@@ -93,6 +93,7 @@ func startControl(a *app.App, fake *clocktest.FakeClock, mailer taggedMailer, id
 		}
 		writeJSON(w, map[string]string{"now": fake.Now().Format(time.RFC3339)})
 	})
+	mux.HandleFunc("GET /notice-kinds", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, a.NoticeKinds()) })
 	mux.HandleFunc("GET /clock", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, map[string]string{"now": fake.Now().Format(time.RFC3339)})
 	})

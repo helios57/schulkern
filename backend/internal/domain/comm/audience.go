@@ -205,13 +205,23 @@ type guardian struct {
 	access bool
 }
 
-// told reads the guardians who are told about the students today (PROFILES §3, *Family*), once per child.
+// told reads the guardians who are told about the students today (PROFILES §3, *Family*), once per child: never one whom a pickup
+// restriction names for the child (REQ-CUST-SAFE-012).
 func told(ctx context.Context, db querier, today time.Time, students []string) ([]guardian, error) {
+	return guardiansOf(ctx, db, today, students, `guardian_is_told(sg.info_only, sg.informed, sg.custody, sg.academic_view) AND NOT pickup_restricted(sg.student_id, g.user_id, daterange($2::date, NULL))`)
+}
+
+// conferring reads the guardians a teacher may talk to about the students in a conference (may_confer).
+func conferring(ctx context.Context, db querier, today time.Time, students []string) ([]guardian, error) {
+	return guardiansOf(ctx, db, today, students, `(sg.custody OR sg.academic_view) AND NOT sg.info_only`)
+}
+
+func guardiansOf(ctx context.Context, db querier, today time.Time, students []string, which string) ([]guardian, error) {
 	rows, err := db.Query(ctx, `
 		SELECT sg.student_id::text, g.guardian_id::text, g.user_id::text, u.first_name || ' ' || u.last_name, coalesce(g.household_id::text, ''),
 		       u.status <> 'NOT_INVITED'
 		FROM student_guardians sg JOIN guardians g USING (guardian_id) JOIN users u ON u.user_id = g.user_id JOIN students s ON s.student_id = sg.student_id
-		WHERE sg.student_id = ANY($1::uuid[]) AND sg.valid_period @> $2::date AND (sg.custody OR sg.academic_view) AND NOT sg.info_only
+		WHERE sg.student_id = ANY($1::uuid[]) AND sg.valid_period @> $2::date AND `+which+`
 		ORDER BY s.first_name, s.student_id, u.last_name, u.first_name, g.guardian_id`, students, iso(today))
 	if err != nil {
 		return nil, err

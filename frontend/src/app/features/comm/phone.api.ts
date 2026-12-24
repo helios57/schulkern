@@ -12,7 +12,7 @@ import {
 } from '../../../gen/schulkern/comm/v1/phone_list';
 import { Commands } from '../../core/rpc/attempt';
 import { EventStream } from '../../core/rpc/events';
-import { CHILDREN_EVENT } from '../../core/shell/my-children';
+import { CHILDREN_EVENT } from '../../core/shell/children-event';
 
 /** The live events that change a list: a number released or withdrawn, the settings of the school, and the children and rights of the guardian. */
 const EVENTS = ['schulkern.comm.v1.PhoneListChanged', 'schulkern.comm.v1.CommSettingsChanged', CHILDREN_EVENT];

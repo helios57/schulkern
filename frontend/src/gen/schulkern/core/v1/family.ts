@@ -7,6 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { LocalDate } from "../../common/v1/types";
+import { GuardianFlags } from "./people";
 
 export const protobufPackage = "schulkern.core.v1";
 
@@ -25,6 +26,20 @@ export interface ListMyChildrenRequest {
 export interface ListMyChildrenResponse {
   /** The children the caller is a guardian of today; empty when the caller is no guardian. */
   children: MyChild[];
+  /** The next holidays of the school, for whoever collects a child; unset when none are entered. */
+  holidays: NextHolidays | undefined;
+}
+
+/** Holidays of the school that are not over. */
+export interface NextHolidays {
+  /** Their name. */
+  name: string;
+  /** The first day. */
+  first:
+    | LocalDate
+    | undefined;
+  /** The last day. */
+  last: LocalDate | undefined;
 }
 
 /** A child of the caller as the start page shows it. */
@@ -56,6 +71,40 @@ export interface MyChild {
     | undefined;
   /** The caller has custody of the child: she keeps the child's health data and emergency contacts (PROFILES §3, "Emergency card"). */
   custody: boolean;
+  /**
+   * Where the child is or will be is told by the school by phone: the pages show no time and no place of hers, and say so. They never
+   * say why (REQ-CUST-SAFE-012).
+   */
+  askSchool: boolean;
+  /** The caller's rights for the child. */
+  rights:
+    | GuardianFlags
+    | undefined;
+  /** Her rights before their last change, while that is at most 30 days ago; unset otherwise. */
+  rightsBefore:
+    | GuardianFlags
+    | undefined;
+  /** The day of that change. */
+  rightsSince:
+    | LocalDate
+    | undefined;
+  /**
+   * Today and the next day with the half-days the child is at school, for somebody who may collect her but does not see her timetable
+   * (UJ-10.S2); empty for everybody else.
+   */
+  days: SchoolDay[];
+}
+
+/** A day of a child as somebody who collects her reads it. */
+export interface SchoolDay {
+  /** The day. */
+  day:
+    | LocalDate
+    | undefined;
+  /** She is at school in the morning. */
+  morning: boolean;
+  /** She is at school in the afternoon. */
+  afternoon: boolean;
 }
 
 /**
@@ -132,13 +181,16 @@ export const ListMyChildrenRequest: MessageFns<ListMyChildrenRequest> = {
 };
 
 function createBaseListMyChildrenResponse(): ListMyChildrenResponse {
-  return { children: [] };
+  return { children: [], holidays: undefined };
 }
 
 export const ListMyChildrenResponse: MessageFns<ListMyChildrenResponse> = {
   encode(message: ListMyChildrenResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     for (const v of message.children) {
       MyChild.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.holidays !== undefined) {
+      NextHolidays.encode(message.holidays, writer.uint32(18).fork()).join();
     }
     return writer;
   },
@@ -164,6 +216,14 @@ export const ListMyChildrenResponse: MessageFns<ListMyChildrenResponse> = {
             message.children.push(MyChild.decode(reader, reader.uint32()));
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.holidays = NextHolidays.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -179,6 +239,7 @@ export const ListMyChildrenResponse: MessageFns<ListMyChildrenResponse> = {
   fromJSON(object: any): ListMyChildrenResponse {
     return {
       children: globalThis.Array.isArray(object?.children) ? object.children.map((e: any) => MyChild.fromJSON(e)) : [],
+      holidays: isSet(object.holidays) ? NextHolidays.fromJSON(object.holidays) : undefined,
     };
   },
 
@@ -186,6 +247,9 @@ export const ListMyChildrenResponse: MessageFns<ListMyChildrenResponse> = {
     const obj: any = {};
     if (message.children?.length) {
       obj.children = message.children.map((e) => MyChild.toJSON(e));
+    }
+    if (message.holidays !== undefined) {
+      obj.holidays = NextHolidays.toJSON(message.holidays);
     }
     return obj;
   },
@@ -196,6 +260,112 @@ export const ListMyChildrenResponse: MessageFns<ListMyChildrenResponse> = {
   fromPartial(object: DeepPartial<ListMyChildrenResponse>): ListMyChildrenResponse {
     const message = createBaseListMyChildrenResponse();
     message.children = object.children?.map((e) => MyChild.fromPartial(e)) || [];
+    message.holidays = (object.holidays !== undefined && object.holidays !== null)
+      ? NextHolidays.fromPartial(object.holidays)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseNextHolidays(): NextHolidays {
+  return { name: "", first: undefined, last: undefined };
+}
+
+export const NextHolidays: MessageFns<NextHolidays> = {
+  encode(message: NextHolidays, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.name !== "") {
+      writer.uint32(10).string(message.name);
+    }
+    if (message.first !== undefined) {
+      LocalDate.encode(message.first, writer.uint32(18).fork()).join();
+    }
+    if (message.last !== undefined) {
+      LocalDate.encode(message.last, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): NextHolidays {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseNextHolidays();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.first = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.last = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): NextHolidays {
+    return {
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      first: isSet(object.first) ? LocalDate.fromJSON(object.first) : undefined,
+      last: isSet(object.last) ? LocalDate.fromJSON(object.last) : undefined,
+    };
+  },
+
+  toJSON(message: NextHolidays): unknown {
+    const obj: any = {};
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.first !== undefined) {
+      obj.first = LocalDate.toJSON(message.first);
+    }
+    if (message.last !== undefined) {
+      obj.last = LocalDate.toJSON(message.last);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<NextHolidays>): NextHolidays {
+    return NextHolidays.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<NextHolidays>): NextHolidays {
+    const message = createBaseNextHolidays();
+    message.name = object.name ?? "";
+    message.first = (object.first !== undefined && object.first !== null)
+      ? LocalDate.fromPartial(object.first)
+      : undefined;
+    message.last = (object.last !== undefined && object.last !== null) ? LocalDate.fromPartial(object.last) : undefined;
     return message;
   },
 };
@@ -213,6 +383,11 @@ function createBaseMyChild(): MyChild {
     seesTimetable: false,
     coachSince: undefined,
     custody: false,
+    askSchool: false,
+    rights: undefined,
+    rightsBefore: undefined,
+    rightsSince: undefined,
+    days: [],
   };
 }
 
@@ -250,6 +425,21 @@ export const MyChild: MessageFns<MyChild> = {
     }
     if (message.custody !== false) {
       writer.uint32(88).bool(message.custody);
+    }
+    if (message.askSchool !== false) {
+      writer.uint32(96).bool(message.askSchool);
+    }
+    if (message.rights !== undefined) {
+      GuardianFlags.encode(message.rights, writer.uint32(106).fork()).join();
+    }
+    if (message.rightsBefore !== undefined) {
+      GuardianFlags.encode(message.rightsBefore, writer.uint32(114).fork()).join();
+    }
+    if (message.rightsSince !== undefined) {
+      LocalDate.encode(message.rightsSince, writer.uint32(122).fork()).join();
+    }
+    for (const v of message.days) {
+      SchoolDay.encode(v!, writer.uint32(130).fork()).join();
     }
     return writer;
   },
@@ -355,6 +545,46 @@ export const MyChild: MessageFns<MyChild> = {
             message.custody = reader.bool();
             continue;
           }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.askSchool = reader.bool();
+            continue;
+          }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.rights = GuardianFlags.decode(reader, reader.uint32());
+            continue;
+          }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.rightsBefore = GuardianFlags.decode(reader, reader.uint32());
+            continue;
+          }
+          case 15: {
+            if (tag !== 122) {
+              break;
+            }
+
+            message.rightsSince = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 16: {
+            if (tag !== 130) {
+              break;
+            }
+
+            message.days.push(SchoolDay.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -420,6 +650,25 @@ export const MyChild: MessageFns<MyChild> = {
         ? LocalDate.fromJSON(object.coach_since)
         : undefined,
       custody: isSet(object.custody) ? globalThis.Boolean(object.custody) : false,
+      askSchool: isSet(object.askSchool)
+        ? globalThis.Boolean(object.askSchool)
+        : isSet(object.ask_school)
+        ? globalThis.Boolean(object.ask_school)
+        : false,
+      rights: isSet(object.rights) ? GuardianFlags.fromJSON(object.rights) : undefined,
+      rightsBefore: isSet(object.rightsBefore)
+        ? GuardianFlags.fromJSON(object.rightsBefore)
+        : isSet(object.rights_before)
+        ? GuardianFlags.fromJSON(object.rights_before)
+        : undefined,
+      rightsSince: isSet(object.rightsSince)
+        ? LocalDate.fromJSON(object.rightsSince)
+        : isSet(object.rights_since)
+        ? LocalDate.fromJSON(object.rights_since)
+        : undefined,
+      days: globalThis.Array.isArray(object?.days)
+        ? object.days.map((e: any) => SchoolDay.fromJSON(e))
+        : [],
     };
   },
 
@@ -458,6 +707,21 @@ export const MyChild: MessageFns<MyChild> = {
     if (message.custody !== false) {
       obj.custody = message.custody;
     }
+    if (message.askSchool !== false) {
+      obj.askSchool = message.askSchool;
+    }
+    if (message.rights !== undefined) {
+      obj.rights = GuardianFlags.toJSON(message.rights);
+    }
+    if (message.rightsBefore !== undefined) {
+      obj.rightsBefore = GuardianFlags.toJSON(message.rightsBefore);
+    }
+    if (message.rightsSince !== undefined) {
+      obj.rightsSince = LocalDate.toJSON(message.rightsSince);
+    }
+    if (message.days?.length) {
+      obj.days = message.days.map((e) => SchoolDay.toJSON(e));
+    }
     return obj;
   },
 
@@ -479,6 +743,118 @@ export const MyChild: MessageFns<MyChild> = {
       ? LocalDate.fromPartial(object.coachSince)
       : undefined;
     message.custody = object.custody ?? false;
+    message.askSchool = object.askSchool ?? false;
+    message.rights = (object.rights !== undefined && object.rights !== null)
+      ? GuardianFlags.fromPartial(object.rights)
+      : undefined;
+    message.rightsBefore = (object.rightsBefore !== undefined && object.rightsBefore !== null)
+      ? GuardianFlags.fromPartial(object.rightsBefore)
+      : undefined;
+    message.rightsSince = (object.rightsSince !== undefined && object.rightsSince !== null)
+      ? LocalDate.fromPartial(object.rightsSince)
+      : undefined;
+    message.days = object.days?.map((e) => SchoolDay.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseSchoolDay(): SchoolDay {
+  return { day: undefined, morning: false, afternoon: false };
+}
+
+export const SchoolDay: MessageFns<SchoolDay> = {
+  encode(message: SchoolDay, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.day !== undefined) {
+      LocalDate.encode(message.day, writer.uint32(10).fork()).join();
+    }
+    if (message.morning !== false) {
+      writer.uint32(16).bool(message.morning);
+    }
+    if (message.afternoon !== false) {
+      writer.uint32(24).bool(message.afternoon);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SchoolDay {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSchoolDay();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.day = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.morning = reader.bool();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.afternoon = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SchoolDay {
+    return {
+      day: isSet(object.day) ? LocalDate.fromJSON(object.day) : undefined,
+      morning: isSet(object.morning) ? globalThis.Boolean(object.morning) : false,
+      afternoon: isSet(object.afternoon) ? globalThis.Boolean(object.afternoon) : false,
+    };
+  },
+
+  toJSON(message: SchoolDay): unknown {
+    const obj: any = {};
+    if (message.day !== undefined) {
+      obj.day = LocalDate.toJSON(message.day);
+    }
+    if (message.morning !== false) {
+      obj.morning = message.morning;
+    }
+    if (message.afternoon !== false) {
+      obj.afternoon = message.afternoon;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SchoolDay>): SchoolDay {
+    return SchoolDay.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SchoolDay>): SchoolDay {
+    const message = createBaseSchoolDay();
+    message.day = (object.day !== undefined && object.day !== null) ? LocalDate.fromPartial(object.day) : undefined;
+    message.morning = object.morning ?? false;
+    message.afternoon = object.afternoon ?? false;
     return message;
   },
 };

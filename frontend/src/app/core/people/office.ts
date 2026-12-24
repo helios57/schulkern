@@ -89,6 +89,20 @@ export function mealStaffView(role: Role): boolean {
 /** The lunch of every child (slice 3A.1): finance's or the office's view. */
 export const mealStaffOnly = viewFor(mealStaffView);
 
+/** The view that reads who may collect a child (slice 9B.2): the care staff's or the office's. */
+export function pickupView(role: Role): boolean {
+  return officeView(role) || role === Role.ROLE_CARE_STAFF;
+}
+
+/** Who may collect which child (/pickup). */
+export const pickupOnly = viewFor(pickupView);
+
+/** The care staff's start page is that list. */
+export const careStart = viewIs((role) => role === Role.ROLE_CARE_STAFF);
+
+/** The changes in the families that finance looks at (slice 9B.2): finance's or the school admin's view. */
+export const familyChangesOnly = viewFor((role) => role === Role.ROLE_FINANCE_ADMIN || role === Role.ROLE_SCHOOL_ADMIN);
+
 /** The kitchen's pages (/kitchen, slice 3A.1). */
 export const kitchenOnly = viewFor(kitchenView);
 

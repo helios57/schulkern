@@ -465,7 +465,8 @@ func (s *Service) family(ctx context.Context, tx pgx.Tx, now time.Time, student 
 		SELECT u FROM (
 		    SELECT user_id::text AS u FROM students WHERE student_id = $1::uuid
 		    UNION SELECT g.user_id::text FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
-		          WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date AND (sg.custody OR sg.academic_view) AND NOT sg.info_only) x
+		          WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date AND guardian_is_told(sg.info_only, sg.informed, sg.custody, sg.academic_view)
+		            AND NOT pickup_restricted(sg.student_id, g.user_id, daterange($2::date, NULL))) x
 		WHERE u IS NOT NULL ORDER BY u`, student, now.In(clock.Zurich).Format(time.DateOnly))
 	if err != nil {
 		return nil, err

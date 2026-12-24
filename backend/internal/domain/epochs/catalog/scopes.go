@@ -39,16 +39,17 @@ func CoachFor(ctx context.Context, db DB, day time.Time, student string) (string
 
 // CircleOf lists the accounts of a student's circle: her own, her guardians' and her coach's of today
 // (CoachSQL), for the notice and the live event of a personal offering. Only guardians with custody or
-// academic view and not info-only count (PROFILES §3, *Family*), by their link of today.
+// academic view and not info-only count (PROFILES §3, *Family*), by their link of today, and never anybody whom a pickup restriction
+// names for the student, in no role: what this circle hears is when and where she will be (REQ-CUST-SAFE-012).
 func CircleOf(ctx context.Context, db Querier, today time.Time, studentID string) ([]string, error) {
 	rows, err := db.Query(ctx, `
 		SELECT DISTINCT u FROM (
 		    SELECT user_id::text AS u FROM students WHERE student_id = $1::uuid
 		    UNION ALL SELECT g.user_id::text FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
 		            WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date
-		            AND (sg.custody OR sg.academic_view) AND NOT sg.info_only
+		            AND guardian_is_told(sg.info_only, sg.informed, sg.custody, sg.academic_view)
 		    UNION ALL SELECT `+CoachSQL("$1::uuid", "$2::date")+`::text) x
-		WHERE u IS NOT NULL ORDER BY u`, studentID, today.Format(time.DateOnly))
+		WHERE u IS NOT NULL AND NOT pickup_restricted($1::uuid, u::uuid, daterange($2::date, NULL)) ORDER BY u`, studentID, today.Format(time.DateOnly))
 	if err != nil {
 		return nil, err
 	}

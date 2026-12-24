@@ -169,14 +169,14 @@ func (s *Service) changeSeries(ctx context.Context, tx pgx.Tx, now time.Time, p 
 			return nil, err
 		}
 	}
-	r, err := lockFor(ctx, tx, p, anchorID)
+	r, err := lockFor(ctx, tx, p, now, anchorID)
 	if err != nil {
 		return nil, err
 	}
 	if _, err := s.seriesWrite(ctx, tx, now, p, r, linked, dissolve, whole); err != nil {
 		return nil, err
 	}
-	back, err := one(ctx, tx, p, anchorID)
+	back, err := one(ctx, tx, p, now, anchorID)
 	return back.offering, err
 }
 

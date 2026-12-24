@@ -6,21 +6,22 @@ import { MyChild } from '../../../gen/schulkern/core/v1/family';
 import { I18n } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
 import { shellDictionary } from './shell.i18n';
+import { familyDictionary } from '../family/family.i18n';
 import { MyChildren } from './my-children';
 
-const child = (classTeacherName: string): MyChild => ({
-  studentId: '0198',
-  firstName: 'Leo',
-  lastName: 'Keller',
-  className: '3./4. Klasse',
-  classTeacherName,
-  coachName: 'Lukas Meier',
-  infoOnly: false,
-  hasLogin: false,
-  seesTimetable: true,
-  coachSince: undefined,
-  custody: true,
-});
+const child = (classTeacherName: string): MyChild =>
+  MyChild.fromPartial({
+    studentId: '0198',
+    firstName: 'Leo',
+    lastName: 'Keller',
+    className: '3./4. Klasse',
+    classTeacherName,
+    coachName: 'Lukas Meier',
+    infoOnly: false,
+    hasLogin: false,
+    seesTimetable: true,
+    custody: true,
+  });
 
 describe('MyChildren', () => {
   async function show(c: MyChild, features: string[] = []): Promise<HTMLElement> {
@@ -34,6 +35,7 @@ describe('MyChildren', () => {
     const i18n = TestBed.inject(I18n);
     await i18n.use('de-CH');
     await i18n.register('shell', shellDictionary);
+    await i18n.register('family', familyDictionary);
     const fixture = TestBed.createComponent(MyChildren);
     // The real client is never connected: the card reads only the signal that the answer of ListMyChildren fills.
     (fixture.componentInstance as unknown as { children: { set(v: readonly MyChild[]): void } }).children.set([c]);

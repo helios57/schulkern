@@ -340,6 +340,8 @@ message StudentMeals {
   string site_id = 11;
   // The next ends of a billing period that a guardian may choose as the last day; none while the last subscription ends by itself.
   repeated schulkern.common.v1.LocalDate end_days = 12;
+  // The caller reads the lunch and changes nothing: the page says that the school does it with her by phone, never why (REQ-CUST-SAFE-012).
+  bool by_phone = 13;
 }
 
 // Asks for the lunch of the own children.

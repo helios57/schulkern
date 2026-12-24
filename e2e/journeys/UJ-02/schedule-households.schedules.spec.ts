@@ -119,6 +119,7 @@ async function setRights(
     const id = await childId(rpc, 'Mael Wyss');
     const { person } = await firstValueFrom(rpc.transport.request(people, people.methods.getPerson, { id }));
     const { setGuardianFlags } = people.methods;
+    const link = person!.guardians.find((g) => g.name === 'Sandra Wyss')!;
     await firstValueFrom(
       rpc.transport.request(
         people,
@@ -126,7 +127,8 @@ async function setRights(
         setGuardianFlags.requestType.fromPartial({
           idempotencyKey: crypto.randomUUID(),
           studentId: id,
-          guardianId: person!.guardians.find((g) => g.name === 'Sandra Wyss')!.guardianId,
+          guardianId: link.guardianId,
+          rowVersion: link.rowVersion,
           flags,
         }),
       ),
