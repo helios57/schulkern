@@ -210,6 +210,11 @@ func (s *EmergencyList) print(ctx context.Context, tx pgx.Tx, now time.Time, p s
 	if err != nil {
 		return "", nil, err
 	}
+	// What the office compares later is read before what is printed: a change in between makes the print out of date at once, never unnoticed.
+	all, err := s.sheetOf(ctx, tx, now, lists.Everybody)
+	if err != nil {
+		return "", nil, err
+	}
 	got, err := s.sheetOf(ctx, tx, now, lists.Viewer{UserID: p.UserID, Roles: p.Roles})
 	if err != nil {
 		return "", nil, err
@@ -232,10 +237,6 @@ func (s *EmergencyList) print(ctx context.Context, tx pgx.Tx, now time.Time, p s
 	}
 	// The office hears when this list is out of date, once it holds every child of its places: a teacher whose school shows her only her own sites may
 	// have printed a part of it.
-	all, err := s.sheetOf(ctx, tx, now, lists.Everybody)
-	if err != nil {
-		return "", nil, err
-	}
 	if whole := narrow(all.rows, site, level, class, only); len(whole) == len(rows) {
 		content, err := lists.Digest(whole)
 		if err != nil {
