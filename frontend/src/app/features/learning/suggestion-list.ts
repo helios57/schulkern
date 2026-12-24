@@ -213,12 +213,18 @@ export class SuggestionList {
   constructor() {
     // It is saved only with its button: whoever leaves before is asked.
     const place = this.leaving.add({
-      settle: () => Promise.resolve(!this.dirty()),
+      settle: () => this.settle(),
       dirty: () => this.dirty(),
       discard: () => this.editing.set(undefined),
       enter: () => this.area()?.nativeElement.focus(),
     });
     inject(DestroyRef).onDestroy(() => place.done());
+  }
+
+  /** False when something would be lost: whoever closes right after *Speichern* is asked only once the answer is there, and only if it was a refusal. */
+  private async settle(): Promise<boolean> {
+    if (this.dirty()) await this.held().idle();
+    return !this.dirty();
   }
 
   private dirty(): boolean {

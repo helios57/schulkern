@@ -78,7 +78,7 @@ export class SentenceList {
   constructor() {
     // New sentences are saved only with their button: whoever leaves before is asked.
     const place = this.leaving.add({
-      settle: () => Promise.resolve(!this.dirty()),
+      settle: () => this.settle(),
       dirty: () => this.dirty(),
       discard: () => {
         if (this.adding()) this.stopAdding();
@@ -88,6 +88,12 @@ export class SentenceList {
       enter: () => this.area()?.nativeElement.focus(),
     });
     inject(DestroyRef).onDestroy(() => place.done());
+  }
+
+  /** False when something would be lost: whoever closes right after *Speichern* is asked only once the answer is there, and only if it was a refusal. */
+  private async settle(): Promise<boolean> {
+    if (this.dirty()) await this.held().idle();
+    return !this.dirty();
   }
 
   /** Words are written that no button saved yet. */
@@ -121,8 +127,12 @@ export class SentenceList {
     return parts.length > 0 ? this.i18n.t('learning.suggest.when', { when: parts.join(', ') }) : '';
   }
 
+  /** As the page holds it: right after a save the inputs of this part still show the state before it. */
   private current(): YearReportSentence | undefined {
-    return this.block().sentences.find((s) => s.sentenceId === this.editing());
+    const blocks = this.held()
+      .value()
+      ?.sections.flatMap((x) => x.blocks);
+    return blocks?.flatMap((b) => b.sentences).find((s) => s.sentenceId === this.editing());
   }
 
   /** The conditions differ from the saved ones. */

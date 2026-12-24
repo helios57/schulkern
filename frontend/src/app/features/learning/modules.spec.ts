@@ -25,6 +25,7 @@ import { learningDictionary } from './learning.i18n';
 import { Leaving } from './leave';
 import { ModuleSettings } from './module-settings';
 import { ReportField } from './report-field';
+import { SentenceList } from './sentence-list';
 import { SuggestionList } from './suggestion-list';
 
 // The fields that come from modules (slice 6B.4; REQ-CUST-ACAD-072; UJ-02.S84-S86, E18, E81) and the running text (slice 6B.5): a draft is confirmed as it stands and never when it is
@@ -357,6 +358,126 @@ describe('a running text', () => {
 });
 
 // A field of one child (slice 6B.6; REQ-CUST-ACAD-077; UJ-02.S97).
+// Whoever saves and closes at once waits for the answer (UJ-02.S86): the question "Nicht gespeichert" stands only when it was refused.
+describe('an editor that is closed while its save runs', () => {
+  /** A template whose saves are answered by hand. */
+  async function slow() {
+    const s = { otherLevel: false, title: 'Garten', version: 1n, answers: [] as ((ok: boolean) => void)[] };
+    const read = () =>
+      YearReportTemplate.fromPartial({
+        templateId: 't1',
+        modulesOn: true,
+        sections: [
+          {
+            blocks: [
+              {
+                blockId: 'b1',
+                sentences: [
+                  { sentenceId: 's1', text: 'plante.', rowVersion: s.version, suggestOtherLevel: s.otherLevel },
+                ],
+              },
+            ],
+          },
+        ],
+        suggestions: [{ suggestionId: 'g1', title: s.title, text: 'Mia goss.', rowVersion: s.version }],
+      });
+    const answer = (change: () => void) =>
+      new Promise<object>((resolve, reject) =>
+        s.answers.push((ok) => {
+          if (!ok) return reject(new GrpcError(GrpcStatus.UNAVAILABLE, 'down'));
+          change();
+          s.version++;
+          resolve({ version: s.version, at: undefined });
+        }),
+      );
+    const held = new Held<YearReportTemplate>(() => Promise.resolve(read()));
+    await held.reload();
+    const api = {
+      saveSentence: (_id: string, _text: string, _version: bigint, when: { otherLevel: boolean }) =>
+        answer(() => (s.otherLevel = when.otherLevel)),
+      saveSuggestion: (r: { title: string }) => answer(() => (s.title = r.title)),
+    };
+    return { s, held, api };
+  }
+
+  async function sentence() {
+    const { s, held, api } = await slow();
+    const page = await render(SentenceList, api, () => ({
+      held,
+      template: held.value(),
+      block: held.value()!.sections[0]!.blocks[0]!,
+    }));
+    page.at('yr.sentence.open')!.click();
+    await page.settle();
+    page.at('yr.sentence.otherLevel')!.click();
+    await page.settle();
+    return { ...page, s, leaving: TestBed.inject(Leaving) };
+  }
+
+  it('closes a sentence with its new conditions and asks nothing', async () => {
+    const page = await sentence();
+    page.at('yr.sentence.save')!.click();
+    page.at('yr.sentence.close')!.click();
+    await page.settle();
+    expect(page.leaving.asking()).toBeUndefined();
+    expect(page.at('yr.sentence.close')).not.toBeNull();
+    page.s.answers[0]!(true);
+    await page.settle();
+    expect(page.leaving.asking()).toBeUndefined();
+    expect(page.at('yr.sentence.when')!.textContent).toContain('Modul einer anderen Stufe');
+  });
+
+  it('closes a sentence whose text and conditions are one save', async () => {
+    const page = await sentence();
+    const box = page.at<HTMLTextAreaElement>('yr.sentence.edit')!;
+    box.value = 'plante gut.';
+    box.dispatchEvent(new Event('input'));
+    page.at('yr.sentence.save')!.click();
+    page.at('yr.sentence.close')!.click();
+    await page.settle();
+    expect(page.leaving.asking()).toBeUndefined();
+    page.s.answers[0]!(true);
+    await page.settle();
+    expect(page.leaving.asking()).toBeUndefined();
+    expect(page.s.answers).toHaveLength(1);
+    expect(page.at('yr.sentence.when')).not.toBeNull();
+  });
+
+  it('asks when the save was refused, and at once when nothing was saved', async () => {
+    const page = await sentence();
+    page.at('yr.sentence.save')!.click();
+    page.at('yr.sentence.close')!.click();
+    await page.settle();
+    page.s.answers[0]!(false);
+    await page.settle();
+    expect(page.at('yr.sentences.error')).not.toBeNull();
+    page.leaving.asking()!(false);
+    await page.settle();
+    expect(page.at<HTMLInputElement>('yr.sentence.otherLevel')!.checked).toBe(true);
+    page.at('yr.sentence.close')!.click();
+    await page.settle();
+    expect(page.leaving.asking()).toBeDefined();
+  });
+
+  it('closes a suggestion and leaves no question behind', async () => {
+    const { s, held, api } = await slow();
+    const page = await render(SuggestionList, api, () => ({ held, template: held.value() }));
+    page.at('yr.suggestion.open')!.click();
+    await page.settle();
+    const title = page.at<HTMLInputElement>('yr.suggestion.title')!;
+    title.value = 'Wald';
+    title.dispatchEvent(new Event('input'));
+    page.at('yr.suggestion.save')!.click();
+    page.at('yr.suggestion.cancel')!.click();
+    await page.settle();
+    expect(TestBed.inject(Leaving).asking()).toBeUndefined();
+    s.answers[0]!(true);
+    await page.settle();
+    expect(TestBed.inject(Leaving).asking()).toBeUndefined();
+    expect(page.at('yr.suggestion.name')!.textContent).toBe('Wald');
+  });
+});
+
 describe('a field that stands only in one report', () => {
   it('is added with its title and its writer; removing one with a text asks, one that got a text meanwhile is not removed', async () => {
     const calls: unknown[] = [];

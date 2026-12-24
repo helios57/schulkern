@@ -59,6 +59,11 @@ export class Held<T> {
     return done;
   }
 
+  /** Waits until the commands given so far are done and the page holds what they left. */
+  idle(): Promise<void> {
+    return this.turn(() => Promise.resolve());
+  }
+
   /**
    * Runs a command on what the page holds when its turn comes, and shows the outcome before the next one. A refused one says so at once: the
    * read after it may have to wait for the connection, and the next command waits for that read. When the read after the last command failed,
