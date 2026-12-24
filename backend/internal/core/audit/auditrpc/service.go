@@ -23,6 +23,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
@@ -84,8 +85,7 @@ func (s *Service) ListAuditEntries(ctx context.Context, req *corev1.ListAuditEnt
 		return err
 	})
 	if err != nil {
-		s.log.Error("audit: listing the trail failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "audit", "listing the trail", err)
 	}
 	out := &corev1.ListAuditEntriesResponse{Total: int32(total)}
 	size := 0

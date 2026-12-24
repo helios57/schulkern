@@ -280,7 +280,7 @@ func (s *Service) SetCatalogScope(ctx context.Context, req *epochsv1.SetCatalogS
 	if _, isStatus := status.FromError(err); isStatus && status.Code(err) != codes.Unknown {
 		return nil, err
 	}
-	return nil, s.internal("saving the catalog scope")
+	return nil, s.internal("saving the catalog scope", err)
 }
 
 func nilIfEmpty(s string) *string {

@@ -17,6 +17,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
@@ -112,9 +113,8 @@ func (s *Service) today() time.Time {
 }
 
 // internal logs a failure by its kind only (never names or file contents) and answers INTERNAL.
-func (s *Service) internal(what string) error {
-	s.log.Error("adapters: "+what+" failed", "class", "database")
-	return status.Error(codes.Internal, "internal")
+func (s *Service) internal(what string, err error) error {
+	return dbfail.Internal(s.log, "adapters", what, err)
 }
 
 func principal(ctx context.Context) (session.Principal, error) {
@@ -139,7 +139,7 @@ func (s *Service) DryRunRoster(ctx context.Context, req *corev1.DryRunRosterRequ
 	}
 	files, err := proto.Marshal(req)
 	if err != nil {
-		return nil, s.internal("storing the files")
+		return nil, s.internal("storing the files", err)
 	}
 	now, today := s.clock.Now(), s.today()
 	var id string
@@ -152,12 +152,12 @@ func (s *Service) DryRunRoster(ctx context.Context, req *corev1.DryRunRosterRequ
 		return nil, status.Error(codes.FailedPrecondition, "no_field_keys")
 	}
 	if err != nil {
-		return nil, s.internal("a dry run")
+		return nil, s.internal("a dry run", err)
 	}
 	s.wake()
 	run, err := s.load(ctx, s.pool, id)
 	if err != nil {
-		return nil, s.internal("reading a run")
+		return nil, s.internal("reading a run", err)
 	}
 	return &corev1.DryRunRosterResponse{Run: run}, nil
 }
@@ -180,7 +180,7 @@ func (s *Service) ApplyRoster(ctx context.Context, req *corev1.ApplyRosterReques
 		case errors.Is(err, auth.ErrNoSession):
 			return nil, status.Error(codes.Unauthenticated, "no session")
 		}
-		return nil, s.internal("checking the step-up")
+		return nil, s.internal("checking the step-up", err)
 	}
 	now, today := s.clock.Now(), s.today()
 	var facts []string
@@ -212,14 +212,14 @@ func (s *Service) ApplyRoster(ctx context.Context, req *corev1.ApplyRosterReques
 	case errors.Is(err, people.ErrConflict):
 		return nil, status.Error(codes.Aborted, "conflict")
 	case err != nil:
-		return nil, s.internal("committing a run")
+		return nil, s.internal("committing a run", err)
 	}
 	if len(facts) > 0 {
 		s.factsChanged(facts)
 	}
 	run, err := s.load(ctx, s.pool, req.GetRunId())
 	if err != nil {
-		return nil, s.internal("reading a run")
+		return nil, s.internal("reading a run", err)
 	}
 	return &corev1.ApplyRosterResponse{Run: run}, nil
 }
@@ -235,7 +235,7 @@ func (s *Service) GetSyncRun(ctx context.Context, req *corev1.GetSyncRunRequest)
 			return &corev1.GetSyncRunResponse{}, nil
 		}
 		if err != nil {
-			return nil, s.internal("reading the newest run")
+			return nil, s.internal("reading the newest run", err)
 		}
 	} else if _, err := uuid.Parse(id); err != nil {
 		return nil, status.Error(codes.NotFound, "no such run")
@@ -245,7 +245,7 @@ func (s *Service) GetSyncRun(ctx context.Context, req *corev1.GetSyncRunRequest)
 		return nil, status.Error(codes.NotFound, "no such run")
 	}
 	if err != nil {
-		return nil, s.internal("reading a run")
+		return nil, s.internal("reading a run", err)
 	}
 	return &corev1.GetSyncRunResponse{Run: run}, nil
 }

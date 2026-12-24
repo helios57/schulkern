@@ -20,6 +20,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/alerts"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/importantinfo"
@@ -132,8 +133,7 @@ func done(log *slog.Logger, what string, err error) error {
 	if st, ok := status.FromError(err); ok {
 		return st.Err()
 	}
-	log.Error("health: "+what+" failed", "class", "database")
-	return status.Error(codes.Internal, "internal")
+	return dbfail.Internal(log, "health", what, err)
 }
 
 // access runs the read of health data in a transaction that commits with its entry of the access log: no entry, no answer. Everything about the

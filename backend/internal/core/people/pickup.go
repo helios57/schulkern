@@ -120,10 +120,10 @@ func (x *Pickup) ListPickupRestrictions(ctx context.Context, req *corev1.ListPic
 	}
 	list, err := restrictions(ctx, x.people.pool, x.people.today(), p.UserID, req.GetStudentId(), false)
 	if err != nil {
-		return nil, x.people.internal("the pickup restrictions")
+		return nil, x.people.internal("the pickup restrictions", err)
 	}
 	if err := openNamesakes(ctx, x.people.pool, x.people.today(), p.UserID, list); err != nil {
-		return nil, x.people.internal("the pickup restrictions")
+		return nil, x.people.internal("the pickup restrictions", err)
 	}
 	return &corev1.ListPickupRestrictionsResponse{Restrictions: list}, nil
 }
@@ -140,7 +140,7 @@ func (x *Pickup) FindPickupPersons(ctx context.Context, req *corev1.FindPickupPe
 	}
 	found, err := namesakes(ctx, x.people.pool, x.people.today(), p.UserID, []string{name})
 	if err != nil {
-		return nil, x.people.internal("the accounts with a similar name")
+		return nil, x.people.internal("the accounts with a similar name", err)
 	}
 	return &corev1.FindPickupPersonsResponse{Matches: found[name]}, nil
 }
@@ -522,7 +522,7 @@ func (x *Pickup) GetPickupList(ctx context.Context, req *corev1.GetPickupListReq
 		return s.pickupList(ctx, tx, p, query, out)
 	})
 	if err != nil {
-		return nil, s.internal("the pickup list")
+		return nil, s.internal("the pickup list", err)
 	}
 	return out, nil
 }

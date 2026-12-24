@@ -20,6 +20,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
@@ -201,8 +202,7 @@ func (x *Keeper) failed(err error) error {
 	if err == nil {
 		return nil
 	}
-	x.log.Error("people: asking for the pickup restrictions failed", "class", "database")
-	return status.Error(codes.Internal, "internal")
+	return dbfail.Internal(x.log, "people", "asking for the pickup restrictions", err)
 }
 
 // Again returns the context in which a command reads the lists it answers with, after its transaction: for somebody named a school without the

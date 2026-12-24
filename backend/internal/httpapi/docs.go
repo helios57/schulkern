@@ -16,6 +16,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/apidocs"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 )
 
 // The documentation of the JSON API (slice 1D.21; REQ-TECH-RPC-015, API-AND-MCP §6): the generated files of
@@ -94,7 +95,7 @@ func docsPerson(w http.ResponseWriter, r *http.Request, sessions *auth.Service, 
 		case err == nil && authz.Allow(id.Subject(), authz.ActionOwnSession):
 			return true
 		case err != nil && !errors.Is(err, auth.ErrNoSession):
-			log.Error("docs: reading the session failed", "class", "database")
+			dbfail.Log(log, "docs", "reading the session", err)
 			writeAPIStatus(w, http.StatusInternalServerError, codes.Internal, "internal", 0)
 			return false
 		}

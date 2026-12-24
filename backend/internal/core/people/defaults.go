@@ -27,7 +27,7 @@ func (s *Service) GetGuardianDefaults(ctx context.Context, _ *corev1.GetGuardian
 	}
 	var mask int16
 	if err := s.pool.QueryRow(ctx, `SELECT coalesce((SELECT new_guardian_flags FROM school_settings), 0)`).Scan(&mask); err != nil {
-		return nil, s.internal("the proposed rights")
+		return nil, s.internal("the proposed rights", err)
 	}
 	return &corev1.GetGuardianDefaultsResponse{Flags: flagsProto(flagsOfMask(mask))}, nil
 }

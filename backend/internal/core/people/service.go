@@ -21,6 +21,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -166,9 +167,8 @@ func (s *Service) today() time.Time {
 	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 }
 
-func (s *Service) internal(what string) error {
-	s.log.Error("people: "+what+" failed", "class", "database")
-	return status.Error(codes.Internal, "internal")
+func (s *Service) internal(what string, err error) error {
+	return dbfail.Internal(s.log, "people", what, err)
 }
 
 func principal(ctx context.Context) (session.Principal, error) {
@@ -191,11 +191,11 @@ func (s *Service) GetDashboard(ctx context.Context, _ *corev1.GetDashboardReques
 	}
 	a, err := CountAttention(ctx, s.pool, s.today())
 	if err != nil {
-		return nil, s.internal("the dashboard")
+		return nil, s.internal("the dashboard", err)
 	}
 	out := &corev1.GetDashboardResponse{InvitationsOpen: int32(a.InvitationsOpen), NotInvited: int32(a.NotInvited), Undeliverable: int32(a.Undeliverable)}
 	if out.Enrolment, err = s.hooks.enrolment(ctx, s.pool, s.clock.Now()); err != nil {
-		return nil, s.internal("the enrolment card")
+		return nil, s.internal("the enrolment card", err)
 	}
 	if s.requests != nil {
 		owner := p.UserID
@@ -203,7 +203,7 @@ func (s *Service) GetDashboard(ctx context.Context, _ *corev1.GetDashboardReques
 			owner = ""
 		}
 		if n, oldest, err := s.requests(ctx, s.pool, s.clock.Now(), owner); err != nil {
-			return nil, s.internal("the open requests")
+			return nil, s.internal("the open requests", err)
 		} else {
 			out.OpenRequests, out.OldestRequest = int32(n), oldest
 		}
@@ -214,7 +214,7 @@ func (s *Service) GetDashboard(ctx context.Context, _ *corev1.GetDashboardReques
 			err = openNamesakes(ctx, s.pool, s.today(), p.UserID, list)
 		}
 		if err != nil {
-			return nil, s.internal("the pickup restrictions")
+			return nil, s.internal("the pickup restrictions", err)
 		}
 		for _, r := range list {
 			if len(r.Matches) > 0 {
@@ -224,12 +224,12 @@ func (s *Service) GetDashboard(ctx context.Context, _ *corev1.GetDashboardReques
 	}
 	if s.recoveries != nil && p.Roles.Has(authz.RoleSchoolAdmin) {
 		if out.Recoveries, err = s.recoveries(ctx, s.pool, p.UserID); err != nil {
-			return nil, s.internal("the open recoveries")
+			return nil, s.internal("the open recoveries", err)
 		}
 	}
 	if s.handovers != nil && p.Roles.Has(authz.RoleSchoolAdmin) {
 		if out.Handovers, err = s.handovers(ctx, s.pool); err != nil {
-			return nil, s.internal("the open handovers")
+			return nil, s.internal("the open handovers", err)
 		}
 	}
 	if !authz.Allow(subject(p), authz.ActionAuditRead) {
@@ -238,7 +238,7 @@ func (s *Service) GetDashboard(ctx context.Context, _ *corev1.GetDashboardReques
 	out.AuditVisible = true
 	rows, err := audit.RecentFor(ctx, s.pool, p.UserID, RecentAudit)
 	if err != nil {
-		return nil, s.internal("the audit entries")
+		return nil, s.internal("the audit entries", err)
 	}
 	for _, r := range rows {
 		out.RecentAudit = append(out.RecentAudit, &corev1.AuditEntry{
@@ -267,11 +267,11 @@ func (s *Service) ListPeople(ctx context.Context, req *corev1.ListPeopleRequest)
 		Kind: kind, Query: req.GetQuery(), ClassID: req.GetClassId(), SiteID: req.GetSiteId(), Status: statusOf(req.GetStatus()), Limit: int(req.GetLimit()),
 	})
 	if err != nil {
-		return nil, s.internal("the people list")
+		return nil, s.internal("the people list", err)
 	}
 	counts, err := CountAll(ctx, s.pool, today)
 	if err != nil {
-		return nil, s.internal("the counts")
+		return nil, s.internal("the counts", err)
 	}
 	out := &corev1.ListPeopleResponse{
 		Matched: int32(matched), Students: int32(counts.Students), Guardians: int32(counts.Guardians), Staff: int32(counts.Staff),
@@ -298,13 +298,13 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 		return nil, status.Error(codes.NotFound, "no such person")
 	}
 	if err != nil {
-		return nil, s.internal("a person")
+		return nil, s.internal("a person", err)
 	}
 	out := personProto(p)
 	if p.Kind == KindStudent {
 		lv, err := ReadStudentLevel(ctx, s.pool, s.today(), p.ID)
 		if err != nil {
-			return nil, s.internal("the student's level")
+			return nil, s.internal("the student's level", err)
 		}
 		out.Level = LevelProto(lv)
 		out.EnteredOn = isoDate(p.ReportFacts.EnteredOn)
@@ -312,7 +312,7 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 	if p.Kind == KindStaff {
 		terms, err := readTerms(ctx, s.pool, p.ID, p.Roles)
 		if err != nil {
-			return nil, s.internal("the days of a person's roles")
+			return nil, s.internal("the days of a person's roles", err)
 		}
 		// What holds today, whether the job of the day has run or not.
 		terms = holding(terms, s.today())
@@ -323,11 +323,11 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 	if p.Kind == KindStudent {
 		// Whom a restriction names, and a guardian of the child, never reads here that there is one (OwnChildren), whatever her role.
 		if own, err = OwnChildren(ctx, s.pool, s.today(), pr.UserID); err != nil {
-			return nil, s.internal("whose child she is")
+			return nil, s.internal("whose child she is", err)
 		}
 		notTo, err := NotToEach(ctx, s.pool, On(s.today()), []string{p.ID})
 		if err != nil {
-			return nil, s.internal("the pickup restrictions")
+			return nil, s.internal("the pickup restrictions", err)
 		}
 		for _, n := range notTo[p.ID] {
 			if !own[p.ID] && !slices.Contains(out.NotTo, n.Name) {
@@ -345,7 +345,7 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 		if own[p.ID] {
 			var me string
 			if err := s.pool.QueryRow(ctx, `SELECT coalesce((SELECT guardian_id::text FROM guardians WHERE user_id = $1::uuid), '')`, pr.UserID).Scan(&me); err != nil {
-				return nil, s.internal("whose child she is")
+				return nil, s.internal("whose child she is", err)
 			}
 			out.Email, out.Mobile = "", ""
 			out.Guardians = slices.DeleteFunc(out.Guardians, func(g *corev1.GuardianLink) bool { return g.GuardianId != me })
@@ -357,7 +357,7 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 		return &corev1.GetPersonResponse{Person: teacherView(out, stats)}, nil
 	}
 	if err := s.invitationProto(ctx, p.ID, out.Account); err != nil {
-		return nil, s.internal("the invitation")
+		return nil, s.internal("the invitation", err)
 	}
 	if p.Kind == KindStudent {
 		ahv := ""
@@ -378,13 +378,13 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 		if pr.Roles.Has(authz.RoleSchoolAdmin) && p.BirthDate != nil {
 			start, err := settings.ReadSchoolStart(ctx, s.pool)
 			if err != nil {
-				return nil, s.internal("the start of school")
+				return nil, s.internal("the start of school", err)
 			}
 			out.OfficialGrade = &corev1.OfficialGrade{Grade: int32(start.Grade(*p.BirthDate, settings.YearOf(s.today()))), EntryYear: int32(start.EntryYear(*p.BirthDate))}
 		}
 		found, err := corrections(ctx, s.pool, s.today(), p)
 		if err != nil {
-			return nil, s.internal("the corrections")
+			return nil, s.internal("the corrections", err)
 		}
 		for _, c := range found {
 			out.Corrections = append(out.Corrections, &corev1.Correction{
@@ -396,7 +396,7 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 	case KindStudent:
 		spans, err := CoachHistory(ctx, s.pool, s.today(), p.ID)
 		if err != nil {
-			return nil, s.internal("the coaches")
+			return nil, s.internal("the coaches", err)
 		}
 		for _, c := range spans {
 			span := &corev1.CoachSpan{Name: c.Name, ActorName: c.Actor}
@@ -408,11 +408,11 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 	case KindStaff:
 		rule, err := ReadCoachSettings(ctx, s.pool, false)
 		if err != nil {
-			return nil, s.internal("who can be a coach")
+			return nil, s.internal("who can be a coach", err)
 		}
 		out.CoachRoleRequired = rule.RoleRequired
 		if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM coach_roles WHERE user_id = $1::uuid)`, p.ID).Scan(&out.CoachRole); err != nil {
-			return nil, s.internal("the role coach")
+			return nil, s.internal("the role coach", err)
 		}
 	}
 	// Why the rights changed is for the school admin alone (UJ-10.S3).
@@ -424,7 +424,7 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 	resp := &corev1.GetPersonResponse{Person: out}
 	if p.Kind == KindStudent {
 		if resp.Plan, err = s.hooks.plan(ctx, s.pool, s.clock.Now(), p.ID); err != nil {
-			return nil, s.internal("the plan standing")
+			return nil, s.internal("the plan standing", err)
 		}
 	}
 	return resp, nil
@@ -457,11 +457,11 @@ func schoolClass(c Class) *corev1.SchoolClass {
 func (s *Service) ListClasses(ctx context.Context, _ *corev1.ListClassesRequest) (*corev1.ListClassesResponse, error) {
 	classes, archived, teachers, err := Classes(ctx, s.pool, s.today())
 	if err != nil {
-		return nil, s.internal("the classes")
+		return nil, s.internal("the classes", err)
 	}
 	sites, err := Sites(ctx, s.pool)
 	if err != nil {
-		return nil, s.internal("the sites")
+		return nil, s.internal("the sites", err)
 	}
 	out := &corev1.ListClassesResponse{}
 	for _, c := range classes {
@@ -820,7 +820,7 @@ func (s *Service) commandError(err error, what string) error {
 	case errors.Is(err, auth.ErrNoSession):
 		return status.Error(codes.Unauthenticated, "no session")
 	}
-	return s.internal(what)
+	return s.internal(what, err)
 }
 
 func localDate(d *commonv1.LocalDate) (time.Time, bool) {

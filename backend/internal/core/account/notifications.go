@@ -12,6 +12,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
@@ -44,8 +45,7 @@ func (s *Service) locale(ctx context.Context, p session.Principal, requested str
 	}
 	_, own, _, err := s.Preferences(ctx, p.UserID, p.SessionID)
 	if err != nil {
-		s.log.Error("account: reading the language failed", "class", "database")
-		return "", status.Error(codes.Internal, "internal")
+		return "", dbfail.Internal(s.log, "account", "reading the language", err)
 	}
 	return i18n.Parse(own), nil
 }
@@ -92,8 +92,7 @@ func (s *Service) ListNotifications(ctx context.Context, req *accountv1.ListNoti
 	}
 	entries, unread, err := rd.List(ctx, s.pool, authz.Subject{UserID: p.UserID, Roles: p.Roles}, s.today(), l, int(req.GetLimit()))
 	if err != nil {
-		s.log.Error("account: reading the notification list failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "account", "reading the notification list", err)
 	}
 	return &accountv1.ListNotificationsResponse{Notifications: toWire(entries), Unread: int32(unread)}, nil
 }
@@ -134,8 +133,7 @@ func (s *Service) MarkNotificationsRead(ctx context.Context, req *accountv1.Mark
 	case errors.Is(err, notify.ErrInvalid):
 		return nil, status.Error(codes.InvalidArgument, "ids")
 	case err != nil:
-		s.log.Error("account: marking notifications read failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "account", "marking notifications read", err)
 	}
 	return &accountv1.MarkNotificationsReadResponse{Marked: toWire(marked), Unread: int32(unread)}, nil
 }

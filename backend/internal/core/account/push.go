@@ -7,6 +7,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/push"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
@@ -32,8 +33,7 @@ func (s *Service) GetPush(ctx context.Context, req *accountv1.GetPushRequest) (*
 	}
 	st, err := s.push.State(ctx, push.Device{UserID: p.UserID, SessionID: p.SessionID, Endpoint: req.GetEndpoint()})
 	if err != nil {
-		s.log.Error("account: reading the pushes failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "account", "reading the pushes", err)
 	}
 	return &accountv1.GetPushResponse{PublicKey: st.Public, On: st.On, Refused: st.Refused}, nil
 }
@@ -95,8 +95,7 @@ func (s *Service) pushError(err error, what string) error {
 	case errors.Is(err, push.ErrInvalid):
 		return status.Error(codes.InvalidArgument, "subscription")
 	case err != nil:
-		s.log.Error("account: "+what+" the pushes failed", "class", "database")
-		return status.Error(codes.Internal, "internal")
+		return dbfail.Internal(s.log, "account", what+" the pushes", err)
 	}
 	return nil
 }

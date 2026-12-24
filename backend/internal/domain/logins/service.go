@@ -20,6 +20,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/people"
@@ -55,8 +56,7 @@ func (s *Service) uncover(ctx context.Context, what string, do func(tx pgx.Tx, n
 	if st, ok := status.FromError(err); ok {
 		return st.Err()
 	}
-	s.run.Log.Error("logins: "+what+" failed", "class", "database")
-	return status.Error(codes.Internal, "internal")
+	return dbfail.Internal(s.run.Log, "logins", what, err)
 }
 
 // confirmed is auth.Confirmed with the answers of the RPCs.

@@ -12,6 +12,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/account"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
@@ -37,8 +38,7 @@ func (s *Service) ListSchoolApiKeys(ctx context.Context, _ *corev1.ListSchoolApi
 	}
 	keys, err := s.keys.SchoolAPIKeys(ctx)
 	if err != nil {
-		s.log.Error("audit: listing the API keys failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "audit", "listing the API keys", err)
 	}
 	now := s.clock.Now()
 	out := &corev1.ListSchoolApiKeysResponse{}
@@ -67,8 +67,7 @@ func (s *Service) RevokeSchoolApiKey(ctx context.Context, req *corev1.RevokeScho
 	case errors.Is(err, auth.ErrKeyReused):
 		return nil, status.Error(codes.InvalidArgument, "idempotency_key")
 	case err != nil:
-		s.log.Error("audit: revoking an API key failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "audit", "revoking an API key", err)
 	}
 	return &corev1.RevokeSchoolApiKeyResponse{}, nil
 }

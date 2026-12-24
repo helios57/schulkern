@@ -6,6 +6,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
@@ -48,8 +49,7 @@ func (s *Service) GetNotificationPreferences(ctx context.Context, req *accountv1
 	}
 	chosen, err := notify.Choices(ctx, s.pool, p.UserID)
 	if err != nil {
-		s.log.Error("account: reading the choices failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "account", "reading the choices", err)
 	}
 	out := &accountv1.GetNotificationPreferencesResponse{Topics: []*accountv1.NotificationTopic{}}
 	if s.topics == nil {
@@ -90,15 +90,13 @@ func (s *Service) SetNotificationPreference(ctx context.Context, req *accountv1.
 	var demo bool
 	if err := s.pool.QueryRow(ctx, `SELECT coalesce((SELECT method = 'DEMO' FROM auth_sessions WHERE session_id = $1::uuid AND user_id = $2::uuid), false)`,
 		p.SessionID, p.UserID).Scan(&demo); err != nil {
-		s.log.Error("account: saving the choice failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "account", "saving the choice", err)
 	}
 	if demo {
 		return nil, status.Error(codes.FailedPrecondition, "demo")
 	}
 	if err := notify.SetChoice(ctx, s.pool, s.clock.Now(), p.UserID, topic.Category, choice); err != nil {
-		s.log.Error("account: saving the choice failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "account", "saving the choice", err)
 	}
 	return &accountv1.SetNotificationPreferenceResponse{Saved: &accountv1.NotificationTopic{
 		Topic: topic.Category, Label: i18n.T(l, topic.Label, nil), Choice: wireChoice(choice)}}, nil

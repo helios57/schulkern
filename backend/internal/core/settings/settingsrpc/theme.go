@@ -32,7 +32,7 @@ func (s *Service) GetTheme(ctx context.Context, _ *corev1.GetThemeRequest) (*cor
 	}
 	st, err := settings.ReadTheme(ctx, s.pool)
 	if err != nil {
-		return nil, s.internal("reading the theme")
+		return nil, s.internal("reading the theme", err)
 	}
 	return &corev1.GetThemeResponse{State: st}, nil
 }
@@ -62,7 +62,7 @@ func (s *Service) SetTheme(ctx context.Context, req *corev1.SetThemeRequest) (*c
 		if logo.New, err = settings.CleanLogo(raw); errors.Is(err, settings.ErrInvalid) {
 			return nil, invalidArgument(err)
 		} else if err != nil {
-			return nil, s.internal("writing the logo")
+			return nil, s.internal("writing the logo", err)
 		}
 	}
 	const method = "SetTheme"
@@ -126,7 +126,7 @@ func (s *Service) SetTheme(ctx context.Context, req *corev1.SetThemeRequest) (*c
 	case errors.Is(err, settings.ErrNotInitialised):
 		return nil, status.Error(codes.FailedPrecondition, "not initialised")
 	}
-	return nil, s.internal("saving the theme")
+	return nil, s.internal("saving the theme", err)
 }
 
 // themeJSON is a theme as the audit trail stores it before and after a change; a logo by its size.

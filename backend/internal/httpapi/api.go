@@ -32,6 +32,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 )
@@ -546,7 +547,7 @@ func (a *API) authenticateKey(ctx context.Context, w http.ResponseWriter, r *htt
 	// 1. The access off (kept in memory): the default installation answers every call without reading anything.
 	off, err := a.accessOff(ctx, now)
 	if err != nil {
-		a.log.Error("api: reading the API access failed", "class", "database")
+		dbfail.Log(a.log, "api", "reading the API access", err)
 		writeAPIStatus(w, http.StatusInternalServerError, codes.Internal, "internal", 0)
 		return auth.APIIdentity{}, [32]byte{}, false
 	}
@@ -599,7 +600,7 @@ func (a *API) authenticateKey(ctx context.Context, w http.ResponseWriter, r *htt
 		writeAPIStatus(w, http.StatusForbidden, codes.PermissionDenied, "api_disabled", 0)
 		return auth.APIIdentity{}, [32]byte{}, false
 	case err != nil:
-		a.log.Error("api: reading a key failed", "class", "database")
+		dbfail.Log(a.log, "api", "reading a key", err)
 		writeAPIStatus(w, http.StatusInternalServerError, codes.Internal, "internal", 0)
 		return auth.APIIdentity{}, [32]byte{}, false
 	}

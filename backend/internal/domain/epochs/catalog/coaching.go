@@ -157,7 +157,7 @@ func (s *Service) ListCoachingSettings(ctx context.Context, req *epochsv1.ListCo
 	}
 	list, err := CoachingOf(ctx, s.pool, req.GetGridId())
 	if err != nil {
-		return nil, s.internal("listing the coaching settings")
+		return nil, s.internal("listing the coaching settings", err)
 	}
 	if req.GetGridId() != "" && len(list) == 0 {
 		return nil, status.Error(codes.NotFound, "grid")
@@ -315,7 +315,7 @@ func (s *Service) SaveCoachingSettings(ctx context.Context, req *epochsv1.SaveCo
 	if _, isStatus := status.FromError(err); isStatus && status.Code(err) != codes.Unknown {
 		return nil, err
 	}
-	return nil, s.internal("saving the coaching settings")
+	return nil, s.internal("saving the coaching settings", err)
 }
 
 // windowKinds maps the windows of a grid to their kind (MODULE or FIXED).

@@ -94,13 +94,13 @@ func levelBandsProto(id, name string, bands []settings.Band, own bool) *epochsv1
 func (s *Service) ListLevelWorkloadBands(ctx context.Context, _ *epochsv1.ListLevelWorkloadBandsRequest) (*epochsv1.ListLevelWorkloadBandsResponse, error) {
 	levels, err := settings.ReadLevels(ctx, s.pool)
 	if err != nil {
-		return nil, s.internal("listing the levels")
+		return nil, s.internal("listing the levels", err)
 	}
 	out := &epochsv1.ListLevelWorkloadBandsResponse{}
 	for _, l := range levels {
 		bands, own, err := LevelBands(ctx, s.pool, l.ID)
 		if err != nil {
-			return nil, s.internal("reading the bands of a level")
+			return nil, s.internal("reading the bands of a level", err)
 		}
 		out.Levels = append(out.Levels, levelBandsProto(l.ID, l.Name, bands, own))
 	}
@@ -210,7 +210,7 @@ func (s *Service) SaveLevelWorkloadBands(ctx context.Context, req *epochsv1.Save
 	if _, isStatus := status.FromError(err); isStatus && status.Code(err) != codes.Unknown {
 		return nil, err
 	}
-	return nil, s.internal("saving the bands of a level")
+	return nil, s.internal("saving the bands of a level", err)
 }
 
 // tenthsText is a value in tenths as a decimal ("15.5").

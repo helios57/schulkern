@@ -19,6 +19,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
@@ -59,8 +60,7 @@ func (s *Service) done(what string, err error) error {
 	if st, ok := status.FromError(err); ok {
 		return st.Err()
 	}
-	s.log.Error("reports: "+what+" failed", "class", "database")
-	return status.Error(codes.Internal, "internal")
+	return dbfail.Internal(s.log, "reports", what, err)
 }
 
 // caller is the signed-in person when her roles hold the action.

@@ -201,7 +201,7 @@ func (s *Service) SetYearPlanningDate(ctx context.Context, req *epochsv1.SetYear
 	case errors.Is(err, errKeyReused):
 		return nil, status.Error(codes.InvalidArgument, "idempotency_key")
 	}
-	return nil, s.internal("saving the year planning")
+	return nil, s.internal("saving the year planning", err)
 }
 
 // scheduleYearOpen sends the notice at once when the date has been reached and the school year is the one of today, else

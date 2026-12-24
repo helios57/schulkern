@@ -16,6 +16,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
@@ -146,8 +147,7 @@ func (s *Service) fail(err error, what string) error {
 	if st, ok := status.FromError(err); ok {
 		return st.Err()
 	}
-	s.log.Error("staff: "+what+" failed", "class", "database")
-	return status.Error(codes.Internal, "internal")
+	return dbfail.Internal(s.log, "staff", what, err)
 }
 
 func recoveryProto(r Recovery, readerID string) *corev1.StaffRecovery {

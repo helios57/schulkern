@@ -18,6 +18,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
@@ -44,9 +45,8 @@ var (
 	errFilesChanged   = errors.New("importer: the files are not those of the dry run")
 )
 
-func (s *Service) internal(what string) error {
-	s.log.Error("catalog import: "+what+" failed", "class", "database")
-	return status.Error(codes.Internal, "internal")
+func (s *Service) internal(what string, err error) error {
+	return dbfail.Internal(s.log, "catalog import", what, err)
 }
 
 func principal(ctx context.Context) (session.Principal, error) {
@@ -120,11 +120,11 @@ func (s *Service) DryRunCatalogImport(ctx context.Context, req *epochsv1.DryRunC
 		})
 	})
 	if err != nil {
-		return nil, s.internal("a dry run")
+		return nil, s.internal("a dry run", err)
 	}
 	run, err := s.load(ctx, s.pool, id)
 	if err != nil {
-		return nil, s.internal("reading a run")
+		return nil, s.internal("reading a run", err)
 	}
 	return &epochsv1.DryRunCatalogImportResponse{Run: run}, nil
 }
@@ -151,7 +151,7 @@ func (s *Service) ApplyCatalogImport(ctx context.Context, req *epochsv1.ApplyCat
 		case errors.Is(err, auth.ErrNoSession):
 			return nil, status.Error(codes.Unauthenticated, "no session")
 		}
-		return nil, s.internal("checking the step-up")
+		return nil, s.internal("checking the step-up", err)
 	}
 	err = catalog.Retried(func() error {
 		return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
@@ -174,11 +174,11 @@ func (s *Service) ApplyCatalogImport(ctx context.Context, req *epochsv1.ApplyCat
 	case errors.Is(err, errFilesChanged):
 		return nil, status.Error(codes.FailedPrecondition, "files_changed")
 	case err != nil:
-		return nil, s.internal("committing a run")
+		return nil, s.internal("committing a run", err)
 	}
 	run, err := s.load(ctx, s.pool, req.GetRunId())
 	if err != nil {
-		return nil, s.internal("reading a run")
+		return nil, s.internal("reading a run", err)
 	}
 	return &epochsv1.ApplyCatalogImportResponse{Run: run}, nil
 }
@@ -330,7 +330,7 @@ func (s *Service) GetCatalogImportRun(ctx context.Context, req *epochsv1.GetCata
 			return &epochsv1.GetCatalogImportRunResponse{}, nil
 		}
 		if err != nil {
-			return nil, s.internal("reading the newest run")
+			return nil, s.internal("reading the newest run", err)
 		}
 	} else if _, err := uuid.Parse(id); err != nil {
 		return nil, status.Error(codes.NotFound, "no such run")
@@ -340,7 +340,7 @@ func (s *Service) GetCatalogImportRun(ctx context.Context, req *epochsv1.GetCata
 		return nil, status.Error(codes.NotFound, "no such run")
 	}
 	if err != nil {
-		return nil, s.internal("reading a run")
+		return nil, s.internal("reading a run", err)
 	}
 	return &epochsv1.GetCatalogImportRunResponse{Run: run}, nil
 }

@@ -19,6 +19,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
@@ -100,8 +101,7 @@ func (r *Runner) done(what string, err error) error {
 	if st, ok := status.FromError(err); ok {
 		return st.Err()
 	}
-	r.Log.Error(r.Feature+": "+what+" failed", "class", "database")
-	return status.Error(codes.Internal, "internal")
+	return dbfail.Internal(r.Log, r.Feature, what, err)
 }
 
 // Read runs do on one snapshot.

@@ -10,6 +10,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
@@ -52,8 +53,7 @@ func (s *Service) Send(ctx context.Context, req *corev1.FeedbackServiceSendReque
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 	if d.DemoSession, err = s.store.demoSession(ctx, p.SessionID); err != nil {
-		s.log.Error("feedback: reading the session failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "feedback", "reading the session", err)
 	}
 	it, err := s.store.insert(ctx, s.clock.Now(), d, kind, s.blobs)
 	switch {
@@ -66,8 +66,7 @@ func (s *Service) Send(ctx context.Context, req *corev1.FeedbackServiceSendReque
 		s.log.Error("feedback: storing the image failed", "class", "blob")
 		return nil, status.Error(codes.Internal, "internal")
 	case err != nil:
-		s.log.Error("feedback: storing an item failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "feedback", "storing an item", err)
 	}
 	return &corev1.FeedbackServiceSendResponse{Item: it.Proto()}, nil
 }
@@ -80,13 +79,11 @@ func (s *Service) ListMine(ctx context.Context, _ *corev1.FeedbackServiceListMin
 	}
 	demo, err := s.store.demoSession(ctx, p.SessionID)
 	if err != nil {
-		s.log.Error("feedback: reading the session failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "feedback", "reading the session", err)
 	}
 	items, err := s.store.Mine(ctx, p.UserID, demo)
 	if err != nil {
-		s.log.Error("feedback: listing items failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "feedback", "listing items", err)
 	}
 	out := &corev1.FeedbackServiceListMineResponse{}
 	for _, it := range items {

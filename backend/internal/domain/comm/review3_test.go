@@ -374,7 +374,9 @@ func TestCommands_whatIsKeptForARetry(t *testing.T) {
 		return s.announcements.CancelAnnouncement(s.as(lukas), &commv1.CancelAnnouncementRequest{IdempotencyKey: id, AnnouncementId: saved.Id, Version: saved.Version, Message: "Sturm"})
 	})
 	for _, word := range []string{"Leo", "Keller", "Mirjam", "Lukas", "Herbst", "Theater", "Lesen", "Klasse", "Sturm", "2026", "16:"} {
-		if n := get[int](s, `SELECT count(*)::int FROM processed_commands WHERE position(convert_to($1, 'UTF8') in response) > 0`, word); n != 0 {
+		// Without the IDs: one of them can hold the digits 2026 by chance.
+		if n := get[int](s, `SELECT count(*)::int FROM processed_commands
+			WHERE position($1 in regexp_replace(encode(response, 'escape'), '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', '', 'g')) > 0`, word); n != 0 {
 			t.Errorf("%d kept answers hold %q", n, word)
 		}
 	}

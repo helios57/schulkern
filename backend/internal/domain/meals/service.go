@@ -19,6 +19,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
@@ -108,8 +109,7 @@ func (s *Service) done(what string, err error) error {
 	if st, ok := status.FromError(err); ok {
 		return st.Err()
 	}
-	s.log.Error("meals: "+what+" failed", "class", "database")
-	return status.Error(codes.Internal, "internal")
+	return dbfail.Internal(s.log, "meals", what, err)
 }
 
 // read runs do on one snapshot.

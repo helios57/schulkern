@@ -20,6 +20,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/push"
@@ -168,8 +169,7 @@ func (s *Service) SetAppearance(ctx context.Context, req *accountv1.SetAppearanc
 		return nil, errNotOffered
 	}
 	if err != nil {
-		s.log.Error("account: saving the appearance failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "account", "saving the appearance", err)
 	}
 	return &accountv1.SetAppearanceResponse{Saved: saved}, nil
 }
@@ -228,8 +228,7 @@ func (s *Service) GetSignInMethods(ctx context.Context, _ *accountv1.GetSignInMe
 		return nil, errNoSession
 	}
 	if err != nil {
-		s.log.Error("account: reading the sign-in methods failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "account", "reading the sign-in methods", err)
 	}
 	// The connected provider accounts (slice 1C.4), the school account first.
 	rows, err := s.pool.Query(ctx, `
@@ -240,14 +239,12 @@ func (s *Service) GetSignInMethods(ctx context.Context, _ *accountv1.GetSignInMe
 		providers, err = pgx.CollectRows(rows, pgx.RowTo[string])
 	}
 	if err != nil {
-		s.log.Error("account: reading the sign-in methods failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "account", "reading the sign-in methods", err)
 	}
 	res := &accountv1.GetSignInMethodsResponse{Email: email, Password: setAt != nil, CanSetPassword: !demo, Providers: providers}
 	keys, err := s.auth.Passkeys(ctx, p.UserID)
 	if err != nil {
-		s.log.Error("account: reading the sign-in methods failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "account", "reading the sign-in methods", err)
 	}
 	for _, k := range keys {
 		res.Passkeys = append(res.Passkeys, &accountv1.Passkey{Id: k.ID, Label: k.Label, CreatedAt: timestamppb.New(k.CreatedAt)})

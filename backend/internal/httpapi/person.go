@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 )
 
@@ -16,7 +17,7 @@ func PersonOf(sessions *auth.Service, log *slog.Logger) func(r *http.Request) (s
 		id, err := sessions.Authenticate(r.Context(), cookieValue(r, SessionCookie))
 		if err != nil {
 			if !errors.Is(err, auth.ErrNoSession) {
-				log.Error("route: reading the session failed", "class", "database")
+				dbfail.Log(log, "route", "reading the session", err)
 			}
 			return session.Principal{}, false
 		}

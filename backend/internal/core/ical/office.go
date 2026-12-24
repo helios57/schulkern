@@ -142,7 +142,7 @@ func (o *Office) answer(what string, err error) error {
 	if _, ok := status.FromError(err); ok {
 		return err
 	}
-	return o.calendars.internal(what)
+	return o.calendars.internal(what, err)
 }
 
 // ListPersonCalendars lists the people of a group.
@@ -156,11 +156,11 @@ func (o *Office) ListPersonCalendars(ctx context.Context, req *corev1.ListPerson
 	}
 	out := &corev1.ListPersonCalendarsResponse{}
 	if out.Demo, err = o.demo(ctx, p); err != nil {
-		return nil, o.calendars.internal("reading the session")
+		return nil, o.calendars.internal("reading the session", err)
 	}
 	list, err := o.read(ctx, o.calendars.pool, req.GetGroup(), "")
 	if err != nil {
-		return nil, o.calendars.internal("listing the people")
+		return nil, o.calendars.internal("listing the people", err)
 	}
 	for _, x := range list {
 		out.People = append(out.People, x.proto())
@@ -181,12 +181,12 @@ func (o *Office) ExportPersonCalendar(ctx context.Context, req *corev1.ExportPer
 	now := o.calendars.clock.Now()
 	data, _, err := o.calendars.render(ctx, now, who.user, who.kind, who.scope())
 	if err != nil {
-		return nil, o.calendars.internal("writing the calendar")
+		return nil, o.calendars.internal("writing the calendar", err)
 	}
 	if err := pgx.BeginFunc(ctx, o.calendars.pool, func(tx pgx.Tx) error {
 		return record(ctx, tx, now, p, who, audit.CalendarExported)
 	}); err != nil {
-		return nil, o.calendars.internal("recording the export")
+		return nil, o.calendars.internal("recording the export", err)
 	}
 	return &corev1.ExportPersonCalendarResponse{FileName: FileName, ContentType: ContentType, Data: data}, nil
 }
@@ -227,13 +227,13 @@ func (o *Office) link(ctx context.Context, group corev1.CalendarGroup, id string
 		return person{}, "", err
 	}
 	if demo, err := o.demo(ctx, p); err != nil {
-		return person{}, "", o.calendars.internal("reading the session")
+		return person{}, "", o.calendars.internal("reading the session", err)
 	} else if demo {
 		return person{}, "", status.Error(codes.FailedPrecondition, "demo")
 	}
 	token, hash, err := newToken()
 	if err != nil {
-		return person{}, "", o.calendars.internal("making a secret")
+		return person{}, "", o.calendars.internal("making a secret", err)
 	}
 	now := o.calendars.clock.Now()
 	var who person

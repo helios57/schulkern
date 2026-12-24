@@ -68,7 +68,7 @@ func (x *FamilyChanges) ListFamilyChanges(ctx context.Context, _ *corev1.ListFam
 		WHERE f.done_at IS NULL OR f.done_at > $1
 		ORDER BY f.done_at IS NOT NULL, f.done_at DESC, f.created_at, f.check_id`, now.AddDate(0, 0, -checkedDays))
 	if err != nil {
-		return nil, x.people.internal("the changes in the families")
+		return nil, x.people.internal("the changes in the families", err)
 	}
 	out := &corev1.ListFamilyChangesResponse{}
 	if out.Contracts, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*corev1.ContractCheck, error) {
@@ -79,7 +79,7 @@ func (x *FamilyChanges) ListFamilyChanges(ctx context.Context, _ *corev1.ListFam
 		c.ChangedOn, c.DoneAt = dateProto(&on), timeProto(done)
 		return c, err
 	}); err != nil {
-		return nil, x.people.internal("the changes in the families")
+		return nil, x.people.internal("the changes in the families", err)
 	}
 	return out, nil
 }

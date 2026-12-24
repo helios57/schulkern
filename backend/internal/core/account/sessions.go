@@ -10,6 +10,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
 )
@@ -43,8 +44,7 @@ func (s *Service) ListSessions(ctx context.Context, _ *accountv1.ListSessionsReq
 		return nil, errNoSession
 	}
 	if err != nil {
-		s.log.Error("account: listing sessions failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "account", "listing sessions", err)
 	}
 	out := &accountv1.ListSessionsResponse{SecondFactor: hasFactor}
 	for _, i := range list {
@@ -76,8 +76,7 @@ func (s *Service) EndSession(ctx context.Context, req *accountv1.EndSessionReque
 	case errors.Is(err, auth.ErrKeyReused):
 		return nil, status.Error(codes.InvalidArgument, "idempotency_key")
 	case err != nil:
-		s.log.Error("account: ending a session failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "account", "ending a session", err)
 	}
 	return &accountv1.EndSessionResponse{}, nil
 }
@@ -100,8 +99,7 @@ func (s *Service) EndAllSessions(ctx context.Context, req *accountv1.EndAllSessi
 	case errors.Is(err, auth.ErrKeyReused):
 		return nil, status.Error(codes.InvalidArgument, "idempotency_key")
 	case err != nil:
-		s.log.Error("account: ending all sessions failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "account", "ending all sessions", err)
 	}
 	return &accountv1.EndAllSessionsResponse{}, nil
 }

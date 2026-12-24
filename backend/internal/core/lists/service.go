@@ -22,6 +22,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/contacts"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
@@ -92,8 +93,7 @@ func (s *Service) done(what string, err error) error {
 	if st, ok := status.FromError(err); ok {
 		return st.Err()
 	}
-	s.log.Error("lists: "+what+" failed", "class", "database")
-	return status.Error(codes.Internal, "internal")
+	return dbfail.Internal(s.log, "lists", what, err)
 }
 
 // read runs do on one state of the database.

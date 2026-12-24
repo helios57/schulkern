@@ -37,6 +37,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/override"
@@ -195,8 +196,7 @@ func (s *Service) done(what string, err error) error {
 	if errors.As(err, &pg) && pg.Code == "23503" && pg.ConstraintName == "module_offerings_type_fkey" {
 		return status.Error(codes.InvalidArgument, "type")
 	}
-	s.log.Error("offerings: "+what+" failed", "class", "database")
-	return status.Error(codes.Internal, "internal")
+	return dbfail.Internal(s.log, "offerings", what, err)
 }
 
 // querier reads in a transaction or the pool.

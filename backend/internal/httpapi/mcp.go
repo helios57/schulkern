@@ -18,6 +18,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/apidocs"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 )
 
 // The MCP server (slice 1D.22; REQ-TECH-RPC-016, ADR-29, API-AND-MCP §7): POST /mcp, Streamable HTTP of the MCP
@@ -573,7 +574,7 @@ func (c *mcpCall) whoami() (int, *rpcResponse) {
 		name, first, last, found, err := years.SchoolYearOn(c.ctx, today)
 		switch {
 		case err != nil:
-			c.a.log.Error("mcp: reading the school year failed", "class", "database")
+			dbfail.Log(c.a.log, "mcp", "reading the school year", err)
 		case found:
 			out["schoolYear"] = map[string]any{"name": name, "firstDay": first.Format(time.DateOnly), "lastDay": last.Format(time.DateOnly)}
 		}

@@ -36,6 +36,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/chores"
 	"github.com/helios57/schulkern/backend/internal/core/contacts"
 	"github.com/helios57/schulkern/backend/internal/core/dates"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
@@ -448,7 +449,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 			if p, ok := person(r); ok {
 				ctx, err := keeper.Reading(r.Context(), a.pool, p)
 				if err != nil {
-					a.log.Error("a file of a feature", "class", "database")
+					dbfail.Log(a.log, "app", "reading a file of a feature", err)
 					http.Error(w, "internal", http.StatusInternalServerError)
 					return
 				}
@@ -720,7 +721,7 @@ func ranBefore(pool *pgxpool.Pool, log *slog.Logger) httpapi.Ran {
 	return func(ctx context.Context, key string) (ran bool, err error) {
 		p, _ := session.PrincipalFrom(ctx)
 		if err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM processed_commands WHERE idempotency_key = $1::uuid AND user_id = NULLIF($2, '')::uuid)`, key, p.UserID).Scan(&ran); err != nil {
-			log.Error("looking for a command that ran before failed", "class", "database")
+			dbfail.Log(log, "app", "looking for a command that ran before", err)
 			return false, err
 		}
 		return ran, nil

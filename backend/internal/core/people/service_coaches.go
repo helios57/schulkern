@@ -26,23 +26,23 @@ func (s *Service) GetCoaching(ctx context.Context, req *corev1.GetCoachingReques
 	}
 	c, err := ReadCoaching(ctx, s.pool, s.today(), req.GetSiteId())
 	if err != nil {
-		return nil, s.internal("the class list")
+		return nil, s.internal("the class list", err)
 	}
 	recent, err := RecentCoachChanges(ctx, s.pool, RecentCoachChangesShown)
 	if err != nil {
-		return nil, s.internal("the coach changes")
+		return nil, s.internal("the coach changes", err)
 	}
 	sites, err := Sites(ctx, s.pool)
 	if err != nil {
-		return nil, s.internal("the sites")
+		return nil, s.internal("the sites", err)
 	}
 	deputies, err := ReadDeputies(ctx, s.pool, s.today())
 	if err != nil {
-		return nil, s.internal("the deputies")
+		return nil, s.internal("the deputies", err)
 	}
 	rule, err := ReadCoachSettings(ctx, s.pool, false)
 	if err != nil {
-		return nil, s.internal("who can be a coach")
+		return nil, s.internal("who can be a coach", err)
 	}
 	out := &corev1.GetCoachingResponse{Students: int32(len(c.Coachees)), CoachRoleRequired: rule.RoleRequired, CoachSettingsVersion: rule.Version}
 	for _, x := range c.Classes {

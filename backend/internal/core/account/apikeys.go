@@ -11,6 +11,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
@@ -96,8 +97,7 @@ func (s *Service) CreateApiKey(ctx context.Context, req *accountv1.CreateApiKeyR
 	case errors.Is(err, auth.ErrTooManyAPIKeys):
 		return nil, status.Error(codes.FailedPrecondition, "too_many_keys")
 	case err != nil:
-		s.log.Error("account: creating an API key failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "account", "creating an API key", err)
 	}
 	return &accountv1.CreateApiKeyResponse{Key: APIKeyProto(k, s.clock.Now(), false), Secret: secret}, nil
 }
@@ -118,8 +118,7 @@ func (s *Service) ListApiKeys(ctx context.Context, _ *accountv1.ListApiKeysReque
 		allowed, reason, err = s.auth.APIAccess(ctx, p.Roles)
 	}
 	if err != nil {
-		s.log.Error("account: listing the API keys failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "account", "listing the API keys", err)
 	}
 	now := s.clock.Now()
 	out := &accountv1.ListApiKeysResponse{Allowed: allowed, Reason: reason, Roles: session.Roles(p.Roles)}
@@ -148,8 +147,7 @@ func (s *Service) RevokeApiKey(ctx context.Context, req *accountv1.RevokeApiKeyR
 	case errors.Is(err, auth.ErrKeyReused):
 		return nil, status.Error(codes.InvalidArgument, "idempotency_key")
 	case err != nil:
-		s.log.Error("account: revoking an API key failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "account", "revoking an API key", err)
 	}
 	return &accountv1.RevokeApiKeyResponse{}, nil
 }

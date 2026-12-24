@@ -589,7 +589,7 @@ func (s *Service) stepUp(ctx context.Context, p session.Principal) error {
 	case errors.Is(err, auth.ErrNoSession):
 		return status.Error(codes.Unauthenticated, "no session")
 	case err != nil:
-		return s.internal("checking the step-up")
+		return s.internal("checking the step-up", err)
 	}
 	return nil
 }
@@ -680,11 +680,11 @@ func (f *Family) ListMyChildren(ctx context.Context, _ *corev1.ListMyChildrenReq
 	}
 	children, err := MyChildren(ctx, f.people.pool, f.people.today(), p.UserID)
 	if err != nil {
-		return nil, f.people.internal("the children")
+		return nil, f.people.internal("the children", err)
 	}
 	out := &corev1.ListMyChildrenResponse{}
 	if out.Holidays, err = nextHolidays(ctx, f.people.pool, f.people.today()); err != nil {
-		return nil, f.people.internal("the next holidays")
+		return nil, f.people.internal("the next holidays", err)
 	}
 	for _, c := range children {
 		child := &corev1.MyChild{
@@ -699,7 +699,7 @@ func (f *Family) ListMyChildren(ctx context.Context, _ *corev1.ListMyChildrenReq
 		}
 		if c.Rights.Pickup && !c.SeesTimetable && !c.AskSchool {
 			if child.Days, err = f.people.collectDays(ctx, c.StudentID); err != nil {
-				return nil, f.people.internal("the school days")
+				return nil, f.people.internal("the school days", err)
 			}
 		}
 		out.Children = append(out.Children, child)

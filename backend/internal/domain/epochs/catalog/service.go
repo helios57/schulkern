@@ -21,6 +21,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -64,9 +65,8 @@ func NewServiceOn(db Conn, c clock.Clock, log *slog.Logger) *Service {
 	return &Service{pool: db, clock: c, log: log}
 }
 
-func (s *Service) internal(what string) error {
-	s.log.Error("epochs: "+what+" failed", "class", "database")
-	return status.Error(codes.Internal, "internal")
+func (s *Service) internal(what string, err error) error {
+	return dbfail.Internal(s.log, "epochs", what, err)
 }
 
 // ListEpochs returns the epochs of the school year of the request (slice 2D.26): the one that holds today, else
@@ -84,7 +84,7 @@ func (s *Service) ListEpochs(ctx context.Context, req *epochsv1.ListEpochsReques
 		return nil, invalidArgument(err)
 	}
 	if err != nil {
-		return nil, s.internal("reading the school year")
+		return nil, s.internal("reading the school year", err)
 	}
 	out := &epochsv1.ListEpochsResponse{}
 	if !ok {
@@ -92,23 +92,23 @@ func (s *Service) ListEpochs(ctx context.Context, req *epochsv1.ListEpochsReques
 	}
 	cur, _, err := YearOf(ctx, s.pool, Day(now))
 	if err != nil {
-		return nil, s.internal("reading the school year")
+		return nil, s.internal("reading the school year", err)
 	}
 	out.Years = append(out.Years, &epochsv1.EpochYear{Id: cur.ID, FirstDay: dateProto(cur.First), LastDay: dateProto(cur.Last)})
 	if next, found, err := NextYear(ctx, s.pool, cur); err != nil {
-		return nil, s.internal("reading the next school year")
+		return nil, s.internal("reading the next school year", err)
 	} else if found {
 		out.Years = append(out.Years, &epochsv1.EpochYear{Id: next.ID, FirstDay: dateProto(next.First), LastDay: dateProto(next.Last), Next: true})
 	}
 	out.YearId = year.ID
 	list, err := List(ctx, s.pool, year.ID)
 	if err != nil {
-		return nil, s.internal("listing")
+		return nil, s.internal("listing", err)
 	}
 	out.YearFirstDay, out.YearLastDay = dateProto(year.First), dateProto(year.Last)
 	planning, err := YearPlanning(ctx, s.pool, year.ID)
 	if err != nil {
-		return nil, s.internal("reading the year planning")
+		return nil, s.internal("reading the year planning", err)
 	}
 	if !planning.IsZero() {
 		out.YearPlanningFrom = dateProto(planning)
@@ -319,7 +319,7 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 	case errors.Is(err, errKeyReused):
 		return nil, status.Error(codes.InvalidArgument, "idempotency_key")
 	}
-	return nil, s.internal("saving")
+	return nil, s.internal("saving", err)
 }
 
 func invalidArgument(err error) error {

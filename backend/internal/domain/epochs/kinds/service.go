@@ -22,6 +22,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
@@ -53,8 +54,7 @@ func (s *Service) internal(what string, err error) error {
 	if _, ok := status.FromError(err); ok {
 		return err
 	}
-	s.log.Error("epochs: "+what+" failed", "class", "database")
-	return status.Error(codes.Internal, "internal")
+	return dbfail.Internal(s.log, "epochs", what, err)
 }
 
 // ListOfferingTypes returns the stored Arten of a grid (of every grid for none), the usage counts for the school admin

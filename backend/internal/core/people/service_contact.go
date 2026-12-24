@@ -158,7 +158,7 @@ func (s *Service) ExportClassList(ctx context.Context, req *corev1.ExportClassLi
 			SubjectKind: audit.KindSchool, SubjectID: audit.SchoolID, Field: "class_list", After: string(after)})
 	})
 	if err != nil {
-		return nil, s.internal("the class list")
+		return nil, s.internal("the class list", err)
 	}
 	return out, nil
 }

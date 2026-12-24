@@ -19,6 +19,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
@@ -228,9 +229,8 @@ func (s *Service) localeOf(ctx context.Context, userID string) (i18n.Locale, err
 }
 
 // internal logs a failure without detail and answers INTERNAL.
-func (s *Service) internal(what string) error {
-	s.log.Error("ical: "+what+" failed", "class", "database")
-	return status.Error(codes.Internal, "internal")
+func (s *Service) internal(what string, err error) error {
+	return dbfail.Internal(s.log, "ical", what, err)
 }
 
 // caller is the principal of a call that a key never makes.
@@ -257,7 +257,7 @@ func (s *Service) have(ctx context.Context, kind accountv1.CalendarKind) (sessio
 	}
 	sc, err := s.scopeOf(ctx, day(s.clock.Now()), p.UserID, p.Roles, kind)
 	if err != nil {
-		return p, scope{}, s.internal("reading the relations")
+		return p, scope{}, s.internal("reading the relations", err)
 	}
 	if !sc.ok {
 		return p, scope{}, status.Error(codes.PermissionDenied, "calendar")
@@ -285,7 +285,7 @@ func (s *Service) ListCalendarFeeds(ctx context.Context, _ *accountv1.ListCalend
 	}
 	rows, err := s.pool.Query(ctx, `SELECT kind, coalesce(renewed_at, created_at) FROM ical_feeds WHERE user_id = $1::uuid`, p.UserID)
 	if err != nil {
-		return nil, s.internal("listing the feeds")
+		return nil, s.internal("listing the feeds", err)
 	}
 	since := map[string]time.Time{}
 	var kind string
@@ -294,7 +294,7 @@ func (s *Service) ListCalendarFeeds(ctx context.Context, _ *accountv1.ListCalend
 		since[kind] = at
 		return nil
 	}); err != nil {
-		return nil, s.internal("listing the feeds")
+		return nil, s.internal("listing the feeds", err)
 	}
 	demo, err := s.isDemo(ctx, p)
 	if err != nil {
@@ -305,7 +305,7 @@ func (s *Service) ListCalendarFeeds(ctx context.Context, _ *accountv1.ListCalend
 	for _, k := range kinds {
 		sc, err := s.scopeOf(ctx, today, p.UserID, p.Roles, k)
 		if err != nil {
-			return nil, s.internal("reading the relations")
+			return nil, s.internal("reading the relations", err)
 		}
 		if !sc.ok {
 			continue
@@ -327,7 +327,7 @@ func (s *Service) ExportCalendar(ctx context.Context, req *accountv1.ExportCalen
 	}
 	data, n, err := s.render(ctx, s.clock.Now(), p.UserID, req.GetKind(), sc)
 	if err != nil {
-		return nil, s.internal("writing the calendar")
+		return nil, s.internal("writing the calendar", err)
 	}
 	return &accountv1.ExportCalendarResponse{FileName: FileName, ContentType: ContentType, Data: data, Events: int32(n)}, nil
 }
@@ -351,7 +351,7 @@ func hashOf(token string) []byte {
 func (s *Service) isDemo(ctx context.Context, p session.Principal) (demo bool, err error) {
 	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM auth_sessions WHERE session_id = NULLIF($1, '')::uuid AND method = 'DEMO')`,
 		p.SessionID).Scan(&demo); err != nil {
-		return false, s.internal("reading the session")
+		return false, s.internal("reading the session", err)
 	}
 	return demo, nil
 }
@@ -380,7 +380,7 @@ func (s *Service) CreateCalendarFeed(ctx context.Context, req *accountv1.CreateC
 	}
 	token, hash, err := newToken()
 	if err != nil {
-		return nil, s.internal("making a secret")
+		return nil, s.internal("making a secret", err)
 	}
 	if sc.left {
 		return nil, status.Error(codes.FailedPrecondition, "left")
@@ -390,7 +390,7 @@ func (s *Service) CreateCalendarFeed(ctx context.Context, req *accountv1.CreateC
 		INSERT INTO ical_feeds (user_id, kind, token_hash, created_at) VALUES ($1::uuid, $2, $3, $4)
 		ON CONFLICT (user_id, kind) DO NOTHING`, p.UserID, kindName(req.GetKind()), hash, now)
 	if err != nil {
-		return nil, s.internal("creating a feed")
+		return nil, s.internal("creating a feed", err)
 	}
 	if tag.RowsAffected() == 0 {
 		return nil, status.Error(codes.AlreadyExists, "feed")
@@ -409,14 +409,14 @@ func (s *Service) RenewCalendarFeed(ctx context.Context, req *accountv1.RenewCal
 	}
 	token, hash, err := newToken()
 	if err != nil {
-		return nil, s.internal("making a secret")
+		return nil, s.internal("making a secret", err)
 	}
 	now := s.clock.Now()
 	tag, err := s.pool.Exec(ctx, `
 		UPDATE ical_feeds SET token_hash = $3, renewed_at = $4 WHERE user_id = $1::uuid AND kind = $2`,
 		p.UserID, kindName(req.GetKind()), hash, now)
 	if err != nil {
-		return nil, s.internal("renewing a feed")
+		return nil, s.internal("renewing a feed", err)
 	}
 	if tag.RowsAffected() == 0 {
 		return nil, status.Error(codes.NotFound, "feed")

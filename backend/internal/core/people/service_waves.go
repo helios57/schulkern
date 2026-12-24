@@ -39,15 +39,15 @@ var groupProto = map[Group]corev1.InvitationGroup{
 func (s *Service) GetInvitations(ctx context.Context, _ *corev1.GetInvitationsRequest) (*corev1.GetInvitationsResponse, error) {
 	waiting, err := ListWaiting(ctx, s.pool, s.today())
 	if err != nil {
-		return nil, s.internal("the people waiting for an invitation")
+		return nil, s.internal("the people waiting for an invitation", err)
 	}
 	waves, err := ListWaves(ctx, s.pool, s.clock.Now())
 	if err != nil {
-		return nil, s.internal("the waves")
+		return nil, s.internal("the waves", err)
 	}
 	next, err := NextWave(ctx, s.pool)
 	if err != nil {
-		return nil, s.internal("the next wave")
+		return nil, s.internal("the next wave", err)
 	}
 	out := &corev1.GetInvitationsResponse{NextWave: int32(next)}
 	// The preview of a language greets its first recipient, as her email will.
@@ -69,7 +69,7 @@ func (s *Service) GetInvitations(ctx context.Context, _ *corev1.GetInvitationsRe
 			}
 			subject, text, err := s.preview(ctx, l, name)
 			if err != nil {
-				return nil, s.internal("the email preview")
+				return nil, s.internal("the email preview", err)
 			}
 			out.Previews = append(out.Previews, &corev1.InvitationPreview{Locale: string(l), Subject: subject, Text: text})
 		}

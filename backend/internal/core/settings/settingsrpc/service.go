@@ -30,6 +30,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
@@ -105,9 +106,8 @@ func (s *Service) today() time.Time {
 	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 }
 
-func (s *Service) internal(what string) error {
-	s.log.Error("settings: "+what+" failed", "class", "database")
-	return status.Error(codes.Internal, "internal")
+func (s *Service) internal(what string, err error) error {
+	return dbfail.Internal(s.log, "settings", what, err)
 }
 
 // GetSchoolSettings returns the settings as they are now.
@@ -126,7 +126,7 @@ func (s *Service) GetSchoolSettings(ctx context.Context, _ *corev1.GetSchoolSett
 		}
 	}
 	if err != nil {
-		return nil, s.internal("reading")
+		return nil, s.internal("reading", err)
 	}
 	return &corev1.GetSchoolSettingsResponse{Settings: Proto(a)}, nil
 }
@@ -504,7 +504,7 @@ func (s *Service) commit(ctx context.Context, p session.Principal, key, method s
 	case errors.Is(err, settings.ErrNotInitialised):
 		return status.Error(codes.FailedPrecondition, "not initialised")
 	}
-	return s.internal("saving")
+	return s.internal("saving", err)
 }
 
 // publish reads the settings after a change and, when it changed something, audits it, counts a version and tells every open page.

@@ -8,6 +8,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
 )
@@ -44,8 +45,7 @@ func (s *Service) RemovePasskey(ctx context.Context, req *accountv1.RemovePasske
 	case errors.Is(err, auth.ErrKeyReused):
 		return nil, status.Error(codes.InvalidArgument, "idempotency_key")
 	case err != nil:
-		s.log.Error("account: removing a passkey failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "account", "removing a passkey", err)
 	}
 	return &accountv1.RemovePasskeyResponse{}, nil
 }

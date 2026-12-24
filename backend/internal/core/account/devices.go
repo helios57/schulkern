@@ -22,6 +22,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/session"
@@ -124,8 +125,7 @@ func (s *DeviceService) do(ctx context.Context, what string, work func(tx pgx.Tx
 		return nil, err
 	}
 	if err != nil {
-		s.log.Error("devices: "+what+" failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "devices", what, err)
 	}
 	if ended != "" {
 		s.auth.DeviceEnded(ended)
@@ -319,8 +319,7 @@ func (s *Service) setDeviceAppearance(ctx context.Context, now time.Time, device
 		return nil, err
 	}
 	if err != nil {
-		s.log.Error("account: saving a device's appearance failed", "class", "database")
-		return nil, status.Error(codes.Internal, "internal")
+		return nil, dbfail.Internal(s.log, "account", "saving a device's appearance", err)
 	}
 	return &accountv1.SetAppearanceResponse{Saved: saved}, nil
 }
