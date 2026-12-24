@@ -108,7 +108,7 @@ func statistics(ctx context.Context, db catalog.DB, now time.Time, user string, 
 	if err != nil {
 		return nil, nil, err
 	}
-	rel, err := people.GuardianRelations(ctx, db, catalog.Day(now), user)
+	own, err := people.OwnChildren(ctx, db, catalog.Day(now), user)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -120,7 +120,7 @@ func statistics(ctx context.Context, db catalog.DB, now time.Time, user string, 
 	out := &epochsv1.Statistics{State: p.state(now), AsOf: catalog.DateProto(catalog.Day(now))}
 	for _, id := range students {
 		if row := f.row(p, heads[id]); row != nil {
-			if rel.GuardianOf(id) {
+			if own[id] {
 				row.Target = nil
 				for _, e := range row.Epochs {
 					e.Target = nil

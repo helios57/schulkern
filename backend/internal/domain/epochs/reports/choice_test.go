@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"google.golang.org/protobuf/proto"
+
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -78,6 +80,21 @@ func TestTheFilterOfTheEvaluations(t *testing.T) {
 	coach, err := s.svc.GetCoachStatistics(admin, &epochsv1.GetCoachStatisticsRequest{})
 	if err != nil || coach.Filter.Choice.SiteId != c.SiteId || len(coach.Coaches) != len(os.Filter.Coaches) || int(coach.Coach.Coachees) != len(coach.Statistics.Rows)+len(coach.Statistics.Feedback) {
 		t.Errorf("the coaches of the level: %v %v", coach, err)
+	}
+	// A coach whose coachees are elsewhere: all of them, and what was asked for is told, so that the page does not take it for given up.
+	petra := s.as(s.user("Petra Lang"))
+	s.exec(`UPDATE classes SET site_id = (SELECT site_id FROM sites WHERE name = 'Lernwil') WHERE class_id IN (SELECT class_id FROM student_enrollments
+		WHERE coach_user_id = $1::uuid) OR class_teacher_user_id = $1::uuid`, s.user("Petra Lang"))
+	away := &epochsv1.ReportChoice{SiteId: idOf(t, all.Filter.Sites, "Spielhausen"), CoachUserId: s.user("Lukas Meier")}
+	if err := keep(petra, away); err != nil {
+		t.Fatal(err)
+	}
+	hers, err := s.svc.GetCoachStatistics(petra, &epochsv1.GetCoachStatisticsRequest{})
+	if err != nil || hers.Filter.Choice.SiteId != "" || !proto.Equal(hers.Filter.Asked, away) || len(hers.Statistics.Rows)+len(hers.Statistics.Feedback) == 0 {
+		t.Errorf("her own coachees: %v %v", hers.GetFilter(), err)
+	}
+	if got, err := s.svc.GetSchoolStatistics(petra, &epochsv1.GetSchoolStatisticsRequest{}); err != nil || !proto.Equal(got.Statistics.Filter.Choice, away) {
+		t.Errorf("the whole school after it: %v %v", got.GetStatistics().GetFilter(), err)
 	}
 	pdf, err := s.svc.GetSchoolStatisticsPdf(admin, &epochsv1.GetSchoolStatisticsPdfRequest{})
 	if err != nil {

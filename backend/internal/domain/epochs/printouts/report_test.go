@@ -1,7 +1,9 @@
 package printouts_test
 
 import (
+	"bytes"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +15,7 @@ import (
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
+	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 )
 
 // The reports as PDFs (slice 2G.2; UJ-02.S11, S12, E13, UJ-15.S69; boards ReportPdf and ReportYearPdf). The figures come in the message; the
@@ -169,4 +172,29 @@ func TestYearReport(t *testing.T) {
 	r.Epochs[0].Figures, r.Epochs[0].Target = r.Figures, nil
 	r.Epochs[0].Modules = []*epochsv1.ReportModule{module("Kochen", "", 0, doneStatus, ""), module("Malen", "", 0, attendedStatus, "")}
 	has(t, lines(printouts.YearReport(newContext(i18n.DeCH), r)), "80 % der Module abgeschlossen (4 von 5)", "ohne WS", "5 Module")
+}
+
+// UJ-02.S118: an epoch longer than a page begins below the heading of the lists, whose page is not left empty; one that fits a page is never broken.
+func TestYearReport_long(t *testing.T) {
+	r := year()
+	short := r.Epochs[1]
+	long := &epochsv1.YearEpoch{Epoch: r.Epochs[0].Epoch, State: r.Epochs[0].State, HasReport: true, Figures: r.Figures}
+	for i := range 90 {
+		long.Modules = append(long.Modules, module(fmt.Sprintf("Langes Modul %02d", i), "Geografie", 10, doneStatus, ""))
+	}
+	r.Epochs = []*epochsv1.YearEpoch{long, short}
+	doc := pdftest.Plain(printouts.YearReport(newContext(i18n.DeCH), r))
+	page := func(want string) int {
+		for i, p := range bytes.Split(doc, []byte("endstream")) {
+			if slices.Contains(linesIn(p), want) {
+				return i
+			}
+		}
+		t.Fatalf("%q is nowhere", want)
+		return -1
+	}
+	head, first, last := page("Alle Module im Schuljahr"), page("Langes Modul 00 · Geografie"), page("Langes Modul 89 · Geografie")
+	if first != head || last == head {
+		t.Errorf("the heading on part %d, the long epoch from %d to %d", head, first, last)
+	}
 }

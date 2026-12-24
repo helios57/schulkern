@@ -1,6 +1,7 @@
-import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { NG_GO_RPC_CLIENT } from 'nggorpc';
+import { of } from 'rxjs';
 import { describe, expect, it } from 'vitest';
 import { ReportState, SchoolStatistics } from '../../../../gen/schulkern/epochs/v1/reports';
 import { I18n } from '../../../core/i18n/i18n';
@@ -14,10 +15,7 @@ describe('the statistics of the school', () => {
   it('goes back to the grades on the screen when the figures did not load', async () => {
     let fails = false;
     const files: number[][] = [];
-    const api = {
-      changes: signal(0),
-      choice: signal(undefined),
-      understood: () => undefined,
+    const answers = {
       school: (epoch: string, year: boolean, grades: number[]) =>
         fails
           ? Promise.reject(new Error('offline'))
@@ -41,7 +39,13 @@ describe('the statistics of the school', () => {
         return Promise.reject(new Error('no file'));
       },
     };
-    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ReportsApi, useValue: api }] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: NG_GO_RPC_CLIENT, useValue: { createTransport: () => ({ request: () => of({}) }) } },
+        { provide: ReportsApi, useFactory: () => Object.assign(new ReportsApi(), answers) },
+      ],
+    });
     const i18n = TestBed.inject(I18n);
     await i18n.use('de-CH');
     await i18n.register('reports', reportsDictionary);

@@ -123,6 +123,7 @@ func (s *Service) school(ctx context.Context, user string, req schoolRequest) (*
 	if err != nil {
 		return nil, span, now, s.done("reading the sites and levels", err)
 	}
+	filter.Asked = want
 	out := &epochsv1.SchoolStatistics{Period: span.proto(now), Filter: filter}
 	var students []string
 	for _, p := range pupils {

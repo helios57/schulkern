@@ -255,6 +255,9 @@ func (s *Service) RestoreEnrolments(ctx context.Context, req *epochsv1.RestoreEn
 	if !isUUID(req.GetRemovalId()) {
 		return nil, status.Error(codes.InvalidArgument, "removal_id")
 	}
+	if id := req.GetInsteadEnrolmentId(); id != "" && !isUUID(id) {
+		return nil, status.Error(codes.InvalidArgument, "instead_enrolment_id")
+	}
 	out := &epochsv1.RestoreEnrolmentsResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "RestoreEnrolments", out, func(tx pgx.Tx, now time.Time) error {
 		ctx := ctx
@@ -273,6 +276,13 @@ func (s *Service) RestoreEnrolments(ctx context.Context, req *epochsv1.RestoreEn
 		}
 		if len(ids) == 0 {
 			return status.Error(codes.NotFound, "removal")
+		}
+		// What she chose in a second step goes like the pick of a swap: in this transaction, or nothing changes at all.
+		if chosen := req.GetInsteadEnrolmentId(); chosen != "" {
+			if instead != "" && instead != chosen || slices.Contains(ids, chosen) {
+				return status.Error(codes.InvalidArgument, "instead_enrolment_id")
+			}
+			instead = chosen
 		}
 		all := ids
 		if instead != "" {

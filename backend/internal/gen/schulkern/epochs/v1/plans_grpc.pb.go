@@ -142,7 +142,7 @@ type PlanServiceClient interface {
 	// "plan_confirmed" as Withdraw.
 	RemoveEnrolments(ctx context.Context, in *RemoveEnrolmentsRequest, opts ...grpc.CallOption) (*RemoveEnrolmentsResponse, error)
 	// *Rückgängig* of one removal or swap of the caller in the open window (REQ-CUST-ACAD-008), in one transaction. What replaced the
-	// enrolments goes (unless it was rejected meanwhile). For each module, what stood against it when it was removed (which choice it
+	// enrolments goes, also one that was chosen in a second step (instead_enrolment_id; unless it was rejected meanwhile). For each module, what stood against it when it was removed (which choice it
 	// overlapped and how firmly that one held its time, which rule was not met, how far over the maximum) is compared with today, in the plan
 	// as it will be after the undo: with the same or less, and its place free, it comes back in its old state with its note and decision; else
 	// it is a new pick of today with the checks of Enrol, an earlier acceptance covers no new cause, and the undo itself accepts nothing. The
@@ -559,7 +559,7 @@ type PlanServiceServer interface {
 	// "plan_confirmed" as Withdraw.
 	RemoveEnrolments(context.Context, *RemoveEnrolmentsRequest) (*RemoveEnrolmentsResponse, error)
 	// *Rückgängig* of one removal or swap of the caller in the open window (REQ-CUST-ACAD-008), in one transaction. What replaced the
-	// enrolments goes (unless it was rejected meanwhile). For each module, what stood against it when it was removed (which choice it
+	// enrolments goes, also one that was chosen in a second step (instead_enrolment_id; unless it was rejected meanwhile). For each module, what stood against it when it was removed (which choice it
 	// overlapped and how firmly that one held its time, which rule was not met, how far over the maximum) is compared with today, in the plan
 	// as it will be after the undo: with the same or less, and its place free, it comes back in its old state with its note and decision; else
 	// it is a new pick of today with the checks of Enrol, an earlier acceptance covers no new cause, and the undo itself accepts nothing. The

@@ -23623,6 +23623,10 @@
       "schulkern.epochs.v1.ReportFilter": {
         "description": "The filter of the evaluations: what there is, and what is chosen.",
         "properties": {
+          "asked": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ReportChoice",
+            "description": "What was asked for: the choice of the request, or the one the caller made last. The statistics of a coach know only her coachees, so a part that fits none of them is all there and stays chosen for the whole school; a change of one part keeps the others of this choice."
+          },
           "choice": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.ReportChoice",
             "description": "What applies: a part that fits nobody (any more) is all."
@@ -23776,6 +23780,10 @@
         "properties": {
           "idempotencyKey": {
             "description": "A UUID per tap: a retry restores once (PROTO-CONTRACTS §4).",
+            "type": "string"
+          },
+          "insteadEnrolmentId": {
+            "description": "The enrolment she chose instead in a second step, after a removal that was no swap (report 482): it goes in the same transaction, with the rules of Withdraw. Empty for none; for a removal by a swap the server knows it, and another one is INVALID_ARGUMENT \"instead_enrolment_id\".",
             "type": "string"
           },
           "removalId": {
@@ -62466,7 +62474,7 @@
     },
     "/api/v1/schulkern.epochs.v1.PlanService/RestoreEnrolments": {
       "post": {
-        "description": "*Rückgängig* of one removal or swap of the caller in the open window, in one transaction. What replaced the enrolments goes (unless it was rejected meanwhile). For each module, what stood against it when it was removed (which choice it overlapped and how firmly that one held its time, which rule was not met, how far over the maximum) is compared with today, in the plan as it will be after the undo: with the same or less, and its place free, it comes back in its old state with its note and decision; else it is a new pick of today with the checks of Enrol, an earlier acceptance covers no new cause, and the undo itself accepts nothing. The answer names every difference. One whose offering is gone, that somebody changed since or that was removed more than 24 hours ago stays out; when none comes back nothing changes at all. INVALID_ARGUMENT \"removal_id\", \"student_id\" and \"idempotency_key\"; NOT_FOUND \"removal\" when the caller made no such removal in a plan of the student, it was undone already or its memory is cleared; FAILED_PRECONDITION \"window_closed\", \"window_not_open\" and \"plan_confirmed\" (the student and her guardians), and what Withdraw answers for the one to take out; PERMISSION_DENIED \"student\". The family is told of a change on her behalf as by Enrol and Withdraw.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "*Rückgängig* of one removal or swap of the caller in the open window, in one transaction. What replaced the enrolments goes, also one that was chosen in a second step (instead_enrolment_id; unless it was rejected meanwhile). For each module, what stood against it when it was removed (which choice it overlapped and how firmly that one held its time, which rule was not met, how far over the maximum) is compared with today, in the plan as it will be after the undo: with the same or less, and its place free, it comes back in its old state with its note and decision; else it is a new pick of today with the checks of Enrol, an earlier acceptance covers no new cause, and the undo itself accepts nothing. The answer names every difference. One whose offering is gone, that somebody changed since or that was removed more than 24 hours ago stays out; when none comes back nothing changes at all. INVALID_ARGUMENT \"removal_id\", \"student_id\" and \"idempotency_key\"; NOT_FOUND \"removal\" when the caller made no such removal in a plan of the student, it was undone already or its memory is cleared; FAILED_PRECONDITION \"window_closed\", \"window_not_open\" and \"plan_confirmed\" (the student and her guardians), and what Withdraw answers for the one to take out; PERMISSION_DENIED \"student\". The family is told of a change on her behalf as by Enrol and Withdraw.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "PlanService_RestoreEnrolments",
         "parameters": [
           {
@@ -62486,7 +62494,8 @@
               "example": {
                 "studentId": "\u003cid from a List... answer\u003e",
                 "removalId": "\u003cid from a List... answer\u003e",
-                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e",
+                "insteadEnrolmentId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.RestoreEnrolmentsRequest"

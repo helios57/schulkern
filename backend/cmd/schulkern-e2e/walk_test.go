@@ -437,7 +437,7 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		"user_id": {w.sandraUser, lukasID}, "user_ids": {w.sandraUser}, "guardian_id": {w.sandra}, "guardian_user_id": {w.sandraUser}, "target_id": student,
 		"epoch_id": {epoch}, "source_epoch_id": {epoch}, "target_epoch_id": {epoch}, "offering_id": {offering, personal}, "alternative_offering_id": {""}, "target_offering_id": {personal},
 		"linked_offering_ids": {offering}, "module_id": {module}, "enrolment_id": {enrolled.Enrolment.Id},
-		"replace_enrolment_id": {""}, "enrolment_ids": {enrolled.Enrolment.Id}, "appointment_id": one(`SELECT appointment_id::text FROM coaching_appointments WHERE note = 'ZMARKCOACH'`),
+		"replace_enrolment_id": {""}, "instead_enrolment_id": {enrolled.Enrolment.Id}, "enrolment_ids": {enrolled.Enrolment.Id}, "appointment_id": one(`SELECT appointment_id::text FROM coaching_appointments WHERE note = 'ZMARKCOACH'`),
 		"announcement_id": {event.Announcement.Id, both.Announcement.Id}, "slot_id": {slot}, "booking_id": one(`SELECT booking_id::text FROM conference_bookings LIMIT 1`),
 		"subscription_id": one(`SELECT subscription_id::text FROM meal_subscriptions WHERE student_id = $1::uuid`, w.mael), "withdraw_subscription_id": {""}, "resume_subscription_id": {""},
 		"request_id": {pending, approved}, "restriction_id": {nobody}, "class_id": {class, ""}, "coach_user_id": {lukasID, ""}, "teacher_id": {lukasID}, "teacher_user_id": {lukasID}, "class_teacher_id": {lukasID},

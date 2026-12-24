@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -224,8 +225,8 @@ func (c *CoachingService) warningsOf(ctx context.Context, db querier, a *appt, g
 	return out, nil
 }
 
-// absent are the students who, by the half-days core knows, are not at the school at the time of the appointment on some day of it. The lunch
-// break belongs to neither half-day: over noon a student is there who attends both. Without a feature that keeps half-days nobody is absent.
+// absent are the students who, by the half-days core knows, are not at the school at the time of the appointment on some day of it. The school's
+// *Mittag* is the border: over it a student is there who attends both. Without a feature that keeps half-days nobody is absent.
 func (c *CoachingService) absent(ctx context.Context, db querier, a *appt, off []span) ([]string, error) {
 	days := a.days(off)
 	if len(days) == 0 {
@@ -235,10 +236,11 @@ func (c *CoachingService) absent(ctx context.Context, db querier, a *appt, off [
 	if err != nil {
 		return nil, err
 	}
-	needs := halfdays.Touched(a.weekday, a.starts, a.ends)
-	if needs == 0 {
-		needs = halfdays.HalfDay{Weekday: a.weekday}.Mask() | halfdays.HalfDay{Weekday: a.weekday, Afternoon: true}.Mask()
+	noon, err := settings.ReadNoon(ctx, db)
+	if err != nil {
+		return nil, err
 	}
+	needs := halfdays.Touched(a.weekday, a.starts, a.ends, noon)
 	var out []string
 	for _, s := range a.students {
 		if slices.ContainsFunc(days, func(d time.Time) bool {

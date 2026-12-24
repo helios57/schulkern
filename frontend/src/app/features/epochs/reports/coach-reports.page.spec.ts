@@ -1,14 +1,20 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { NG_GO_RPC_CLIENT } from 'nggorpc';
+import { of } from 'rxjs';
 import { describe, expect, it } from 'vitest';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import {
   GetCoachStatisticsResponse,
   GetEpochReportResponse,
+  ReportChoice,
   ReportState,
+  SaveReportChoiceRequest,
+  SchoolStatistics,
 } from '../../../../gen/schulkern/epochs/v1/reports';
 import { I18n } from '../../../core/i18n/i18n';
+import { listsDictionary } from '../../../core/lists/lists.i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { Unsaved } from '../../../core/unsaved';
 import { epochsDictionary } from '../epochs.i18n';
@@ -19,6 +25,10 @@ import { reportsDictionary } from './reports.i18n';
 // *Auswertungen* of a coach (board CoachReports): an unsaved remark is asked for, the focus follows the panel, and the words are true.
 
 const ENDED = ReportState.REPORT_STATE_ENDED;
+const LEVELS = [
+  { id: 'mittel', name: 'Mittelstufe' },
+  { id: 'ober', name: 'Oberstufe' },
+];
 
 async function page(coachees = 2) {
   let hold: Promise<void> | undefined;
@@ -26,12 +36,11 @@ async function page(coachees = 2) {
   let fails = false;
   const prints: boolean[] = [];
   let printed = true;
-  const api = {
-    changes: signal(0),
-    choice: signal(undefined),
-    kept: signal(''),
-    notKept: signal(false),
-    understood: () => undefined,
+  /** What the page kept as the choice, and for which one each view was asked. */
+  const kept: string[] = [];
+  const own: (ReportChoice | undefined)[] = [];
+  // The choice itself is the real one: only what goes over the wire is answered here.
+  const answers = {
     printTarget: async (_student: string, print: boolean) => {
       prints.push(print);
       if (fails) throw new Error('offline');
@@ -39,6 +48,7 @@ async function page(coachees = 2) {
     },
     coach: async (_coach: string, epoch: string, year: boolean) => {
       asked.push(year ? 'year' : epoch);
+      own.push(real.choice());
       if (fails) throw new Error('offline');
       await hold;
       return GetCoachStatisticsResponse.fromPartial({
@@ -64,8 +74,31 @@ async function page(coachees = 2) {
           })),
           summary: { students: coachees, withHours: coachees, averaged: coachees, averageCompletedTenths: 190 },
         },
+        // Her coachees are in Spielhausen alone, on two levels: another site fits none of them and is all here.
+        filter: {
+          sites: [{ id: 'spiel', name: 'Spielhausen' }],
+          levels: LEVELS,
+          choice: { siteId: '', levelId: real.choice()?.levelId ?? '' },
+          asked: real.choice() ?? { siteId: 'lern', coachUserId: 'petra' },
+        },
       });
     },
+    school: () =>
+      Promise.resolve(
+        SchoolStatistics.fromPartial({
+          period: { yearId: 'y', epochId: 'e2', epochs: [{ id: 'e2', number: 2 }] },
+          statistics: { state: ENDED, summary: { students: 0 } },
+          filter: {
+            sites: [
+              { id: 'lern', name: 'Lernwil' },
+              { id: 'spiel', name: 'Spielhausen' },
+            ],
+            levels: LEVELS,
+            choice: real.choice(),
+            asked: real.choice(),
+          },
+        }),
+      ),
     epoch: () =>
       Promise.resolve(
         GetEpochReportResponse.fromPartial({
@@ -76,16 +109,31 @@ async function page(coachees = 2) {
   };
   TestBed.configureTestingModule({
     providers: [
+      {
+        provide: NG_GO_RPC_CLIENT,
+        useValue: {
+          createTransport: () => ({
+            request: (_service: unknown, _method: unknown, sent: SaveReportChoiceRequest) => {
+              const { siteId, levelId, coachUserId } = sent.choice!;
+              kept.push([siteId, levelId, coachUserId].join(' '));
+              return of({});
+            },
+          }),
+        },
+      },
       provideRouter([]),
       { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
       { provide: SessionStore, useValue: { view: signal(Role.ROLE_TEACHER) } },
     ],
   });
-  TestBed.overrideComponent(CoachReportsPage, { set: { providers: [{ provide: ReportsApi, useValue: api }] } });
+  let real!: ReportsApi;
+  const useFactory = () => (real = Object.assign(new ReportsApi(), answers));
+  TestBed.overrideComponent(CoachReportsPage, { set: { providers: [{ provide: ReportsApi, useFactory }] } });
   const i18n = TestBed.inject(I18n);
   await i18n.use('de-CH');
   await i18n.register('epochs', epochsDictionary);
   await i18n.register('reports', reportsDictionary);
+  await i18n.register('lists', listsDictionary);
   const fixture = TestBed.createComponent(CoachReportsPage);
   document.body.append(fixture.nativeElement as HTMLElement);
   const settle = async () => {
@@ -104,7 +152,15 @@ async function page(coachees = 2) {
     all,
     at,
     settle,
-    reload: () => api.changes.update((n) => n + 1),
+    kept,
+    own,
+    pick: async (id: string, value: string) => {
+      const select = at(id) as HTMLSelectElement;
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+      await settle();
+    },
+    reload: () => real.changes.update((n) => n + 1),
     leave: () => fixture.componentInstance.mayLeave(),
     hold: (p: Promise<void> | undefined) => (hold = p),
     asked,
@@ -122,6 +178,36 @@ async function page(coachees = 2) {
 }
 
 describe('the statistics of a coach', () => {
+  // UJ-17.S151: what fits none of her coachees may fit others.
+  it('keeps the choice of the whole school whatever her own coachees make of it, and leaves them alone while it is shown', async () => {
+    const p = await page();
+    await p.click('cr.scope.school');
+    const asked = p.own.length;
+    await p.pick('lists.filter.site', 'lern');
+    await p.pick('lists.filter.level', 'ober');
+    p.reload();
+    await p.settle();
+    expect(p.own).toHaveLength(asked);
+    expect(p.kept).toEqual(['lern  ', 'lern ober ']);
+    // Her own view shows what applies to it, and takes nothing back.
+    await p.click('cr.scope.group');
+    expect(p.own.at(-1)).toMatchObject({ siteId: 'lern', levelId: 'ober' });
+    expect(p.at('lists.filter.site')).toBeUndefined();
+    expect((p.at('lists.filter.level') as HTMLSelectElement).value).toBe('ober');
+    await p.pick('lists.filter.level', 'mittel');
+    expect(p.kept.at(-1)).toBe('lern mittel ');
+    await p.click('cr.scope.school');
+    expect((p.at('lists.filter.site') as HTMLSelectElement).value).toBe('lern');
+    expect((p.at('lists.filter.level') as HTMLSelectElement).value).toBe('mittel');
+    expect(p.kept).toHaveLength(3);
+  });
+
+  it('changes one part of a choice of last time and keeps the parts that do not show in her own view', async () => {
+    const p = await page();
+    await p.pick('lists.filter.level', 'ober');
+    expect(p.kept).toEqual(['lern ober petra']);
+  });
+
   it('moves the focus into the opened panel and back to the name', async () => {
     const p = await page();
     await p.click('cr.row.name', 1);

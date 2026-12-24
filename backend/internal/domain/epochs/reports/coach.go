@@ -91,6 +91,7 @@ func coachGroup(ctx context.Context, db catalog.DB, now time.Time, p session.Pri
 		return refuse(err)
 	}
 	filter.Coaches = nil // the coaches to choose are choices
+	filter.Asked = want
 	for _, c := range choices {
 		c.Coachees = 0
 		for _, st := range narrowed {

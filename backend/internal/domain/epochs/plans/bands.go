@@ -191,17 +191,19 @@ func TargetsWithoutPlan(ctx context.Context, db reader, epoch string, levels map
 }
 
 // targetFrom gives the plans of the later epochs of the school year the target that was set for an epoch: it holds from there on (wish #475).
-// Epochs without a plan take it over when one is made. The epochs that are over are earlier, so none of them changes. It returns the number of
-// the first epoch whose plan had another target and that target; 0 when none had.
+// Epochs without a plan take it over when one is made. The epochs that are over are earlier, so none of them changes. A band is one of her level:
+// an epoch in which she is on another level keeps its target. An individual target is hers alone and holds there too. It returns the number of the
+// first epoch whose plan had another target and that target; 0 when none had.
 func targetFrom(ctx context.Context, tx querier, now time.Time, student, epoch string, t target) (first int, was target, err error) {
 	rows, err := tx.Query(ctx, `
 		UPDATE epoch_plans pl SET target_min_ws = $3::numeric / 10, target_max_ws = $4::numeric / 10, target_individual = $5,
-		       target_level_id = NULLIF($6, '')::uuid, updated_at = $7, row_version = pl.row_version + 1
+		       target_level_id = student_level_in_epoch($1::uuid, e.epoch_id, $8::date), updated_at = $7, row_version = pl.row_version + 1
 		FROM epochs e, epochs s
 		WHERE s.epoch_id = $2::uuid AND e.epoch_id = pl.epoch_id AND e.academic_year_id = s.academic_year_id AND lower(e.active_period) > lower(s.active_period)
 		  AND pl.student_id = $1::uuid AND (pl.target_min_ws, pl.target_max_ws, pl.target_individual) IS DISTINCT FROM ($3::numeric / 10, $4::numeric / 10, $5)
+		  AND ($5 OR student_level_in_epoch($1::uuid, e.epoch_id, $8::date) IS NOT DISTINCT FROM NULLIF($6, '')::uuid)
 		RETURNING e.number, (old.target_min_ws * 10)::integer, (old.target_max_ws * 10)::integer`,
-		student, epoch, t.lo, t.hi, t.individual, t.level, now)
+		student, epoch, t.lo, t.hi, t.individual, t.level, now, catalog.Day(now).Format(time.DateOnly))
 	if err != nil {
 		return 0, was, err
 	}

@@ -327,7 +327,15 @@ export interface RestoreEnrolmentsRequest {
   /** The removal_id that Withdraw, RemoveEnrolments or Enrol answered (a UUID). */
   removalId: string;
   /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
-  view?: Role | undefined;
+  view?:
+    | Role
+    | undefined;
+  /**
+   * The enrolment she chose instead in a second step, after a removal that was no swap (report 482): it goes in the same transaction, with
+   * the rules of Withdraw. Empty for none; for a removal by a swap the server knows it, and another one is INVALID_ARGUMENT
+   * "instead_enrolment_id".
+   */
+  insteadEnrolmentId: string;
 }
 
 /**
@@ -2079,7 +2087,7 @@ export const RemoveEnrolmentsResponse: MessageFns<RemoveEnrolmentsResponse> = {
 };
 
 function createBaseRestoreEnrolmentsRequest(): RestoreEnrolmentsRequest {
-  return { idempotencyKey: "", studentId: "", removalId: "", view: undefined };
+  return { idempotencyKey: "", studentId: "", removalId: "", view: undefined, insteadEnrolmentId: "" };
 }
 
 export const RestoreEnrolmentsRequest: MessageFns<RestoreEnrolmentsRequest> = {
@@ -2095,6 +2103,9 @@ export const RestoreEnrolmentsRequest: MessageFns<RestoreEnrolmentsRequest> = {
     }
     if (message.view !== undefined) {
       writer.uint32(32).int32(message.view);
+    }
+    if (message.insteadEnrolmentId !== "") {
+      writer.uint32(42).string(message.insteadEnrolmentId);
     }
     return writer;
   },
@@ -2144,6 +2155,14 @@ export const RestoreEnrolmentsRequest: MessageFns<RestoreEnrolmentsRequest> = {
             message.view = reader.int32() as any;
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.insteadEnrolmentId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2174,6 +2193,11 @@ export const RestoreEnrolmentsRequest: MessageFns<RestoreEnrolmentsRequest> = {
         ? globalThis.String(object.removal_id)
         : "",
       view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
+      insteadEnrolmentId: isSet(object.insteadEnrolmentId)
+        ? globalThis.String(object.insteadEnrolmentId)
+        : isSet(object.instead_enrolment_id)
+        ? globalThis.String(object.instead_enrolment_id)
+        : "",
     };
   },
 
@@ -2191,6 +2215,9 @@ export const RestoreEnrolmentsRequest: MessageFns<RestoreEnrolmentsRequest> = {
     if (message.view !== undefined) {
       obj.view = roleToJSON(message.view);
     }
+    if (message.insteadEnrolmentId !== "") {
+      obj.insteadEnrolmentId = message.insteadEnrolmentId;
+    }
     return obj;
   },
 
@@ -2203,6 +2230,7 @@ export const RestoreEnrolmentsRequest: MessageFns<RestoreEnrolmentsRequest> = {
     message.studentId = object.studentId ?? "";
     message.removalId = object.removalId ?? "";
     message.view = object.view ?? undefined;
+    message.insteadEnrolmentId = object.insteadEnrolmentId ?? "";
     return message;
   },
 };
@@ -10042,7 +10070,7 @@ export const PlanServiceDefinition = {
     },
     /**
      * Rückgängig* of one removal or swap of the caller in the open window (REQ-CUST-ACAD-008), in one transaction. What replaced the
-     * enrolments goes (unless it was rejected meanwhile). For each module, what stood against it when it was removed (which choice it
+     * enrolments goes, also one that was chosen in a second step (instead_enrolment_id; unless it was rejected meanwhile). For each module, what stood against it when it was removed (which choice it
      * overlapped and how firmly that one held its time, which rule was not met, how far over the maximum) is compared with today, in the plan
      * as it will be after the undo: with the same or less, and its place free, it comes back in its old state with its note and decision; else
      * it is a new pick of today with the checks of Enrol, an earlier acceptance covers no new cause, and the undo itself accepts nothing. The

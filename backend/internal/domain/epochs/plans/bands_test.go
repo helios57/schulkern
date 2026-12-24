@@ -387,3 +387,47 @@ func TestTargets_holdFromTheirEpochOn(t *testing.T) {
 		t.Errorf("taken over: %v, %v", v.Plan, v.LastYearTarget)
 	}
 }
+
+// UJ-16.S89 (#475): a band belongs to a level, so it does not reach an epoch in which she is on another one; an individual target is hers and does.
+func TestTargets_ofAnEpochWithAnotherLevel(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	s.clock.Set(time.Date(2026, 10, 20, 9, 0, 0, 0, clock.Zurich))
+	coach := plans.NewCoachService(s.svc)
+	ctx := s.as(s.id(`SELECT user_id::text FROM users WHERE first_name = 'Lukas' AND last_name = 'Meier'`))
+	mael := s.id(`SELECT student_id::text FROM students WHERE first_name = 'Mael' AND last_name = 'Wyss'`)
+	upper := s.id(`SELECT level_id::text FROM school_levels WHERE name = 'Orientierungsschule'`)
+	epoch := func(n int) string { return s.id(`SELECT epoch_id::text FROM epochs WHERE number = $1`, n) }
+	s.saveBands(upper, 200, 220, 260, 280)
+	// From the first day of Epoch 4 on she is on the upper level.
+	s.exec(`INSERT INTO student_levels (student_id, academic_year_id, level_id, from_day, set_at)
+		SELECT $1::uuid, e.academic_year_id, $2::uuid, lower(e.active_period), $4 FROM epochs e WHERE e.epoch_id = $3::uuid`, mael, upper, epoch(4), s.clock.Now())
+	s.exec(`DELETE FROM epoch_plans WHERE student_id = $1::uuid`, mael)
+	for n, band := range map[int][2]int{2: {16, 18}, 3: {16, 18}, 4: {20, 22}} {
+		s.exec(`INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, target_level_id, created_at, updated_at)
+			VALUES ($1::uuid, $2::uuid, $3, $4, student_level_in_epoch($1::uuid, $2::uuid, '2026-10-20'), $5, $5)`, mael, epoch(n), band[0], band[1], s.clock.Now())
+	}
+	set := func(req *epochsv1.SetTargetBandRequest) {
+		t.Helper()
+		req.IdempotencyKey, req.StudentId, req.EpochId = key(), mael, epoch(2)
+		if _, err := coach.SetTargetBand(ctx, req); err != nil {
+			t.Fatal(err)
+		}
+	}
+	read := func(want string) {
+		t.Helper()
+		if got := s.id(`SELECT string_agg(e.number || ':' || trim_scale(pl.target_min_ws) || '-' || trim_scale(pl.target_max_ws) || CASE WHEN pl.target_individual THEN '!' ELSE '' END, ' ' ORDER BY e.number)
+			FROM epoch_plans pl JOIN epochs e USING (epoch_id) WHERE pl.student_id = $1::uuid`, mael); got != want {
+			t.Errorf("%s, want %s", got, want)
+		}
+	}
+	set(&epochsv1.SetTargetBandRequest{Band: 2})
+	read("2:22-24 3:22-24 4:20-22")
+	set(&epochsv1.SetTargetBandRequest{Target: target(120, 140)})
+	read("2:12-14! 3:12-14! 4:12-14!")
+	// It goes on in Epoch 5, whose plan is made later.
+	v, err := coach.GetCoacheePlan(ctx, &epochsv1.GetCoacheePlanRequest{StudentId: mael, EpochId: epoch(5)})
+	if err != nil || v.Plan.TargetMinTenths != 120 || !v.Plan.TargetIndividual {
+		t.Errorf("Epoch 5: %v %v", v.GetPlan(), err)
+	}
+}

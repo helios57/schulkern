@@ -1,7 +1,6 @@
 import { LocalDate } from '../../../../gen/schulkern/common/v1/types';
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
-import { GrpcError, GrpcStatus } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { FamilyServiceDefinition, MyChild, NextHolidays } from '../../../../gen/schulkern/core/v1/family';
 import {
@@ -261,27 +260,18 @@ export class PlanApi {
   async undo(u: Undo): Promise<{ plan: Plan | undefined; left: Undo | undefined }> {
     const left = (told: readonly string[]) => (told.length > 0 ? { ...u, removal: '', told } : undefined);
     try {
-      if (u.took) await this.giveBack(u.took);
       const answer = await firstValueFrom(
         this.transport.request(this.service, this.service.methods.restoreEnrolments, {
           idempotencyKey: crypto.randomUUID(),
           studentId: u.student,
           removalId: u.removal,
+          insteadEnrolmentId: u.took ?? '',
         }),
       );
       return { plan: answer.plan, left: left(toldOf(this.i18n, answer.modules)) };
     } catch (error) {
       if (!removalOver(error)) throw error;
       return { plan: undefined, left: left([this.i18n.t('plan.undo.over')]) };
-    }
-  }
-
-  /** Takes out what was chosen instead; one that is out already (a first try that did not end) is no obstacle. */
-  private async giveBack(enrolmentId: string): Promise<void> {
-    try {
-      await this.withdraw(crypto.randomUUID(), enrolmentId);
-    } catch (error) {
-      if (!(error instanceof GrpcError && error.code === GrpcStatus.NOT_FOUND)) throw error;
     }
   }
 

@@ -108,6 +108,9 @@ message ReportFilter {
   repeated ReportOption coaches = 3;
   // What applies: a part that fits nobody (any more) is all.
   ReportChoice choice = 4;
+  // What was asked for: the choice of the request, or the one the caller made last. The statistics of a coach know only her coachees, so a
+  // part that fits none of them is all there and stays chosen for the whole school; a change of one part keeps the others of this choice.
+  ReportChoice asked = 5;
 }
 
 // The request of SaveReportChoice.

@@ -58,4 +58,17 @@ describe('PlanApi (slice 2D.21)', () => {
     await next('Petra Lang', () => events.send('schulkern.core.v1.ChildrenChanged'));
     await next('Simon Hunziker', () => events.snapshots.next());
   });
+
+  it('undoes a replacement in one call that names what was chosen instead', async () => {
+    const sent: unknown[] = [];
+    const request = (_service: unknown, _method: unknown, message: object) => {
+      sent.push({ ...message, idempotencyKey: '' });
+      return of({ plan: undefined, modules: [] });
+    };
+    TestBed.configureTestingModule({
+      providers: [PlanApi, { provide: NG_GO_RPC_CLIENT, useValue: { createTransport: () => ({ request }) } }],
+    });
+    await TestBed.inject(PlanApi).undo({ student: 's', removal: 'r', titles: ['Töpfern'], took: 'e' });
+    expect(sent).toEqual([{ idempotencyKey: '', studentId: 's', removalId: 'r', insteadEnrolmentId: 'e' }]);
+  });
 });

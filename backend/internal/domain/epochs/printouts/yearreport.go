@@ -283,9 +283,12 @@ func (c Context) Overview(epochs []*epochsv1.YearEpoch, year *epochsv1.ReportFig
 }
 
 // epochList draws the list of one epoch, and names what is not counted. It stands on one page: when it does not fit any more it begins on the next
-// one, and only a list longer than a page goes on after it.
-func (s *sheet) epochList(y *epochsv1.YearEpoch) {
-	s.need(s.drawEpoch(y, true))
+// one, and only a list longer than a page goes on after it. first: only the heading of the lists stands above it, which took a page of its own for
+// a list that long already, so it begins right there.
+func (s *sheet) epochList(y *epochsv1.YearEpoch, first bool) {
+	if h := s.drawEpoch(y, true); !first || h <= pageRoom {
+		s.need(h)
+	}
 	s.drawEpoch(y, false)
 }
 
@@ -343,14 +346,15 @@ func (c Context) yearReport(r *epochsv1.YearReport) []*pdf.Page {
 
 	// The heading stands above the first epoch, which it takes along to the next page.
 	with := 2 * bodyLead
-	if at := slices.IndexFunc(r.Epochs, startedEpoch); at >= 0 {
+	at := slices.IndexFunc(r.Epochs, startedEpoch)
+	if at >= 0 {
 		with += s.drawEpoch(r.Epochs[at], true)
 	}
 	s.heading(c.t(i18n.ReportAllModules, nil), with)
 	s.text("", c.t(i18n.ReportNotCompletedHint, nil))
-	for _, y := range r.Epochs {
+	for i, y := range r.Epochs {
 		if startedEpoch(y) {
-			s.epochList(y)
+			s.epochList(y, i == at)
 		}
 	}
 	l := &lists{s: s}

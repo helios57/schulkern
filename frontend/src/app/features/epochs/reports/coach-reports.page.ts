@@ -16,7 +16,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { focusAfterRender } from '../../../core/focus';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
-import { GetCoachStatisticsResponse, ReportState } from '../../../../gen/schulkern/epochs/v1/reports';
+import { GetCoachStatisticsResponse, ReportChoice, ReportState } from '../../../../gen/schulkern/epochs/v1/reports';
 import { I18n } from '../../../core/i18n/i18n';
 import { WayBack } from '../../../core/way-back';
 import { SessionStore } from '../../../core/rpc/session.store';
@@ -77,6 +77,9 @@ export class CoachReportsPage {
   /** The coachee whose report is open right below her row. */
   protected readonly opened = signal('');
   private readonly panel = viewChild(CoacheeReport);
+  private readonly whole = viewChild(SchoolStatisticsView);
+  /** The choice the shown figures were asked for. */
+  protected readonly asked = signal<ReportChoice | undefined>(undefined);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly unsaved = inject(Unsaved);
@@ -93,13 +96,12 @@ export class CoachReportsPage {
   protected readonly choosable = computed(() => this.admin() || this.coaches().length > 1);
   protected readonly coachId = computed(() => this.data()?.coach?.userId ?? '');
   protected readonly over = computed(() => {
+    if (this.school()) return this.whole()?.yearText() ?? '';
     const d = this.data();
     if (!d) return '';
     return [
       yearLabel(this.i18n, d.period?.yearFirst, d.period?.yearLast),
-      d.coach && !this.school()
-        ? counted(this.i18n, 'reports.stat.over', d.coach.coachees, { name: d.coach.name })
-        : '',
+      d.coach ? counted(this.i18n, 'reports.stat.over', d.coach.coachees, { name: d.coach.name }) : '',
     ]
       .filter((p) => p)
       .join(' · ');
@@ -145,10 +147,12 @@ export class CoachReportsPage {
     wayBack.keep('coachReports.epoch', this.epoch);
     wayBack.keep('coachReports.year', this.wantYear);
     wayBack.keep('coachReports.school', this.school);
+    // *Ganze Schule* has a load of its own; the coachees are read while they are shown, and again on the way back to them.
     effect(() => {
       this.api.changes();
       this.api.choice();
-      untracked(() => void this.load());
+      const school = this.school();
+      untracked(() => (school ? void this.turn++ : void this.load()));
     });
   }
 
@@ -214,13 +218,12 @@ export class CoachReportsPage {
     const turn = ++this.turn;
     try {
       const year = this.wantYear();
+      const asked = this.api.choice();
       const answer = await this.api.coach(this.coach(), year ? '' : this.epoch(), year);
       if (turn !== this.turn) return;
       this.data.set(answer);
+      this.asked.set(asked);
       this.failed.set(false);
-      this.api.understood(
-        answer.filter?.choice && { ...answer.filter.choice, coachUserId: this.api.choice()?.coachUserId ?? '' },
-      );
     } catch (e) {
       if (turn !== this.turn) return;
       console.warn('the statistics did not load', e);

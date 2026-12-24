@@ -111,7 +111,7 @@ service PlanService {
   rpc RemoveEnrolments(RemoveEnrolmentsRequest) returns (RemoveEnrolmentsResponse);
 
   // *Rückgängig* of one removal or swap of the caller in the open window (REQ-CUST-ACAD-008), in one transaction. What replaced the
-  // enrolments goes (unless it was rejected meanwhile). For each module, what stood against it when it was removed (which choice it
+  // enrolments goes, also one that was chosen in a second step (instead_enrolment_id; unless it was rejected meanwhile). For each module, what stood against it when it was removed (which choice it
   // overlapped and how firmly that one held its time, which rule was not met, how far over the maximum) is compared with today, in the plan
   // as it will be after the undo: with the same or less, and its place free, it comes back in its old state with its note and decision; else
   // it is a new pick of today with the checks of Enrol, an earlier acceptance covers no new cause, and the undo itself accepts nothing. The
@@ -336,6 +336,10 @@ message RestoreEnrolmentsRequest {
   string removal_id = 3;
   // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
   optional schulkern.core.v1.Role view = 4;
+  // The enrolment she chose instead in a second step, after a removal that was no swap (report 482): it goes in the same transaction, with
+  // the rules of Withdraw. Empty for none; for a removal by a swap the server knows it, and another one is INVALID_ARGUMENT
+  // "instead_enrolment_id".
+  string instead_enrolment_id = 5;
 }
 
 // Why a module of an undone removal could not come back.

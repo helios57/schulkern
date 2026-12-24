@@ -19,6 +19,7 @@ type sheet struct {
 
 const (
 	pageFoot   = 42.0 // above the footer line
+	pageRoom   = pdf.PageHeight - pdf.Margin - pageFoot
 	sheetWidth = pdf.PageWidth - 2*pdf.Margin
 	bodySize   = 9.0
 	bodyLead   = 11.5

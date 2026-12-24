@@ -87,7 +87,10 @@ export class ReportsApi {
     this.keep(choice);
   }
 
-  /** The answer has what applies: a part of the choice that fits nobody (any more) is all, and is not to come back later. */
+  /**
+   * *Ganze Schule* has answered what applies: a part of the choice that fits nobody (any more) is all, and is not to come back later. The view of
+   * one's own coachees never says so: what fits none of them may fit others.
+   */
   understood(answered: ReportChoice | undefined): void {
     const mine = this.choice();
     if (!mine || !answered || sameChoice(mine, answered)) return;

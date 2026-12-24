@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
-import { ReportState, SchoolStatistics } from '../../../../gen/schulkern/epochs/v1/reports';
+import { ReportChoice, ReportState, SchoolStatistics } from '../../../../gen/schulkern/epochs/v1/reports';
 import { I18n } from '../../../core/i18n/i18n';
 import { gradeLabel } from '../../../core/people/labels';
 import { Chip } from '../../../ui/chip';
@@ -11,6 +11,7 @@ import { FeedbackTable } from './feedback-table';
 import { PeriodBar } from './period-bar';
 import { ReportFilterBar } from './report-filter';
 import { ReportTiles } from './report-tiles';
+import { yearLabel } from './report';
 import { ReportsApi } from './reports.api';
 import { feedbackRows, groupTiles, personRows, subjectRows } from './statistics';
 
@@ -39,6 +40,13 @@ export class SchoolStatisticsView {
   /** The grades chosen last. */
   protected readonly wantGrades = signal<readonly number[]>([]);
   private readonly epoch = signal('');
+  /** The choice the shown figures were asked for. */
+  protected readonly asked = signal<ReportChoice | undefined>(undefined);
+  /** "Schuljahr 2026/27", for the head of the page around it. */
+  readonly yearText = computed(() => {
+    const p = this.data()?.period;
+    return p ? yearLabel(this.i18n, p.yearFirst, p.yearLast) : '';
+  });
   /** Counts the requests, so a slow answer never replaces a newer one. */
   private turn = 0;
 
@@ -109,11 +117,12 @@ export class SchoolStatisticsView {
 
   private async load(): Promise<void> {
     const turn = ++this.turn;
-    const [epoch, year, grades] = [this.epoch(), this.wantYear(), this.wantGrades()];
+    const [epoch, year, grades, asked] = [this.epoch(), this.wantYear(), this.wantGrades(), this.api.choice()];
     try {
       const answer = await this.api.school(year ? '' : epoch, year, [...grades]);
       if (turn !== this.turn) return;
       this.data.set(answer);
+      this.asked.set(asked);
       this.grades.set(grades);
       this.failed.set(false);
       this.api.understood(answer.filter?.choice);

@@ -692,9 +692,13 @@ type RestoreEnrolmentsRequest struct {
 	// The removal_id that Withdraw, RemoveEnrolments or Enrol answered (a UUID).
 	RemovalId string `protobuf:"bytes,3,opt,name=removal_id,json=removalId,proto3" json:"removal_id,omitempty"`
 	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
-	View          *v1.Role `protobuf:"varint,4,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	View *v1.Role `protobuf:"varint,4,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
+	// The enrolment she chose instead in a second step, after a removal that was no swap (report 482): it goes in the same transaction, with
+	// the rules of Withdraw. Empty for none; for a removal by a swap the server knows it, and another one is INVALID_ARGUMENT
+	// "instead_enrolment_id".
+	InsteadEnrolmentId string `protobuf:"bytes,5,opt,name=instead_enrolment_id,json=insteadEnrolmentId,proto3" json:"instead_enrolment_id,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *RestoreEnrolmentsRequest) Reset() {
@@ -753,6 +757,13 @@ func (x *RestoreEnrolmentsRequest) GetView() v1.Role {
 		return *x.View
 	}
 	return v1.Role(0)
+}
+
+func (x *RestoreEnrolmentsRequest) GetInsteadEnrolmentId() string {
+	if x != nil {
+		return x.InsteadEnrolmentId
+	}
+	return ""
 }
 
 // A module of an undone removal, how it came back and everything that is not as it was. It is as before when status is old_status, position
@@ -5066,14 +5077,15 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"removal_id\x18\x04 \x01(\tR\tremovalId\x12!\n" +
 	"\ftotal_tenths\x18\x05 \x01(\x05R\vtotalTenths\x12\x1d\n" +
 	"\n" +
-	"min_tenths\x18\x06 \x01(\x05R\tminTenths\"\xbc\x01\n" +
+	"min_tenths\x18\x06 \x01(\x05R\tminTenths\"\xee\x01\n" +
 	"\x18RestoreEnrolmentsRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x02 \x01(\tR\tstudentId\x12\x1d\n" +
 	"\n" +
 	"removal_id\x18\x03 \x01(\tR\tremovalId\x120\n" +
-	"\x04view\x18\x04 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x04view\x18\x04 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01\x120\n" +
+	"\x14instead_enrolment_id\x18\x05 \x01(\tR\x12insteadEnrolmentIdB\a\n" +
 	"\x05_view\"\xb5\x04\n" +
 	"\x0eRestoredModule\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x12\n" +

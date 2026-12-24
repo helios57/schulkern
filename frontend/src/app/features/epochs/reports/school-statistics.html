@@ -4,7 +4,7 @@
 
 @if (data(); as d) {
   @if (d.filter; as f) {
-    <sk-report-filter [filter]="f" [withCoach]="true" />
+    <sk-report-filter [filter]="f" [asked]="asked()" [withCoach]="true" />
   }
 
   <sk-period-bar

@@ -504,3 +504,79 @@ func TestUndo_limits(t *testing.T) {
 		t.Errorf("back after the window: %v", err)
 	}
 }
+
+// UJ-15.S71 (#488): the undo of a replacement in two steps. What was chosen instead goes in the transaction that brings the first one back; a
+// refusal, or nothing that can come back, leaves both as they are.
+func TestUndo_ofAReplacementInTwoSteps(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	people := s.students(2)
+	user, other := people[0], people[1]
+	student := s.studentOf(user)
+	old, instead := s.offer("Töpfern", 1, 4, 4, 0, true), s.offer("Zeichnen", 1, 4, 4, 0, true)
+	enrol := func(u, o string) string {
+		t.Helper()
+		if _, err := s.enrol(s.as(u), o, ""); err != nil {
+			t.Fatal(err)
+		}
+		return s.id(`SELECT en.enrolment_id::text FROM enrolments en JOIN epoch_plans pl USING (plan_id) WHERE pl.student_id = $1::uuid AND en.offering_id = $2::uuid AND en.status <> 'CANCELLED'`, s.studentOf(u), o)
+	}
+	undo := func(removal, chosen string) (*epochsv1.RestoreEnrolmentsResponse, error) {
+		return s.svc.RestoreEnrolments(s.as(user), &epochsv1.RestoreEnrolmentsRequest{IdempotencyKey: key(), RemovalId: removal, InsteadEnrolmentId: chosen})
+	}
+	first := enrol(user, old)
+	before := s.inPlan(student)
+	replace := func() (removal, chosen string) {
+		t.Helper()
+		gone, err := s.removeSet(s.as(user), "", s.id(`SELECT en.enrolment_id::text FROM enrolments en JOIN epoch_plans pl USING (plan_id) WHERE pl.student_id = $1::uuid AND en.status <> 'CANCELLED'`, student))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return gone.RemovalId, enrol(user, instead)
+	}
+	removal, chosen := replace()
+	after := s.inPlan(student)
+	stays := func(why, want string, err error) {
+		t.Helper()
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v", why, err)
+		}
+		if got := s.inPlan(student); got != after {
+			t.Errorf("%s changed the plan:\n%s\nwas\n%s", why, got, after)
+		}
+	}
+	strange := enrol(other, instead)
+	_, err := undo(removal, "x")
+	stays("no ID", "instead_enrolment_id", err)
+	_, err = undo(removal, first)
+	stays("the removed one itself", "instead_enrolment_id", err)
+	_, err = undo(removal, strange)
+	stays("one of another student", "enrolment", err)
+	// Nothing can come back: the second one stays, and the answer says why.
+	s.mustExec(`UPDATE module_offerings SET status = 'CANCELLED' WHERE offering_id = $1::uuid`, old)
+	got, err := undo(removal, chosen)
+	if err != nil || told(got)["Töpfern"] != "OFFERING_GONE" || s.inPlan(student) != after {
+		t.Errorf("nothing back: %v %v\n%s", told(got), err, s.inPlan(student))
+	}
+	s.mustExec(`UPDATE module_offerings SET status = 'RELEASED' WHERE offering_id = $1::uuid`, old)
+	// A failure on the way back leaves the second one too.
+	s.mustExec(`CREATE FUNCTION boom() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'boom'; END $$`)
+	s.mustExec(`CREATE TRIGGER boom BEFORE UPDATE ON enrolments FOR EACH ROW WHEN (OLD.status = 'CANCELLED' AND NEW.status <> 'CANCELLED') EXECUTE FUNCTION boom()`)
+	_, err = undo(removal, chosen)
+	stays("a failure", "internal", err)
+	s.mustExec(`DROP TRIGGER boom ON enrolments`)
+	if got, err = undo(removal, chosen); err != nil || told(got)["Töpfern"] != "CONFIRMED" || s.inPlan(student) != before {
+		t.Errorf("undone: %v %v\n%s\nwas\n%s", told(got), err, s.inPlan(student), before)
+	}
+	// A swap knows what it took: another one is refused.
+	swap, err := s.enrol(s.as(user), instead, first)
+	if err != nil || swap.RemovalId == "" {
+		t.Fatalf("the swap: %v %v", swap, err)
+	}
+	after = s.inPlan(student)
+	_, err = undo(swap.RemovalId, strange)
+	stays("another one than the swap's", "instead_enrolment_id", err)
+	if _, err = undo(swap.RemovalId, chosen); err != nil || s.inPlan(student) != before {
+		t.Errorf("the swap's own: %v\n%s", err, s.inPlan(student))
+	}
+}

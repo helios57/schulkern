@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { ReportFilter } from '../../../../gen/schulkern/epochs/v1/reports';
+import { ReportChoice, ReportFilter } from '../../../../gen/schulkern/epochs/v1/reports';
 import { I18n } from '../../../core/i18n/i18n';
-import { PlaceChoice, PlaceFilter } from '../../../core/lists/place-filter';
+import { PlaceChoice, PlaceFilter, shownChoice } from '../../../core/lists/place-filter';
 import { value } from '../../../core/people/labels';
 import { Field, Input } from '../../../ui/field';
 import { ReportsApi } from './reports.api';
+
+const NOTHING: ReportChoice = { siteId: '', levelId: '', coachUserId: '' };
 
 /**
  * The filter of the evaluations (issue 470; UJ-17.S151; board CoachReports): the one of the school's lists, the site first, then the levels there, and in the
@@ -48,12 +50,17 @@ export class ReportFilterBar {
   protected readonly api = inject(ReportsApi);
   protected readonly value = value;
   readonly filter = input.required<ReportFilter>();
+  /** The choice the shown answer was asked for: a newer one is still on its way. */
+  readonly asked = input.required<ReportChoice | undefined>();
   readonly withCoach = input(false);
 
-  /** The choice made last counts, also while its answer is on the way: the next one goes on from it. */
-  protected readonly choice = computed(
-    () => this.api.choice() ?? this.filter().choice ?? { siteId: '', levelId: '', coachUserId: '' },
-  );
+  /** What somebody chose, whole: a part that does not apply here stays in it, and a change of another part keeps it. */
+  private readonly chosen = computed(() => this.api.choice() ?? this.filter().asked ?? NOTHING);
+  /** What the fields show: what applies, and a choice whose answer is on its way as it was made. */
+  protected readonly choice = computed(() => {
+    const newest = this.api.choice();
+    return newest && newest !== this.asked() ? newest : (this.filter().choice ?? NOTHING);
+  });
   /** The levels are those of the chosen site already. */
   protected readonly pairs = computed<PlaceChoice[]>(() =>
     this.filter().levels.map((l) => ({ siteId: this.choice().siteId, levelId: l.id })),
@@ -61,11 +68,15 @@ export class ReportFilterBar {
 
   /** Another site or level keeps the rest; the server drops a part that nobody has there. */
   protected pickPlace(place: PlaceChoice): void {
-    const levelId = place.siteId === this.choice().siteId ? place.levelId : this.choice().levelId;
-    this.api.narrow({ ...this.choice(), siteId: place.siteId, levelId });
+    const shown = shownChoice(this.choice(), this.filter().sites, this.filter().levels, this.pairs());
+    this.api.narrow(
+      place.siteId === shown.siteId
+        ? { ...this.chosen(), levelId: place.levelId }
+        : { ...this.chosen(), siteId: place.siteId },
+    );
   }
 
   protected pickCoach(coachUserId: string): void {
-    this.api.narrow({ ...this.choice(), coachUserId });
+    this.api.narrow({ ...this.chosen(), coachUserId });
   }
 }

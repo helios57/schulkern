@@ -180,8 +180,8 @@ func (a presentIn) Attended(_ context.Context, _ halfdays.Querier, _ []string, f
 	return map[string][]halfdays.Period{a.student: {{From: from, To: to, Attends: a.mask}}}, nil
 }
 
-// UJ-16.S85: who is not at the school at the time, by the half-days, is a hint that needs no reason. Over noon somebody is there who attends both
-// half-days.
+// UJ-16.S85: who is not at the school at the time, by the half-days, is a hint that needs no reason. The border
+// between the two is the *Mittag* of the school; over it somebody is there who attends both.
 func TestCoaching_notPresent(t *testing.T) {
 	t.Parallel()
 	c := newCoachSite(t)
@@ -189,15 +189,18 @@ func TestCoaching_notPresent(t *testing.T) {
 	afternoon := halfdays.HalfDay{Weekday: 2, Afternoon: true}.Mask()
 	for name, x := range map[string]struct {
 		mask       halfdays.Mask
+		noon       string
 		start, end string
 		hint       bool
 	}{
-		"noon, only the morning": {tuesday, "12:15", "12:45", true}, "noon, both": {tuesday | afternoon, "12:15", "12:45", false},
-		"the morning": {tuesday, "09:00", "09:30", false}, "the afternoon": {tuesday, "14:00", "14:30", true},
+		"noon, only the morning": {tuesday, "12:00", "12:15", "12:45", true}, "after noon, only the afternoon": {afternoon, "12:00", "12:15", "12:45", false},
+		"over noon, only the afternoon": {afternoon, "12:30", "12:15", "12:45", true}, "over noon, both": {tuesday | afternoon, "12:30", "12:15", "12:45", false},
+		"the morning": {tuesday, "12:00", "09:00", "09:30", false}, "the afternoon": {tuesday, "12:00", "14:00", "14:30", true},
 	} {
 		hooks := &halfdays.Hooks{}
 		hooks.SetPresence(presentIn{c.mael, x.mask})
 		c.site.svc.UseHalfDays(hooks)
+		c.exec(`UPDATE school_settings SET noon = $1::time`, x.noon)
 		got, err := c.svc.SaveCoachingAppointment(c.lukas, &epochsv1.SaveCoachingAppointmentRequest{Appointment: weekly("", x.start, x.end, c.mael, c.nora), CheckOnly: true})
 		if err != nil {
 			t.Fatal(err)

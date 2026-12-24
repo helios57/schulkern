@@ -267,7 +267,14 @@ export interface ReportFilter {
   /** The coaches of the students at the chosen site and level; empty in the statistics of a coach. */
   coaches: ReportOption[];
   /** What applies: a part that fits nobody (any more) is all. */
-  choice: ReportChoice | undefined;
+  choice:
+    | ReportChoice
+    | undefined;
+  /**
+   * What was asked for: the choice of the request, or the one the caller made last. The statistics of a coach know only her coachees, so a
+   * part that fits none of them is all there and stays chosen for the whole school; a change of one part keeps the others of this choice.
+   */
+  asked: ReportChoice | undefined;
 }
 
 /** The request of SaveReportChoice. */
@@ -1217,7 +1224,7 @@ export const ReportOption: MessageFns<ReportOption> = {
 };
 
 function createBaseReportFilter(): ReportFilter {
-  return { sites: [], levels: [], coaches: [], choice: undefined };
+  return { sites: [], levels: [], coaches: [], choice: undefined, asked: undefined };
 }
 
 export const ReportFilter: MessageFns<ReportFilter> = {
@@ -1233,6 +1240,9 @@ export const ReportFilter: MessageFns<ReportFilter> = {
     }
     if (message.choice !== undefined) {
       ReportChoice.encode(message.choice, writer.uint32(34).fork()).join();
+    }
+    if (message.asked !== undefined) {
+      ReportChoice.encode(message.asked, writer.uint32(42).fork()).join();
     }
     return writer;
   },
@@ -1282,6 +1292,14 @@ export const ReportFilter: MessageFns<ReportFilter> = {
             message.choice = ReportChoice.decode(reader, reader.uint32());
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.asked = ReportChoice.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1302,6 +1320,7 @@ export const ReportFilter: MessageFns<ReportFilter> = {
         ? object.coaches.map((e: any) => ReportOption.fromJSON(e))
         : [],
       choice: isSet(object.choice) ? ReportChoice.fromJSON(object.choice) : undefined,
+      asked: isSet(object.asked) ? ReportChoice.fromJSON(object.asked) : undefined,
     };
   },
 
@@ -1319,6 +1338,9 @@ export const ReportFilter: MessageFns<ReportFilter> = {
     if (message.choice !== undefined) {
       obj.choice = ReportChoice.toJSON(message.choice);
     }
+    if (message.asked !== undefined) {
+      obj.asked = ReportChoice.toJSON(message.asked);
+    }
     return obj;
   },
 
@@ -1332,6 +1354,9 @@ export const ReportFilter: MessageFns<ReportFilter> = {
     message.coaches = object.coaches?.map((e) => ReportOption.fromPartial(e)) || [];
     message.choice = (object.choice !== undefined && object.choice !== null)
       ? ReportChoice.fromPartial(object.choice)
+      : undefined;
+    message.asked = (object.asked !== undefined && object.asked !== null)
+      ? ReportChoice.fromPartial(object.asked)
       : undefined;
     return message;
   },

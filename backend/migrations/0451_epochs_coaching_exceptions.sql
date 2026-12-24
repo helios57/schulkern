@@ -8,9 +8,11 @@ ALTER TABLE coaching_appointment_students
     ADD COLUMN override_codes  text[] NOT NULL DEFAULT '{}',
     ADD CHECK (override_reason IS NOT NULL OR override_codes = '{}');
 
--- Every student of an appointment that was saved over warnings had the mark. She keeps it, unless what is stored proves that nothing
--- concerned her: the window takes coaching and the grid has no maximum, both unchanged since the save, she has no other appointment on that
--- weekday, and no offering she ever enrolled in lies at that time, all of them unchanged since the save too.
+-- Every student of an appointment that was saved over warnings had the mark. She keeps it, unless none of these holds, judged by what is stored
+-- today: the settings of the grid were saved after the appointment, the grid has a maximum per week, or windows that take coaching of which this is
+-- none; she has another appointment on that weekday, whatever its time; an offering she ever enrolled in, in any state, lies at that time or was
+-- changed after the appointment; the appointment is a single one on a holiday. What left no trace is not seen: a time window whose hours changed
+-- since, an enrolment or an appointment deleted since. So a mark can go that had a cause, and one can stay that had none.
 UPDATE coaching_appointment_students s SET override_reason = a.override_reason
 FROM coaching_appointments a
 WHERE a.appointment_id = s.appointment_id AND a.override_reason IS NOT NULL
