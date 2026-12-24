@@ -19,7 +19,7 @@
       <sk-field
         [label]="i18n.t('settings.noon.at')"
         [help]="i18n.t('settings.noon.help')"
-        [error]="wrong() ? i18n.t('settings.noon.error') : ''"
+        [error]="wrongAt() ? i18n.t('settings.noon.error') : ''"
       >
         <input
           skInput
@@ -30,6 +30,34 @@
           data-e2e="tw.noon.at"
         />
       </sk-field>
+      <label class="sk-check">
+        <input type="checkbox" [checked]="d.has" (change)="form.set({ has: !d.has })" data-e2e="tw.midday.has" />
+        {{ i18n.t('settings.midday.has') }}
+      </label>
+      @if (d.has) {
+        <div class="sk-fieldrow">
+          <sk-field [label]="i18n.t('settings.midday.from')" [error]="wrongMidday()">
+            <input
+              skInput
+              class="sk-num"
+              type="time"
+              [value]="d.from"
+              (input)="form.set({ from: value($event) })"
+              data-e2e="tw.midday.from"
+            />
+          </sk-field>
+          <sk-field [label]="i18n.t('settings.midday.until')">
+            <input
+              skInput
+              class="sk-num"
+              type="time"
+              [value]="d.until"
+              (input)="form.set({ until: value($event) })"
+              data-e2e="tw.midday.until"
+            />
+          </sk-field>
+        </div>
+      }
       <div class="sk-actions">
         <button skButton (click)="form.close()" data-e2e="tw.noon.cancel">{{ i18n.t('settings.cancel') }}</button>
         <button skButton variant="primary" type="submit" [disabled]="form.saving()" data-e2e="tw.noon.save">
@@ -42,6 +70,16 @@
       <strong class="sk-num" data-e2e="tw.noon.value">{{ settings()?.noon }}</strong>
     </p>
     <p class="sk-help sk-m0">{{ i18n.t('settings.noon.help') }}</p>
+    <p class="sk-m0" data-e2e="tw.midday.value">
+      @if (midday(); as times) {
+        {{ i18n.t('settings.midday.title') }} <strong class="sk-num">{{ times }}</strong>
+      } @else {
+        {{ i18n.t('settings.midday.none') }}
+      }
+    </p>
+    @if (midday()) {
+      <p class="sk-help sk-m0">{{ i18n.t('settings.midday.help') }}</p>
+    }
   }
   @if (over().length > 0) {
     <div class="sk-notice-line" data-e2e="tw.noon.over">

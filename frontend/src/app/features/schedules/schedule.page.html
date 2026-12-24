@@ -70,7 +70,7 @@
           }
         </div>
         @if (d.current; as now) {
-          <sk-half-week [before]="now.halfDays" />
+          <sk-half-week [before]="weekText(now.halfDays, now.addedMiddays)" [midday]="hasMidday()" />
           <p class="sk-xs sk-muted sk-m0" data-e2e="schedule.since">{{ i18n.t('schedules.legend') }} {{ since() }}</p>
         } @else {
           <p class="sk-sm sk-muted sk-m0" data-e2e="schedule.none">{{ i18n.t('schedules.notEnrolled') }}</p>
@@ -113,7 +113,11 @@
                 </div>
               </div>
             }
-            <sk-half-week [before]="r.before" [after]="r.after" />
+            <sk-half-week
+              [before]="weekText(r.before, r.beforeMiddays)"
+              [after]="weekText(r.after, r.afterMiddays)"
+              [midday]="hasMidday()"
+            />
             <dl class="sk-kv">
               <dt>{{ i18n.t('schedules.change') }}</dt>
               <dd class="sk-strong" data-e2e="schedule.request.change">{{ change(r) }}</dd>
@@ -165,7 +169,19 @@
             pickCount()
           }}</span>
         </div>
-        <sk-half-pick labelledBy="sd-t-pick" [week]="week()" (weekChange)="switchTo($event)" />
+        <sk-half-pick labelledBy="sd-t-pick" [week]="week()" [midday]="hasMidday()" (weekChange)="switchTo($event)" />
+        @if (hasMidday()) {
+          <p class="sk-help sk-m0">{{ i18n.t('schedules.midday.help') }}</p>
+        }
+        <div role="status">
+          @if (lost(); as days) {
+            <div class="sk-row sk-row--info" data-e2e="schedule.form.midday.lost">
+              <sk-icon name="info" /><span class="sk-grow sk-min0">{{
+                i18n.t('schedules.midday.lost', { days })
+              }}</span>
+            </div>
+          }
+        </div>
         @if (pickError(); as e) {
           <div class="sk-error" role="alert" data-e2e="schedule.form.pick.error"><sk-icon name="alert" />{{ e }}</div>
         }

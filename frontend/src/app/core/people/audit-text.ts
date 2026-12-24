@@ -34,6 +34,8 @@ const SETTINGS_SECTIONS: Readonly<Record<string, I18nKey>> = {
   // Slice 5A.3: the offered languages.
   languages: 'people.audit.settings.languages',
   noon: 'people.audit.settings.noon',
+  // Slice 7B.1: noon and the midday around it.
+  day_parts: 'people.audit.settings.day_parts',
   // Slice 6C.0: the lines of the bus, the groups of the care, the prepared broadcasts.
   bus_route: 'people.audit.settings.bus_route',
   care_offer: 'people.audit.settings.care_offer',
@@ -718,13 +720,17 @@ export class AuditText {
 
   /** A change of a student's half-days ("1111001010" to "1111000000 2026-10-19") as "Halbtage 6 → 4 ab 19.10.2026" (milestone 5B). */
   schedule(entry: AuditEntry): string {
-    const count = (week: string) => [...week].filter((c) => c === '1').length;
+    // Behind "+" stand the middays that were added (slice 7B.1); behind "-" those of a school that had no midday then, which nobody saw.
+    const count = (part = '') => [...part].filter((c) => c === '1').length;
     const [week = '', from = ''] = entry.after.split(' ');
-    return this.i18n.t('people.trail.change.schedule', {
-      before: count(entry.before),
-      after: count(week),
+    const [before, after] = [entry.before, week].map((w) => w.replace(/-.*$/, '').split('+')) as [string[], string[]];
+    const text = this.i18n.t('people.trail.change.schedule', {
+      before: count(before[0]),
+      after: count(after[0]),
       date: from.split('-').reverse().join('.'),
     });
+    if ((before[1] ?? '') === (after[1] ?? '')) return text;
+    return `${text}, ${this.i18n.t('people.trail.change.middays', { before: count(before[1]), after: count(after[1]) })}`;
   }
 
   /** The rules for half-days as the trail stores them: "mindestens 5, Frist 28 Tage, Pflicht Primarschule: 1" (milestone 5B). */

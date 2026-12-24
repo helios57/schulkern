@@ -45,7 +45,8 @@ function part(s: SchoolSettings, what: SavedPart): unknown {
     case 'roleNames':
       return s.roleNames.map((n) => [n.role, n.name]);
     case 'noon':
-      return [s.noon];
+    case 'dayParts':
+      return [s.noon, s.dayParts];
     case 'levels':
       return [s.levels, s.gradeLabels];
     case 'rooms':

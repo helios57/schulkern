@@ -83,7 +83,7 @@
           <div class="sk-grow sk-min0">{{ text }}</div>
         </div>
       }
-      <sk-half-week [before]="r.preview?.before || r.before" [after]="r.preview?.after || r.after" />
+      <sk-half-week [before]="weeks(r)[0]" [after]="weeks(r)[1]" [midday]="hasMidday()" />
       <dl class="sk-kv">
         <dt>{{ i18n.t('schedules.change') }}</dt>
         <dd class="sk-strong" data-e2e="decide.change">{{ change(r) }}</dd>
@@ -102,6 +102,12 @@
             }
           </dl>
         </section>
+      }
+      @if (pointless(r)) {
+        <div class="sk-banner" role="status" data-e2e="decide.noMidday">
+          <sk-icon name="info" />
+          <div class="sk-grow sk-min0">{{ i18n.t('schedules.decide.noMidday', { name: r.requestedByName }) }}</div>
+        </div>
       }
       @if (past()) {
         <div class="sk-banner" role="status" data-e2e="decide.past">
@@ -207,7 +213,7 @@
               {{ i18n.t('schedules.decide.reject') }}
             </button>
           }
-          @if (!gone() && !form().rejecting) {
+          @if (!gone() && !pointless(r) && !form().rejecting) {
             <button skButton variant="primary" [disabled]="busy()" (click)="approve(r)" data-e2e="decide.approve">
               {{ i18n.t(warnings().length > 0 ? 'schedules.decide.approveAnyway' : 'schedules.decide.approve') }}
             </button>

@@ -92,13 +92,63 @@ func TestSaveNoon(t *testing.T) {
 		t.Errorf("the evening: %v", err)
 	}
 	rows := s.audits()
-	if err := save("11:35"); err != nil || s.get().GetNoon() != "11:35" || s.audits() != rows+1 {
+	if err := save("12:35"); err != nil || s.get().GetNoon() != "12:35" || s.audits() != rows+1 {
 		t.Errorf("saved: %v, %q", err, s.get().GetNoon())
 	}
-	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE field = 'noon' AND before_value LIKE '%12:00%' AND after_value LIKE '%11:35%'`); n != 1 {
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE field = 'noon' AND before_value LIKE '%12:00%' AND after_value LIKE '%12:35%'`); n != 1 {
 		t.Errorf("%d audit rows with both times", n)
 	}
-	if err := save("11:35"); err != nil || s.audits() != rows+1 {
+	if err := save("12:35"); err != nil || s.audits() != rows+1 {
 		t.Errorf("the same again: %v", err)
+	}
+	// A noon before the midday takes its beginning along, and the one audit row says both.
+	if err := save("11:35"); err != nil || s.audits() != rows+2 {
+		t.Errorf("before the midday: %v", err)
+	}
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE field = 'day_parts' AND before_value LIKE '%"midday_from":"12:00"%' AND after_value LIKE '%"noon":"11:35","midday_from":"11:35"%'`); n != 1 {
+		t.Errorf("%d audit rows with the midday that moved", n)
+	}
+}
+
+// The parts of the day are saved together (slice 7B.1, REQ-CUST-GOV-054; UJ-03.S86): one audit row, a refusal that names what is wrong, a school
+// without a midday, and the old section, which moves noon alone.
+func TestSaveDayParts(t *testing.T) {
+	s := newSite(t, "")
+	karin := s.as(seed.Karin.Persona)
+	save := func(noon, from, until string) error {
+		_, err := s.save(karin, &corev1.SaveSchoolSettingsRequest{IdempotencyKey: keys(), Section: &corev1.SaveSchoolSettingsRequest_DayParts{
+			DayParts: &corev1.DayParts{Noon: noon, MiddayFrom: from, MiddayUntil: until}}})
+		return err
+	}
+	is := func() string {
+		p := s.get().GetDayParts()
+		return p.GetNoon() + " " + p.GetMiddayFrom() + "-" + p.GetMiddayUntil()
+	}
+	if is() != "12:00 12:00-13:30" {
+		t.Errorf("at first: %s", is())
+	}
+	rows := s.audits()
+	for _, c := range [][4]string{{"20:00", "11:45", "13:30", "noon"}, {"12:00", "13:00", "12:00", "midday"}, {"12:00", "11:45", "", "midday"}, {"12:00", "12:15", "13:30", "midday_without_noon"}} {
+		if err := save(c[0], c[1], c[2]); code(err) != codes.InvalidArgument || status.Convert(err).Message() != c[3] {
+			t.Errorf("%v: %v", c, err)
+		}
+	}
+	if s.audits() != rows || is() != "12:00 12:00-13:30" {
+		t.Errorf("a refusal changed something: %s", is())
+	}
+	if err := save("12:00", "11:45", "13:30"); err != nil || is() != "12:00 11:45-13:30" || s.get().GetNoon() != "12:00" || s.audits() != rows+1 {
+		t.Errorf("saved: %v, %s", err, is())
+	}
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE field = 'day_parts' AND before_value LIKE '%"midday_from":"12:00"%' AND after_value LIKE '%"midday_from":"11:45"%'`); n != 1 {
+		t.Errorf("%d audit rows with both middays", n)
+	}
+	if err := save("12:00", "11:45", "13:30"); err != nil || s.audits() != rows+1 {
+		t.Errorf("the same again: %v", err)
+	}
+	if _, err := s.save(karin, &corev1.SaveSchoolSettingsRequest{IdempotencyKey: keys(), Section: &corev1.SaveSchoolSettingsRequest_Noon{Noon: "11:30"}}); err != nil || is() != "11:30 11:30-13:30" {
+		t.Errorf("noon alone: %v, %s", err, is())
+	}
+	if err := save("12:00", "", ""); err != nil || is() != "12:00 -" {
+		t.Errorf("a school without a midday: %v, %s", err, is())
 	}
 }

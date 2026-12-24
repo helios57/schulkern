@@ -61,9 +61,15 @@ func TestHalfDays(t *testing.T) {
 	if got := line(change(date(11, 9), summer, wednesdayAM)); got != "meals: Mittagstisch: Das Abo bleibt, wie es ist: Dienstag, Donnerstag." {
 		t.Errorf("Wednesday, a day without lunch: %q", got)
 	}
-	const hit = "meals: Mittagstisch: An diesen Tagen fällt ein Halbtag weg, und das Mittagessen ist angemeldet: Donnerstag. Das Abo ändert sich nicht von selbst."
+	const hit = "meals: Mittagstisch: An diesen Tagen fällt ein Halbtag oder der Mittag weg, und das Mittagessen ist angemeldet: Donnerstag. Das Abo ändert sich nicht von selbst."
 	if got := line(change(date(11, 9), summer, thursdayPM|wednesdayAM)); got != hit {
 		t.Errorf("Thursday: %q", got)
+	}
+	// Only the midday of Thursday falls away: the child goes home before lunch.
+	noon := change(date(11, 9), summer, 0)
+	noon.Weeks[1].BeforeMiddays, noon.Weeks[1].AfterMiddays = 1<<3|1<<2, 0
+	if got := line(noon); got != hit {
+		t.Errorf("the midday of Thursday: %q", got)
 	}
 	// After the last meal, and for days that have passed, there is nothing to decide.
 	if got := line(change(date(12, 21), summer, thursdayPM)); got != "" {
@@ -89,9 +95,41 @@ func TestHalfDays(t *testing.T) {
 		t.Errorf("the subscription changed: %s", after)
 	}
 	text := meals.Renderers()[meals.KindHalfDays].Render(i18n.DeCH, notify.View{Kind: meals.KindHalfDays, Student: &notify.Student{FirstName: "Leo", Keeps: true},
-		Params: notify.Params{After: "4", Subject: "2026-11-09"}})
-	if text.What != "Die Halbtage von Leo ändern ab Mo 09.11.2026. An diesen Tagen fällt ein Halbtag weg, und das Mittagessen ist angemeldet: Donnerstag. Bitte entscheiden, ob das Abo so bleibt; es ändert sich nicht von selbst." || text.Link != meals.ChildrenPath {
+		Params: notify.Params{Before: "midday", After: "4", Subject: "2026-11-09"}})
+	if text.What != "Die Halbtage von Leo ändern ab Mo 09.11.2026. An diesen Tagen fällt ein Halbtag oder der Mittag weg, und das Mittagessen ist angemeldet: Donnerstag. Bitte entscheiden, ob das Abo so bleibt; es ändert sich nicht von selbst." || text.Link != meals.ChildrenPath {
 		t.Errorf("the notice: %+v", text)
+	}
+	// In a school without a midday no text of the lunch names one: not the line, not the notice.
+	l.exec(`UPDATE school_settings SET midday_from = NULL, midday_until = NULL`)
+	l.exec(`DELETE FROM notifications`)
+	if got := line(change(date(11, 9), summer, thursdayPM)); got != strings.Replace(hit, " oder der Mittag", "", 1) {
+		t.Errorf("Thursday without a midday: %q", got)
+	}
+	// A hidden midday that goes takes nothing away that anybody sees.
+	const stays = "meals: Mittagstisch: Das Abo bleibt, wie es ist: Dienstag, Donnerstag."
+	if got := line(noon); got != stays {
+		t.Errorf("only the hidden midday of Thursday: %q", got)
+	}
+	approve(noon)
+	if got := l.told(meals.KindHalfDays); got != "" {
+		t.Errorf("told of a hidden midday: %q", got)
+	}
+	approve(change(date(11, 9), summer, thursdayPM))
+	var payload []byte
+	if err := l.pool.QueryRow(ctx, `SELECT payload FROM notifications WHERE kind = $1 LIMIT 1`, meals.KindHalfDays).Scan(&payload); err != nil {
+		t.Fatal(err)
+	}
+	params, err := notify.ParseParams(payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, locale := range []i18n.Locale{i18n.DeCH, i18n.FrCH, i18n.ItCH, i18n.En} {
+		what := meals.Renderers()[meals.KindHalfDays].Render(locale, notify.View{Kind: meals.KindHalfDays, Student: &notify.Student{FirstName: "Leo", Keeps: true}, Params: params}).What
+		for _, word := range []string{"oder der Mittag", "ou le midi", "o il mezzogiorno", "or the midday"} {
+			if strings.Contains(what, word) {
+				t.Errorf("%s: the notice names a midday: %q", locale, what)
+			}
+		}
 	}
 	// A broken connection is an error, never a preview without the line.
 	stopped, cancel := context.WithCancel(ctx)

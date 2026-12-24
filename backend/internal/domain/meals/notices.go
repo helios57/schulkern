@@ -97,6 +97,9 @@ func Renderers() map[string]notify.Renderer {
 			}
 			if v.Kind == KindHalfDays {
 				args["after"] = weekdayNames(l, v.Params.After)
+				if v.Params.Before == withMidday {
+					text = i18n.NoticeMealHalfDaysMidday
+				}
 			}
 			if v.Kind == KindReduced {
 				args["after"] = v.Params.After

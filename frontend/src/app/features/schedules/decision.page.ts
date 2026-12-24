@@ -25,7 +25,7 @@ import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { HalfWeek } from './half-week';
-import { addDays, changeText, count, countText, warningText } from './half-days';
+import { addDays, changeText, count, countText, laterText, onlyMidday, warningText, weekText } from './half-days';
 import { requestChip } from './schedule.page';
 import { SchedulesApi } from './schedules.api';
 
@@ -60,6 +60,7 @@ export class ScheduleDecisionPage {
 
   protected readonly open = signal<readonly ScheduleRequest[]>([]);
   protected readonly decided = signal<readonly ScheduleRequest[]>([]);
+  protected readonly hasMidday = signal(false);
   protected readonly loaded = signal(false);
   protected readonly failed = signal(false);
   /** The request on the page: the oldest open one or the one she chose. It stays when somebody else decides it. */
@@ -122,6 +123,7 @@ export class ScheduleDecisionPage {
       this.follow(answer);
       this.open.set(answer.open);
       this.decided.set(answer.decided);
+      this.hasMidday.set(answer.hasMidday);
       this.loaded.set(true);
       this.failed.set(false);
     } catch (error) {
@@ -234,7 +236,7 @@ export class ScheduleDecisionPage {
     if (reason === undefined) return;
     await this.decide(r, async () => {
       await this.api.approve(crypto.randomUUID(), r.id, r.preview?.scheduleVersion ?? 0n, reason);
-      const day = r.effectiveFrom!;
+      const day = r.preview?.changesFrom ?? r.effectiveFrom!;
       return this.i18n.t('schedules.decide.approved', {
         name: r.studentFirstName,
         date: numericDate(day),
@@ -287,11 +289,23 @@ export class ScheduleDecisionPage {
   }
   /** The change on the timetable of now; the wished one while the day lies outside the enrollment. */
   protected change(r: ScheduleRequest): string {
-    const [before, after] = r.preview?.before ? [r.preview.before, r.preview.after] : [r.before, r.after];
-    return `${count(before)} → ${countText(this.i18n, count(after))} · ${changeText(this.i18n, before, after)}`;
+    if (this.pointless(r)) return this.i18n.t('schedules.midday.off');
+    const [before, after] = this.weeks(r);
+    return `${count(before)} → ${countText(this.i18n, count(after))} · ${laterText(this.i18n, changeText(this.i18n, before, after, this.hasMidday()), r.effectiveFrom, r.preview?.changesFrom)}`;
   }
   protected short(r: ScheduleRequest): string {
-    return `${count(r.before)} → ${count(r.after)}: ${changeText(this.i18n, r.before, r.after)}`;
+    if (this.pointless(r)) return this.i18n.t('schedules.midday.off');
+    const [before, after] = [weekText(r.before, r.beforeMiddays), weekText(r.after, r.afterMiddays)];
+    return `${count(before)} → ${count(after)}: ${changeText(this.i18n, before, after, this.hasMidday())}`;
+  }
+  /** Only the midday was asked for, and the school has none any more: there is nothing to approve. */
+  protected pointless(r: ScheduleRequest): boolean {
+    return !this.hasMidday() && onlyMidday(r);
+  }
+  /** The weeks on the timetable of now; the wished ones while the day lies outside the enrollment. */
+  protected weeks(r: ScheduleRequest): [string, string] {
+    const p = r.preview?.before ? r.preview : r;
+    return [weekText(p.before, p.beforeMiddays), weekText(p.after, p.afterMiddays)];
   }
   protected quoted(text: string): string {
     return `«${text}»`;

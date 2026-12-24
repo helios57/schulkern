@@ -45,6 +45,12 @@
   padding: 4px 2px;
 }
 
+/* A midday that comes with both half-days, or that no half-day allows. */
+.sk-hd-seg > button[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .sk-hd-kids {
   flex: 0 1 260px;
 }

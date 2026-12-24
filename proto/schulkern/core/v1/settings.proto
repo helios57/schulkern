@@ -373,6 +373,8 @@ message SchoolSettings {
   int32 co_decide_grade = 40;
   // When the morning of the school ends and its afternoon begins, "12:00": where a half-day of absence begins or ends, on every weekday.
   string noon = 22;
+  // The parts of the school day (REQ-CUST-GOV-054).
+  DayParts day_parts = 23;
   // The school's own names of the roles of the staff (slice 9B.9); a role without an entry has its built-in name.
   repeated RoleName role_names = 41;
   // The rule by which a child enters the first school year of the canton (REQ-CUST-GOV-068).
@@ -530,9 +532,25 @@ message SaveSchoolSettingsRequest {
     // The rule by which a child enters 1H of the canton (REQ-CUST-GOV-068; UJ-17.S141): one audit row; live; nobody gets a notice, and no class
     // changes. INVALID_ARGUMENT "school_start" for a day that not every year has or an age outside 3 to 7.
     SchoolStart school_start = 42;
-    // When the morning ends and the afternoon begins, "HH:MM" from 09:00 to 16:00: one audit row, nobody is told. INVALID_ARGUMENT "noon".
+    // When the morning ends and the afternoon begins, "HH:MM" from 09:00 to 16:00: one audit row, nobody is told. The
+    // midday of the school widens when noon would lie outside, and then the audit row is that of day_parts, which sets both. INVALID_ARGUMENT "noon".
     string noon = 21;
+    // The parts of the school day (slice 7B.1; REQ-CUST-GOV-054; UJ-03.S86), noon among them, saved together: one audit row, nobody is told. A school
+    // that says it has no midday keeps the middays in the weeks of its children, not the two times: they are entered anew. INVALID_ARGUMENT "noon", "midday" (one time without the other, no time, or an end
+    // that is not after the beginning) and "midday_without_noon" (noon lies outside).
+    DayParts day_parts = 22;
   }
+}
+
+// The parts of a school day, one time for every weekday, "HH:MM" (REQ-CUST-GOV-054). What is before the midday is the morning, what is after it the
+// afternoon.
+message DayParts {
+  // Where a half-day of absence begins or ends; inside the midday.
+  string noon = 1;
+  // When the midday begins; empty, like its end, in a school whose day has no midday.
+  string midday_from = 2;
+  // When it ends.
+  string midday_until = 3;
 }
 
 // The answer to a save of one section of the school settings.

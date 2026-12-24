@@ -9,6 +9,12 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Abholberechtigte* | `authorized_pickup_persons` | People allowed to pick up a child (e.g. grandparents), maintained by custodial guardians. |
 | *Abholverbot* | `pickup_restrictions` | Decision of the KESB or a court that a person may not collect a child; the one word on every screen, no exception by the school (`REQ-CUST-SAFE-012`). |
 | *Abmeldung* | `absence` | A parent's notice that a child will not attend (half-day, day or range). |
+| *Anwesenheitsliste* · *Wer ist da* | attendance list (`core/onsite`) | Who is expected at a site in a part of the day: children, adults, visits, with the numbers per level (`REQ-CUST-SAFE-013`). Not the roll call (*Präsenzkontrolle*), which records who came. |
+| *Belegung* | `student_weekly_schedules` | The half-days and middays a child is at school, per weekday (`REQ-CUST-ACAD-003`). |
+| *Übergang* | `overlap_minutes` | The minutes before and after a border of the school day in which a list also shows the people of the neighbouring part, *Eben noch da* and *Kommen gleich* (`REQ-CUST-GOV-054`, `REQ-CUST-SAFE-013`). |
+| *Besuch* | `visits` | A visitor announced for a day at a site; the name is deleted after the day (`REQ-CUST-GOV-056`). |
+| *Einsatzplan* | `staff_plans` | At which site, with which level and in which parts of the day a member of the staff works, per weekday (`REQ-CUST-GOV-055`). |
+| *Sammelplatz* | assembly point (`evacuation_events`) | Where everybody meets in an evacuation or a drill, and the list on which they are ticked off (`REQ-CUST-SAFE-008`). |
 | *Darf allein gehen* | may leave alone | Per child: always, only with a note for the day, or never; shown with the pickup persons in care and safety (`REQ-CUST-OPS-011`). |
 | *Dienstnummer* | duty number | The phone of the school that somebody answers as long as children are at school, in care or on the bus (`REQ-CUST-GOV-024`). |
 | *Abschlusswoche* | closing week | The last week of an epoch: tests and hand-ins ([ADR-27](DECISIONS.md)). |

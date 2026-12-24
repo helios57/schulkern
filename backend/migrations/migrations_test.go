@@ -216,6 +216,26 @@ func TestMigration0138_levelBands(t *testing.T) {
 	}
 }
 
+// 0411 puts the midday around the noon that a school has already moved, never beside it.
+func TestMigration0411_theMiddayHoldsNoon(t *testing.T) {
+	pool, ctx := testfx.NewPool(t), context.Background()
+	sql, err := migrations.FS.ReadFile("0411_core_midday.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for noon, want := range map[string]string{"12:00": "12:00-13:30", "11:35": "11:35-13:30", "14:00": "12:00-14:00"} {
+		for _, step := range []string{`ALTER TABLE school_settings DROP COLUMN midday_from, DROP COLUMN midday_until`, `UPDATE school_settings SET noon = '` + noon + `'`, string(sql)} {
+			if _, err := pool.Exec(ctx, step); err != nil {
+				t.Fatal(err)
+			}
+		}
+		var got string
+		if err := pool.QueryRow(ctx, `SELECT to_char(midday_from, 'HH24:MI') || '-' || to_char(midday_until, 'HH24:MI') FROM school_settings`).Scan(&got); err != nil || got != want {
+			t.Errorf("noon at %s: %s, %v, want %s", noon, got, err, want)
+		}
+	}
+}
+
 // 0150 moves a trial that still waits for a decision to CONFIRMED and drops the code TRIAL from its warnings; a regular pending
 // enrolment is left alone. The test writes the old state into a clone and runs the file again.
 func TestMigration0150_trialAtOnce(t *testing.T) {

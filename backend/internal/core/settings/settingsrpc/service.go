@@ -62,6 +62,8 @@ const (
 	SectionLanguages = "languages"
 	// SectionNoon is when the morning ends and the afternoon begins.
 	SectionNoon = "noon"
+	// SectionDayParts are the parts of the school day, with noon (slice 7B.1).
+	SectionDayParts = "day_parts"
 )
 
 // Service implements SettingsService.
@@ -687,8 +689,27 @@ func (s *Service) section(p session.Principal, req *corev1.SaveSchoolSettingsReq
 		if err != nil {
 			return nil, invalidArgument(err)
 		}
-		return compared(SectionNoon, func(ctx context.Context, tx pgx.Tx, now, _ time.Time) error {
-			return settings.SaveNoon(ctx, tx, now, noon)
+		return func(ctx context.Context, tx pgx.Tx, now, today time.Time) ([]settings.Change, error) {
+			is, err := settings.ReadParts(ctx, tx)
+			if err != nil {
+				return nil, err
+			}
+			// The midday that moves with noon stands in the audit row too.
+			parts, section := is.WithNoon(noon), SectionNoon
+			if parts.From != is.From || parts.Until != is.Until {
+				section = SectionDayParts
+			}
+			return compared(section, func(ctx context.Context, tx pgx.Tx, now, _ time.Time) error {
+				return settings.SaveParts(ctx, tx, now, parts)
+			})(ctx, tx, now, today)
+		}, nil
+	case *corev1.SaveSchoolSettingsRequest_DayParts:
+		parts, err := settings.CleanParts(settings.Parts{Noon: sec.DayParts.GetNoon(), From: sec.DayParts.GetMiddayFrom(), Until: sec.DayParts.GetMiddayUntil()})
+		if err != nil {
+			return nil, invalidArgument(err)
+		}
+		return compared(SectionDayParts, func(ctx context.Context, tx pgx.Tx, now, _ time.Time) error {
+			return settings.SaveParts(ctx, tx, now, parts)
 		}), nil
 	case *corev1.SaveSchoolSettingsRequest_ApiAccess:
 		access := apiAccessOf(sec.ApiAccess)
@@ -998,6 +1019,7 @@ func Proto(a settings.All) *corev1.SchoolSettings {
 		SignIn:   &corev1.SignInSettings{Microsoft: a.SignIn.Microsoft, Google: a.SignIn.Google, LoginGrade: int32(a.SignIn.LoginGrade)},
 		Version:  a.Version,
 		Noon:     a.Noon,
+		DayParts: &corev1.DayParts{Noon: a.Parts.Noon, MiddayFrom: a.Parts.From, MiddayUntil: a.Parts.Until},
 
 		Languages: &corev1.LanguageSettings{DefaultLanguage: string(a.Languages.Default)},
 		Reach:     reachProto(a.Reach),
@@ -1072,6 +1094,12 @@ func sectionJSON(a settings.All, section string) string {
 		}{a.School.Name, a.School.ShortName, a.School.PrivacyURL, a.School.Phone}
 	case SectionNoon:
 		v = a.Noon
+	case SectionDayParts:
+		v = struct {
+			Noon  string `json:"noon"`
+			From  string `json:"midday_from"`
+			Until string `json:"midday_until"`
+		}{a.Parts.Noon, a.Parts.From, a.Parts.Until}
 	case SectionLanguages:
 		v = struct {
 			Offered []i18n.Locale `json:"offered"`

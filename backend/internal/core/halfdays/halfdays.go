@@ -137,6 +137,8 @@ type Querier interface {
 type Period struct {
 	From, To time.Time
 	Attends  Mask
+	// Added are the middays that were added to days with one half-day; Attends.Middays(Added) are all of them.
+	Added Middays
 }
 
 // Presence tells which half-days students attend (ADR-24).
@@ -150,6 +152,8 @@ type Presence interface {
 type Week struct {
 	From, To      time.Time
 	Before, After Mask
+	// BeforeMiddays and AfterMiddays are the weekdays on which she is there at midday (Mask.Middays).
+	BeforeMiddays, AfterMiddays Middays
 }
 
 // Change is a wished change of a student's half-days, for the preview.

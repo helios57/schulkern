@@ -10,17 +10,43 @@ import (
 	schedulesv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/schedules/v1"
 )
 
+// week is the week of a student: her half-days and the middays that were added to days with one of them (REQ-CUST-ACAD-003). added is always what the
+// half-days can have (halfdays.Mask.Keep), so two weeks are equal when they mean the same.
+type week struct {
+	mask  halfdays.Mask
+	added halfdays.Middays
+}
+
+// noted is a week as a notice keeps it: with the middays only in a school that has one, so a notice never speaks of a midday nobody sees.
+func (w week) noted(midday bool) string {
+	if !midday {
+		return w.mask.String()
+	}
+	return w.mask.String() + "+" + w.added.String()
+}
+
+// middayGone stands behind the week of a notice about a request for middays alone, decided after the school gave up its midday.
+const middayGone = " no midday"
+
+func parseWeek(mask, added string) (w week, err error) {
+	if w.mask, err = halfdays.Parse(mask); err != nil {
+		return w, err
+	}
+	w.added, err = halfdays.ParseMiddays(added)
+	return w, err
+}
+
 // span is a stretch of days [from, to) with the week a student attends. unset: she has no row for it and attends every
 // half-day; start is then the first day of the gap or, of a row, the row's first day (from may be cut to a later day).
 type span struct {
 	from, to time.Time
-	mask     halfdays.Mask
-	unset    bool
-	start    time.Time
+	week
+	unset bool
+	start time.Time
 }
 
 func (sp span) proto() *schedulesv1.SchedulePeriod {
-	return &schedulesv1.SchedulePeriod{From: dateProto(sp.from), Through: dateProto(sp.to.AddDate(0, 0, -1)), HalfDays: sp.mask.String(), Unset: sp.unset}
+	return &schedulesv1.SchedulePeriod{From: dateProto(sp.from), Through: dateProto(sp.to.AddDate(0, 0, -1)), HalfDays: sp.mask.String(), AddedMiddays: sp.added.String(), Unset: sp.unset}
 }
 
 // timetable is a student's enrolment over time and the weeks in it. version grows with every change of a row.
@@ -46,20 +72,20 @@ func loadTimetable(ctx context.Context, db Querier, student string) (timetable, 
 		return t, err
 	}
 	rows, err = db.Query(ctx, `
-		SELECT lower(valid_period), upper(valid_period), halfdays_mask::text, row_version FROM student_weekly_schedules
+		SELECT lower(valid_period), upper(valid_period), halfdays_mask::text, middays::text, row_version FROM student_weekly_schedules
 		WHERE student_id = $1::uuid ORDER BY 1`, student)
 	if err != nil {
 		return t, err
 	}
 	var version int64
-	var mask string
+	var mask, added string
 	var sp span
-	_, err = pgx.ForEachRow(rows, []any{&sp.from, &sp.to, &mask, &version}, func() error {
-		m, err := halfdays.Parse(mask)
+	_, err = pgx.ForEachRow(rows, []any{&sp.from, &sp.to, &mask, &added, &version}, func() error {
+		w, err := parseWeek(mask, added)
 		if err != nil {
 			return err
 		}
-		t.rows = append(t.rows, span{from: sp.from, to: sp.to, mask: m, start: sp.from})
+		t.rows = append(t.rows, span{from: sp.from, to: sp.to, week: w, start: sp.from})
 		t.version = max(t.version, version)
 		return nil
 	})
@@ -87,7 +113,7 @@ func (t timetable) from(d time.Time) []span {
 	at, start := d, e.from
 	gap := func(to time.Time) {
 		if at.Before(to) {
-			out = append(out, span{from: at, to: to, mask: halfdays.All, unset: true, start: start})
+			out = append(out, span{from: at, to: to, week: week{mask: halfdays.All}, unset: true, start: start})
 		}
 	}
 	for _, r := range t.rows {
@@ -123,15 +149,18 @@ func later(a, b time.Time) time.Time {
 	return b
 }
 
-// delta is the change from base to wished, laid over a week: what the request adds and takes away, nothing else.
-func delta(base, wished, week halfdays.Mask) halfdays.Mask {
-	return week&^(base&^wished) | wished&^base
+// delta is the change from base to wished, laid over a week: what the request adds and takes away, nothing else. An added midday that the half-days of
+// the result cannot have, because one of them is gone or both are there, falls away.
+func delta(base, wished, w week) week {
+	mask := w.mask&^(base.mask&^wished.mask) | wished.mask&^base.mask
+	added := w.added&^(base.added&^wished.added) | wished.added&^base.added
+	return week{mask, mask.Keep(added)}
 }
 
 // piece is a stretch of the timetable under a change.
 type piece struct {
 	span
-	after     halfdays.Mask
+	after     week
 	mandatory halfdays.Mask
 }
 
@@ -149,7 +178,7 @@ type ruling struct {
 // week in place, and a gap gets a row. A piece whose week does not change is left alone, so nothing of the history is lost.
 func apply(ctx context.Context, tx pgx.Tx, student string, pieces []piece, r ruling) error {
 	for _, p := range pieces {
-		if p.after == p.mask {
+		if p.after == p.week {
 			continue
 		}
 		if !p.unset {
@@ -165,9 +194,9 @@ func apply(ctx context.Context, tx pgx.Tx, student string, pieces []piece, r rul
 			}
 		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO student_weekly_schedules (student_id, valid_period, halfdays_mask, min_halfdays, mandatory_mask, override_reason, request_id, decided_by, decided_at, row_version)
-			VALUES ($1::uuid, daterange($2::date, $3::date), $4::text::bit(10), $5, $6::text::bit(10), NULLIF($7, ''), NULLIF($8, '')::uuid, NULLIF($9, '')::uuid, $10, $11)`,
-			student, iso(p.from), iso(p.to), p.after.String(), r.minimum, p.mandatory.String(), r.reason, r.requestID, r.by, r.at, r.version); err != nil {
+			INSERT INTO student_weekly_schedules (student_id, valid_period, halfdays_mask, min_halfdays, mandatory_mask, override_reason, request_id, decided_by, decided_at, row_version, middays)
+			VALUES ($1::uuid, daterange($2::date, $3::date), $4::text::bit(10), $5, $6::text::bit(10), NULLIF($7, ''), NULLIF($8, '')::uuid, NULLIF($9, '')::uuid, $10, $11, $12::text::bit(5))`,
+			student, iso(p.from), iso(p.to), p.after.mask.String(), r.minimum, p.mandatory.String(), r.reason, r.requestID, r.by, r.at, r.version, p.after.added.String()); err != nil {
 			return err
 		}
 	}
@@ -176,7 +205,7 @@ func apply(ctx context.Context, tx pgx.Tx, student string, pieces []piece, r rul
 
 // Set writes a student's timetable from a day to the end of her enrolment without a request (the fixtures of the tests). The week keeps the
 // school's minimum.
-func Set(ctx context.Context, tx pgx.Tx, now time.Time, student string, from time.Time, week halfdays.Mask) error {
+func Set(ctx context.Context, tx pgx.Tx, now time.Time, student string, from time.Time, halfDays halfdays.Mask) error {
 	if _, err := tx.Exec(ctx, `SELECT 1 FROM students WHERE student_id = $1::uuid FOR NO KEY UPDATE`, student); err != nil {
 		return err
 	}
@@ -190,7 +219,7 @@ func Set(ctx context.Context, tx pgx.Tx, now time.Time, student string, from tim
 	}
 	var pieces []piece
 	for _, sp := range t.from(from) {
-		pieces = append(pieces, piece{span: sp, after: week})
+		pieces = append(pieces, piece{span: sp, after: week{mask: halfDays}})
 	}
 	return apply(ctx, tx, student, pieces, ruling{minimum: set.minimum, at: now, version: t.version + 1})
 }

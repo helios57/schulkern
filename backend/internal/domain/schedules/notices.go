@@ -14,6 +14,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	schedulesv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/schedules/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -38,9 +39,16 @@ var (
 	EventSettings = string((&schedulesv1.ScheduleSettingsChanged{}).ProtoReflect().Descriptor().FullName())
 )
 
-func notice(kind string, r request, before, after halfdays.Mask, message string) notify.Notice {
+func notice(kind string, r request, before, after week, midday bool, message string) notify.Notice {
+	is, day := after.noted(midday), r.from
+	if !r.changes.IsZero() {
+		day = r.changes
+	}
+	if !midday && r.middaysOnly() {
+		is += middayGone
+	}
 	return notify.Notice{Kind: kind, SubjectKind: notify.SubjectStudent, SubjectID: r.student,
-		Params: notify.Params{Before: before.String(), After: after.String(), Subject: iso(r.from), Message: message}}
+		Params: notify.Params{Before: before.noted(midday), After: is, Subject: iso(day), Message: message}}
 }
 
 // tellRequested tells every school admin about a new request.
@@ -53,8 +61,12 @@ func tellRequested(ctx context.Context, tx pgx.Tx, now time.Time, p session.Prin
 	if err != nil {
 		return err
 	}
+	parts, err := settings.ReadParts(ctx, tx)
+	if err != nil {
+		return err
+	}
 	batch := notify.NewBatch(p.UserID, now)
-	if _, err := batch.Add(ctx, tx, notice(KindRequested, r, r.base, r.wished, ""), admins...); err != nil {
+	if _, err := batch.Add(ctx, tx, notice(KindRequested, r, r.base, r.wished, parts.HasMidday(), ""), admins...); err != nil {
 		return err
 	}
 	return batch.Close(ctx, tx)
@@ -67,15 +79,19 @@ func tellDecided(ctx context.Context, tx pgx.Tx, now time.Time, p session.Princi
 	if err != nil {
 		return err
 	}
+	parts, err := settings.ReadParts(ctx, tx)
+	if err != nil {
+		return err
+	}
 	kind, before, after := KindApproved, r.decidedFrom, r.decidedTo
 	if r.state == rejected {
 		kind, before, after = KindRejected, r.base, r.wished
 	}
 	batch := notify.NewBatch(p.UserID, now)
-	if _, err := batch.Add(ctx, tx, notice(kind, r, before, after, r.rejectReason), told.ids(true)...); err != nil {
+	if _, err := batch.Add(ctx, tx, notice(kind, r, before, after, parts.HasMidday(), r.rejectReason), told.ids(true)...); err != nil {
 		return err
 	}
-	if _, err := batch.Add(ctx, tx, notice(kind, r, before, after, ""), told.ids(false)...); err != nil {
+	if _, err := batch.Add(ctx, tx, notice(kind, r, before, after, parts.HasMidday(), ""), told.ids(false)...); err != nil {
 		return err
 	}
 	return batch.Close(ctx, tx)
@@ -113,20 +129,42 @@ func changed(ctx context.Context, tx pgx.Tx, now time.Time, r request, timetable
 }
 
 // changeText is what a change adds and takes away: "dazu Fr Vormittag", "weg Do Nachmittag, dazu Mi Nachmittag".
-func changeText(l i18n.Locale, before, after halfdays.Mask) string {
-	names := func(m halfdays.Mask) string {
+// The middays of a school that has one stand there when they are added, and when they fall away with a half-day; one that comes with the second
+// half-day of its day says nothing new.
+func changeText(l i18n.Locale, before, after week, midday bool) string {
+	names := func(m halfdays.Mask, middays halfdays.Middays) string {
 		var out []string
-		for _, d := range m.Days() {
-			out = append(out, d.Name(l))
+		for weekday := 1; weekday <= 5; weekday++ {
+			for _, d := range m.Days() {
+				if d.Weekday == weekday && !d.Afternoon {
+					out = append(out, d.Name(l))
+				}
+			}
+			if middays.Has(weekday) {
+				out = append(out, halfdays.MiddayName(l, weekday))
+			}
+			for _, d := range m.Days() {
+				if d.Weekday == weekday && d.Afternoon {
+					out = append(out, d.Name(l))
+				}
+			}
 		}
 		return strings.Join(out, ", ")
 	}
-	var parts []string
-	if gone := before &^ after; gone != 0 {
-		parts = append(parts, i18n.T(l, i18n.HalfDaysRemoved, map[string]string{"days": names(gone)}))
+	var gone, more halfdays.Middays
+	if midday {
+		was, is := before.mask.Middays(before.added), after.mask.Middays(after.added)
+		gone, more = was&^is, after.added&^was
 	}
-	if more := after &^ before; more != 0 {
-		parts = append(parts, i18n.T(l, i18n.HalfDaysAdded, map[string]string{"days": names(more)}))
+	var parts []string
+	if halves := before.mask &^ after.mask; halves != 0 || gone != 0 {
+		parts = append(parts, i18n.T(l, i18n.HalfDaysRemoved, map[string]string{"days": names(halves, gone)}))
+	}
+	if halves := after.mask &^ before.mask; halves != 0 || more != 0 {
+		parts = append(parts, i18n.T(l, i18n.HalfDaysAdded, map[string]string{"days": names(halves, more)}))
+	}
+	if len(parts) == 0 {
+		return i18n.T(l, i18n.HalfDaysUnchanged, nil)
 	}
 	return strings.Join(parts, "; ")
 }
@@ -151,14 +189,18 @@ func Renderers() map[string]notify.Renderer {
 			case v.Reader.Roles.Has(authz.RoleTeacher):
 				t.Link = "/student/" + v.Student.ID
 			}
-			before, _ := halfdays.Parse(v.Params.Before)
-			after, _ := halfdays.Parse(v.Params.After)
+			before, _ := parseNoted(v.Params.Before)
+			after, midday := parseNoted(v.Params.After)
+			change := changeText(l, before, after, midday)
+			if strings.HasSuffix(v.Params.After, middayGone) {
+				change = i18n.T(l, i18n.HalfDaysNoMidday, nil)
+			}
 			date := v.Params.Subject
 			if d, err := time.Parse(time.DateOnly, date); err == nil {
 				date = d.Format("02.01.2006")
 			}
-			t.What = i18n.T(l, what, map[string]string{"student": name, "before": strconv.Itoa(before.Len()), "after": strconv.Itoa(after.Len()),
-				"date": date, "change": changeText(l, before, after)})
+			t.What = i18n.T(l, what, map[string]string{"student": name, "before": strconv.Itoa(before.mask.Len()), "after": strconv.Itoa(after.mask.Len()),
+				"date": date, "change": change})
 			return t
 		}}
 	}

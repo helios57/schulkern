@@ -2,20 +2,20 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { SchoolSettings } from '../../../gen/schulkern/core/v1/settings';
 import { I18n } from '../i18n/i18n';
-import { NoonCard, crossing } from './noon-card';
+import { NoonCard, crossing, partsFaults } from './noon-card';
 import { SettingsApi } from './settings.api';
 import { settingsDictionary } from './settings.i18n';
 
 describe('NoonCard', () => {
   it('keeps a time that is typed while another one is saved, for the next save', async () => {
-    const settings = signal(SchoolSettings.fromPartial({ noon: '12:00' }));
+    const settings = signal(SchoolSettings.fromPartial({ noon: '12:00', dayParts: { noon: '12:00' } }));
     const sent: string[] = [];
     let answer: () => void = () => undefined;
-    const save = (r: { section: { noon: string } }) => {
-      sent.push(r.section.noon);
+    const save = (r: { section: { dayParts: { noon: string } } }) => {
+      sent.push(r.section.dayParts.noon);
       return new Promise((resolve) => {
         answer = () => {
-          settings.update((s) => ({ ...s, noon: r.section.noon }));
+          settings.update((s) => ({ ...s, noon: r.section.dayParts.noon, dayParts: { ...s.dayParts!, ...r.section.dayParts } }));
           resolve({ savedAt: new Date('2027-01-11T08:00:00Z') });
         };
       });
@@ -93,5 +93,22 @@ describe('the lessons over noon', () => {
       'Oberstufe: Di 11:55–12:45',
     ]);
     expect(crossing(two, '', day)).toEqual([]);
+  });
+});
+
+describe('the midday around noon', () => {
+  const draft = { at: '12:00', has: true, from: '11:45', until: '13:30' };
+
+  it('refuses what the server refuses, and nothing in a school without one', () => {
+    expect(partsFaults(draft)).toEqual({ at: false, midday: '' });
+    expect(partsFaults({ ...draft, from: '12:00' })).toEqual({ at: false, midday: '' });
+    expect(partsFaults({ ...draft, until: '12:00' })).toEqual({ at: false, midday: '' });
+    expect(partsFaults({ ...draft, from: '13:00', until: '12:00' }).midday).toBe('settings.midday.error');
+    expect(partsFaults({ ...draft, until: '11:45' }).midday).toBe('settings.midday.error');
+    expect(partsFaults({ ...draft, until: '' }).midday).toBe('settings.midday.error');
+    expect(partsFaults({ ...draft, from: '12:15' }).midday).toBe('settings.midday.noon');
+    expect(partsFaults({ ...draft, until: '11:50' }).midday).toBe('settings.midday.noon');
+    expect(partsFaults({ ...draft, has: false, from: '', until: '' })).toEqual({ at: false, midday: '' });
+    expect(partsFaults({ ...draft, at: '20:00' }).at).toBe(true);
   });
 });

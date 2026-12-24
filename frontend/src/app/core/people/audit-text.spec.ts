@@ -40,6 +40,21 @@ describe('the texts of the audit trail', () => {
       after: '1111000000 2026-10-19',
     });
     expect(text.change(half)).toBe('people.trail.change.schedule{"before":6,"after":4,"date":"19.10.2026"}');
+    // A midday that was added stands behind "+" and counts apart from the half-days (slice 7B.1).
+    const midday = entry({ ...half, before: '1111001010', after: '1111001010+10100 2026-10-19' });
+    expect(text.change(midday)).toBe(
+      'people.trail.change.schedule{"before":6,"after":6,"date":"19.10.2026"}, people.trail.change.middays{"before":0,"after":2}',
+    );
+    expect(text.change(entry({ ...midday, before: '1111001010+10100' }))).toBe(
+      'people.trail.change.schedule{"before":6,"after":6,"date":"19.10.2026"}',
+    );
+    // In a school that had no midday then, nobody saw them: the row holds them, the trail does not show them.
+    expect(text.change(entry({ ...midday, before: '1111001010-10000', after: '0111001010 2026-10-19' }))).toBe(
+      'people.trail.change.schedule{"before":6,"after":5,"date":"19.10.2026"}',
+    );
+    expect(text.change(entry({ ...midday, before: '1111001010', after: '1111101010-10000 2026-10-19' }))).toBe(
+      'people.trail.change.schedule{"before":6,"after":7,"date":"19.10.2026"}',
+    );
     const rules = entry({
       action: 'SETTINGS_CHANGED',
       field: 'half_days',

@@ -8053,6 +8053,24 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.DayParts": {
+        "description": "The parts of a school day, one time for every weekday, \"HH:MM\". What is before the midday is the morning, what is after it the afternoon.",
+        "properties": {
+          "middayFrom": {
+            "description": "When the midday begins; empty, like its end, in a school whose day has no midday.",
+            "type": "string"
+          },
+          "middayUntil": {
+            "description": "When it ends.",
+            "type": "string"
+          },
+          "noon": {
+            "description": "Where a half-day of absence begins or ends; inside the midday.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.DecideOverrideRequestRequest": {
         "description": "Asks to approve or decline one override request.",
         "properties": {
@@ -12369,6 +12387,11 @@
             "type": "integer",
             "x-schulkern-oneof": "section"
           },
+          "dayParts": {
+            "$ref": "#/components/schemas/schulkern.core.v1.DayParts",
+            "description": "The parts of the school day, noon among them, saved together: one audit row, nobody is told. A school that says it has no midday keeps the middays in the weeks of its children, not the two times: they are entered anew. INVALID_ARGUMENT \"noon\", \"midday\" (one time without the other, no time, or an end that is not after the beginning) and \"midday_without_noon\" (noon lies outside). Part of the oneof group section: set at most one field of the group.",
+            "x-schulkern-oneof": "section"
+          },
           "expectedVersion": {
             "description": "The version the form opened with (SchoolSettings.version): a save over any other version is ABORTED \"stale\" (DATA-MODEL §1.6).",
             "format": "int64",
@@ -12392,7 +12415,7 @@
             "x-schulkern-oneof": "section"
           },
           "noon": {
-            "description": "When the morning ends and the afternoon begins, \"HH:MM\" from 09:00 to 16:00: one audit row, nobody is told. INVALID_ARGUMENT \"noon\". Part of the oneof group section: set at most one field of the group.",
+            "description": "When the morning ends and the afternoon begins, \"HH:MM\" from 09:00 to 16:00: one audit row, nobody is told. The midday of the school widens when noon would lie outside, and then the audit row is that of day_parts, which sets both. INVALID_ARGUMENT \"noon\". Part of the oneof group section: set at most one field of the group.",
             "type": "string",
             "x-schulkern-oneof": "section"
           },
@@ -12832,6 +12855,10 @@
             "description": "The grade from which a student decides about her health data herself (HarmoS, 1 to 12).",
             "format": "int32",
             "type": "integer"
+          },
+          "dayParts": {
+            "$ref": "#/components/schemas/schulkern.core.v1.DayParts",
+            "description": "The parts of the school day."
           },
           "gradeLabels": {
             "description": "The own grade labels, by grade; a grade without an entry uses the built-in label.",
@@ -35896,6 +35923,10 @@
             "description": "The student's first name.",
             "type": "string"
           },
+          "hasMidday": {
+            "description": "True when the day of the school has a midday; without one no page shows it.",
+            "type": "boolean"
+          },
           "name": {
             "description": "The student's full name.",
             "type": "string"
@@ -35977,6 +36008,10 @@
             },
             "type": "array"
           },
+          "hasMidday": {
+            "description": "True when the day of the school has a midday.",
+            "type": "boolean"
+          },
           "open": {
             "description": "The open requests, the oldest first.",
             "items": {
@@ -35990,6 +36025,10 @@
       "schulkern.schedules.v1.PreviewScheduleChangeRequest": {
         "description": "Asks what a wished week would change.",
         "properties": {
+          "addedMiddays": {
+            "description": "The wished added middays; unset: the ones of the week that holds on the first day, as far as the wished half-days can have them.",
+            "type": "string"
+          },
           "effectiveFrom": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The first day of the change."
@@ -36046,6 +36085,10 @@
       "schulkern.schedules.v1.RequestScheduleChangeRequest": {
         "description": "Asks for another week.",
         "properties": {
+          "addedMiddays": {
+            "description": "The wished added middays, as in PreviewScheduleChange.",
+            "type": "string"
+          },
           "effectiveFrom": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The first day of the change."
@@ -36153,6 +36196,10 @@
       "schulkern.schedules.v1.SchedulePeriod": {
         "description": "A stretch of a student's timetable.",
         "properties": {
+          "addedMiddays": {
+            "description": "The added middays.",
+            "type": "string"
+          },
           "from": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The first day."
@@ -36176,12 +36223,24 @@
         "description": "What a change does, computed on the timetable of now.",
         "properties": {
           "after": {
-            "description": "The week with the change.",
+            "description": "The week with the change on that day.",
+            "type": "string"
+          },
+          "afterMiddays": {
+            "description": "The added middays of the week with the change.",
             "type": "string"
           },
           "before": {
-            "description": "The week on the first day of the change, without the change.",
+            "description": "The week without the change, on the first day that it changes (changes_from); what another request has already brought changes nothing.",
             "type": "string"
+          },
+          "beforeMiddays": {
+            "description": "The added middays of the week before.",
+            "type": "string"
+          },
+          "changesFrom": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day on which the week changes: the first day of the request, or a later one when the weeks before are like that already."
           },
           "effects": {
             "description": "What the features that are on have to say.",
@@ -36236,8 +36295,16 @@
             "description": "The week she wants; of an approved request the week after it.",
             "type": "string"
           },
+          "afterMiddays": {
+            "description": "The added middays of the week in `after`.",
+            "type": "string"
+          },
           "before": {
             "description": "The week the guardian started from; of an approved request the week before it.",
+            "type": "string"
+          },
+          "beforeMiddays": {
+            "description": "The added middays of the week in `before`.",
             "type": "string"
           },
           "className": {
@@ -75625,7 +75692,7 @@
     },
     "/api/v1/schulkern.schedules.v1.ScheduleService/ApproveScheduleChange": {
       "post": {
-        "description": "Approves a request: the timetable is split at the first day of the change, without a gap or an overlap, and the change holds to the end of the enrollment. The guardians with custody, the class teacher and the coach are told. INVALID_ARGUMENT \"request_id\" or \"idempotency_key\"; NOT_FOUND \"request\"; FAILED_PRECONDITION \"decided\" (someone decided or withdrew it), \"not_enrolled\" (the day lies outside the enrollment now) or \"reason_required\" (a rule warns and there is no override_reason); ABORTED \"schedule_changed\" when the student's timetable is no longer the one of the preview.\n\nRights: roles SCHOOL_ADMIN (row \"Request a schedule change\" of PROFILES §3). Only while the feature schedules is on; otherwise UNIMPLEMENTED.",
+        "description": "Approves a request: the timetable is split at the first day of the change, without a gap or an overlap, and the change holds to the end of the enrollment. The guardians with custody, the class teacher and the coach are told. INVALID_ARGUMENT \"request_id\" or \"idempotency_key\"; NOT_FOUND \"request\"; FAILED_PRECONDITION \"decided\" (someone decided or withdrew it), \"not_enrolled\" (the day lies outside the enrollment now), \"no_midday\" (it asks for middays alone, and the school has none any more) or \"reason_required\" (a rule warns and there is no override_reason); ABORTED \"schedule_changed\" when the student's timetable is no longer the one of the preview.\n\nRights: roles SCHOOL_ADMIN (row \"Request a schedule change\" of PROFILES §3). Only while the feature schedules is on; otherwise UNIMPLEMENTED.",
         "operationId": "ScheduleService_ApproveScheduleChange",
         "parameters": [
           {
@@ -75702,6 +75769,7 @@
           "request",
           "decided",
           "not_enrolled",
+          "no_midday",
           "reason_required",
           "schedule_changed"
         ],
@@ -75918,7 +75986,7 @@
     },
     "/api/v1/schulkern.schedules.v1.ScheduleService/PreviewScheduleChange": {
       "post": {
-        "description": "Says what a wished week would change, before it is requested: the week before and after, the rules of the school it breaks (they warn, the request can be sent all the same) and what the other features have to say. Nothing is stored. INVALID_ARGUMENT \"student_id\", \"half_days\" (no week or no half-day at all) or \"effective_from\" (no date); NOT_FOUND \"student\"; PERMISSION_DENIED \"custody\" for anyone but a guardian with custody. A day outside the enrollment or before today is no error here but `problem`.\n\nRights: roles GUARDIAN (row \"Request a schedule change\" of PROFILES §3); a read-only key may call it. Only while the feature schedules is on; otherwise UNIMPLEMENTED.",
+        "description": "Says what a wished week would change, before it is requested: the week before and after, the rules of the school it breaks (they warn, the request can be sent all the same) and what the other features have to say. Nothing is stored. INVALID_ARGUMENT \"student_id\", \"half_days\" (no week or no half-day at all), \"midday\" (no five characters, or a midday on a day without exactly one half-day, or in a school without a midday) or \"effective_from\" (no date); NOT_FOUND \"student\"; PERMISSION_DENIED \"custody\" for anyone but a guardian with custody. A day outside the enrollment or before today is no error here but `problem`.\n\nRights: roles GUARDIAN (row \"Request a schedule change\" of PROFILES §3); a read-only key may call it. Only while the feature schedules is on; otherwise UNIMPLEMENTED.",
         "operationId": "ScheduleService_PreviewScheduleChange",
         "requestBody": {
           "content": {
@@ -75930,7 +75998,8 @@
                   "year": 2027,
                   "month": 1,
                   "day": 11
-                }
+                },
+                "addedMiddays": "Beispiel"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.schedules.v1.PreviewScheduleChangeRequest"
@@ -75984,6 +76053,7 @@
         "x-schulkern-reasons": [
           "student_id",
           "half_days",
+          "midday",
           "effective_from",
           "student",
           "custody"
@@ -76085,7 +76155,7 @@
     },
     "/api/v1/schulkern.schedules.v1.ScheduleService/RequestScheduleChange": {
       "post": {
-        "description": "A guardian with custody asks for another week from a day on; the school admins are told. INVALID_ARGUMENT \"student_id\", \"half_days\" (no week, no half-day at all or nothing changed), \"effective_from\" (no date, before today or outside the enrollment), \"reason\" (empty or more than 500 characters) or \"idempotency_key\"; NOT_FOUND \"student\"; PERMISSION_DENIED \"custody\" for anyone else; FAILED_PRECONDITION \"open_request\" while an own request for the child is open.\n\nRights: roles GUARDIAN (row \"Request a schedule change\" of PROFILES §3). Only while the feature schedules is on; otherwise UNIMPLEMENTED.",
+        "description": "A guardian with custody asks for another week from a day on; the school admins are told. INVALID_ARGUMENT \"student_id\", \"half_days\" (no week, no half-day at all or nothing changed), \"midday\" (as in PreviewScheduleChange), \"effective_from\" (no date, before today or outside the enrollment), \"reason\" (empty or more than 500 characters) or \"idempotency_key\"; NOT_FOUND \"student\"; PERMISSION_DENIED \"custody\" for anyone else; FAILED_PRECONDITION \"open_request\" while an own request for the child is open.\n\nRights: roles GUARDIAN (row \"Request a schedule change\" of PROFILES §3). Only while the feature schedules is on; otherwise UNIMPLEMENTED.",
         "operationId": "ScheduleService_RequestScheduleChange",
         "parameters": [
           {
@@ -76110,7 +76180,8 @@
                   "month": "\u003cnumber\u003e",
                   "day": "\u003cnumber\u003e"
                 },
-                "reason": "\u003cfree text from the person\u003e"
+                "reason": "\u003cfree text from the person\u003e",
+                "addedMiddays": "\u003cadded middays\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.schedules.v1.RequestScheduleChangeRequest"
@@ -76165,6 +76236,7 @@
         "x-schulkern-reasons": [
           "student_id",
           "half_days",
+          "midday",
           "effective_from",
           "reason",
           "idempotency_key",

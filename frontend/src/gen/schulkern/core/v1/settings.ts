@@ -420,6 +420,10 @@ export interface SchoolSettings {
   coDecideGrade: number;
   /** When the morning of the school ends and its afternoon begins, "12:00": where a half-day of absence begins or ends, on every weekday. */
   noon: string;
+  /** The parts of the school day (REQ-CUST-GOV-054). */
+  dayParts:
+    | DayParts
+    | undefined;
   /** The school's own names of the roles of the staff (slice 9B.9); a role without an entry has its built-in name. */
   roleNames: RoleName[];
   /** The rule by which a child enters the first school year of the canton (REQ-CUST-GOV-068). */
@@ -622,9 +626,32 @@ export interface SaveSchoolSettingsRequest {
      */
     { $case: "schoolStart"; schoolStart: SchoolStart }
     | //
-    /** When the morning ends and the afternoon begins, "HH:MM" from 09:00 to 16:00: one audit row, nobody is told. INVALID_ARGUMENT "noon". */
+    /**
+     * When the morning ends and the afternoon begins, "HH:MM" from 09:00 to 16:00: one audit row, nobody is told. The
+     * midday of the school widens when noon would lie outside, and then the audit row is that of day_parts, which sets both. INVALID_ARGUMENT "noon".
+     */
     { $case: "noon"; noon: string }
+    | //
+    /**
+     * The parts of the school day (slice 7B.1; REQ-CUST-GOV-054; UJ-03.S86), noon among them, saved together: one audit row, nobody is told. A school
+     * that says it has no midday keeps the middays in the weeks of its children, not the two times: they are entered anew. INVALID_ARGUMENT "noon", "midday" (one time without the other, no time, or an end
+     * that is not after the beginning) and "midday_without_noon" (noon lies outside).
+     */
+    { $case: "dayParts"; dayParts: DayParts }
     | undefined;
+}
+
+/**
+ * The parts of a school day, one time for every weekday, "HH:MM" (REQ-CUST-GOV-054). What is before the midday is the morning, what is after it the
+ * afternoon.
+ */
+export interface DayParts {
+  /** Where a half-day of absence begins or ends; inside the midday. */
+  noon: string;
+  /** When the midday begins; empty, like its end, in a school whose day has no midday. */
+  middayFrom: string;
+  /** When it ends. */
+  middayUntil: string;
 }
 
 /** The answer to a save of one section of the school settings. */
@@ -2822,6 +2849,7 @@ function createBaseSchoolSettings(): SchoolSettings {
     reach: undefined,
     coDecideGrade: 0,
     noon: "",
+    dayParts: undefined,
     roleNames: [],
     schoolStart: undefined,
   };
@@ -2891,6 +2919,9 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     }
     if (message.noon !== "") {
       writer.uint32(178).string(message.noon);
+    }
+    if (message.dayParts !== undefined) {
+      DayParts.encode(message.dayParts, writer.uint32(186).fork()).join();
     }
     for (const v of message.roleNames) {
       RoleName.encode(v!, writer.uint32(330).fork()).join();
@@ -3074,6 +3105,14 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
             message.noon = reader.string();
             continue;
           }
+          case 23: {
+            if (tag !== 186) {
+              break;
+            }
+
+            message.dayParts = DayParts.decode(reader, reader.uint32());
+            continue;
+          }
           case 41: {
             if (tag !== 330) {
               break;
@@ -3164,6 +3203,11 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
         ? globalThis.Number(object.co_decide_grade)
         : 0,
       noon: isSet(object.noon) ? globalThis.String(object.noon) : "",
+      dayParts: isSet(object.dayParts)
+        ? DayParts.fromJSON(object.dayParts)
+        : isSet(object.day_parts)
+        ? DayParts.fromJSON(object.day_parts)
+        : undefined,
       roleNames: globalThis.Array.isArray(object?.roleNames)
         ? object.roleNames.map((e: any) => RoleName.fromJSON(e))
         : globalThis.Array.isArray(object?.role_names)
@@ -3239,6 +3283,9 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     if (message.noon !== "") {
       obj.noon = message.noon;
     }
+    if (message.dayParts !== undefined) {
+      obj.dayParts = DayParts.toJSON(message.dayParts);
+    }
     if (message.roleNames?.length) {
       obj.roleNames = message.roleNames.map((e) => RoleName.toJSON(e));
     }
@@ -3285,6 +3332,9 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
       : undefined;
     message.coDecideGrade = object.coDecideGrade ?? 0;
     message.noon = object.noon ?? "";
+    message.dayParts = (object.dayParts !== undefined && object.dayParts !== null)
+      ? DayParts.fromPartial(object.dayParts)
+      : undefined;
     message.roleNames = object.roleNames?.map((e) => RoleName.fromPartial(e)) || [];
     message.schoolStart = (object.schoolStart !== undefined && object.schoolStart !== null)
       ? SchoolStart.fromPartial(object.schoolStart)
@@ -4360,6 +4410,9 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       case "noon":
         writer.uint32(170).string(message.section.noon);
         break;
+      case "dayParts":
+        DayParts.encode(message.section.dayParts, writer.uint32(178).fork()).join();
+        break;
     }
     return writer;
   },
@@ -4508,6 +4561,14 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
             message.section = { $case: "noon", noon: reader.string() };
             continue;
           }
+          case 22: {
+            if (tag !== 178) {
+              break;
+            }
+
+            message.section = { $case: "dayParts", dayParts: DayParts.decode(reader, reader.uint32()) };
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4572,6 +4633,10 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
         ? { $case: "schoolStart", schoolStart: SchoolStart.fromJSON(object.school_start) }
         : isSet(object.noon)
         ? { $case: "noon", noon: globalThis.String(object.noon) }
+        : isSet(object.dayParts)
+        ? { $case: "dayParts", dayParts: DayParts.fromJSON(object.dayParts) }
+        : isSet(object.day_parts)
+        ? { $case: "dayParts", dayParts: DayParts.fromJSON(object.day_parts) }
         : undefined,
     };
   },
@@ -4612,6 +4677,8 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       obj.schoolStart = SchoolStart.toJSON(message.section.schoolStart);
     } else if (message.section?.$case === "noon") {
       obj.noon = message.section.noon;
+    } else if (message.section?.$case === "dayParts") {
+      obj.dayParts = DayParts.toJSON(message.section.dayParts);
     }
     return obj;
   },
@@ -4713,7 +4780,122 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
         }
         break;
       }
+      case "dayParts": {
+        if (object.section?.dayParts !== undefined && object.section?.dayParts !== null) {
+          message.section = { $case: "dayParts", dayParts: DayParts.fromPartial(object.section.dayParts) };
+        }
+        break;
+      }
     }
+    return message;
+  },
+};
+
+function createBaseDayParts(): DayParts {
+  return { noon: "", middayFrom: "", middayUntil: "" };
+}
+
+export const DayParts: MessageFns<DayParts> = {
+  encode(message: DayParts, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.noon !== "") {
+      writer.uint32(10).string(message.noon);
+    }
+    if (message.middayFrom !== "") {
+      writer.uint32(18).string(message.middayFrom);
+    }
+    if (message.middayUntil !== "") {
+      writer.uint32(26).string(message.middayUntil);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DayParts {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDayParts();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.noon = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.middayFrom = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.middayUntil = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DayParts {
+    return {
+      noon: isSet(object.noon) ? globalThis.String(object.noon) : "",
+      middayFrom: isSet(object.middayFrom)
+        ? globalThis.String(object.middayFrom)
+        : isSet(object.midday_from)
+        ? globalThis.String(object.midday_from)
+        : "",
+      middayUntil: isSet(object.middayUntil)
+        ? globalThis.String(object.middayUntil)
+        : isSet(object.midday_until)
+        ? globalThis.String(object.midday_until)
+        : "",
+    };
+  },
+
+  toJSON(message: DayParts): unknown {
+    const obj: any = {};
+    if (message.noon !== "") {
+      obj.noon = message.noon;
+    }
+    if (message.middayFrom !== "") {
+      obj.middayFrom = message.middayFrom;
+    }
+    if (message.middayUntil !== "") {
+      obj.middayUntil = message.middayUntil;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<DayParts>): DayParts {
+    return DayParts.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<DayParts>): DayParts {
+    const message = createBaseDayParts();
+    message.noon = object.noon ?? "";
+    message.middayFrom = object.middayFrom ?? "";
+    message.middayUntil = object.middayUntil ?? "";
     return message;
   },
 };

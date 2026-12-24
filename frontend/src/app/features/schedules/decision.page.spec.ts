@@ -251,4 +251,42 @@ describe('the decision page with two school admins', () => {
     expect(page.text('decide.settled')).toContain('Andrea Brunner');
     expect(page.split()).toBe(false);
   });
+
+  it('has nothing to approve when only the midday was asked for and the school has none any more (UJ-03.E86)', async () => {
+    const week = { before: '1111001010', after: '1111001010', beforeMiddays: '00000', afterMiddays: '10000' };
+    const r = request('Leo');
+    const only = ScheduleRequest.fromPartial({ ...r, ...week, preview: { ...r.preview, ...week } });
+    const page = await render([only]);
+    expect(page.text('decide.change')).toContain('Die Schule hat keine Mittagszeit mehr.');
+    expect(page.text('decide.noMidday')).toContain('Mirjam Keller zieht es zurück');
+    expect(page.text('decide.approve')).toBeUndefined();
+    expect(page.text('decide.reject')).toBe('Ablehnen');
+  });
+
+  it('approves a half-day and a midday of which only the hidden midday is left, in a school without one', async () => {
+    const r = request('Leo');
+    const mixed = ScheduleRequest.fromPartial({
+      ...r,
+      beforeMiddays: '00000',
+      afterMiddays: '10000',
+      preview: { ...r.preview, before: r.after, after: r.after, beforeMiddays: '00000', afterMiddays: '10000' },
+    });
+    const page = await render([mixed]);
+    expect(page.text('decide.change')).toBe('7 → 7 Halbtage · keine Änderung');
+    expect(page.text('decide.noMidday')).toBeUndefined();
+    await page.click('decide.approve');
+    expect(page.sent).toEqual(['approve Leo: ']);
+  });
+
+  it('names the first week that changes, and its day', async () => {
+    const r = request('Leo');
+    const later = ScheduleRequest.fromPartial({
+      ...r,
+      preview: { ...r.preview, changesFrom: day(2026, 11, 2) },
+    });
+    const page = await render([later]);
+    expect(page.text('decide.change')).toBe('6 → 7 Halbtage · dazu: Fr Vormittag, erst ab 02.11.2026');
+    await page.click('decide.approve');
+    expect(page.text('decide.done')).toContain('gilt ab 02.11.2026, der bisherige endet am 01.11.2026');
+  });
 });

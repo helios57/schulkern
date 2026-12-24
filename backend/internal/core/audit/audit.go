@@ -287,8 +287,9 @@ const (
 	CoachingChanged Action = "COACHING_CHANGED"
 
 	// ScheduleChanged: the school admin approved a change of a student's half-days (slice 5B.1; subject the student, field
-	// "half_days", before the week "1111001010", after the new week and its first day "1111000000 2027-02-01"; reason and
-	// override when a rule of the school warned).
+	// "half_days", before the week "1111001010", after the new week and its first day "1111000000 2027-02-01"; behind the ten
+	// half-days "+10000" for the middays that were added, Monday to Friday, "-10000" when the school had no midday then and nobody saw them, and
+	// nothing when there are none; reason and override when a rule of the school warned).
 	ScheduleChanged Action = "SCHEDULE_CHANGED"
 
 	// ReportExported: the school admin downloaded the report of a student as a PDF, for example for a guardian who is only informed (slice

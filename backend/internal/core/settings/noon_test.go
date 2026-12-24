@@ -19,13 +19,13 @@ func TestNoon(t *testing.T) {
 	if at, err := settings.ReadNoon(ctx, pool); err != nil || at != "12:00" {
 		t.Errorf("by default: %q, %v", at, err)
 	}
-	if err := settings.SaveNoon(ctx, pool, time.Time{}, "11:35"); err != nil {
+	if err := settings.SaveParts(ctx, pool, time.Time{}, settings.Parts{Noon: "11:35"}); err != nil {
 		t.Fatal(err)
 	}
 	if all, err := settings.Read(ctx, pool, time.Date(2027, 1, 11, 0, 0, 0, 0, time.UTC)); err != nil || all.Noon != "11:35" {
 		t.Errorf("saved: %q, %v", all.Noon, err)
 	}
-	if err := settings.SaveNoon(ctx, pool, time.Time{}, "03:00"); err == nil {
+	if err := settings.SaveParts(ctx, pool, time.Time{}, settings.Parts{Noon: "03:00"}); err == nil {
 		t.Error("the night is no noon")
 	}
 	if _, err := pool.Exec(ctx, `DELETE FROM school_settings`); err != nil {

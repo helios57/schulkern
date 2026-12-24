@@ -5,9 +5,15 @@ const (
 	// HalfDayMorning and HalfDayAfternoon take {day}, the short weekday name.
 	HalfDayMorning   Key = "halfday.morning"
 	HalfDayAfternoon Key = "halfday.afternoon"
+	// HalfDayMidday takes {day} too.
+	HalfDayMidday Key = "halfday.midday"
 	// HalfDaysAdded and HalfDaysRemoved take {days}, a list of half-days.
 	HalfDaysAdded   Key = "halfdays.added"
 	HalfDaysRemoved Key = "halfdays.removed"
+	// HalfDaysNoMidday stands instead of a change of the middays alone when the school has none any more, HalfDaysUnchanged instead of a change
+	// that another request has already brought.
+	HalfDaysNoMidday  Key = "halfdays.no_midday"
+	HalfDaysUnchanged Key = "halfdays.unchanged"
 	// HalfDaysModules is the title of the line about the modules in the preview of a change; HalfDaysModulesInside says that none lies
 	// outside, HalfDaysModuleOutside and HalfDaysModulesOutside take {modules}.
 	HalfDaysModules        Key = "halfdays.modules"
@@ -38,8 +44,8 @@ func init() {
 // Swiss German writes ss, never the sharp s (AGENTS.md §5).
 var scheduleCatalogs = map[Locale]map[Key]string{
 	DeCH: {
-		HalfDayMorning: "{day} Vormittag", HalfDayAfternoon: "{day} Nachmittag",
-		HalfDaysAdded: "dazu {days}", HalfDaysRemoved: "weg {days}",
+		HalfDayMorning: "{day} Vormittag", HalfDayAfternoon: "{day} Nachmittag", HalfDayMidday: "{day} Mittag",
+		HalfDaysAdded: "dazu {days}", HalfDaysRemoved: "weg {days}", HalfDaysUnchanged: "keine Änderung", HalfDaysNoMidday: "die Schule hat keine Mittagszeit mehr",
 		HalfDaysModules: "Module", HalfDaysModulesInside: "Kein Modul liegt ausserhalb der Halbtage.",
 		HalfDaysModuleOutside: "{modules} liegt danach ausserhalb der Halbtage.", HalfDaysModulesOutside: "{modules} liegen danach ausserhalb der Halbtage.",
 		NoticeCategorySchedules: "Stundenplan (Halbtage)",
@@ -49,8 +55,8 @@ var scheduleCatalogs = map[Locale]map[Key]string{
 		NoticeScheduleRejected:  "{student}, ab {date}: Gesuch abgelehnt ({change}). Der Stundenplan bleibt",
 	},
 	FrCH: {
-		HalfDayMorning: "{day} matin", HalfDayAfternoon: "{day} après-midi",
-		HalfDaysAdded: "en plus {days}", HalfDaysRemoved: "en moins {days}",
+		HalfDayMorning: "{day} matin", HalfDayAfternoon: "{day} après-midi", HalfDayMidday: "{day} midi",
+		HalfDaysAdded: "en plus {days}", HalfDaysRemoved: "en moins {days}", HalfDaysUnchanged: "aucune modification", HalfDaysNoMidday: "l'école n'a plus de pause de midi",
 		HalfDaysModules: "Modules", HalfDaysModulesInside: "Aucun module n'est en dehors des demi-journées.",
 		HalfDaysModuleOutside: "{modules} est ensuite en dehors des demi-journées.", HalfDaysModulesOutside: "{modules} sont ensuite en dehors des demi-journées.",
 		NoticeCategorySchedules: "Horaire (demi-journées)",
@@ -60,8 +66,8 @@ var scheduleCatalogs = map[Locale]map[Key]string{
 		NoticeScheduleRejected:  "{student}, dès le {date} : demande refusée ({change}). L'horaire reste le même",
 	},
 	ItCH: {
-		HalfDayMorning: "{day} mattina", HalfDayAfternoon: "{day} pomeriggio",
-		HalfDaysAdded: "in più {days}", HalfDaysRemoved: "in meno {days}",
+		HalfDayMorning: "{day} mattina", HalfDayAfternoon: "{day} pomeriggio", HalfDayMidday: "{day} mezzogiorno",
+		HalfDaysAdded: "in più {days}", HalfDaysRemoved: "in meno {days}", HalfDaysUnchanged: "nessuna modifica", HalfDaysNoMidday: "la scuola non ha più una pausa di mezzogiorno",
 		HalfDaysModules: "Moduli", HalfDaysModulesInside: "Nessun modulo è fuori dalle mezze giornate.",
 		HalfDaysModuleOutside: "{modules} è poi fuori dalle mezze giornate.", HalfDaysModulesOutside: "{modules} sono poi fuori dalle mezze giornate.",
 		NoticeCategorySchedules: "Orario (mezze giornate)",
@@ -71,8 +77,8 @@ var scheduleCatalogs = map[Locale]map[Key]string{
 		NoticeScheduleRejected:  "{student}, dal {date}: richiesta respinta ({change}). L'orario resta uguale",
 	},
 	En: {
-		HalfDayMorning: "{day} morning", HalfDayAfternoon: "{day} afternoon",
-		HalfDaysAdded: "added {days}", HalfDaysRemoved: "removed {days}",
+		HalfDayMorning: "{day} morning", HalfDayAfternoon: "{day} afternoon", HalfDayMidday: "{day} midday",
+		HalfDaysAdded: "added {days}", HalfDaysRemoved: "removed {days}", HalfDaysUnchanged: "no change", HalfDaysNoMidday: "the school no longer has a midday",
 		HalfDaysModules: "Modules", HalfDaysModulesInside: "No module lies outside the half-days.",
 		HalfDaysModuleOutside: "{modules} then lies outside the half-days.", HalfDaysModulesOutside: "{modules} then lie outside the half-days.",
 		NoticeCategorySchedules: "Timetable (half-days)",

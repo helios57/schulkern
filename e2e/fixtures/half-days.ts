@@ -20,7 +20,7 @@ export async function journeyEvening(server: Server): Promise<void> {
 }
 
 /** The half-days by their place in the week: 0–4 Monday to Friday morning, 5–9 Monday to Friday afternoon. */
-export const HALF = { friMorning: 4, tueAfternoon: 6, wedAfternoon: 7, thuAfternoon: 8 } as const;
+export const HALF = { monMorning: 0, friMorning: 4, tueAfternoon: 6, wedAfternoon: 7, thuAfternoon: 8 } as const;
 
 /** The week of a child of the seed ("1111001010"). */
 export const weekOf = (name: string): string => seed.halfDays.find((h) => h.name === name)!.week;
@@ -34,6 +34,16 @@ export async function shownWeek(page: Page, part: string): Promise<string> {
     .getByTestId(part)
     .first()
     .getByTestId('halfdays.cell')
+    .evaluateAll((cells) => cells.map((c) => (c as HTMLElement).dataset['state']));
+  return states.map((s) => (s === 'on' || s === 'new' ? '1' : '0')).join('');
+}
+
+/** The middays a part of a page shows, Monday to Friday, as five characters 0 or 1; empty when it has no such row. */
+export async function shownMiddays(page: Page, part: string): Promise<string> {
+  const states = await page
+    .getByTestId(part)
+    .first()
+    .getByTestId('halfdays.noon')
     .evaluateAll((cells) => cells.map((c) => (c as HTMLElement).dataset['state']));
   return states.map((s) => (s === 'on' || s === 'new' ? '1' : '0')).join('');
 }

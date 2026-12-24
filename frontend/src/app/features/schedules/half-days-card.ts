@@ -9,7 +9,7 @@ import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { HalfPick } from './half-pick';
-import { NONE, countText, names, whole } from './half-days';
+import { count, countText, names, whole } from './half-days';
 import { SchedulesApi } from './schedules.api';
 import { schedulesDictionary } from './schedules.i18n';
 
@@ -126,7 +126,7 @@ export class HalfDaysCard {
         minHalfDays,
         noticeDays,
         epochStartOnly: this.epochStart(),
-        levels: this.levels().filter((l) => l.mandatory !== NONE),
+        levels: this.levels().filter((l) => count(l.mandatory) > 0),
       });
       this.settings.set(answer.settings);
       this.savedAt.set(answer.savedAt ? zurichTime(answer.savedAt.toISOString()) : '');

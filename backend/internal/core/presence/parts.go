@@ -1,0 +1,91 @@
+package presence
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/helios57/schulkern/backend/internal/core/halfdays"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
+)
+
+// Parts is a child in the three parts of a school day (REQ-CUST-GOV-054): the two half-days and the midday between them.
+type Parts struct{ Morning, Midday, Afternoon Half }
+
+// Middays reads whose week holds the midday of a day (REQ-CUST-ACAD-003); the answer knows it for every student asked for.
+type Middays func(ctx context.Context, db Querier, day time.Time, students []string) (func(student string) bool, error)
+
+// SetMiddays sets where they come from (MiddaysByWeek); without it every student is there at midday.
+func (h *Hooks) SetMiddays(m Middays) { h.middays = m }
+
+// MiddaysByWeek reads them from the feature that keeps the half-days, like ByWeek. About a student without a week nothing is known: she is there.
+func MiddaysByWeek(h *halfdays.Hooks) Middays {
+	return func(ctx context.Context, db Querier, day time.Time, students []string) (func(string) bool, error) {
+		known, err := h.Attended(ctx, db, students, day, day.AddDate(0, 0, 1))
+		if err != nil {
+			return nil, fmt.Errorf("presence: reading the middays: %w", err)
+		}
+		return func(student string) bool {
+			for _, p := range known[student] {
+				if !day.Before(p.From) && day.Before(p.To) {
+					return p.Attends.Middays(p.Added).Has(int(day.Weekday()))
+				}
+			}
+			return true
+		}, nil
+	}
+}
+
+// PartsOn tells for each student in which parts of the day she is expected. Every student asked for is in the answer. At midday she is expected when
+// her week holds it (REQ-CUST-ACAD-003) and she is not away for every half-day she attends: whoever misses the morning comes for the lunch or after
+// it, and the school does not know which. From and Until narrow it like a half-day. In a school without a midday nobody is.
+func (h *Hooks) PartsOn(ctx context.Context, db Querier, day time.Time, students []string) (map[string]Parts, error) {
+	r, err := h.read(ctx, db, day, students)
+	if err != nil || len(r.days) == 0 {
+		return nil, err
+	}
+	parts, err := settings.ReadParts(ctx, db)
+	if err != nil {
+		return nil, err
+	}
+	there := func(string) bool { return true }
+	if h != nil && h.middays != nil && parts.HasMidday() {
+		if there, err = h.middays(ctx, db, day, students); err != nil {
+			return nil, err
+		}
+	}
+	out := make(map[string]Parts, len(r.days))
+	for id, d := range r.days {
+		p := Parts{Morning: d.Morning, Midday: Half{Why: NotHerHalfDay}, Afternoon: d.Afternoon}
+		switch {
+		case d.Morning.Why == NotEnrolled || d.Morning.Why == NoSchool:
+			p.Midday.Why = d.Morning.Why
+		case parts.HasMidday() && there(id):
+			if p.Midday = between(d); p.Midday.Expected() {
+				// She comes during the midday or leaves in it, or is away for exactly this time.
+				p.Midday = half(true, r.timed[id], parts.From, parts.Until)
+			}
+		}
+		out[id] = p
+	}
+	return out, nil
+}
+
+// between is the midday of a day whose midday belongs to her: expected as soon as she is expected for one half-day, else the reason that weighs most
+// among the half-days she attends, known since the last of them.
+func between(d Day) Half {
+	out := Half{Why: OutWithSchool}
+	for _, h := range []Half{d.Morning, d.Afternoon} {
+		switch h.Why {
+		case Expected:
+			return Half{}
+		case NotHerHalfDay:
+			continue
+		}
+		out.Why = min(out.Why, h.Why)
+		if h.Since.After(out.Since) {
+			out.Since = h.Since
+		}
+	}
+	return out
+}

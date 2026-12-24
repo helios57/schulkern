@@ -16582,7 +16582,14 @@
       "name": "noon",
       "json": "noon",
       "type": "string",
-      "description": "When the morning ends and the afternoon begins, \"HH:MM\" from 09:00 to 16:00: one audit row, nobody is told. INVALID_ARGUMENT \"noon\".",
+      "description": "When the morning ends and the afternoon begins, \"HH:MM\" from 09:00 to 16:00: one audit row, nobody is told. The midday of the school widens when noon would lie outside, and then the audit row is that of day_parts, which sets both. INVALID_ARGUMENT \"noon\".",
+      "oneof": "section"
+     },
+     {
+      "name": "day_parts",
+      "json": "dayParts",
+      "type": "DayParts",
+      "description": "The parts of the school day, noon among them, saved together: one audit row, nobody is told. A school that says it has no midday keeps the middays in the weeks of its children, not the two times: they are entered anew. INVALID_ARGUMENT \"noon\", \"midday\" (one time without the other, no time, or an end that is not after the beginning) and \"midday_without_noon\" (noon lies outside).",
       "oneof": "section"
      }
     ]
@@ -43986,7 +43993,7 @@
    "path": "/api/v1/schulkern.schedules.v1.ScheduleService/ApproveScheduleChange",
    "feature": "schedules",
    "summary": "Approves a request: the timetable is split at the first day of the change, without a gap or an overlap, and the change holds to the end of the enrollment.",
-   "description": "Approves a request: the timetable is split at the first day of the change, without a gap or an overlap, and the change holds to the end of the enrollment. The guardians with custody, the class teacher and the coach are told. INVALID_ARGUMENT \"request_id\" or \"idempotency_key\"; NOT_FOUND \"request\"; FAILED_PRECONDITION \"decided\" (someone decided or withdrew it), \"not_enrolled\" (the day lies outside the enrollment now) or \"reason_required\" (a rule warns and there is no override_reason); ABORTED \"schedule_changed\" when the student's timetable is no longer the one of the preview.",
+   "description": "Approves a request: the timetable is split at the first day of the change, without a gap or an overlap, and the change holds to the end of the enrollment. The guardians with custody, the class teacher and the coach are told. INVALID_ARGUMENT \"request_id\" or \"idempotency_key\"; NOT_FOUND \"request\"; FAILED_PRECONDITION \"decided\" (someone decided or withdrew it), \"not_enrolled\" (the day lies outside the enrollment now), \"no_midday\" (it asks for middays alone, and the school has none any more) or \"reason_required\" (a rule warns and there is no override_reason); ABORTED \"schedule_changed\" when the student's timetable is no longer the one of the preview.",
    "command": true,
    "template": true,
    "notes": [],
@@ -44014,6 +44021,7 @@
     "request",
     "decided",
     "not_enrolled",
+    "no_midday",
     "reason_required",
     "schedule_changed"
    ],
@@ -44207,6 +44215,12 @@
       "json": "seesRequests",
       "type": "bool",
       "description": "True when the caller may see the requests; false for anyone else, so an empty list then says nothing about them."
+     },
+     {
+      "name": "has_midday",
+      "json": "hasMidday",
+      "type": "bool",
+      "description": "True when the day of the school has a midday; without one no page shows it."
      }
     ]
    },
@@ -44316,6 +44330,12 @@
       "json": "decided",
       "type": "ScheduleRequest[]",
       "description": "The requests decided or withdrawn last, the newest first, at most 50."
+     },
+     {
+      "name": "has_midday",
+      "json": "hasMidday",
+      "type": "bool",
+      "description": "True when the day of the school has a midday."
      }
     ]
    },
@@ -44329,7 +44349,7 @@
    "path": "/api/v1/schulkern.schedules.v1.ScheduleService/PreviewScheduleChange",
    "feature": "schedules",
    "summary": "Says what a wished week would change, before it is requested: the week before and after, the rules of the school it breaks (they warn, the request can be sent all the same) and what the other features have to say.",
-   "description": "Says what a wished week would change, before it is requested: the week before and after, the rules of the school it breaks (they warn, the request can be sent all the same) and what the other features have to say. Nothing is stored. INVALID_ARGUMENT \"student_id\", \"half_days\" (no week or no half-day at all) or \"effective_from\" (no date); NOT_FOUND \"student\"; PERMISSION_DENIED \"custody\" for anyone but a guardian with custody. A day outside the enrollment or before today is no error here but `problem`.",
+   "description": "Says what a wished week would change, before it is requested: the week before and after, the rules of the school it breaks (they warn, the request can be sent all the same) and what the other features have to say. Nothing is stored. INVALID_ARGUMENT \"student_id\", \"half_days\" (no week or no half-day at all), \"midday\" (no five characters, or a midday on a day without exactly one half-day, or in a school without a midday) or \"effective_from\" (no date); NOT_FOUND \"student\"; PERMISSION_DENIED \"custody\" for anyone but a guardian with custody. A day outside the enrollment or before today is no error here but `problem`.",
    "command": false,
    "template": false,
    "notes": [],
@@ -44353,6 +44373,7 @@
    "reasons": [
     "student_id",
     "half_days",
+    "midday",
     "effective_from",
     "student",
     "custody"
@@ -44380,6 +44401,12 @@
       "json": "effectiveFrom",
       "type": "LocalDate",
       "description": "The first day of the change."
+     },
+     {
+      "name": "added_middays",
+      "json": "addedMiddays",
+      "type": "string",
+      "description": "The wished added middays; unset: the ones of the week that holds on the first day, as far as the wished half-days can have them."
      }
     ]
    },
@@ -44403,9 +44430,10 @@
      "year": 2027,
      "month": 1,
      "day": 11
-    }
+    },
+    "addedMiddays": "Beispiel"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"halfDays\":\"Beispiel\",\"effectiveFrom\":{\"year\":2027,\"month\":1,\"day\":11}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.schedules.v1.ScheduleService/PreviewScheduleChange"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"halfDays\":\"Beispiel\",\"effectiveFrom\":{\"year\":2027,\"month\":1,\"day\":11},\"addedMiddays\":\"Beispiel\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.schedules.v1.ScheduleService/PreviewScheduleChange"
   },
   {
    "service": "ScheduleService",
@@ -44495,7 +44523,7 @@
    "path": "/api/v1/schulkern.schedules.v1.ScheduleService/RequestScheduleChange",
    "feature": "schedules",
    "summary": "A guardian with custody asks for another week from a day on; the school admins are told.",
-   "description": "A guardian with custody asks for another week from a day on; the school admins are told. INVALID_ARGUMENT \"student_id\", \"half_days\" (no week, no half-day at all or nothing changed), \"effective_from\" (no date, before today or outside the enrollment), \"reason\" (empty or more than 500 characters) or \"idempotency_key\"; NOT_FOUND \"student\"; PERMISSION_DENIED \"custody\" for anyone else; FAILED_PRECONDITION \"open_request\" while an own request for the child is open.",
+   "description": "A guardian with custody asks for another week from a day on; the school admins are told. INVALID_ARGUMENT \"student_id\", \"half_days\" (no week, no half-day at all or nothing changed), \"midday\" (as in PreviewScheduleChange), \"effective_from\" (no date, before today or outside the enrollment), \"reason\" (empty or more than 500 characters) or \"idempotency_key\"; NOT_FOUND \"student\"; PERMISSION_DENIED \"custody\" for anyone else; FAILED_PRECONDITION \"open_request\" while an own request for the child is open.",
    "command": true,
    "template": true,
    "notes": [],
@@ -44520,6 +44548,7 @@
    "reasons": [
     "student_id",
     "half_days",
+    "midday",
     "effective_from",
     "reason",
     "idempotency_key",
@@ -44562,6 +44591,12 @@
       "json": "reason",
       "type": "string",
       "description": "Why, at most 500 characters. The form asks for no health details."
+     },
+     {
+      "name": "added_middays",
+      "json": "addedMiddays",
+      "type": "string",
+      "description": "The wished added middays, as in PreviewScheduleChange."
      }
     ]
    },
@@ -44587,9 +44622,10 @@
      "month": "\u003cnumber\u003e",
      "day": "\u003cnumber\u003e"
     },
-    "reason": "\u003cfree text from the person\u003e"
+    "reason": "\u003cfree text from the person\u003e",
+    "addedMiddays": "\u003cadded middays\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"halfDays\":\"\u003chalf days\u003e\",\"effectiveFrom\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"reason\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.schedules.v1.ScheduleService/RequestScheduleChange"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"halfDays\":\"\u003chalf days\u003e\",\"effectiveFrom\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"reason\":\"\u003cfree text from the person\u003e\",\"addedMiddays\":\"\u003cadded middays\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.schedules.v1.ScheduleService/RequestScheduleChange"
   },
   {
    "service": "ScheduleService",

@@ -18,10 +18,13 @@ const (
 	NoticeMealMoved     Key = "notice.meals.moved"
 	NoticeMealMovedDays Key = "notice.meals.moved_days"
 	// NoticeMealHalfDays takes {student}, {subject} (the first day of the changed half-days) and {after} (the weekdays with lunch that lose
-	// one). HalfDaysMealsStay and HalfDaysMealsHit are the line of the preview and take {days}.
-	NoticeMealHalfDays Key = "notice.meals.halfdays"
-	HalfDaysMealsStay  Key = "halfdays.meals.stay"
-	HalfDaysMealsHit   Key = "halfdays.meals.hit"
+	// one). HalfDaysMealsStay and HalfDaysMealsHit are the line of the preview and take {days}. Those with Midday
+	// belong to a school whose day has a midday.
+	NoticeMealHalfDays       Key = "notice.meals.halfdays"
+	NoticeMealHalfDaysMidday Key = "notice.meals.halfdays_midday"
+	HalfDaysMealsStay        Key = "halfdays.meals.stay"
+	HalfDaysMealsHit         Key = "halfdays.meals.hit"
+	HalfDaysMealsHitMidday   Key = "halfdays.meals.hit_midday"
 	// MealsAbsent: a reported absence takes the lunch of the {days} away; MealsAbsentStays: on {days} that she misses in part it stays;
 	// MealsAbsentLate: the cutoff of today, {time}, has passed. MealsMoreDays shortens a long list to {days} and {n} more.
 	MealsAbsent      Key = "meals.absent"
@@ -138,8 +141,10 @@ var mealCatalogs = map[Locale]map[Key]string{
 		NoticeMealMoved:            "{student} isst ab {subject} am Standort {after}, dem Standort der neuen Klasse.",
 		NoticeMealMovedDays:        "{student} isst ab {subject} am Standort {after}, dem Standort der neuen Klasse. Dort gibt es an diesen Tagen kein Mittagessen: {days}.",
 		NoticeMealHalfDays:         "Die Halbtage von {student} ändern ab {subject}. An diesen Tagen fällt ein Halbtag weg, und das Mittagessen ist angemeldet: {after}. Bitte entscheiden, ob das Abo so bleibt; es ändert sich nicht von selbst.",
+		NoticeMealHalfDaysMidday:   "Die Halbtage von {student} ändern ab {subject}. An diesen Tagen fällt ein Halbtag oder der Mittag weg, und das Mittagessen ist angemeldet: {after}. Bitte entscheiden, ob das Abo so bleibt; es ändert sich nicht von selbst.",
 		HalfDaysMealsStay:          "Das Abo bleibt, wie es ist: {days}.",
 		HalfDaysMealsHit:           "An diesen Tagen fällt ein Halbtag weg, und das Mittagessen ist angemeldet: {days}. Das Abo ändert sich nicht von selbst.",
+		HalfDaysMealsHitMidday:     "An diesen Tagen fällt ein Halbtag oder der Mittag weg, und das Mittagessen ist angemeldet: {days}. Das Abo ändert sich nicht von selbst.",
 		MealsAbsent:                "Abgemeldet: {days}.",
 		MealsAbsentStays:           "Bleibt angemeldet, weil nur ein Teil des Tages fehlt: {days}. Wer dann nicht isst, meldet das Essen unter Mittagstisch ab.",
 		MealsAbsentLate:            "Der Annahmeschluss des Mittagstischs ({time}) ist vorbei.",
@@ -178,8 +183,10 @@ var mealCatalogs = map[Locale]map[Key]string{
 		NoticeMealMoved:            "{student} mange dès le {subject} sur le site {after}, celui de sa nouvelle classe.",
 		NoticeMealMovedDays:        "{student} mange dès le {subject} sur le site {after}, celui de sa nouvelle classe. Pas de repas de midi ces jours-là: {days}.",
 		NoticeMealHalfDays:         "Les demi-journées de {student} changent dès le {subject}. Ces jours-là, une demi-journée tombe et le repas de midi est inscrit: {after}. Merci de décider si l’abonnement reste ainsi; il ne change pas tout seul.",
+		NoticeMealHalfDaysMidday:   "Les demi-journées de {student} changent dès le {subject}. Ces jours-là, une demi-journée ou le midi tombe et le repas de midi est inscrit: {after}. Merci de décider si l’abonnement reste ainsi; il ne change pas tout seul.",
 		HalfDaysMealsStay:          "L’abonnement reste tel quel: {days}.",
 		HalfDaysMealsHit:           "Ces jours-là, une demi-journée tombe et le repas de midi est inscrit: {days}. L’abonnement ne change pas tout seul.",
+		HalfDaysMealsHitMidday:     "Ces jours-là, une demi-journée ou le midi tombe et le repas de midi est inscrit: {days}. L’abonnement ne change pas tout seul.",
 		MealsAbsent:                "Désinscription: {days}.",
 		MealsAbsentStays:           "Reste inscrit, car seule une partie de la journée manque: {days}. Si l’enfant ne mange pas, annule le repas sous Repas de midi.",
 		MealsAbsentLate:            "L’heure limite des repas de midi ({time}) est passée.",
@@ -218,8 +225,10 @@ var mealCatalogs = map[Locale]map[Key]string{
 		NoticeMealMoved:            "{student} mangia dal {subject} nella sede {after}, quella della nuova classe.",
 		NoticeMealMovedDays:        "{student} mangia dal {subject} nella sede {after}, quella della nuova classe. In questi giorni lì non c’è mensa: {days}.",
 		NoticeMealHalfDays:         "Le mezze giornate di {student} cambiano dal {subject}. In questi giorni una mezza giornata cade e il pranzo è iscritto: {after}. Decidere se l’abbonamento resta così; non cambia da solo.",
+		NoticeMealHalfDaysMidday:   "Le mezze giornate di {student} cambiano dal {subject}. In questi giorni una mezza giornata o il mezzogiorno cade e il pranzo è iscritto: {after}. Decidere se l’abbonamento resta così; non cambia da solo.",
 		HalfDaysMealsStay:          "L’abbonamento resta com’è: {days}.",
 		HalfDaysMealsHit:           "In questi giorni una mezza giornata cade e il pranzo è iscritto: {days}. L’abbonamento non cambia da solo.",
+		HalfDaysMealsHitMidday:     "In questi giorni una mezza giornata o il mezzogiorno cade e il pranzo è iscritto: {days}. L’abbonamento non cambia da solo.",
 		MealsAbsent:                "Disiscrizione: {days}.",
 		MealsAbsentStays:           "Resta iscritto perché manca solo una parte della giornata: {days}. Se il bambino non mangia, annulla il pasto alla voce Pranzo.",
 		MealsAbsentLate:            "Il termine per il pranzo ({time}) è passato.",
@@ -258,8 +267,10 @@ var mealCatalogs = map[Locale]map[Key]string{
 		NoticeMealMoved:            "{student} eats at the site {after} from {subject}, the site of the new class.",
 		NoticeMealMovedDays:        "{student} eats at the site {after} from {subject}, the site of the new class. There is no lunch on these days there: {days}.",
 		NoticeMealHalfDays:         "The half-days of {student} change from {subject}. On these days a half-day falls away and lunch is booked: {after}. Please decide whether the subscription stays like this; it does not change by itself.",
+		NoticeMealHalfDaysMidday:   "The half-days of {student} change from {subject}. On these days a half-day or the midday falls away and lunch is booked: {after}. Please decide whether the subscription stays like this; it does not change by itself.",
 		HalfDaysMealsStay:          "The subscription stays as it is: {days}.",
 		HalfDaysMealsHit:           "On these days a half-day falls away and lunch is booked: {days}. The subscription does not change by itself.",
+		HalfDaysMealsHitMidday:     "On these days a half-day or the midday falls away and lunch is booked: {days}. The subscription does not change by itself.",
 		MealsAbsent:                "Cancelled: {days}.",
 		MealsAbsentStays:           "Stays booked because only part of the day is missed: {days}. If the child does not eat then, cancel the meal under Lunch.",
 		MealsAbsentLate:            "The cutoff of the lunch ({time}) has passed.",

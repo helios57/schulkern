@@ -52,7 +52,7 @@ test.describe('UJ-02 the decision on a request', () => {
     await expect(karin.getByTestId('requests.area.halfDays')).toHaveText('Halbtage');
     await shot('UJ-02.S4', 'Requests', karin);
     await karin.getByTestId('requests.area.halfDays').click();
-    await expect(karin.getByTestId('decide.change')).toHaveText('6 → 5 Halbtage · weg: Do Nachmittag');
+    await expect(karin.getByTestId('decide.change')).toHaveText('6 → 5 Halbtage · weg: Do Mittag, Do Nachmittag');
     await karin.getByTestId('decide.reject').click();
     await karin.getByTestId('decide.reject.send').click();
     await expect(karin.getByTestId('decide.reject.missing')).toHaveText('Bitte einen Grund angeben.');
@@ -77,7 +77,7 @@ test.describe('UJ-02 the decision on a request', () => {
     await page.goto('/notifications');
     const entry = page.getByTestId('notifications.entry').first();
     await expect(entry).toContainText(
-      'Leo, ab 19.10.2026: Gesuch abgelehnt (weg Do Nachmittag). Der Stundenplan bleibt',
+      'Leo, ab 19.10.2026: Gesuch abgelehnt (weg Do Mittag, Do Nachmittag). Der Stundenplan bleibt',
     );
     await expect(entry).toContainText(reason);
     await shot('UJ-02.S4', 'Notifications');
@@ -179,7 +179,7 @@ test.describe('UJ-02 the decision on a request', () => {
     const answers = await slowAnswers(second);
     await useSession(second, 'karin');
     await second.goto('/half-days/requests');
-    await expect(second.getByTestId('decide.change')).toHaveText('7 → 6 Halbtage · weg: Do Nachmittag');
+    await expect(second.getByTestId('decide.change')).toHaveText('7 → 6 Halbtage · weg: Do Mittag, Do Nachmittag');
     answers.hold();
 
     await useSession(page, 'karin');
@@ -210,7 +210,7 @@ test.describe('UJ-02 the decision on a request', () => {
       'Die Halbtage von Mael haben sich inzwischen geändert. Karin Tobler hat um 19:40 das Gesuch von Reto Wyss bewilligt. ' +
         'Dein Entscheid wurde nicht gespeichert. Die Vorschau ist neu berechnet: bitte prüfen und nochmals entscheiden.',
     );
-    await expect(second.getByTestId('decide.change')).toHaveText('8 → 7 Halbtage · weg: Do Nachmittag');
+    await expect(second.getByTestId('decide.change')).toHaveText('8 → 7 Halbtage · weg: Do Mittag, Do Nachmittag');
     await shot('UJ-02.E32', 'ScheduleDecision', second);
     const admin = await rawRpc(page.request, server.url);
     try {

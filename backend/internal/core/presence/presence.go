@@ -154,6 +154,7 @@ type Hooks struct {
 	sources []Source
 	effects []Effects
 	attends Attends
+	middays Middays
 }
 
 // AddSource registers a feature that takes children away.
@@ -354,11 +355,13 @@ func (h *Hooks) Now(ctx context.Context, db Querier, now time.Time, students []s
 type reading struct {
 	border string
 	spans  map[string][]Span
-	days   map[string]Day
+	// timed are those of the spans that have times of their own, not whole half-days.
+	timed map[string][]Span
+	days  map[string]Day
 }
 
 func (h *Hooks) read(ctx context.Context, db Querier, day time.Time, students []string) (r reading, err error) {
-	r = reading{border: settings.DefaultNoon, spans: map[string][]Span{}, days: make(map[string]Day, len(students))}
+	r = reading{border: settings.DefaultNoon, spans: map[string][]Span{}, timed: map[string][]Span{}, days: make(map[string]Day, len(students))}
 	if len(students) == 0 {
 		return r, nil
 	}
@@ -391,6 +394,9 @@ func (h *Hooks) read(ctx context.Context, db Querier, day time.Time, students []
 			}
 			for _, x := range list {
 				r.spans[x.StudentID] = append(r.spans[x.StudentID], x.bounded(r.border))
+				if x.Halves == None {
+					r.timed[x.StudentID] = append(r.timed[x.StudentID], x)
+				}
 			}
 		}
 	}

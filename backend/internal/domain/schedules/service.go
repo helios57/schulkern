@@ -19,6 +19,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	schedulesv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/schedules/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -216,6 +217,11 @@ func (s *Service) GetSchedule(ctx context.Context, req *schedulesv1.GetScheduleR
 		if err != nil {
 			return err
 		}
+		parts, err := settings.ReadParts(ctx, tx)
+		if err != nil {
+			return err
+		}
+		out.HasMidday = parts.HasMidday()
 		if e, ok := t.enrolment(today); ok {
 			out.EnrolledThrough = dateProto(e.to.AddDate(0, 0, -1))
 			for i, sp := range t.from(today) {

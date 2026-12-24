@@ -22,17 +22,23 @@ import { Icon, IconName } from '../../ui/icon';
 import { HalfPick } from './half-pick';
 import { HalfWeek } from './half-week';
 import {
+  HALF_DAYS,
   NONE,
+  addedMiddays,
   changeText,
   count,
   countText,
   dayOf,
   isoDay,
+  laterText,
+  lostMiddays,
   nextMonday,
+  onlyMidday,
   switchedTo,
   UNTOUCHED,
   warningText,
   weekOn,
+  weekText,
   withSwitches,
 } from './half-days';
 import { SchedulesApi } from './schedules.api';
@@ -101,6 +107,16 @@ export class SchedulePage {
     return d.yearName ? `${parts} · ${this.i18n.t('schedules.year', { year: d.yearName })}` : parts;
   });
   protected readonly currentCount = computed(() => countText(this.i18n, count(this.data()?.current?.halfDays ?? '')));
+  protected readonly weekText = weekText;
+  protected readonly hasMidday = computed(() => !!this.data()?.hasMidday);
+  /** The weekdays whose added midday goes with the last half-day of the day. */
+  protected readonly lost = computed(() =>
+    this.hasMidday()
+      ? lostMiddays(this.base(), this.week())
+          .map((day) => this.i18n.t(day))
+          .join(', ')
+      : '',
+  );
   /** Since when the week holds, or until when, with the approved one after it. */
   protected readonly since = computed(() => {
     const d = this.data();
@@ -124,7 +140,7 @@ export class SchedulePage {
   protected readonly warnings = computed(() => this.preview()?.warnings.map((w) => warningText(this.i18n, w)) ?? []);
   protected readonly changed = computed(() => {
     const p = this.preview();
-    return !p?.before || p.before !== p.after;
+    return !p?.before || p.before !== p.after || p.beforeMiddays !== p.afterMiddays;
   });
   /** What the change does, first the half-days, then a line of each feature that is on. */
   protected readonly lines = computed(() => {
@@ -135,7 +151,17 @@ export class SchedulePage {
         kind: 'halfDays',
         icon: 'calendar' as IconName,
         title: this.i18n.t('schedules.preview.halfDays', { before: count(p.before), after: count(p.after) }),
-        text: changeText(this.i18n, p.before, p.after),
+        text: laterText(
+          this.i18n,
+          changeText(
+            this.i18n,
+            weekText(p.before, p.beforeMiddays),
+            weekText(p.after, p.afterMiddays),
+            this.hasMidday(),
+          ),
+          dayOf(this.from()),
+          p.changesFrom,
+        ),
       },
       ...p.effects.map((e) => ({ kind: e.kind, icon: EFFECT_ICONS[e.kind] ?? 'info', title: e.title, text: e.text })),
     ];
@@ -239,7 +265,7 @@ export class SchedulePage {
       const call = ++asked;
       if (!open || !from || count(week) === 0) return;
       untracked(() =>
-        this.api.preview(id, week, from).then(
+        this.api.preview(id, this.wished(week), from).then(
           (p) => {
             if (call === asked) this.preview.set(p);
           },
@@ -287,6 +313,12 @@ export class SchedulePage {
     });
   }
 
+  /** A week as the server takes it; a school without a midday says nothing about it, so what is stored stays. */
+  private wished(week: string): { halfDays: string; addedMiddays?: string } {
+    const halfDays = week.slice(0, HALF_DAYS);
+    return this.hasMidday() ? { halfDays, addedMiddays: addedMiddays(week) } : { halfDays };
+  }
+
   protected switchTo(week: string): void {
     this.switched.update((s) => switchedTo(this.base(), s, week));
   }
@@ -296,7 +328,8 @@ export class SchedulePage {
     this.late.set('');
     const today = this.session.me()?.today;
     const [d, first] = [this.data(), today ? isoDay(nextMonday(today)) : ''];
-    this.base.set((d && weekOn(d, first)) ?? d?.current?.halfDays ?? NONE);
+    const now = d?.current;
+    this.base.set((d && weekOn(d, first)) ?? (now ? weekText(now.halfDays, now.addedMiddays) : NONE));
     this.switched.set(UNTOUCHED);
     this.from.set(first);
     this.reason.set('');
@@ -316,7 +349,7 @@ export class SchedulePage {
       await this.api.request({
         idempotencyKey: this.key,
         studentId: this.studentId(),
-        halfDays: this.week(),
+        ...this.wished(this.week()),
         effectiveFrom: dayOf(this.from()),
         reason: this.reason().trim(),
       });
@@ -339,7 +372,13 @@ export class SchedulePage {
     return requestChip(r.state);
   }
   protected change(r: ScheduleRequest): string {
-    return changeText(this.i18n, r.before, r.after);
+    if (!this.hasMidday() && onlyMidday(r)) return this.i18n.t('schedules.midday.off');
+    return changeText(
+      this.i18n,
+      weekText(r.before, r.beforeMiddays),
+      weekText(r.after, r.afterMiddays),
+      this.hasMidday(),
+    );
   }
   protected countLine(r: ScheduleRequest): string {
     return `${count(r.before)} → ${count(r.after)}`;

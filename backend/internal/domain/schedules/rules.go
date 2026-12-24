@@ -8,6 +8,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	schedulesv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/schedules/v1"
 )
 
@@ -24,6 +25,8 @@ type rules struct {
 	// mandatory are the half-days of each level that has some, by the level's ID.
 	mandatory map[string]halfdays.Mask
 	version   int64
+	// midday: the school's day has one.
+	midday bool
 }
 
 // loadRules reads the rules; a decision holds them (lock), so a change of the settings waits until it is stored.
@@ -37,6 +40,11 @@ func loadRules(ctx context.Context, db Querier, lock bool) (rules, error) {
 		Scan(&r.minimum, &r.notice, &r.epochStart, &r.version); err != nil {
 		return rules{}, err
 	}
+	parts, err := settings.ReadParts(ctx, db)
+	if err != nil {
+		return rules{}, err
+	}
+	r.midday = parts.HasMidday()
 	rows, err := db.Query(ctx, `SELECT level_id::text, mandatory_mask::text FROM schedule_level_halfdays`)
 	if err != nil {
 		return rules{}, err
@@ -53,8 +61,8 @@ func loadRules(ctx context.Context, db Querier, lock bool) (rules, error) {
 // proposal is a change of a student's half-days on the timetable of now.
 type proposal struct {
 	student string
-	base    halfdays.Mask
-	wished  halfdays.Mask
+	base    week
+	wished  week
 	from    time.Time
 	// asked is the day the change was or is asked for: the notice period counts from it.
 	asked time.Time
@@ -82,7 +90,7 @@ func (s *Service) judge(ctx context.Context, db Querier, set rules, t timetable,
 	var missing halfdays.Mask
 	levelName := ""
 	for _, sp := range t.from(p.from) {
-		pc := piece{span: sp, after: delta(p.base, p.wished, sp.mask)}
+		pc := piece{span: sp, after: delta(p.base, p.wished, sp.week)}
 		if len(set.mandatory) > 0 {
 			level, err := people.ReadStudentLevel(ctx, db, sp.from, p.student)
 			if err != nil {
@@ -90,17 +98,19 @@ func (s *Service) judge(ctx context.Context, db Querier, set rules, t timetable,
 			}
 			if level != nil {
 				pc.mandatory = set.mandatory[level.LevelID]
-				if gone := pc.mandatory &^ pc.after; gone != 0 && missing == 0 {
+				if gone := pc.mandatory &^ pc.after.mask; gone != 0 && missing == 0 {
 					missing, levelName = gone, level.Name
 				}
 			}
 		}
-		if n := pc.after.Len(); n < set.minimum && low < 0 {
+		if n := pc.after.mask.Len(); n < set.minimum && low < 0 {
 			low = n
 		}
 		pieces = append(pieces, pc)
 	}
-	out.Before, out.After = pieces[0].mask.String(), pieces[0].after.String()
+	first := firstChange(pieces, set.midday)
+	out.Before, out.After, out.ChangesFrom = first.mask.String(), first.after.mask.String(), dateProto(first.from)
+	out.BeforeMiddays, out.AfterMiddays = first.added.String(), first.after.added.String()
 	if low >= 0 {
 		out.Warnings = append(out.Warnings, &schedulesv1.ScheduleWarning{Rule: schedulesv1.ScheduleRule_SCHEDULE_RULE_BELOW_MINIMUM,
 			HalfDays: int32(low), Minimum: int32(set.minimum)})
@@ -126,11 +136,23 @@ func (s *Service) judge(ctx context.Context, db Querier, set rules, t timetable,
 	return pieces, out, nil
 }
 
+// firstChange is the first piece whose week changes: another request may have brought the weeks before it already. Without any it is the first one.
+// A midday that nobody sees changes nothing.
+func firstChange(pieces []piece, midday bool) piece {
+	for _, pc := range pieces {
+		if pc.mask != pc.after.mask || (midday && pc.week != pc.after) {
+			return pc
+		}
+	}
+	return pieces[0]
+}
+
 // changeOf is the change of the pieces as the other features read it.
 func changeOf(student string, pieces []piece) halfdays.Change {
 	c := halfdays.Change{StudentID: student}
 	for _, p := range pieces {
-		c.Weeks = append(c.Weeks, halfdays.Week{From: p.from, To: p.to, Before: p.mask, After: p.after})
+		c.Weeks = append(c.Weeks, halfdays.Week{From: p.from, To: p.to, Before: p.mask, After: p.after.mask,
+			BeforeMiddays: p.mask.Middays(p.added), AfterMiddays: p.after.mask.Middays(p.after.added)})
 	}
 	return c
 }

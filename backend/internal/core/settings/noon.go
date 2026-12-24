@@ -32,11 +32,3 @@ func ReadNoon(ctx context.Context, db interface {
 	}
 	return at, nil
 }
-
-// SaveNoon writes it (CleanNoon first).
-func SaveNoon(ctx context.Context, tx DB, now time.Time, at string) error {
-	if _, err := tx.Exec(ctx, `UPDATE school_settings SET noon = $1::text::time, updated_at = $2`, at, now); err != nil {
-		return fmt.Errorf("settings: writing noon: %w", err)
-	}
-	return nil
-}

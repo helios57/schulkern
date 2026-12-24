@@ -19,6 +19,8 @@ export const protobufFileName = "schulkern/schedules/v1/schedules.proto";
  * REQ-CUST-ACAD-002, -003, -004, -005, -013, REQ-CUST-GOV-040; UJ-02.S1, S4, S13, S14, S30, S36, S37, S38). A week has ten half-days.
  * In every message a week is a text of ten characters 0 or 1: Monday to Friday morning, then Monday to Friday afternoon
  * ("1111001010": Monday to Thursday morning, Tuesday and Thursday afternoon). A student without a timetable attends all ten.
+ * The midday (REQ-CUST-ACAD-003; UJ-03.S86, E86) is included on a day with both half-days and can be added to one with a single half-day. Fields
+ * `…added_middays` and `…_middays` hold only the added ones: five characters 0 or 1, Monday to Friday.
  */
 
 /** The state of a request. */
@@ -208,9 +210,9 @@ export interface ScheduleEffect {
 
 /** What a change does, computed on the timetable of now. */
 export interface SchedulePreview {
-  /** The week on the first day of the change, without the change. */
+  /** The week without the change, on the first day that it changes (changes_from); what another request has already brought changes nothing. */
   before: string;
-  /** The week with the change. */
+  /** The week with the change on that day. */
   after: string;
   /** The rules of the school the change does not follow. */
   warnings: ScheduleWarning[];
@@ -230,6 +232,12 @@ export interface SchedulePreview {
     | undefined;
   /** The first day lies before today: an approval changes days that have passed. Only in the school admin's list of open requests. */
   inPast: boolean;
+  /** The added middays of the week before. */
+  beforeMiddays: string;
+  /** The added middays of the week with the change. */
+  afterMiddays: string;
+  /** The first day on which the week changes: the first day of the request, or a later one when the weeks before are like that already. */
+  changesFrom: LocalDate | undefined;
 }
 
 /** A stretch of a student's timetable. */
@@ -246,6 +254,8 @@ export interface SchedulePeriod {
   halfDays: string;
   /** True while the student has no timetable of her own in these days: she attends every half-day. */
   unset: boolean;
+  /** The added middays. */
+  addedMiddays: string;
 }
 
 /** A request to change a student's half-days. */
@@ -298,6 +308,10 @@ export interface ScheduleRequest {
   familyNames: string[];
   /** The class teacher and the coach who are told of the decision, by name; only in the school admin's list of open requests. */
   staffNames: string[];
+  /** The added middays of the week in `before`. */
+  beforeMiddays: string;
+  /** The added middays of the week in `after`. */
+  afterMiddays: string;
 }
 
 /** Asks for the timetable of a student. */
@@ -336,6 +350,8 @@ export interface GetScheduleResponse {
     | undefined;
   /** True when the caller may see the requests; false for anyone else, so an empty list then says nothing about them. */
   seesRequests: boolean;
+  /** True when the day of the school has a midday; without one no page shows it. */
+  hasMidday: boolean;
 }
 
 /** Asks what a wished week would change. */
@@ -345,7 +361,11 @@ export interface PreviewScheduleChangeRequest {
   /** The wished week. */
   halfDays: string;
   /** The first day of the change. */
-  effectiveFrom: LocalDate | undefined;
+  effectiveFrom:
+    | LocalDate
+    | undefined;
+  /** The wished added middays; unset: the ones of the week that holds on the first day, as far as the wished half-days can have them. */
+  addedMiddays?: string | undefined;
 }
 
 /** What the wished week would change. */
@@ -368,6 +388,8 @@ export interface RequestScheduleChangeRequest {
     | undefined;
   /** Why, at most 500 characters. The form asks for no health details. */
   reason: string;
+  /** The wished added middays, as in PreviewScheduleChange. */
+  addedMiddays?: string | undefined;
 }
 
 /** The stored request. */
@@ -386,6 +408,8 @@ export interface ListScheduleRequestsResponse {
   open: ScheduleRequest[];
   /** The requests decided or withdrawn last, the newest first, at most 50. */
   decided: ScheduleRequest[];
+  /** True when the day of the school has a midday. */
+  hasMidday: boolean;
 }
 
 /** Approves a request. */
@@ -801,6 +825,9 @@ function createBaseSchedulePreview(): SchedulePreview {
     enrolledFrom: undefined,
     enrolledThrough: undefined,
     inPast: false,
+    beforeMiddays: "",
+    afterMiddays: "",
+    changesFrom: undefined,
   };
 }
 
@@ -835,6 +862,15 @@ export const SchedulePreview: MessageFns<SchedulePreview> = {
     }
     if (message.inPast !== false) {
       writer.uint32(72).bool(message.inPast);
+    }
+    if (message.beforeMiddays !== "") {
+      writer.uint32(82).string(message.beforeMiddays);
+    }
+    if (message.afterMiddays !== "") {
+      writer.uint32(90).string(message.afterMiddays);
+    }
+    if (message.changesFrom !== undefined) {
+      LocalDate.encode(message.changesFrom, writer.uint32(98).fork()).join();
     }
     return writer;
   },
@@ -924,6 +960,30 @@ export const SchedulePreview: MessageFns<SchedulePreview> = {
             message.inPast = reader.bool();
             continue;
           }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.beforeMiddays = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.afterMiddays = reader.string();
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.changesFrom = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -967,6 +1027,21 @@ export const SchedulePreview: MessageFns<SchedulePreview> = {
         : isSet(object.in_past)
         ? globalThis.Boolean(object.in_past)
         : false,
+      beforeMiddays: isSet(object.beforeMiddays)
+        ? globalThis.String(object.beforeMiddays)
+        : isSet(object.before_middays)
+        ? globalThis.String(object.before_middays)
+        : "",
+      afterMiddays: isSet(object.afterMiddays)
+        ? globalThis.String(object.afterMiddays)
+        : isSet(object.after_middays)
+        ? globalThis.String(object.after_middays)
+        : "",
+      changesFrom: isSet(object.changesFrom)
+        ? LocalDate.fromJSON(object.changesFrom)
+        : isSet(object.changes_from)
+        ? LocalDate.fromJSON(object.changes_from)
+        : undefined,
     };
   },
 
@@ -999,6 +1074,15 @@ export const SchedulePreview: MessageFns<SchedulePreview> = {
     if (message.inPast !== false) {
       obj.inPast = message.inPast;
     }
+    if (message.beforeMiddays !== "") {
+      obj.beforeMiddays = message.beforeMiddays;
+    }
+    if (message.afterMiddays !== "") {
+      obj.afterMiddays = message.afterMiddays;
+    }
+    if (message.changesFrom !== undefined) {
+      obj.changesFrom = LocalDate.toJSON(message.changesFrom);
+    }
     return obj;
   },
 
@@ -1022,12 +1106,17 @@ export const SchedulePreview: MessageFns<SchedulePreview> = {
       ? LocalDate.fromPartial(object.enrolledThrough)
       : undefined;
     message.inPast = object.inPast ?? false;
+    message.beforeMiddays = object.beforeMiddays ?? "";
+    message.afterMiddays = object.afterMiddays ?? "";
+    message.changesFrom = (object.changesFrom !== undefined && object.changesFrom !== null)
+      ? LocalDate.fromPartial(object.changesFrom)
+      : undefined;
     return message;
   },
 };
 
 function createBaseSchedulePeriod(): SchedulePeriod {
-  return { from: undefined, through: undefined, halfDays: "", unset: false };
+  return { from: undefined, through: undefined, halfDays: "", unset: false, addedMiddays: "" };
 }
 
 export const SchedulePeriod: MessageFns<SchedulePeriod> = {
@@ -1043,6 +1132,9 @@ export const SchedulePeriod: MessageFns<SchedulePeriod> = {
     }
     if (message.unset !== false) {
       writer.uint32(32).bool(message.unset);
+    }
+    if (message.addedMiddays !== "") {
+      writer.uint32(42).string(message.addedMiddays);
     }
     return writer;
   },
@@ -1092,6 +1184,14 @@ export const SchedulePeriod: MessageFns<SchedulePeriod> = {
             message.unset = reader.bool();
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.addedMiddays = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1114,6 +1214,11 @@ export const SchedulePeriod: MessageFns<SchedulePeriod> = {
         ? globalThis.String(object.half_days)
         : "",
       unset: isSet(object.unset) ? globalThis.Boolean(object.unset) : false,
+      addedMiddays: isSet(object.addedMiddays)
+        ? globalThis.String(object.addedMiddays)
+        : isSet(object.added_middays)
+        ? globalThis.String(object.added_middays)
+        : "",
     };
   },
 
@@ -1131,6 +1236,9 @@ export const SchedulePeriod: MessageFns<SchedulePeriod> = {
     if (message.unset !== false) {
       obj.unset = message.unset;
     }
+    if (message.addedMiddays !== "") {
+      obj.addedMiddays = message.addedMiddays;
+    }
     return obj;
   },
 
@@ -1145,6 +1253,7 @@ export const SchedulePeriod: MessageFns<SchedulePeriod> = {
       : undefined;
     message.halfDays = object.halfDays ?? "";
     message.unset = object.unset ?? false;
+    message.addedMiddays = object.addedMiddays ?? "";
     return message;
   },
 };
@@ -1171,6 +1280,8 @@ function createBaseScheduleRequest(): ScheduleRequest {
     preview: undefined,
     familyNames: [],
     staffNames: [],
+    beforeMiddays: "",
+    afterMiddays: "",
   };
 }
 
@@ -1235,6 +1346,12 @@ export const ScheduleRequest: MessageFns<ScheduleRequest> = {
     }
     for (const v of message.staffNames) {
       writer.uint32(162).string(v!);
+    }
+    if (message.beforeMiddays !== "") {
+      writer.uint32(170).string(message.beforeMiddays);
+    }
+    if (message.afterMiddays !== "") {
+      writer.uint32(178).string(message.afterMiddays);
     }
     return writer;
   },
@@ -1412,6 +1529,22 @@ export const ScheduleRequest: MessageFns<ScheduleRequest> = {
             message.staffNames.push(reader.string());
             continue;
           }
+          case 21: {
+            if (tag !== 170) {
+              break;
+            }
+
+            message.beforeMiddays = reader.string();
+            continue;
+          }
+          case 22: {
+            if (tag !== 178) {
+              break;
+            }
+
+            message.afterMiddays = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1498,6 +1631,16 @@ export const ScheduleRequest: MessageFns<ScheduleRequest> = {
         : globalThis.Array.isArray(object?.staff_names)
         ? object.staff_names.map((e: any) => globalThis.String(e))
         : [],
+      beforeMiddays: isSet(object.beforeMiddays)
+        ? globalThis.String(object.beforeMiddays)
+        : isSet(object.before_middays)
+        ? globalThis.String(object.before_middays)
+        : "",
+      afterMiddays: isSet(object.afterMiddays)
+        ? globalThis.String(object.afterMiddays)
+        : isSet(object.after_middays)
+        ? globalThis.String(object.after_middays)
+        : "",
     };
   },
 
@@ -1563,6 +1706,12 @@ export const ScheduleRequest: MessageFns<ScheduleRequest> = {
     if (message.staffNames?.length) {
       obj.staffNames = message.staffNames;
     }
+    if (message.beforeMiddays !== "") {
+      obj.beforeMiddays = message.beforeMiddays;
+    }
+    if (message.afterMiddays !== "") {
+      obj.afterMiddays = message.afterMiddays;
+    }
     return obj;
   },
 
@@ -1595,6 +1744,8 @@ export const ScheduleRequest: MessageFns<ScheduleRequest> = {
       : undefined;
     message.familyNames = object.familyNames?.map((e) => e) || [];
     message.staffNames = object.staffNames?.map((e) => e) || [];
+    message.beforeMiddays = object.beforeMiddays ?? "";
+    message.afterMiddays = object.afterMiddays ?? "";
     return message;
   },
 };
@@ -1701,6 +1852,7 @@ function createBaseGetScheduleResponse(): GetScheduleResponse {
     canRequest: false,
     enrolledThrough: undefined,
     seesRequests: false,
+    hasMidday: false,
   };
 }
 
@@ -1738,6 +1890,9 @@ export const GetScheduleResponse: MessageFns<GetScheduleResponse> = {
     }
     if (message.seesRequests !== false) {
       writer.uint32(88).bool(message.seesRequests);
+    }
+    if (message.hasMidday !== false) {
+      writer.uint32(96).bool(message.hasMidday);
     }
     return writer;
   },
@@ -1843,6 +1998,14 @@ export const GetScheduleResponse: MessageFns<GetScheduleResponse> = {
             message.seesRequests = reader.bool();
             continue;
           }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.hasMidday = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1900,6 +2063,11 @@ export const GetScheduleResponse: MessageFns<GetScheduleResponse> = {
         : isSet(object.sees_requests)
         ? globalThis.Boolean(object.sees_requests)
         : false,
+      hasMidday: isSet(object.hasMidday)
+        ? globalThis.Boolean(object.hasMidday)
+        : isSet(object.has_midday)
+        ? globalThis.Boolean(object.has_midday)
+        : false,
     };
   },
 
@@ -1938,6 +2106,9 @@ export const GetScheduleResponse: MessageFns<GetScheduleResponse> = {
     if (message.seesRequests !== false) {
       obj.seesRequests = message.seesRequests;
     }
+    if (message.hasMidday !== false) {
+      obj.hasMidday = message.hasMidday;
+    }
     return obj;
   },
 
@@ -1961,12 +2132,13 @@ export const GetScheduleResponse: MessageFns<GetScheduleResponse> = {
       ? LocalDate.fromPartial(object.enrolledThrough)
       : undefined;
     message.seesRequests = object.seesRequests ?? false;
+    message.hasMidday = object.hasMidday ?? false;
     return message;
   },
 };
 
 function createBasePreviewScheduleChangeRequest(): PreviewScheduleChangeRequest {
-  return { studentId: "", halfDays: "", effectiveFrom: undefined };
+  return { studentId: "", halfDays: "", effectiveFrom: undefined, addedMiddays: undefined };
 }
 
 export const PreviewScheduleChangeRequest: MessageFns<PreviewScheduleChangeRequest> = {
@@ -1979,6 +2151,9 @@ export const PreviewScheduleChangeRequest: MessageFns<PreviewScheduleChangeReque
     }
     if (message.effectiveFrom !== undefined) {
       LocalDate.encode(message.effectiveFrom, writer.uint32(26).fork()).join();
+    }
+    if (message.addedMiddays !== undefined) {
+      writer.uint32(34).string(message.addedMiddays);
     }
     return writer;
   },
@@ -2020,6 +2195,14 @@ export const PreviewScheduleChangeRequest: MessageFns<PreviewScheduleChangeReque
             message.effectiveFrom = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.addedMiddays = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2049,6 +2232,11 @@ export const PreviewScheduleChangeRequest: MessageFns<PreviewScheduleChangeReque
         : isSet(object.effective_from)
         ? LocalDate.fromJSON(object.effective_from)
         : undefined,
+      addedMiddays: isSet(object.addedMiddays)
+        ? globalThis.String(object.addedMiddays)
+        : isSet(object.added_middays)
+        ? globalThis.String(object.added_middays)
+        : undefined,
     };
   },
 
@@ -2063,6 +2251,9 @@ export const PreviewScheduleChangeRequest: MessageFns<PreviewScheduleChangeReque
     if (message.effectiveFrom !== undefined) {
       obj.effectiveFrom = LocalDate.toJSON(message.effectiveFrom);
     }
+    if (message.addedMiddays !== undefined) {
+      obj.addedMiddays = message.addedMiddays;
+    }
     return obj;
   },
 
@@ -2076,6 +2267,7 @@ export const PreviewScheduleChangeRequest: MessageFns<PreviewScheduleChangeReque
     message.effectiveFrom = (object.effectiveFrom !== undefined && object.effectiveFrom !== null)
       ? LocalDate.fromPartial(object.effectiveFrom)
       : undefined;
+    message.addedMiddays = object.addedMiddays ?? undefined;
     return message;
   },
 };
@@ -2150,7 +2342,14 @@ export const PreviewScheduleChangeResponse: MessageFns<PreviewScheduleChangeResp
 };
 
 function createBaseRequestScheduleChangeRequest(): RequestScheduleChangeRequest {
-  return { idempotencyKey: "", studentId: "", halfDays: "", effectiveFrom: undefined, reason: "" };
+  return {
+    idempotencyKey: "",
+    studentId: "",
+    halfDays: "",
+    effectiveFrom: undefined,
+    reason: "",
+    addedMiddays: undefined,
+  };
 }
 
 export const RequestScheduleChangeRequest: MessageFns<RequestScheduleChangeRequest> = {
@@ -2169,6 +2368,9 @@ export const RequestScheduleChangeRequest: MessageFns<RequestScheduleChangeReque
     }
     if (message.reason !== "") {
       writer.uint32(42).string(message.reason);
+    }
+    if (message.addedMiddays !== undefined) {
+      writer.uint32(50).string(message.addedMiddays);
     }
     return writer;
   },
@@ -2226,6 +2428,14 @@ export const RequestScheduleChangeRequest: MessageFns<RequestScheduleChangeReque
             message.reason = reader.string();
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.addedMiddays = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2261,6 +2471,11 @@ export const RequestScheduleChangeRequest: MessageFns<RequestScheduleChangeReque
         ? LocalDate.fromJSON(object.effective_from)
         : undefined,
       reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
+      addedMiddays: isSet(object.addedMiddays)
+        ? globalThis.String(object.addedMiddays)
+        : isSet(object.added_middays)
+        ? globalThis.String(object.added_middays)
+        : undefined,
     };
   },
 
@@ -2281,6 +2496,9 @@ export const RequestScheduleChangeRequest: MessageFns<RequestScheduleChangeReque
     if (message.reason !== "") {
       obj.reason = message.reason;
     }
+    if (message.addedMiddays !== undefined) {
+      obj.addedMiddays = message.addedMiddays;
+    }
     return obj;
   },
 
@@ -2296,6 +2514,7 @@ export const RequestScheduleChangeRequest: MessageFns<RequestScheduleChangeReque
       ? LocalDate.fromPartial(object.effectiveFrom)
       : undefined;
     message.reason = object.reason ?? "";
+    message.addedMiddays = object.addedMiddays ?? undefined;
     return message;
   },
 };
@@ -2422,7 +2641,7 @@ export const ListScheduleRequestsRequest: MessageFns<ListScheduleRequestsRequest
 };
 
 function createBaseListScheduleRequestsResponse(): ListScheduleRequestsResponse {
-  return { open: [], decided: [] };
+  return { open: [], decided: [], hasMidday: false };
 }
 
 export const ListScheduleRequestsResponse: MessageFns<ListScheduleRequestsResponse> = {
@@ -2432,6 +2651,9 @@ export const ListScheduleRequestsResponse: MessageFns<ListScheduleRequestsRespon
     }
     for (const v of message.decided) {
       ScheduleRequest.encode(v!, writer.uint32(18).fork()).join();
+    }
+    if (message.hasMidday !== false) {
+      writer.uint32(24).bool(message.hasMidday);
     }
     return writer;
   },
@@ -2465,6 +2687,14 @@ export const ListScheduleRequestsResponse: MessageFns<ListScheduleRequestsRespon
             message.decided.push(ScheduleRequest.decode(reader, reader.uint32()));
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.hasMidday = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2483,6 +2713,11 @@ export const ListScheduleRequestsResponse: MessageFns<ListScheduleRequestsRespon
       decided: globalThis.Array.isArray(object?.decided)
         ? object.decided.map((e: any) => ScheduleRequest.fromJSON(e))
         : [],
+      hasMidday: isSet(object.hasMidday)
+        ? globalThis.Boolean(object.hasMidday)
+        : isSet(object.has_midday)
+        ? globalThis.Boolean(object.has_midday)
+        : false,
     };
   },
 
@@ -2494,6 +2729,9 @@ export const ListScheduleRequestsResponse: MessageFns<ListScheduleRequestsRespon
     if (message.decided?.length) {
       obj.decided = message.decided.map((e) => ScheduleRequest.toJSON(e));
     }
+    if (message.hasMidday !== false) {
+      obj.hasMidday = message.hasMidday;
+    }
     return obj;
   },
 
@@ -2504,6 +2742,7 @@ export const ListScheduleRequestsResponse: MessageFns<ListScheduleRequestsRespon
     const message = createBaseListScheduleRequestsResponse();
     message.open = object.open?.map((e) => ScheduleRequest.fromPartial(e)) || [];
     message.decided = object.decided?.map((e) => ScheduleRequest.fromPartial(e)) || [];
+    message.hasMidday = object.hasMidday ?? false;
     return message;
   },
 };
@@ -3887,7 +4126,8 @@ export const ScheduleServiceDefinition = {
     /**
      * Says what a wished week would change, before it is requested: the week before and after, the rules of the school it
      * breaks (they warn, the request can be sent all the same) and what the other features have to say. Nothing is stored.
-     * INVALID_ARGUMENT "student_id", "half_days" (no week or no half-day at all) or "effective_from" (no date); NOT_FOUND "student";
+     * INVALID_ARGUMENT "student_id", "half_days" (no week or no half-day at all), "midday" (no five characters, or a midday on a day without
+     * exactly one half-day, or in a school without a midday) or "effective_from" (no date); NOT_FOUND "student";
      * PERMISSION_DENIED "custody" for anyone but a guardian with custody. A day outside the enrollment or before today is no error here
      * but `problem`.
      */
@@ -3901,7 +4141,7 @@ export const ScheduleServiceDefinition = {
     },
     /**
      * A guardian with custody asks for another week from a day on; the school admins are told. INVALID_ARGUMENT "student_id",
-     * "half_days" (no week, no half-day at all or nothing changed), "effective_from" (no date, before today or outside the
+     * "half_days" (no week, no half-day at all or nothing changed), "midday" (as in PreviewScheduleChange), "effective_from" (no date, before today or outside the
      * enrollment), "reason" (empty or more than 500 characters) or "idempotency_key"; NOT_FOUND "student"; PERMISSION_DENIED
      * "custody" for anyone else; FAILED_PRECONDITION "open_request" while an own request for the child is open.
      */
@@ -3929,7 +4169,7 @@ export const ScheduleServiceDefinition = {
      * Approves a request: the timetable is split at the first day of the change, without a gap or an overlap, and the change
      * holds to the end of the enrollment. The guardians with custody, the class teacher and the coach are told. INVALID_ARGUMENT
      * "request_id" or "idempotency_key"; NOT_FOUND "request"; FAILED_PRECONDITION "decided" (someone decided or withdrew it),
-     * "not_enrolled" (the day lies outside the enrollment now) or "reason_required" (a rule warns and there is no
+     * "not_enrolled" (the day lies outside the enrollment now), "no_midday" (it asks for middays alone, and the school has none any more) or "reason_required" (a rule warns and there is no
      * override_reason); ABORTED "schedule_changed" when the student's timetable is no longer the one of the preview.
      */
     approveScheduleChange: {

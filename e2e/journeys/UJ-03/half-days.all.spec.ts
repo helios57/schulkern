@@ -10,7 +10,7 @@ import { seed } from '../../fixtures/seed';
 // REQ-CUST-ACAD-005, REQ-CUST-OPS-003). Leo attends Tuesday and Thursday the whole day and eats on both. The day is 2026-10-06.
 
 const HIT =
-  'An diesen Tagen fällt ein Halbtag weg, und das Mittagessen ist angemeldet: Donnerstag. Das Abo ändert sich nicht von selbst.';
+  'An diesen Tagen fällt ein Halbtag oder der Mittag weg, und das Mittagessen ist angemeldet: Donnerstag. Das Abo ändert sich nicht von selbst.';
 
 test.describe('UJ-03 the lunch and the half-days', () => {
   test('dropping Thursday afternoon names the lunch, and the family and the office decide about it @UJ-03.E19', async ({
@@ -65,7 +65,7 @@ test.describe('UJ-03 the lunch and the half-days', () => {
     for (const who of [page, andrea]) {
       await who.goto('/notifications');
       await expect(who.getByTestId('notifications.entry').filter({ hasText: 'Mittagessen' })).toContainText(
-        'Die Halbtage von Leo ändern ab Mo 26.10.2026. An diesen Tagen fällt ein Halbtag weg, und das Mittagessen ist angemeldet: Donnerstag.',
+        'Die Halbtage von Leo ändern ab Mo 26.10.2026. An diesen Tagen fällt ein Halbtag oder der Mittag weg, und das Mittagessen ist angemeldet: Donnerstag.',
       );
     }
     await shot('UJ-03.E19', 'Notifications', andrea);

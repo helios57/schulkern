@@ -56,13 +56,13 @@ export class SchedulesApi {
 
   async preview(
     studentId: string,
-    halfDays: string,
+    week: { halfDays: string; addedMiddays?: string },
     effectiveFrom: LocalDate | undefined,
   ): Promise<SchedulePreview | undefined> {
     const answer = await firstValueFrom(
       this.transport.request(this.service, this.service.methods.previewScheduleChange, {
         studentId,
-        halfDays,
+        ...week,
         effectiveFrom,
       }),
     );
@@ -73,6 +73,7 @@ export class SchedulesApi {
     idempotencyKey: string;
     studentId: string;
     halfDays: string;
+    addedMiddays?: string;
     effectiveFrom: LocalDate | undefined;
     reason: string;
   }): Promise<ScheduleRequest | undefined> {
