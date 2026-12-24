@@ -345,7 +345,7 @@
   "sites.single": "La scuola ha una sola sede: gli elenchi non mostrano sedi.",
   "sites.help": "Da due sedi, ogni classe e ogni aula appartiene a una sede; gli elenchi di persone e classi filtrano per sede. Nuove classi e aule vanno alla prima sede.",
   "sites.duplicate": "Questa sede esiste già.",
-  "sites.inUse": "Questa sede è ancora in uso, per esempio da una classe, un'aula, una griglia oraria, una linea dello scuolabus, un gruppo di doposcuola o un modello di rapporto.",
+  "sites.inUse": "Questa sede è ancora in uso, per esempio da una classe, un'aula, una griglia oraria, una linea dello scuolabus, un gruppo di doposcuola, il piano di presenza, una visita annunciata o un modello di rapporto.",
   "sites.travel": "Tempo di viaggio tra le sedi",
   "sites.travel.name": "{a} – {b}",
   "sites.travel.pair": "{a} – {b}: minuti",

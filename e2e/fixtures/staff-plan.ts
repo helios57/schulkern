@@ -6,6 +6,7 @@ import {
   StaffPlanServiceDefinition,
   type StaffSlot,
 } from '../../frontend/src/gen/schulkern/core/v1/staff_plan';
+import type { LocalDate } from '../../frontend/src/gen/schulkern/common/v1/types';
 import { setUpSites } from './grids';
 import type { Server } from './harness';
 import { rawRpc } from './rpc';
@@ -55,6 +56,30 @@ export async function planned(
         }),
       );
     }
+  } finally {
+    rpc.close();
+  }
+}
+
+/** Enters that somebody of the plan is away for a part of a day of the week of 11 January. */
+export async function away(office: Page, server: Server, name: string, day: LocalDate, part: DayPart): Promise<void> {
+  const rpc = await rawRpc(office.request, server.url);
+  try {
+    const { weeks } = await firstValueFrom(
+      rpc.transport.request(service, service.methods.listStaffPlans, { week: { year: 2027, month: 1, day: 11 } }),
+    );
+    const { person } = weeks.find((w) => `${w.person!.firstName} ${w.person!.lastName}` === name)!;
+    await firstValueFrom(
+      rpc.transport.request(service, service.methods.saveStaffAbsence, {
+        idempotencyKey: crypto.randomUUID(),
+        absenceId: '',
+        expectedVersion: 0n,
+        personId: person!.id,
+        firstDay: day,
+        lastDay: day,
+        parts: [part],
+      }),
+    );
   } finally {
     rpc.close();
   }

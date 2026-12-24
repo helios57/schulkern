@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -435,7 +436,7 @@ func without(ids []string, not ...string) []string {
 }
 
 // EndStaffAccess takes the staff roles of an account away and ends everything signed in with them, in tx: the sessions,
-// the open sign-in links, the API keys and the calendar of the teacher. An account without another role (a guardian's) is
+// the open sign-in links, the API keys, the calendar of the teacher and her place in the staff plan from today on. An account without another role (a guardian's) is
 // locked. It returns the ended sessions; the caller holds the account's row.
 func EndStaffAccess(ctx context.Context, tx pgx.Tx, now time.Time, actorUserID, userID string) ([]string, error) {
 	if _, err := tx.Exec(ctx, `
@@ -456,6 +457,25 @@ func EndStaffAccess(ctx context.Context, tx pgx.Tx, now time.Time, actorUserID, 
 		if _, err := tx.Exec(ctx, sql, userID); err != nil {
 			return nil, fmt.Errorf("people: ending the staff access: %w", err)
 		}
+	}
+	today := now.In(clock.Zurich).Format(time.DateOnly)
+	for _, sql := range []string{
+		`DELETE FROM staff_plans p USING staff_members m WHERE m.member_id = p.member_id AND m.user_id = $1::uuid AND p.valid_from >= $2::date`,
+		// A plan without parts ends the one before it; the past days keep theirs.
+		`INSERT INTO staff_plans (member_id, valid_from) SELECT m.member_id, $2::date FROM staff_members m
+		 WHERE m.user_id = $1::uuid AND EXISTS (SELECT 1 FROM staff_plans p WHERE p.member_id = m.member_id)`,
+		`DELETE FROM staff_days d USING staff_members m WHERE m.member_id = d.member_id AND m.user_id = $1::uuid AND d.day >= $2::date`,
+		`DELETE FROM staff_absences a USING staff_members m WHERE m.member_id = a.member_id AND m.user_id = $1::uuid AND a.first_day >= $2::date`,
+		`UPDATE staff_absences a SET last_day = $2::date - 1, row_version = a.row_version + 1 FROM staff_members m
+		 WHERE m.member_id = a.member_id AND m.user_id = $1::uuid AND a.last_day >= $2::date`,
+	} {
+		if _, err := tx.Exec(ctx, sql, userID, today); err != nil {
+			return nil, fmt.Errorf("people: ending the staff plan: %w", err)
+		}
+	}
+	// A form that is still open is refused.
+	if _, err := tx.Exec(ctx, `UPDATE staff_members SET row_version = row_version + 1, updated_at = $2 WHERE user_id = $1::uuid`, userID, now); err != nil {
+		return nil, fmt.Errorf("people: ending the staff plan: %w", err)
 	}
 	if err := closeRecoveries(ctx, tx, now, userID); err != nil {
 		return nil, err

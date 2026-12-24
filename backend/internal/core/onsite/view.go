@@ -147,7 +147,7 @@ func (d Day) At(siteID, clock string) View {
 			continue
 		}
 		if s.SiteID == siteID && there && s.Kind == Child {
-			if e, ok := s.somewhere(now, end); ok {
+			if e, ok := s.somewhere(now, borders); ok {
 				v.Away = append(v.Away, e)
 				continue
 			}
@@ -182,8 +182,9 @@ func (d Day) At(siteID, clock string) View {
 	return v
 }
 
-// somewhere is where a child of the site is now, when that is worth a line: at another site, on a trip, or away and back before the part ends.
-func (s Somebody) somewhere(now Stay, end string) (Entry, bool) {
+// somewhere is where a child of the site is now, when that is worth a line: at another site, on a trip, or away for a time and back on the day, also
+// over a border of it. An absence of whole parts, from border to border, is none: nobody waits for her now.
+func (s Somebody) somewhere(now Stay, borders []string) (Entry, bool) {
 	e := Entry{Somebody: s, Level: s.LevelID}
 	from, until := s.through(now)
 	back := slices.IndexFunc(s.Stays, func(x Stay) bool { return x.State == Here && x.From == until })
@@ -196,7 +197,7 @@ func (s Somebody) somewhere(now Stay, end string) (Entry, bool) {
 			e.Until = until
 		}
 	default:
-		if back < 0 || until >= end {
+		if back < 0 || slices.Contains(borders, from) && slices.Contains(borders, until) {
 			return e, false
 		}
 		e.Why, e.Until = Later, until

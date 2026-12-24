@@ -8,7 +8,7 @@ A school day has a morning, a midday and an afternoon. The school sets from when
 
 The office enters for every member of the staff at which site, with which level and in which parts of the week she works; the week of a colleague can be taken over, single days differ, and somebody without a login has a last day. Everybody in the plan reads her own week under *Mein Einsatz* and enters her own days and absences, never with a reason (migration 0413).
 
-*Wer ist da* opens for teachers, care and the office on now, at the own site: who is there, by level, the adults first, with the numbers, who is somewhere else, who has just left and who is about to come. It follows absences, modules at another site, the staff plan and visits live. The week of a site is a PDF for the emergency folder. Somebody a pickup restriction names finds the child on no list and reads no number for the site of the child's class, on any day.
+*Wer ist da* opens for teachers, care and the office on now, at the own site: who is there, by level, the adults first, with the numbers, who is somewhere else, who has just left and who is about to come. It follows absences, the staff plan and visits live; a module at another site stands there when the page is opened or a part of the day begins. The week of a site is a PDF for the emergency folder. Somebody a pickup restriction names finds the child on no list and reads no number for the site of the child's class, on any day.
 
 *Besuche* announces somebody who comes for a day, for example to try the school. The team of the level at the site is reminded on the last school day before, at a time the school sets; the name is deleted after the day (migration 0415).
 

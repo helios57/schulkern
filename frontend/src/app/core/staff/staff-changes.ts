@@ -68,6 +68,7 @@ export class StaffChanges {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(StaffApi);
   private readonly session = inject(SessionStore);
+  private readonly leave = inject(Leave);
   protected readonly value = value;
   protected readonly days = WEEKDAYS;
   protected readonly numericDate = numericDate;
@@ -77,10 +78,16 @@ export class StaffChanges {
   readonly personId = input('');
   readonly name = input('');
 
-  protected readonly monday = signal<LocalDate | undefined>(undefined);
-  protected readonly week = signal<StaffWeek | undefined>(undefined);
-  protected readonly places = signal<StaffPlaces>(NO_PLACES);
-  protected readonly loaded = signal(false);
+  /** The week that was chosen; the page shows it when its answer is there. */
+  private readonly asked = signal<LocalDate | undefined>(undefined);
+  /** An answer with the person and the Monday it is about, so nobody reads as free in a week that is still on its way. */
+  private readonly answer = signal<
+    { id: string; monday: LocalDate; week: StaffWeek | undefined; places: StaffPlaces } | undefined
+  >(undefined);
+  protected readonly shown = computed(() => (this.answer()?.id === this.personId() ? this.answer() : undefined));
+  protected readonly monday = computed(() => this.shown()?.monday ?? this.asked());
+  protected readonly week = computed(() => this.shown()?.week);
+  protected readonly places = computed(() => this.shown()?.places ?? NO_PLACES);
   protected readonly failed = signal(false);
   protected readonly parts = computed(() => partsOf(this.places()));
   protected readonly away = new EditState<AwayDraft>();
@@ -90,8 +97,9 @@ export class StaffChanges {
   private readonly today = computed(() => this.session.me()?.today);
 
   protected readonly rows = computed(() => {
-    const [monday, week, places] = [this.monday(), this.week(), this.places()];
-    if (!monday) return [];
+    const shown = this.shown();
+    if (!shown) return [];
+    const { monday, week, places } = shown;
     return this.days.map((d) => {
       const all = onDay(week, monday, d - 1);
       const lines = new Map<string, string[]>();
@@ -138,15 +146,15 @@ export class StaffChanges {
   });
 
   constructor() {
-    const [leave, ends] = [inject(Leave), inject(DestroyRef)];
-    for (const form of [this.away, this.day]) ends.onDestroy(leave.watch(form));
+    const ends = inject(DestroyRef);
+    for (const form of [this.away, this.day]) ends.onDestroy(this.leave.watch(form));
     effect(() => {
       const today = this.today();
-      if (today && !untracked(this.monday)) this.monday.set(mondayOf(today));
+      if (today && !untracked(this.asked)) this.asked.set(mondayOf(today));
     });
     effect(() => {
       this.api.changes();
-      const [monday, id] = [this.monday(), this.personId()];
+      const [monday, id] = [this.asked(), this.personId()];
       if (monday) void untracked(() => this.load(monday, id));
     });
   }
@@ -157,9 +165,8 @@ export class StaffChanges {
     try {
       const answer = id ? await this.api.plans(monday) : await this.api.mine(monday);
       if (call !== this.latest) return;
-      this.week.set('weeks' in answer ? answer.weeks.find((w) => w.person?.id === id) : answer.week);
-      this.places.set(answer.places ?? NO_PLACES);
-      this.loaded.set(true);
+      const week = 'weeks' in answer ? answer.weeks.find((w) => w.person?.id === id) : answer.week;
+      this.answer.set({ id, monday, week, places: answer.places ?? NO_PLACES });
       this.failed.set(false);
     } catch (error) {
       console.warn('the week did not load', error);
@@ -168,8 +175,8 @@ export class StaffChanges {
   }
 
   protected step(weeks: number): void {
-    const monday = this.monday();
-    if (monday) this.monday.set(addDays(monday, 7 * weeks));
+    const monday = this.asked();
+    if (monday) this.asked.set(addDays(monday, 7 * weeks));
   }
 
   protected weekday(day: number): string {
@@ -180,6 +187,13 @@ export class StaffChanges {
   private start(): string {
     const [monday, today] = [this.monday()!, this.today()!];
     return numericDate(before(today, monday) ? monday : today);
+  }
+
+  /** *Ändern* at an absence takes the place of an open form; what is typed there is asked for first, the week of the page is not touched. */
+  protected async change(a: StaffAbsence): Promise<void> {
+    if (!(await this.leave.mayLeave([this.away, this.day]))) return;
+    const now = this.week()?.absences.find((x) => x.id === a.id);
+    if (now) this.openAway(now);
   }
 
   protected openAway(a?: StaffAbsence): void {
@@ -230,7 +244,7 @@ export class StaffChanges {
   protected reloadAway(): Promise<void> {
     const id = this.away.draft()?.id;
     return this.away.stale.reload(async () => {
-      await this.load(this.monday()!, this.personId());
+      await this.load(this.asked()!, this.personId());
       const a = this.week()?.absences.find((x) => x.id === id);
       if (a) this.openAway(a);
       else this.away.close();

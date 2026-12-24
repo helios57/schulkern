@@ -408,15 +408,28 @@ func teamOf(ctx context.Context, tx pgx.Tx, now time.Time, v visit) (team, error
 			}
 		}
 	}
+	if out.users, err = readers(ctx, tx, now, out.users); err != nil {
+		return out, err
+	}
 	if out.nobody = len(out.users) == 0; out.nobody {
 		if out.users, err = offices(ctx, tx, now); err != nil {
 			return out, err
 		}
 	}
-	if v.By != "" && !slices.Contains(out.users, v.By) {
-		out.users = append(out.users, v.By)
+	by, err := readers(ctx, tx, now, slices.DeleteFunc([]string{v.By}, func(id string) bool { return id == "" || slices.Contains(out.users, id) }))
+	out.users = append(out.users, by...)
+	return out, err
+}
+
+// readers are those of the accounts that may read the visits now (authz.ActionVisits): nobody hears of a visitor she could not open.
+func readers(ctx context.Context, tx pgx.Tx, now time.Time, users []string) ([]string, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT u.user_id::text FROM unnest($1::uuid[]) WITH ORDINALITY x (user_id, n) JOIN users u USING (user_id)
+		WHERE roles_at(u.user_id, u.roles, $2) & $3 <> 0 AND u.status <> 'LOCKED' ORDER BY x.n`, users, now, int32(Counters))
+	if err != nil {
+		return nil, err
 	}
-	return out, nil
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 // How a notice begins (Params.Subject): "tomorrow", "day", each with "+none" when no team is planned; "changed", "cancelled".
@@ -454,7 +467,10 @@ func tellChanged(ctx context.Context, tx pgx.Tx, actor string, now time.Time, wa
 		return err
 	}
 	users, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil || len(users) == 0 {
+	if err != nil {
+		return err
+	}
+	if users, err = readers(ctx, tx, now, users); err != nil || len(users) == 0 {
 		return err
 	}
 	params := notify.Params{Subject: visitCancelled}

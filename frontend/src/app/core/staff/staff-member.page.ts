@@ -91,14 +91,19 @@ export class StaffMemberPage {
     return this.form.tried() && !name?.trim() ? this.i18n.t('staff.noLogin.name.error') : '';
   }
 
+  private latest = 0;
+  /** The session renews its day while the page is open; an open form keeps what is typed. */
   private async load(today: LocalDate): Promise<void> {
+    const call = ++this.latest;
     try {
-      this.answer.set(await this.api.plans(mondayOf(today)));
+      const answer = await this.api.plans(mondayOf(today));
+      if (call !== this.latest || this.form.draft()) return;
+      this.answer.set(answer);
       this.failed.set(false);
       this.open();
     } catch (error) {
       console.warn('the person did not load', error);
-      this.failed.set(true);
+      if (call === this.latest && !this.form.draft()) this.failed.set(true);
     }
   }
 

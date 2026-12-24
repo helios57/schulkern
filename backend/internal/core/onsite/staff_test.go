@@ -18,9 +18,12 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
+	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/onsite"
+	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
@@ -465,12 +468,6 @@ func TestStaff_refused(t *testing.T) {
 	} {
 		want(t, err, codes.Unauthenticated, "no session")
 	}
-	// A locked account and a role that works nowhere are in no plan.
-	s.exec(`UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, petra)
-	if got := s.week("Petra Lang", on(1, 18)); got != "no plan" {
-		t.Errorf("a locked account: %s", got)
-	}
-
 	// What a plan of today or later names is kept by the settings; what only the past names is not.
 	uses, err := onsite.Uses{}.ListUses(context.Background(), s.pool, s.clock.Now())
 	if err != nil || uses.Sites[s.lernwil] != 1 || uses.Sites[s.spielhausen] != 1 || uses.Levels[s.primary] != 1 {
@@ -478,6 +475,21 @@ func TestStaff_refused(t *testing.T) {
 	}
 	if uses, err = (onsite.Uses{}).ListUses(context.Background(), s.pool, s.clock.Now().AddDate(0, 0, 14)); err != nil || uses.Sites[s.lernwil] != 0 || uses.Sites[s.spielhausen] != 1 || uses.Levels[s.primary] != 0 {
 		t.Errorf("in use on 25 January: %+v, %v", uses, err)
+	}
+
+	// A locked account and a role that works nowhere are in no plan.
+	s.exec(`UPDATE users SET status = 'LOCKED' WHERE user_id = $1::uuid`, petra)
+	if got := s.week("Petra Lang", on(1, 18)); got != "no plan" {
+		t.Errorf("a locked account: %s", got)
+	}
+
+	// Neither do they keep a site in use, nor say that it has a plan.
+	if uses, err = (onsite.Uses{}).ListUses(context.Background(), s.pool, s.clock.Now()); err != nil || len(uses.Sites)+len(uses.Levels) != 0 {
+		t.Errorf("in use by a locked account: %+v, %v", uses, err)
+	}
+	h := onsite.NewHooks(&presence.Hooks{})
+	if d, err := h.On(context.Background(), s.pool, s.clock.Now(), date(1, 12)); err != nil || len(d.Planned) != 0 {
+		t.Errorf("planned by a locked account: %+v, %v", d.Planned, err)
 	}
 }
 
@@ -538,5 +550,50 @@ func TestStaff_noDatabase(t *testing.T) {
 		s.exec(`ALTER TABLE ` + table + ` RENAME TO gone_` + table)
 		_, err := s.svc.ListStaffPlans(office, &corev1.ListStaffPlansRequest{Week: on(1, 11)})
 		want(t, err, codes.Internal, "internal")
+	}
+}
+
+// A change of the plan reaches the open lists of who is where: the teachers and the care staff read again, and hear nothing of whom it is about.
+func TestStaff_theOpenListsHearOfIt(t *testing.T) {
+	s := newSite(t)
+	office, petra := s.as("Andrea Brunner"), s.user("Petra Lang")
+	var absence *corev1.SaveStaffAbsenceResponse
+	for _, c := range []struct {
+		name string
+		do   func() error
+	}{
+		{"a plan", func() error { _, err := s.plan("Petra Lang", 0, on(1, 11), slots(s.lernwil, "", "1 am")); return err }},
+		{"a day", func() error {
+			_, err := s.svc.SaveStaffDay(office, &corev1.SaveStaffDayRequest{IdempotencyKey: key(), PersonId: petra, Day: on(1, 13), Part: am, What: &corev1.SaveStaffDayRequest_Nowhere{Nowhere: true}})
+			return err
+		}},
+		{"an absence", func() (err error) {
+			absence, err = s.svc.SaveStaffAbsence(office, &corev1.SaveStaffAbsenceRequest{IdempotencyKey: key(), PersonId: petra, FirstDay: on(1, 11), LastDay: on(1, 11), Parts: []corev1.DayPart{am}})
+			return err
+		}},
+		{"no absence any more", func() error {
+			_, err := s.svc.RemoveStaffAbsence(office, &corev1.RemoveStaffAbsenceRequest{IdempotencyKey: key(), AbsenceId: absence.Id, ExpectedVersion: absence.Version})
+			return err
+		}},
+		{"somebody without a login", func() error {
+			_, err := s.svc.SaveStaffMember(office, &corev1.SaveStaffMemberRequest{IdempotencyKey: key(), FirstName: "Nina", LastName: "Baumgartner", SiteId: s.lernwil, LastDay: on(1, 29)})
+			return err
+		}},
+	} {
+		s.exec(`DELETE FROM domain_events`)
+		if err := c.do(); err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		// One event for the office and the person, which names her row, and one for the lists, which names the school alone and holds nothing.
+		if n := s.text(`SELECT count(*)::text FROM domain_events WHERE type = $1`, onsite.EventType); n != "2" {
+			t.Errorf("%s: %s events", c.name, n)
+		}
+		if n := s.text(`SELECT count(*)::text FROM domain_events WHERE type = $1 AND scopes @> ARRAY[$2, $3] AND cardinality(scopes) = 2 AND entity_id::text = $4 AND length(payload) = 0`,
+			onsite.EventType, events.ScopeTeachers, events.ScopeCare, audit.SchoolID); n != "1" {
+			t.Errorf("%s: %s events for the open lists", c.name, n)
+		}
+		if n := s.text(`SELECT count(*)::text FROM domain_events e JOIN staff_members m ON m.member_id::text = e.entity_id::text WHERE $1 = ANY(e.scopes) OR $2 = ANY(e.scopes)`, events.ScopeTeachers, events.ScopeCare); n != "0" {
+			t.Errorf("%s: %s events tell the lists whom it is about", c.name, n)
+		}
 	}
 }

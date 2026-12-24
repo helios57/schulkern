@@ -345,7 +345,7 @@
   "sites.single": "The school has one site: lists show no sites.",
   "sites.help": "From two sites on, every class and room belongs to one; the people and class lists filter by site. New classes and rooms go to the first site.",
   "sites.duplicate": "This site exists already.",
-  "sites.inUse": "This site is still in use, for example by a class, a room, a time grid, a bus line, a care group or a template of reports.",
+  "sites.inUse": "This site is still in use, for example by a class, a room, a time grid, a bus line, a care group, the staff plan, an announced visit or a template of reports.",
   "sites.travel": "Travel time between sites",
   "sites.travel.name": "{a} – {b}",
   "sites.travel.pair": "{a} – {b}: minutes",

@@ -78,10 +78,14 @@ func each(rows pgx.Rows, into []any, do func()) error {
 // Announce tells the open lists of who is where that something changed: the pages of the office, the teachers and the care staff read again. It names
 // nobody.
 func Announce(ctx context.Context, tx pgx.Tx, now time.Time) error {
+	return tellLists(ctx, tx, now, events.ScopeOffice, events.ScopeTeachers, events.ScopeCare)
+}
+
+func tellLists(ctx context.Context, tx pgx.Tx, now time.Time, scopes ...string) error {
 	payload, err := proto.Marshal(&corev1.OnsiteChanged{})
 	if err != nil {
 		return err
 	}
-	return events.Append(ctx, tx, now, events.New{Scopes: []string{events.ScopeOffice, events.ScopeTeachers, events.ScopeCare}, Type: EventType,
+	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: EventType,
 		EntityID: audit.SchoolID, RowVersion: 1, Payload: payload})
 }

@@ -396,7 +396,7 @@ func (s *Service) GetMyStaffWeek(ctx context.Context, req *corev1.GetMyStaffWeek
 	return out, nil
 }
 
-// changed tells the open pages: the office's and the person's own.
+// changed tells the open pages: the office's and the person's own, and the lists of who is where, which hear nothing of whom it is about.
 func changed(ctx context.Context, tx pgx.Tx, now time.Time, memberID string, version int64, userID string) error {
 	payload, err := proto.Marshal(&corev1.OnsiteChanged{})
 	if err != nil {
@@ -406,7 +406,10 @@ func changed(ctx context.Context, tx pgx.Tx, now time.Time, memberID string, ver
 	if userID != "" {
 		scopes = append(scopes, events.UserScope(userID))
 	}
-	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: EventType, EntityID: memberID, RowVersion: version, Payload: payload})
+	if err := events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: EventType, EntityID: memberID, RowVersion: version, Payload: payload}); err != nil {
+		return err
+	}
+	return tellLists(ctx, tx, now, events.ScopeTeachers, events.ScopeCare)
 }
 
 // account is the person's account for a notice, "" without a login.

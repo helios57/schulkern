@@ -635,3 +635,38 @@ func TestSetRoles_locksTheOtherSideOfAPeriodInOrder(t *testing.T) {
 		t.Errorf("%d periods still run", n)
 	}
 }
+
+// Whoever leaves is in no staff plan from that day on: what was planned, entered and reported for later goes, the past stays, and a form that is still
+// open is refused (REQ-CUST-GOV-055).
+func TestEndStaffAccess_theStaffPlanEnds(t *testing.T) {
+	x := newExit(t) // Monday, 11 January 2027
+	member := func(user string) string {
+		return x.id(`INSERT INTO staff_members (user_id, row_version, updated_at) VALUES ($1::uuid, 3, '2027-01-04') RETURNING member_id::text`, user)
+	}
+	lukas, petra := member(x.lukas), member(x.petra)
+	for _, m := range []string{lukas, petra} {
+		x.exec(`INSERT INTO staff_plans (member_id, valid_from) VALUES ($1::uuid, '2027-01-04'), ($1::uuid, '2027-02-01')`, m)
+		x.exec(`INSERT INTO staff_plan_parts (member_id, valid_from, weekday, part) VALUES ($1::uuid, '2027-01-04', 1, 1), ($1::uuid, '2027-02-01', 2, 1)`, m)
+		x.exec(`INSERT INTO staff_days (member_id, day, part, there) VALUES ($1::uuid, '2027-01-08', 1, false), ($1::uuid, '2027-01-12', 1, false)`, m)
+		x.exec(`INSERT INTO staff_absences (member_id, first_day, last_day, parts, updated_at) VALUES ($1::uuid, '2027-01-05', '2027-01-06', B'111', '2027-01-04'),
+			($1::uuid, '2027-01-08', '2027-01-13', B'111', '2027-01-04'), ($1::uuid, '2027-01-11', '2027-01-20', B'111', '2027-01-04')`, m)
+	}
+	const holds = `SELECT concat_ws(' | ',
+		(SELECT string_agg(p.valid_from || ':' || (SELECT count(*) FROM staff_plan_parts x WHERE (x.member_id, x.valid_from) = (p.member_id, p.valid_from)), ' ' ORDER BY p.valid_from) FROM staff_plans p WHERE p.member_id = $1::uuid),
+		(SELECT string_agg(day::text, ' ' ORDER BY day) FROM staff_days WHERE member_id = $1::uuid),
+		(SELECT string_agg(first_day || '-' || last_day, ' ' ORDER BY first_day) FROM staff_absences WHERE member_id = $1::uuid),
+		(SELECT row_version FROM staff_members WHERE member_id = $1::uuid))`
+	before := x.id(holds, petra)
+	x.leave(x.lukas, "ENDED")
+	if got, want := x.id(holds, lukas), "2027-01-04:1 2027-01-11:0 | 2027-01-08 | 2027-01-05-2027-01-06 2027-01-08-2027-01-10 | 4"; got != want {
+		t.Errorf("Lukas: %s, want %s", got, want)
+	}
+	if got := x.id(holds, petra); got != before {
+		t.Errorf("Petra, who stays: %s, before %s", got, before)
+	}
+	// Whoever was never planned gets no plan that ends.
+	x.leave(x.miriam, "ENDED")
+	if n := x.count(`SELECT count(*) FROM staff_plans p JOIN staff_members m USING (member_id) WHERE m.user_id = $1::uuid`, x.miriam); n != 0 {
+		t.Errorf("%d plans of somebody who had none", n)
+	}
+}

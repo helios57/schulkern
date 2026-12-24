@@ -17,6 +17,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/onsite"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
@@ -176,6 +177,9 @@ func endAccess(ctx context.Context, tx pgx.Tx, now time.Time, x *Exit, plannerRo
 	}
 	if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: x.PlannedBy, ActorRoles: plannerRoles, Action: audit.ExitDone,
 		SubjectKind: audit.KindStaff, SubjectID: x.UserID, Field: "access"}); err != nil {
+		return nil, err
+	}
+	if err := onsite.Announce(ctx, tx, now); err != nil {
 		return nil, err
 	}
 	return sessions, people.Announce(ctx, tx, now, x.UserID)

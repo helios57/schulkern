@@ -345,7 +345,7 @@
   "sites.single": "Die Schule hat einen Standort: Listen zeigen keine Standorte.",
   "sites.help": "Ab zwei Standorten gehört jede Klasse und jeder Raum zu einem; die Personen- und Klassenlisten filtern danach. Neue Klassen und Räume kommen zum ersten Standort.",
   "sites.duplicate": "Diesen Standort gibt es schon.",
-  "sites.inUse": "Dieser Standort wird noch gebraucht, zum Beispiel von einer Klasse, einem Raum, einem Zeitraster, einer Buslinie, einer Hortgruppe oder einer Vorlage für Berichte.",
+  "sites.inUse": "Dieser Standort wird noch gebraucht, zum Beispiel von einer Klasse, einem Raum, einem Zeitraster, einer Buslinie, einer Hortgruppe, dem Einsatzplan, einem angemeldeten Besuch oder einer Vorlage für Berichte.",
   "sites.travel": "Fahrzeit zwischen Standorten",
   "sites.travel.name": "{a} – {b}",
   "sites.travel.pair": "{a} – {b}: Minuten",

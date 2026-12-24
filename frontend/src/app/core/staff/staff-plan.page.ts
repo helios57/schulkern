@@ -9,7 +9,7 @@ import { Icon } from '../../ui/icon';
 import { WEEKDAYS, weekdayName } from '../format/weekdays';
 import { I18n } from '../i18n/i18n';
 import { PeopleTabs } from '../lists/people-tabs';
-import { PlaceFilter } from '../lists/place-filter';
+import { PlaceChoice, PlaceFilter, shownChoice } from '../lists/place-filter';
 import { numericDate, parseDate, value } from '../people/labels';
 import { ROLE_KEYS } from '../shell/shell';
 import { SessionStore } from '../rpc/session.store';
@@ -35,29 +35,35 @@ export class StaffPlanPage {
   protected readonly numericDate = numericDate;
   protected readonly days = WEEKDAYS;
 
-  protected readonly monday = signal<LocalDate | undefined>(undefined);
+  /** The week that was chosen; the page shows it when its answer is there. */
+  private readonly asked = signal<LocalDate | undefined>(undefined);
   /** The date field as typed; it takes any day and shows its week. */
   protected readonly typed = signal('');
-  protected readonly answer = signal<ListStaffPlansResponse | null>(null);
+  /** An answer with the Monday it is about: no table ever holds the people of one week and the days of another. */
+  private readonly shown = signal<{ monday: LocalDate; answer: ListStaffPlansResponse } | null>(null);
+  protected readonly answer = computed(() => this.shown()?.answer ?? null);
+  protected readonly monday = computed(() => this.shown()?.monday ?? this.asked());
   protected readonly failed = signal(false);
-  protected readonly choice = this.api.choice;
-
   protected readonly places = computed(() => this.answer()?.places ?? { sites: [], levels: [], hasMidday: false });
   protected readonly parts = computed(() => partsOf(this.places()));
   /** The levels that somebody of the plan has at a site. */
   protected readonly pairs = computed(() =>
     (this.answer()?.weeks ?? []).flatMap((w) => [...w.presences, ...w.plans.flatMap((p) => p.slots)]),
   );
+  /** What was chosen, as far as this week has it: the filter, the rows and the numbers all go by it. */
+  protected readonly choice = computed(() =>
+    shownChoice(this.api.choice(), this.places().sites, this.places().levels, this.pairs()),
+  );
   private readonly weeks = computed(() => this.answer()?.weeks ?? []);
   protected readonly rows = computed(() => {
-    const [monday, places, { siteId, levelId }] = [this.monday(), this.places(), this.choice()];
+    const [monday, places, { siteId, levelId }] = [this.shown()?.monday, this.places(), this.choice()];
     if (!monday) return [];
     return this.weeks()
       .filter((w) => belongs(w, siteId, levelId))
       .map((w) => ({
         id: w.person!.id,
         name: this.name(w.person!),
-        meta: this.meta(w),
+        meta: this.meta(w, monday),
         cells: this.days.map(
           (d) => cellText(this.i18n, places, onDay(w, monday, d - 1), siteId) || this.i18n.t('staff.free'),
         ),
@@ -65,7 +71,7 @@ export class StaffPlanPage {
   });
   /** "V 3 · M 3 · N 1" per weekday. */
   protected readonly totals = computed(() => {
-    const [monday, { siteId, levelId }] = [this.monday(), this.choice()];
+    const [monday, { siteId, levelId }] = [this.shown()?.monday, this.choice()];
     if (!monday) return [];
     return this.days.map((d) =>
       this.parts()
@@ -81,11 +87,11 @@ export class StaffPlanPage {
   constructor() {
     effect(() => {
       const today = this.session.me()?.today;
-      if (today && !untracked(this.monday)) this.show(mondayOf(today));
+      if (today && !untracked(this.asked)) this.show(mondayOf(today));
     });
     effect(() => {
       this.api.changes();
-      const monday = this.monday();
+      const monday = this.asked();
       if (monday) void untracked(() => this.load(monday));
     });
   }
@@ -96,7 +102,7 @@ export class StaffPlanPage {
     try {
       const answer = await this.api.plans(monday);
       if (call !== this.latest) return;
-      this.answer.set(answer);
+      this.shown.set({ monday, answer });
       this.failed.set(false);
     } catch (error) {
       console.warn('the staff plan did not load', error);
@@ -104,20 +110,24 @@ export class StaffPlanPage {
     }
   }
 
+  protected pick(choice: PlaceChoice): void {
+    this.api.choice.set(choice);
+  }
+
   protected show(monday: LocalDate): void {
-    this.monday.set(monday);
+    this.asked.set(monday);
     this.typed.set(numericDate(monday));
   }
 
   protected step(weeks: number): void {
-    const monday = this.monday();
+    const monday = this.asked();
     if (monday) this.show(addDays(monday, 7 * weeks));
   }
 
   protected type(text: string): void {
     this.typed.set(text);
     const day = parseDate(text);
-    if (day) this.monday.set(mondayOf(day));
+    if (day) this.asked.set(mondayOf(day));
   }
 
   protected weekday(day: number): string {
@@ -137,8 +147,7 @@ export class StaffPlanPage {
   }
 
   /** "Orientierungsschule, ab 01.02.2027 anders", "ohne Login, bis 29.01.2027". */
-  private meta(w: StaffWeek): string {
-    const monday = this.monday()!;
+  private meta(w: StaffWeek, monday: LocalDate): string {
     const slots = w.plans.find((p) => !before(monday, p.from!))?.slots ?? [];
     const { siteId } = this.choice();
     const at = [

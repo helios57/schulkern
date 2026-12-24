@@ -55,7 +55,7 @@
             skButton
             variant="ghost"
             [attr.aria-label]="i18n.t('staff.absence.change', { days: x.text })"
-            (click)="openAway(x.a)"
+            (click)="change(x.a)"
             data-e2e="staff.absence.change"
           >
             {{ i18n.t('staff.change') }}
@@ -77,7 +77,7 @@
   @if (removeFailed()) {
     <p class="sk-error" role="alert">{{ i18n.t('staff.error.save') }}</p>
   }
-  @if (loaded() && !away.draft() && !day.draft()) {
+  @if (shown() && !away.draft() && !day.draft()) {
     <div class="sk-actions">
       <button skButton (click)="openAway()" data-e2e="staff.away.new">
         {{ i18n.t(personId() ? 'staff.away.new' : 'staff.away.own') }}

@@ -160,6 +160,13 @@ export class VisitsPage {
     }
   }
 
+  /** *Ändern* at a visit takes the place of the open form; what is typed there is asked for first. */
+  protected async change(v: Visit): Promise<void> {
+    if (!(await this.leave.mayLeave())) return;
+    const now = this.answer()?.visits.find((x) => x.id === v.id);
+    if (now) this.edit(now);
+  }
+
   protected edit(v?: Visit): void {
     this.saved.set('');
     this.cancelling.set(false);

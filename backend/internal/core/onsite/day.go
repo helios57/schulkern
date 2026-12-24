@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
@@ -97,8 +98,8 @@ func NewHooks(p *presence.Hooks) *Hooks { return &Hooks{presence: p} }
 // AddPlaces registers a feature that knows where the children are.
 func (h *Hooks) AddPlaces(p Places) { h.places = append(h.places, p) }
 
-// On is the day as it is known now: with the absences, the days that differ and, until the day is over at now, the visits. It is read on the connection of the caller, so for
-// somebody whom a pickup restriction names the child is not in it (people.Keeper).
+// On is the day as it is known now: with the absences, the days that differ and, until the day is over at now, the visits. It is read on the
+// connection of the caller, so for somebody whom a pickup restriction names the child is not in it (people.Keeper).
 func (h *Hooks) On(ctx context.Context, db Querier, now, day time.Time) (Day, error) {
 	out, err := h.read(ctx, db, day, false)
 	if err != nil {
@@ -153,11 +154,10 @@ func (h *Hooks) read(ctx context.Context, db Querier, day time.Time, usual bool)
 		}
 		out.People = append(out.People, children...)
 	}
-	rows, err := db.Query(ctx, `
+	rows, err := db.Query(ctx, live+`
 		SELECT DISTINCT coalesce(coalesce(x.site_id, (SELECT site_id FROM sites ORDER BY site_id LIMIT 1))::text, '') FROM (
-		    SELECT p.site_id FROM staff_plan_parts p JOIN staff_members m USING (member_id) WHERE (m.last_day IS NULL OR m.last_day >= $1::date)
-		      AND p.valid_from >= coalesce((SELECT max(valid_from) FROM staff_plans s WHERE s.member_id = p.member_id AND s.valid_from <= $1::date), $1::date)
-		    UNION ALL SELECT site_id FROM staff_days WHERE there AND day >= $1::date) x`, day)
+		    SELECT p.site_id FROM staff_plan_parts p JOIN live USING (member_id) WHERE p.valid_from >= coalesce((SELECT max(valid_from) FROM staff_plans s WHERE s.member_id = p.member_id AND s.valid_from <= $1::date), $1::date)
+		    UNION ALL SELECT d.site_id FROM staff_days d JOIN live USING (member_id) WHERE d.there AND d.day >= $1::date) x`, day, atNoon(day), int32(planned))
 	if err != nil {
 		return out, fmt.Errorf("onsite: reading the sites with a staff plan: %w", err)
 	}
@@ -169,6 +169,11 @@ func (h *Hooks) read(ctx context.Context, db Querier, day time.Time, usual bool)
 		return cmp.Or(cmp.Compare(a.Kind, b.Kind), strings.Compare(people.Sorted(a.First+" "+a.Last), people.Sorted(b.First+" "+b.Last)), strings.Compare(a.ID, b.ID))
 	})
 	return out, nil
+}
+
+// atNoon is the instant that decides about the roles of a day, as in adults.
+func atNoon(day time.Time) time.Time {
+	return time.Date(day.Year(), day.Month(), day.Day(), 12, 0, 0, 0, clock.Zurich)
 }
 
 // children are the children of the day who have a time at the school, wherever they are then.

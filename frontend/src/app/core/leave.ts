@@ -51,14 +51,15 @@ export class Leave {
     return () => this.forms.update((all) => all.filter((f) => f !== form));
   }
 
-  /** Whether the page or the form may go; asks when something typed would be lost. */
-  mayLeave(): Promise<boolean> | boolean {
-    if (!this.dirty() || this.unsaved.released) return true;
+  /** Whether the page may go, or only some of its forms; asks when something typed would be lost. */
+  mayLeave(only?: readonly TypedForm[]): Promise<boolean> | boolean {
+    const forms = () => only ?? this.forms();
+    if (!forms().some((f) => f.dirty()) || this.unsaved.released) return true;
     this.asking()?.(false);
     return new Promise<boolean>((resolve) =>
       this.asking.set((leave) => {
         this.asking.set(undefined);
-        if (leave) this.forms().forEach((f) => f.discard());
+        if (leave) forms().forEach((f) => f.discard());
         resolve(leave);
       }),
     );

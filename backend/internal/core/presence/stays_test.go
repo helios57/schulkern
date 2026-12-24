@@ -45,6 +45,9 @@ func TestStays(t *testing.T) {
 		{"the morning", hooks(am, false, false), "07:30-11:45"},
 		{"the morning, and she eats", hooks(am, false, true), "07:30-13:30"},
 		{"eats and is ill", hooks(am, false, true, presence.Span{StudentID: leo, Halves: am, Why: presence.Absent}), "07:30-13:30 away"},
+		{"no half-day, and she eats", hooks(presence.Halves{}, false, true), "11:45-13:30"},
+		{"no half-day, and she eats until one", hooks(presence.Halves{}, false, true, timed("13:00", "24:00", presence.Absent)), "11:45-13:00, 13:00-13:30 away"},
+		{"no half-day", hooks(presence.Halves{}, true, false), ""},
 		{"away in the morning", hooks(presence.Whole, true, false, presence.Span{StudentID: leo, Halves: am, Why: presence.Absent}), "07:30-11:45 away, 11:45-16:00"},
 		{"the dentist", hooks(presence.Whole, true, false, timed("09:00", "10:00", presence.Absent)), "07:30-09:00, 09:00-10:00 away, 10:00-16:00"},
 		{"late", hooks(presence.Whole, true, false, timed("00:00", "10:00", presence.Absent)), "07:30-10:00 away, 10:00-16:00"},
@@ -64,7 +67,7 @@ func TestStays(t *testing.T) {
 		}
 		// The week alone knows no absence, no lunch and no holiday.
 		planned, err := c.h.Planned(ctx, pool, date(2027, 2, 22), day, []string{leo})
-		if err != nil || !planned[leo].Morning.Expected() {
+		if err != nil || planned[leo].Morning.Expected() == strings.HasPrefix(c.name, "no half-day") || planned[leo].Midday.Why == presence.OutWithSchool {
 			t.Errorf("%s: planned %+v, %v", c.name, planned[leo], err)
 		}
 	}

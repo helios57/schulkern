@@ -345,7 +345,7 @@
   "sites.single": "L'école a un seul site : les listes n'affichent pas de site.",
   "sites.help": "Dès deux sites, chaque classe et chaque salle appartient à un site ; les listes de personnes et de classes filtrent par site. Les nouvelles classes et salles vont au premier site.",
   "sites.duplicate": "Ce site existe déjà.",
-  "sites.inUse": "Ce site est encore utilisé, par exemple par une classe, une salle, une grille horaire, une ligne de bus, un groupe d'accueil ou un modèle de rapport.",
+  "sites.inUse": "Ce site est encore utilisé, par exemple par une classe, une salle, une grille horaire, une ligne de bus, un groupe d'accueil, le plan de présence, une visite annoncée ou un modèle de rapport.",
   "sites.travel": "Temps de trajet entre les sites",
   "sites.travel.name": "{a} – {b}",
   "sites.travel.pair": "{a} – {b} : minutes",

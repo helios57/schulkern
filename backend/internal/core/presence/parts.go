@@ -67,7 +67,11 @@ func (h *Hooks) partsOf(ctx context.Context, db Querier, day time.Time, parts se
 		case d.Morning.Why == NotEnrolled || d.Morning.Why == NoSchool:
 			p.Midday.Why = d.Morning.Why
 		case parts.HasMidday() && (there(id) || eats[id]):
-			if p.Midday = between(d); p.Midday.Expected() {
+			p.Midday = between(d)
+			if p.Midday.Why == NotHerHalfDay && eats[id] {
+				p.Midday = Half{} // she comes for the lunch alone
+			}
+			if p.Midday.Expected() {
 				// She comes during the midday or leaves in it, or is away for exactly this time.
 				p.Midday = half(true, r.timed[id], parts.From, parts.Until)
 			}
@@ -78,8 +82,11 @@ func (h *Hooks) partsOf(ctx context.Context, db Querier, day time.Time, parts se
 }
 
 // between is the midday of a day whose midday belongs to her: expected as soon as she is expected for one half-day, else the reason that weighs most
-// among the half-days she attends, known since the last of them.
+// among the half-days she attends, known since the last of them; NotHerHalfDay when she attends neither.
 func between(d Day) Half {
+	if d.Morning.Why == NotHerHalfDay && d.Afternoon.Why == NotHerHalfDay {
+		return Half{Why: NotHerHalfDay}
+	}
 	out := Half{Why: OutWithSchool}
 	for _, h := range []Half{d.Morning, d.Afternoon} {
 		switch h.Why {

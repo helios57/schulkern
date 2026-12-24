@@ -54,6 +54,9 @@ func TestView(t *testing.T) {
 		// The dentist from nine to ten; ill in the morning; home at half past two; late.
 		child("Zahn", "L", here("L", "07:30", "09:00"), Stay{From: "09:00", Until: "10:00", State: Gone}, here("L", "10:00", "11:45"), all[1], all[2]),
 		child("Krank", "L", Stay{From: "07:30", Until: "11:45", State: Gone}, all[1], all[2]),
+		// The dentist over the border of the midday, and one that ends with it.
+		child("Lang", "L", all[0], here("L", "11:45", "13:00"), Stay{From: "13:00", Until: "14:30", State: Gone}, here("L", "14:30", "16:00")),
+		child("Kurz", "L", all[0], here("L", "11:45", "12:30"), Stay{From: "12:30", Until: "13:30", State: Gone}, all[2]),
 		child("Weg", "L", all[0], all[1], here("L", "13:30", "14:30"), Stay{From: "14:30", Until: "16:00", State: Gone}),
 		// A module at the other site from half past one to three.
 		child("Leo", "S", here("S", "07:30", "11:45"), here("S", "11:45", "13:30"), here("L", "13:30", "15:00"), here("S", "15:00", "16:00")),
@@ -65,16 +68,17 @@ func TestView(t *testing.T) {
 		next           string
 	}{
 		{"L", "06:00", " |  |   |  ", Before, "07:00"},
-		{"L", "07:10", " |  |   | Beide Ganz Petra Vor Weg Zahn 07:30", Before, "07:30"},
-		{"L", "09:30", "Beide Ganz Petra Vor Weg | Reise[trip ] Zahn[at 10:00] |   |  ", During, "10:00"},
-		{"L", "08:30", "Beide Ganz Petra Vor Weg Zahn[-09:00] | Reise[trip ] |   |  ", During, "09:00"},
-		{"L", "12:05", "Beide Ganz Krank Weg Zahn | Reise[trip ] | Petra Vor 12:15 |  ", During, "12:15"},
-		{"L", "13:20", "Beide Ganz Krank Weg Zahn | Reise[trip ] |   | Leo Nach 13:30", During, "13:30"},
-		{"L", "14:00", "Ganz Krank Leo[-15:00] Nach Weg[-14:30] Zahn | Reise[trip ] |   |  ", During, "14:30"},
+		{"L", "07:10", " |  |   | Beide Ganz Kurz Lang Petra Vor Weg Zahn 07:30", Before, "07:30"},
+		{"L", "09:30", "Beide Ganz Kurz Lang Petra Vor Weg | Reise[trip ] Zahn[at 10:00] |   |  ", During, "10:00"},
+		{"L", "08:30", "Beide Ganz Kurz Lang Petra Vor Weg Zahn[-09:00] | Reise[trip ] |   |  ", During, "09:00"},
+		{"L", "12:05", "Beide Ganz Krank Kurz[-12:30] Lang[-13:00] Weg Zahn | Reise[trip ] | Petra Vor 12:15 |  ", During, "12:15"},
+		{"L", "13:20", "Beide Ganz Krank Weg Zahn | Kurz[at 13:30] Lang[at 14:30] Reise[trip ] |   | Leo Nach 13:30", During, "13:30"},
+		{"L", "14:00", "Ganz Krank Kurz Leo[-15:00] Nach Weg[-14:30] Zahn | Lang[at 14:30] Reise[trip ] |   |  ", During, "14:30"},
 		{"S", "14:00", "Petra | Leo[L 13:30-15:00] |   |  ", During, "14:30"},
 		{"S", "15:05", "Leo Petra |  |   |  ", During, "15:30"},
-		{"L", "13:35", "Ganz Krank Leo[-15:00] Nach Weg[-14:30] Zahn | Reise[trip ] | Beide 14:00 |  ", During, "14:00"},
-		{"L", "17:10", " |  | Ganz Krank Nach Zahn  |  ", After, ""},
+		{"L", "13:10", "Beide Ganz Krank Weg Zahn | Kurz[at 13:30] Lang[at 14:30] Reise[trip ] |   | Leo Nach 13:30", During, "13:30"},
+		{"L", "13:35", "Ganz Krank Kurz Leo[-15:00] Nach Weg[-14:30] Zahn | Lang[at 14:30] Reise[trip ] | Beide 14:00 |  ", During, "14:00"},
+		{"L", "17:10", " |  | Ganz Krank Kurz Lang Nach Zahn  |  ", After, ""},
 	} {
 		v := d.At(c.site, c.at)
 		if got := v.told(); got != c.want || v.Phase != c.phase || v.Next != c.next {
@@ -86,9 +90,9 @@ func TestView(t *testing.T) {
 		part settings.Part
 		want string
 	}{
-		{"L", settings.Morning, "Beide Ganz Petra Vor Weg Zahn | Reise[trip ] |   |  "},
-		{"L", settings.Midday, "Beide Ganz Krank Weg Zahn | Reise[trip ] |   |  "},
-		{"L", settings.Afternoon, "Ganz Krank Leo[-15:00] Nach Weg[-14:30] Zahn | Reise[trip ] |   |  "},
+		{"L", settings.Morning, "Beide Ganz Kurz Lang Petra Vor Weg Zahn | Reise[trip ] |   |  "},
+		{"L", settings.Midday, "Beide Ganz Krank Kurz[-12:30] Lang[-13:00] Weg Zahn | Reise[trip ] |   |  "},
+		{"L", settings.Afternoon, "Ganz Krank Kurz Lang[14:30-] Leo[-15:00] Nach Weg[-14:30] Zahn | Reise[trip ] |   |  "},
 		{"S", settings.Afternoon, "Petra | Leo[L 13:30-15:00] |   |  "},
 	} {
 		if got := d.In(c.site, c.part).told(); got != c.want {

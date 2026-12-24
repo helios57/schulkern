@@ -288,6 +288,40 @@ func TestVisits_onTheirDay(t *testing.T) {
 	}
 }
 
+// Whoever may not open the visits any more hears of none: neither whoever entered it nor whoever was told; a cook at the site is no team for it.
+func TestVisits_onlyToldToWhoMayReadThem(t *testing.T) {
+	v := newVisits(t)
+	if _, err := v.site.svc.SaveStaffPlan(v.as("Andrea Brunner"), &corev1.SaveStaffPlanRequest{IdempotencyKey: key(), PersonId: v.user("Elena Rossi"), From: on(1, 11), Slots: slots(v.lernwil, "", "1 am, 2 am, 3 am, 4 am, 5 am")}); err != nil {
+		t.Fatal(err)
+	}
+	v.exec(`DELETE FROM notifications`)
+	visit, err := v.save(v.as("Lukas Meier"), v.sara(1, 14))
+	if err != nil {
+		t.Fatal(err)
+	}
+	v.exec(`UPDATE users SET roles = $2 WHERE user_id = $1::uuid`, v.user("Lukas Meier"), int32(authz.RoleGuardian))
+	const heard = `SELECT coalesce(string_agg(u.last_name, ',' ORDER BY u.last_name), '') FROM notifications n JOIN users u USING (user_id) WHERE n.kind = 'core.visit'`
+	v.at(time.January, 13, 15, 0)
+	if s := v.text(heard); s != "Lang" {
+		t.Errorf("reminded: %s", s)
+	}
+	v.exec(`DELETE FROM notifications`)
+	v.exec(`UPDATE users SET roles = $2 WHERE user_id = $1::uuid`, v.user("Petra Lang"), int32(authz.RoleGuardian))
+	if _, err := v.svc.CancelVisit(v.as("Karin Tobler"), &corev1.CancelVisitRequest{IdempotencyKey: key(), VisitId: visit.Id, ExpectedVersion: visit.Version}); err != nil {
+		t.Fatal(err)
+	}
+	if s := v.text(heard); s != "" {
+		t.Errorf("told of the cancelled visit: %s", s)
+	}
+	// Without a teacher at the site the office hears that nobody is planned, although the cook is there.
+	if _, err := v.save(v.as("Karin Tobler"), v.sara(1, 14)); err != nil {
+		t.Fatal(err)
+	}
+	if s := v.text(heard); s != "Brunner,Tobler" {
+		t.Errorf("with a cook alone: %s", s)
+	}
+}
+
 // The kinds of the school and the time of the reminder (UJ-09.S95).
 func TestVisitSettings(t *testing.T) {
 	v := newVisits(t)
