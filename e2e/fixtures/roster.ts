@@ -97,7 +97,8 @@ export async function openPerson(page: Page, name: string): Promise<void> {
   await page.getByTestId('shell.nav.people').click();
   await expect(page).toHaveURL('/people');
   await page.getByTestId('people.list.search').fill(name);
-  await expect(page.getByTestId('people.list.row')).toHaveCount(1);
+  // The name, not the number: the list keeps the one row of the last search until the answer is there.
+  await expect(page.getByTestId('people.list.name')).toContainText([name]);
   await page.getByTestId('people.list.name').click();
   await expect(page.getByTestId('people.person.name')).toHaveText(name);
 }

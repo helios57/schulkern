@@ -41,9 +41,9 @@ test.describe('UJ-17 the logins of the children a teacher teaches', () => {
     await useSession(office, 'karin');
     await office.goto('/logins/log');
     await office.getByTestId('log.person').selectOption({ label: 'Petra Lang' });
-    await expect(office.getByTestId('log.row.why')).toHaveText(
+    await expect(office.getByTestId('log.row.why')).toHaveText([
       'unterrichtet seit 26.10.2026, eingeschrieben von Karin Tobler',
-    );
+    ]);
     await shot('UJ-17.S137', 'LoginLog', office);
   });
 
