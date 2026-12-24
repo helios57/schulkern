@@ -2,6 +2,16 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-24: who is there: the midday, the staff plan, the list and visits (issues 403 to 406, wishes 395 and 397)
+
+A school day has a morning, a midday and an afternoon. The school sets from when to when each lasts, or that it has no midday, and how long before and after a border a list also shows the people of the part next to it (migrations 0411 and 0414). In the week of a child, a midday on a day with one half-day is added with a tap (migration 0412).
+
+The office enters for every member of the staff at which site, with which level and in which parts of the week she works; the week of a colleague can be taken over, single days differ, and somebody without a login has a last day. Everybody in the plan reads her own week under *Mein Einsatz* and enters her own days and absences, never with a reason (migration 0413).
+
+*Wer ist da* opens for teachers, care and the office on now, at the own site: who is there, by level, the adults first, with the numbers, who is somewhere else, who has just left and who is about to come. It follows absences, modules at another site, the staff plan and visits live. The week of a site is a PDF for the emergency folder. Somebody a pickup restriction names finds the child on no list and reads no number for the site of the child's class, on any day.
+
+*Besuche* announces somebody who comes for a day, for example to try the school. The team of the level at the site is reminded on the last school day before, at a time the school sets; the name is deleted after the day (migration 0415).
+
 ## 2026-12-24: the app starts in one wave (issue 495)
 
 The device remembers its last start page and loads everything it needs at once, instead of one part after the other; at 100 ms latency and 10 Mbit/s the start page stands after 0.8 to 1.0 instead of 1.9 to 2.4 seconds. The files travel with Brotli, about a tenth smaller than with gzip. CI runs have shorter jobs. On the demo every subject has a colour of its own.

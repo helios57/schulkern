@@ -15,7 +15,7 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 
 ## 1. Numbers (Keep Current)
 
-296 requirements (260 MUST · 31 SHOULD · 5 COULD) · 15 personas · 19 journeys with 1254 steps · 30 ADRs. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
+303 requirements (268 MUST · 30 SHOULD · 5 COULD) · 15 personas · 19 journeys with 1291 steps · 30 ADRs. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
 
 ## 2. What to Read
 
@@ -84,7 +84,7 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 - People: `student_enrollments.grade` is 0 playgroup, 1–11 HarmoS, 12 voluntary 10th year (her level follows from the grade through the school's `school_levels`, a setting like the classes, unless her coach or the school admin set it by hand from a day of the school year on, `student_levels` and `student_level_history`; every reader asks `student_level_id`); every student has a coach (`coach_user_id`), unless the school admin cleared the class teacher after the `no_coach` confirmation; staff are `users` with roles; `guardians.household_id` is nullable.
 - What began or ended with a school year follows its changed days in the same transaction (`people.MoveYear`, `Feature.YearMoved`); a child's own day is never moved.
 - The rights of a guardian hold from a day on (`student_guardians.valid_period`), and a change carries the `row_version` it was opened with. `guardian_is_told` is the one rule about who hears of a child.
-- Who is absent is asked of core `presence` alone. The bus reads who rides from `bus_rides(first, last)`, never from its tables; school days are `school_days(first, last)`, and *Mittag* (`school_settings.noon`) is the one border between the two halves of a day.
+- Who is absent is asked of core `presence` alone, and who is where in which part of a day (children, adults, visits) of `core/onsite` alone (`Hooks.On`, `Hooks.Usual`; for a reader through `onsite.WhoCounts`): no list, count, paper or alarm works it out itself. The bus reads who rides from `bus_rides(first, last)`, never from its tables; school days are `school_days(first, last)`, and *Mittag* (`school_settings.noon`) is the one border between the two halves of a day.
 - A message thread stores whom it was written to; who reads it is asked at every read.
 - Surveys (`surveys`, `survey_participation`, `survey_answers`): an answer has no person, time or order; every new answer rewrites the answers of its survey in a random order under new keys; results are read only after closing, a closed survey never opens again, and its counts (`survey_counts`) are taken once at closing, without names.
 - Protobuf `BYTEA` payloads (no untyped `JSONB`). Money is `BIGINT` Rappen; splits round to 5 Rappen with the remainder on share 0. `Europe/Zurich` wall-clock via `clock.Clock`: never `time.Now()` in domain code and never SQL `now()` for business time (the instant is a query parameter; CI greps migrations and queries). The one allowed database-clock use is `PRIMARY KEY DEFAULT uuidv7()` (beside the schema `audit`, which reads it in one function, `audit.database_time()`, for the two limits that must hold against the app itself: no entry more than a day ahead, no pruning of the last year, ADR-08); the UI takes "today" from `WhoAmI`, and the browser clock is read only in `core/browser-clock.ts` (ESLint), never for business time.
