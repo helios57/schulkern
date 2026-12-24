@@ -18,6 +18,7 @@ import (
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	healthv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/health/v1"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
@@ -219,6 +220,7 @@ var notCarriedOut = map[string]string{
 	"/schulkern.epochs.v1.SurveyService/AnswerSurvey":                               aboutOne,
 	"/schulkern.epochs.v1.SurveyService/SaveSurveySettings":                         aSetting,
 	"/schulkern.epochs.v1.SurveyService/WithdrawSurvey":                             aSetting,
+	"/schulkern.health.v1.EmergencyListService/ReportImportantInfo":                 aboutOne,
 	"/schulkern.health.v1.HealthService/SaveHealthData":                             aboutOne,
 	"/schulkern.learning.v1.YearReportService/RemindYearReportField":                aboutOne,
 	"/schulkern.learning.v1.YearReportService/SaveYearReportField":                  aboutOne,
@@ -326,6 +328,16 @@ var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Messag
 			out = append(out, req)
 		}
 		return out
+	},
+	// The open report about another child, confirmed.
+	emergencyService + "DecideImportantInfoReport": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
+		leo := w.neutral["student_id"]
+		version := func(table string) int64 {
+			n, _ := strconv.ParseInt(w.text(`SELECT coalesce(max(row_version), 0)::text FROM `+table+` WHERE student_id = $1::uuid`, leo), 10, 64)
+			return n
+		}
+		return []proto.Message{&healthv1.DecideImportantInfoReportRequest{IdempotencyKey: uuid.New().String(), StudentId: leo, Confirm: true,
+			RowVersion: version("student_important_infos"), ReportVersion: version("student_important_info_reports")}}
 	},
 	"/schulkern.core.v1.PickupService/SavePickupRestriction": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
 		return []proto.Message{&corev1.SavePickupRestrictionRequest{IdempotencyKey: uuid.New().String(), StudentId: w.neutral["student_id"], PersonName: "Karl Rundgang", Reference: "KESB 2026-115"}}

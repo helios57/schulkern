@@ -34023,7 +34023,7 @@
    "path": "/api/v1/schulkern.health.v1.EmergencyListService/GetEmergencyListTasks",
    "feature": "health",
    "summary": "Reads what the office has to do: the open reports of the guardians, and the printed lists on which something has changed since.",
-   "description": "Reads what the office has to do: the open reports of the guardians, and the printed lists on which something has changed since. No text. PERMISSION_DENIED for everyone but the office.",
+   "description": "Reads what the office has to do: the open reports of the guardians, and the printed lists on which something has changed since. No text. Whoever is kept from a child by a pickup restriction reads of no printed list. PERMISSION_DENIED for everyone but the office.",
    "command": false,
    "template": true,
    "notes": [],
@@ -34169,7 +34169,7 @@
       "name": "changed_by_name",
       "json": "changedByName",
       "type": "string",
-      "description": "Who changed it last, empty for nobody."
+      "description": "Who changed it last, empty for nobody, and for a guardian whom a pickup restriction names."
      },
      {
       "name": "report",
@@ -34193,7 +34193,7 @@
       "name": "consent_by_name",
       "json": "consentByName",
       "type": "string",
-      "description": "Who did."
+      "description": "Who did; empty for a guardian whom a pickup restriction names."
      },
      {
       "name": "can_change",

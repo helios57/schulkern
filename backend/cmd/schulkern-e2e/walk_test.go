@@ -30,6 +30,7 @@ import (
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	eventsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/events/v1"
+	healthv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/health/v1"
 	loginsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/logins/v1"
 	mealsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 	schedulesv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/schedules/v1"
@@ -51,7 +52,8 @@ const (
 	markModule            = "Marksmodul"
 	markPersonal          = "Einzelstunde Marks" // the title of the module of her personal offering
 	markRestriction       = "KESB 2026-114"
-	markPlace             = "ZMARK" // begins everything that says where the child is: a room, a title, a note, an event
+	markInfo              = "Zmarkasthma" // her important information
+	markPlace             = "ZMARK"       // begins everything that says where the child is: a room, a title, a note, an event
 )
 
 // ownNotices are the notices about a matter of his own that he still reads as a guardian, with his account as the subject.
@@ -174,6 +176,7 @@ var openAnswers = map[string]map[string]string{
 	"/schulkern.epochs.v1.CatalogService/UpdateOffering":               {markModule: "the offering itself, without her", markRoom: "the offering itself, without her"},
 	"/schulkern.epochs.v1.EvaluationService/SaveOfferingFeedback":      {markModule: "the offering itself, without her"},
 	"/schulkern.meals.v1.MenuService/SaveMenuWeek":                     {"2026-12-02": "a day of the menu of the school"},
+	"/schulkern.health.v1.EmergencyListService/GetImportantInfo":       {markInfo: "what the team must know in an emergency, without who else wrote it"},
 	"/schulkern.core.v1.FamilyService/ListMyChildren":                  {markChild: "his own child, by name", "ID": "his own child, by name"},
 	"/schulkern.core.v1.ChoreService/ListFamilyChores":                 {markChild: "the chores of his own child, no day and no place", "ID": "the chores of his own child"},
 	"/schulkern.account.v1.AccountService/ListNotifications":           {"ID": "his own rights link to the child"},
@@ -309,6 +312,16 @@ func newWalkWorld(t *testing.T, ban bool) *walkWorld {
 	service, field := w.text(`SELECT service_id::text FROM login_services WHERE name = 'Leseclub'`), w.text(`SELECT field_id::text FROM login_fields f JOIN login_services s USING (service_id) WHERE s.name = 'Leseclub'`)
 	unary(t, karin, "/schulkern.logins.v1.LoginsService/SaveLogins", &loginsv1.SaveLoginsRequest{IdempotencyKey: key(), ServiceId: service,
 		Rows: []*loginsv1.NewLogin{{StudentId: w.mael, Values: []*loginsv1.NewLoginValue{{FieldId: field, Text: "ZMARKLOGIN"}}}}}, &loginsv1.SaveLoginsResponse{})
+	// What is important about her, what Sandra reports and agrees to, and the emergency list that hangs.
+	unary(t, karin, emergencyService+"SaveImportantInfo", &healthv1.SaveImportantInfoRequest{IdempotencyKey: key(), StudentId: w.mael, Text: markInfo}, &healthv1.SaveImportantInfoResponse{})
+	unary(t, sandra, emergencyService+"ReportImportantInfo", &healthv1.ReportImportantInfoRequest{IdempotencyKey: key(), StudentId: w.mael, RowVersion: 1, Text: markInfo + ", Spray"},
+		&healthv1.ReportImportantInfoResponse{})
+	unary(t, sandra, emergencyService+"SetEmergencyListConsent", &healthv1.SetEmergencyListConsentRequest{IdempotencyKey: key(), StudentId: w.mael, Agree: true}, &healthv1.SetEmergencyListConsentResponse{})
+	unary(t, sandra, emergencyService+"ReportImportantInfo", &healthv1.ReportImportantInfoRequest{IdempotencyKey: key(), StudentId: leo, Text: "Bienenstiche"}, &healthv1.ReportImportantInfoResponse{})
+	if code, msg, paper := ask(karin, emergencyService+"PrintEmergencyList", &healthv1.PrintEmergencyListRequest{}, (&healthv1.PrintEmergencyListResponse{}).ProtoReflect().Type()); code != 0 ||
+		len(scanAll(paper, []string{markInfo})) == 0 {
+		t.Fatalf("the emergency list: %d %q", code, msg)
+	}
 	// The overview of the week plans is on for every level, and a date of the school is for hers.
 	w.exec(`INSERT INTO plan_overview_levels (level_id, enabled, updated_at) SELECT level_id, true, '2026-10-01' FROM school_levels ON CONFLICT (level_id) DO UPDATE SET enabled = true`)
 	w.exec(`WITH d AS (INSERT INTO school_dates (academic_year_id, kind_id, title, first_day, last_day) SELECT (SELECT academic_year_id FROM academic_years WHERE period @> date '2026-11-16'),
@@ -356,11 +369,12 @@ func newWalkWorld(t *testing.T, ban bool) *walkWorld {
 		"absence_id":       one(`SELECT absence_id::text FROM absences WHERE note = 'ZMARKABSENCE'`), "route_id": {line.Route.Id}, "service_id": {service}, "field_id": {field}, "field_ids": {field},
 		"category_id": one(`SELECT category_id::text FROM absence_categories WHERE builtin = 'ILLNESS'`), "list_id": {w.text(`SELECT student_level_id($1::uuid, '2026-11-16', '2026-11-16')::text`, w.mael), ""}, "role_id": one(`SELECT role_id::text FROM contact_roles ORDER BY 1 LIMIT 1`), "thread_id": one(`SELECT thread_id::text FROM threads WHERE topic = 'ZMARKTHREAD'`),
 		"driver_user_id": {w.userID(seed.Beat)}, "co_teacher_id": {""}, "responsible_user_id": {lukasID}, "reader_user_id": {lukasID}, "seen_user_id": {""}, "date_ids": one(`SELECT date_id::text FROM school_dates WHERE title = 'Stufenabend'`), "date_id": one(`SELECT date_id::text FROM school_dates WHERE title = 'Stufenabend'`),
+		"print_id":  one(`SELECT print_id::text FROM emergency_list_prints`),
 		"level_ids": one(`SELECT student_level_id($1::uuid, '2026-11-16', '2026-11-16')::text`, w.mael),
 	}
 	// Nothing of these exists about the child here; the walk names nobody with them.
 	for _, name := range []string{"survey_id", "template_id", "self_module_id", "run_id", "recovery_id", "block_id", "sentence_id", "section_id", "key_id", "entry_id",
-		"deputy_id", "chore_id", "catalog_id", "wave_id", "takedown_id", "staff_meal_id", "session_id", "removal_id", "passkey_id", "check_id", "assignment_id", "flag_id", "contact_id", "print_id", "attachment_ids", "extra_id", "message_id", "move_id", "note_id", "offer_id", "other_user_ids",
+		"deputy_id", "chore_id", "catalog_id", "wave_id", "takedown_id", "staff_meal_id", "session_id", "removal_id", "passkey_id", "check_id", "assignment_id", "flag_id", "contact_id", "attachment_ids", "extra_id", "message_id", "move_id", "note_id", "offer_id", "other_user_ids",
 		"suggestion_id"} {
 		w.ids[name] = []string{nobody}
 	}
@@ -776,7 +790,7 @@ func scanAll(answers []proto.Message, marks []string) (hits []string) {
 // marks are what nothing may hold that somebody with the roles gets back.
 func (w *walkWorld) marks(roles authz.Role) []string {
 	// The first day of the new half-days, as an answer or a text writes it, stands for the days.
-	out := []string{markPlace, "2026-12-02", "02.12.2026", "2. Dezember", markRoom, markModule, markPersonal, markRestriction, markParent, markMail, markPhone, markStreet, "sandra@example.ch"}
+	out := []string{markPlace, "2026-12-02", "02.12.2026", "2. Dezember", markRoom, markModule, markPersonal, markRestriction, markParent, markMail, markPhone, markStreet, markInfo, "sandra@example.ch"}
 	if !roles.Has(authz.RoleGuardian) {
 		out = append(out, markChild, w.mael)
 	}
@@ -804,6 +818,42 @@ func TestWalk_theNotices(t *testing.T) {
 					t.Errorf("roles %d: %s (%s, child %t): %q", roles, kind, subject, related != "", n.What)
 				}
 			}
+		}
+	}
+}
+
+// The emergency list of a secretary whom a restriction names from a later day on (UJ-06.E82): the child is on it nowhere, a list that hangs does not look out
+// of date to her because the child is missing in her school, she prints none, and her colleague's still says today what holds today.
+func TestWalk_theEmergencyList(t *testing.T) {
+	w := newWalkWorld(t, false)
+	class := w.neutral["class_id"]
+	karin := w.again(seed.Karin)
+	unary(t, karin, pickupService+"SavePickupRestriction", &corev1.SavePickupRestrictionRequest{IdempotencyKey: uuid.New().String(), StudentId: w.mael, GuardianId: w.retoGuardian,
+		Reference: markRestriction, ValidFrom: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 1}}, &corev1.SavePickupRestrictionResponse{})
+	him := w.as(authz.RoleSecretary)
+	list := func(who *testfx.RPC, method string, req proto.Message, res proto.Message) (int, string, []proto.Message) {
+		return ask(who, emergencyService+method, req, res.ProtoReflect().Type())
+	}
+	if code, msg, got := list(him, "GetEmergencyList", &healthv1.GetEmergencyListRequest{}, &healthv1.GetEmergencyListResponse{}); code != 0 || len(scanAll(got, w.marks(authz.RoleSecretary))) > 0 ||
+		len(scanAll(got, []string{"Keller"})) == 0 {
+		t.Errorf("his list: %d %q %v", code, msg, scanAll(got, w.marks(authz.RoleSecretary)))
+	}
+	var tasks healthv1.GetEmergencyListTasksResponse
+	unary(t, him, emergencyService+"GetEmergencyListTasks", &healthv1.GetEmergencyListTasksRequest{}, &tasks)
+	if len(tasks.Reports) != 1 || tasks.Reports[0].StudentName != "Leo Keller" || len(tasks.Outdated) != 0 {
+		t.Errorf("his tasks: %v", &tasks)
+	}
+	if code, msg, _ := list(him, "PrintEmergencyList", &healthv1.PrintEmergencyListRequest{}, &healthv1.PrintEmergencyListResponse{}); code != codePermissionDenied || msg != "student" {
+		t.Errorf("he prints: %d %q", code, msg)
+	}
+	for _, stands := range []bool{false, true} {
+		if stands {
+			w.setClock(zurich(2026, 12, 1, 0))
+		}
+		karin = w.again(seed.Karin)
+		code, msg, paper := list(karin, "PrintEmergencyList", &healthv1.PrintEmergencyListRequest{ClassId: class}, &healthv1.PrintEmergencyListResponse{})
+		if got := len(scanAll(paper, []string{"Nicht an Reto Wyss"})) > 0; code != 0 || len(scanAll(paper, []string{markInfo})) == 0 || got != stands {
+			t.Errorf("the paper, the restriction holds %t: %d %q, %t", stands, code, msg, got)
 		}
 	}
 }
@@ -842,8 +892,12 @@ func TestWalk_theStream(t *testing.T) {
 	for _, id := range []string{w.mael, other} {
 		unary(t, karin, "/schulkern.core.v1.MasterDataService/SetStudentLevel", &corev1.SetStudentLevelRequest{IdempotencyKey: uuid.New().String(), StudentId: id,
 			LevelId: w.text(`SELECT level_id::text FROM school_levels WHERE level_id <> student_level_id($1::uuid, '2026-10-06', '2026-10-06') ORDER BY 1 LIMIT 1`, id)}, &corev1.SetStudentLevelResponse{})
+		var info healthv1.GetImportantInfoResponse
+		unary(t, karin, emergencyService+"GetImportantInfo", &healthv1.GetImportantInfoRequest{StudentId: id}, &info)
+		unary(t, karin, emergencyService+"SaveImportantInfo", &healthv1.SaveImportantInfoRequest{IdempotencyKey: uuid.New().String(), StudentId: id, RowVersion: info.RowVersion, Text: "Neu"},
+			&healthv1.SaveImportantInfoResponse{})
 	}
-	for seen := false; !seen; {
+	for seen := map[string]bool{}; !seen["schulkern.core.v1.PeopleChanged"] || !seen["schulkern.health.v1.ImportantInfoChanged"]; {
 		for _, e := range next() {
 			if e.Type == "schulkern.core.v1.ChildrenChanged" {
 				continue // to his own account: the card of his child, which he reads by name and class
@@ -851,7 +905,7 @@ func TestWalk_theStream(t *testing.T) {
 			if e.EntityId == w.mael || bytes.Contains(e.Payload, []byte(w.mael)) {
 				t.Errorf("%s about the child", e.Type)
 			}
-			seen = seen || e.EntityId == other
+			seen[e.Type] = seen[e.Type] || e.EntityId == other
 		}
 	}
 }

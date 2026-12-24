@@ -300,8 +300,9 @@ func TestKeeper_columnsWithoutAType(t *testing.T) {
 	)
 	reasons := map[string]string{
 		"domain_events.payload": event, "background_jobs.payload": event,
-		"processed_commands.response": "the answer of a command to whoever gave it; one with a list is read again (Again)",
-		"push_keys.public_key":        "the key of the installation", "push_subscriptions.p256dh": "a key of a device", "push_subscriptions.auth": "a key of a device",
+		"processed_commands.response":   "the answer of a command to whoever gave it; one with a list is read again (Again)",
+		"emergency_list_prints.content": "a digest; nobody named reads which list is out of date",
+		"push_keys.public_key":          "the key of the installation", "push_subscriptions.p256dh": "a key of a device", "push_subscriptions.auth": "a key of a device",
 		"year_report_versions.content": row,
 		"school_settings.theme":        look, "school_settings.logo": look, "users.appearance": look, "auth_sessions.demo_appearance": look, "device_pairings.appearance": look,
 		"sync_runs.files": "the runs are left out", "sync_runs.report": "the runs are left out",

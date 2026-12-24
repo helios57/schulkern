@@ -765,6 +765,60 @@ func TestImportantInfo_staffKeptFromTheChild(t *testing.T) {
 	}
 }
 
+// What somebody may know counts a restriction that begins later from today on; whom the child is not handed over to, on the page and on paper, is what holds
+// today (UJ-06.E82).
+func TestEmergencyList_restrictionThatBeginsLater(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	andrea, karin, mirjam := s.as("Andrea Brunner"), s.as("Karin Tobler"), s.as("Mirjam Keller")
+	mael := s.student("Mael", "Wyss")
+	_, err := s.enter(karin, mael, 0, info)
+	s.ok(err)
+	s.ok(s.agree(s.as("Sandra Wyss"), mael, true))
+	for _, name := range []string{"Andrea Brunner", "Reto Wyss"} {
+		s.exec(`INSERT INTO pickup_restrictions (student_id, user_id, person_name, reference, valid_period, recorded_at)
+			VALUES ($1::uuid, $2::uuid, $3, 'KESB', daterange($4::date, NULL), $5)`, mael, s.user(name), name, s.clock.Now().AddDate(0, 0, 7).Format(time.DateOnly), s.clock.Now())
+	}
+	if c := s.on(andrea, mael); c.Text != "" || !c.Child.OwnChild || len(c.Child.NotTo) != 0 {
+		t.Errorf("the secretary it names: %+v", c)
+	}
+	_, err = s.svc.EmergencyList().GetImportantInfo(andrea, &healthv1.GetImportantInfoRequest{StudentId: mael})
+	want(t, "the text", err, codes.PermissionDenied, "student")
+	if c := s.on(karin, mael); c.Text != info || len(c.Child.NotTo) != 0 {
+		t.Errorf("her colleague: %+v", c)
+	}
+	paper := func() string {
+		_, file, err := s.print(karin, &healthv1.PrintEmergencyListRequest{ClassId: s.on(karin, mael).ClassId})
+		s.ok(err)
+		return string(pdftest.Plain(file))
+	}
+	if strings.Contains(paper(), "Nicht an") {
+		t.Error("the paper says today what begins later")
+	}
+	// Sandra reports: the secretary it names hears nothing.
+	s.ok(s.report(s.as("Sandra Wyss"), mael, 1, "neu"))
+	same(t, "told of the report", s.told(health.KindImportantReported), "Karin Tobler")
+	// Reto reads what the team must know, but not who else wrote it.
+	reto := s.as("Reto Wyss")
+	if x := s.important(reto, mael); x.Text.Text != info || x.Report == nil || x.ChangedByName+x.ConsentByName+x.Report.ReportedByName != "" {
+		t.Errorf("the father it names: %+v", x)
+	}
+	if x := s.important(karin, mael); x.ChangedByName == "" || x.ConsentByName == "" || x.Report.ReportedByName == "" {
+		t.Errorf("the office: %+v", x)
+	}
+	s.ok(s.reportOver(reto, mael, 1, s.important(reto, mael).Report.RowVersion, "seine"))
+	if x := s.important(reto, mael); x.Report.ReportedByName == "" {
+		t.Errorf("his own report: %+v", x.Report)
+	}
+	s.ok(s.report(mirjam, s.leo, 0, info))
+	s.clock.Set(s.clock.Now().AddDate(0, 0, 7))
+	delete(s.sessions, "Karin Tobler") // she signs in anew
+	karin = s.as("Karin Tobler")
+	if text := paper(); !strings.Contains(text, "Nicht an Reto Wyss") || !strings.Contains(text, "Nicht an Andrea Brunner") {
+		t.Error("the paper on the day it begins")
+	}
+}
+
 // What a report says may hold already when it is confirmed: the report goes, and every open page and the log hear it.
 func TestImportantInfo_confirmedWithoutAChange(t *testing.T) {
 	t.Parallel()

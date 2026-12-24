@@ -239,14 +239,12 @@ Related issues are built together ([WORKFLOW §1](WORKFLOW.md)). The rows stand 
 
 | Lane | Bundle | Issues | What they share |
 | :---: | :--- | :--- | :--- |
-| A | Absences, bus, care and pickup restrictions | #363, #265, #268, #253 | the day of a child |
 | A | Who is there | #403, #404, #405, #406 | one answer to who is at school in each part of the day |
 | A | Assembly point | #407, #408, #409, #313, #289 | the list of who is there, ticked off without a network |
 | A | Lunch lists | #410, #411, #322 | subscriptions, days and the kitchen |
 | A | Roll call and pickup | #297, #299, #304, #306, #309, #370, #371, #372 | presence of the day and who may fetch a child |
 | A | Bus and care in daily use | #272, #275, #279, #282, #286, #293, #367, #368, #369 | trips, care groups and urgent alarms |
 | A | Accidents, medication, outings, closure | #312, #315, #317, #318, #373 | an incident, who is told and what is logged |
-| B | Emergency list | #463 | the important information of a child |
 | B | Coaching and evaluations | #465 to #473, #475, #476 | the coach pages, the week plan and its PDF |
 | B | Diagnoses and support plans | #449, #255 | sealed documents about a child |
 | B | Forms of the families | #450, #249 | what parents report and the office confirms |

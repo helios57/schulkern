@@ -496,6 +496,15 @@ describe('Wichtige Infos', () => {
     await p.click('important.agree');
     expect(box().checked).toBe(true);
     expect(p.text('important.agree.meta')[0]).toContain('Zugestimmt am 11.01.2027 von Mirjam Keller');
+    // Somebody whom the server does not tell who else wrote reads the days alone.
+    agree = () => {
+      const reportedAt = new Date('2027-01-11T07:00:00Z');
+      held = { ...held, consentByName: '', report: { ...report, reportedAt, reportedByName: '' } };
+      return Promise.resolve();
+    };
+    await p.click('important.agree');
+    expect(p.text('important.agree.meta')[0]).toContain('Zugestimmt am 11.01.2027. Du kannst');
+    expect(p.text('important.waiting')[0]).toContain('Gemeldet am 11.01.2027, wartet');
   });
 
   it('marks a reported change on the closed card live, and no longer once it is decided', async () => {

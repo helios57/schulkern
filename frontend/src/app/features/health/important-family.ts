@@ -41,7 +41,10 @@ import { ImportantDraft, ImportantField, ImportantShown, closedKey, locked } fro
             <sk-icon name="clock" />
             <span class="sk-grow sk-min0">
               <span class="sk-block">{{
-                i18n.t('health.important.waiting', { name: r.reportedByName, date: day(r.reportedAt) })
+                i18n.t(r.reportedByName ? 'health.important.waiting' : 'health.important.waitingOn', {
+                  name: r.reportedByName,
+                  date: day(r.reportedAt),
+                })
               }}</span>
               @if (r.text?.unreadable) {
                 <span class="sk-error sk-block" data-e2e="important.waiting.unreadable">{{
@@ -128,10 +131,12 @@ export class ImportantFamily {
   protected readonly consent = computed(() => {
     const d = this.data();
     if (!d?.consentAt) return this.i18n.t('health.important.agree.never');
-    return this.i18n.t(d.onList ? 'health.important.agree.given' : 'health.important.agree.revoked', {
-      date: zurichDay(d.consentAt),
-      name: d.consentByName,
-    });
+    const date = zurichDay(d.consentAt);
+    const name = d.consentByName;
+    if (d.onList) {
+      return this.i18n.t(name ? 'health.important.agree.given' : 'health.important.agree.givenOn', { date, name });
+    }
+    return this.i18n.t(name ? 'health.important.agree.revoked' : 'health.important.agree.revokedOn', { date, name });
   });
   private latest = 0;
 

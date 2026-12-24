@@ -28026,7 +28026,7 @@
             "description": "When it was changed last; unset while nobody has."
           },
           "changedByName": {
-            "description": "Who changed it last, empty for nobody.",
+            "description": "Who changed it last, empty for nobody, and for a guardian whom a pickup restriction names.",
             "type": "string"
           },
           "consentAt": {
@@ -28034,7 +28034,7 @@
             "description": "When they agreed or, when it does not hold, took it back; unset when nobody ever did."
           },
           "consentByName": {
-            "description": "Who did.",
+            "description": "Who did; empty for a guardian whom a pickup restriction names.",
             "type": "string"
           },
           "onList": {
@@ -28188,7 +28188,7 @@
             "description": "When it was reported."
           },
           "reportedByName": {
-            "description": "Who reported it.",
+            "description": "Who reported it; empty for a guardian whom a pickup restriction names, unless she did.",
             "type": "string"
           },
           "rowVersion": {
@@ -66451,7 +66451,7 @@
     },
     "/api/v1/schulkern.health.v1.EmergencyListService/GetEmergencyListTasks": {
       "post": {
-        "description": "Reads what the office has to do: the open reports of the guardians, and the printed lists on which something has changed since. No text. PERMISSION_DENIED for everyone but the office.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Important information of a child\" of PROFILES §3); browser only: a key never calls it. Only while the feature health is on; otherwise UNIMPLEMENTED.",
+        "description": "Reads what the office has to do: the open reports of the guardians, and the printed lists on which something has changed since. No text. Whoever is kept from a child by a pickup restriction reads of no printed list. PERMISSION_DENIED for everyone but the office.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Important information of a child\" of PROFILES §3); browser only: a key never calls it. Only while the feature health is on; otherwise UNIMPLEMENTED.",
         "operationId": "EmergencyListService_GetEmergencyListTasks",
         "requestBody": {
           "content": {

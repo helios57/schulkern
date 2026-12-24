@@ -347,6 +347,10 @@ func (s *EmergencyList) GetEmergencyListTasks(ctx context.Context, _ *healthv1.G
 		}); err != nil {
 			return err
 		}
+		// For whom a child is left out every list with her would look changed; she prints none either, somebody else in the office does.
+		if len(people.LeftOut(ctx)) > 0 {
+			return nil
+		}
 		out.Outdated, err = s.outdated(ctx, tx, now)
 		return err
 	})

@@ -162,6 +162,17 @@ func (s *EmergencyList) GetImportantInfo(ctx context.Context, req *healthv1.GetI
 			out.ConsentAt, out.ConsentByName = stamp(&k.RevokedAt), k.RevokedBy
 		}
 		out.CanChange, out.CanDecide, out.CanReport = st.change, st.decide, st.family
+		// Whom a pickup restriction names reads the text and the report, but not who else wrote or agreed (authz.OpenToNamed).
+		hideOthers := false
+		if st.family {
+			banned, err := people.RestrictedFor(ctx, tx, people.Days{From: duty.DayOf(now)}, p.UserID)
+			if err != nil {
+				return err
+			}
+			if hideOthers = banned[id]; hideOthers {
+				out.ChangedByName, out.ConsentByName = "", ""
+			}
+		}
 		e := accesslog.Entry{At: now, Actor: p.UserID, Role: st.role, Action: accesslog.Read, Purpose: purposeImportant}
 		if err := importantinfo.Record(ctx, tx, s.log, e, importantinfo.Field, map[string]importantinfo.Text{id: x.Text}); err != nil {
 			return err
@@ -174,6 +185,9 @@ func (s *EmergencyList) GetImportantInfo(ctx context.Context, req *healthv1.GetI
 			return err
 		}
 		out.Report = &healthv1.ImportantInfoReport{Text: sealedText(r.Text), RowVersion: r.Version, ReportedAt: timestamppb.New(r.At), ReportedByName: r.By}
+		if hideOthers && r.ByID != p.UserID {
+			out.Report.ReportedByName = ""
+		}
 		return importantinfo.Record(ctx, tx, s.log, e, importantinfo.ReportField, map[string]importantinfo.Text{id: r.Text})
 	})
 	if err = s.refused(ctx, p, id, importantinfo.Field, err); err != nil {
@@ -419,20 +433,21 @@ func (s *EmergencyList) SetEmergencyListConsent(ctx context.Context, req *health
 }
 
 // importantChanged tells the open pages and lists that something about a child's information changed, by her ID alone; "" is a printed list.
+// It names the child: it is written to no guardian whom a pickup restriction names from today on, and the stream keeps it from staff she is kept from
+// (core events, withheld).
 func importantChanged(ctx context.Context, tx pgx.Tx, now time.Time, studentID string) error {
 	scopes := []string{events.ScopeOffice}
 	entity := audit.SchoolID
 	if studentID != "" {
 		entity = studentID
 		scopes = append(scopes, events.ScopeTeachers, events.ScopeCare)
-		custodians, err := people.CustodiansOf(ctx, tx, duty.DayOf(now), studentID)
+		today := duty.DayOf(now)
+		guardians, err := people.InformedGuardians(ctx, tx, today, people.Days{From: today}, studentID)
 		if err != nil {
 			return err
 		}
-		for _, c := range custodians {
-			if c.UserID != "" {
-				scopes = append(scopes, events.UserScope(c.UserID))
-			}
+		for _, g := range people.WithCustody(guardians) {
+			scopes = append(scopes, events.UserScope(g.UserID))
 		}
 	}
 	payload, err := proto.Marshal(&healthv1.ImportantInfoChanged{StudentId: studentID})

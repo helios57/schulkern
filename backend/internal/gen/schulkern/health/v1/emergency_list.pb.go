@@ -92,7 +92,7 @@ type GetImportantInfoResponse struct {
 	RowVersion int64 `protobuf:"varint,2,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
 	// When it was changed last; unset while nobody has.
 	ChangedAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=changed_at,json=changedAt,proto3" json:"changed_at,omitempty"`
-	// Who changed it last, empty for nobody.
+	// Who changed it last, empty for nobody, and for a guardian whom a pickup restriction names.
 	ChangedByName string `protobuf:"bytes,4,opt,name=changed_by_name,json=changedByName,proto3" json:"changed_by_name,omitempty"`
 	// The open report of a guardian; unset for none.
 	Report *ImportantInfoReport `protobuf:"bytes,5,opt,name=report,proto3" json:"report,omitempty"`
@@ -100,7 +100,7 @@ type GetImportantInfoResponse struct {
 	OnList bool `protobuf:"varint,6,opt,name=on_list,json=onList,proto3" json:"on_list,omitempty"`
 	// When they agreed or, when it does not hold, took it back; unset when nobody ever did.
 	ConsentAt *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=consent_at,json=consentAt,proto3" json:"consent_at,omitempty"`
-	// Who did.
+	// Who did; empty for a guardian whom a pickup restriction names.
 	ConsentByName string `protobuf:"bytes,8,opt,name=consent_by_name,json=consentByName,proto3" json:"consent_by_name,omitempty"`
 	// The caller changes the text directly: the coach and the office.
 	CanChange bool `protobuf:"varint,9,opt,name=can_change,json=canChange,proto3" json:"can_change,omitempty"`
@@ -228,7 +228,7 @@ type ImportantInfoReport struct {
 	RowVersion int64 `protobuf:"varint,2,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
 	// When it was reported.
 	ReportedAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=reported_at,json=reportedAt,proto3" json:"reported_at,omitempty"`
-	// Who reported it.
+	// Who reported it; empty for a guardian whom a pickup restriction names, unless she did.
 	ReportedByName string `protobuf:"bytes,4,opt,name=reported_by_name,json=reportedByName,proto3" json:"reported_by_name,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache

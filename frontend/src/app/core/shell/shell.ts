@@ -364,7 +364,7 @@ export class Shell {
       this.session.view() === Role.ROLE_CARE_STAFF && {
         id: 'lists',
         link: '/lists/coaches',
-        also: '/lists',
+        also: ['/lists'],
         icon: 'people',
         label: 'shell.nav.people',
       },

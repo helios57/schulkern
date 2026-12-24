@@ -29,9 +29,10 @@ import (
 // whose guardian he is too for these tests, prove that the denial is about the restriction.
 
 const (
-	pickupService   = "/schulkern.core.v1.PickupService/"
-	scheduleService = "/schulkern.schedules.v1.ScheduleService/"
-	postService     = "/schulkern.comm.v1.AnnouncementService/"
+	emergencyService = "/schulkern.health.v1.EmergencyListService/"
+	pickupService    = "/schulkern.core.v1.PickupService/"
+	scheduleService  = "/schulkern.schedules.v1.ScheduleService/"
+	postService      = "/schulkern.comm.v1.AnnouncementService/"
 )
 
 var reto = seed.Person{Email: "reto@example.ch", FirstName: "Reto", LastName: "Wyss", Roles: authz.RoleGuardian}
