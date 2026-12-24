@@ -1,7 +1,7 @@
 @if (failed()) {
   <p class="sk-error sk-m0" role="alert" data-e2e="login.failed">{{ i18n.t('logins.failed') }}</p>
 }
-@if (data(); as d) {
+@if (shown() && data(); as d) {
   @if (control(); as facts) {
     <dl class="sk-kv sk-lg-control" [attr.aria-label]="i18n.t('logins.control')" data-e2e="login.control">
       @for (f of facts; track f.key) {

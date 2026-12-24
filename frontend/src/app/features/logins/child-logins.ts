@@ -73,6 +73,10 @@ export class ChildLogins {
   protected readonly value = value;
 
   readonly studentId = input.required<string>();
+  /** False while the page waits for the logins of the other children beside this one. */
+  readonly shown = input(true);
+  /** The first answer is there, or it failed. */
+  readonly answered = output<void>();
   /** The caller may not open this child any more. */
   readonly gone = output<void>();
 
@@ -182,6 +186,8 @@ export class ChildLogins {
       if (call !== this.latest) return;
       if (!this.end(error)) this.failed.set(true);
       throw error;
+    } finally {
+      if (call === this.latest && !this.closed) this.answered.emit();
     }
   }
 

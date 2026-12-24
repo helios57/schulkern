@@ -529,6 +529,49 @@ describe('the overview', () => {
   });
 });
 
+// UJ-17.S133: an answer that comes later never moves a button that is already there.
+describe('the logins of several children', () => {
+  async function family() {
+    const answers = new Map<string, { resolve: (r: GetStudentLoginsResponse) => void; reject: (e: Error) => void }>();
+    const page = await render(FamilyLoginsPage, {
+      list: () =>
+        Promise.resolve(
+          ListLoginsResponse.fromPartial({
+            students: ['Leo', 'Nora'].map((firstName) => ({
+              id: firstName.toLowerCase(),
+              firstName,
+              lastName: 'Keller',
+            })),
+          }),
+        ),
+      student: (id: string) => new Promise((resolve, reject) => answers.set(id, { resolve, reject })),
+    });
+    return { page, answers };
+  }
+
+  it('appear together, whichever answer comes first, and stay while they are read again', async () => {
+    const { page, answers } = await family();
+    expect(page.all('logins.child.name')).toEqual(['Leo Keller', 'Nora Keller']);
+    answers.get('nora')!.resolve(nora(false, false));
+    await page.settle();
+    expect(page.all('login.reveal')).toEqual([]);
+    answers.get('leo')!.resolve(nora(false, false));
+    await page.settle();
+    expect(page.all('login.reveal')).toHaveLength(4);
+    await page.change();
+    expect(page.all('login.reveal')).toHaveLength(4);
+  });
+
+  it('do not wait for a child whose logins could not be read', async () => {
+    const { page, answers } = await family();
+    answers.get('nora')!.resolve(nora(false, false));
+    answers.get('leo')!.reject(new Error('down'));
+    await page.settle();
+    expect(page.all('login.failed')).toHaveLength(1);
+    expect(page.all('login.reveal')).toHaveLength(2);
+  });
+});
+
 describe('entering for a class', () => {
   const row = (studentId: string, rowVersion: bigint, user: string, filled: boolean) =>
     LoginEntryRow.fromPartial({

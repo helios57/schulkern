@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 import type { LoginStudent } from '../../../gen/schulkern/logins/v1/logins';
 import { I18n } from '../../core/i18n/i18n';
 import { ChildLogins } from './child-logins';
@@ -34,7 +34,12 @@ import { PrintHint } from './print-hint';
           <h2 class="sk-h2 sk-m0" [id]="'lg-c-' + c.id" data-e2e="logins.child.name">
             {{ c.firstName }} {{ c.lastName }}
           </h2>
-          <sk-child-logins [studentId]="c.id" (gone)="lost.set(true); load()" />
+          <sk-child-logins
+            [studentId]="c.id"
+            [shown]="together()"
+            (answered)="arrived(c.id)"
+            (gone)="lost.set(true); load()"
+          />
         </section>
       } @empty {
         <p class="sk-card sk-empty sk-lg-narrow" data-e2e="logins.empty">{{ i18n.t('logins.family.empty') }}</p>
@@ -50,12 +55,25 @@ export class FamilyLoginsPage {
   protected readonly children = signal<readonly LoginStudent[] | null>(null);
   protected readonly failed = signal(false);
   protected readonly lost = signal(false);
+  private readonly answers = signal<ReadonlySet<string>>(new Set());
+  /**
+   * The logins of all children appear at once: were each drawn as it arrives, those of the first child would push the others down, and a tap meant for
+   * one child would uncover, and log, the password of another. What is shown once stays.
+   */
+  protected readonly together = linkedSignal<boolean, boolean>({
+    source: () => (this.children() ?? []).every((c) => this.answers().has(c.id)),
+    computation: (all, before) => all || (before?.value ?? false),
+  });
 
   constructor() {
     effect(() => {
       this.api.changes();
       untracked(() => void this.load());
     });
+  }
+
+  protected arrived(id: string): void {
+    this.answers.update((all) => new Set(all).add(id));
   }
 
   private latest = 0;

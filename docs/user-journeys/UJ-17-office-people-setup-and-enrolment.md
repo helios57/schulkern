@@ -462,7 +462,7 @@
 
 ### `UJ-17.S133` — The Family Looks at Its Own
 1. **Action:** At home `UP-03` opens *Zugangsdaten* and uncovers *Tipptrainer*; `UP-01` opens hers and uncovers Leo's password; then `UP-04` changes Nora's password for *Lernplattform* (screens: `Logins`).
-2. **Expected:** Nora sees her two services, her mother those of Leo and Nora; there is no *Ändern*, no *Zettel herunterladen* and nothing *Zur Kontrolle*. After the change that password alone is covered on her open page and shows the new one after *Aufdecken*; *Tipptrainer* and Leo's password at her mother's stay uncovered. Nora and her mother each get one notice *"Die Zugangsdaten von Norah für Lernplattform wurden geändert"*; the email names neither the child nor the service nor the password.
+2. **Expected:** Nora sees her two services, her mother those of Leo and Nora, which appear together, so no button moves under her finger; there is no *Ändern*, no *Zettel herunterladen* and nothing *Zur Kontrolle*. After the change that password alone is covered on her open page and shows the new one after *Aufdecken*; *Tipptrainer* and Leo's password at her mother's stay uncovered. Nora and her mother each get one notice *"Die Zugangsdaten von Norah für Lernplattform wurden geändert"*; the email names neither the child nor the service nor the password.
 
 ### `UJ-17.S134` — Slips to Hand Out
 1. **Action:** `UP-12` chooses the level *Orientierungsschule* and the class *OS 8/9* and clicks *Zettel für OS 8/9 herunterladen*; then she opens Jonas and clicks *Zettel herunterladen*; on another device she opens *Zugangsdaten* (screens: `Logins`, `LoginSlipPdf`).
