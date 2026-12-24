@@ -137,7 +137,7 @@ func EmergencyFoot(l i18n.Locale, numbers, sentence string) (string, string) {
 
 // EmergencyPDF renders the list in the language of the reader and returns it with its file name.
 func EmergencyPDF(ctx context.Context, tx pgx.Tx, now time.Time, userID string, s EmergencySheet) (name string, data []byte, err error) {
-	l, err := readLook(ctx, tx, now, userID)
+	l, err := ReadLook(ctx, tx, now, userID)
 	if err != nil {
 		return "", nil, err
 	}
@@ -237,7 +237,7 @@ func (b wallBlock) height() float64 {
 
 // emergency renders the sheet: a block per child that is never torn over two pages, and the foot on every page.
 func (l Look) emergency(s EmergencySheet) []byte {
-	lh := l.letterhead()
+	lh := l.Letterhead()
 	// The foot stands whole on every page: a number that is cut off helps nobody. The children get the room above it.
 	numbers, sentence := EmergencyFoot(l.Locale, s.Numbers, s.Sentence)
 	if s.SchoolPhone != "" {

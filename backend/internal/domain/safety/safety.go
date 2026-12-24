@@ -18,6 +18,9 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
+	"github.com/helios57/schulkern/backend/internal/core/halfdays"
+	"github.com/helios57/schulkern/backend/internal/core/onsite"
+	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	safetyv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/safety/v1"
@@ -31,9 +34,20 @@ const Name = "safety"
 func Feature() feature.Feature {
 	return feature.Feature{
 		Name:     Name,
-		Services: []*grpc.ServiceDesc{&safetyv1.BroadcastTemplateService_ServiceDesc},
+		Services: []*grpc.ServiceDesc{&safetyv1.BroadcastTemplateService_ServiceDesc, &safetyv1.AttendanceService_ServiceDesc},
 		Register: func(r *feature.Registrar) error {
 			r.Service(&safetyv1.BroadcastTemplateService_ServiceDesc, NewTemplates(command.Runner{Feature: Name, Pool: r.Pool, Clock: r.Clock, Log: r.Log}))
+			r.Service(&safetyv1.AttendanceService_ServiceDesc, NewAttendance(command.Runner{Feature: Name, Pool: r.Pool, Clock: r.Clock, Log: r.Log}, r.Onsite, r.Duty))
+			// An absence and changed half-days move somebody on the open lists.
+			r.OnFact(presence.FactAbsenceChanged, func(ctx context.Context, tx pgx.Tx, fact feature.Fact) error {
+				if f, ok := fact.(presence.AbsenceChanged); ok {
+					return onsite.Announce(ctx, tx, f.At)
+				}
+				return nil
+			})
+			if r.HalfDays != nil {
+				r.HalfDays.AddFollower(follower{})
+			}
 			return nil
 		},
 	}
@@ -253,4 +267,12 @@ func changed(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal,
 		return err
 	}
 	return events.Append(ctx, tx, now, events.New{Scopes: []string{events.ScopeOffice}, Type: EventTemplates, EntityID: listID, RowVersion: now.UnixMicro()})
+}
+
+// follower tells the open attendance lists of changed half-days.
+type follower struct{}
+
+// HalfDaysChanged implements halfdays.Follower.
+func (follower) HalfDaysChanged(ctx context.Context, tx pgx.Tx, now time.Time, _ string, _ halfdays.Change) error {
+	return onsite.Announce(ctx, tx, now)
 }

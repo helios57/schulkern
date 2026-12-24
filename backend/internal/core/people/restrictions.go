@@ -106,6 +106,9 @@ func SameName(a, b string) bool {
 	return !slices.ContainsFunc(short, func(w string) bool { return !slices.Contains(long, w) })
 }
 
+// Sorted is a name as a list sorts it: without case, accents and umlauts, so Élodie stands among the names with E.
+func Sorted(name string) string { return plainLetters.Replace(strings.ToLower(name)) }
+
 var plainLetters = strings.NewReplacer(foldings()...)
 
 // foldings are the letters that are written in more than one way.

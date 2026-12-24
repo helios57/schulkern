@@ -1,0 +1,161 @@
+// AttendanceService: who is expected at a site at a moment or in a part of a day, and the week overview for the emergency folder (*Wer ist da*;
+// REQ-CUST-SAFE-012 to -014; slice 7B.3, UJ-09.S82, S83, S93, E81). The answer comes from one place in core (core/onsite), which the assembly
+// point and the lunch list ask too. Somebody from whom a pickup restriction keeps a child of the site reads no number here, on any day.
+syntax = "proto3";
+
+package schulkern.safety.v1;
+
+import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/staff_plan.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/safety/v1;safetyv1";
+
+// Authorization (PROFILES §3, "Attendance list"): every teacher, the care staff, the secretary and the school admin. Everyone else gets
+// PERMISSION_DENIED.
+service AttendanceService {
+  // Who is at a site: now at the reader's own one, or as asked. INVALID_ARGUMENT "day", "part" (a midday in a school without one), "site_id".
+  rpc GetAttendance(GetAttendanceRequest) returns (GetAttendanceResponse);
+  // The week of a site as a PDF, A4 portrait, as the weeks of the children and the staff plan say it, without absences; one audit row.
+  // INVALID_ARGUMENT "week" (no Monday), "site_id".
+  rpc ExportAttendanceWeek(ExportAttendanceWeekRequest) returns (stream ExportAttendanceWeekResponse);
+}
+
+// What to read.
+message GetAttendanceRequest {
+  // The day; none for today.
+  schulkern.common.v1.LocalDate day = 1;
+  // The part of the day; unspecified for now, which only today has, and on another day for the morning.
+  schulkern.core.v1.DayPart part = 2;
+  // The site; empty for the reader's own one: where her plan puts her now, else today, else where her class or her coachees are.
+  string site_id = 3;
+}
+
+// Where the moment lies in the school day.
+enum AttendancePhase {
+  // Never sent.
+  ATTENDANCE_PHASE_UNSPECIFIED = 0;
+  // The school day has not begun.
+  ATTENDANCE_PHASE_BEFORE = 1;
+  // Inside it.
+  ATTENDANCE_PHASE_DURING = 2;
+  // It is over: nobody knows who is still in the house.
+  ATTENDANCE_PHASE_AFTER = 3;
+}
+
+// What stands beside a name.
+enum AttendanceNote {
+  // Nothing.
+  ATTENDANCE_NOTE_UNSPECIFIED = 0;
+  // Here only from "from" to "until"; one of them may be empty.
+  ATTENDANCE_NOTE_PARTLY = 1;
+  // At the site "site" from "from" to "until".
+  ATTENDANCE_NOTE_OTHER_SITE = 2;
+  // Away with the school, back at "until" when that is known.
+  ATTENDANCE_NOTE_TRIP = 3;
+  // Comes (back) at "until".
+  ATTENDANCE_NOTE_LATER = 4;
+}
+
+// A person of the list.
+message AttendancePerson {
+  // The student, the member of the staff or the visit (UUID).
+  string id = 1;
+  // First name and initial, or the whole name where two would read alike.
+  string name = 2;
+  // An adult of the staff plan.
+  bool adult = 3;
+  // What stands beside the name.
+  AttendanceNote note = 4;
+  // The name of the other site.
+  string site = 5;
+  // "HH:MM" or empty.
+  string from = 6;
+  // "HH:MM" or empty.
+  string until = 7;
+  // What a visit is about.
+  string remark = 8;
+}
+
+// The people of a level, or those without one, or the visits.
+message AttendanceGroup {
+  // The level; empty for people without one and for the visits.
+  string level_id = 1;
+  // Its name; empty for people without one and for the visits.
+  string name = 2;
+  // The group of the visits.
+  bool visits = 3;
+  // The adults first, each by first name.
+  repeated AttendancePerson people = 4;
+}
+
+// A site or a level by its name.
+message AttendancePlace {
+  // The id (UUID).
+  string id = 1;
+  // The name.
+  string name = 2;
+}
+
+// Who is there.
+message GetAttendanceResponse {
+  // The day of the list.
+  schulkern.common.v1.LocalDate day = 1;
+  // Whether it is about now, and the time of the answer "HH:MM".
+  bool now = 2;
+  // The time of the answer, "HH:MM".
+  string clock = 3;
+  // Where the moment lies in the school day.
+  AttendancePhase phase = 4;
+  // The part of the day; unspecified before and after the school day.
+  schulkern.core.v1.DayPart part = 5;
+  // Lessons are held on the day.
+  bool school = 6;
+  // The site of the list; empty in a school without sites.
+  AttendancePlace site = 7;
+  // Every site of the school.
+  repeated AttendancePlace sites = 8;
+  // The levels that exist at the site.
+  repeated AttendancePlace levels = 9;
+  // The school's day has a midday.
+  bool has_midday = 10;
+  // Nobody has a staff plan for the site, so the adults are missing on the list.
+  bool no_staff_plan = 11;
+  // The people who are expected, by level: the only ones that are counted.
+  repeated AttendanceGroup groups = 12;
+  // *Unterwegs*: they belong to the site and are somewhere else for a time.
+  repeated AttendancePerson away = 13;
+  // *Eben noch da*: the people of the part that has just ended.
+  repeated AttendancePerson just_left = 14;
+  // Until when they stand there, "HH:MM"; empty for the rest of the day.
+  string left_until = 15;
+  // *Kommen gleich*: those of the part that is about to begin.
+  repeated AttendancePerson coming = 16;
+  // When it begins, "HH:MM".
+  string coming_from = 17;
+  // The page shows no number, because the reader does not see everybody of the site; ask_name gives the numbers.
+  bool no_numbers = 18;
+  // Who gives the numbers, when no_numbers is set; empty when nobody is known.
+  string ask_name = 19;
+  // The beginning and the end of the school day, "HH:MM".
+  string day_from = 20;
+  // The end of the school day, "HH:MM".
+  string day_until = 21;
+  // In how many seconds the answer changes by itself; 0 when it does not today.
+  int32 next_in_seconds = 22;
+}
+
+// Which week.
+message ExportAttendanceWeekRequest {
+  // The Monday.
+  schulkern.common.v1.LocalDate week = 1;
+  // The site; empty in a school without sites.
+  string site_id = 2;
+}
+
+// A piece of the file: the pieces in their order are the file.
+message ExportAttendanceWeekResponse {
+  // Its name.
+  string file_name = 1;
+  // The bytes of the piece.
+  bytes data = 2;
+}

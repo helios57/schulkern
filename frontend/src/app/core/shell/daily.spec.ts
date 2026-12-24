@@ -15,6 +15,11 @@ describe('the daily area of the menu', () => {
     expect(ids(Role.ROLE_TEACHER, 'meals')).toEqual([]);
     expect(ids(Role.ROLE_SECRETARY, 'meals')).toEqual([]);
     expect(ids(Role.ROLE_SCHOOL_ADMIN)).toEqual([]);
+    // Who is there comes first (slice 7B.3); the care staff has it too, a family never.
+    expect(ids(Role.ROLE_TEACHER, ...all, 'safety')).toEqual(['attendance', 'absences', 'daysheet']);
+    expect(ids(Role.ROLE_CARE_STAFF, ...all, 'safety')).toEqual(['attendance']);
+    expect(ids(Role.ROLE_GUARDIAN, ...all, 'safety')).toEqual(['absences']);
+    expect(ids(Role.ROLE_KITCHEN_STAFF, ...all, 'safety')).toEqual([]);
   });
 
   it('has one entry, and the day sheet or the lunch alone keeps its own', () => {

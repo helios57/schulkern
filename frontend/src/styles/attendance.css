@@ -1,0 +1,38 @@
+/* Who is there (slice 7B.3; boards AttendanceList, AttendanceListPhone). */
+.sk-at-title {
+  overflow-wrap: anywhere;
+}
+
+.sk-at-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 6px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-at-people > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* An adult stands on a line of her own: her name, the symbol and the word. */
+.sk-at-people > .sk-at-adult {
+  grid-column: 1 / -1;
+  align-items: center;
+}
+
+/* Not on the list itself: whoever is somewhere else, has just left or is about to come. */
+.sk-at-beside {
+  border-style: dashed;
+}
+
+.sk-at-alarm {
+  border: 2px solid var(--sk-danger);
+  background: var(--sk-danger-soft);
+}

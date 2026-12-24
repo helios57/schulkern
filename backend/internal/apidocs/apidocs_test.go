@@ -118,7 +118,8 @@ func TestOpenAPI_isValidAndNamesEveryRPC(t *testing.T) {
 		"/schulkern.core.v1.ContactListService/GetClassList", "/schulkern.core.v1.ContactListService/ExportClassListPdf",
 		"/schulkern.core.v1.ContactListService/GetCoachList", "/schulkern.core.v1.ContactListService/ExportCoachListPdf",
 		"/schulkern.epochs.v1.PlanOverviewService/GetPlanOverview", "/schulkern.epochs.v1.PlanOverviewService/ExportWeekPlans",
-		"/schulkern.health.v1.EmergencyListService/GetEmergencyList", "/schulkern.health.v1.EmergencyListService/PrintEmergencyList"}
+		"/schulkern.health.v1.EmergencyListService/GetEmergencyList", "/schulkern.health.v1.EmergencyListService/PrintEmergencyList",
+		"/schulkern.safety.v1.AttendanceService/ExportAttendanceWeek"}
 	for _, m := range authz.RPCs() {
 		path := "/api/v1/" + strings.TrimPrefix(m, "/")
 		if slices.Contains(streams, m) {

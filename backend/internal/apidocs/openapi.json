@@ -8056,6 +8056,14 @@
       "schulkern.core.v1.DayParts": {
         "description": "The parts of a school day, one time for every weekday, \"HH:MM\". What is before the midday is the morning, what is after it the afternoon.",
         "properties": {
+          "dayFrom": {
+            "description": "When the school day begins, \"HH:MM\", before the morning ends.",
+            "type": "string"
+          },
+          "dayUntil": {
+            "description": "When the school day ends, \"HH:MM\", after the afternoon has begun.",
+            "type": "string"
+          },
           "middayFrom": {
             "description": "When the midday begins; empty, like its end, in a school whose day has no midday.",
             "type": "string"
@@ -8067,6 +8075,11 @@
           "noon": {
             "description": "Where a half-day of absence begins or ends; inside the midday.",
             "type": "string"
+          },
+          "overlapMinutes": {
+            "description": "For how many minutes before and after a border of the day the lists also show the people of the neighbouring part, 0 to 60 (*Übergang*).",
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -12481,7 +12494,7 @@
           },
           "dayParts": {
             "$ref": "#/components/schemas/schulkern.core.v1.DayParts",
-            "description": "The parts of the school day, noon among them, saved together: one audit row, nobody is told. A school that says it has no midday keeps the middays in the weeks of its children, not the two times: they are entered anew. INVALID_ARGUMENT \"noon\", \"midday\" (one time without the other, no time, or an end that is not after the beginning) and \"midday_without_noon\" (noon lies outside). Part of the oneof group section: set at most one field of the group.",
+            "description": "The parts of the school day, noon among them, saved together: one audit row, nobody is told. A school that says it has no midday keeps the middays in the weeks of its children, not the two times: they are entered anew. INVALID_ARGUMENT \"noon\", \"midday\" (one time without the other, no time, or an end that is not after the beginning), \"midday_without_noon\" (noon lies outside), \"school_day\" (no time, or the midday lies not inside the day) and \"overlap\" (outside 0 to 60). Part of the oneof group section: set at most one field of the group.",
             "x-schulkern-oneof": "section"
           },
           "expectedVersion": {
@@ -36283,6 +36296,90 @@
         },
         "type": "object"
       },
+      "schulkern.safety.v1.AttendanceGroup": {
+        "description": "The people of a level, or those without one, or the visits.",
+        "properties": {
+          "levelId": {
+            "description": "The level; empty for people without one and for the visits.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name; empty for people without one and for the visits.",
+            "type": "string"
+          },
+          "people": {
+            "description": "The adults first, each by first name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.AttendancePerson"
+            },
+            "type": "array"
+          },
+          "visits": {
+            "description": "The group of the visits.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.AttendancePerson": {
+        "description": "A person of the list.",
+        "properties": {
+          "adult": {
+            "description": "An adult of the staff plan.",
+            "type": "boolean"
+          },
+          "from": {
+            "description": "\"HH:MM\" or empty.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The student, the member of the staff or the visit (UUID).",
+            "type": "string"
+          },
+          "name": {
+            "description": "First name and initial, or the whole name where two would read alike.",
+            "type": "string"
+          },
+          "note": {
+            "description": "What stands beside the name.",
+            "enum": [
+              "ATTENDANCE_NOTE_UNSPECIFIED",
+              "ATTENDANCE_NOTE_PARTLY",
+              "ATTENDANCE_NOTE_OTHER_SITE",
+              "ATTENDANCE_NOTE_TRIP",
+              "ATTENDANCE_NOTE_LATER"
+            ],
+            "type": "string"
+          },
+          "remark": {
+            "description": "What a visit is about.",
+            "type": "string"
+          },
+          "site": {
+            "description": "The name of the other site.",
+            "type": "string"
+          },
+          "until": {
+            "description": "\"HH:MM\" or empty.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.AttendancePlace": {
+        "description": "A site or a level by its name.",
+        "properties": {
+          "id": {
+            "description": "The id (UUID).",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.safety.v1.BroadcastTemplate": {
         "description": "A prepared message.",
         "properties": {
@@ -36326,6 +36423,155 @@
           "title": {
             "description": "The title, at most 120 characters.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.GetAttendanceRequest": {
+        "description": "What to read.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day; none for today."
+          },
+          "part": {
+            "description": "The part of the day; unspecified for now, which only today has, and on another day for the morning.",
+            "enum": [
+              "DAY_PART_UNSPECIFIED",
+              "DAY_PART_MORNING",
+              "DAY_PART_MIDDAY",
+              "DAY_PART_AFTERNOON"
+            ],
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site; empty for the reader's own one: where her plan puts her now, else today, else where her class or her coachees are.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.GetAttendanceResponse": {
+        "description": "Who is there.",
+        "properties": {
+          "askName": {
+            "description": "Who gives the numbers, when no_numbers is set; empty when nobody is known.",
+            "type": "string"
+          },
+          "away": {
+            "description": "*Unterwegs*: they belong to the site and are somewhere else for a time.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.AttendancePerson"
+            },
+            "type": "array"
+          },
+          "clock": {
+            "description": "The time of the answer, \"HH:MM\".",
+            "type": "string"
+          },
+          "coming": {
+            "description": "*Kommen gleich*: those of the part that is about to begin.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.AttendancePerson"
+            },
+            "type": "array"
+          },
+          "comingFrom": {
+            "description": "When it begins, \"HH:MM\".",
+            "type": "string"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day of the list."
+          },
+          "dayFrom": {
+            "description": "The beginning and the end of the school day, \"HH:MM\".",
+            "type": "string"
+          },
+          "dayUntil": {
+            "description": "The end of the school day, \"HH:MM\".",
+            "type": "string"
+          },
+          "groups": {
+            "description": "The people who are expected, by level: the only ones that are counted.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.AttendanceGroup"
+            },
+            "type": "array"
+          },
+          "hasMidday": {
+            "description": "The school's day has a midday.",
+            "type": "boolean"
+          },
+          "justLeft": {
+            "description": "*Eben noch da*: the people of the part that has just ended.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.AttendancePerson"
+            },
+            "type": "array"
+          },
+          "leftUntil": {
+            "description": "Until when they stand there, \"HH:MM\"; empty for the rest of the day.",
+            "type": "string"
+          },
+          "levels": {
+            "description": "The levels that exist at the site.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.AttendancePlace"
+            },
+            "type": "array"
+          },
+          "nextInSeconds": {
+            "description": "In how many seconds the answer changes by itself; 0 when it does not today.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "noNumbers": {
+            "description": "The page shows no number, because the reader does not see everybody of the site; ask_name gives the numbers.",
+            "type": "boolean"
+          },
+          "noStaffPlan": {
+            "description": "Nobody has a staff plan for the site, so the adults are missing on the list.",
+            "type": "boolean"
+          },
+          "now": {
+            "description": "Whether it is about now, and the time of the answer \"HH:MM\".",
+            "type": "boolean"
+          },
+          "part": {
+            "description": "The part of the day; unspecified before and after the school day.",
+            "enum": [
+              "DAY_PART_UNSPECIFIED",
+              "DAY_PART_MORNING",
+              "DAY_PART_MIDDAY",
+              "DAY_PART_AFTERNOON"
+            ],
+            "type": "string"
+          },
+          "phase": {
+            "description": "Where the moment lies in the school day.",
+            "enum": [
+              "ATTENDANCE_PHASE_UNSPECIFIED",
+              "ATTENDANCE_PHASE_BEFORE",
+              "ATTENDANCE_PHASE_DURING",
+              "ATTENDANCE_PHASE_AFTER"
+            ],
+            "type": "string"
+          },
+          "school": {
+            "description": "Lessons are held on the day.",
+            "type": "boolean"
+          },
+          "site": {
+            "$ref": "#/components/schemas/schulkern.safety.v1.AttendancePlace",
+            "description": "The site of the list; empty in a school without sites."
+          },
+          "sites": {
+            "description": "Every site of the school.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.AttendancePlace"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -76666,6 +76912,85 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.safety.v1.AttendanceService/GetAttendance": {
+      "post": {
+        "description": "Who is at a site: now at the reader's own one, or as asked. INVALID_ARGUMENT \"day\", \"part\" (a midday in a school without one), \"site_id\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Attendance list\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AttendanceService_GetAttendance",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "day": {
+                  "year": 2027,
+                  "month": 1,
+                  "day": 11
+                },
+                "part": "DAY_PART_MORNING",
+                "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.GetAttendanceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.GetAttendanceResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Who is at a site: now at the reader's own one, or as asked.",
+        "tags": [
+          "AttendanceService"
+        ],
+        "x-schulkern-action": "safety.attendance",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Attendance list",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "day",
+          "part",
+          "site_id"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.safety.v1.BroadcastTemplateService/ListBroadcastTemplates": {
       "post": {
         "description": "The templates, by name, with the languages the school offers. PERMISSION_DENIED for everyone but the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"Settings of absences, bus, care and roll call\" of PROFILES §3); a read-only key may call it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
@@ -77680,6 +78005,10 @@
     {
       "description": "The RPCs of schulkern.comm.v1.AnnouncementService.",
       "name": "AnnouncementService"
+    },
+    {
+      "description": "The RPCs of schulkern.safety.v1.AttendanceService.",
+      "name": "AttendanceService"
     },
     {
       "description": "The RPCs of schulkern.safety.v1.BroadcastTemplateService.",

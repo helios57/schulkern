@@ -85,8 +85,8 @@ func personProto(p Person) *corev1.StaffPerson {
 	return &corev1.StaffPerson{Id: p.ID, FirstName: p.First, LastName: p.Last, Roles: session.Roles(p.Roles), SiteId: p.SiteID, LastDay: dateOf(p.LastDay), Version: p.Version}
 }
 
-// people is the statement that lists who can be planned: the staff that signs in and the people without a login.
-const people = `
+// whoPlanned is the statement that lists who can be planned: the staff that signs in and the people without a login.
+const whoPlanned = `
 	SELECT coalesce(u.user_id, m.member_id)::text, coalesce(m.member_id::text, ''), coalesce(u.first_name, m.first_name), coalesce(u.last_name, m.last_name),
 	       coalesce(u.bits, 0), coalesce(m.site_id::text, ''), m.last_day, coalesce(m.row_version, 0)
 	FROM (SELECT x.*, r.bits FROM users x CROSS JOIN LATERAL (SELECT roles_at(x.user_id, x.roles, $2) AS bits) r WHERE r.bits & $1 <> 0 AND x.status <> 'LOCKED') u FULL JOIN staff_members m USING (user_id)
@@ -110,7 +110,7 @@ func find(ctx context.Context, db Querier, id string, now time.Time) (Person, er
 	if !command.IsUUID(id) {
 		return Person{}, command.Invalid("person_id")
 	}
-	rows, err := db.Query(ctx, people+` AND coalesce(u.user_id, m.member_id) = $3::uuid`, int32(planned), now, id)
+	rows, err := db.Query(ctx, whoPlanned+` AND coalesce(u.user_id, m.member_id) = $3::uuid`, int32(planned), now, id)
 	if err != nil {
 		return Person{}, err
 	}
@@ -323,7 +323,7 @@ func (s *Service) ListStaffPlans(ctx context.Context, req *corev1.ListStaffPlans
 		if err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, people+` ORDER BY 3, 4, 1`, int32(planned), now)
+		rows, err := tx.Query(ctx, whoPlanned+` ORDER BY 3, 4, 1`, int32(planned), now)
 		if err != nil {
 			return err
 		}

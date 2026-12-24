@@ -691,6 +691,10 @@
 - /api/v1/schulkern.meals.v1.StaffMealService/GetMyStaffMeals  [read only; roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: The caller's own coming bookings, hers and her guests', with what the form needs.
 - /api/v1/schulkern.meals.v1.StaffMealService/GetStaffMealOverview  [read only; roles SECRETARY,FINANCE_ADMIN,SCHOOL_ADMIN]: The staff and guest meals of a month that are billed, by date, limited to a site or not.
 
+### AttendanceService
+
+- /api/v1/schulkern.safety.v1.AttendanceService/GetAttendance  [browser only]: Who is at a site: now at the reader's own one, or as asked.
+
 ### BroadcastTemplateService
 
 - /api/v1/schulkern.safety.v1.BroadcastTemplateService/ListBroadcastTemplates  [read only; roles SCHOOL_ADMIN]: The templates, by name, with the languages the school offers.

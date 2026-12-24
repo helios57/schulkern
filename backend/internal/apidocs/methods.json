@@ -16589,7 +16589,7 @@
       "name": "day_parts",
       "json": "dayParts",
       "type": "DayParts",
-      "description": "The parts of the school day, noon among them, saved together: one audit row, nobody is told. A school that says it has no midday keeps the middays in the weeks of its children, not the two times: they are entered anew. INVALID_ARGUMENT \"noon\", \"midday\" (one time without the other, no time, or an end that is not after the beginning) and \"midday_without_noon\" (noon lies outside).",
+      "description": "The parts of the school day, noon among them, saved together: one audit row, nobody is told. A school that says it has no midday keeps the middays in the weeks of its children, not the two times: they are entered anew. INVALID_ARGUMENT \"noon\", \"midday\" (one time without the other, no time, or an end that is not after the beginning), \"midday_without_noon\" (noon lies outside), \"school_day\" (no time, or the midday lies not inside the day) and \"overlap\" (outside 0 to 60).",
       "oneof": "section"
      }
     ]
@@ -44492,6 +44492,234 @@
     "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
    "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"month\":{\"year\":2027,\"month\":1,\"day\":11},\"siteId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.StaffMealService/GetStaffMealOverview"
+  },
+  {
+   "service": "AttendanceService",
+   "package": "schulkern.safety.v1",
+   "name": "GetAttendance",
+   "path": "/api/v1/schulkern.safety.v1.AttendanceService/GetAttendance",
+   "feature": "safety",
+   "summary": "Who is at a site: now at the reader's own one, or as asked.",
+   "description": "Who is at a site: now at the reader's own one, or as asked. INVALID_ARGUMENT \"day\", \"part\" (a midday in a school without one), \"site_id\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "safety.attendance",
+    "row": "Attendance list",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "day",
+    "part",
+    "site_id"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetAttendanceRequest",
+    "fullName": "schulkern.safety.v1.GetAttendanceRequest",
+    "description": "What to read.",
+    "fields": [
+     {
+      "name": "day",
+      "json": "day",
+      "type": "LocalDate",
+      "description": "The day; none for today."
+     },
+     {
+      "name": "part",
+      "json": "part",
+      "type": "DayPart",
+      "description": "The part of the day; unspecified for now, which only today has, and on another day for the morning.",
+      "values": [
+       "DAY_PART_UNSPECIFIED",
+       "DAY_PART_MORNING",
+       "DAY_PART_MIDDAY",
+       "DAY_PART_AFTERNOON"
+      ]
+     },
+     {
+      "name": "site_id",
+      "json": "siteId",
+      "type": "string",
+      "description": "The site; empty for the reader's own one: where her plan puts her now, else today, else where her class or her coachees are."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetAttendanceResponse",
+    "fullName": "schulkern.safety.v1.GetAttendanceResponse",
+    "description": "Who is there.",
+    "fields": [
+     {
+      "name": "day",
+      "json": "day",
+      "type": "LocalDate",
+      "description": "The day of the list."
+     },
+     {
+      "name": "now",
+      "json": "now",
+      "type": "bool",
+      "description": "Whether it is about now, and the time of the answer \"HH:MM\"."
+     },
+     {
+      "name": "clock",
+      "json": "clock",
+      "type": "string",
+      "description": "The time of the answer, \"HH:MM\"."
+     },
+     {
+      "name": "phase",
+      "json": "phase",
+      "type": "AttendancePhase",
+      "description": "Where the moment lies in the school day.",
+      "values": [
+       "ATTENDANCE_PHASE_UNSPECIFIED",
+       "ATTENDANCE_PHASE_BEFORE",
+       "ATTENDANCE_PHASE_DURING",
+       "ATTENDANCE_PHASE_AFTER"
+      ]
+     },
+     {
+      "name": "part",
+      "json": "part",
+      "type": "DayPart",
+      "description": "The part of the day; unspecified before and after the school day.",
+      "values": [
+       "DAY_PART_UNSPECIFIED",
+       "DAY_PART_MORNING",
+       "DAY_PART_MIDDAY",
+       "DAY_PART_AFTERNOON"
+      ]
+     },
+     {
+      "name": "school",
+      "json": "school",
+      "type": "bool",
+      "description": "Lessons are held on the day."
+     },
+     {
+      "name": "site",
+      "json": "site",
+      "type": "AttendancePlace",
+      "description": "The site of the list; empty in a school without sites."
+     },
+     {
+      "name": "sites",
+      "json": "sites",
+      "type": "AttendancePlace[]",
+      "description": "Every site of the school."
+     },
+     {
+      "name": "levels",
+      "json": "levels",
+      "type": "AttendancePlace[]",
+      "description": "The levels that exist at the site."
+     },
+     {
+      "name": "has_midday",
+      "json": "hasMidday",
+      "type": "bool",
+      "description": "The school's day has a midday."
+     },
+     {
+      "name": "no_staff_plan",
+      "json": "noStaffPlan",
+      "type": "bool",
+      "description": "Nobody has a staff plan for the site, so the adults are missing on the list."
+     },
+     {
+      "name": "groups",
+      "json": "groups",
+      "type": "AttendanceGroup[]",
+      "description": "The people who are expected, by level: the only ones that are counted."
+     },
+     {
+      "name": "away",
+      "json": "away",
+      "type": "AttendancePerson[]",
+      "description": "*Unterwegs*: they belong to the site and are somewhere else for a time."
+     },
+     {
+      "name": "just_left",
+      "json": "justLeft",
+      "type": "AttendancePerson[]",
+      "description": "*Eben noch da*: the people of the part that has just ended."
+     },
+     {
+      "name": "left_until",
+      "json": "leftUntil",
+      "type": "string",
+      "description": "Until when they stand there, \"HH:MM\"; empty for the rest of the day."
+     },
+     {
+      "name": "coming",
+      "json": "coming",
+      "type": "AttendancePerson[]",
+      "description": "*Kommen gleich*: those of the part that is about to begin."
+     },
+     {
+      "name": "coming_from",
+      "json": "comingFrom",
+      "type": "string",
+      "description": "When it begins, \"HH:MM\"."
+     },
+     {
+      "name": "no_numbers",
+      "json": "noNumbers",
+      "type": "bool",
+      "description": "The page shows no number, because the reader does not see everybody of the site; ask_name gives the numbers."
+     },
+     {
+      "name": "ask_name",
+      "json": "askName",
+      "type": "string",
+      "description": "Who gives the numbers, when no_numbers is set; empty when nobody is known."
+     },
+     {
+      "name": "day_from",
+      "json": "dayFrom",
+      "type": "string",
+      "description": "The beginning and the end of the school day, \"HH:MM\"."
+     },
+     {
+      "name": "day_until",
+      "json": "dayUntil",
+      "type": "string",
+      "description": "The end of the school day, \"HH:MM\"."
+     },
+     {
+      "name": "next_in_seconds",
+      "json": "nextInSeconds",
+      "type": "int32",
+      "description": "In how many seconds the answer changes by itself; 0 when it does not today."
+     }
+    ]
+   },
+   "example": {
+    "day": {
+     "year": 2027,
+     "month": 1,
+     "day": 11
+    },
+    "part": "DAY_PART_MORNING",
+    "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"day\":{\"year\":2027,\"month\":1,\"day\":11},\"part\":\"DAY_PART_MORNING\",\"siteId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.AttendanceService/GetAttendance"
   },
   {
    "service": "BroadcastTemplateService",

@@ -93,6 +93,9 @@ func Missing(what string) error { return status.Error(codes.NotFound, what) }
 // Stale is a form opened before somebody else saved.
 func Stale() error { return status.Error(codes.Aborted, "stale") }
 
+// Done maps the error of a transaction outside the runner to the answer.
+func (r *Runner) Done(what string, err error) error { return r.done(what, err) }
+
 // done maps an error to the answer: a status error as it is, anything else INTERNAL, logged without detail.
 func (r *Runner) done(what string, err error) error {
 	if err == nil {

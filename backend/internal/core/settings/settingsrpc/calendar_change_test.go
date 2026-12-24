@@ -115,9 +115,10 @@ func TestSaveNoon(t *testing.T) {
 func TestSaveDayParts(t *testing.T) {
 	s := newSite(t, "")
 	karin := s.as(seed.Karin.Persona)
+	begins := "07:45"
 	save := func(noon, from, until string) error {
 		_, err := s.save(karin, &corev1.SaveSchoolSettingsRequest{IdempotencyKey: keys(), Section: &corev1.SaveSchoolSettingsRequest_DayParts{
-			DayParts: &corev1.DayParts{Noon: noon, MiddayFrom: from, MiddayUntil: until}}})
+			DayParts: &corev1.DayParts{Noon: noon, MiddayFrom: from, MiddayUntil: until, DayFrom: begins, DayUntil: "16:15", OverlapMinutes: 20}}})
 		return err
 	}
 	is := func() string {
@@ -139,7 +140,15 @@ func TestSaveDayParts(t *testing.T) {
 	if err := save("12:00", "11:45", "13:30"); err != nil || is() != "12:00 11:45-13:30" || s.get().GetNoon() != "12:00" || s.audits() != rows+1 {
 		t.Errorf("saved: %v, %s", err, is())
 	}
-	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE field = 'day_parts' AND before_value LIKE '%"midday_from":"12:00"%' AND after_value LIKE '%"midday_from":"11:45"%'`); n != 1 {
+	if p := s.get().GetDayParts(); p.DayFrom != "07:45" || p.DayUntil != "16:15" || p.OverlapMinutes != 20 {
+		t.Errorf("the day: %v", p)
+	}
+	begins = "12:30"
+	if err := save("12:00", "11:45", "13:30"); code(err) != codes.InvalidArgument || status.Convert(err).Message() != "school_day" {
+		t.Errorf("a day that begins after its midday: %v", err)
+	}
+	begins = "07:45"
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE field = 'day_parts' AND before_value LIKE '%"midday_from":"12:00"%' AND after_value LIKE '%"midday_from":"11:45"%' AND after_value LIKE '%"day_from":"07:45"%'`); n != 1 {
 		t.Errorf("%d audit rows with both middays", n)
 	}
 	if err := save("12:00", "11:45", "13:30"); err != nil || s.audits() != rows+1 {

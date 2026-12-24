@@ -156,6 +156,7 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   CLASS_LIST_EXPORTED: 'people.trail.action.CLASS_LIST_EXPORTED',
   // Slice 9B.5: the telephone list and what a guardian is to a child.
   PHONE_LIST_EXPORTED: 'people.trail.action.PHONE_LIST_EXPORTED',
+  ATTENDANCE_WEEK_PRINTED: 'people.trail.action.ATTENDANCE_WEEK_PRINTED',
   CLASS_LIST_PRINTED: 'people.trail.action.CLASS_LIST_PRINTED',
   // Slice 9B.7: the coach list and the role coach.
   EMERGENCY_LIST_PRINTED: 'people.trail.action.EMERGENCY_LIST_PRINTED',
@@ -314,6 +315,7 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
     actions: [
       'CLASS_LIST_EXPORTED',
       'PHONE_LIST_EXPORTED',
+      'ATTENDANCE_WEEK_PRINTED',
       'CLASS_LIST_PRINTED',
       'COACH_LIST_PRINTED',
       'EMERGENCY_LIST_PRINTED',
@@ -630,6 +632,18 @@ export class AuditText {
     const n = f.rows ?? 0;
     parts.push(this.i18n.t(n === 1 ? 'people.export.audit.rows.one' : 'people.export.audit.rows.other', { n }));
     return parts.join(' · ');
+  }
+
+  /** The week of a site printed for the emergency folder (slice 7B.3): "Spielhausen · Woche vom 11.01.2027". */
+  attendanceWeek(value: string): string {
+    let f: { site?: string; week?: string } = {};
+    try {
+      f = JSON.parse(value) as typeof f;
+    } catch {
+      // An entry the page cannot read shows the week without its day.
+    }
+    const week = this.i18n.t('people.audit.list.week', { date: (f.week ?? '').split('-').reverse().join('.') });
+    return [f.site, week].filter((x) => !!x).join(' · ');
   }
 
   /** The report a school admin downloaded, stored as "epoch=2" or "year=2026-27", or of a coach's group as "group-epoch=2" (slices 2G.2, 2G.4). */
@@ -1239,6 +1253,8 @@ export class AuditText {
         });
       case 'CLASS_LIST_EXPORTED':
         return this.i18n.t('people.trail.change.classList', { filter: this.classList(entry.after) });
+      case 'ATTENDANCE_WEEK_PRINTED':
+        return this.attendanceWeek(entry.after);
       case 'PHONE_LIST_EXPORTED':
       case 'CLASS_LIST_PRINTED':
         return this.listExport(entry.after);

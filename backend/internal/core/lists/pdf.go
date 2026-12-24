@@ -26,7 +26,8 @@ type Look struct {
 	Now      time.Time
 }
 
-func readLook(ctx context.Context, db settings.DB, now time.Time, userID string) (Look, error) {
+// ReadLook reads what a printout looks like for its reader: her language, the school and its colours.
+func ReadLook(ctx context.Context, db settings.DB, now time.Time, userID string) (Look, error) {
 	l := Look{Now: now.In(clock.Zurich)}
 	var tag string
 	if err := db.QueryRow(ctx, `SELECT preferred_locale FROM users WHERE user_id = $1::uuid`, userID).Scan(&tag); err != nil {
@@ -54,7 +55,8 @@ func (l Look) phonesName() string {
 	return l.t(i18n.ListPhonesFile, nil) + "-" + l.Now.Format(time.DateOnly) + ".pdf"
 }
 
-func (l Look) letterhead() pdf.Letterhead {
+// Letterhead is the head and the foot of a printout.
+func (l Look) Letterhead() pdf.Letterhead {
 	r, g, b := settings.PrimaryRGB(l.ThemeCSS)
 	return pdf.Letterhead{Accent: pdf.RGB{R: r, G: g, B: b}, Mark: settings.Initials(l.School), Logo: l.Logo,
 		Footer: l.t(i18n.ExportPrinted, map[string]string{"date": l.day(), "time": l.Now.Format("15:04")}),
@@ -211,7 +213,7 @@ func (p Person) shown(childLastName string) string {
 
 // phones renders the telephone list: one block per child, never torn over two pages while it fits on one.
 func (l Look) phones(list []Child, what Export) []byte {
-	lh := l.letterhead()
+	lh := l.Letterhead()
 	var pages []*pdf.Page
 	var page *pdf.Page
 	y := 0.0

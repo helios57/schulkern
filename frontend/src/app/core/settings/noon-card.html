@@ -58,6 +58,46 @@
           </sk-field>
         </div>
       }
+      <div class="sk-fieldrow">
+        <sk-field
+          [label]="i18n.t('settings.schoolDay.from')"
+          [error]="wrongDay() ? i18n.t('settings.schoolDay.error') : ''"
+        >
+          <input
+            skInput
+            class="sk-num"
+            type="time"
+            [value]="d.begins"
+            (input)="form.set({ begins: value($event) })"
+            data-e2e="tw.day.from"
+          />
+        </sk-field>
+        <sk-field [label]="i18n.t('settings.schoolDay.until')">
+          <input
+            skInput
+            class="sk-num"
+            type="time"
+            [value]="d.ends"
+            (input)="form.set({ ends: value($event) })"
+            data-e2e="tw.day.until"
+          />
+        </sk-field>
+      </div>
+      <sk-field
+        [label]="i18n.t('settings.schoolDay.overlap')"
+        [help]="i18n.t('settings.schoolDay.overlap.help')"
+        [error]="wrongOverlap() ? i18n.t('settings.schoolDay.overlap.error') : ''"
+      >
+        <input
+          skInput
+          class="sk-num"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="d.overlap"
+          (input)="form.set({ overlap: value($event) })"
+          data-e2e="tw.day.overlap"
+        />
+      </sk-field>
       <div class="sk-actions">
         <button skButton (click)="form.close()" data-e2e="tw.noon.cancel">{{ i18n.t('settings.cancel') }}</button>
         <button skButton variant="primary" type="submit" [disabled]="form.saving()" data-e2e="tw.noon.save">
@@ -80,6 +120,9 @@
     @if (midday()) {
       <p class="sk-help sk-m0">{{ i18n.t('settings.midday.help') }}</p>
     }
+    <p class="sk-m0" data-e2e="tw.day.value">
+      {{ i18n.t('settings.schoolDay.title') }} <strong class="sk-num">{{ day() }}</strong>
+    </p>
   }
   @if (over().length > 0) {
     <div class="sk-notice-line" data-e2e="tw.noon.over">

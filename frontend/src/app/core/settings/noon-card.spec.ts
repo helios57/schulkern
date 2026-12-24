@@ -8,7 +8,12 @@ import { settingsDictionary } from './settings.i18n';
 
 describe('NoonCard', () => {
   it('keeps a time that is typed while another one is saved, for the next save', async () => {
-    const settings = signal(SchoolSettings.fromPartial({ noon: '12:00', dayParts: { noon: '12:00' } }));
+    const settings = signal(
+      SchoolSettings.fromPartial({
+        noon: '12:00',
+        dayParts: { noon: '12:00', dayFrom: '07:30', dayUntil: '16:00', overlapMinutes: 30 },
+      }),
+    );
     const sent: string[] = [];
     let answer: () => void = () => undefined;
     const save = (r: { section: { dayParts: { noon: string } } }) => {
@@ -101,18 +106,34 @@ describe('the lessons over noon', () => {
 });
 
 describe('the midday around noon', () => {
-  const draft = { at: '12:00', has: true, from: '11:45', until: '13:30' };
+  const draft = {
+    at: '12:00',
+    has: true,
+    from: '11:45',
+    until: '13:30',
+    begins: '07:30',
+    ends: '16:00',
+    overlap: '30',
+  };
 
   it('refuses what the server refuses, and nothing in a school without one', () => {
-    expect(partsFaults(draft)).toEqual({ at: false, midday: '' });
-    expect(partsFaults({ ...draft, from: '12:00' })).toEqual({ at: false, midday: '' });
-    expect(partsFaults({ ...draft, until: '12:00' })).toEqual({ at: false, midday: '' });
+    const fine = { at: false, midday: '', day: false, overlap: false };
+    expect(partsFaults(draft)).toEqual(fine);
+    expect(partsFaults({ ...draft, from: '12:00' })).toEqual(fine);
+    expect(partsFaults({ ...draft, until: '12:00' })).toEqual(fine);
     expect(partsFaults({ ...draft, from: '13:00', until: '12:00' }).midday).toBe('settings.midday.error');
     expect(partsFaults({ ...draft, until: '11:45' }).midday).toBe('settings.midday.error');
     expect(partsFaults({ ...draft, until: '' }).midday).toBe('settings.midday.error');
     expect(partsFaults({ ...draft, from: '12:15' }).midday).toBe('settings.midday.noon');
     expect(partsFaults({ ...draft, until: '11:50' }).midday).toBe('settings.midday.noon');
-    expect(partsFaults({ ...draft, has: false, from: '', until: '' })).toEqual({ at: false, midday: '' });
+    expect(partsFaults({ ...draft, has: false, from: '', until: '' })).toEqual(fine);
     expect(partsFaults({ ...draft, at: '20:00' }).at).toBe(true);
+    // The school day holds its midday, and the time around a border is at most an hour.
+    expect(partsFaults({ ...draft, begins: draft.from }).day).toBe(true);
+    expect(partsFaults({ ...draft, ends: draft.until }).day).toBe(true);
+    expect(partsFaults({ ...draft, ends: '' }).day).toBe(true);
+    expect(partsFaults({ ...draft, has: false, begins: '12:00' }).day).toBe(true);
+    expect(partsFaults({ ...draft, overlap: '0' })).toEqual(fine);
+    for (const overlap of ['61', '', '-1', '7.5']) expect(partsFaults({ ...draft, overlap }).overlap).toBe(true);
   });
 });

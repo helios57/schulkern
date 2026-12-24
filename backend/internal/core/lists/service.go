@@ -324,7 +324,7 @@ func (s *Service) export(ctx context.Context, p session.Principal, action audit.
 	r := Reader{Now: s.clock.Now(), Duty: s.duty}
 	var file []byte
 	err := pgx.BeginTxFunc(ctx, s.pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead}, func(tx pgx.Tx) error {
-		look, err := readLook(ctx, tx, r.Now, p.UserID)
+		look, err := ReadLook(ctx, tx, r.Now, p.UserID)
 		if err != nil {
 			return err
 		}

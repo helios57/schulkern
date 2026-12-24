@@ -124,6 +124,9 @@ const (
 	// PhoneListExported: the telephone list as a PDF (subject the school, field "phone_list", after the site, the level and the number of
 	// children as JSON; never a name or a number).
 	PhoneListExported Action = "PHONE_LIST_EXPORTED"
+	// AttendanceWeekPrinted: the week of a site for the emergency folder as a PDF (slice 7B.3; subject the school, field "attendance_week", after the
+	// site and the Monday as JSON).
+	AttendanceWeekPrinted Action = "ATTENDANCE_WEEK_PRINTED"
 	// ClassListPrinted: the class list as a PDF (subject the school, field "class_list_pdf", after the site, the level, the school year, the number
 	// of children and whether the coach is on it as JSON).
 	ClassListPrinted Action = "CLASS_LIST_PRINTED"

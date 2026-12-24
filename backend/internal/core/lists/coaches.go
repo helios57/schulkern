@@ -199,7 +199,7 @@ func (s *Service) ExportCoachListPdf(req *corev1.ExportCoachListPdfRequest, stre
 // away. With paged each coach begins on a page of her own.
 func (l Look) coaches(coaches []Coach, of map[string][]CoachChild, what Export, paged bool) []byte {
 	const band, lead, size, gap = 26.0, 19.0, 13.0, 14.0
-	lh := l.letterhead()
+	lh := l.Letterhead()
 	title := l.t(i18n.ListCoachesTitle, nil)
 	line := strings.Join(slices.DeleteFunc([]string{l.School.Name, what.Year, l.t(i18n.ListAsOf, map[string]string{"date": l.day()}), l.narrowed(what)},
 		func(s string) bool { return s == "" }), " · ")

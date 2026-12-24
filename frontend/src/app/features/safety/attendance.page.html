@@ -1,0 +1,209 @@
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1 sk-at-title" tabindex="-1" data-e2e="attendance.title">{{ title() }}</h1>
+    <div class="sk-cluster">
+      @if (numbers()) {
+        <span skChip tone="primary" class="sk-num" data-e2e="attendance.all">{{ all() }}</span>
+        <span skChip class="sk-num" data-e2e="attendance.split">{{ split() || i18n.t('attendance.nobody') }}</span>
+      }
+      @if (live() && answer()) {
+        <span skChip><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('attendance.live') }}</span>
+      }
+    </div>
+  </div>
+</header>
+<sk-daily-tabs current="attendance" />
+
+@if (failed() && !answer()) {
+  <section class="sk-card sk-vstack sk-at-alarm" role="alert" data-e2e="attendance.failed">
+    <h2 class="sk-h2 sk-m0">{{ i18n.t(connected() ? 'attendance.failed' : 'attendance.offline') }}</h2>
+    <p class="sk-m0">{{ i18n.t('attendance.folder') }}</p>
+    <div class="sk-cluster">
+      <a skButton variant="danger" [type]="null" href="tel:118">{{ i18n.t('attendance.call.118') }}</a>
+      <a skButton [type]="null" href="tel:144">{{ i18n.t('attendance.call.144') }}</a>
+      <a skButton [type]="null" href="tel:117">{{ i18n.t('attendance.call.117') }}</a>
+    </div>
+    <button skButton class="sk-self-start" (click)="load()" data-e2e="attendance.retry">
+      {{ i18n.t('attendance.retry') }}
+    </button>
+  </section>
+} @else if (failed() || (!connected() && answer())) {
+  <div class="sk-banner" role="status" data-e2e="attendance.stale">
+    <sk-icon name="alert" />
+    <span class="sk-grow sk-min0">{{ i18n.t('attendance.stale', { time: answer()!.clock }) }}</span>
+  </div>
+}
+
+@if (answer(); as a) {
+  <div class="sk-place-filter" role="group" [attr.aria-label]="i18n.t('attendance.filter')">
+    @if (a.sites.length > 1) {
+      <sk-field class="sk-place-pick" [label]="i18n.t('attendance.site')">
+        <select skInput (change)="siteId.set(value($event))" data-e2e="attendance.site">
+          @for (s of a.sites; track s.id) {
+            <option [value]="s.id" [selected]="s.id === (siteId() || a.site?.id)">{{ s.name }}</option>
+          }
+        </select>
+      </sk-field>
+    }
+    @if (a.levels.length > 1) {
+      <sk-field class="sk-place-pick" [label]="i18n.t('attendance.level')">
+        <select skInput (change)="levelId.set(value($event))" data-e2e="attendance.level">
+          <option value="" [selected]="level() === ''">{{ i18n.t('attendance.allLevels') }}</option>
+          @for (l of a.levels; track l.id) {
+            <option [value]="l.id" [selected]="l.id === level()">{{ l.name }}</option>
+          }
+        </select>
+      </sk-field>
+    }
+    <sk-field
+      class="sk-place-pick"
+      [label]="i18n.t('attendance.day')"
+      [error]="wrongDay() ? i18n.t('attendance.day.error') : ''"
+    >
+      <input
+        skInput
+        skDate
+        class="sk-num"
+        inputmode="numeric"
+        autocomplete="off"
+        [value]="dayField()"
+        (input)="type(value($event))"
+        data-e2e="attendance.day"
+      />
+    </sk-field>
+    <sk-field class="sk-place-pick" [label]="i18n.t('attendance.time')">
+      <select skInput (change)="pickPart(value($event))" data-e2e="attendance.part">
+        @for (p of partChoices(); track p.id) {
+          <option [value]="p.id" [selected]="p.id === part()">{{ p.text }}</option>
+        }
+      </select>
+    </sk-field>
+    @if (part() !== 0 || !isToday()) {
+      <button skButton (click)="toNow()" data-e2e="attendance.toNow">{{ i18n.t('attendance.now') }}</button>
+    }
+  </div>
+
+  @if (a.noNumbers) {
+    <div class="sk-notice-line" role="note" data-e2e="attendance.ask">
+      <sk-icon name="info" />
+      <span>{{ a.askName ? i18n.t('attendance.ask', { name: a.askName }) : i18n.t('attendance.ask.nobody') }}</span>
+    </div>
+  }
+  @if (after()) {
+    <div class="sk-banner" role="status" data-e2e="attendance.after">
+      <sk-icon name="alert" />
+      <span class="sk-grow sk-min0"
+        ><strong>{{ i18n.t('attendance.after', { time: a.dayUntil }) }}</strong>
+        {{ i18n.t('attendance.unknown') }}</span
+      >
+    </div>
+  }
+  @if (before()) {
+    <div class="sk-banner" role="status" data-e2e="attendance.before">
+      <sk-icon name="alert" />
+      <span class="sk-grow sk-min0"
+        ><strong>{{ i18n.t('attendance.before', { time: a.dayFrom }) }}</strong>
+        {{ i18n.t('attendance.unknown') }}</span
+      >
+    </div>
+  }
+  @if (!a.school) {
+    <div class="sk-card sk-empty" data-e2e="attendance.noSchool">
+      {{ i18n.t('attendance.noSchool') }}
+      @if (a.now) {
+        {{ i18n.t('attendance.unknown') }}
+      }
+    </div>
+  } @else if (a.noStaffPlan) {
+    <div class="sk-banner" role="status" data-e2e="attendance.noPlan">
+      <sk-icon name="alert" />
+      <div class="sk-grow sk-min0 sk-vstack sk-vstack--tight">
+        <span
+          ><strong>{{
+            a.site ? i18n.t('attendance.noPlan', { site: a.site.name }) : i18n.t('attendance.noPlan.school')
+          }}</strong>
+          {{ i18n.t('attendance.noPlan.text') }}</span
+        >
+        @if (office()) {
+          <a
+            skButton
+            class="sk-self-start"
+            [type]="null"
+            routerLink="/people/staff-plan"
+            data-e2e="attendance.noPlan.open"
+            >{{ i18n.t('attendance.noPlan.open') }}</a
+          >
+        }
+      </div>
+    </div>
+  }
+
+  @for (g of groups(); track g.id) {
+    <section class="sk-card sk-vstack" [attr.aria-label]="g.name" data-e2e="attendance.group">
+      <div>
+        <h2 class="sk-h3 sk-m0" data-e2e="attendance.group.head">
+          {{ numbers() ? `${g.name}: ${g.count}` : g.name }}
+        </h2>
+        @if (numbers()) {
+          <p class="sk-sm sk-muted sk-m0" data-e2e="attendance.group.split">
+            {{ i18n.t('attendance.of', { split: g.split }) }}
+          </p>
+        }
+      </div>
+      <ul class="sk-at-people">
+        @for (p of g.people; track p.id) {
+          <li [class.sk-at-adult]="p.adult" data-e2e="attendance.person">
+            @if (p.adult) {
+              <strong>{{ p.name }}</strong>
+              <span skChip tone="primary"><sk-icon name="people" />{{ i18n.t('attendance.adult') }}</span>
+            } @else {
+              <span>{{ p.name }}</span>
+            }
+            @if (p.text) {
+              <span class="sk-sm sk-muted">{{ p.text }}</span>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  } @empty {
+    @if (a.school && !before() && !after()) {
+      <div class="sk-card sk-empty" data-e2e="attendance.empty">{{ i18n.t('attendance.empty') }}</div>
+    }
+  }
+  @for (x of beside(); track x.id) {
+    <section
+      class="sk-card sk-vstack sk-at-beside"
+      [attr.aria-label]="x.name"
+      [attr.data-e2e]="'attendance.beside.' + x.id"
+    >
+      <div>
+        <h2 class="sk-h3 sk-m0">{{ x.name }}</h2>
+        <p class="sk-sm sk-muted sk-m0">{{ x.text }}</p>
+      </div>
+      <ul class="sk-at-people">
+        @for (p of x.people; track p.id) {
+          <li>
+            <span>{{ p.name }}</span>
+            @if (p.text) {
+              <span class="sk-sm sk-muted">{{ p.text }}</span>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <section class="sk-card sk-vstack" aria-labelledby="at-print">
+    <h2 class="sk-h3 sk-m0" id="at-print">{{ i18n.t('attendance.print.title') }}</h2>
+    <p class="sk-m0">{{ i18n.t('attendance.print.text') }}</p>
+    <button skButton class="sk-self-start" [disabled]="printing()" (click)="print()" data-e2e="attendance.print">
+      <sk-icon name="download" />{{
+        a.site ? i18n.t('attendance.print.site', { site: a.site.name }) : i18n.t('attendance.print')
+      }}
+    </button>
+    @if (printFailed()) {
+      <p class="sk-error" role="alert" data-e2e="attendance.print.failed">{{ i18n.t('attendance.print.failed') }}</p>
+    }
+  </section>
+}

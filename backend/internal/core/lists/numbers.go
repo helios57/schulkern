@@ -47,7 +47,7 @@ type NumberRow struct {
 // NumbersPDF renders a list of children with their numbers and the day, in the language of the reader, and returns it with its file name. The site and
 // the place (a level or a class) stand in the title, each "" for none; the groups have a heading when there are several.
 func NumbersPDF(ctx context.Context, tx pgx.Tx, now time.Time, userID, site, place string, groups []NumberGroup) (name string, data []byte, err error) {
-	l, err := readLook(ctx, tx, now, userID)
+	l, err := ReadLook(ctx, tx, now, userID)
 	if err != nil {
 		return "", nil, err
 	}
@@ -67,7 +67,7 @@ func NumbersPDF(ctx context.Context, tx pgx.Tx, now time.Time, userID, site, pla
 
 func (l Look) numbersPage(title string, groups []NumberGroup) []byte {
 	const size, lead, pad, labels = 10.0, 13.0, 5.0, listWidth * .42
-	lh := l.letterhead()
+	lh := l.Letterhead()
 	var pages []*pdf.Page
 	var page *pdf.Page
 	y, children := 0.0, 0

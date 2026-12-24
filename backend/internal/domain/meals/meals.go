@@ -44,6 +44,7 @@ func Feature() feature.Feature {
 			// The lunch of a child who is reported absent (REQ-CUST-OPS-002).
 			if r.Presence != nil {
 				r.Presence.AddEffects(s.absences)
+				r.Presence.SetLunch(Lunching)
 			}
 			r.OnFact(presence.FactAbsencesFollow, s.AbsencesFollow)
 			r.OnFact(presence.FactAbsenceChanged, s.AbsenceChanged)

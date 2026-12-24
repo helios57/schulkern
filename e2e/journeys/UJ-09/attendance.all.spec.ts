@@ -1,0 +1,94 @@
+import { expect, test } from '../../fixtures';
+import { reportAbsent } from '../../fixtures/absences';
+import { AbsenceHalf } from '../../../frontend/src/gen/schulkern/absences/v1/absences';
+import { changeWeek, tuesdayAt } from '../../fixtures/attendance';
+import { withRpc } from '../../fixtures/catalog';
+import { childId } from '../../fixtures/half-days';
+import { signIn, signInByLink, useSession } from '../../fixtures/login';
+import { seed } from '../../fixtures/seed';
+import { planned, twoSites } from '../../fixtures/staff-plan';
+
+// UJ-09.S82: who is here now (slice 7B.3; REQ-CUST-SAFE-013, board AttendanceList). It needs the features safety, schedules and absences. The day is
+// Tuesday 2027-01-12; Claudia Schmid of the care is planned at Lernwil, and touches nothing.
+
+const TUESDAY = { year: 2027, month: 1, day: 12 };
+const LEVEL = 'Orientierungsschule';
+
+test.describe('UJ-09 who is here', () => {
+  test('Claudia sees at once who is at her site now, and Laura goes live with every number @UJ-09.S82 @phone', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    const [karin, family] = [await newPage(), await newPage()];
+    await useSession(karin, 'karin');
+    await twoSites(karin, server);
+    await planned(karin, server, [
+      { name: 'Claudia Schmid', site: 'Lernwil', level: '' },
+      { name: 'Petra Lang', site: 'Lernwil', level: LEVEL },
+    ]);
+    const dario = await withRpc(karin, server, (rpc) => childId(rpc, 'Dario Zaugg'));
+    await changeWeek({ guardian: family, admin: karin }, server, mail, 'simone.zaugg@example.ch', {
+      studentId: dario,
+      halfDays: '1111110111',
+      middays: '01000',
+      from: TUESDAY,
+    });
+    await signInByLink(family, server, mail, 'katrin.widmer@example.ch');
+    await reportAbsent(family, server, { firstName: 'Julia', first: TUESDAY });
+
+    await signIn(page, server, mail, seed.people.claudia.email);
+    await server.clock.set(tuesdayAt('14:00'));
+    await signIn(page, server, mail, seed.people.claudia.email);
+    await page.getByTestId('shell.nav.daily').click();
+    await expect(page).toHaveURL('/attendance');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lernwil, Dienstag, 12.01.2027, Nachmittag');
+    await expect(page.getByTestId('attendance.part')).toHaveValue('0');
+    const persons = page.getByTestId('attendance.person');
+    await expect(persons.filter({ hasText: 'Laura D.' })).toHaveCount(1);
+    for (const gone of ['Julia W.', 'Dario Z.', 'Leo K.']) await expect(persons.filter({ hasText: gone })).toHaveCount(0);
+    // The adults of a level stand first, with a symbol and the word.
+    const os = page.getByTestId('attendance.group').filter({ hasText: LEVEL });
+    await expect(os.locator('li').first()).toContainText('Petra L.');
+    await expect(os.locator('li').first()).toContainText('Erwachsen');
+    const all = await persons.count();
+    await expect(page.getByTestId('attendance.all')).toHaveText(`${all} Personen`);
+    await expect(page.getByTestId('attendance.split')).toHaveText(`${all - 2} Kinder und 2 Erwachsene`);
+    const primary = page.getByTestId('attendance.group').filter({ hasText: 'Primarschule' });
+    const n = await primary.locator('li').count();
+    await expect(primary.getByTestId('attendance.group.head')).toHaveText(`Primarschule: ${n} Personen`);
+    await expect(primary.getByTestId('attendance.group.split')).toHaveText(`davon ${n} Kinder`);
+    await shot('UJ-09.S82', 'AttendanceList');
+
+    await signInByLink(family, server, mail, 'gabriela.dubach@example.ch');
+    await reportAbsent(family, server, {
+      firstName: 'Laura',
+      first: TUESDAY,
+      half: AbsenceHalf.ABSENCE_HALF_AFTERNOON,
+      sendRequest: true,
+    });
+    await expect(persons.filter({ hasText: 'Laura D.' })).toHaveCount(0);
+    await expect(page.getByTestId('attendance.all')).toHaveText(`${all - 1} Personen`);
+    await expect(primary.getByTestId('attendance.group.head')).toHaveText(`Primarschule: ${n - 1} Personen`);
+
+    // Around noon whoever has just left and who is about to come stand apart, in no number; after school nobody is counted.
+    await server.clock.set(tuesdayAt('13:20'));
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lernwil, Dienstag, 12.01.2027, Mittag');
+    await expect(persons.filter({ hasText: 'Dario Z.' })).toHaveCount(1);
+    await server.clock.set(tuesdayAt('13:40'));
+    await page.reload();
+    await expect(page.getByTestId('attendance.beside.left')).toContainText('Dario Z.');
+    await expect(persons.filter({ hasText: 'Dario Z.' })).toHaveCount(0);
+    await shot('UJ-09.S82', 'AttendanceList');
+    await server.clock.set(tuesdayAt('17:10'));
+    await signIn(page, server, mail, seed.people.claudia.email);
+    await page.goto('/attendance');
+    await expect(page.getByTestId('attendance.after')).toContainText('Der Schultag ist seit 16:00 zu Ende.');
+    await expect(page.getByTestId('attendance.all')).toHaveCount(0);
+    await expect(page.getByTestId('attendance.beside.left')).toContainText('Petra L.');
+    await shot('UJ-09.S82', 'AttendanceList');
+  });
+});

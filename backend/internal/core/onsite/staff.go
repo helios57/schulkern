@@ -1,6 +1,7 @@
-// Package onsite answers who is where at the school (REQ-CUST-SAFE-013). Slice 7B.2 brings the adults: the staff plan (*Einsatzplan*,
-// REQ-CUST-GOV-055) with the week of every person, single days that differ and absences without a reason, and StaffPlanService for the office and
-// for everybody's own week. Which adults are where comes from here, never from the lessons.
+// Package onsite answers who is where at the school (REQ-CUST-SAFE-013): every list, count and printout, the assembly point and the lunch list ask
+// Hooks.On, and none of them reckons by itself. It joins the week of the children with their absences (core/presence), what the features know of a
+// child's place (Places), and the staff plan (*Einsatzplan*, REQ-CUST-GOV-055) with the week of every adult, single days that differ and absences
+// without a reason. Day.At and Day.In read a day for a site: now, or in a part of the day. StaffPlanService keeps the plan.
 package onsite
 
 import (
@@ -62,7 +63,7 @@ type Adult struct {
 const adults = `
 	SELECT coalesce(m.user_id, m.member_id)::text, m.member_id::text, coalesce(u.first_name, m.first_name), coalesce(u.last_name, m.last_name),
 	       coalesce(u.roles, 0), coalesce(m.site_id::text, ''), m.last_day, m.row_version,
-	       d.day::date, part.part, week.member_id IS NOT NULL AND d.school, one.there, away.absence_id IS NOT NULL,
+	       d.day::date, part.part, week.member_id IS NOT NULL AND (d.school OR $7), one.there, away.absence_id IS NOT NULL,
 	       coalesce(CASE WHEN one.there IS NULL THEN week.site_id ELSE one.site_id END, (SELECT site_id FROM sites ORDER BY site_id LIMIT 1))::text,
 	       CASE WHEN one.there IS NULL THEN week.level_id ELSE one.level_id END::text
 	FROM staff_members m LEFT JOIN users u USING (user_id)
@@ -70,9 +71,9 @@ const adults = `
 	CROSS JOIN unnest($4::int[]) part (part)
 	LEFT JOIN staff_plan_parts week ON week.member_id = m.member_id AND week.weekday = extract(isodow FROM d.day) AND week.part = part.part
 	     AND week.valid_from = (SELECT max(valid_from) FROM staff_plans p WHERE p.member_id = m.member_id AND p.valid_from <= d.day)
-	LEFT JOIN staff_days one ON one.member_id = m.member_id AND one.day = d.day AND one.part = part.part
+	LEFT JOIN staff_days one ON NOT $7 AND one.member_id = m.member_id AND one.day = d.day AND one.part = part.part
 	LEFT JOIN LATERAL (SELECT absence_id FROM staff_absences a
-	     WHERE a.member_id = m.member_id AND d.day BETWEEN a.first_day AND a.last_day AND get_bit(a.parts, part.part - 1) = 1 LIMIT 1) away ON true
+	     WHERE NOT $7 AND a.member_id = m.member_id AND d.day BETWEEN a.first_day AND a.last_day AND get_bit(a.parts, part.part - 1) = 1 LIMIT 1) away ON true
 	WHERE (m.last_day IS NULL OR d.day <= m.last_day) AND (m.user_id IS NULL OR (roles_at(u.user_id, u.roles, d.day + interval '12 hours') & $5 <> 0 AND u.status <> 'LOCKED'
 	       AND NOT EXISTS (SELECT 1 FROM staff_exits e WHERE e.user_id = u.user_id AND e.state = 'PLANNED' AND e.last_day < d.day)))
 	  AND (week.member_id IS NOT NULL OR one.there IS NOT NULL) AND ($6 = '' OR m.member_id::text = $6)
@@ -81,6 +82,11 @@ const adults = `
 // Adults are the adults who are in the plan on one of the days from first to last, by name, with where they are. A day without school holds only
 // what was entered for the day itself, and in a school without a midday nobody is there at midday. member "" is everybody.
 func Adults(ctx context.Context, db Querier, first, last time.Time, member string) ([]Adult, error) {
+	return adultsOn(ctx, db, first, last, member, false)
+}
+
+// adultsOn is Adults; usual is the week alone, as if every day had school: without single days and absences.
+func adultsOn(ctx context.Context, db Querier, first, last time.Time, member string, usual bool) ([]Adult, error) {
 	parts, err := settings.ReadParts(ctx, db)
 	if err != nil {
 		return nil, err
@@ -93,7 +99,7 @@ func Adults(ctx context.Context, db Querier, first, last time.Time, member strin
 	if parts.HasMidday() {
 		shown = append(shown, int(settings.Midday))
 	}
-	rows, err := db.Query(ctx, adults, first, last, open, shown, int32(planned), member)
+	rows, err := db.Query(ctx, adults, first, last, open, shown, int32(planned), member, usual)
 	if err != nil {
 		return nil, fmt.Errorf("onsite: reading the staff plan: %w", err)
 	}

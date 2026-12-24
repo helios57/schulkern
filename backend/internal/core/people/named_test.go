@@ -427,6 +427,7 @@ func TestKeeper_nothingGoesAround(t *testing.T) {
 	allowed := map[string]string{
 		"internal/core/people/named.go": "the views themselves", "internal/domain/comm/hidden.go": "conditions of the views", "internal/domain/epochs/plans/hidden.go": "conditions of the views",
 		"internal/core/accesslog/accesslog.go": "its reader asks LeftOut",
+		"internal/core/onsite/reader.go":       "for which site of her class somebody reads no number, and who gives it; nothing of the child leaves it",
 	}
 	schema := regexp.MustCompile(`(?i)\b(from|join|update|into)\s+(public|audit)\.`)
 	leaves := regexp.MustCompile(`context\.(Background|TODO)\(`)

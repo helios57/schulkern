@@ -280,7 +280,7 @@ func (l Look) titled(page *pdf.Page, title, line string, lh pdf.Letterhead) floa
 // sites, the sites; a school with one level or one class sees no heading for it.
 func (l Look) classes(groups []group, names map[string]string, byClass bool, what Export) []byte {
 	const lead, bottom = 13.0, pdf.Margin
-	lh := l.letterhead()
+	lh := l.Letterhead()
 	columns := []i18n.Key{i18n.ListColLastName, i18n.ListColFirstName}
 	if what.Coach {
 		columns = append(columns, i18n.ListColCoach)

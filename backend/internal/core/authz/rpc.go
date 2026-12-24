@@ -640,6 +640,8 @@ var rpcRules = map[string]Action{
 	"/schulkern.care.v1.CareOfferService/ListCareOffers":                    ActionCareOffersRead,
 	"/schulkern.care.v1.CareOfferService/SaveCareOffer":                     ActionDailySettings,
 	"/schulkern.care.v1.CareOfferService/RemoveCareOffer":                   ActionDailySettings,
+	"/schulkern.safety.v1.AttendanceService/GetAttendance":                  ActionAttendance,
+	"/schulkern.safety.v1.AttendanceService/ExportAttendanceWeek":           ActionAttendance,
 	"/schulkern.safety.v1.BroadcastTemplateService/ListBroadcastTemplates":  ActionDailySettings,
 	"/schulkern.safety.v1.BroadcastTemplateService/SaveBroadcastTemplate":   ActionDailySettings,
 	"/schulkern.safety.v1.BroadcastTemplateService/RemoveBroadcastTemplate": ActionDailySettings,

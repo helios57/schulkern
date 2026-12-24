@@ -32,6 +32,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/ical"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/onsite"
 	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
@@ -112,6 +113,8 @@ type Deps struct {
 	// Presence is who is expected at the school when (slice 6C.1; Presence, ADR-24): the feature that keeps the absences adds its Source, a
 	// feature that an absence touches its Effects, and whoever needs to know asks it; never nil where a feature starts.
 	Presence *presence.Hooks
+	// Onsite answers who is where; a feature that knows the place of a child during the day registers itself (AddPlaces).
+	Onsite *onsite.Hooks
 }
 
 // WakeJobs calls Wake when there is one.

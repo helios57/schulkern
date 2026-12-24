@@ -176,7 +176,7 @@ type All struct {
 	// Noon is when the morning ends and the afternoon begins, "12:00".
 	Noon string
 	// Parts are the parts of the school day, Noon among them.
-	Parts Parts
+	Parts SchoolDay
 	// Reach is whom a switch-off reaches; nil but for the school admin (ReadReach).
 	Reach *Reach
 	// Start is the rule by which a child enters the first school year of the canton (REQ-CUST-GOV-068).
@@ -203,7 +203,7 @@ func Read(ctx context.Context, db Querier, today time.Time) (All, error) {
 	if err != nil {
 		return All{}, fmt.Errorf("settings: reading: %w", err)
 	}
-	if a.Parts, err = ReadParts(ctx, db); err != nil {
+	if a.Parts, err = ReadDay(ctx, db); err != nil {
 		return All{}, err
 	}
 	a.Noon = a.Parts.Noon

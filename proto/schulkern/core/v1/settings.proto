@@ -537,7 +537,7 @@ message SaveSchoolSettingsRequest {
     string noon = 21;
     // The parts of the school day (slice 7B.1; REQ-CUST-GOV-054; UJ-03.S86), noon among them, saved together: one audit row, nobody is told. A school
     // that says it has no midday keeps the middays in the weeks of its children, not the two times: they are entered anew. INVALID_ARGUMENT "noon", "midday" (one time without the other, no time, or an end
-    // that is not after the beginning) and "midday_without_noon" (noon lies outside).
+    // that is not after the beginning), "midday_without_noon" (noon lies outside), "school_day" (no time, or the midday lies not inside the day) and "overlap" (outside 0 to 60).
     DayParts day_parts = 22;
   }
 }
@@ -551,6 +551,12 @@ message DayParts {
   string midday_from = 2;
   // When it ends.
   string midday_until = 3;
+  // When the school day begins, "HH:MM", before the morning ends.
+  string day_from = 4;
+  // When the school day ends, "HH:MM", after the afternoon has begun.
+  string day_until = 5;
+  // For how many minutes before and after a border of the day the lists also show the people of the neighbouring part, 0 to 60 (*Übergang*).
+  int32 overlap_minutes = 6;
 }
 
 // The answer to a save of one section of the school settings.

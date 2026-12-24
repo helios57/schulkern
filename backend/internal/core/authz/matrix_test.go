@@ -303,6 +303,9 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.ChoreService/AssignChore":      choreWriters,
 	"/schulkern.core.v1.ChoreService/SetChoreCheck":    choreWriters,
 	"/schulkern.core.v1.ChoreService/RemoveChore":      choreWriters,
+	// Attendance list (slice 7B.3): R teacher, care staff, secretary and school admin.
+	"/schulkern.safety.v1.AttendanceService/GetAttendance":        yearReportListers,
+	"/schulkern.safety.v1.AttendanceService/ExportAttendanceWeek": yearReportListers,
 	// Staff plan (slice 7B.2): ✓ secretary and school admin for everybody; ◐ every other role that works at the school, her own week, days and
 	// absences (the service refuses somebody else's, UJ-09.E80).
 	"/schulkern.core.v1.StaffPlanService/ListStaffPlans":     office,

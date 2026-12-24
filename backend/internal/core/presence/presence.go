@@ -155,6 +155,7 @@ type Hooks struct {
 	effects []Effects
 	attends Attends
 	middays Middays
+	lunch   Lunch
 }
 
 // AddSource registers a feature that takes children away.

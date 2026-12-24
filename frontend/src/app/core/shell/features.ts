@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { CanMatchFn, Routes } from '@angular/router';
-import { familyOrBehalf, familyStart, kitchenStart, officeStart, teacherStart } from '../people/office';
+import { familyOrBehalf, familyStart, kitchenStart, listReaders, officeStart, teacherStart } from '../people/office';
 import { SessionStore } from '../rpc/session.store';
 import { OFFLINE_READY } from './offline-ready';
 
@@ -111,6 +111,12 @@ export const featureCatalog: Readonly<Record<string, FeatureEntry>> = {
   absences: {
     feature: 'absences',
     loadChildren: () => import('../../features/absences/absences.routes').then((m) => m.absencesRoutes),
+  },
+  // Who is there (slice 7B.3): every teacher's, the care staff's and the office's view.
+  attendance: {
+    feature: 'safety',
+    view: listReaders,
+    loadChildren: () => import('../../features/safety/safety.routes').then((m) => m.attendanceRoutes),
   },
   // Who rides the school bus when (slice 6C.0): the office's view.
   bus: {

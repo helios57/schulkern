@@ -15,7 +15,7 @@ import (
 // visitorSettings are what a visitor of the demo changes in each table of settings, in this order.
 var visitorSettings = [][2]string{
 	{"school_settings", `UPDATE school_settings SET name = 'Schule der Besucher', short_name = 'Besucher', login_grade = 12, sign_in_google = true, sign_in_microsoft = true,
-		privacy_url = 'https://example.ch', phone = '+41440123456', noon = '11:30', midday_from = NULL, midday_until = NULL, co_decide_grade = 11, start_cutoff_month = 4, start_cutoff_day = 30, start_age = 5, device_days = 7, device_person_minutes = 60, new_guardian_flags = 4, workload_bands = '{1,2,3,4,5,6}',
+		privacy_url = 'https://example.ch', phone = '+41440123456', noon = '11:30', midday_from = NULL, midday_until = NULL, day_from = '08:00', day_until = '15:00', overlap_minutes = 10, co_decide_grade = 11, start_cutoff_month = 4, start_cutoff_day = 30, start_age = 5, device_days = 7, device_person_minutes = 60, new_guardian_flags = 4, workload_bands = '{1,2,3,4,5,6}',
 		theme = '\x0801', logo = '\x89', languages = '{fr-CH}', default_language = 'fr-CH'`},
 	{"academic_years", `UPDATE academic_years SET name = name || ' neu'`},
 	{"school_holidays", `UPDATE school_holidays SET name = 'Freier Tag'`},

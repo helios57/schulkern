@@ -286,6 +286,10 @@ const ActionStaffPlan Action = "staff.plan"
 // ActionStaffOwn is reading the own week and entering the own days and absences: the same row, ◐ every other role that works at the school.
 const ActionStaffOwn Action = "staff.own"
 
+// ActionAttendance is the attendance list (AttendanceService, slice 7B.3): the PROFILES §3 row "Attendance list", R teacher, care staff, secretary and
+// school admin.
+const ActionAttendance Action = "safety.attendance"
+
 // ActionAuditRead is reading the administrative audit trail: the PROFILES §3 row "Administrative
 // audit trail", school admin and DPO (read only).
 const ActionAuditRead Action = "audit.read"
@@ -736,6 +740,8 @@ func Allow(s Subject, action Action) bool {
 	switch action {
 	case ActionOwnSession, ActionOwnFeedback, ActionSettingsRead, ActionMenuRead, ActionDatesRead:
 		return true // every signed-in person, whatever the role; the data is the caller's own
+	case ActionAttendance:
+		return s.Roles&(RoleTeacher|RoleCareStaff|RoleSecretary|RoleSchoolAdmin) != 0
 	case ActionStaffOwn:
 		return s.Roles&(staffRoles&^RoleDPOAuditor) != 0
 	case ActionPeople, ActionContactRoles, ActionRosterSync, ActionStaffPlan, ActionOthersCalendars, ActionStaffRecovery, ActionStaffRoles, ActionDateLetters, ActionPickupRead:

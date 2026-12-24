@@ -161,3 +161,10 @@ func TestSameName(t *testing.T) {
 		}
 	}
 }
+
+// A list sorts Élodie among the names with E, and Özlem among those with O.
+func TestSorted(t *testing.T) {
+	if a, b := people.Sorted("Élodie Roth"), people.Sorted("Emma Vogel"); a != "elodie roth" || a > b || people.Sorted("Özlem") > people.Sorted("Olga") {
+		t.Errorf("%q, %q", a, b)
+	}
+}

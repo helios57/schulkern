@@ -635,7 +635,7 @@ export interface SaveSchoolSettingsRequest {
     /**
      * The parts of the school day (slice 7B.1; REQ-CUST-GOV-054; UJ-03.S86), noon among them, saved together: one audit row, nobody is told. A school
      * that says it has no midday keeps the middays in the weeks of its children, not the two times: they are entered anew. INVALID_ARGUMENT "noon", "midday" (one time without the other, no time, or an end
-     * that is not after the beginning) and "midday_without_noon" (noon lies outside).
+     * that is not after the beginning), "midday_without_noon" (noon lies outside), "school_day" (no time, or the midday lies not inside the day) and "overlap" (outside 0 to 60).
      */
     { $case: "dayParts"; dayParts: DayParts }
     | undefined;
@@ -652,6 +652,12 @@ export interface DayParts {
   middayFrom: string;
   /** When it ends. */
   middayUntil: string;
+  /** When the school day begins, "HH:MM", before the morning ends. */
+  dayFrom: string;
+  /** When the school day ends, "HH:MM", after the afternoon has begun. */
+  dayUntil: string;
+  /** For how many minutes before and after a border of the day the lists also show the people of the neighbouring part, 0 to 60 (*Übergang*). */
+  overlapMinutes: number;
 }
 
 /** The answer to a save of one section of the school settings. */
@@ -4792,7 +4798,7 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
 };
 
 function createBaseDayParts(): DayParts {
-  return { noon: "", middayFrom: "", middayUntil: "" };
+  return { noon: "", middayFrom: "", middayUntil: "", dayFrom: "", dayUntil: "", overlapMinutes: 0 };
 }
 
 export const DayParts: MessageFns<DayParts> = {
@@ -4805,6 +4811,15 @@ export const DayParts: MessageFns<DayParts> = {
     }
     if (message.middayUntil !== "") {
       writer.uint32(26).string(message.middayUntil);
+    }
+    if (message.dayFrom !== "") {
+      writer.uint32(34).string(message.dayFrom);
+    }
+    if (message.dayUntil !== "") {
+      writer.uint32(42).string(message.dayUntil);
+    }
+    if (message.overlapMinutes !== 0) {
+      writer.uint32(48).int32(message.overlapMinutes);
     }
     return writer;
   },
@@ -4846,6 +4861,30 @@ export const DayParts: MessageFns<DayParts> = {
             message.middayUntil = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.dayFrom = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.dayUntil = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.overlapMinutes = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4871,6 +4910,21 @@ export const DayParts: MessageFns<DayParts> = {
         : isSet(object.midday_until)
         ? globalThis.String(object.midday_until)
         : "",
+      dayFrom: isSet(object.dayFrom)
+        ? globalThis.String(object.dayFrom)
+        : isSet(object.day_from)
+        ? globalThis.String(object.day_from)
+        : "",
+      dayUntil: isSet(object.dayUntil)
+        ? globalThis.String(object.dayUntil)
+        : isSet(object.day_until)
+        ? globalThis.String(object.day_until)
+        : "",
+      overlapMinutes: isSet(object.overlapMinutes)
+        ? globalThis.Number(object.overlapMinutes)
+        : isSet(object.overlap_minutes)
+        ? globalThis.Number(object.overlap_minutes)
+        : 0,
     };
   },
 
@@ -4885,6 +4939,15 @@ export const DayParts: MessageFns<DayParts> = {
     if (message.middayUntil !== "") {
       obj.middayUntil = message.middayUntil;
     }
+    if (message.dayFrom !== "") {
+      obj.dayFrom = message.dayFrom;
+    }
+    if (message.dayUntil !== "") {
+      obj.dayUntil = message.dayUntil;
+    }
+    if (message.overlapMinutes !== 0) {
+      obj.overlapMinutes = Math.round(message.overlapMinutes);
+    }
     return obj;
   },
 
@@ -4896,6 +4959,9 @@ export const DayParts: MessageFns<DayParts> = {
     message.noon = object.noon ?? "";
     message.middayFrom = object.middayFrom ?? "";
     message.middayUntil = object.middayUntil ?? "";
+    message.dayFrom = object.dayFrom ?? "";
+    message.dayUntil = object.dayUntil ?? "";
+    message.overlapMinutes = object.overlapMinutes ?? 0;
     return message;
   },
 };

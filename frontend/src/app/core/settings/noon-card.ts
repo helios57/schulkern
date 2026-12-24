@@ -24,19 +24,36 @@ export interface PartsDraft {
   has: boolean;
   from: string;
   until: string;
+  begins: string;
+  ends: string;
+  overlap: string;
 }
 
-/** What the server would refuse: noon outside its hours, a midday without two times in order, or one that leaves out noon. */
+/** The longest *Übergang*, in minutes. */
+const MAX_OVERLAP = 60;
+
+/** What the server would refuse: noon outside its hours, a midday without two times in order, or one that leaves out noon, a day that does not hold its midday. */
 export function partsFaults(d: PartsDraft): {
   at: boolean;
   midday: '' | 'settings.midday.error' | 'settings.midday.noon';
+  day: boolean;
+  overlap: boolean;
 } {
   const at = minutesOf(d.at);
   const wrongAt = at === null || at < EARLIEST || at > LATEST;
-  if (!d.has) return { at: wrongAt, midday: '' };
-  const [from, until] = [minutesOf(d.from), minutesOf(d.until)];
-  if (from === null || until === null || from >= until) return { at: wrongAt, midday: 'settings.midday.error' };
-  return { at: wrongAt, midday: !wrongAt && (at < from || at > until) ? 'settings.midday.noon' : '' };
+  const [from, until] = d.has ? [minutesOf(d.from), minutesOf(d.until)] : [at, at];
+  const [begins, ends] = [minutesOf(d.begins), minutesOf(d.ends)];
+  const wrongMidday = d.has && (from === null || until === null || from >= until);
+  return {
+    at: wrongAt,
+    midday: wrongMidday
+      ? 'settings.midday.error'
+      : d.has && !wrongAt && (at < from! || at > until!)
+        ? 'settings.midday.noon'
+        : '',
+    day: begins === null || ends === null || (!wrongAt && !wrongMidday && (begins >= from! || ends <= until!)),
+    overlap: !/^\d{1,2}$/.test(d.overlap.trim()) || Number(d.overlap) > MAX_OVERLAP,
+  };
 }
 
 /** The windows that begin before the time and end after it, by grid: "Standardraster: Mo 11:20–12:10". */
@@ -78,18 +95,29 @@ export class NoonCard {
   /** What is wrong with the entry, after the first try to save it. */
   private readonly faults = computed(() => {
     const d = this.form.draft();
-    return d && this.form.tried() ? partsFaults(d) : { at: false, midday: '' as const };
+    return d && this.form.tried() ? partsFaults(d) : { at: false, midday: '' as const, day: false, overlap: false };
   });
   protected readonly wrongAt = computed(() => this.faults().at);
   protected readonly wrongMidday = computed(() => {
     const fault = this.faults().midday;
     return fault ? this.i18n.t(fault) : '';
   });
-  protected readonly wrong = computed(() => this.wrongAt() || !!this.wrongMidday());
+  protected readonly wrongDay = computed(() => this.faults().day);
+  protected readonly wrongOverlap = computed(() => this.faults().overlap);
+  protected readonly wrong = computed(
+    () => this.wrongAt() || !!this.wrongMidday() || this.wrongDay() || this.wrongOverlap(),
+  );
   /** "11:45–13:30" as saved; empty in a school without a midday. */
   protected readonly midday = computed(() => {
     const p = this.settings()?.dayParts;
     return p?.middayFrom ? `${p.middayFrom}–${p.middayUntil}` : '';
+  });
+  /** "07:30–16:00, Übergang 30 Minuten" as saved. */
+  protected readonly day = computed(() => {
+    const p = this.settings()?.dayParts;
+    return p
+      ? this.i18n.t('settings.schoolDay.value', { from: p.dayFrom, until: p.dayUntil, n: p.overlapMinutes })
+      : '';
   });
   /** The lessons over the time as typed, else as saved. */
   protected readonly over = computed(() => {
@@ -113,6 +141,9 @@ export class NoonCard {
       has: !!p?.middayFrom,
       from: p?.middayFrom || DEFAULT_MIDDAY[0],
       until: p?.middayUntil || DEFAULT_MIDDAY[1],
+      begins: p?.dayFrom ?? '',
+      ends: p?.dayUntil ?? '',
+      overlap: String(p?.overlapMinutes ?? 0),
     });
   }
 
@@ -121,7 +152,14 @@ export class NoonCard {
     if (this.wrong()) return;
     const sent = JSON.stringify(this.form.draft());
     const done = await this.form.run(async (d, keyOf) => {
-      const dayParts = { noon: d.at, middayFrom: d.has ? d.from : '', middayUntil: d.has ? d.until : '' };
+      const dayParts = {
+        noon: d.at,
+        middayFrom: d.has ? d.from : '',
+        middayUntil: d.has ? d.until : '',
+        dayFrom: d.begins,
+        dayUntil: d.ends,
+        overlapMinutes: Number(d.overlap),
+      };
       const section = { $case: 'dayParts' as const, dayParts };
       const answer = await this.api.save({ idempotencyKey: keyOf(section), section }, this.opened);
       this.saved.set(

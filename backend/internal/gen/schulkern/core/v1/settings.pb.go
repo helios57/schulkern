@@ -2543,7 +2543,7 @@ type SaveSchoolSettingsRequest_Noon struct {
 type SaveSchoolSettingsRequest_DayParts struct {
 	// The parts of the school day (slice 7B.1; REQ-CUST-GOV-054; UJ-03.S86), noon among them, saved together: one audit row, nobody is told. A school
 	// that says it has no midday keeps the middays in the weeks of its children, not the two times: they are entered anew. INVALID_ARGUMENT "noon", "midday" (one time without the other, no time, or an end
-	// that is not after the beginning) and "midday_without_noon" (noon lies outside).
+	// that is not after the beginning), "midday_without_noon" (noon lies outside), "school_day" (no time, or the midday lies not inside the day) and "overlap" (outside 0 to 60).
 	DayParts *DayParts `protobuf:"bytes,22,opt,name=day_parts,json=dayParts,proto3,oneof"`
 }
 
@@ -2586,9 +2586,15 @@ type DayParts struct {
 	// When the midday begins; empty, like its end, in a school whose day has no midday.
 	MiddayFrom string `protobuf:"bytes,2,opt,name=midday_from,json=middayFrom,proto3" json:"midday_from,omitempty"`
 	// When it ends.
-	MiddayUntil   string `protobuf:"bytes,3,opt,name=midday_until,json=middayUntil,proto3" json:"midday_until,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	MiddayUntil string `protobuf:"bytes,3,opt,name=midday_until,json=middayUntil,proto3" json:"midday_until,omitempty"`
+	// When the school day begins, "HH:MM", before the morning ends.
+	DayFrom string `protobuf:"bytes,4,opt,name=day_from,json=dayFrom,proto3" json:"day_from,omitempty"`
+	// When the school day ends, "HH:MM", after the afternoon has begun.
+	DayUntil string `protobuf:"bytes,5,opt,name=day_until,json=dayUntil,proto3" json:"day_until,omitempty"`
+	// For how many minutes before and after a border of the day the lists also show the people of the neighbouring part, 0 to 60 (*Übergang*).
+	OverlapMinutes int32 `protobuf:"varint,6,opt,name=overlap_minutes,json=overlapMinutes,proto3" json:"overlap_minutes,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *DayParts) Reset() {
@@ -2640,6 +2646,27 @@ func (x *DayParts) GetMiddayUntil() string {
 		return x.MiddayUntil
 	}
 	return ""
+}
+
+func (x *DayParts) GetDayFrom() string {
+	if x != nil {
+		return x.DayFrom
+	}
+	return ""
+}
+
+func (x *DayParts) GetDayUntil() string {
+	if x != nil {
+		return x.DayUntil
+	}
+	return ""
+}
+
+func (x *DayParts) GetOverlapMinutes() int32 {
+	if x != nil {
+		return x.OverlapMinutes
+	}
+	return 0
 }
 
 // The answer to a save of one section of the school settings.
@@ -3611,12 +3638,15 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	"\fschool_start\x18* \x01(\v2\x1e.schulkern.core.v1.SchoolStartH\x00R\vschoolStart\x12\x14\n" +
 	"\x04noon\x18\x15 \x01(\tH\x00R\x04noon\x12:\n" +
 	"\tday_parts\x18\x16 \x01(\v2\x1b.schulkern.core.v1.DayPartsH\x00R\bdayPartsB\t\n" +
-	"\asection\"b\n" +
+	"\asection\"\xc3\x01\n" +
 	"\bDayParts\x12\x12\n" +
 	"\x04noon\x18\x01 \x01(\tR\x04noon\x12\x1f\n" +
 	"\vmidday_from\x18\x02 \x01(\tR\n" +
 	"middayFrom\x12!\n" +
-	"\fmidday_until\x18\x03 \x01(\tR\vmiddayUntil\"\xd6\x01\n" +
+	"\fmidday_until\x18\x03 \x01(\tR\vmiddayUntil\x12\x19\n" +
+	"\bday_from\x18\x04 \x01(\tR\adayFrom\x12\x1b\n" +
+	"\tday_until\x18\x05 \x01(\tR\bdayUntil\x12'\n" +
+	"\x0foverlap_minutes\x18\x06 \x01(\x05R\x0eoverlapMinutes\"\xd6\x01\n" +
 	"\x1aSaveSchoolSettingsResponse\x12=\n" +
 	"\bsettings\x18\x01 \x01(\v2!.schulkern.core.v1.SchoolSettingsR\bsettings\x125\n" +
 	"\bsaved_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\asavedAt\x12B\n" +

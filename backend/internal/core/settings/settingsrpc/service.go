@@ -704,12 +704,13 @@ func (s *Service) section(p session.Principal, req *corev1.SaveSchoolSettingsReq
 			})(ctx, tx, now, today)
 		}, nil
 	case *corev1.SaveSchoolSettingsRequest_DayParts:
-		parts, err := settings.CleanParts(settings.Parts{Noon: sec.DayParts.GetNoon(), From: sec.DayParts.GetMiddayFrom(), Until: sec.DayParts.GetMiddayUntil()})
+		day, err := settings.CleanDay(settings.SchoolDay{Parts: settings.Parts{Noon: sec.DayParts.GetNoon(), From: sec.DayParts.GetMiddayFrom(), Until: sec.DayParts.GetMiddayUntil()},
+			Begins: sec.DayParts.GetDayFrom(), Ends: sec.DayParts.GetDayUntil(), Overlap: int(sec.DayParts.GetOverlapMinutes())})
 		if err != nil {
 			return nil, invalidArgument(err)
 		}
 		return compared(SectionDayParts, func(ctx context.Context, tx pgx.Tx, now, _ time.Time) error {
-			return settings.SaveParts(ctx, tx, now, parts)
+			return settings.SaveDay(ctx, tx, now, day)
 		}), nil
 	case *corev1.SaveSchoolSettingsRequest_ApiAccess:
 		access := apiAccessOf(sec.ApiAccess)
@@ -1022,7 +1023,7 @@ func Proto(a settings.All) *corev1.SchoolSettings {
 		SignIn:   &corev1.SignInSettings{Microsoft: a.SignIn.Microsoft, Google: a.SignIn.Google, LoginGrade: int32(a.SignIn.LoginGrade)},
 		Version:  a.Version,
 		Noon:     a.Noon,
-		DayParts: &corev1.DayParts{Noon: a.Parts.Noon, MiddayFrom: a.Parts.From, MiddayUntil: a.Parts.Until},
+		DayParts: &corev1.DayParts{Noon: a.Parts.Noon, MiddayFrom: a.Parts.From, MiddayUntil: a.Parts.Until, DayFrom: a.Parts.Begins, DayUntil: a.Parts.Ends, OverlapMinutes: int32(a.Parts.Overlap)},
 
 		Languages: &corev1.LanguageSettings{DefaultLanguage: string(a.Languages.Default)},
 		Reach:     reachProto(a.Reach),
@@ -1099,10 +1100,13 @@ func sectionJSON(a settings.All, section string) string {
 		v = a.Noon
 	case SectionDayParts:
 		v = struct {
-			Noon  string `json:"noon"`
-			From  string `json:"midday_from"`
-			Until string `json:"midday_until"`
-		}{a.Parts.Noon, a.Parts.From, a.Parts.Until}
+			Noon    string `json:"noon"`
+			From    string `json:"midday_from"`
+			Until   string `json:"midday_until"`
+			Begins  string `json:"day_from"`
+			Ends    string `json:"day_until"`
+			Overlap int    `json:"overlap_minutes"`
+		}{a.Parts.Noon, a.Parts.From, a.Parts.Until, a.Parts.Begins, a.Parts.Ends, a.Parts.Overlap}
 	case SectionLanguages:
 		v = struct {
 			Offered []i18n.Locale `json:"offered"`

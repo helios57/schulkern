@@ -19,6 +19,7 @@ var actionRows = map[Action]string{
 	ActionRosterSync:          "Roster import/sync, exports, pupil lists",
 	ActionOthersCalendars:     "Calendar links of other people",
 	ActionStaffPlan:           "Staff plan",
+	ActionAttendance:          "Attendance list",
 	ActionStaffOwn:            "Staff plan",
 	ActionAuditRead:           "Administrative audit trail",
 	ActionCatalogImport:       "Catalog import",

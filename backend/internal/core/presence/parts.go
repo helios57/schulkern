@@ -44,12 +44,18 @@ func (h *Hooks) PartsOn(ctx context.Context, db Querier, day time.Time, students
 	if err != nil || len(r.days) == 0 {
 		return nil, err
 	}
-	parts, err := settings.ReadParts(ctx, db)
+	parts, err := settings.ReadDay(ctx, db)
 	if err != nil {
 		return nil, err
 	}
+	return h.partsOf(ctx, db, day, parts, students, r, nil)
+}
+
+// partsOf is PartsOn over a reading; at midday whoever is registered for lunch (eats) is expected too.
+func (h *Hooks) partsOf(ctx context.Context, db Querier, day time.Time, parts settings.SchoolDay, students []string, r reading, eats map[string]bool) (map[string]Parts, error) {
 	there := func(string) bool { return true }
 	if h != nil && h.middays != nil && parts.HasMidday() {
+		var err error
 		if there, err = h.middays(ctx, db, day, students); err != nil {
 			return nil, err
 		}
@@ -60,7 +66,7 @@ func (h *Hooks) PartsOn(ctx context.Context, db Querier, day time.Time, students
 		switch {
 		case d.Morning.Why == NotEnrolled || d.Morning.Why == NoSchool:
 			p.Midday.Why = d.Morning.Why
-		case parts.HasMidday() && there(id):
+		case parts.HasMidday() && (there(id) || eats[id]):
 			if p.Midday = between(d); p.Midday.Expected() {
 				// She comes during the midday or leaves in it, or is away for exactly this time.
 				p.Midday = half(true, r.timed[id], parts.From, parts.Until)
