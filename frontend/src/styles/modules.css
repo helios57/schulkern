@@ -24,6 +24,28 @@
   gap: 12px;
 }
 
+/* The title of a module and the line of an offering: the way to its page. */
+.sk-md-open {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--sk-primary-text);
+  text-decoration: none;
+}
+
+.sk-md-open:hover {
+  text-decoration: underline;
+}
+
+/* On a narrow card the button of a line stands below it. */
+.sk-md-others > li {
+  flex-wrap: wrap;
+}
+
+.sk-md-others .sk-list-main {
+  flex-basis: 180px;
+}
+
 /* The offering state of a module, on a sunken block. */
 .sk-md-block {
   display: flex;

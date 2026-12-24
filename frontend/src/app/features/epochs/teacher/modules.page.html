@@ -67,7 +67,7 @@
           <article class="sk-card sk-md-card" data-e2e="modules.card">
             <div class="sk-vstack sk-vstack--tight">
               <h2 class="sk-h3 sk-m0">
-                <a [routerLink]="['/modules', m.id]" data-e2e="modules.card.title">{{ m.title }}</a>
+                <a class="sk-md-open" [routerLink]="['/modules', m.id]" data-e2e="modules.card.title">{{ m.title }}</a>
               </h2>
               <div class="sk-sm sk-muted" data-e2e="modules.card.meta">{{ meta(m) }}</div>
               <div class="sk-sm" data-e2e="modules.card.by">{{ cardBy(m) }}</div>
@@ -187,12 +187,12 @@
             }
             @if (!m.archived && elsewhereOf(m); as list) {
               @if (list.length > 0) {
-                <ul class="sk-list" data-e2e="modules.card.elsewhere">
+                <ul class="sk-list sk-md-others" data-e2e="modules.card.elsewhere">
                   @for (o of list; track o.id) {
                     <li data-e2e="modules.card.other">
                       <span class="sk-list-main">
                         <a
-                          class="sk-list-title sk-num"
+                          class="sk-list-title sk-md-open sk-num"
                           [routerLink]="o.status === draft ? ['/modules', m.id, 'offer'] : ['/modules/offering', o.id]"
                           [queryParams]="o.status === draft ? { offering: o.id } : null"
                           [attr.aria-label]="`${otherText(o)}: ${m.title}`"
@@ -371,7 +371,7 @@
             @for (m of filtered(); track m.id) {
               <tr data-e2e="modules.row">
                 <td>
-                  <a [routerLink]="['/modules', m.id]" data-e2e="modules.row.title">{{ m.title }}</a>
+                  <a class="sk-md-open" [routerLink]="['/modules', m.id]" data-e2e="modules.row.title">{{ m.title }}</a>
                 </td>
                 <td [attr.data-label]="i18n.t('modules.col.teacher')" data-e2e="modules.row.teacher">
                   {{ offeredBy(m) }}
