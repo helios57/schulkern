@@ -76,4 +76,19 @@ describe('the choice a list keeps', () => {
     void run();
     expect(load.open).toHaveLength(3);
   });
+
+  // UJ-17.E129: the coach list names the coach before a change from the list, so it has to hold the change before.
+  it('lets whoever asks while a load runs wait for the load after it', async () => {
+    const load = slow();
+    const run = oneAtATime(() => load.run());
+    void run();
+    let answered = false;
+    void run().then(() => (answered = true));
+    load.open[0]!.done();
+    await settled();
+    expect(answered).toBe(false);
+    load.open[1]!.done();
+    await settled();
+    expect(answered).toBe(true);
+  });
 });

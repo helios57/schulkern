@@ -44,18 +44,22 @@ export class KeptChoice {
   }
 }
 
-/** Runs a load one at a time; a wish while one runs leads to one more after it, so a burst of changes is two loads. The load never fails. */
+/**
+ * Runs a load one at a time; a wish while one runs leads to one more after it, so a burst of changes is two loads. Whoever waits for a wish waits
+ * until it is answered, also when another load was running: what she saved before is in the list then. The load never fails.
+ */
 export function oneAtATime(load: () => Promise<void>): () => Promise<void> {
-  let running = false;
+  let running: Promise<void> | undefined;
   let again = false;
-  return async () => {
-    again = true;
-    if (running) return;
-    running = true;
+  const run = async () => {
     while (again) {
       again = false;
       await load();
     }
-    running = false;
+    running = undefined;
+  };
+  return () => {
+    again = true;
+    return (running ??= run());
   };
 }
