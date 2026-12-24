@@ -174,14 +174,19 @@ func TestCoaching_ownWindow(t *testing.T) {
 type presentIn struct {
 	student string
 	mask    halfdays.Mask
+	midday  bool // added to the Tuesday
 }
 
 func (a presentIn) Attended(_ context.Context, _ halfdays.Querier, _ []string, from, to time.Time) (map[string][]halfdays.Period, error) {
-	return map[string][]halfdays.Period{a.student: {{From: from, To: to, Attends: a.mask}}}, nil
+	p := halfdays.Period{From: from, To: to, Attends: a.mask}
+	if a.midday {
+		p.Added, _ = halfdays.ParseMiddays("01000")
+	}
+	return map[string][]halfdays.Period{a.student: {p}}, nil
 }
 
 // UJ-16.S85: who is not at the school at the time, by the half-days, is a hint that needs no reason. The border
-// between the two is the *Mittag* of the school; over it somebody is there who attends both.
+// between the two is the *Mittag* of the school; over it somebody is there who attends both, or whose week holds the midday.
 func TestCoaching_notPresent(t *testing.T) {
 	t.Parallel()
 	c := newCoachSite(t)
@@ -192,13 +197,15 @@ func TestCoaching_notPresent(t *testing.T) {
 		noon       string
 		start, end string
 		hint       bool
+		midday     bool
 	}{
-		"noon, only the morning": {tuesday, "12:00", "12:15", "12:45", true}, "after noon, only the afternoon": {afternoon, "12:00", "12:15", "12:45", false},
-		"over noon, only the afternoon": {afternoon, "12:30", "12:15", "12:45", true}, "over noon, both": {tuesday | afternoon, "12:30", "12:15", "12:45", false},
-		"the morning": {tuesday, "12:00", "09:00", "09:30", false}, "the afternoon": {tuesday, "12:00", "14:00", "14:30", true},
+		"noon, only the morning": {tuesday, "12:00", "12:15", "12:45", true, false}, "after noon, only the afternoon": {afternoon, "12:00", "12:15", "12:45", false, false},
+		"over noon, only the afternoon": {afternoon, "12:30", "12:15", "12:45", true, false}, "over noon, both": {tuesday | afternoon, "12:30", "12:15", "12:45", false, false},
+		"the morning": {tuesday, "12:00", "09:00", "09:30", false, false}, "the afternoon": {tuesday, "12:00", "14:00", "14:30", true, false},
+		"noon, the morning with the midday": {tuesday, "12:00", "12:15", "12:45", false, true}, "after the midday": {tuesday, "12:00", "13:15", "13:45", true, true},
 	} {
 		hooks := &halfdays.Hooks{}
-		hooks.SetPresence(presentIn{c.mael, x.mask})
+		hooks.SetPresence(presentIn{c.mael, x.mask, x.midday})
 		c.site.svc.UseHalfDays(hooks)
 		c.exec(`UPDATE school_settings SET noon = $1::time`, x.noon)
 		got, err := c.svc.SaveCoachingAppointment(c.lukas, &epochsv1.SaveCoachingAppointmentRequest{Appointment: weekly("", x.start, x.end, c.mael, c.nora), CheckOnly: true})
@@ -211,7 +218,7 @@ func TestCoaching_notPresent(t *testing.T) {
 		}
 	}
 	hooks := &halfdays.Hooks{}
-	hooks.SetPresence(presentIn{c.mael, 0})
+	hooks.SetPresence(presentIn{c.mael, 0, false})
 	c.site.svc.UseHalfDays(hooks)
 	if saved, err := c.save(c.lukas, weekly("", "12:15", "12:45", c.mael), ""); err != nil || about(saved.Appointment) != "" {
 		t.Errorf("saved all the same: %v %v", saved, err)

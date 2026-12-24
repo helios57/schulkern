@@ -65,3 +65,18 @@ func MiddayName(l i18n.Locale, weekday int) string {
 	}
 	return i18n.T(l, i18n.HalfDayMidday, map[string]string{"day": i18n.T(l, dayKeys[weekday-1], nil)})
 }
+
+// Misses are the half-days of a weekday that a block needs and this period leaves out: Touched, but on a day whose midday she attends only what lies
+// before or after the midday (from and until of the school, empty in one without) asks for a half-day (REQ-CUST-ACAD-003).
+func (p Period) Misses(weekday int, starts, ends, noon, from, until string) Mask {
+	needs := Touched(weekday, starts, ends, noon)
+	if from != "" && p.Attends.Middays(p.Added).Has(weekday) {
+		if starts >= from {
+			needs &^= HalfDay{Weekday: weekday}.Mask()
+		}
+		if ends <= until {
+			needs &^= HalfDay{Weekday: weekday, Afternoon: true}.Mask()
+		}
+	}
+	return needs &^ p.Attends
+}

@@ -226,7 +226,7 @@ func (c *CoachingService) warningsOf(ctx context.Context, db querier, a *appt, g
 }
 
 // absent are the students who, by the half-days core knows, are not at the school at the time of the appointment on some day of it. The school's
-// *Mittag* is the border: over it a student is there who attends both. Without a feature that keeps half-days nobody is absent.
+// *Mittag* is the border: over it a student is there who attends both, or the midday of the day. Without a feature that keeps half-days nobody is absent.
 func (c *CoachingService) absent(ctx context.Context, db querier, a *appt, off []span) ([]string, error) {
 	days := a.days(off)
 	if len(days) == 0 {
@@ -236,15 +236,16 @@ func (c *CoachingService) absent(ctx context.Context, db querier, a *appt, off [
 	if err != nil {
 		return nil, err
 	}
-	noon, err := settings.ReadNoon(ctx, db)
+	parts, err := settings.ReadParts(ctx, db)
 	if err != nil {
 		return nil, err
 	}
-	needs := halfdays.Touched(a.weekday, a.starts, a.ends, noon)
 	var out []string
 	for _, s := range a.students {
 		if slices.ContainsFunc(days, func(d time.Time) bool {
-			return slices.ContainsFunc(known[s], func(p halfdays.Period) bool { return !d.Before(p.From) && d.Before(p.To) && needs&^p.Attends != 0 })
+			return slices.ContainsFunc(known[s], func(p halfdays.Period) bool {
+				return !d.Before(p.From) && d.Before(p.To) && p.Misses(a.weekday, a.starts, a.ends, parts.Noon, parts.From, parts.Until) != 0
+			})
 		}) {
 			out = append(out, s)
 		}

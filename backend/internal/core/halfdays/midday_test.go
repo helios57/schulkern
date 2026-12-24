@@ -63,3 +63,28 @@ func TestParseMiddays(t *testing.T) {
 		}
 	}
 }
+
+func TestPeriod_misses(t *testing.T) {
+	am, pm := halfdays.HalfDay{Weekday: 2}.Mask(), halfdays.HalfDay{Weekday: 2, Afternoon: true}.Mask()
+	added, err := halfdays.ParseMiddays("01000")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		attends      halfdays.Mask
+		added        halfdays.Middays
+		starts, ends string
+		want         halfdays.Mask
+	}{
+		{am, 0, "12:15", "12:45", pm}, {am, added, "12:15", "12:45", 0}, {am, added, "11:30", "13:30", 0}, {am, added, "13:15", "14:00", pm},
+		{pm, added, "11:45", "12:15", am}, {pm, added, "12:00", "12:15", 0}, {am | pm, 0, "11:30", "14:00", 0}, {0, added, "12:15", "12:45", pm},
+	} {
+		got := halfdays.Period{Attends: c.attends, Added: c.added}.Misses(2, c.starts, c.ends, "12:15", "12:00", "13:30")
+		if got != c.want {
+			t.Errorf("%s %s to %s: %s, want %s", c.attends, c.starts, c.ends, got, c.want)
+		}
+	}
+	if got := (halfdays.Period{Attends: am, Added: added}).Misses(2, "12:15", "12:45", "12:15", "", ""); got != pm {
+		t.Errorf("a school without a midday: %s", got)
+	}
+}

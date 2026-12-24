@@ -69,8 +69,7 @@ func blocksOf(ctx context.Context, db halfdays.Querier, student string, from, to
 
 // missed are the half-days of a weekday's block that the periods leave out on some day of [from, to) that is such a weekday and no school
 // holiday (off): nobody misses a module on a day without school.
-func missed(b block, noon string, from, to time.Time, periods []halfdays.Period, off []span) halfdays.Mask {
-	touched := halfdays.Touched(b.weekday, b.starts, b.ends, noon)
+func missed(b block, parts settings.Parts, from, to time.Time, periods []halfdays.Period, off []span) halfdays.Mask {
 	var out halfdays.Mask
 	for _, p := range periods {
 		first, end := p.From, p.To
@@ -82,7 +81,7 @@ func missed(b block, noon string, from, to time.Time, periods []halfdays.Period,
 		}
 		for day := first.AddDate(0, 0, (b.weekday-int(first.Weekday())+7)%7); day.Before(end); day = day.AddDate(0, 0, 7) {
 			if !slices.ContainsFunc(off, func(s span) bool { return !day.Before(s.first) && !day.After(s.last) }) {
-				out |= touched &^ p.Attends
+				out |= p.Misses(b.weekday, b.starts, b.ends, parts.Noon, parts.From, parts.Until)
 				break
 			}
 		}
@@ -109,7 +108,7 @@ func (s *Service) hintHalfDays(ctx context.Context, db halfdays.Querier, now tim
 	if err != nil {
 		return err
 	}
-	noon, err := settings.ReadNoon(ctx, db)
+	parts, err := settings.ReadParts(ctx, db)
 	if err != nil {
 		return err
 	}
@@ -121,7 +120,7 @@ func (s *Service) hintHalfDays(ctx context.Context, db halfdays.Querier, now tim
 	at := map[halfdays.HalfDay][]string{}
 	var all halfdays.Mask
 	for _, b := range blocks {
-		gone := missed(b, noon, from, to, known[plan.StudentId], off)
+		gone := missed(b, parts, from, to, known[plan.StudentId], off)
 		all |= gone
 		for _, d := range gone.Days() {
 			at[d] = append(at[d], b.text(l))
@@ -160,21 +159,21 @@ func (HalfDays) HalfDayEffects(ctx context.Context, db halfdays.Querier, _ time.
 	if err != nil {
 		return nil, err
 	}
-	noon, err := settings.ReadNoon(ctx, db)
+	parts, err := settings.ReadParts(ctx, db)
 	if err != nil {
 		return nil, err
 	}
 	var outside []string
 	after := make([]halfdays.Period, len(c.Weeks))
 	for i, w := range c.Weeks {
-		after[i] = halfdays.Period{From: w.From, To: w.To, Attends: w.After}
+		after[i] = halfdays.Period{From: w.From, To: w.To, Attends: w.After, Added: w.AfterMiddays}
 	}
 	for _, b := range blocks {
 		from := b.from
 		if from.Before(c.From()) {
 			from = c.From()
 		}
-		if name := b.text(c.Locale); missed(b, noon, from, b.to, after, off) != 0 && !slices.Contains(outside, name) {
+		if name := b.text(c.Locale); missed(b, parts, from, b.to, after, off) != 0 && !slices.Contains(outside, name) {
 			outside = append(outside, name)
 		}
 	}
