@@ -207,6 +207,14 @@ func (s *Service) RefreshDevice(ctx context.Context, refresh string) (d DeviceSe
 	}
 	now := s.clock.Now()
 	err = s.withTx(ctx, func(tx dbtx) error {
+		// The code first, then the pairing: PairDevice turns the one into the other in one commit, so whoever finds the code gone finds the
+		// pairing. The other way round a tablet that asks at that very moment finds neither.
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM device_codes WHERE refresh_hash = $1 AND expires_at > $2)`, hashToken(refresh), now).Scan(&waiting); err != nil {
+			return err
+		}
+		if waiting {
+			return ErrNoSession
+		}
 		var generation, days int
 		var until *time.Time
 		err := tx.QueryRow(ctx, `
@@ -214,9 +222,6 @@ func (s *Service) RefreshDevice(ctx context.Context, refresh string) (d DeviceSe
 			FROM device_pairings d WHERE d.refresh_hash = $1 AND NOT (`+deviceOver("$2")+`) FOR NO KEY UPDATE OF d`, hashToken(refresh), now).
 			Scan(&d.DeviceID, &d.Name, &d.Scope, &d.Locale, &generation, &until, &days)
 		if errors.Is(err, pgx.ErrNoRows) {
-			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM device_codes WHERE refresh_hash = $1 AND expires_at > $2)`, hashToken(refresh), now).Scan(&waiting); err != nil {
-				return err
-			}
 			return ErrNoSession
 		}
 		if err != nil {

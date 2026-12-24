@@ -271,6 +271,30 @@ func TestDevice_atTheSameTime(t *testing.T) {
 	}
 }
 
+// A tablet that asks at the very moment somebody enters its code is waiting or paired, never without a code (UJ-11.S6).
+func TestDevice_askedWhileItIsPaired(t *testing.T) {
+	ctx, f := context.Background(), setup(t)
+	for round := range 40 {
+		code, token, _, err := f.svc.NewDeviceCode(ctx, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		paired := make(chan error, 1)
+		go func() {
+			_, err := f.pair(t, code)
+			paired <- err
+		}()
+		for waiting := true; waiting; {
+			if _, _, waiting, err = f.svc.RefreshDevice(ctx, token); err != nil && !waiting {
+				t.Errorf("round %d: neither waiting nor paired: %v", round, err)
+			}
+		}
+		if err := <-paired; err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 func TestDevice_databaseGone(t *testing.T) {
 	f := setup(t)
 	ctx, cancel := context.WithCancel(context.Background())
