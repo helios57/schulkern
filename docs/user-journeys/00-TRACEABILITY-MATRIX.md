@@ -34,8 +34,8 @@ Every requirement maps to at least one journey step, every step appears in at le
 | :--- | :--- | :--- | :--- | :--- |
 | `REQ-CUST-ACAD-001` | MUST | Multi-child overview | `UP-01` | `UJ-02.S1`, `UJ-15.S17`, `UJ-15.E7`, `UJ-01.S13` |
 | `REQ-CUST-ACAD-002` | MUST | Shared-custody visibility | `UP-02` | `UJ-02.S13`, `UJ-02.S6`, `UJ-15.S15`, `UJ-10.S2`, `UJ-10.S3`, `UJ-15.E6`, `UJ-02.S94`, `UJ-02.E88`, `UJ-10.E52` |
-| `REQ-CUST-ACAD-003` | MUST | 10 half-days with a minimum | `UP-01`, `UP-09` | `UJ-02.S1`, `UJ-02.E1`, `UJ-02.S30`, `UJ-02.E31`, `UJ-02.S36` |
-| `REQ-CUST-ACAD-004` | MUST | Schedule change request | `UP-01`, `UP-09` | `UJ-02.S1`, `UJ-02.E5`, `UJ-02.S4`, `UJ-02.S13`, `UJ-02.S14`, `UJ-02.E30`, `UJ-02.S37` |
+| `REQ-CUST-ACAD-003` | MUST | 10 half-days with a minimum | `UP-01`, `UP-09` | `UJ-02.S1`, `UJ-02.E1`, `UJ-02.S30`, `UJ-02.E31`, `UJ-02.S36`, `UJ-03.S86`, `UJ-03.E86`, `UJ-09.S82`, `UJ-03.S88` |
+| `REQ-CUST-ACAD-004` | MUST | Schedule change request | `UP-01`, `UP-09` | `UJ-02.S1`, `UJ-02.E5`, `UJ-02.S4`, `UJ-02.S13`, `UJ-02.S14`, `UJ-02.E30`, `UJ-02.S37`, `UJ-03.S86`, `UJ-03.E86` |
 | `REQ-CUST-ACAD-005` | MUST | Impact preview & period split | `UP-01`, `UP-09` | `UJ-02.S1`, `UJ-02.E2`, `UJ-02.E5`, `UJ-02.E32`, `UJ-02.E30`, `UJ-02.E37`, `UJ-02.E38`, `UJ-02.E39`, `UJ-03.E19` |
 | `REQ-CUST-ACAD-006` | MUST | Epoch year | `UP-09` | `UJ-17.S24`, `UJ-17.S27`, `UJ-17.S28`, `UJ-17.S29`, `UJ-15.S16`, `UJ-15.S24`, `UJ-17.E10`, `UJ-17.E13`, `UJ-17.E14`, `UJ-17.E15`, `UJ-17.S55`, `UJ-15.S1`, `UJ-17.S85`, `UJ-17.E66`, `UJ-17.S90`, `UJ-15.E36` |
 | `REQ-CUST-ACAD-007` | MUST | Module catalog & offerings | `UP-04`, `UP-09` | `UJ-14.S1`, `UJ-14.S2`, `UJ-14.S3`, `UJ-14.S4`, `UJ-14.S5`, `UJ-14.S6`, `UJ-14.S7`, `UJ-14.S8`, `UJ-14.S9`, `UJ-14.S10`, `UJ-14.S11`, `UJ-14.S12`, `UJ-14.S13`, `UJ-14.S14`, `UJ-14.S15`, `UJ-14.S16`, `UJ-14.S17`, `UJ-14.S18`, `UJ-14.S19`, `UJ-17.S30`, `UJ-17.S31`, `UJ-17.S68`, `UJ-02.E3`, `UJ-14.E1`, `UJ-14.E2`, `UJ-14.E3`, `UJ-14.E5`, `UJ-14.E6`, `UJ-14.E7`, `UJ-14.E22`, `UJ-14.E8`, `UJ-14.E9`, `UJ-17.E16`, `UJ-14.S20`, `UJ-14.S21`, `UJ-14.E10`, `UJ-14.E11`, `UJ-14.S25`, `UJ-14.E17`, `UJ-14.E18`, `UJ-15.E20`, `UJ-14.E21`, `UJ-14.E24`, `UJ-14.E25`, `UJ-14.S33`, `UJ-14.E33`, `UJ-15.S57`, `UJ-14.S35`, `UJ-14.E34`, `UJ-14.S36`, `UJ-14.E35`, `UJ-14.E36`, `UJ-14.E38`, `UJ-17.E97`, `UJ-14.S41`, `UJ-14.S42`, `UJ-14.S43` |
@@ -92,9 +92,9 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-057` | MUST | The questions of the reflection as a setting | `UP-09`, `UP-03`, `UP-12`, `UP-04` | `UJ-17.S94`, `UJ-17.E94`, `UJ-17.E95`, `UJ-15.S32`, `UJ-15.S47` |
 | `REQ-CUST-OPS-001` | MUST | One-tap absence | `UP-01`, `UP-04` | `UJ-03.S1`, `UJ-03.E2`, `UJ-03.E8`, `UJ-03.E15`, `UJ-03.S32`, `UJ-09.E56`, `UJ-03.S73`, `UJ-03.E73` |
 | `REQ-CUST-OPS-002` | MUST | Cascade | `UP-01`, `UP-04`..`UP-07` | `UJ-03.S1`, `UJ-03.E2`, `UJ-03.E4`, `UJ-03.E6`, `UJ-17.E35`, `UJ-03.S73` |
-| `REQ-CUST-OPS-003` | MUST | Meal subscriptions | `UP-01`, `UP-05` | `UJ-03.S1`, `UJ-03.S2`, `UJ-03.S11`, `UJ-03.S12`, `UJ-03.E6`, `UJ-03.E12`, `UJ-03.S14`, `UJ-03.S15`, `UJ-03.S16`, `UJ-03.S17`, `UJ-03.E18`, `UJ-03.E19` |
-| `REQ-CUST-OPS-004` | MUST | Cutoff vs. billing | `UP-01`, `UP-05`, `UP-08` | `UJ-03.S2`, `UJ-03.S11`, `UJ-03.S12`, `UJ-03.S13`, `UJ-03.E6`, `UJ-03.E11`, `UJ-03.E14`, `UJ-03.S15`, `UJ-03.S16`, `UJ-03.E16`, `UJ-03.E17`, `UJ-03.E18` |
-| `REQ-CUST-OPS-005` | MUST | Kitchen view | `UP-05` | `UJ-03.S1`, `UJ-03.S11`, `UJ-06.S1`, `UJ-03.S12`, `UJ-03.E1`, `UJ-03.S5`, `UJ-03.S9`, `UJ-03.S16`, `UJ-11.S6`, `UJ-03.S40` |
+| `REQ-CUST-OPS-003` | MUST | Meal subscriptions | `UP-01`, `UP-05` | `UJ-03.S1`, `UJ-03.S2`, `UJ-03.S11`, `UJ-03.S12`, `UJ-03.E6`, `UJ-03.E12`, `UJ-03.S14`, `UJ-03.S15`, `UJ-03.S16`, `UJ-03.S17`, `UJ-03.E18`, `UJ-03.E19`, `UJ-03.S87`, `UJ-03.E87` |
+| `REQ-CUST-OPS-004` | MUST | Cutoff vs. billing | `UP-01`, `UP-05`, `UP-08` | `UJ-03.S2`, `UJ-03.S11`, `UJ-03.S12`, `UJ-03.S13`, `UJ-03.E6`, `UJ-03.E11`, `UJ-03.E14`, `UJ-03.S15`, `UJ-03.S16`, `UJ-03.E16`, `UJ-03.E17`, `UJ-03.E18`, `UJ-03.S87`, `UJ-03.E87`, `UJ-03.E88` |
+| `REQ-CUST-OPS-005` | MUST | Kitchen view | `UP-05` | `UJ-03.S1`, `UJ-03.S11`, `UJ-06.S1`, `UJ-03.S12`, `UJ-03.E1`, `UJ-03.S5`, `UJ-03.S9`, `UJ-03.S16`, `UJ-11.S6`, `UJ-03.S40`, `UJ-03.S87`, `UJ-03.S89` |
 | `REQ-CUST-OPS-006` | MUST | Routes & stops | `UP-02`, `UP-06`, `UP-09` | `UJ-03.S3`, `UJ-03.E5`, `UJ-03.S33`, `UJ-03.S70`, `UJ-03.S71`, `UJ-03.S74`, `UJ-03.E70`, `UJ-03.E71` |
 | `REQ-CUST-OPS-007` | MUST | Ride exceptions | `UP-01`, `UP-06`, `UP-12` | `UJ-09.S2`, `UJ-03.E5`, `UJ-03.S33`, `UJ-03.S32`, `UJ-03.E46`, `UJ-09.E47` |
 | `REQ-CUST-OPS-008` | MUST | Driver manifest | `UP-06` | `UJ-03.S3`, `UJ-03.E7`, `UJ-03.S31`, `UJ-03.S36`, `UJ-03.E36`, `UJ-03.E37`, `UJ-03.S45`, `UJ-03.E45`, `UJ-03.E47`, `UJ-03.E48`, `UJ-03.S37`, `UJ-03.S38` |
@@ -121,7 +121,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-091` | MUST | Overview of the week plans, all of them in one file | `UP-04`, `UP-09`, `UP-12`, `UP-01` | `UJ-16.S81`, `UJ-16.S82`, `UJ-16.S83`, `UJ-16.S84`, `UJ-16.E81`, `UJ-16.E82` |
 | `REQ-CUST-OPS-012` | MUST | Substitution (*Stellvertretung*) | `UP-09`, `UP-04`, `UP-11` | `UJ-07.S2`, `UJ-07.E2`, `UJ-07.E4` |
 | `REQ-CUST-OPS-013` | SHOULD | Menu & allergens | `UP-05`, `UP-01` | `UJ-03.S5` |
-| `REQ-CUST-OPS-014` | SHOULD | Staff & guest meals | `UP-05`, `UP-04`, `UP-08`, `UP-12` | `UJ-03.S9`, `UJ-05.S19`, `UJ-05.E20`, `UJ-03.E11`, `UJ-03.E17`, `UJ-05.S41`, `UJ-03.S40`, `UJ-03.E40` |
+| `REQ-CUST-OPS-014` | SHOULD | Staff & guest meals | `UP-05`, `UP-04`, `UP-08`, `UP-12` | `UJ-03.S9`, `UJ-05.S19`, `UJ-05.E20`, `UJ-03.E11`, `UJ-03.E17`, `UJ-05.S41`, `UJ-03.S40`, `UJ-03.E40`, `UJ-03.S90`, `UJ-03.E87`, `UJ-03.E88` |
 | `REQ-CUST-OPS-015` | SHOULD | Bus delay notice | `UP-06`, `UP-02`, `UP-01` | `UJ-03.S6`, `UJ-03.E31`, `UJ-03.S32`, `UJ-03.S38` |
 | `REQ-CUST-OPS-016` | MUST | Printable fallbacks | `UP-12`, `UP-05`, `UP-06` | `UJ-03.S7`, `UJ-09.S5`, `UJ-03.E10`, `UJ-03.S45`, `UJ-03.S48` |
 | `REQ-CUST-OPS-017` | SHOULD | Ad-hoc & holiday care | `UP-01`, `UP-07` | `UJ-03.S10`, `UJ-03.E30`, `UJ-03.E9`, `UJ-03.S72` |
@@ -129,6 +129,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-OPS-019` | MUST | Chore lists (*Ämtli*) | `UP-04`, `UP-01`, `UP-02`, `UP-09` | `UJ-19.S1`, `UJ-19.S2`, `UJ-19.S3`, `UJ-19.S20`, `UJ-19.E1`, `UJ-19.E2`, `UJ-19.E23`, `UJ-19.E28`, `UJ-19.E29`, `UJ-19.S21` |
 | `REQ-CUST-OPS-020` | MUST | Transport pass lists (*Abo-Listen*) | `UP-12`, `UP-09`, `UP-04`, `UP-01`, `UP-02` | `UJ-19.S4`, `UJ-19.S5`, `UJ-19.S6`, `UJ-19.E3`, `UJ-19.E4`, `UJ-19.E32`, `UJ-19.E33` |
 | `REQ-CUST-COMM-001` | MUST | Announcements & letters (*Elternbriefe*) | `UP-04`, `UP-01`, `UP-02` | `UJ-04.S1`, `UJ-04.S9`, `UJ-04.E3`, `UJ-04.S41`, `UJ-04.S5`, `UJ-04.S52`, `UJ-04.S53`, `UJ-04.S54`, `UJ-04.S62`, `UJ-04.E51`, `UJ-04.E52` |
+| `REQ-CUST-OPS-021` | MUST | Lunch list, week and day | `UP-05`, `UP-04`, `UP-07` | `UJ-03.S88`, `UJ-03.S89` |
 | `REQ-CUST-COMM-002` | MUST | Events & camps | `UP-04`, `UP-01`, `UP-03` | `UJ-04.S1`, `UJ-04.E8`, `UJ-04.S41`, `UJ-04.S52`, `UJ-04.E50` |
 | `REQ-CUST-COMM-003` | MUST | 1:1 threads, no group chats | `UP-01`, `UP-04` | `UJ-04.S2`, `UJ-04.E7`, `UJ-04.S8`, `UJ-04.E60` |
 | `REQ-CUST-COMM-004` | MUST | Quiet hours with duty bypass | `UP-01`, `UP-04`, `UP-07` | `UJ-04.S2`, `UJ-04.E5`, `UJ-04.S40`, `UJ-04.S60`, `UJ-04.S61` |
@@ -194,7 +195,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-GOV-021` | MUST | Overrides instead of blocks | `UP-09`, `UP-04`, `UP-12`, `UP-08` | `UJ-02.E1`, `UJ-02.E4`, `UJ-02.E6`, `UJ-03.E8`, `UJ-03.E9`, `UJ-04.E8`, `UJ-05.E6`, `UJ-05.E10`, `UJ-05.E7`, `UJ-05.E12`, `UJ-05.E15`, `UJ-07.E3`, `UJ-08.E5`, `UJ-13.E1`, `UJ-14.E2`, `UJ-14.E4`, `UJ-15.E1`, `UJ-15.E2`, `UJ-16.E4`, `UJ-16.E6`, `UJ-17.S27`, `UJ-17.S38`, `UJ-17.S45`, `UJ-17.S46`, `UJ-17.E14`, `UJ-17.E18`, `UJ-17.E19`, `UJ-17.E21`, `UJ-16.S24`, `UJ-14.E13`, `UJ-18.S5`, `UJ-18.E8`, `UJ-19.E2`, `UJ-03.S11`, `UJ-03.E16`, `UJ-18.S21`, `UJ-18.E17`, `UJ-18.E19`, `UJ-11.E40`, `UJ-03.E5`, `UJ-03.E30`, `UJ-04.S3`, `UJ-04.E9`, `UJ-04.E40`, `UJ-08.E2`, `UJ-08.E31`, `UJ-02.S36`, `UJ-02.S37`, `UJ-04.E52`, `UJ-03.E71`, `UJ-03.E73` |
 | `REQ-CUST-GOV-022` | MUST | School theme | `UP-09`, `UP-01`, `UP-04` | `UJ-11.S7`, `UJ-11.S15`, `UJ-11.E7`, `UJ-11.E8`, `UJ-11.E16`, `UJ-11.E17` |
 | `REQ-CUST-GOV-023` | MUST | Personal appearance | `UP-01` | `UJ-11.S8`, `UJ-11.S13`, `UJ-11.E9` |
-| `REQ-CUST-GOV-024` | MUST | School settings | `UP-09` | `UJ-17.S19`, `UJ-17.S20`, `UJ-17.S21`, `UJ-17.S22`, `UJ-17.S23`, `UJ-17.S24`, `UJ-01.E11`, `UJ-17.E9`, `UJ-17.E10`, `UJ-17.E22`, `UJ-17.S50`, `UJ-17.S51`, `UJ-17.E26`, `UJ-17.E28`, `UJ-01.S12`, `UJ-17.S62`, `UJ-17.S63`, `UJ-17.E31`, `UJ-17.E38`, `UJ-17.E39`, `UJ-17.S69`, `UJ-17.E44`, `UJ-17.S71`, `UJ-17.S72`, `UJ-17.S84`, `UJ-17.E65`, `UJ-17.S85`, `UJ-17.E66`, `UJ-02.S30`, `UJ-02.E31`, `UJ-02.S31`, `UJ-02.E17`, `UJ-06.S2`, `UJ-06.S5`, `UJ-06.S40`, `UJ-06.S42`, `UJ-10.S30`, `UJ-17.S100`, `UJ-17.E100`, `UJ-17.S98`, `UJ-17.E96`, `UJ-17.E116`, `UJ-17.E117`, `UJ-17.E118`, `UJ-03.S32`, `UJ-09.E41`, `UJ-09.S47`, `UJ-06.S61`, `UJ-06.S83`, `UJ-03.S70`, `UJ-03.S72`, `UJ-09.S70`, `UJ-10.S52` |
+| `REQ-CUST-GOV-024` | MUST | School settings | `UP-09` | `UJ-17.S19`, `UJ-17.S20`, `UJ-17.S21`, `UJ-17.S22`, `UJ-17.S23`, `UJ-17.S24`, `UJ-01.E11`, `UJ-17.E9`, `UJ-17.E10`, `UJ-17.E22`, `UJ-17.S50`, `UJ-17.S51`, `UJ-17.E26`, `UJ-17.E28`, `UJ-01.S12`, `UJ-17.S62`, `UJ-17.S63`, `UJ-17.E31`, `UJ-17.E38`, `UJ-17.E39`, `UJ-17.S69`, `UJ-17.E44`, `UJ-17.S71`, `UJ-17.S72`, `UJ-17.S84`, `UJ-17.E65`, `UJ-17.S85`, `UJ-17.E66`, `UJ-02.S30`, `UJ-02.E31`, `UJ-02.S31`, `UJ-02.E17`, `UJ-06.S2`, `UJ-06.S5`, `UJ-06.S40`, `UJ-06.S42`, `UJ-10.S30`, `UJ-17.S100`, `UJ-17.E100`, `UJ-17.S98`, `UJ-17.E96`, `UJ-17.E116`, `UJ-17.E117`, `UJ-17.E118`, `UJ-03.S32`, `UJ-09.E41`, `UJ-09.S47`, `UJ-06.S61`, `UJ-06.S83`, `UJ-03.S70`, `UJ-03.S72`, `UJ-09.S70`, `UJ-10.S52`, `UJ-03.S86`, `UJ-09.S95` |
 | `REQ-CUST-GOV-025` | MUST | People, classes & coaches | `UP-09`, `UP-12`, `UP-04` | `UJ-17.S1`, `UJ-17.S2`, `UJ-17.S3`, `UJ-17.S4`, `UJ-17.S5`, `UJ-17.S6`, `UJ-17.S7`, `UJ-17.S8`, `UJ-17.S9`, `UJ-17.S10`, `UJ-17.S17`, `UJ-17.S18`, `UJ-17.S26`, `UJ-01.S4`, `UJ-01.S11`, `UJ-17.E1`, `UJ-17.E4`, `UJ-17.E6`, `UJ-17.E7`, `UJ-17.E8`, `UJ-17.S49`, `UJ-17.S53`, `UJ-17.S54`, `UJ-17.E25`, `UJ-11.E18`, `UJ-17.S58`, `UJ-17.S59`, `UJ-17.S60`, `UJ-17.E30`, `UJ-17.S67`, `UJ-17.E36`, `UJ-17.S78`, `UJ-17.E55`, `UJ-17.E56` |
 | `REQ-CUST-GOV-026` | MUST | School doctor and dentist checks (state and date only) | `UP-09`, `UP-12`, `UP-04`, `UP-01` | `UJ-19.S7`, `UJ-19.S8`, `UJ-19.S9`, `UJ-19.E5`, `UJ-19.E6`, `UJ-19.E7`, `UJ-19.E20`, `UJ-19.E22`, `UJ-19.E30`, `UJ-19.E34`, `UJ-19.E36` |
 | `REQ-CUST-GOV-027` | MUST | Several sign-in addresses and linked accounts | `UP-01`, `UP-02`, `UP-04` | `UJ-11.S19`, `UJ-11.S20`, `UJ-11.S21`, `UJ-11.E19`, `UJ-11.E20`, `UJ-11.E21`, `UJ-11.E22` |
@@ -218,6 +219,9 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-GOV-069` | MUST | The real class of a child by hand | `UP-09`, `UP-12` | `UJ-17.S149`, `UJ-17.E145` |
 | `REQ-CUST-GOV-070` | MUST | Important information of a child, entered once | `UP-12`, `UP-04`, `UP-01`, `UP-09` | `UJ-06.S80`, `UJ-06.S81`, `UJ-06.E80`, `UJ-06.E81`, `UJ-06.E82` |
 | `REQ-CUST-GOV-071` | MUST | Emergency list to hang up | `UP-12`, `UP-07`, `UP-04`, `UP-09`, `UP-01` | `UJ-06.S82`, `UJ-06.S83`, `UJ-06.S84`, `UJ-06.E80`, `UJ-06.E82` |
+| `REQ-CUST-GOV-054` | MUST | Parts of the day | `UP-09`, `UP-01` | `UJ-03.S86`, `UJ-03.E86`, `UJ-09.S82`, `UJ-09.S92`, `UJ-09.E88` |
+| `REQ-CUST-GOV-055` | MUST | Staff plan (*Einsatzplan*) | `UP-12`, `UP-04`, `UP-09` | `UJ-09.S80`, `UJ-09.S81`, `UJ-09.E80`, `UJ-09.S82`, `UJ-03.S90`, `UJ-09.S94`, `UJ-09.E89` |
+| `REQ-CUST-GOV-056` | MUST | Announced visits | `UP-04`, `UP-07`, `UP-09` | `UJ-09.S87`, `UJ-09.S88`, `UJ-09.E84`, `UJ-09.E85`, `UJ-03.S89`, `UJ-09.S95` |
 | `REQ-CUST-ADM-001` | MUST | Public inquiry form | `UP-13`, `UP-12` | `UJ-08.S1`, `UJ-08.E1` |
 | `REQ-CUST-ADM-002` | MUST | Pipeline & waitlist | `UP-12`, `UP-09` | `UJ-08.S2`, `UJ-08.S3`, `UJ-08.E3`, `UJ-08.S1`, `UJ-08.S7`, `UJ-08.S31`, `UJ-08.S32` |
 | `REQ-CUST-ADM-003` | MUST | Info events & trial days | `UP-13`, `UP-04`, `UP-12` | `UJ-08.S2`, `UJ-08.S6`, `UJ-08.E6`, `UJ-08.S30`, `UJ-08.E30`, `UJ-08.E31`, `UJ-08.S32` |
@@ -230,17 +234,20 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ADM-010` | SHOULD | Siblings | `UP-01`, `UP-12` | `UJ-08.S5` |
 | `REQ-CUST-ADM-011` | MUST | Pupil lists and statistics export on request | `UP-09`, `UP-12`, `UP-04` | `UJ-07.S5`, `UJ-07.S7`, `UJ-07.E6`, `UJ-07.E8` |
 | `REQ-CUST-SAFE-001` | MUST | Roll call | `UP-04`, `UP-11` | `UJ-09.S1`, `UJ-09.E1`, `UJ-09.S31`, `UJ-09.S11`, `UJ-09.E45`, `UJ-09.S50`, `UJ-09.S46`, `UJ-09.E52`, `UJ-06.S28` |
-| `REQ-CUST-SAFE-002` | MUST | Missing-child alert | `UP-04`, `UP-01`, `UP-12` | `UJ-09.S1`, `UJ-09.E3`, `UJ-09.E1`, `UJ-09.E30`, `UJ-09.S31`, `UJ-09.S41`, `UJ-09.E41`, `UJ-09.E42`, `UJ-09.E45`, `UJ-09.E46`, `UJ-03.E36`, `UJ-09.S47`, `UJ-09.S49`, `UJ-09.S50`, `UJ-09.S51`, `UJ-09.S52`, `UJ-09.S54`, `UJ-09.E48`, `UJ-09.E51`, `UJ-03.E47`, `UJ-09.S45`, `UJ-09.E52`, `UJ-09.E53`, `UJ-09.E54`, `UJ-09.E56`, `UJ-09.E55` |
+| `REQ-CUST-SAFE-002` | MUST | Missing-child alert | `UP-04`, `UP-01`, `UP-12` | `UJ-09.S1`, `UJ-09.E3`, `UJ-09.E1`, `UJ-09.E30`, `UJ-09.S31`, `UJ-09.S41`, `UJ-09.E41`, `UJ-09.E42`, `UJ-09.E45`, `UJ-09.E46`, `UJ-03.E36`, `UJ-09.S47`, `UJ-09.S49`, `UJ-09.S50`, `UJ-09.S51`, `UJ-09.S52`, `UJ-09.S54`, `UJ-09.E48`, `UJ-09.E51`, `UJ-03.E47`, `UJ-09.S45`, `UJ-09.E52`, `UJ-09.E53`, `UJ-09.E54`, `UJ-09.E56`, `UJ-09.E55`, `UJ-09.S89`, `UJ-09.E86`, `UJ-09.S91` |
 | `REQ-CUST-SAFE-003` | MUST | Late arrival & early pickup | `UP-01`, `UP-04` | `UJ-09.S2`, `UJ-09.S11`, `UJ-09.E9`, `UJ-03.E46`, `UJ-09.E56` |
 | `REQ-CUST-SAFE-004` | MUST | Proxy absence | `UP-12`, `UP-02` | `UJ-09.S3`, `UJ-09.E10`, `UJ-09.S30`, `UJ-09.E56` |
 | `REQ-CUST-SAFE-005` | MUST | Planned leave requests | `UP-01`, `UP-09` | `UJ-09.S4`, `UJ-09.E2`, `UJ-09.E8`, `UJ-09.E56` |
 | `REQ-CUST-SAFE-006` | SHOULD | Attendance overview | `UP-04`, `UP-09` | `UJ-09.S10`, `UJ-09.S31` |
 | `REQ-CUST-SAFE-007` | MUST | Emergency broadcast | `UP-09`, `UP-12`, `UP-01` | `UJ-09.S5`, `UJ-09.E4`, `UJ-09.S70`, `UJ-09.E70` |
-| `REQ-CUST-SAFE-008` | SHOULD | Evacuation headcount | `UP-09`, `UP-04`, `UP-11`, `UP-07` | `UJ-09.S6`, `UJ-09.E5`, `UJ-09.S42`, `UJ-09.E43`, `UJ-09.S51`, `UJ-09.E48`, `UJ-09.E49`, `UJ-09.E53`, `UJ-09.E54`, `UJ-09.E55` |
+| `REQ-CUST-SAFE-008` | MUST | Evacuation and assembly point | `UP-09`, `UP-04`, `UP-11`, `UP-07`, `UP-12` | `UJ-09.S6`, `UJ-09.E5`, `UJ-09.S42`, `UJ-09.E43`, `UJ-09.S51`, `UJ-09.E48`, `UJ-09.E49`, `UJ-09.E53`, `UJ-09.E54`, `UJ-09.E55`, `UJ-09.S84`, `UJ-09.S85`, `UJ-09.S86`, `UJ-09.E81`, `UJ-09.E82`, `UJ-09.E83`, `UJ-09.E84`, `UJ-09.S89`, `UJ-09.S90`, `UJ-09.S91`, `UJ-09.S92`, `UJ-09.E87`, `UJ-09.E88`, `UJ-09.E90`, `UJ-09.E91`, `UJ-09.E92` |
 | `REQ-CUST-SAFE-009` | SHOULD | Incident reports (*Unfallmeldung*) | `UP-04`, `UP-01` | `UJ-09.S7`, `UJ-09.E6` |
 | `REQ-CUST-SAFE-010` | SHOULD | Medication | `UP-07`, `UP-01` | `UJ-09.S12`, `UJ-09.S33`, `UJ-09.S43`, `UJ-09.S44`, `UJ-09.E44`, `UJ-09.S48`, `UJ-09.S53`, `UJ-09.E50` |
 | `REQ-CUST-SAFE-011` | SHOULD | Excursion mode | `UP-04` | `UJ-09.S9`, `UJ-09.E46`, `UJ-09.S55` |
-| `REQ-CUST-SAFE-012` | MUST | Pickup restrictions | `UP-07`, `UP-14`, `UP-09` | `UJ-09.S8`, `UJ-10.S3`, `UJ-03.E3`, `UJ-19.E21`, `UJ-09.S32`, `UJ-09.E9`, `UJ-09.E42`, `UJ-06.E27`, `UJ-03.E45`, `UJ-03.E46`, `UJ-09.E47`, `UJ-09.E51`, `UJ-09.S46`, `UJ-09.S45`, `UJ-09.E56`, `UJ-06.E32`, `UJ-09.S55`, `UJ-02.E88`, `UJ-17.E120`, `UJ-17.E121`, `UJ-04.E61`, `UJ-06.E82`, `UJ-03.E73`, `UJ-10.S50`, `UJ-10.S51`, `UJ-10.E50`, `UJ-10.E51`, `UJ-10.E52`, `UJ-10.E53`, `UJ-10.E54` |
+| `REQ-CUST-SAFE-012` | MUST | Pickup restrictions | `UP-07`, `UP-14`, `UP-09` | `UJ-09.S8`, `UJ-10.S3`, `UJ-03.E3`, `UJ-19.E21`, `UJ-09.S32`, `UJ-09.E9`, `UJ-09.E42`, `UJ-06.E27`, `UJ-03.E45`, `UJ-03.E46`, `UJ-09.E47`, `UJ-09.E51`, `UJ-09.S46`, `UJ-09.S45`, `UJ-09.E56`, `UJ-06.E32`, `UJ-09.S55`, `UJ-02.E88`, `UJ-17.E120`, `UJ-17.E121`, `UJ-04.E61`, `UJ-06.E82`, `UJ-03.E73`, `UJ-10.S50`, `UJ-10.S51`, `UJ-10.E50`, `UJ-10.E51`, `UJ-10.E52`, `UJ-10.E53`, `UJ-10.E54`, `UJ-09.E81`, `UJ-09.E86`, `UJ-09.E90`, `UJ-09.E92` |
+| `REQ-CUST-SAFE-013` | MUST | Attendance list (*Wer ist da*) | `UP-07`, `UP-09`, `UP-04` | `UJ-09.S82`, `UJ-09.S83`, `UJ-09.S88`, `UJ-09.E81`, `UJ-09.E83`, `UJ-09.S92`, `UJ-09.S93`, `UJ-09.E88`, `UJ-09.E90` |
+| `REQ-CUST-SAFE-014` | MUST | Week overview for the emergency folder | `UP-09` | `UJ-09.S83`, `UJ-09.E81` |
+| `REQ-CUST-SAFE-015` | MUST | A child missing after an alarm: who is told first | `UP-09`, `UP-07` | `UJ-09.S89`, `UJ-09.E86`, `UJ-09.S91`, `UJ-09.E91`, `UJ-09.E87` |
 | `REQ-CUST-PAY-001` | MUST | Pay profile per staff member | `UP-08`, `UP-04`, `UP-11` | `UJ-18.S2`, `UJ-18.S3`, `UJ-18.S8`, `UJ-18.S17`, `UJ-18.S22`, `UJ-18.E7`, `UJ-18.E11`, `UJ-18.E15`, `UJ-18.E19`, `UJ-18.E21`, `UJ-18.S23`, `UJ-18.S12`, `UJ-18.S16`, `UJ-18.S21` |
 | `REQ-CUST-PAY-002` | MUST | Rates as settings, per calendar year | `UP-08` | `UJ-18.S1`, `UJ-18.S7`, `UJ-18.S17`, `UJ-18.S21`, `UJ-18.E6`, `UJ-18.S40`, `UJ-18.E40` |
 | `REQ-CUST-PAY-003` | MUST | Monthly payroll run | `UP-08` | `UJ-18.S4`, `UJ-18.S9`, `UJ-18.S10`, `UJ-18.S12`, `UJ-18.S23`, `UJ-18.S18`, `UJ-18.S21`, `UJ-18.S22`, `UJ-18.E3`, `UJ-18.E8`, `UJ-18.E18`, `UJ-18.E19`, `UJ-18.E17`, `UJ-18.E21` |
@@ -279,7 +286,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-TECH-RPC-007` | MUST | Graceful shutdown | `UJ-12.S2` + Go integration test (SIGTERM drain) |
 | `REQ-TECH-RPC-008` | MUST | UX baseline | `UJ-07.S1`, `UJ-01.S12`, `UJ-11.S8` + `axe-core` on every E2E page + the 390 px runs of `REQ-TECH-QA-003`, `UJ-02.S109`, `UJ-02.S110`, `UJ-02.E105` |
 | `REQ-TECH-RPC-009` | SHOULD | Web Push | `UJ-04.S11`, `UJ-04.E6`, `UJ-11.S1`, `UJ-03.S46` |
-| `REQ-TECH-RPC-010` | SHOULD | Offline vault | `UJ-09.S6`, `UJ-09.S9`, `UJ-03.S3`, `UJ-09.S42`, `UJ-09.E43`, `UJ-09.E46`, `UJ-09.S55`, `UJ-11.E51` |
+| `REQ-TECH-RPC-010` | SHOULD | Offline vault | `UJ-09.S6`, `UJ-09.S9`, `UJ-03.S3`, `UJ-09.S42`, `UJ-09.E43`, `UJ-09.E46`, `UJ-09.S55`, `UJ-11.E51`, `UJ-09.S85`, `UJ-09.E83`, `UJ-09.S90` |
 | `REQ-TECH-RPC-011` | SHOULD | New-version reload | `UJ-12.S7` |
 | `REQ-TECH-RPC-012` | MUST | Design tokens & theme delivery | `UJ-11.S7`, `UJ-11.S8`, `UJ-11.S15`, `UJ-11.E7`, `UJ-11.E8` + CI token lint (no raw colours outside `tokens.css`), `UJ-11.E16`, `UJ-11.E17` |
 | `REQ-TECH-RPC-013` | MUST | Print view of every screen | `UJ-17.S61`, `UJ-17.S67` |
@@ -314,7 +321,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-TECH-QA-001` | MUST | No mocks, no bypasses | CI forbidden-symbol scan on every push |
 | `REQ-TECH-QA-002` | MUST | Coverage | CI `go test -cover` gate (≥ 90 % on core packages) |
 | `REQ-TECH-QA-003` | MUST | Journey suite | CI: every step ID of a started phase has exactly one tagged test; the screen-coverage check of AGENTS.md §8; the phone project runs the steps listed under *Phone* in each journey header |
-| `REQ-TECH-QA-004` | MUST | Offline & restart | `UJ-03.S3`, `UJ-03.E4`, `UJ-09.S6`, `UJ-12.E2` (Playwright offline + server restart), `UJ-06.E28`, `UJ-09.E52`, `UJ-09.E53`, `UJ-06.E31` |
+| `REQ-TECH-QA-004` | MUST | Offline & restart | `UJ-03.S3`, `UJ-03.E4`, `UJ-09.S6`, `UJ-09.S85`, `UJ-09.E83`, `UJ-12.E2` (Playwright offline + server restart), `UJ-06.E28`, `UJ-09.E52`, `UJ-09.E53`, `UJ-06.E31` |
 | `REQ-TECH-QA-005` | MUST | Leak check | Teardown hook of every integration/E2E test |
 | `REQ-TECH-QA-006` | SHOULD | Observability | `UJ-12.S4` + `/metrics` contract test (loopback only) |
 | `REQ-TECH-QA-007` | MUST | A11y & hygiene gates | CI `axe-core`, sharp-s scan, PII/secret scan |

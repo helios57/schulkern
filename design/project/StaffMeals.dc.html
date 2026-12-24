@@ -61,6 +61,7 @@ a{color:inherit}
     </div>
 
     <sc-if value="{{is_finance}}" hint-placeholder-val="{{ false }}">
+      <sc-if value="{{enter}}" hint-placeholder-val="{{ false }}"><section class="sk-card sk-vstack" aria-labelledby="sm-t-abo" style="max-width: 720px"><h2 class="sk-h3" id="sm-t-abo">Abo für Lukas Meier</h2><fieldset style="border: 0; margin: 0; padding: 0"><legend class="sk-label">Wochentage</legend><div class="sk-seg" style="display: flex"><button type="button" aria-pressed="false">Mo</button><button type="button" aria-pressed="true">Di</button><button type="button" aria-pressed="false">Mi</button><button type="button" aria-pressed="true">Do</button><button type="button" aria-pressed="false">Fr</button></div></fieldset><div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="sm-abo-menu">Menü</label><select class="sk-input" id="sm-abo-menu"><option selected>Vegetarisch</option><option>Standard</option></select></div><div class="sk-field"><label class="sk-label" for="sm-abo-from">Ab</label><input class="sk-input sk-num" id="sm-abo-from" type="text" inputmode="numeric" autocomplete="off" value="18.01.2027"></div></div><div class="sk-notice-line" role="note"><span>Lukas Meier wird informiert.</span></div><div class="sk-actions"><button type="button" class="sk-btn">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary">Speichern</button></div></section></sc-if>
       <section aria-labelledby="sm-t-all" style="display: flex; flex-direction: column; gap: 12px">
         <h2 class="sk-h3" id="sm-t-all">Personal- und Gästeessen</h2>
         <div class="sk-fieldrow" style="max-width: 560px">
@@ -129,6 +130,7 @@ a{color:inherit}
 
         <section class="sk-card" aria-labelledby="sm-t-own" style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
           <h2 class="sk-h3" id="sm-t-own">Meine Anmeldungen</h2>
+          <sc-if value="{{hasAbo}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 7.5v.5"/></svg><span style="flex: 1; min-width: 0"><strong>Jede Woche: Dienstag und Donnerstag</strong>, Lernwil, vegetarisch. Die Wochentage trägt das Schulbüro ein. Bist du weg, ist das Essen von selbst abgemeldet.</span></div></sc-if>
           <p class="sk-help" style="margin: 0">Bis 08:00 am selben Tag abgemeldet, wird ein Essen nicht verrechnet.</p>
           <ul style="list-style: none; margin: 0; padding: 0">
             <sc-for list="{{own}}" as="o" hint-placeholder-count="2">
@@ -145,7 +147,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Lehrperson: anmelden","options":["Lehrperson: anmelden","Küche: Mein Essen","Finanzen: Übersicht"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1100}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Lehrperson: anmelden","options":["Lehrperson: anmelden","Lehrperson: Abo pro Wochentag","Küche: Mein Essen","Finanzen: Übersicht","Sekretariat: Abo eintragen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1210}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -159,11 +161,12 @@ class Component extends DCLogic {
     const phone = this.props.frame === 'phone';
     const st = this.state;
     const view = this.props.ansicht ?? 'Lehrperson: anmelden';
-    const fin = view === 'Finanzen: Übersicht', kitchen = view === 'Küche: Mein Essen';
+    const abo = view === 'Lehrperson: Abo pro Wochentag';
+    const fin = view === 'Finanzen: Übersicht' || view === 'Sekretariat: Abo eintragen', kitchen = view === 'Küche: Mein Essen';
     // every staff member signs up for the own meal and a guest's; finance and the office also see the month
-    const P = fin ? ['Thomas Frei', 'TF', 'Finanzen'] : kitchen ? ['Elena Rossi', 'ER', 'Küche'] : ['Lukas Meier', 'LM', 'Lehrperson und Coach'];
+    const P = view === 'Sekretariat: Abo eintragen' ? ['Andrea Brunner', 'AB', 'Sekretariat'] : fin ? ['Thomas Frei', 'TF', 'Finanzen'] : kitchen ? ['Elena Rossi', 'ER', 'Küche'] : ['Lukas Meier', 'LM', 'Lehrperson und Coach'];
     const day = kitchen ? 'Do 19.11.2026 · Spielhausen · ' : 'Di 17.11.2026 · Lernwil · ';
-    if (st.view !== view) Object.assign(st, { view: view, note: '', guest: view === 'Lehrperson: anmelden', menu: kitchen ? ['Standard', 'Standard'] : ['Vegetarisch', 'Vegetarisch'], own: fin || kitchen ? [] : [{ id: 1, name: 'Mein Essen', meta: 'Di 10.11.2026 · Lernwil · Vegetarisch · CHF 4.75' }] });
+    if (st.view !== view) Object.assign(st, { view: view, note: '', guest: view === 'Lehrperson: anmelden', menu: kitchen ? ['Standard', 'Standard'] : ['Vegetarisch', 'Vegetarisch'], own: abo ? [{ id: 1, name: 'Mein Essen', meta: 'Di 17.11.2026 · Lernwil · Vegetarisch' }, { id: 4, name: 'Mein Essen', meta: 'Do 19.11.2026 · Lernwil · Vegetarisch' }] : fin || kitchen ? [] : [{ id: 1, name: 'Mein Essen', meta: 'Di 10.11.2026 · Lernwil · Vegetarisch · CHF 4.75' }] });
     const menus = (i) => ['Standard', 'Vegetarisch', 'Vegan'].map((x) => ({ name: x, on: st.menu[i] === x, pick: () => this.setState({ menu: st.menu.map((m, j) => (j === i ? x : m)) }) }));
     const add = (e) => {
       if (e && e.preventDefault) e.preventDefault();
@@ -180,14 +183,14 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1100px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1210px',
       is_teacher: !fin && !kitchen, is_finance: fin, is_kitchen: kitchen, who: P[0], initials: P[1], role: P[2], title: kitchen ? 'Mein Essen' : 'Mittagstisch',
       date: kitchen ? '19.11.2026' : '17.11.2026', weekday: kitchen ? 'Donnerstag' : 'Dienstag', place: kitchen ? 'Spielhausen' : 'Lernwil', guestName: 'Gast von ' + P[0],
       who2: [
         { name: 'Für mich', on: st.me, flip: () => this.setState({ me: !st.me }), guest: false, menuLabel: 'Menü für mich', menus: menus(0), price: 'CHF 4.75, auf deine Rechnung.' },
         { name: 'Für einen Gast', on: st.guest, flip: () => this.setState({ guest: !st.guest }), guest: true, menuLabel: 'Menü für den Gast', menus: menus(1), price: 'Bezahlt die Schule.' }
       ],
-      add: add, note: st.note,
+      add: add, note: st.note, hasAbo: abo, enter: view === 'Sekretariat: Abo eintragen',
       own: st.own.map((o) => ({ name: o.name, meta: o.meta, label: o.name + ' abmelden, ' + o.meta.slice(0, 13), off: () => this.setState({ own: st.own.filter((x) => x.id !== o.id), note: '' }) })), noOwn: !st.own.length,
       site: st.site, setSite: (e) => this.setState({ site: e.target.value }), rows: rows, hasRows: rows.length > 0, noRows: rows.length === 0
     };

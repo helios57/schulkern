@@ -108,7 +108,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Offen","options":["Offen","Unter dem Minimum","Pflicht-Halbtag fehlt","Begründung fehlt","Ablehnen","Grund fehlt","Bewilligt","Abgelehnt","Vom Elternteil zurückgezogen","Von jemand anderem entschieden","Nach dem ersten Tag","Inzwischen geändert","Keine Gesuche"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1380}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Offen","options":["Offen","Unter dem Minimum","Pflicht-Halbtag fehlt","Begründung fehlt","Ablehnen","Grund fehlt","Bewilligt","Abgelehnt","Vom Elternteil zurückgezogen","Von jemand anderem entschieden","Nach dem ersten Tag","Inzwischen geändert","Keine Gesuche","Mittag dazu"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1450}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -130,8 +130,11 @@ class Component extends DCLogic {
     // half-days: 10 characters, Mo–Fr morning then Mo–Fr afternoon; b = before, a = after
     const D = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
     const HALF = ['Vormittag', 'Nachmittag'];
-    const week = (b, a) => HALF.map((label, h) => ({ label: label, cells: D.map((d, i) => {
-      const was = b[h * 5 + i] === '1', will = (a || b)[h * 5 + i] === '1';
+    // the midday: with both half-days included by itself, with one of them only when it was added (m: five characters), never alone
+    const noon = (x, m) => D.map((d, i) => x[i] === '1' && x[5 + i] === '1' ? '1' : (x[i] !== x[5 + i] && m[i] === '1' ? '1' : '0')).join('');
+    const parts = (x, m) => [x.slice(0, 5), noon(x, m || '00000'), x.slice(5)];
+    const week = (b, a, bm, am) => ['Vormittag', 'Mittag', 'Nachmittag'].map((label, h) => ({ label: label, cells: D.map((d, i) => {
+      const was = parts(b, bm)[h][i] === '1', will = parts(a || b, a ? am : bm)[h][i] === '1';
       const k = will ? (was ? 'on' : 'new') : (was ? 'gone' : 'off');
       return { d: d, cls: 'sk-slot' + ({ on: '', new: ' sk-slot--pending', gone: ' sk-slot--warn', off: ' sk-slot--free' })[k],
         icon: ({ on: 'M5 12l5 5 9-10', new: 'M12 5v14M5 12h14', gone: 'M6 6l12 12M18 6L6 18', off: 'M8 12h8' })[k],
@@ -156,10 +159,10 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1380px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1450px',
       who: me.who, ini: me.ini, roleName: me.roleName, menu: me.menu.map((x) => Object.assign({ cur: x.href === (me.menu[0].href) ? 'page' : 'false' }, x)),
       warnText: must ? 'Ein Pflicht-Halbtag der Stufe Primarschule fehlt: Do Nachmittag.' : '4 Halbtage liegen unter dem Minimum von 5 Halbtagen.',
-      detail: is('Offen', 'Unter dem Minimum', 'Pflicht-Halbtag fehlt', 'Begründung fehlt', 'Ablehnen', 'Grund fehlt', 'Vom Elternteil zurückgezogen', 'Von jemand anderem entschieden', 'Nach dem ersten Tag', 'Inzwischen geändert'),
+      detail: is('Offen', 'Mittag dazu', 'Unter dem Minimum', 'Pflicht-Halbtag fehlt', 'Begründung fehlt', 'Ablehnen', 'Grund fehlt', 'Vom Elternteil zurückgezogen', 'Von jemand anderem entschieden', 'Nach dem ersten Tag', 'Inzwischen geändert'),
       settled: settled, effects: !settled, past: is('Nach dem ersten Tag'),
       settledText: is('Vom Elternteil zurückgezogen') ? 'Mirjam Keller hat das Gesuch für Leo Keller soeben zurückgezogen. Es ist nichts zu entscheiden.' : 'Petra Lang hat das Gesuch für Leo Keller um 14:05 abgelehnt. Es ist nichts mehr zu entscheiden.',
       low: lowK,
@@ -167,16 +170,16 @@ class Component extends DCLogic {
       reject: is('Ablehnen', 'Grund fehlt'),
       rejectErr: is('Grund fehlt'),
       stale: is('Inzwischen geändert'),
-      plain: is('Offen', 'Nach dem ersten Tag', 'Inzwischen geändert'),
+      plain: is('Offen', 'Mittag dazu', 'Nach dem ersten Tag', 'Inzwischen geändert'),
       okMsg: is('Bewilligt'),
       noMsg: is('Abgelehnt'),
       none: is('Bewilligt', 'Abgelehnt', 'Keine Gesuche'),
       rowNew: is('Bewilligt'),
       rowNo: is('Abgelehnt'),
       kid: stale ? 'Mael Wyss, 4. Klasse' : 'Leo Keller, 3. Klasse', by: stale ? 'Sandra Wyss' : 'Mirjam Keller', at: stale ? '05.10.2026, 20:30' : '05.10.2026, 19:40',
-      wk: week(b, a), change: count(b) + ' → ' + count(a) + ' Halbtage · ' + (names(b, a, '1') ? 'dazu: ' + names(b, a, '1') : 'weg: ' + names(b, a, '0')),
-      why: stale ? '«Mael hat am Donnerstag Musikschule.»' : (must ? '«Leo hat am Donnerstag Musikschule.»' : lowK ? '«Leo kommt bis Ostern nur am Vormittag, wie besprochen.»' : (rej ? '«Leo hat am Donnerstag Fussballtraining.»' : '«Ich arbeite neu am Freitag.»')),
-      preview: [{ k: 'Schulgeld', v: chf(count(b) * 175) + ' → ' + chf(count(a) * 175) + ' pro Monat' }, { k: 'Bus', v: count(a) > count(b) ? 'Fahrt am Fr Vormittag fehlt, buchen die Eltern' : 'Fahrten an den wegfallenden Halbtagen enden' }, { k: 'Mittagstisch', v: count(a) > count(b) ? 'keine Änderung' : 'Essen an den wegfallenden Nachmittagen enden' }, { k: 'Module', v: rej || lowK ? 'Werken (Do 13:30–14:30) liegt danach ausserhalb der Halbtage.' : 'kein Modul ausserhalb der Halbtage' }],
+      wk: is('Mittag dazu') ? week(b, b, '00000', '10000') : week(b, a), change: is('Mittag dazu') ? 'dazu: Mo Mittag, ' + count(b) + ' Halbtage wie bisher' : count(b) + ' → ' + count(a) + ' Halbtage · ' + (names(b, a, '1') ? 'dazu: ' + names(b, a, '1') : 'weg: ' + names(b, a, '0')),
+      why: is('Mittag dazu') ? '«Leo bleibt am Montag neu über Mittag.»' : stale ? '«Mael hat am Donnerstag Musikschule.»' : (must ? '«Leo hat am Donnerstag Musikschule.»' : lowK ? '«Leo kommt bis Ostern nur am Vormittag, wie besprochen.»' : (rej ? '«Leo hat am Donnerstag Fussballtraining.»' : '«Ich arbeite neu am Freitag.»')),
+      preview: [{ k: 'Schulgeld', v: is('Mittag dazu') ? 'keine Änderung' : chf(count(b) * 175) + ' → ' + chf(count(a) * 175) + ' pro Monat' }, { k: 'Bus', v: is('Mittag dazu') ? 'keine Änderung' : count(a) > count(b) ? 'Fahrt am Fr Vormittag fehlt, buchen die Eltern' : 'Fahrten an den wegfallenden Halbtagen enden' }, { k: 'Mittagstisch', v: count(a) > count(b) ? 'keine Änderung' : 'Essen an den wegfallenden Nachmittagen enden' }, { k: 'Module', v: rej || lowK ? 'Werken (Do 13:30–14:30) liegt danach ausserhalb der Halbtage.' : 'kein Modul ausserhalb der Halbtage' }],
       tell: stale ? 'Sandra Wyss, Reto Wyss und Lukas Meier (Klassenlehrperson und Coach)' : 'Mirjam Keller und Lukas Meier (Klassenlehrperson und Coach)',
       overValue: must ? 'Musikschule, bis zum Sommer' : is('Unter dem Minimum') ? 'reduziertes Pensum bis Ostern' : '', noValue: is('Ablehnen') ? 'Pflicht-Halbtag für die 3. Klasse' : '',
       open: (stale || settled ? [] : [{ name: 'Leo Keller', meta: 'ab 19.10.2026 · Mirjam Keller', low: lowK, cur: 'true' }]).concat([{ name: 'Mael Wyss', meta: 'ab 19.10.2026 · ' + (stale ? 'Sandra Wyss' : 'Reto Wyss'), low: false, cur: stale ? 'true' : 'false' }]),

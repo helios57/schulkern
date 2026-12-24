@@ -91,8 +91,14 @@ a{color:inherit}
       <form class="sk-form" style="max-width: 720px">
         <section class="sk-card sk-vstack" aria-labelledby="sd-t-pick">
           <div class="sk-cluster"><h2 class="sk-h3 sk-grow" id="sd-t-pick">Neue Halbtage für Leo</h2><span class="sk-chip sk-chip--primary sk-num" role="status">{{pickCount}}</span></div>
-          <sc-for list="{{pick}}" as="r" hint-placeholder-count="2"><div class="sk-label" style="margin: 0" id="{{r.id}}">{{r.label}}</div>
+          <sc-for list="{{pickAm}}" as="r" hint-placeholder-count="2"><div class="sk-label" style="margin: 0" id="{{r.id}}">{{r.label}}</div>
           <div class="sk-seg" role="group" aria-labelledby="{{r.id}}" style="display: flex"><sc-for list="{{r.cells}}" as="c" hint-placeholder-count="5"><button type="button" aria-pressed="{{c.on}}" onClick="{{c.toggle}}" style="flex: 1 1 0; padding: 4px 2px">{{c.d}}</button></sc-for></div></sc-for>
+          <div class="sk-label" style="margin: 0" id="sd-noon">Mittag</div>
+          <div class="sk-seg" role="group" aria-labelledby="sd-noon" style="display: flex"><sc-for list="{{noonPick}}" as="c" hint-placeholder-count="5"><sc-if value="{{c.can}}" hint-placeholder-val="{{ true }}"><button type="button" aria-pressed="{{c.on}}" aria-label="{{c.label}}" onClick="{{c.toggle}}" style="flex: 1 1 0; padding: 4px 2px">{{c.d}}</button></sc-if><sc-if value="{{c.not}}" hint-placeholder-val="{{ false }}"><button type="button" aria-pressed="{{c.on}}" aria-label="{{c.label}}" aria-disabled="true" style="flex: 1 1 0; padding: 4px 2px; opacity: .55">{{c.d}}</button></sc-if></sc-for></div>
+<sc-for list="{{pickPm}}" as="r" hint-placeholder-count="2"><div class="sk-label" style="margin: 0" id="{{r.id}}">{{r.label}}</div>
+          <div class="sk-seg" role="group" aria-labelledby="{{r.id}}" style="display: flex"><sc-for list="{{r.cells}}" as="c" hint-placeholder-count="5"><button type="button" aria-pressed="{{c.on}}" onClick="{{c.toggle}}" style="flex: 1 1 0; padding: 4px 2px">{{c.d}}</button></sc-for></div></sc-for>
+          <p class="sk-help" style="margin: 0">Mit Vormittag und Nachmittag ist der Mittag inbegriffen. Mit nur einem davon kannst du ihn dazunehmen.</p>
+          <sc-if value="{{lostNoon}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 7.5v.5"/></svg><span style="flex: 1; min-width: 0">Am Montag fällt mit dem Vormittag auch der Mittag weg.</span></div></sc-if>
           <sc-if value="{{low}}" hint-placeholder-val="{{ false }}"><div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><span class="sk-strong">{{warnText}}</span> Du kannst das Gesuch trotzdem einreichen. Die Schulleitung entscheidet mit einer Begründung.</div></div></sc-if>
         </section>
         <div class="sk-field"><label class="sk-label" for="sd-from">Gültig ab</label><input class="sk-input sk-num" id="sd-from" type="text" inputmode="numeric" autocomplete="off" value="{{from}}" aria-invalid="{{badDate}}" aria-describedby="sd-from-h" style="max-width: 220px">
@@ -115,17 +121,17 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Aktueller Stundenplan","options":["Aktueller Stundenplan","Gesuch ausfüllen","Unter dem Minimum","Pflicht-Halbtag fehlt","Frist nicht eingehalten","Nicht am Beginn einer Epoche","Nach dem Ende der Einschreibung","Eingereicht","Bewilligt","Abgelehnt","Zurückgezogen","Zu spät zurückgezogen","Zweiter Haushalt","Kein Kind sichtbar"],"section":"Board state"},"umfang":{"editor":"enum","default":"Schulgeld, Bus, Mittagstisch, Module","options":["Schulgeld, Bus, Mittagstisch, Module","Nur Stundenplan"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1200}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Aktueller Stundenplan","options":["Aktueller Stundenplan","Gesuch ausfüllen","Unter dem Minimum","Pflicht-Halbtag fehlt","Frist nicht eingehalten","Nicht am Beginn einer Epoche","Nach dem Ende der Einschreibung","Mittag dazu","Mittag fällt mit weg","Mittag eingereicht","Eingereicht","Bewilligt","Abgelehnt","Zurückgezogen","Zu spät zurückgezogen","Zweiter Haushalt","Kein Kind sichtbar"],"section":"Board state"},"umfang":{"editor":"enum","default":"Schulgeld, Bus, Mittagstisch, Module","options":["Schulgeld, Bus, Mittagstisch, Module","Nur Stundenplan"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1340}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = Object.assign({ stand: 'Aktueller Stundenplan' }, { mask: null });
+    this.state = Object.assign({ stand: 'Aktueller Stundenplan' }, { mask: null, mids: null });
   }
   renderVals() {
     const st = this.state;
     const stand = this.props.stand ?? 'Aktueller Stundenplan';
     // the board state is a tweak; the buttons of the board move on from it
-    if (this._p !== stand) { this._p = stand; Object.assign(st, { stand: stand }, { mask: null }); }
+    if (this._p !== stand) { this._p = stand; Object.assign(st, { stand: stand }, { mask: null, mids: null }); }
     const is = (...a) => a.indexOf(st.stand) >= 0;
     const go = (s, more) => () => this.setState(Object.assign({ stand: s }, more || {}));
     const mode = this.props.scheme ?? 'light';
@@ -138,8 +144,11 @@ class Component extends DCLogic {
     // half-days: 10 characters, Mo–Fr morning then Mo–Fr afternoon; b = before, a = after
     const D = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
     const HALF = ['Vormittag', 'Nachmittag'];
-    const week = (b, a) => HALF.map((label, h) => ({ label: label, cells: D.map((d, i) => {
-      const was = b[h * 5 + i] === '1', will = (a || b)[h * 5 + i] === '1';
+    // the midday: with both half-days included by itself, with one of them only when it was added (m: five characters), never alone
+    const noon = (x, m) => D.map((d, i) => x[i] === '1' && x[5 + i] === '1' ? '1' : (x[i] !== x[5 + i] && m[i] === '1' ? '1' : '0')).join('');
+    const parts = (x, m) => [x.slice(0, 5), noon(x, m || '00000'), x.slice(5)];
+    const week = (b, a, bm, am) => ['Vormittag', 'Mittag', 'Nachmittag'].map((label, h) => ({ label: label, cells: D.map((d, i) => {
+      const was = parts(b, bm)[h][i] === '1', will = parts(a || b, a ? am : bm)[h][i] === '1';
       const k = will ? (was ? 'on' : 'new') : (was ? 'gone' : 'off');
       return { d: d, cls: 'sk-slot' + ({ on: '', new: ' sk-slot--pending', gone: ' sk-slot--warn', off: ' sk-slot--free' })[k],
         icon: ({ on: 'M5 12l5 5 9-10', new: 'M12 5v14M5 12h14', gone: 'M6 6l12 12M18 6L6 18', off: 'M8 12h8' })[k],
@@ -155,24 +164,28 @@ class Component extends DCLogic {
     const LEO = '1111001010'; // Mo Vormittag, Di ganzer Tag, Mi Vormittag, Do ganzer Tag
     const now = second ? '1111101010' : '1111001010';
     const wished = second ? '1111101110' : (drop ? '1111001000' : (is('Zurückgezogen') ? '1111001110' : '1111101010'));
-    const start = { 'Unter dem Minimum': '1111000000', 'Pflicht-Halbtag fehlt': '1111101000' }[st.stand] || '1111101010';
+    const start = { 'Mittag dazu': '1111001010', 'Mittag fällt mit weg': '0111101010', 'Unter dem Minimum': '1111000000', 'Pflicht-Halbtag fehlt': '1111101000' }[st.stand] || '1111101010';
     const mask = st.mask || start;
     const n = count(mask);
+    const midday = is('Mittag dazu', 'Mittag eingereicht', 'Mittag fällt mit weg');
+    const mids = st.mids || (midday ? '10000' : '00000');
+    const lostNoon = is('Mittag fällt mit weg');
     const full = (this.props.umfang ?? 'Schulgeld, Bus, Mittagstisch, Module') !== 'Nur Stundenplan';
-    const diff = [names(LEO, mask, '1') && 'dazu: ' + names(LEO, mask, '1'), names(LEO, mask, '0') && 'weg: ' + names(LEO, mask, '0')].filter(Boolean).join(' · ') || 'keine Änderung';
+    const diff = [is('Mittag dazu') && 'dazu: Mo Mittag', names(LEO, mask, '1') && 'dazu: ' + names(LEO, mask, '1'), names(LEO, mask, '0') && 'weg: ' + names(LEO, mask, '0')].filter(Boolean).join(' · ') || 'keine Änderung';
     const more = count(LEO) < n;
     const gonePm = names(LEO, mask, '0').indexOf('Nachmittag') >= 0;
     const warnText = n < 5 ? n + ' Halbtage liegen unter dem Minimum von 5 Halbtagen.' : is('Pflicht-Halbtag fehlt') ? 'Ein Pflicht-Halbtag der Stufe Primarschule fehlt: Do Nachmittag.' : is('Frist nicht eingehalten') ? 'Eine Änderung braucht 28 Tage Vorlauf. Rechtzeitig ist sie ab 02.11.2026.' : is('Nicht am Beginn einer Epoche') ? 'Eine Änderung beginnt mit einer Epoche. Die nächste beginnt am 26.10.2026.' : '';
+    const PICK = HALF.map((label, h) => ({ label: label, id: 'sd-h' + h, cells: D.map((d, i) => { const at = h * 5 + i; return { d: d, on: mask[at] === '1' ? 'true' : 'false', toggle: () => this.setState({ mask: mask.slice(0, at) + (mask[at] === '1' ? '0' : '1') + mask.slice(at + 1) }) }; }) }));
     const effective = is('Bewilligt', 'Zu spät zurückgezogen');
     const me = PEOPLE[second || none ? 'sw' : 'mk'];
     return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1200px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1340px',
       who: me.who, ini: me.ini, roleName: me.roleName, menu: me.menu.map((x) => Object.assign({ cur: x.href === (me.menu[0].href) ? 'page' : 'false' }, x)),
-      waiting: is('Eingereicht', 'Zweiter Haushalt'),
-      mine: is('Eingereicht'),
+      waiting: is('Eingereicht', 'Mittag eingereicht', 'Zweiter Haushalt'), lostNoon: lostNoon,
+      mine: is('Eingereicht', 'Mittag eingereicht'),
       second: is('Zweiter Haushalt'),
       approved: is('Bewilligt', 'Zu spät zurückgezogen'),
       rejected: is('Abgelehnt'),
@@ -180,25 +193,26 @@ class Component extends DCLogic {
       late: is('Zu spät zurückgezogen'),
       unchanged: is('Abgelehnt', 'Zurückgezogen'),
       badDate: is('Nach dem Ende der Einschreibung'),
-      viewNow: is('Aktueller Stundenplan', 'Eingereicht', 'Bewilligt', 'Abgelehnt', 'Zurückgezogen', 'Zu spät zurückgezogen', 'Zweiter Haushalt'),
+      viewNow: is('Aktueller Stundenplan', 'Eingereicht', 'Mittag eingereicht', 'Bewilligt', 'Abgelehnt', 'Zurückgezogen', 'Zu spät zurückgezogen', 'Zweiter Haushalt'),
       canAsk: is('Zweiter Haushalt', 'Aktueller Stundenplan', 'Bewilligt', 'Abgelehnt', 'Zurückgezogen', 'Zu spät zurückgezogen'),
-      form: is('Gesuch ausfüllen', 'Unter dem Minimum', 'Pflicht-Halbtag fehlt', 'Frist nicht eingehalten', 'Nicht am Beginn einer Epoche', 'Nach dem Ende der Einschreibung'),
-      hasReq: is('Eingereicht', 'Bewilligt', 'Abgelehnt', 'Zurückgezogen', 'Zu spät zurückgezogen', 'Zweiter Haushalt'),
+      form: is('Gesuch ausfüllen', 'Mittag dazu', 'Mittag fällt mit weg', 'Unter dem Minimum', 'Pflicht-Halbtag fehlt', 'Frist nicht eingehalten', 'Nicht am Beginn einer Epoche', 'Nach dem Ende der Einschreibung'),
+      hasReq: is('Eingereicht', 'Mittag eingereicht', 'Bewilligt', 'Abgelehnt', 'Zurückgezogen', 'Zu spät zurückgezogen', 'Zweiter Haushalt'),
       two: !second && !none, noChild: none, head: none ? '' : (second ? 'Mael Wyss, 4. Klasse' : 'Leo Keller, 3. Klasse') + ' · Schuljahr 2026/27 · ', noReq: is('Aktueller Stundenplan'), okDate: !is('Nach dem Ende der Einschreibung'),
       nowWeek: week(now), nowCount: count(now) + ' Halbtage', nowSince: effective ? 'Gilt bis 18.10.2026, danach der bewilligte Stundenplan.' : 'Gilt seit 17.08.2026.',
       ask: go('Gesuch ausfüllen'), askLabel: is('Aktueller Stundenplan') ? 'Halbtage ändern' : 'Neues Gesuch stellen',
-      reqWeek: week(now, wished), reqChange: names(now, wished, '1') ? 'dazu: ' + names(now, wished, '1') : 'weg: ' + names(now, wished, '0'), reqCount: count(now) + ' → ' + count(wished),
-      reqReason: second ? '«Mael bleibt am Mittwoch neu bis am Abend.»' : (drop ? '«Leo hat am Donnerstag Fussballtraining.»' : (is('Zurückgezogen') ? '«Ich arbeite am Mittwoch länger.»' : '«Ich arbeite neu am Freitag.»')),
+      reqWeek: is('Mittag eingereicht') ? week(now, now, '00000', '10000') : week(now, wished), reqChange: is('Mittag eingereicht') ? 'dazu: Mo Mittag' : names(now, wished, '1') ? 'dazu: ' + names(now, wished, '1') : 'weg: ' + names(now, wished, '0'), reqCount: is('Mittag eingereicht') ? count(now) + ', unverändert' : count(now) + ' → ' + count(wished),
+      reqReason: is('Mittag eingereicht') ? '«Leo bleibt am Montag neu über Mittag.»' : second ? '«Mael bleibt am Mittwoch neu bis am Abend.»' : (drop ? '«Leo hat am Donnerstag Fussballtraining.»' : (is('Zurückgezogen') ? '«Ich arbeite am Mittwoch länger.»' : '«Ich arbeite neu am Freitag.»')),
       reqBy: second ? 'Reto Wyss · 05.10.2026, 19:12' : 'Mirjam Keller · 05.10.2026, 19:40',
       withdraw: go('Zurückgezogen'),
-      pick: HALF.map((label, h) => ({ label: label, id: 'sd-h' + h, cells: D.map((d, i) => { const at = h * 5 + i; return { d: d, on: mask[at] === '1' ? 'true' : 'false', toggle: () => this.setState({ mask: mask.slice(0, at) + (mask[at] === '1' ? '0' : '1') + mask.slice(at + 1) }) }; }) })),
+      pickAm: PICK.slice(0, 1), pickPm: PICK.slice(1),
+      noonPick: D.map((d, i) => { const both = mask[i] === '1' && mask[5 + i] === '1', one = mask[i] !== mask[5 + i]; return { d: d, on: both || (one && mids[i] === '1') ? 'true' : 'false', fixed: both ? 'true' : 'false', label: d + (both ? ' Mittag, inbegriffen' : one ? ' Mittag' : ' Mittag, nur mit einem Halbtag'), can: one, not: !one, toggle: () => this.setState({ mask: mask, mids: mids.slice(0, i) + (mids[i] === '1' ? '0' : '1') + mids.slice(i + 1) }) }; }),
       pickNum: n, pickCount: n + ' von 10 Halbtagen', low: !!warnText, warnText: warnText,
-      from: is('Nach dem Ende der Einschreibung') ? '16.08.2027' : '19.10.2026', why: n < 5 ? 'Leo kommt bis Ostern nur am Vormittag, wie besprochen.' : 'Ich arbeite neu am Freitag.',
+      from: is('Nach dem Ende der Einschreibung') ? '16.08.2027' : '19.10.2026', why: is('Mittag dazu') ? 'Leo bleibt am Montag neu über Mittag.' : n < 5 ? 'Leo kommt bis Ostern nur am Vormittag, wie besprochen.' : 'Ich arbeite neu am Freitag.',
       preview: [
         { icon: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', t: 'Halbtage ' + count(LEO) + ' → ' + n, v: diff }
       ].concat(full ? [
         { icon: 'M3 7h18v11H3zM3 11h18M7 15h3', t: 'Schulgeld', v: chf(count(LEO) * 175) + ' → ' + chf(n * 175) + ' pro Monat' + (n === count(LEO) ? '' : ' (' + (more ? '+' : '−') + chf(Math.abs(n - count(LEO)) * 175).replace('CHF ', 'CHF ') + ')') },
-        { icon: 'M5 5h14v12H5zM5 12h14M8 17v3M16 17v3', t: 'Bus', v: more ? 'Für Fr Vormittag ist keine Fahrt gebucht. Buche sie nach der Bewilligung.' : 'Die Fahrten an den wegfallenden Halbtagen enden am 18.10.2026.' },
+        { icon: 'M5 5h14v12H5zM5 12h14M8 17v3M16 17v3', t: 'Bus', v: n === count(LEO) ? 'Keine Änderung nötig.' : more ? 'Für Fr Vormittag ist keine Fahrt gebucht. Buche sie nach der Bewilligung.' : 'Die Fahrten an den wegfallenden Halbtagen enden am 18.10.2026.' },
         { icon: 'M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 2-3 5-3 9h3zM17 12v9', t: 'Mittagstisch', v: gonePm ? 'Leos Mittagessen am Dienstag und Donnerstag enden am 18.10.2026.' : 'Keine Änderung nötig.' },
         { icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', t: 'Module', v: gonePm ? 'Werken (Do 13:30–14:30) liegt danach ausserhalb der Halbtage.' : 'Kein Modul liegt ausserhalb der Halbtage.' }
       ] : []),

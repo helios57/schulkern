@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Einsatzplan</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+<sc-if value="{{asSec}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Andrea Brunner"><span class="sk-avatar" aria-hidden="true">AB</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Andrea Brunner</strong><span class="sk-xs sk-muted">Sekretariat</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Absences.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Alltag</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">AB</span><span><strong>Andrea Brunner</strong><span class="sk-xs sk-muted">Sekretariat</span></span></div>
+</sc-if>
+<sc-if value="{{asSimon}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Simon Hunziker"><span class="sk-avatar" aria-hidden="true">SH</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Simon Hunziker</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="CoachPlans.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Coachees</a>
+    <a href="Modules.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="RollCall.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.5M4 12h.5M4 18h.5"/></svg>Präsenz</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">SH</span><span><strong>Simon Hunziker</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></span></div>
+</sc-if>
+  <main class="sk-main">
+<sc-if value="{{onStandort}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><div class="sk-over">Woche vom 11.01.2027</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Einsatzplan</h1></div></header><div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px"><div class="sk-field" style="flex: 1 1 140px; min-width: 0; max-width: 320px"><label class="sk-label" for="sp-site">Standort</label><select class="sk-input" id="sp-site"><option selected>Lernwil</option><option>Spielhausen</option></select></div><div class="sk-field" style="flex: 1 1 140px; min-width: 0; max-width: 320px"><label class="sk-label" for="sp-level">Stufe</label><select class="sk-input" id="sp-level"><option selected>Alle Stufen</option><option>Primarschule</option><option>Orientierungsschule</option></select></div><div class="sk-field" style="flex: 1 1 140px; min-width: 0; max-width: 320px"><label class="sk-label" for="sp-week">Woche vom</label><input class="sk-input sk-num" id="sp-week" type="text" inputmode="numeric" autocomplete="off" value="11.01.2027"></div></div><table class="sk-table sk-table--cards"><thead><tr><th scope="col">Person</th><th scope="col">Montag</th><th scope="col">Dienstag</th><th scope="col">Mittwoch</th><th scope="col">Donnerstag</th><th scope="col">Freitag</th><th scope="col"></th></tr></thead><tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+<tr><td>{{r.name}}<div class="sk-xs sk-muted">{{r.meta}}</div></td><td data-label="Montag">{{r.d0}}</td><td data-label="Dienstag">{{r.d1}}</td><td data-label="Mittwoch">{{r.d2}}</td><td data-label="Donnerstag">{{r.d3}}</td><td data-label="Freitag">{{r.d4}}</td><td><button type="button" class="sk-btn sk-btn--ghost" aria-label="{{r.edit}}" onClick="{{goPersonPlanen}}">Ändern</button></td></tr>
+</sc-for><tr><td>Erwachsene</td><td data-label="Montag" class="sk-num">V 3 · M 3 · N 1</td><td data-label="Dienstag" class="sk-num">V 3 · M 3 · N 3</td><td data-label="Mittwoch" class="sk-num">V 2 · M 2 · N 0</td><td data-label="Donnerstag" class="sk-num">V 3 · M 3 · N 3</td><td data-label="Freitag" class="sk-num">V 2 · M 2 · N 1</td><td></td></tr></tbody></table><p class="sk-xs sk-muted" style="margin: 0">V Vormittag, M Mittag, N Nachmittag. * weicht an diesem Tag vom Plan ab.</p><section class="sk-card sk-vstack" aria-labelledby="sp-none"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="sp-none" style="flex: 1 1 180px">Noch ohne Plan</h2></div><ul class="sk-list" aria-label="Noch ohne Plan"><li><span class="sk-list-main"><span class="sk-list-title">Ruth Ammann</span><span class="sk-list-meta">Lehrperson</span></span><button type="button" class="sk-btn" aria-label="Ruth Ammann planen" onClick="{{goPersonPlanen}}">Planen</button></li></ul><button type="button" class="sk-btn" onClick="{{goPersonOhneLogin}}" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Person ohne Login</button></section>
+</sc-if><sc-if value="{{onPersonPlanenOrVonJemandAnderemGeandert}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{goStandort}}" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Einsatzplan</button><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Petra Lang planen</h1></div></header><form class="sk-form" style="max-width: 720px"><div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px"><div class="sk-field" style="flex: 1 1 140px; min-width: 0; max-width: 320px"><label class="sk-label" for="sp-from">Gilt ab</label><input class="sk-input sk-num" id="sp-from" type="text" inputmode="numeric" autocomplete="off" value="11.01.2027"></div><div class="sk-field" style="flex: 1 1 140px; min-width: 0; max-width: 320px"><label class="sk-label" for="sp-copy">Woche übernehmen von</label><select class="sk-input" id="sp-copy"><option selected>Niemandem</option><option>Daniel Ryser</option><option>Simon Hunziker</option></select></div></div><div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px"><div class="sk-field" style="flex: 1 1 140px; min-width: 0; max-width: 320px"><label class="sk-label" for="sp-psite">Standort</label><select class="sk-input" id="sp-psite"><option selected>Lernwil</option><option>Spielhausen</option></select></div><div class="sk-field" style="flex: 1 1 140px; min-width: 0; max-width: 320px"><label class="sk-label" for="sp-plevel">Stufe</label><select class="sk-input" id="sp-plevel"><option>Ganzer Standort</option><option>Primarschule</option><option selected>Orientierungsschule</option></select></div></div><sc-for list="{{days}}" as="d" hint-placeholder-count="3">
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px"><legend class="sk-label">{{d.name}}</legend><div class="sk-seg" style="display: flex"><sc-for list="{{d.parts}}" as="p" hint-placeholder-count="3">
+<button type="button" aria-pressed="{{p.on}}" onClick="{{p.pick}}" style="padding: 4px 4px">{{p.name}}</button>
+</sc-for></div></fieldset>
+</sc-for><button type="button" class="sk-btn sk-btn--ghost" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Anderer Standort oder andere Stufe an einem Tag</button><sc-if value="{{onVonJemandAnderemGeandert}}" hint-placeholder-val="{{ true }}">
+<div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Jemand anderes hat diesen Plan gerade gespeichert.</span> Deine Eingaben stehen noch da.</div><button type="button" class="sk-btn" onClick="{{goPersonPlanen}}">Neuen Stand laden</button></div></div>
+</sc-if><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Petra Lang wird informiert, ab wann dieser Plan gilt.</span></div><div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{goStandort}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goStandort}}">Speichern</button></div></form>
+</sc-if><sc-if value="{{onPersonOhneLogin}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{goStandort}}" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Einsatzplan</button><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Person ohne Login planen</h1></div></header><form class="sk-form" style="max-width: 720px"><div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px"><div class="sk-field" style="flex: 1 1 140px; min-width: 0; max-width: 320px"><label class="sk-label" for="sp-nf">Vorname</label><input class="sk-input" id="sp-nf" type="text" autocomplete="off" value="Nina"></div><div class="sk-field" style="flex: 1 1 140px; min-width: 0; max-width: 320px"><label class="sk-label" for="sp-nl">Name</label><input class="sk-input" id="sp-nl" type="text" autocomplete="off" value="Baumgartner"></div></div><div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px"><div class="sk-field" style="flex: 1 1 140px; min-width: 0; max-width: 320px"><label class="sk-label" for="sp-ns">Standort</label><select class="sk-input" id="sp-ns"><option selected>Lernwil</option><option>Spielhausen</option></select></div><div class="sk-field" style="flex: 1 1 140px; min-width: 0; max-width: 320px"><label class="sk-label" for="sp-ne">Letzter Tag</label><input class="sk-input sk-num" id="sp-ne" type="text" inputmode="numeric" autocomplete="off" value="29.01.2027"></div></div><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Zum Beispiel ein Praktikum. Diese Person bekommt keinen Zugang und steht nach dem letzten Tag auf keiner Liste mehr.</span></div><div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{goStandort}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goPersonPlanen}}">Weiter zur Woche</button></div></form>
+</sc-if><sc-if value="{{onAbwesenheitOrIchBinWeg}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{goStandort}}" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Zurück</button><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">{{awayTitle}}</h1></div></header><form class="sk-form" style="max-width: 720px"><div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px"><div class="sk-field" style="flex: 1 1 140px; min-width: 0; max-width: 320px"><label class="sk-label" for="sp-a1">Erster Tag</label><input class="sk-input sk-num" id="sp-a1" type="text" inputmode="numeric" autocomplete="off" value="13.01.2027"></div><div class="sk-field" style="flex: 1 1 140px; min-width: 0; max-width: 320px"><label class="sk-label" for="sp-a2">Letzter Tag</label><input class="sk-input sk-num" id="sp-a2" type="text" inputmode="numeric" autocomplete="off" value="15.01.2027"></div></div><div class="sk-field"><span class="sk-label" id="sp-dur">Wie lange?</span><div class="sk-seg" role="group" aria-labelledby="sp-dur" style="display: flex; flex-wrap: wrap"><sc-for list="{{durs}}" as="o" hint-placeholder-count="3">
+<button type="button" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.name}}</button>
+</sc-for></div></div><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Ein Grund wird nicht erfasst. Bitte schreib ihn nirgends hin.</span></div><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>{{awayTold}}</span></div><div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{goStandort}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goStandort}}">Speichern</button></div></form>
+</sc-if><sc-if value="{{onMeinEinsatz}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><div class="sk-over">Woche vom 11.01.2027</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Mein Einsatz</h1></div></header><ul class="sk-list" aria-label="Mein Einsatz"><sc-for list="{{mine}}" as="m" hint-placeholder-count="5">
+<li><strong style="flex: 0 0 96px">{{m.day}}</strong><span class="sk-list-main"><span>{{m.what}}</span><span class="sk-list-meta">{{m.where}}</span></span></li>
+</sc-for></ul><div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{goIchBinWeg}}">Ich bin weg</button><button type="button" class="sk-btn" onClick="{{goEinTagIstAnders}}">Ein Tag ist anders</button></div><p class="sk-xs sk-muted" style="margin: 0">Den Plan für jede Woche ändert das Sekretariat.</p>
+</sc-if><sc-if value="{{onEinTagIstAnders}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{goMeinEinsatz}}" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Mein Einsatz</button><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Ein Tag ist anders</h1></div></header><form class="sk-form" style="max-width: 720px"><div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px"><div class="sk-field" style="flex: 1 1 140px; min-width: 0; max-width: 320px"><label class="sk-label" for="sp-d">Tag</label><input class="sk-input sk-num" id="sp-d" type="text" inputmode="numeric" autocomplete="off" value="12.01.2027"></div><div class="sk-field" style="flex: 1 1 140px; min-width: 0; max-width: 320px"><label class="sk-label" for="sp-dp">Zeit</label><select class="sk-input" id="sp-dp"><option>Vormittag</option><option>Mittag</option><option selected>Nachmittag</option></select></div></div><div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px"><div class="sk-field" style="flex: 1 1 140px; min-width: 0; max-width: 320px"><label class="sk-label" for="sp-ds">Standort</label><select class="sk-input" id="sp-ds"><option>Lernwil</option><option selected>Spielhausen</option><option>Nicht da</option></select></div><div class="sk-field" style="flex: 1 1 140px; min-width: 0; max-width: 320px"><label class="sk-label" for="sp-dl">Stufe</label><select class="sk-input" id="sp-dl"><option selected>Ganzer Standort</option><option>Primarschule</option></select></div></div><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">So trägt das Sekretariat auch eine Stellvertretung ein: Sie zählt nur an diesem Tag.</span></div><div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{goMeinEinsatz}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goMeinEinsatz}}">Speichern</button></div></form>
+</sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Standort","options":["Standort","Person planen","Von jemand anderem geändert","Person ohne Login","Abwesenheit","Mein Einsatz","Ein Tag ist anders","Ich bin weg"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1480}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { view: '' }; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const wanted = this.props.ansicht ?? "Standort";
+    if (this._view !== wanted) { this._view = wanted; Object.assign(st, { view: wanted, dur: 'day' }); }
+    const V = st.view;
+    const is = (...v) => v.includes(V);
+    const go = (v) => () => this.setState({ view: v });
+    const role = ({"Standort":"sec","Person planen":"sec","Von jemand anderem geändert":"sec","Person ohne Login":"sec","Abwesenheit":"sec","Mein Einsatz":"simon","Ein Tag ist anders":"simon","Ich bin weg":"simon"})[V];
+    const R = [['Claudia Schmid', 'Ganzer Standort', 'N', 'N', '', 'N', 'N'], ['Daniel Ryser', 'Primarschule', 'V M', 'V M N', 'V M', 'V M N', ''], ['Petra Lang', 'Orientierungsschule, ab 01.02.2027 anders', 'V M', 'V M N', 'V M', 'V M N', 'V M'], ['Simon Hunziker', 'Orientierungsschule', 'V M', 'V M *', '', 'V M N', 'V M'], ['Nina Baumgartner', 'ohne Login, bis 29.01.2027', 'V M', 'V M', 'V M', 'V M', '']];
+    const N = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag'];
+    const on = [[1, 1, 0], [1, 1, 1], [1, 1, 0], [1, 1, 1], [1, 1, 0]];
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1480px',
+      goPersonPlanen: go("Person planen"),
+      goPersonOhneLogin: go("Person ohne Login"),
+      onStandort: is("Standort"),
+      goStandort: go("Standort"),
+      onVonJemandAnderemGeandert: is("Von jemand anderem geändert"),
+      onPersonPlanenOrVonJemandAnderemGeandert: is("Person planen", "Von jemand anderem geändert"),
+      onPersonOhneLogin: is("Person ohne Login"),
+      onAbwesenheitOrIchBinWeg: is("Abwesenheit", "Ich bin weg"),
+      goIchBinWeg: go("Ich bin weg"),
+      goEinTagIstAnders: go("Ein Tag ist anders"),
+      onMeinEinsatz: is("Mein Einsatz"),
+      goMeinEinsatz: go("Mein Einsatz"),
+      onEinTagIstAnders: is("Ein Tag ist anders"),
+      asSec: role === 'sec',
+      asSimon: role === 'simon',
+      rows: R.map((r) => ({ name: r[0], meta: r[1], d0: r[2] || 'frei', d1: r[3] || 'frei', d2: r[4] || 'frei', d3: r[5] || 'frei', d4: r[6] || 'frei', edit: r[0] + ' ändern' })),
+      days: N.map((n, i) => ({ name: n, parts: ['Vormittag', 'Mittag', 'Nachmittag'].map((p, j) => ({ name: p, on: !!on[i][j], pick: () => {} })) })),
+      awayTitle: is('Ich bin weg') ? 'Ich bin weg' : 'Simon Hunziker ist weg', awayTold: is('Ich bin weg') ? 'Das Sekretariat und die Schulleitung werden informiert.' : 'Simon Hunziker wird informiert.',
+      durs: [['day', 'Ganzer Tag'], ['am', 'Vormittag'], ['mid', 'Mittag'], ['pm', 'Nachmittag']].map((x) => ({ name: x[1], on: st.dur === x[0], pick: () => this.setState({ dur: x[0] }) })),
+      mine: [['Montag', 'Vormittag und Mittag', 'Lernwil, Orientierungsschule'], ['Dienstag', 'Vormittag und Mittag', 'Nachmittag in Spielhausen'], ['Mittwoch', 'Weg', ''], ['Donnerstag', 'Weg', ''], ['Freitag', 'Weg', '']].map((m) => ({ day: m[0], what: m[1], where: m[2] }))
+    };
+  }
+}
+</script>
+</body>
+</html>

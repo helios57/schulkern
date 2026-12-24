@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Anmeldungen Mittagessen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+<sc-if value="{{asSimon}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Simon Hunziker"><span class="sk-avatar" aria-hidden="true">SH</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Simon Hunziker</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="CoachPlans.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Coachees</a>
+    <a href="Modules.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="RollCall.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.5M4 12h.5M4 18h.5"/></svg>Präsenz</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">SH</span><span><strong>Simon Hunziker</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></span></div>
+</sc-if>
+<sc-if value="{{asAdmin}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Absences.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Alltag</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></span></div>
+</sc-if>
+  <main class="sk-main">
+<header class="sk-pagehead"><div><h1 class="sk-h1" style="overflow-wrap: anywhere">Anmeldungen Mittagessen Lernwil</h1><div class="sk-cluster"><span class="sk-chip sk-num">{{sum}}</span><sc-if value="{{byDay}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip"><span class="sk-live" aria-hidden="true"></span>Live</span>
+</sc-if></div></div></header><sc-if value="{{asSimon}}" hint-placeholder-val="{{ true }}">
+<nav class="sk-chiprow" aria-label="Bereich"><a class="sk-btn sk-btn--ghost" href="AttendanceList.dc.html">Wer ist da</a><a class="sk-btn sk-btn--ghost" href="RollCall.dc.html">Präsenzkontrolle</a><a class="sk-btn sk-btn--ghost" href="Absences.dc.html">Absenzen</a><a class="sk-btn sk-btn--ghost" href="Visits.dc.html">Besuche</a><a class="sk-btn sk-btn--soft" href="#lunchlist" aria-current="page">Mittagsliste</a></nav>
+</sc-if><sc-if value="{{asAdmin}}" hint-placeholder-val="{{ true }}">
+<nav class="sk-chiprow" aria-label="Bereich"><a class="sk-btn sk-btn--ghost" href="AttendanceList.dc.html">Wer ist da</a><a class="sk-btn sk-btn--ghost" href="Absences.dc.html">Absenzen</a><a class="sk-btn sk-btn--ghost" href="Visits.dc.html">Besuche</a><a class="sk-btn sk-btn--soft" href="#lunchlist" aria-current="page">Mittagsliste</a><a class="sk-btn sk-btn--ghost" href="DaySheet.dc.html">Blockzeiten</a><a class="sk-btn sk-btn--ghost" href="BusRiders.dc.html">Schulbus</a></nav>
+</sc-if><div class="sk-field"><span class="sk-label" id="ll-mode">Ansicht</span><div class="sk-seg" role="group" aria-labelledby="ll-mode" style="display: flex; flex-wrap: wrap"><sc-for list="{{modes}}" as="o" hint-placeholder-count="3">
+<button type="button" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.name}}</button>
+</sc-for></div></div><div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px"><div class="sk-field" style="flex: 1 1 140px; min-width: 0; max-width: 320px"><label class="sk-label" for="ll-site">Standort</label><select class="sk-input" id="ll-site"><option selected>Lernwil</option><option>Spielhausen</option></select></div><div class="sk-field" style="flex: 1 1 140px; min-width: 0; max-width: 320px"><label class="sk-label" for="ll-level">Stufe</label><select class="sk-input" id="ll-level"><option selected>Alle Stufen</option><option>Primarschule</option><option>Orientierungsschule</option></select></div></div><sc-if value="{{byDay}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px"><div class="sk-field" style="flex: 1 1 140px; min-width: 0; max-width: 320px"><label class="sk-label" for="ll-day">Tag</label><input class="sk-input sk-num" id="ll-day" type="text" inputmode="numeric" autocomplete="off" value="12.01.2027"></div></div>
+</sc-if><sc-if value="{{onNiemandAngemeldet}}" hint-placeholder-val="{{ true }}">
+<div class="sk-card sk-empty">An diesem Tag ist niemand angemeldet.</div>
+</sc-if><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px"><sc-for list="{{days}}" as="d" hint-placeholder-count="5">
+<section class="sk-card sk-vstack" aria-label="{{d.name}}"><div class="sk-cluster"><h2 class="sk-h3 sk-grow">{{d.name}}</h2><span class="sk-chip sk-chip--primary sk-num">{{d.total}}</span></div><sc-for list="{{d.groups}}" as="g" hint-placeholder-count="3">
+<div><h3 class="sk-sm sk-strong" style="margin: 0">{{g.name}}</h3><ul style="list-style: none; margin: 0; padding: 0"><sc-for list="{{g.people}}" as="p" hint-placeholder-count="3">
+<li>{{p.name}}{{p.hint}}</li>
+</sc-for></ul></div>
+</sc-for><sc-if value="{{d.hasOwn}}" hint-placeholder-val="{{ true }}">
+<div style="border-top: 1px solid var(--sk-border); padding-top: 8px"><h3 class="sk-sm sk-strong" style="margin: 0">{{d.ownCount}}</h3><p class="sk-sm sk-muted" style="margin: 0">{{d.own}}</p></div>
+</sc-if></section>
+</sc-for></div><p class="sk-xs sk-muted" style="margin: 0">Eigenes Essen: über Mittag da, ohne Anmeldung. Diese Kinder zählen nicht zu den Portionen.</p><sc-if value="{{byWeek}}" hint-placeholder-val="{{ true }}">
+<a class="sk-btn" href="LunchWeekPdf.dc.html" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Wochenübersicht als PDF</a>
+</sc-if><sc-if value="{{onTagKuche}}" hint-placeholder-val="{{ true }}">
+<p class="sk-xs sk-muted" style="margin: 0">Hinweise zu Allergien stehen nur da, wenn die Eltern eingewilligt haben.</p>
+</sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Woche","options":["Woche","Tag, Lehrperson","Tag, Küche","Niemand angemeldet"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { view: '' }; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const wanted = this.props.ansicht ?? "Woche";
+    if (this._view !== wanted) { this._view = wanted; Object.assign(st, { view: wanted, mode: wanted === 'Woche' ? 'week' : 'day' }); }
+    const V = st.view;
+    const is = (...v) => v.includes(V);
+    const go = (v) => () => this.setState({ view: v });
+    const role = ({"Woche":"simon","Tag, Lehrperson":"simon","Tag, Küche":"admin","Niemand angemeldet":"simon"})[V];
+    const W = [{"d":"Montag","p":["Ben K.","Chloé F.","Emma V."],"o":["David G.","Finn G.","Jonas F.","Lena F.","Matteo L.","Nico Z."],"a":["Daniel R.","Petra L."],"e":["Elin B.","Jana H.","Kevin I."]},{"d":"Dienstag","p":["Ben K.","Chloé F.","Emma V.","Laura D."],"o":["Elin B.","Jana H.","Kevin I.","Leonie K.","Mia R.","Noah S.","Robin P.","Selina L."],"a":["Daniel R.","Petra L."],"e":["Élodie R.","Joel S.","Lara W."]},{"d":"Mittwoch","p":[],"o":[],"a":[],"e":[]},{"d":"Donnerstag","p":["Ben K.","Chloé F.","Emma V.","Laura D."],"o":["David G.","Finn G.","Jonas F.","Lena F.","Matteo L.","Nico Z.","Olivia N."],"a":["Daniel R.","Petra L."],"e":["Elin B.","Jana H.","Kevin I."]},{"d":"Freitag","p":["Ben K.","Chloé F."],"o":["Elin B.","Jana H.","Kevin I.","Leonie K."],"a":["Daniel R."],"e":["Élodie R.","Joel S.","Lara W."]}];
+    const day = st.mode === 'day';
+    const hint = (n) => is('Tag, Küche') ? ({ 'Emma V.': ' · vegetarisch', 'Finn G.': ' · Allergie: Erdnüsse' })[n] || '' : '';
+    const mk = (w, d) => { const g = [['Primarschule', w.p], ['Orientierungsschule', w.o], ['Betreuungsteam', w.a], ['Besuch', d ? ['Sara W.'] : []]].filter((x) => x[1].length); const n = g.reduce((k, x) => k + x[1].length, 0); return { name: w.d, total: n + ' Portionen', n: n, own: w.e.join(', '), ownCount: 'Eigenes Essen (' + w.e.length + ')', hasOwn: w.e.length > 0, groups: g.map((x) => ({ name: x[0] + ' (' + x[1].length + ')', people: x[1].map((p) => ({ name: p, hint: hint(p) })) })) }; };
+    const none = is('Niemand angemeldet');
+    const list = none ? [] : day ? [mk(W[1], true)] : W.map((w) => mk(w, false));
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1500px',
+      onNiemandAngemeldet: is("Niemand angemeldet"),
+      onTagKuche: is("Tag, Küche"),
+      asSimon: role === 'simon',
+      asAdmin: role === 'admin',
+      byDay: day, byWeek: !day, days: list, sum: none ? '0 Portionen' : day ? list[0].total : 'Woche, wie angemeldet',
+      modes: [['week', 'Wochenübersicht'], ['day', 'Tagesliste']].map((x) => ({ name: x[1], on: st.mode === x[0], pick: () => this.setState({ mode: x[0] }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

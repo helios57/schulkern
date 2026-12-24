@@ -822,6 +822,18 @@ Bestätigung für die Gemeinde an die Eltern geben</textarea></div>
                 <div class="sk-field"><label class="sk-label" for="ss-m-cost">Kostenstelle für Gästeessen</label><input class="sk-input" id="ss-m-cost" type="text" autocomplete="off" value="Verpflegung"></div>
               </div>
               <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0">
+                <legend class="sk-label" style="padding: 0">Wer trägt die Wochentage ein?</legend>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 12px"><label class="sk-check"><input type="radio" name="ss-m-by">Familie und Schulbüro</label><label class="sk-check"><input type="radio" name="ss-m-by" checked>Nur das Schulbüro</label></div>
+                <p class="sk-help" style="margin: 0">Einzelne Tage melden die Eltern bis zum Annahmeschluss immer selbst ab oder an.</p>
+              </fieldset>
+              <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0">
+                <legend class="sk-label" style="padding: 0">Verrechnung</legend>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 12px"><label class="sk-check"><input type="radio" name="ss-m-bill">Pro Mahlzeit</label><label class="sk-check"><input type="radio" name="ss-m-bill" checked>Pauschale pro Monat</label><label class="sk-check"><input type="radio" name="ss-m-bill">Nicht in Schulkern</label></div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px 12px; margin-top: 8px"><sc-for list="{{mealFlat}}" as="f" hint-placeholder-count="5"><div class="sk-field"><label class="sk-label" for="{{f.id}}">{{f.name}}</label><input class="sk-input sk-num" id="{{f.id}}" type="text" inputmode="decimal" autocomplete="off" value="{{f.v}}"></div></sc-for></div>
+                <div class="sk-field" style="margin-top: 8px"><label class="sk-label" for="ss-m-bfrom">Gilt ab Monat</label><input class="sk-input sk-num" id="ss-m-bfrom" type="text" inputmode="numeric" autocomplete="off" value="01.02.2027"></div>
+                <p class="sk-help" style="margin: 0">Mit der Pauschale ändern Absenzen, Feiertage und einzelne Tage keine Rechnung. Neue Wochentage zählen ab dem nächsten Monat.</p>
+              </fieldset>
+              <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0">
                 <legend class="sk-label" style="padding: 0">Abrechnungsperioden zur Auswahl</legend>
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 12px">
                   <sc-for list="{{mealPeriods}}" as="p" hint-placeholder-count="5"><label class="sk-check"><input type="checkbox" checked="{{p.on}}" onChange="{{p.flip}}">{{p.name}}</label></sc-for>
@@ -1276,9 +1288,10 @@ class Component extends DCLogic {
       exclSkipped: exclLevels.filter((l) => st.excl[l] === null).join(' und ') + ' haben Rückmeldungen und darum keine Auswertung.',
       viewMeals: !st.mealEdit, editMeals: st.mealEdit, savedMeals: st.mealSaved, openMeals: () => this.setState({ mealEdit: true, mealSaved: false }), closeMeals: () => this.setState({ mealEdit: false }), saveMeals: () => this.setState({ mealEdit: false, mealSaved: true }),
       mealKv: [
-        { k: 'Preis pro Mahlzeit', v: 'CHF 9.50' }, { k: 'Preis für Personal', v: 'CHF 4.75' }, { k: 'Annahmeschluss', v: '08:00 am selben Tag' },
+        { k: 'Wochentage trägt ein', v: 'nur das Schulbüro' }, { k: 'Verrechnung', v: 'Pauschale pro Monat ab 01.02.2027' }, { k: 'Preis pro Mahlzeit', v: 'CHF 9.50' }, { k: 'Preis für Personal', v: 'CHF 4.75' }, { k: 'Annahmeschluss', v: '08:00 am selben Tag' },
         { k: 'Perioden', v: PERIODS.filter((p) => st.mealPer[p[0]]).map((p) => p[1]).join(', ') }
       ].concat(['Lernwil', 'Spielhausen'].map((x) => ({ k: 'Essenstage ' + x, v: WD.filter((w) => st.mealDays[x].indexOf(w[0]) >= 0).map((w) => w[1]).join(', ') })), [{ k: 'Gästeessen', v: 'Kostenstelle Verpflegung' }]),
+      mealFlat: [['Ein Wochentag', '40.00'], ['Zwei', '75.00'], ['Drei', '105.00'], ['Vier', '130.00'], ['Fünf', '150.00'], ['Einzelnes Essen ohne Abo', '9.50']].map((f, i) => ({ id: 'ss-m-f' + i, name: f[0], v: f[1] })),
       mealPeriods: PERIODS.map((p) => ({ name: p[1], on: st.mealPer[p[0]], flip: () => this.setState({ mealPer: { ...st.mealPer, [p[0]]: !st.mealPer[p[0]] } }) })),
       mealSites: ['Lernwil', 'Spielhausen'].map((x) => ({ name: x, days: WD.map((w) => {
         const on = st.mealDays[x].indexOf(w[0]) >= 0;

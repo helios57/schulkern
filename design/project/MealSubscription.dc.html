@@ -108,6 +108,7 @@ a{color:inherit}
           <div><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{back}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Alle Abos</button></div>
         </sc-if>
 
+        <sc-if value="{{byOffice}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; flex-wrap: wrap; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 7.5v.5"/></svg><span style="flex: 1 1 200px; min-width: 0"><strong>Die Wochentage trägt das Schulbüro ein.</strong> Einzelne Tage meldest du hier bis 08:30 am selben Tag ab oder an. Am Preis ändert das nichts.</span><a class="sk-btn" href="tel:0440003300"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg>Schulbüro anrufen</a></div></sc-if>
         <sc-if value="{{confirmDays}}" hint-placeholder-val="{{ false }}">
           <div class="sk-banner">
             <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
@@ -346,7 +347,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Eltern: Abo bis Weihnachten","options":["Eltern: Abo bis Weihnachten","Eltern: Abo pro Monat","Eltern: geplantes Abo","Eltern: anmelden","Eltern: Wochentage bestätigen","Finanzen: Abo mit Ermässigung","Finanzen: Kulanz","Finanzen: Abo beenden"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1620}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Eltern: Abo bis Weihnachten","options":["Eltern: Abo bis Weihnachten","Eltern: Abo pro Monat","Eltern: geplantes Abo","Eltern: anmelden","Eltern: Wochentage bestätigen","Eltern: Schulbüro trägt ein, Pauschale","Finanzen: Abo mit Ermässigung","Finanzen: Kulanz","Finanzen: Abo beenden"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1620}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { view: '' }; }
   renderVals() {
@@ -375,6 +376,7 @@ class Component extends DCLogic {
     const set = (o) => () => this.setState(o);
     const fin = view.indexOf('Finanzen') === 0;
     const reduced = view === 'Finanzen: Abo mit Ermässigung';
+    const byOffice = view === 'Eltern: Schulbüro trägt ein, Pauschale';
     const nora = !fin && st.child === 'Nora';
     const chf = (r) => (r < 0 ? '−' : '') + 'CHF ' + Math.floor(Math.abs(r) / 100) + '.' + ('0' + Math.abs(r) % 100).slice(-2);
     const DAYS = [['Mo', 'Montag'], ['Di', 'Dienstag'], ['Mi', 'Mittwoch'], ['Do', 'Donnerstag'], ['Fr', 'Freitag']];
@@ -390,7 +392,8 @@ class Component extends DCLogic {
       : christmas
         ? [{ text: 'Mittagstisch Dienstag bis Weihnachten', calc: '03.11.–15.12.2026 · 7 × CHF 9.50', r: 6650 }, { text: 'Mittagstisch Donnerstag bis Weihnachten', calc: '05.11.–17.12.2026 · 7 × CHF 9.50', r: 6650 }]
         : [{ text: 'Mittagstisch November 2026', calc: names.join(', ') + ' · ' + nNov + ' × CHF 9.50', r: nNov * 950 }];
-    for (let i = 0; i < st.extra; i++) lines.push({ text: 'Einzelne Mahlzeit', calc: 'Mo 09.11.2026 · 1 × CHF 9.50', r: 950 });
+    if (byOffice) lines.splice(0, lines.length, { text: 'Mittagstisch Februar 2027, Pauschale', calc: '2 Wochentage', r: 7500 });
+    for (let i = 0; i < (byOffice ? 0 : st.extra); i++) lines.push({ text: 'Einzelne Mahlzeit', calc: 'Mo 09.11.2026 · 1 × CHF 9.50', r: 950 });
     if (st.ended && fin) { const n = reduced ? 2 : christmas ? 8 : 2; lines.push({ text: 'Abo endet am 19.11.2026', calc: (christmas ? '6 von 14' : reduced ? '2 von 4' : '6 von 8') + ' Mahlzeiten · ' + n + ' × −CHF 9.50', extra: reduced ? '12 % Ermässigung' : '', r: reduced ? -1670 : -950 * n }); }
     if (st.credit) lines.push({ text: 'Kulanz', calc: 'Do 12.11.2026 · 1 × CHF 9.50', r: -950 });
     const people = [
@@ -417,7 +420,7 @@ class Component extends DCLogic {
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1620px',
-      is_guardian: !fin, is_finance: fin,
+      is_guardian: !fin, is_finance: fin, byOffice: byOffice,
       who: fin ? 'Thomas Frei' : 'Mirjam Keller', initials: fin ? 'TF' : 'MK', role: fin ? 'Finanzen' : 'Angemeldet',
       children: ['Leo', 'Nora'].map((c) => ({ name: c, on: st.child === c, pick: set({ child: c, form: false }) })),
       layout: fin && !phone ? 'sk-split' : 'sk-vstack',
@@ -440,12 +443,12 @@ class Component extends DCLogic {
       aboTitle: 'Abo von ' + who,
       kv: [
         { k: 'Wochentage', v: names.join(' und ') + ' · ' + names.length + ' Mahlzeiten pro Woche' }, { k: 'Menü', v: st.menu }, { k: 'Standort', v: 'Spielhausen' },
-        { k: 'Abrechnung', v: PER[st.period] }, { k: 'Dauer', v: (reduced ? 'ab 17.11.2026' : st.open ? 'ab 02.11.2026' : 'ab 03.11.2026') + (st.ended ? ' bis ' + st.ended : christmas ? ' bis 18.12.2026, endet mit der Periode' : '') }, { k: 'Preis', v: 'CHF 9.50 pro Mahlzeit' }
+        { k: 'Abrechnung', v: PER[st.period] }, { k: 'Dauer', v: (reduced ? 'ab 17.11.2026' : st.open ? 'ab 02.11.2026' : 'ab 03.11.2026') + (st.ended ? ' bis ' + st.ended : christmas ? ' bis 18.12.2026, endet mit der Periode' : '') }, { k: 'Preis', v: byOffice ? 'CHF 75.00 pro Monat, Pauschale für 2 Wochentage' : 'CHF 9.50 pro Mahlzeit' }
       ].concat(reduced ? [{ k: 'Ermässigung', v: '12 % · Familienrabatt, Vereinbarung Schulleitung' }] : []),
       planned: st.planned && !nora, taking: st.taking, toggleTake: set({ taking: !st.taking }), take: set({ planned: false, taking: false, ended: '', note: 'Das Abo ab 01.12.2026 ist zurückgenommen.' }),
-      rule: !fin && !nora && view !== 'Eltern: anmelden',
+      rule: !fin && !nora && !byOffice && view !== 'Eltern: anmelden',
       canGoOn: fin && !!st.ended, goOn: set({ ended: '', note: 'Das Abo endet nicht mehr am 19.11.2026.' }),
-      canEnd: (!christmas || fin) && !st.ended, ending: st.ending, toggleEnd: set({ ending: !st.ending }), end: set({ ending: false, ended: fin ? '19.11.2026' : '30.11.2026', note: 'Das Abo endet am ' + (fin ? '19.11.2026.' : '30.11.2026.') }), note: st.note,
+      canEnd: (!christmas || fin) && !st.ended && !byOffice, ending: st.ending, toggleEnd: set({ ending: !st.ending }), end: set({ ending: false, ended: fin ? '19.11.2026' : '30.11.2026', note: 'Das Abo endet am ' + (fin ? '19.11.2026.' : '30.11.2026.') }), note: st.note,
       meals: st.meals.map((t, i) => {
         const to = (s) => () => this.setState({ meals: st.meals.map((x, j) => (j === i ? { ...x, s: s } : x)) });
         const past = (view === 'Eltern: Abo bis Weihnachten' || view === 'Finanzen: Kulanz') && i < 2;

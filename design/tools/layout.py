@@ -58,6 +58,7 @@ SECTIONS = [
         ('Substitutions', 'Substitutions'), ('SettingsDaily', 'Daily settings'), ('BusRoutes', 'Bus lines'), ('BusRiders', 'Bus riders'), ('CareOffers', 'Care groups'), ('BroadcastTemplates', 'Broadcast templates'), ('Printouts', 'Outage printouts'), ('RosterPdf', 'PDF: class list (A4)'),
         ('KitchenListPdf', 'PDF: kitchen list (A4)'), ('BusManifestPdf', 'PDF: bus manifest (A4)'), ('EmergencyCardsPdf', 'PDF: emergency cards (A4)')]),
     ('Safety: roll call, missing child, emergencies', [
+        ('AttendanceList', 'Who is here'), ('AttendanceWeekPdf', 'PDF: week overview for the emergency folder (A4)'), ('AssemblyPoint', 'Assembly point'), ('StaffPlan', 'Staff plan'), ('Visits', 'Announced visits'),
         ('RollCall', 'Roll call'), ('MissingCase', 'Missing child'), ('AttendanceOverview', 'Attendance overview'), ('PickupAnnounce', 'Early pickup'),
         ('LeaveRequest', 'Leave request'), ('LeaveQueue', 'Decide leave'), ('TransitionPdf', 'PDF: transition document (A4)'), ('PickupRestrictions', 'Pickup restrictions'),
         ('Broadcast', 'Emergency broadcast'), ('BroadcastStatus', 'Acknowledgements'), ('CallListPdf', 'PDF: call list (A4)'), ('Evacuation', 'Evacuation'),
@@ -79,7 +80,7 @@ SECTIONS = [
     ('Dates of the school year', [
         ('Dates', 'Dates of the school year'), ('DateForm', 'Dates: add or move'), ('DateKinds', 'Dates: the kinds'), ('DateLetters', 'Dates: who has the letter')]),
     ('Lunch: subscriptions, kitchen, shared devices', [
-        ('MealSubscription', 'Lunch subscription'), ('Kitchen', 'Kitchen view (tablet)'), ('MenuPlan', 'Weekly menu'), ('StaffMeals', 'Staff and guest meals'),
+        ('MealSubscription', 'Lunch subscription'), ('Kitchen', 'Kitchen view (tablet)'), ('LunchList', 'Lunch list'), ('LunchWeekPdf', 'PDF: lunch list of the week (A4)'), ('MenuPlan', 'Weekly menu'), ('StaffMeals', 'Staff and guest meals'),
         ('MealImport', 'Import of the subscriptions (CSV)'), ('Devices', 'Shared devices'), ('DevicePairing', 'Pairing screen on the device')]),
     ('Finance: invoices, payments, dunning', [
         ('BillingRun', 'Billing of a month'), ('Debtor', 'Debtor account'), ('Payments', 'Payments'), ('Dunning', 'Dunning and statements'),
