@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
+import { SingleFlight } from '../rpc/single-flight';
 import type { DateKind } from '../../../gen/schulkern/core/v1/dates';
 import { BackLink } from '../back-link';
 import { Button } from '../../ui/button';
@@ -159,7 +160,14 @@ export class DateKindsPage {
     });
   }
 
-  private async load(): Promise<void> {
+  /** One load at a time, and one more after it: an older answer never takes the place of a newer one. */
+  private readonly loads = new SingleFlight(() => this.read());
+
+  private load(): Promise<void> {
+    return this.loads.run();
+  }
+
+  private async read(): Promise<void> {
     this.all.set((await this.api.list('')).kinds);
     this.failed.set(false);
   }

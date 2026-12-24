@@ -11,6 +11,8 @@ import {
   untracked,
 } from '@angular/core';
 import { GrpcError, GrpcStatus } from 'nggorpc';
+import { SingleFlight } from '../../../core/rpc/single-flight';
+import { focusAfterRender } from '../../../core/focus';
 import { ReflectionCatalog, type ReflectionItem } from '../../../../gen/schulkern/epochs/v1/reflections';
 import { zurichTime } from '../../../core/format/zurich-time';
 import { I18n } from '../../../core/i18n/i18n';
@@ -101,7 +103,14 @@ export class ReflectionPanel {
     });
   }
 
-  private async load(): Promise<void> {
+  /** One load at a time, and one more after it: an older answer never takes the place of a newer one. */
+  private readonly loads = new SingleFlight(() => this.read());
+
+  private load(): Promise<void> {
+    return this.loads.run();
+  }
+
+  private async read(): Promise<void> {
     try {
       const r = await this.api.read();
       this.catalog.set(r.catalog);
@@ -140,9 +149,7 @@ export class ReflectionPanel {
 
   /** The focus once the form is drawn again: the button that had it is gone. */
   private focus(selector: string): void {
-    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
-      injector: this.injector,
-    });
+    focusAfterRender(this.injector, this.host.nativeElement, selector);
   }
 
   /** Opens the form with the version that holds. */

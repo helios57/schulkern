@@ -1,3 +1,4 @@
+import { SingleFlight } from '../../../core/rpc/single-flight';
 import { EnrolledBy } from '../../../../gen/schulkern/epochs/v1/enrolment_rules';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { SessionStore } from '../../../core/rpc/session.store';
@@ -228,7 +229,14 @@ export class SelfModulePage {
     return this.i18n.t('plan.self.field.window.option', { day: this.i18n.t(LONG_DAYS[weekday - 1]!), start, end });
   }
 
-  private async load(): Promise<void> {
+  /** One load at a time, and one more after it: an older answer never takes the place of a newer one. */
+  private readonly loads = new SingleFlight(() => this.read());
+
+  private load(): Promise<void> {
+    return this.loads.run();
+  }
+
+  private async read(): Promise<void> {
     const id = this.id();
     try {
       await this.plan.ensureChildren();

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { SingleFlight } from '../../../core/rpc/single-flight';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -162,7 +163,14 @@ export class OfferingDetailPage {
     });
   }
 
-  private async load(): Promise<void> {
+  /** One load at a time, and one more after it: an older answer never takes the place of a newer one. */
+  private readonly loads = new SingleFlight(() => this.read());
+
+  private load(): Promise<void> {
+    return this.loads.run();
+  }
+
+  private async read(): Promise<void> {
     try {
       this.roster.set(await this.enrolments.roster(this.id));
       if (this.admin()) this.decisions.merge(await this.decide.pending('', this.id, ''));
@@ -274,10 +282,10 @@ export class OfferingDetailPage {
   }
 
   /** The offering is cancelled: the page reads it again (*Abgesagt*, no participants any more). */
-  protected async onCancelled(o: Offering): Promise<void> {
+  protected readonly onCancelled = async (o: Offering): Promise<void> => {
     this.cancelledNote.set(this.i18n.t('epochs.cancel.done', { title: this.title() || o.moduleTitle }));
     await this.load();
-  }
+  };
 
   private async act(run: () => Promise<GetOfferingEnrolmentsResponse | undefined>): Promise<void> {
     this.busy.set(true);

@@ -1,13 +1,5 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  Injector,
-  afterNextRender,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, inject, input, signal } from '@angular/core';
+import { focusAfterRender } from '../../core/focus';
 import { YearReport, YearReportField } from '../../../gen/schulkern/learning/v1/year_report';
 import { I18n } from '../../core/i18n/i18n';
 import { value } from '../../core/people/labels';
@@ -217,8 +209,6 @@ export class ExtraField {
   }
 
   private focusOn(e2e: string): void {
-    afterNextRender(() => this.host.querySelector<HTMLElement>(`[data-e2e="${e2e}"]`)?.focus(), {
-      injector: this.injector,
-    });
+    focusAfterRender(this.injector, this.host, `[data-e2e="${e2e}"]`);
   }
 }

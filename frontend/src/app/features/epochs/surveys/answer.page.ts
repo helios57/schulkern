@@ -3,7 +3,6 @@ import {
   Component,
   ElementRef,
   Injector,
-  afterNextRender,
   computed,
   effect,
   inject,
@@ -19,6 +18,7 @@ import {
   SurveyFormOffering,
   SurveyKind,
 } from '../../../../gen/schulkern/epochs/v1/surveys';
+import { focusAfterRender } from '../../../core/focus';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { numericDate, value } from '../../../core/people/labels';
 import { SaveNote } from '../../../core/settings/save-note';
@@ -199,8 +199,12 @@ export class SurveyAnswerPage {
     this.surroundings.set('');
     this.coachComment.set('');
     this.lost = [];
+    const [survey, student] = [this.survey(), this.student()];
+    // The form of the one she left never opens in the name of the next.
+    const left = () => survey !== this.survey() || student !== this.student();
     try {
-      const form = await this.api.form(this.survey(), this.student());
+      const form = await this.api.form(survey, student);
+      if (left()) return;
       this.agreed.set((form.questions?.statements ?? []).map(() => 0));
       this.about.set({ id: form.coachUserId, name: form.coachName });
       if (form.survey?.answered) {
@@ -209,6 +213,7 @@ export class SurveyAnswerPage {
       }
       this.form.set(form);
     } catch (error) {
+      if (left()) return;
       console.warn('the form of the survey did not load', error);
       const why = this.why(error);
       this.refused.set(why === 'survey.answer.e.closed' ? 'survey.answer.e.over' : why || 'survey.answer.e.load');
@@ -413,8 +418,6 @@ export class SurveyAnswerPage {
   }
 
   private focus(id: string): void {
-    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(`[data-e2e="${id}"]`)?.focus(), {
-      injector: this.injector,
-    });
+    focusAfterRender(this.injector, this.host.nativeElement, `[data-e2e="${id}"]`);
   }
 }

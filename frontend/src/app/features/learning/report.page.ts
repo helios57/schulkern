@@ -15,6 +15,7 @@ import {
 import { DOCUMENT } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { GrpcStatus } from 'nggorpc';
+import { focusAfterRender } from '../../core/focus';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { YearReport, YearReportChapter, YearReportField } from '../../../gen/schulkern/learning/v1/year_report';
 import { I18n } from '../../core/i18n/i18n';
@@ -229,9 +230,7 @@ export class YearReportPage {
   /** The fields are back: the focus goes to what says so. */
   protected readonly corrected = (): void => {
     this.finishing.set(false);
-    afterNextRender(() => this.host.querySelector<HTMLElement>('[data-e2e="yr.correction"]')?.focus(), {
-      injector: this.injector,
-    });
+    focusAfterRender(this.injector, this.host, '[data-e2e="yr.correction"]');
   };
 
   /** Closing the guide gives the focus back to its button. */

@@ -47,15 +47,18 @@ export class FamilyConferencesPage {
   );
 
   constructor() {
-    let latest = 0;
     effect(() => {
       this.api.changes();
-      const call = ++latest;
-      untracked(() => void this.load(() => call === latest));
+      untracked(() => void this.load());
     });
   }
 
-  protected async load(current: () => boolean = () => true): Promise<void> {
+  /** Counts the loads: only the answer of the last one is shown. */
+  private loads = 0;
+
+  protected async load(): Promise<void> {
+    const call = ++this.loads;
+    const current = () => call === this.loads;
     try {
       const data = await this.api.family();
       if (!current()) return;
@@ -91,12 +94,12 @@ export class FamilyConferencesPage {
     return [b.roomName, others].filter((t) => t).join(' · ');
   }
 
-  protected async done(said: Booked): Promise<void> {
+  protected readonly done = async (said: Booked): Promise<void> => {
     this.error.set('');
     this.said.set(said);
     this.moving.set('');
     await this.load();
-  }
+  };
 
   protected async cancel(b: FamilyBooking): Promise<void> {
     if (this.busy()) return;

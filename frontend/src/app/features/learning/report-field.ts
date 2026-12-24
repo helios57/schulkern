@@ -20,6 +20,7 @@ import {
   YearReportFieldPart,
   YearReportFieldState,
 } from '../../../gen/schulkern/learning/v1/year_report';
+import { focusAfterRender } from '../../core/focus';
 import { YearReportBlockKind } from '../../../gen/schulkern/learning/v1/year_report_template';
 import { SavedText } from '../../core/drafts/draft-field';
 import { zurichDateTime } from '../../core/people/labels';
@@ -247,9 +248,7 @@ export class ReportField {
   }
 
   private focusOn(e2e: string): void {
-    afterNextRender(() => this.host.querySelector<HTMLElement>(`[data-e2e="${e2e}"]`)?.focus(), {
-      injector: this.injector,
-    });
+    focusAfterRender(this.injector, this.host, `[data-e2e="${e2e}"]`);
   }
 
   /** Without a connection a change would wait for it with nobody knowing: it is not begun. */

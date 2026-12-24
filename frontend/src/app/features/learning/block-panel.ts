@@ -3,7 +3,6 @@ import {
   Component,
   ElementRef,
   Injector,
-  afterNextRender,
   computed,
   inject,
   input,
@@ -20,6 +19,7 @@ import {
   YearReportResponsible,
   YearReportTemplate,
 } from '../../../gen/schulkern/learning/v1/year_report_template';
+import { focusAfterRender } from '../../core/focus';
 import { SavedText } from '../../core/drafts/draft-field';
 import { I18n } from '../../core/i18n/i18n';
 import { checked, value } from '../../core/people/labels';
@@ -188,9 +188,7 @@ export class BlockPanel {
   protected ask(on: boolean): void {
     this.asking.set(on);
     const next = on ? 'yr.remove.cancel' : 'yr.panel.remove';
-    afterNextRender(() => this.host.querySelector<HTMLElement>(`[data-e2e="${next}"]`)?.focus(), {
-      injector: this.injector,
-    });
+    focusAfterRender(this.injector, this.host, `[data-e2e="${next}"]`);
   }
 
   protected async remove(): Promise<void> {

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { SingleFlight } from '../../../core/rpc/single-flight';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { SurveyResultsEntry, SurveyState } from '../../../../gen/schulkern/epochs/v1/surveys';
 import { I18n } from '../../../core/i18n/i18n';
@@ -89,7 +90,14 @@ export class SurveyResultsListPage {
     return `${this.i18n.t('survey.admin.results')}: ${this.i18n.t('survey.name', { kind: this.i18n.t(this.kind(s)), n: s.epochNumber })}`;
   }
 
-  private async load(): Promise<void> {
+  /** One load at a time, and one more after it: an older answer never takes the place of a newer one. */
+  private readonly loads = new SingleFlight(() => this.read());
+
+  private load(): Promise<void> {
+    return this.loads.run();
+  }
+
+  private async read(): Promise<void> {
     try {
       this.surveys.set(await this.api.resultsList());
       this.failed.set(false);

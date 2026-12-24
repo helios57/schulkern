@@ -3,12 +3,12 @@ import {
   Component,
   ElementRef,
   Injector,
-  afterNextRender,
   computed,
   inject,
   input,
   signal,
 } from '@angular/core';
+import { focusAfterRender } from '../../core/focus';
 import { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { YearReportTemplate } from '../../../gen/schulkern/learning/v1/year_report_template';
 import { I18n } from '../../core/i18n/i18n';
@@ -145,7 +145,7 @@ export class TimelinePanel {
   }
 
   private focus(selector: string): void {
-    afterNextRender(() => this.host.querySelector<HTMLElement>(selector)?.focus(), { injector: this.injector });
+    focusAfterRender(this.injector, this.host, selector);
   }
 
   /** The server knows what day it is: when families would be told now, it answers with how many instead of saving. */

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { GrpcError, GrpcStatus } from 'nggorpc';
+import { SingleFlight } from '../../../core/rpc/single-flight';
 import type { LocalDate } from '../../../../gen/schulkern/common/v1/types';
 import { TimeEntry, TimeLog } from '../../../../gen/schulkern/epochs/v1/completions';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
@@ -162,7 +163,14 @@ export class TimeLogCard {
     this.errors.set({});
   }
 
-  private async load(): Promise<void> {
+  /** One load at a time, and one more after it: an older answer never takes the place of a newer one. */
+  private readonly loads = new SingleFlight(() => this.read());
+
+  private load(): Promise<void> {
+    return this.loads.run();
+  }
+
+  private async read(): Promise<void> {
     try {
       const first = !this.data();
       this.data.set(await this.api.timeLog(this.selfModuleId()));

@@ -48,8 +48,8 @@ export class CancelPanel {
   readonly ask = input('');
   /** Opens the confirmation at once (the page's own *Angebot absagen* was the click). */
   readonly autoOpen = input(false);
-  /** The offering as cancelled. */
-  readonly cancelled = output<Offering>();
+  /** Told the offering as cancelled. No output: the live change may take this panel from the page before the answer, and then an output is lost. */
+  readonly cancelled = input.required<(offering: Offering) => unknown>();
   /** The cancel was sent to the school admin as a request. */
   readonly requested = output<void>();
 
@@ -117,6 +117,7 @@ export class CancelPanel {
     this.reasonMissing.set((this.started() || this.asking()) && reason === '');
     if (this.reasonMissing()) return;
     this.busy.set(true);
+    const cancelled = this.cancelled();
     try {
       const answer = await this.api.cancelWith(this.key, this.offering().id, {
         overrideReason: reason,
@@ -138,7 +139,7 @@ export class CancelPanel {
       }
       this.open.set(false);
       this.failed.set(false);
-      if (answer.offering) this.cancelled.emit(answer.offering);
+      if (answer.offering) cancelled(answer.offering);
     } catch (error) {
       console.warn('the offering was not cancelled', error);
       this.failed.set(true);

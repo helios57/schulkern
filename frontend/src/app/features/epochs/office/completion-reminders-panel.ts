@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { SingleFlight } from '../../../core/rpc/single-flight';
 import { CompletionReminders } from '../../../../gen/schulkern/epochs/v1/evaluation';
 import { zurichTime } from '../../../core/format/zurich-time';
 import { I18n } from '../../../core/i18n/i18n';
@@ -74,7 +75,14 @@ export class CompletionRemindersPanel {
     });
   }
 
-  private async load(): Promise<void> {
+  /** One load at a time, and one more after it: an older answer never takes the place of a newer one. */
+  private readonly loads = new SingleFlight(() => this.read());
+
+  private load(): Promise<void> {
+    return this.loads.run();
+  }
+
+  private async read(): Promise<void> {
     try {
       this.current.set(await this.api.reminders());
       this.failed.set(false);

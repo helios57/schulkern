@@ -9,6 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { SingleFlight } from '../../../core/rpc/single-flight';
 import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { PlanReminder, StudentWithoutPlan } from '../../../../gen/schulkern/epochs/v1/enrolments';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
@@ -122,7 +123,14 @@ export class EnrolmentsPage {
     });
   }
 
-  private async load(): Promise<void> {
+  /** One load at a time, and one more after it: an older answer never takes the place of a newer one. */
+  private readonly loads = new SingleFlight(() => this.read());
+
+  private load(): Promise<void> {
+    return this.loads.run();
+  }
+
+  private async read(): Promise<void> {
     try {
       const answer = await this.api.overview(this.epochId);
       this.readOnly.set(answer.readOnly);
@@ -196,10 +204,10 @@ export class EnrolmentsPage {
     return this.i18n.t('epochs.cancel.ask', { title: this.title(o) });
   }
 
-  protected async onCancelled(o: Offering): Promise<void> {
+  protected readonly onCancelled = async (o: Offering): Promise<void> => {
     this.cancelledNote.set(this.i18n.t('epochs.cancel.done', { title: this.title(o) }));
     await this.load();
-  }
+  };
 
   protected title(o: Offering): string {
     const group = o.fields?.groupLabel ?? '';

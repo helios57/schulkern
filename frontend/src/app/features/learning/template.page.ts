@@ -20,6 +20,7 @@ import {
   YearReportSection,
   YearReportTemplate,
 } from '../../../gen/schulkern/learning/v1/year_report_template';
+import { focusAfterRender } from '../../core/focus';
 import { SavedText } from '../../core/drafts/draft-field';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { checked, value } from '../../core/people/labels';
@@ -443,7 +444,7 @@ export class YearReportTemplatePage {
   }
 
   private focusOn(selector: string): void {
-    afterNextRender(() => this.host.querySelector<HTMLElement>(selector)?.focus(), { injector: this.injector });
+    focusAfterRender(this.injector, this.host, selector);
   }
 
   /** Does something with the template as it is when its turn comes; when somebody else was faster the page says so and shows the new state. */

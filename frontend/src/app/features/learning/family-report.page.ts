@@ -4,7 +4,6 @@ import {
   DOCUMENT,
   ElementRef,
   Injector,
-  afterNextRender,
   computed,
   effect,
   inject,
@@ -13,6 +12,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GrpcStatus } from 'nggorpc';
+import { focusAfterRender } from '../../core/focus';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { FamilyYearReport, GetFinishedYearReportResponse } from '../../../gen/schulkern/learning/v1/year_report';
 import { I18n } from '../../core/i18n/i18n';
@@ -96,10 +96,7 @@ export class FamilyReportPage {
       this.report.set(answer);
       this.failed.set('');
       const at = `${student} ${year} ${version}`;
-      if (this.at && this.at !== at)
-        afterNextRender(() => this.host.querySelector<HTMLElement>('[data-e2e="yf.title"]')?.focus(), {
-          injector: this.injector,
-        });
+      if (this.at && this.at !== at) focusAfterRender(this.injector, this.host, '[data-e2e="yf.title"]');
       this.at = at;
     } catch (error) {
       if (n !== this.asked) return;

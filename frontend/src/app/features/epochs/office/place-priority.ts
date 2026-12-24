@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
+import { SingleFlight } from '../../../core/rpc/single-flight';
 import { EnrolmentRuleServiceDefinition } from '../../../../gen/schulkern/epochs/v1/enrolment_rules';
 import { PlacePriority, PriorityRule } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { I18n } from '../../../core/i18n/i18n';
@@ -69,7 +70,14 @@ export class PlacePrioritySetting {
     });
   }
 
-  private async load(): Promise<void> {
+  /** One load at a time, and one more after it: an older answer never takes the place of a newer one. */
+  private readonly loads = new SingleFlight(() => this.read());
+
+  private load(): Promise<void> {
+    return this.loads.run();
+  }
+
+  private async read(): Promise<void> {
     try {
       const { priority } = await firstValueFrom(
         this.transport.request(this.service, this.service.methods.getPlacePriority, {}),

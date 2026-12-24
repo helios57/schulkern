@@ -17,6 +17,7 @@ import {
   YearReportTemplate,
   YearReportTextSuggestion,
 } from '../../../gen/schulkern/learning/v1/year_report_template';
+import { focusAfterRender } from '../../core/focus';
 import { I18n } from '../../core/i18n/i18n';
 import { value } from '../../core/people/labels';
 import { Button } from '../../ui/button';
@@ -306,6 +307,6 @@ export class SuggestionList {
   }
 
   private focusOn(selector: string): void {
-    afterNextRender(() => this.host.querySelector<HTMLElement>(selector)?.focus(), { injector: this.injector });
+    focusAfterRender(this.injector, this.host, selector);
   }
 }

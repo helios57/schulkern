@@ -3,7 +3,6 @@ import {
   Component,
   ElementRef,
   Injector,
-  afterNextRender,
   computed,
   effect,
   inject,
@@ -12,6 +11,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
+import { focusAfterRender } from '../focus';
 import { CalendarKind } from '../../../gen/schulkern/account/v1/calendar';
 import type { ListSchoolDatesResponse, SchoolDate, SchoolPlace } from '../../../gen/schulkern/core/v1/dates';
 import { Role } from '../../../gen/schulkern/core/v1/session';
@@ -213,7 +213,7 @@ export class DatesPage {
   }
 
   private focus(selector: string): void {
-    afterNextRender(() => this.host.querySelector<HTMLElement>(selector)?.focus(), { injector: this.injector });
+    focusAfterRender(this.injector, this.host, selector);
   }
 
   /** "3 Personen haben eine Mitteilung erhalten." after a move or a removal; nothing when nobody had to be told. */

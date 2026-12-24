@@ -391,6 +391,7 @@ describe('the slots of a teacher', () => {
     await setUp({}, '', api);
     const f = TestBed.createComponent(ConferenceCard);
     f.componentRef.setInput('conference', series(slot('16:00'), slot('16:30'), slot('17:00')));
+    f.componentRef.setInput('booked', () => undefined);
     await settle(f);
     return f;
   };
@@ -414,6 +415,21 @@ describe('the slots of a teacher', () => {
     expect(words(el(f, 'conferences.lost'))).toBe(
       'Den Termin um 16:30 gibt es nicht mehr. Der nächste freie Termin ist 17:00.',
     );
+  });
+
+  // UJ-04.S3: the live change of the own booking may take the card from the page before the answer.
+  it('says that she has a conference also when the card has gone meanwhile', async () => {
+    let answer: (a: unknown) => void = () => undefined;
+    const f = await show({ book: () => new Promise((resolve) => (answer = resolve)) });
+    let said = '';
+    f.componentRef.setInput('booked', (b: { text: string }) => (said = b.text));
+    await pick(f, 0);
+    el(f, 'conferences.book')!.click();
+    await settle(f);
+    f.destroy();
+    answer({ warning: 0, booking: { bookingId: 'b', startsAt: '16:00' } });
+    await settle(f);
+    expect(said).toContain('Gebucht: Leo');
   });
 
   it('takes a suggested slot back that somebody else books, and keeps the chosen one', async () => {
@@ -444,7 +460,7 @@ describe('the slots of a teacher', () => {
       join: () => Promise.resolve(JoinConferenceResponse.fromPartial({ booking: { ...theirs, startsAt: '16:30' } })),
     });
     let said = '';
-    f.componentInstance.booked.subscribe((b) => (said = b.text));
+    f.componentRef.setInput('booked', (b: { text: string }) => (said = b.text));
     expect(el(f, 'conferences.join')).toBeNull();
     f.componentRef.setInput('conference', { ...series(slot('16:00', false), slot('16:30', false)), theirs });
     await settle(f);
@@ -489,7 +505,7 @@ describe('the slots of a teacher', () => {
       },
     });
     let said = '';
-    f.componentInstance.booked.subscribe((b) => (said = b.text));
+    f.componentRef.setInput('booked', (b: { text: string }) => (said = b.text));
     await pick(f, 0);
     el(f, 'conferences.book')!.click();
     await settle(f);

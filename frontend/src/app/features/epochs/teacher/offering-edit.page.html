@@ -756,7 +756,7 @@
       >
         <h2 class="sk-h3 sk-m0" id="oe-cancel-title">{{ i18n.t('modules.offer.cancelOffering') }}</h2>
         @if (cancelEnrolments() > 0) {
-          <sk-cancel-panel [offering]="offering()!" [autoOpen]="true" (cancelled)="cancelledWithEnrolments()" />
+          <sk-cancel-panel [offering]="offering()!" [autoOpen]="true" [cancelled]="cancelledWithEnrolments" />
         } @else {
           <div class="sk-sm sk-muted">{{ i18n.t('modules.offer.cancelOffering.help') }}</div>
           @if (confirmCancel()) {

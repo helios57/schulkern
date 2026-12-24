@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { SingleFlight } from '../../../core/rpc/single-flight';
 import { CalendarKind } from '../../../../gen/schulkern/account/v1/calendar';
 import { StudentOption } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { CoachingAppointment } from '../../../../gen/schulkern/epochs/v1/coaching';
@@ -237,7 +238,14 @@ export class TeacherWeekPage {
     });
   }
 
-  private async load(): Promise<void> {
+  /** One load at a time, and one more after it: an older answer never takes the place of a newer one. */
+  private readonly loads = new SingleFlight(() => this.read());
+
+  private load(): Promise<void> {
+    return this.loads.run();
+  }
+
+  private async read(): Promise<void> {
     try {
       const week = await this.api.week(this.week()?.epoch?.id ?? '', this.chosenGrid());
       this.week.set(week);

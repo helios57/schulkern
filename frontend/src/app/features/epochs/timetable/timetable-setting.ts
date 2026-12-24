@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
+import { SingleFlight } from '../../../core/rpc/single-flight';
 import { I18n } from '../../../core/i18n/i18n';
 import { TimetableApi } from './timetable.api';
 
@@ -50,7 +51,14 @@ export class TimetableSetting {
     });
   }
 
-  private async load(): Promise<void> {
+  /** One load at a time, and one more after it: an older answer never takes the place of a newer one. */
+  private readonly loads = new SingleFlight(() => this.read());
+
+  private load(): Promise<void> {
+    return this.loads.run();
+  }
+
+  private async read(): Promise<void> {
     try {
       const on = await this.api.families();
       if (this.saving()) return;

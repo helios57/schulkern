@@ -13,6 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { focusAfterRender } from '../../../core/focus';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
 import { GetCoachStatisticsResponse, ReportState } from '../../../../gen/schulkern/epochs/v1/reports';
@@ -161,9 +162,7 @@ export class CoachReportsPage {
   }
 
   private focusOn(selector: string): void {
-    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
-      injector: this.injector,
-    });
+    focusAfterRender(this.injector, this.host.nativeElement, selector);
   }
 
   protected async showYear(year: boolean): Promise<void> {

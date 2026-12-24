@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { GrpcError, GrpcStatus } from 'nggorpc';
+import { SingleFlight } from '../../../core/rpc/single-flight';
 import { GetSelfModuleResponse, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
@@ -174,7 +175,14 @@ export class SelfModuleReviewPage {
     return max > 0 ? Math.min(100, Math.round((100 * value) / max)) : 0;
   }
 
-  private async load(): Promise<void> {
+  /** One load at a time, and one more after it: an older answer never takes the place of a newer one. */
+  private readonly loads = new SingleFlight(() => this.read());
+
+  private load(): Promise<void> {
+    return this.loads.run();
+  }
+
+  private async read(): Promise<void> {
     try {
       this.data.set(await this.api.get(this.id()));
       this.failed.set(false);

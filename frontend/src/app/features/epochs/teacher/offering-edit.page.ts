@@ -1144,9 +1144,7 @@ export class OfferingEditPage {
   }
 
   /** The school admin cancelled the offering with enrolments in the panel: back to where the page came from. */
-  protected async cancelledWithEnrolments(): Promise<void> {
-    await this.goBack();
-  }
+  protected readonly cancelledWithEnrolments = (): Promise<void> => this.goBack();
 
   private async goBack(): Promise<void> {
     await this.router.navigate([this.backLink().path], { queryParams: this.backLink().query, replaceUrl: true });

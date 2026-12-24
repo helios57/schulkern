@@ -42,7 +42,7 @@ export class ConferenceCard {
   readonly moving = input<FamilyBooking>();
   readonly stopped = output<void>();
   /** She has a conference now: the text that says so, and the booking it holds for. */
-  readonly booked = output<Booked>();
+  readonly booked = input.required<(said: Booked) => unknown>();
   /** What the card shows is not true any more. */
   readonly outdated = output<void>();
 
@@ -227,6 +227,7 @@ export class ConferenceCard {
 
   private finish(bookingId: string, text: string): void {
     this.asked.set(undefined);
-    this.booked.emit({ text, bookingId });
+    // A function, no output: the live change may take this card from the page before the answer, and then an output is lost.
+    this.booked()({ text, bookingId });
   }
 }

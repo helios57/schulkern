@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
+import { SingleFlight } from '../../../core/rpc/single-flight';
 import { LocalDate } from '../../../../gen/schulkern/common/v1/types';
 import {
   ListSurveysResponse,
@@ -129,7 +130,14 @@ export class SurveyAdminPage {
     });
   }
 
-  private async load(): Promise<void> {
+  /** One load at a time, and one more after it: an older answer never takes the place of a newer one. */
+  private readonly loads = new SingleFlight(() => this.fetchList());
+
+  private load(): Promise<void> {
+    return this.loads.run();
+  }
+
+  private async fetchList(): Promise<void> {
     try {
       this.data.set(await this.api.list());
       this.failed.set(false);

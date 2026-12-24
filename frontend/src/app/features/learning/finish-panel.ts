@@ -5,7 +5,6 @@ import {
   DOCUMENT,
   ElementRef,
   Injector,
-  afterNextRender,
   computed,
   inject,
   input,
@@ -13,6 +12,7 @@ import {
   signal,
 } from '@angular/core';
 import { GrpcStatus } from 'nggorpc';
+import { focusAfterRender } from '../../core/focus';
 import { PreviewYearReportResponse, YearReport, YearReportField } from '../../../gen/schulkern/learning/v1/year_report';
 import { zurichTime } from '../../core/format/zurich-time';
 import { I18n } from '../../core/i18n/i18n';
@@ -218,8 +218,6 @@ export class FinishPanel {
   }
 
   private focusOn(e2e: string): void {
-    afterNextRender(() => this.host.querySelector<HTMLElement>(`[data-e2e="${e2e}"]`)?.focus(), {
-      injector: this.injector,
-    });
+    focusAfterRender(this.injector, this.host, `[data-e2e="${e2e}"]`);
   }
 }

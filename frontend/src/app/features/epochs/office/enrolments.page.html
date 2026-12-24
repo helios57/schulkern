@@ -136,7 +136,7 @@
           <div class="sk-sm sk-muted" data-e2e="enrolments.offering.cancelHint">
             {{ i18n.t('epochs.enrol.cancelHint', { n: st.count }) }}
           </div>
-          <sk-cancel-panel [offering]="o" [ask]="ask(o)" (cancelled)="onCancelled($event)" />
+          <sk-cancel-panel [offering]="o" [ask]="ask(o)" [cancelled]="onCancelled" />
         }
       </article>
     } @empty {

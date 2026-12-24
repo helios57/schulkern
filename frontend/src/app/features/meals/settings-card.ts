@@ -87,12 +87,18 @@ export class MealSettingsCard {
     });
   }
 
+  /** Counts the loads: only the answer of the last one is shown. */
+  private loads = 0;
+
   private async load(): Promise<void> {
+    const mine = ++this.loads;
     try {
-      this.settings.set(await this.api.settings());
+      const settings = await this.api.settings();
+      if (mine !== this.loads) return;
+      this.settings.set(settings);
       this.failed.set(false);
     } catch {
-      this.failed.set(true);
+      if (mine === this.loads) this.failed.set(true);
     }
   }
 

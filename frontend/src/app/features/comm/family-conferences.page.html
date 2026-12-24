@@ -63,7 +63,7 @@
       class="sk-cm-wide sk-block"
       [conference]="c"
       [moving]="moved()"
-      (booked)="done($event)"
+      [booked]="done"
       (stopped)="moving.set('')"
       (outdated)="load()"
     />
