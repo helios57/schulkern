@@ -580,6 +580,9 @@ func schoolDays(ctx context.Context, tx pgx.Tx, today time.Time) ([]time.Time, e
 // withSchoolDays tells the features which school days a change of the calendar opens and closes, in its transaction.
 func (s *Service) withSchoolDays(actor string, change func(ctx context.Context, tx pgx.Tx, now, today time.Time) error) func(ctx context.Context, tx pgx.Tx, now, today time.Time) error {
 	return func(ctx context.Context, tx pgx.Tx, now, today time.Time) error {
+		if err := s.usages.LockCalendar(ctx, tx); err != nil {
+			return err
+		}
 		before, err := schoolDays(ctx, tx, today)
 		if err != nil {
 			return err

@@ -151,6 +151,7 @@ export async function rights(
   const link = person!.guardians.find((g) => g.name === name)!;
   await call(admin, server, MasterDataServiceDefinition, 'setGuardianFlags', {
     idempotencyKey: key(),
+    reason: 'Entscheid vom Januar',
     studentId,
     guardianId: link.guardianId,
     rowVersion: link.rowVersion,

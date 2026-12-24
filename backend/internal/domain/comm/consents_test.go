@@ -673,7 +673,7 @@ func TestConsentForm_followsTheRight(t *testing.T) {
 	s.mustAnswer(sandra, a.Id, mael, true)
 	flags := func(consent bool) {
 		t.Helper()
-		if _, err := s.people.SetGuardianFlags(s.as(karin), &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(), StudentId: mael, GuardianId: s.guardian(sandra), RowVersion: s.linkVersion(mael, sandra),
+		if _, err := s.people.SetGuardianFlags(s.as(karin), &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(), StudentId: mael, GuardianId: s.guardian(sandra), RowVersion: s.linkVersion(mael, sandra),
 			Flags: &corev1.GuardianFlags{Custody: true, AcademicView: true, ConsentAuthority: consent}}); err != nil {
 			t.Fatal(err)
 		}
@@ -789,7 +789,7 @@ func TestConsents_publicEndsWithoutANo(t *testing.T) {
 		slices.Sort(names)
 		return strings.Join(names, ", ")
 	}
-	if _, err := s.people.SetGuardianFlags(s.as(karin), &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(), StudentId: mael, GuardianId: s.guardian(sandra), RowVersion: s.linkVersion(mael, sandra),
+	if _, err := s.people.SetGuardianFlags(s.as(karin), &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(), StudentId: mael, GuardianId: s.guardian(sandra), RowVersion: s.linkVersion(mael, sandra),
 		Flags: &corev1.GuardianFlags{Custody: true, AcademicView: true}}); err != nil {
 		t.Fatal(err)
 	}
@@ -1136,7 +1136,7 @@ func TestConsentForm_lateWithTheRight(t *testing.T) {
 	s.mustAnswer(sandra, a.Id, mael, true)
 	flags := func(consent bool) {
 		t.Helper()
-		if _, err := s.people.SetGuardianFlags(s.as(karin), &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(), StudentId: mael, GuardianId: s.guardian(sandra), RowVersion: s.linkVersion(mael, sandra),
+		if _, err := s.people.SetGuardianFlags(s.as(karin), &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(), StudentId: mael, GuardianId: s.guardian(sandra), RowVersion: s.linkVersion(mael, sandra),
 			Flags: &corev1.GuardianFlags{Custody: true, AcademicView: true, ConsentAuthority: consent}}); err != nil {
 			t.Fatal(err)
 		}
@@ -1217,7 +1217,7 @@ func TestConsents_theRightEndsMeanwhile(t *testing.T) {
 	a := s.publish(karin, s.theatreFor("3./4. Klasse"))
 	admin, mother, link := s.as(karin), s.as(sandra), s.guardian(sandra)
 	flags := func(consent bool) error {
-		_, err := s.people.SetGuardianFlags(admin, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(), StudentId: mael, GuardianId: link, RowVersion: s.linkVersion(mael, sandra),
+		_, err := s.people.SetGuardianFlags(admin, &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(), StudentId: mael, GuardianId: link, RowVersion: s.linkVersion(mael, sandra),
 			Flags: &corev1.GuardianFlags{Custody: true, AcademicView: true, ConsentAuthority: consent}})
 		return err
 	}

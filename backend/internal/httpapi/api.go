@@ -198,6 +198,7 @@ func inViews(sd *grpc.ServiceDesc, guard Guard) *grpc.ServiceDesc {
 					if ctx, err = guard(ctx, info.FullMethod, req); err != nil {
 						return nil, err
 					}
+					bindKey(req)
 					return handler(ctx, req)
 				}
 				if outer == nil {
@@ -214,6 +215,32 @@ func inViews(sd *grpc.ServiceDesc, guard Guard) *grpc.ServiceDesc {
 		}
 	}
 	return &out
+}
+
+// bindKey binds the idempotency key of a command to everything else the command says (PROTO-CONTRACTS §4): the same request again is the same command,
+// and one with the same key and another content is another one. So a form that keeps its key after a change is never answered with what it said
+// before. A key that is no UUID stays as it is, for the method to refuse.
+func bindKey(req any) {
+	m, ok := req.(proto.Message)
+	if !ok {
+		return
+	}
+	r := m.ProtoReflect()
+	fd := r.Descriptor().Fields().ByName("idempotency_key")
+	if fd == nil || fd.Kind() != protoreflect.StringKind {
+		return
+	}
+	if _, err := uuid.Parse(r.Get(fd).String()); err != nil {
+		return
+	}
+	content, err := proto.MarshalOptions{Deterministic: true}.Marshal(m)
+	if err != nil {
+		return
+	}
+	sum := sha256.Sum256(content)
+	id := uuid.UUID(sum[:16])
+	id[6], id[8] = id[6]&0x0f|0x80, id[8]&0x3f|0x80 // version 8: made from a hash
+	r.Set(fd, protoreflect.ValueOfString(id.String()))
 }
 
 // guardedStream asks the guard about the request of a stream, as inViews does for a unary call; the method takes its context after it.

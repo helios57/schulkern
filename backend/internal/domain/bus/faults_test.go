@@ -31,6 +31,12 @@ func TestEveryFailedStatementStopsTheCall(t *testing.T) {
 	d.mustSet(leo, day(2026, 11, 17), 0, ride(2, out, now(r).Stops[0]))
 	d.exec(`UPDATE bus_routes SET seats = 1`)
 	set := &busv1.SetStudentRidesRequest{StudentId: mael, FromDay: day(2026, 11, 17), OverrideReason: "x", Rides: []*busv1.StudentRide{ride(2, out, now(r).Stops[0])}}
+	set.IdempotencyKey = key()
+	full, err := d.svc.SetStudentRides(office, set)
+	if err != nil || len(full.OverSeats) != 1 {
+		t.Fatalf("%v, %v", full, err)
+	}
+	set.OverKey = full.OverKey
 	every("SetStudentRides", func() error {
 		set.IdempotencyKey = key()
 		_, err := svc.SetStudentRides(office, set)

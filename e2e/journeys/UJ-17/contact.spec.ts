@@ -208,6 +208,7 @@ test.describe('UJ-17 the office: contact and statistics data', () => {
       const lara = philipp.children[0]!;
       await call(rpc, 'setGuardianFlags', {
         idempotencyKey: crypto.randomUUID(),
+        reason: 'Entscheid vom Januar',
         studentId: lara.studentId,
         guardianId: philipp.id,
         flags: { infoOnly: true },

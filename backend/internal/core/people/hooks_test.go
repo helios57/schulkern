@@ -327,7 +327,7 @@ func TestHooks_people(t *testing.T) {
 	ctx := s.as("UP-09")
 	calls := []func() error{
 		func() error {
-			_, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(1), StudentId: leo, GuardianId: mirjam, Flags: &corev1.GuardianFlags{InfoOnly: true}})
+			_, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(1), StudentId: leo, GuardianId: mirjam, Flags: &corev1.GuardianFlags{InfoOnly: true}})
 			return err
 		},
 		func() error {

@@ -153,15 +153,16 @@ export class AbsenceChange implements OnInit {
     let warnings: string[] = [];
     let freed: AbsenceDays[] = [];
     let still: AbsenceDays[] = [];
-    const done = await this.form.run(async (d, idempotencyKey) => {
-      const common = { idempotencyKey, absenceId: a.id, version: a.version };
+    const done = await this.form.run(async (d, keyOf) => {
+      const common = { absenceId: a.id, version: a.version };
       const overrideReason = this.past() ? d.reason.trim() : '';
       if (d.kind === 'withdraw') {
-        const answer = await this.api.cancel({ ...common, overrideReason });
+        const request = { ...common, overrideReason };
+        const answer = await this.api.cancel({ ...request, idempotencyKey: keyOf(request) });
         ({ freed, stillAbsent: still } = answer);
         return;
       }
-      const answer = await this.api.change(
+      const request =
         d.kind === 'back'
           ? {
               ...common,
@@ -178,8 +179,8 @@ export class AbsenceChange implements OnInit {
               categoryId: d.categoryId,
               note: d.note.trim(),
               overrideReason: '',
-            },
-      );
+            };
+      const answer = await this.api.change({ ...request, idempotencyKey: keyOf(request) });
       ({ warnings, freed, stillAbsent: still } = answer);
     });
     if (!done || this.ends.destroyed) return; // another day was chosen meanwhile

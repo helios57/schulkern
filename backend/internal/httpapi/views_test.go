@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"testing"
+	"uuid"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -135,4 +136,30 @@ func TestInViews_anInterceptorThatRefuses(t *testing.T) {
 	if asked != 1 || srv.roles != 0 || status.Convert(err).Message() != "refused" {
 		t.Errorf("asked %d times, ran as %v, %v", asked, srv.roles, err)
 	}
+}
+
+// PROTO-CONTRACTS §4: the key of a command goes with what the command says. The same request again keeps its key, another content has another one, and a
+// key that is none is left for the method to refuse.
+func TestBindKey(t *testing.T) {
+	const key = "0198a7c2-1111-7000-8000-000000000001"
+	bound := func(name, key string) string {
+		req := &corev1.SaveClassRequest{IdempotencyKey: key, Name: name}
+		bindKey(req)
+		return req.IdempotencyKey
+	}
+	first := bound("3./4. Klasse", key)
+	if _, err := uuid.Parse(first); err != nil || first == key {
+		t.Fatalf("the key %q: %v", first, err)
+	}
+	if again := bound("3./4. Klasse", key); again != first {
+		t.Errorf("the same request again is another command: %s, %s", first, again)
+	}
+	if other := bound("5./6. Klasse", key); other == first {
+		t.Error("a changed name is answered with the first one")
+	}
+	if got := bound("3./4. Klasse", "x"); got != "x" {
+		t.Errorf("a key that is none became %q", got)
+	}
+	bindKey(&corev1.GetPersonRequest{Id: key})
+	bindKey("no message")
 }

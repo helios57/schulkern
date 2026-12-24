@@ -77,8 +77,9 @@ export class NoonCard {
   protected async save(): Promise<void> {
     this.form.tried.set(true);
     if (this.wrong()) return;
-    const done = await this.form.run(async (d, idempotencyKey) => {
-      const answer = await this.api.save({ idempotencyKey, section: { $case: 'noon', noon: d.at } }, this.opened);
+    const done = await this.form.run(async (d, keyOf) => {
+      const section = { $case: 'noon' as const, noon: d.at };
+      const answer = await this.api.save({ idempotencyKey: keyOf(section), section }, this.opened);
       this.saved.set(
         answer.savedAt ? this.i18n.t('settings.saved', { time: zurichTime(answer.savedAt.toISOString()) }) : '',
       );

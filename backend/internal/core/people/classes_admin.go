@@ -183,12 +183,18 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 		if orphans, err = coacheesOfClass(ctx, db, in.ID, today); err != nil {
 			return ClassSaved{}, err
 		}
-		if in.TeacherID == "" && len(orphans) > 0 && !in.ConfirmNoCoach {
-			names := make([]string, len(orphans))
-			for i, o := range orphans {
-				names[i] = o.name
+		if in.TeacherID == "" && !in.ConfirmNoCoach {
+			// Whoever a pickup restriction names is asked about the others only.
+			kept := keptBack(ctx)
+			var names []string
+			for _, o := range orphans {
+				if !slices.Contains(kept, o.id) {
+					names = append(names, o.name)
+				}
 			}
-			return ClassSaved{}, &NoCoachError{Names: names}
+			if len(names) > 0 {
+				return ClassSaved{}, &NoCoachError{Names: names}
+			}
 		}
 	}
 	// The class teacher is checked only when she changes: a class whose teacher was locked meanwhile can still be renamed or

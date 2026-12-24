@@ -1569,7 +1569,7 @@ export interface SetGuardianFlagsRequest {
     | undefined;
   /** The automatic notices about the child for an information-only guardian. */
   informed: boolean;
-  /** Why, for the audit trail; at most 300 characters (INVALID_ARGUMENT "reason"). The page asks for it. */
+  /** Why, for the audit trail; at most 300 characters (INVALID_ARGUMENT "reason"). Required: a change without one is not saved. */
   reason: string;
 }
 
@@ -15861,7 +15861,7 @@ export const MasterDataServiceDefinition = {
     },
     /**
      * Sets the six rights of a guardian for a student, from today or from a later day on. NOT_FOUND "not found" without a
-     * current or coming link; ABORTED "stale" when somebody changed them since row_version. Only the school admin
+     * current or coming link; ABORTED "stale" when somebody changed them since row_version; INVALID_ARGUMENT "reason" for a change without one. Only the school admin
      * (PERMISSION_DENIED otherwise). A save that changes nothing tells nothing; otherwise the guardian is told, before and after,
      * never the reason, and her open pages follow. Her unused WebSocket tickets end with it (REQ-TECH-SEC-003).
      */

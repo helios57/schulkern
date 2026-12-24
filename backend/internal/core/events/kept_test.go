@@ -3,6 +3,9 @@ package events_test
 import (
 	"context"
 	"errors"
+	"slices"
+	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/helios57/NgGoRPC/wsgrpc/v2"
@@ -18,19 +21,23 @@ import (
 func TestSubscribe_whoIsKeptFromHer(t *testing.T) {
 	pool, hub := testfx.NewPool(t), events.NewHub()
 	s := &streamSite{t: t, pool: pool, relay: startRelay(t, pool, hub), relayHub: hub, srv: httpapi.NewRPCServer(nil, nil, nil)}
-	child, broken := uuidN(1), false
+	child, broken, kept := uuidN(1), atomic.Bool{}, atomic.Value{}
+	kept.Store([]string{child})
+	asked := sync.Map{} // who is kept from somebody else
 	svc := events.NewService(pool, hub).WithKept(func(_ context.Context, userID string) ([]string, error) {
-		if broken {
+		if broken.Load() {
 			return nil, errors.New("no database")
 		}
 		if userID == "" {
 			return nil, errors.New("asked for nobody")
 		}
 		if userID == "reto" {
-			return []string{child}, nil
+			return slices.Clone(kept.Load().([]string)), nil
 		}
-		return nil, nil
-	})
+		more, _ := asked.Load(userID)
+		ids, _ := more.([]string)
+		return ids, nil
+	}, "test.Thing")
 	eventsv1.RegisterEventServiceServer(s.srv, svc)
 	write := func(scope, id string) {
 		t.Helper()
@@ -74,9 +81,48 @@ func TestSubscribe_whoIsKeptFromHer(t *testing.T) {
 	if got := seqs(live); len(got) != 1 || got[0] != 7 {
 		t.Errorf("live he hears %v", got)
 	}
-	// His rights are read again and nobody can say who is kept from him: he hears nothing until he subscribes anew.
-	broken = true
-	svc.FactsChanged(context.Background(), []string{"reto"})
+	// Another child is kept from him too. The event of his own account comes first; with it he is asked for again, before anything else of the change
+	// goes out: his pages load everything anew, and nothing of the change reaches him.
+	kept.Store([]string{child, uuidN(3)})
+	appendEvent(t, pool, "user:reto", child, at) // seq 8
+	appendEvent(t, pool, "school", uuidN(3), at) // seq 9
+	if err := s.relay.Drain(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	again := &eventsv1.SubscribeResponse{}
+	for again.SnapshotRequired == nil {
+		if _, ok := him.Recv(his, again); !ok || len(again.Events) > 0 {
+			t.Fatalf("he hears %v (the stream is open: %t)", seqs(again), ok)
+		}
+	}
+	write("school", uuidN(3)) // seq 10
+	write("school", uuidN(2)) // seq 11
+	for live.Reset(); len(live.Events) == 0; {
+		if _, ok := him.Recv(his, live); !ok {
+			t.Fatal("his stream ended")
+		}
+	}
+	if got := seqs(live); len(got) != 1 || got[0] != 11 {
+		t.Errorf("afterwards he hears %v", got)
+	}
+	// Somebody whom no restriction named is asked for again only with such an event: from then on the child is kept from her too.
+	her, hers, _ := s.subscribe("sandra", 11)
+	asked.Store("sandra", []string{child})
+	write("user:sandra", child) // seq 12
+	for again.Reset(); again.SnapshotRequired == nil; {
+		if _, ok := her.Recv(hers, again); !ok || len(again.Events) > 0 {
+			t.Fatalf("she hears %v (the stream is open: %t)", seqs(again), ok)
+		}
+	}
+	// Nobody can say who is kept from him: his stream ends, and no new one opens.
+	broken.Store(true)
+	write("school", uuidN(2)) // seq 13
+	for open := true; open; {
+		r, ok := him.Recv(his, live)
+		if open = ok; !ok && r.Message != "subscribe again" {
+			t.Errorf("without a database: %+v", r)
+		}
+	}
 	rpc, _ := testfx.ServePipe(t, s.srv, claims("reto"))
 	stream := rpc.Open(subscribe, &eventsv1.SubscribeRequest{})
 	if r, ok := rpc.Recv(stream, &eventsv1.SubscribeResponse{}); ok || r.Message != "subscribe again" {

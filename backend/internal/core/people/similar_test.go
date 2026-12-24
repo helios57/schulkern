@@ -82,6 +82,16 @@ func TestPickupRestriction_whoIsShe(t *testing.T) {
 	if got := s.restrictions(s.asAdmin(lukas), ""); len(got) != 0 {
 		t.Errorf("he reads %v", got)
 	}
+	// Another account, or none: the child is less guarded against the first one, so it needs the second factor of the last ten minutes.
+	s.exec(`INSERT INTO auth_totp (user_id, secret, created_at, confirmed_at) VALUES ($1::uuid, '\x00', $2, $2)`, s.user("Karin", "Tobler"), s.clock.Now())
+	old := s.as("UP-09")
+	s.exec(`UPDATE auth_sessions SET second_factor_at = $1::timestamptz - interval '11 minutes'`, s.clock.Now())
+	for i, change := range []func(*corev1.SavePickupRestrictionRequest){func(r *corev1.SavePickupRestrictionRequest) { r.UserId = mirjam }, func(r *corev1.SavePickupRestrictionRequest) { r.OtherUserIds = []string{lukas, mirjam} }} {
+		req := &corev1.SavePickupRestrictionRequest{IdempotencyKey: key(30 + i), RestrictionId: id, RowVersion: 1, Reference: "KESB 2027-014"}
+		change(req)
+		_, err := s.svc.Pickup().SavePickupRestriction(old, req)
+		s.want("another account without the second factor", err, codes.FailedPrecondition, "STEP_UP_REQUIRED")
+	}
 	// The other one it is: the first account reads everything again.
 	if _, err := s.restricts(21, "", "", func(r *corev1.SavePickupRestrictionRequest) {
 		r.RestrictionId, r.RowVersion, r.UserId = id, 1, mirjam

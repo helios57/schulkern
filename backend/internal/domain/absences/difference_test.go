@@ -372,6 +372,9 @@ func TestReport_whileTheCalendarIsSaved(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer func() { _ = tx.Rollback(ctx) }()
+		if err := s.svc.LockCalendar(ctx, tx); err != nil {
+			t.Fatal(err)
+		}
 		if _, err := tx.Exec(ctx, bridge); err != nil {
 			t.Fatal(err)
 		}
@@ -408,6 +411,9 @@ func TestReport_whileTheCalendarIsSaved(t *testing.T) {
 		saved := make(chan error, 1)
 		go func() {
 			saved <- pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+				if err := s.svc.LockCalendar(ctx, tx); err != nil {
+					return err
+				}
 				if _, err := tx.Exec(ctx, bridge); err != nil {
 					return err
 				}

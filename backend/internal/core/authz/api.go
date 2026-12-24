@@ -328,9 +328,17 @@ var judgesEverybody = map[string]bool{
 func JudgesEverybody(fullMethod string) bool { return judgesEverybody[fullMethod] }
 
 // ClosedToNamed reports whether an RPC is refused to anybody at the school whom a pickup restriction names for a child, whatever the request says: it
-// writes who pays, for every child at once, so it can neither leave the child out nor tell nothing about her. Somebody else at the school does it.
-func ClosedToNamed(fullMethod string) bool {
-	return fullMethod == "/schulkern.meals.v1.MealBillingService/ExportMealLines"
+// works on every child at once, so it can neither leave the child out nor tell nothing about her. Somebody else at the school does it.
+func ClosedToNamed(fullMethod string) bool { return closedToNamed[fullMethod] != "" }
+
+// closedToNamed are these RPCs with the reason.
+var closedToNamed = map[string]string{
+	"/schulkern.meals.v1.MealBillingService/ExportMealLines": "the file says who pays for every child, and the bookkeeping needs all of it",
+	// A saved line that leaves her out would change her ride without a word; one that asks about her tells her stop and her times. Whether a trip is
+	// full counts her too.
+	"/schulkern.bus.v1.BusRouteService/SaveBusRoute":    "the answer names every child whose ride changes, and which trips are full",
+	"/schulkern.bus.v1.BusRouteService/RemoveBusRoute":  "the answer names every child whose ride changes, and which trips are full",
+	"/schulkern.bus.v1.BusRouteService/SetStudentRides": "whether a trip is full tells who else rides it",
 }
 
 // JudgesNamed reports whether an RPC of openToNamed judges for itself what it shows her, in all her roles.

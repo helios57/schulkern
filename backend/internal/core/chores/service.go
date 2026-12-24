@@ -434,14 +434,13 @@ func (s *Service) loadChore(ctx context.Context, tx pgx.Tx, p session.Principal,
 	return ch, err
 }
 
-// family are the accounts that see a student's chores: her own and those of her guardians with
-// custody or academic view today.
+// family are the accounts that hear of a student's chores: her own and those of the guardians who are told about her today (guardian_is_told).
 func family(ctx context.Context, db Querier, studentID string, today time.Time) ([]string, error) {
 	rows, err := db.Query(ctx, `
 		SELECT user_id::text FROM students WHERE student_id = $1::uuid AND user_id IS NOT NULL
 		UNION
 		SELECT g.user_id::text FROM student_guardians sg JOIN guardians g USING (guardian_id)
-		WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date AND NOT sg.info_only AND (sg.custody OR sg.academic_view)
+		WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date AND guardian_is_told(sg.info_only, sg.informed, sg.custody, sg.academic_view)
 		ORDER BY 1`, studentID, today.Format(time.DateOnly))
 	if err != nil {
 		return nil, err

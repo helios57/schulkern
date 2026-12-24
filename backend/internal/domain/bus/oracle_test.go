@@ -1037,7 +1037,7 @@ func (o *oracle) setRidesAs(c int, order wanted) {
 	}
 	if res.Rider == nil {
 		o.seen["a full trip"]++
-		req.OverrideReason = "Nur diese Woche"
+		req.OverrideReason, req.OverKey = "Nur diese Woche", res.OverKey
 		if res, err = send(); err != nil || res.Rider == nil {
 			o.fail("with a reason: %v, %v", res, err)
 		}

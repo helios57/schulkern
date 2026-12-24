@@ -177,6 +177,12 @@ func Again(ctx context.Context) (_ context.Context, ok bool) {
 	return context.WithValue(ctx, keptOutKey{}, k), true
 }
 
+// keptBack are the children kept from the caller of a command, for what it answers with from inside its transaction, such as the names in a warning.
+func keptBack(ctx context.Context) []string {
+	k, _ := ctx.Value(keptForKey{}).(keptOut)
+	return k.students
+}
+
 // LeftOut returns the students a read is made without, for what no view stands in front of: the access log of the health data, which only its own
 // functions read.
 func LeftOut(ctx context.Context) []string {

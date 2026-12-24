@@ -376,7 +376,6 @@ func TestAbsence_aRestrictedGuardian(t *testing.T) {
 		s.quiet()
 		s.clock.Set(at(2026, 11, 13, 0, 10))
 		s.settle()
-		s.waivedLater()
 		credits("1")
 		if m := s.meal(reto, thu); m.State != late || !m.Waived {
 			t.Errorf("exported %v: when Thursday is over Reto reads %v", exported, m)
@@ -390,8 +389,8 @@ func TestAbsence_aRestrictedGuardian(t *testing.T) {
 		if n := s.one(`SELECT count(*)::text FROM notifications WHERE position(convert_to('Bis bald.', 'UTF8') IN payload) > 0`); n != "0" { // she reads it on her page: no notice about the child reaches her
 			t.Errorf("exported %v: %s notices with the message", exported, n)
 		}
-		if n := s.one(`SELECT count(*)::text FROM meal_day_overrides WHERE waiver_message IS NOT NULL OR waiver_untold IS NOT NULL`); n != "0" {
-			t.Errorf("exported %v: the message is kept in %s rows", exported, n)
+		if n := s.one(`SELECT count(*)::text FROM meal_day_overrides WHERE waiver_untold IS NOT NULL`); n != "0" {
+			t.Errorf("exported %v: %s waivers still wait", exported, n)
 		}
 		if got := s.told(meals.KindWaived); got != "" {
 			t.Errorf("exported %v: told of the waiver when the day is over: %s", exported, got)
@@ -472,23 +471,5 @@ func TestAbsence_aRestrictedGuardianCancelsAWaivedMeal(t *testing.T) {
 			t.Errorf("%s Sandra reads %v", what, m)
 		}
 		s.report(s.leo, nothing, thu)
-	}
-}
-
-// waivedLater runs the jobs that tell of a waiver when the day is over.
-func (s *school) waivedLater() {
-	s.t.Helper()
-	rows, err := s.pool.Query(context.Background(), `SELECT payload FROM background_jobs WHERE kind = $1 AND run_at <= $2`, meals.JobWaived, s.clock.Now())
-	if err != nil {
-		s.t.Fatal(err)
-	}
-	payloads, err := pgx.CollectRows(rows, pgx.RowTo[[]byte])
-	if err != nil {
-		s.t.Fatal(err)
-	}
-	for _, p := range payloads {
-		if err := meals.WaivedNow(context.Background(), s.svc, p); err != nil {
-			s.t.Fatal(err)
-		}
 	}
 }

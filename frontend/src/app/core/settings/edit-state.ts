@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { GrpcError } from 'nggorpc';
+import { Attempt, contentOf } from '../rpc/attempt';
 import { StaleSave } from './stale';
 
 /**
@@ -14,7 +15,7 @@ export class EditState<D extends object> {
   /** The server's refusal: its message ("name_taken"), "" for none, "?" when it did not answer. */
   readonly refusal = signal('');
   readonly stale = new StaleSave();
-  private key = '';
+  private readonly attempt = new Attempt();
   /** What was opened while a save ran: it takes the place of the form once that has gone through. */
   private next: D | undefined;
 
@@ -32,26 +33,25 @@ export class EditState<D extends object> {
     this.draft.set(null);
   }
 
-  /** Changes the draft; what is saved then is another command than the one before. */
+  /** Changes the draft. */
   set(patch: Partial<D>): void {
     this.draft.update((d) => d && { ...d, ...patch });
-    this.key = crypto.randomUUID();
     this.refusal.set('');
   }
 
   /**
-   * Runs a save of the draft; true when it went through and its form is still the open one. The same draft again keeps its key, so a lost answer
-   * saves nothing twice. A form that she opened meanwhile opens now, but never over a refusal: that one stays to be read.
+   * Runs a save of the draft; true when it went through and its form is still the open one. keyOf gives the idempotency key of what the save sends:
+   * the same request again keeps its key, so a lost answer saves nothing twice, and any other one, also another command, has its own. A form that she opened meanwhile opens now, but never over a refusal: that one stays to be read.
    */
-  async run(save: (draft: D, key: string) => Promise<void>): Promise<boolean> {
+  async run(save: (draft: D, keyOf: (request: object) => string) => Promise<void>): Promise<boolean> {
     const draft = this.draft();
     if (!draft || this.saving()) return false;
-    const key = this.key;
     this.saving.set(true);
     this.refusal.set('');
     this.stale.clear();
     try {
-      await save(draft, key);
+      await save(draft, (request) => this.attempt.keyFor('', contentOf(request)));
+      this.attempt.done();
       if (!this.next) return true;
       this.reset();
       this.draft.set(this.next);
@@ -67,7 +67,7 @@ export class EditState<D extends object> {
   }
 
   private reset(): void {
-    this.key = crypto.randomUUID();
+    this.attempt.done();
     this.tried.set(false);
     this.refusal.set('');
     this.stale.clear();

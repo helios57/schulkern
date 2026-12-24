@@ -42,6 +42,7 @@ type school struct {
 	facts []presence.AbsenceChanged
 	// during runs inside a command, while the handler of the other feature does.
 	during    func()
+	inside    func(tx pgx.Tx) error
 	leo, mael string
 }
 
@@ -74,10 +75,13 @@ func (s *school) wire(pool *pgxpool.Pool) {
 	reg := override.NewRegistry()
 	s.svc = absences.NewService(command.Runner{Feature: absences.Name, Pool: pool, Clock: s.clock, Log: quiet()}, absences.Options{
 		Presence: s.hooks, Requests: reg,
-		Publish: func(_ context.Context, _ pgx.Tx, f feature.Fact) error {
+		Publish: func(_ context.Context, tx pgx.Tx, f feature.Fact) error {
 			s.facts = append(s.facts, f.(presence.AbsenceChanged))
 			if s.during != nil {
 				s.during()
+			}
+			if s.inside != nil {
+				return s.inside(tx)
 			}
 			return nil
 		}})

@@ -140,6 +140,7 @@
   "error.entry": "Pas enregistré : une saisie plus haut n'est pas encore correcte.",
   "error.notEnrolled": "Pas enregistré : l'enfant n'est alors plus à l'école.",
   "error.notServed": "Non enregistré : à un arrêt choisi, le bus ne s'arrête jamais ces jours-là. Choisis-en un autre.",
+  "error.somebodyElse": "Non enregistré : demande à quelqu'un d'autre du secrétariat de s'en occuper.",
   "error.name": "Indique un nom.",
   "error.nameTaken": "Une ligne porte déjà ce nom.",
   "error.seats": "Indique un nombre de 1 à 200.",

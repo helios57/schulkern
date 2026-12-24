@@ -1,0 +1,344 @@
+//go:build e2e
+
+package main
+
+import (
+	"maps"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+	"uuid"
+
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
+
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/testfx"
+)
+
+// The commands of the walk that are really carried out. A request that names one ID and nothing else is refused by most commands before they read a
+// child, and what a command says after its checks (whom a change touches, whom it would leave without a coach) stays unseen. So the walk also sends
+// every command a full request, with its nested messages, about the records of other children and of everybody: he may send it, and what it answers
+// with, also as an error, holds no mark.
+
+// full is a request in which every field is filled, the nested ones too, with nothing in it that is about the child alone.
+func (w *walkWorld) full(input protoreflect.MessageType, version int64) proto.Message {
+	m := input.New()
+	w.fill(m, version, 0)
+	return m.Interface()
+}
+
+func (w *walkWorld) fill(m protoreflect.Message, version int64, depth int) {
+	if _, ok := m.Interface().(*commonv1.LocalDate); ok {
+		proto.Merge(m.Interface(), &commonv1.LocalDate{Year: 2026, Month: 11, Day: 30}) // a Monday, a school day
+		return
+	}
+	fields := m.Descriptor().Fields()
+	for i := range fields.Len() {
+		fd := fields.Get(i)
+		if o := fd.ContainingOneof(); o != nil && !o.IsSynthetic() && m.WhichOneof(o) != nil || fd.IsMap() || fd.Name() == "opened" {
+			continue
+		}
+		put := func(v protoreflect.Value) {
+			if fd.IsList() {
+				m.Mutable(fd).List().Append(v)
+			} else {
+				m.Set(fd, v)
+			}
+		}
+		name := string(fd.Name())
+		switch fd.Kind() {
+		case protoreflect.StringKind:
+			if v := w.word(name); v != "" {
+				put(protoreflect.ValueOfString(v))
+			}
+		case protoreflect.EnumKind:
+			if name != "view" && fd.Enum().Values().Len() > 1 {
+				put(protoreflect.ValueOfEnum(fd.Enum().Values().Get(1).Number()))
+			}
+		case protoreflect.Int32Kind:
+			if v, ok := walkNumbers[name]; ok {
+				put(protoreflect.ValueOfInt32(v))
+			}
+		case protoreflect.Int64Kind:
+			if strings.HasSuffix(name, "version") {
+				put(protoreflect.ValueOfInt64(version))
+			}
+		case protoreflect.MessageKind:
+			if depth < 4 {
+				var next protoreflect.Message
+				if fd.IsList() {
+					next = m.Mutable(fd).List().AppendMutable().Message()
+				} else {
+					next = m.Mutable(fd).Message()
+				}
+				w.fill(next, version, depth+1)
+			}
+		}
+	}
+}
+
+// walkNumbers are the numbers of a full request that zero is wrong for.
+var walkNumbers = map[string]int32{"weekday": 4, "weekdays": 4, "first_window": 1, "last_window": 1, "count": 2, "minutes": 15, "grade": 5, "grade_from": 5, "grade_to": 6,
+	"position": 1, "seats": 20, "places": 10, "workload_tenths": 10, "out_weekdays": 4, "home_weekdays": 4, "min_tenths": 100, "max_tenths": 200, "days": 5, "limit": 10}
+
+// word is what a full request says in a string field: the ID of a record that is not about the child alone, or a text.
+func (w *walkWorld) word(name string) string {
+	if name == "idempotency_key" {
+		return uuid.New().String()
+	}
+	if v, ok := w.neutral[name]; ok {
+		return v
+	}
+	if _, known := w.ids[name]; known || name == "id" || strings.HasSuffix(name, "_id") || strings.HasSuffix(name, "_ids") {
+		return ""
+	}
+	switch {
+	case name == "email" || strings.HasSuffix(name, "_email"):
+		return "neu." + uuid.New().String()[:8] + "@example.ch"
+	case name == "number":
+		return "+41790001122"
+	case name == "cutoff":
+		return "08:00"
+	case name == "reference" || name == "group_name":
+		return "Rundgang 1"
+	case name == "locale" || name == "locales":
+		return "de-CH"
+	case strings.Contains(name, "starts") || name == "first" || name == "from_time":
+		return "10:00"
+	case strings.Contains(name, "ends") || strings.HasSuffix(name, "_time") || strings.HasSuffix(name, "s_at"):
+		return "10:40"
+	case strings.Contains(name, "reason") || strings.Contains(name, "text") || strings.Contains(name, "name") || strings.Contains(name, "title") || strings.Contains(name, "message") ||
+		strings.Contains(name, "note") || strings.Contains(name, "description") || name == "topic" || name == "label" || name == "subject":
+		return "Rundgang"
+	}
+	return ""
+}
+
+// commandsToCarryOut are the commands with a nested message or a version: those a request with one ID says nothing about.
+func commandsToCarryOut(methods map[string]walkedMethod) []string {
+	var out []string
+	for name, m := range methods {
+		if authz.Reads(name) || notWalked[name] != "" || authz.ClosedToNamed(name) {
+			continue
+		}
+		fields := m.input.Zero().Descriptor().Fields()
+		for i := range fields.Len() {
+			fd := fields.Get(i)
+			if fd.Kind() == protoreflect.MessageKind && fd.Message().FullName() != "schulkern.common.v1.LocalDate" || strings.HasSuffix(string(fd.Name()), "version") {
+				out = append(out, name)
+				break
+			}
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+// Every command with a nested message or a version answers at least one request of the walk in the school without the restriction, or stands in
+// notCarriedOut with the reason why its answer can name no child. A new one fails here until somebody has written its request.
+func TestWalk_theCommandsAreCarriedOut(t *testing.T) {
+	methods := walkedMethods(t)
+	w := newWalkWorld(t, false)
+	w.setClock(zurich(2026, 11, 16, 0))
+	roles := authz.RoleSchoolAdmin | authz.RoleTeacher | authz.RoleGuardian | authz.RoleFinanceAdmin | authz.RoleKitchenStaff
+	him := w.as(roles)
+	todo := commandsToCarryOut(methods)
+	for _, name := range todo {
+		said := map[string]bool{}
+		done := false
+		for _, req := range w.carriedOut(him, name, methods[name].input) {
+			code, msg, _ := ask(him, name, req, methods[name].output)
+			if code == codeUnauthenticated {
+				him = w.as(roles)
+				code, msg, _ = ask(him, name, req, methods[name].output)
+			}
+			done = done || code == 0
+			said[msg] = true
+		}
+		why := notCarriedOut[name]
+		switch {
+		case !done && why == "":
+			t.Errorf("%s is never carried out: %q", name, slices.Sorted(maps.Keys(said)))
+		case done && why != "":
+			t.Errorf("%s is carried out: take it out of notCarriedOut", name)
+		}
+	}
+	for name := range notCarriedOut {
+		if !slices.Contains(todo, name) {
+			t.Errorf("%s in notCarriedOut is no such command", name)
+		}
+	}
+}
+
+// notCarriedOut are the commands the walk only sends without success, with the reason why nothing they say can be about a child.
+var notCarriedOut = map[string]string{
+	"/schulkern.absences.v1.AbsenceService/CancelAbsence":                           aboutOne,
+	"/schulkern.absences.v1.AbsenceService/ChangeAbsence":                           aboutOne,
+	"/schulkern.absences.v1.AbsenceService/ReportAbsence":                           aboutOne,
+	"/schulkern.account.v1.AccountService/RenewPush":                                aboutThem,
+	"/schulkern.account.v1.AccountService/SetAppearance":                            aboutThem,
+	"/schulkern.account.v1.AccountService/SetPush":                                  aboutThem,
+	"/schulkern.care.v1.CareOfferService/RemoveCareOffer":                           aSetting,
+	"/schulkern.comm.v1.AnnouncementService/DeleteAnnouncement":                     aSetting,
+	"/schulkern.comm.v1.CommSettingsService/SaveCommSettings":                       aSetting,
+	"/schulkern.comm.v1.ConsentService/AnswerConsent":                               aboutOne,
+	"/schulkern.comm.v1.ConsentService/SetPhotoConsent":                             aboutOne,
+	"/schulkern.comm.v1.MessageService/StartThread":                                 aboutOne,
+	"/schulkern.comm.v1.PhoneListService/ConfirmPhoneEntries":                       aboutOne,
+	"/schulkern.comm.v1.PhoneListService/SavePhoneEntry":                            aboutOne,
+	"/schulkern.core.v1.EmergencyContactService/MoveEmergencyContact":               aboutOne,
+	"/schulkern.core.v1.EmergencyContactService/RemoveEmergencyContact":             aboutOne,
+	"/schulkern.core.v1.EmergencyContactService/SaveEmergencyContact":               aboutOne,
+	"/schulkern.core.v1.FeedbackService/Send":                                       aboutThem,
+	"/schulkern.core.v1.MasterDataService/SetRoles":                                 aboutThem,
+	"/schulkern.core.v1.MasterDataService/UpdateGuardianContact":                    aboutOne,
+	"/schulkern.core.v1.MasterDataService/UpdateStudent":                            aboutOne,
+	"/schulkern.core.v1.PickupService/EndPickupRestriction":                         aboutOne,
+	"/schulkern.core.v1.SchoolDatesService/RemoveSchoolDate":                        aSetting,
+	"/schulkern.core.v1.SettingsService/DeleteTimeGrid":                             aSetting,
+	"/schulkern.core.v1.SettingsService/SetTheme":                                   aSetting,
+	"/schulkern.core.v1.StaffService/CompleteStaffHandover":                         aboutThem,
+	"/schulkern.core.v1.StaffService/LiftStaffExit":                                 aboutThem,
+	"/schulkern.epochs.v1.CatalogService/SaveLevelWorkloadBands":                    aSetting,
+	"/schulkern.epochs.v1.CatalogService/SaveWeekProgramme":                         aSetting,
+	"/schulkern.epochs.v1.CoachService/SetTargetBand":                               aboutOne,
+	"/schulkern.epochs.v1.CompletionService/SavePlanReflection":                     aboutOne,
+	"/schulkern.epochs.v1.CompletionService/SaveSelfReflection":                     aboutOne,
+	"/schulkern.epochs.v1.EnrolmentRuleService/SavePlacePriority":                   aSetting,
+	"/schulkern.epochs.v1.EvaluationService/SaveCompletionReminders":                aSetting,
+	"/schulkern.epochs.v1.EvaluationService/SaveYearSummary":                        aSetting,
+	"/schulkern.epochs.v1.ReflectionCatalogService/SaveReflectionCatalog":           aSetting,
+	"/schulkern.epochs.v1.SelfModuleService/ProposeSelfModule":                      aboutOne,
+	"/schulkern.epochs.v1.SelfModuleService/ResubmitSelfModule":                     aboutOne,
+	"/schulkern.epochs.v1.SurveyService/AnswerSurvey":                               aboutOne,
+	"/schulkern.epochs.v1.SurveyService/SaveSurveySettings":                         aSetting,
+	"/schulkern.epochs.v1.SurveyService/WithdrawSurvey":                             aSetting,
+	"/schulkern.health.v1.HealthService/SaveHealthData":                             aboutOne,
+	"/schulkern.learning.v1.YearReportService/RemindYearReportField":                aboutOne,
+	"/schulkern.learning.v1.YearReportService/SaveYearReportField":                  aboutOne,
+	"/schulkern.learning.v1.YearReportTemplateService/MoveYearReportPart":           aSetting,
+	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportBlock":          aSetting,
+	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportSection":        aSetting,
+	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportSentence":       aSetting,
+	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTeam":           aSetting,
+	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTemplate":       aSetting,
+	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTextSuggestion": aSetting,
+	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTimeline":       aSetting,
+	"/schulkern.meals.v1.MealService/ChangeMeals":                                   aboutOne,
+	"/schulkern.meals.v1.MealService/SaveMealSettings":                              aSetting,
+	"/schulkern.meals.v1.MealService/SubscribeMeals":                                aboutOne,
+	"/schulkern.safety.v1.BroadcastTemplateService/RemoveBroadcastTemplate":         aSetting,
+	"/schulkern.safety.v1.BroadcastTemplateService/SaveBroadcastTemplate":           aSetting,
+	"/schulkern.schedules.v1.ScheduleService/ApproveScheduleChange":                 aboutOne,
+	"/schulkern.schedules.v1.ScheduleService/SaveScheduleSettings":                  aSetting,
+}
+
+const (
+	aboutOne  = "it answers about the one child or the one family the request names, and a request that names her is refused before"
+	aboutThem = "it answers about the account of the caller or of a member of the staff"
+	aSetting  = "it answers with a setting, a template or a text of the school, which names no child"
+)
+
+// carriedOut are the full requests of a command: with every field filled for the versions a record of the walk may have, and the ones written for it.
+func (w *walkWorld) carriedOut(who *testfx.RPC, name string, input protoreflect.MessageType) []proto.Message {
+	out := []proto.Message{}
+	if real := realRequests[name]; real != nil {
+		out = append(out, real(w, who)...)
+	}
+	settings, _ := strconv.ParseInt(w.text(`SELECT version::text FROM school_settings`), 10, 64)
+	for _, version := range []int64{1, 0, settings} {
+		out = append(out, w.full(input, version))
+	}
+	return out
+}
+
+// realRequests are the requests written by hand, for the commands whose answer or refusal can name children or that need more than one filled record.
+// They are made when the walk comes to the command and read the records as they are then, as the caller finds them.
+var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Message{
+	// Her class loses its class teacher: the refusal names who would have no coach.
+	"/schulkern.core.v1.MasterDataService/SaveClass": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
+		class := w.neutral["class_id"]
+		name := w.text(`SELECT name FROM classes WHERE class_id = $1::uuid`, class)
+		w.exec(`UPDATE student_enrollments SET coach_user_id = NULL WHERE class_id = $1::uuid`, class)
+		return []proto.Message{
+			&corev1.SaveClassRequest{IdempotencyKey: uuid.New().String(), ClassId: class, Name: name},
+			&corev1.SaveClassRequest{IdempotencyKey: uuid.New().String(), ClassId: class, Name: name, ConfirmNoCoach: true},
+		}
+	},
+	// The rules of a grid answer with the names of the children who see it by them.
+	"/schulkern.epochs.v1.CatalogService/SaveGridGradeRules": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
+		grid := w.text(`WITH s AS (INSERT INTO sites (name) VALUES ('Rundgang Ost') RETURNING site_id) INSERT INTO time_grids (name, site_id) SELECT 'Rundgang Ost', site_id FROM s RETURNING time_grid_id::text`)
+		grade := w.text(`SELECT grade::text FROM student_enrollments WHERE student_id = $1::uuid ORDER BY active_period LIMIT 1`, w.mael)
+		n, _ := strconv.Atoi(grade)
+		return []proto.Message{&epochsv1.SaveGridGradeRulesRequest{IdempotencyKey: uuid.New().String(), GridId: grid, Rules: []*epochsv1.GridGradeRule{{Grade: int32(n)}}}}
+	},
+	"/schulkern.epochs.v1.CoachingService/SaveCoachingAppointment": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
+		w.exec(`INSERT INTO coaching_grid_settings (grid_id, enabled, notify_guardians, updated_at) SELECT time_grid_id, true, true, '2026-10-01' FROM time_grids
+			ON CONFLICT (grid_id) DO UPDATE SET enabled = true`)
+		return []proto.Message{&epochsv1.SaveCoachingAppointmentRequest{IdempotencyKey: uuid.New().String(), OverrideReason: "x", Appointment: &epochsv1.CoachingAppointment{
+			CoachUserId: w.neutral["coach_user_id"], Weekday: 2, StartsAt: "10:10", EndsAt: "10:20", Repeat: epochsv1.CoachingRepeat_COACHING_REPEAT_WEEKLY, // at the time of hers
+			FirstDay: &commonv1.LocalDate{Year: 2026, Month: 11, Day: 24}, StudentIds: []string{w.neutral["student_id"]}}}}
+	},
+	"/schulkern.epochs.v1.EvaluationService/SaveOfferingFeedback": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
+		w.exec(`INSERT INTO level_evaluations (level_id, mode, updated_at) SELECT level_id, 'FEEDBACK', '2026-10-01' FROM school_levels ON CONFLICT (level_id) DO UPDATE SET mode = 'FEEDBACK'`)
+		general := "Rundgang"
+		return []proto.Message{&epochsv1.SaveOfferingFeedbackRequest{IdempotencyKey: uuid.New().String(), OfferingId: w.neutral["offering_id"], GeneralText: &general}}
+	},
+	"/schulkern.comm.v1.AnnouncementService/SaveAnnouncement": func(w *walkWorld, _ *testfx.RPC) []proto.Message { return []proto.Message{letterToTheClass(w)} },
+	"/schulkern.comm.v1.AnnouncementService/CancelAnnouncement": func(w *walkWorld, who *testfx.RPC) []proto.Message {
+		var saved commv1.SaveAnnouncementResponse
+		event := letterToTheClass(w)
+		event.Content.Kind = commv1.AnnouncementKind_ANNOUNCEMENT_KIND_EVENT
+		event.Content.Event = &commv1.EventDetails{Day: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 14}, StartsAt: "08:30", EndsAt: "11:30", Place: "Aula"}
+		if code, _ := who.Unary(postService+"SaveAnnouncement", event, &saved); code != 0 {
+			return nil
+		}
+		return []proto.Message{&commv1.CancelAnnouncementRequest{IdempotencyKey: uuid.New().String(), AnnouncementId: saved.Announcement.Id, Version: saved.Announcement.Version}}
+	},
+	"/schulkern.comm.v1.ConferenceService/PublishConferences": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
+		return []proto.Message{&commv1.PublishConferencesRequest{IdempotencyKey: uuid.New().String(), TeacherId: w.neutral["teacher_id"],
+			Audience: &commv1.Audience{Kind: commv1.AudienceKind_AUDIENCE_KIND_CLASSES, Ids: []string{w.neutral["class_id"]}}, Day: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 11},
+			First: "17:00", Count: 4, Minutes: 15, SeparateParents: true}}
+	},
+	// The windows as they are, one of them at another time: whom it touches is asked before it is saved.
+	"/schulkern.core.v1.SettingsService/SaveTimeWindows": func(w *walkWorld, who *testfx.RPC) []proto.Message {
+		var out []proto.Message
+		for _, reason := range []string{"", "Rundgang"} {
+			var now corev1.GetSchoolSettingsResponse
+			if code, _ := who.Unary(settingsService+"GetSchoolSettings", &corev1.GetSchoolSettingsRequest{}, &now); code != 0 {
+				return nil
+			}
+			req := &corev1.SaveTimeWindowsRequest{IdempotencyKey: uuid.New().String(), ExpectedVersion: now.Settings.Version, OverrideReason: reason}
+			for _, x := range now.Settings.TimeWindows {
+				if x.GridId == "" || x.GridId == w.neutral["grid_id"] {
+					if x.Weekday == 1 && x.Position == 1 {
+						x.StartsAt = "07:55"
+					}
+					req.TimeWindows = append(req.TimeWindows, x)
+				}
+			}
+			out = append(out, req)
+		}
+		return out
+	},
+	"/schulkern.core.v1.PickupService/SavePickupRestriction": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
+		return []proto.Message{&corev1.SavePickupRestrictionRequest{IdempotencyKey: uuid.New().String(), StudentId: w.neutral["student_id"], PersonName: "Karl Rundgang", Reference: "KESB 2026-115"}}
+	},
+	"/schulkern.core.v1.SchoolDatesService/SaveSchoolDate": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
+		return []proto.Message{&corev1.SaveSchoolDateRequest{IdempotencyKey: uuid.New().String(), YearId: w.neutral["year_id"], Date: &corev1.SchoolDate{KindId: w.neutral["kind_id"], Title: "Rundgang",
+			FirstDay: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 3}, LastDay: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 3}}}}
+	},
+}
+
+// letterToTheClass is a letter to the class she is in.
+func letterToTheClass(w *walkWorld) *commv1.SaveAnnouncementRequest {
+	return &commv1.SaveAnnouncementRequest{IdempotencyKey: uuid.New().String(), Publish: true, Content: &commv1.AnnouncementContent{
+		Kind: commv1.AnnouncementKind_ANNOUNCEMENT_KIND_LETTER, Title: "Rundgang", Text: "An alle.",
+		Audience: &commv1.Audience{Kind: commv1.AudienceKind_AUDIENCE_KIND_CLASSES, Ids: []string{w.neutral["class_id"]}}}}
+}

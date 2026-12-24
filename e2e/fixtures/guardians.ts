@@ -66,6 +66,7 @@ export async function makeInformedOnly(
         people.methods.setGuardianFlags,
         SetGuardianFlagsRequest.fromPartial({
           idempotencyKey: crypto.randomUUID(),
+          reason: 'Entscheid vom Januar',
           studentId: student.id,
           guardianId: person.person!.guardians.find((g) => g.name === daniel.name)!.guardianId,
           flags: {

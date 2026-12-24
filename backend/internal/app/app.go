@@ -325,7 +325,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	}
 	eventService := events.NewService(a.pool, a.hub).WithClock(a.clock).WithKept(func(ctx context.Context, userID string) ([]string, error) {
 		return keeper.KeptFrom(ctx, a.pool, userID)
-	}).WithAlive(func(ctx context.Context, p session.Principal) {
+	}, people.ChildrenEventType).WithAlive(func(ctx context.Context, p session.Principal) {
 		err := error(nil)
 		if p.Device != "" {
 			err = sessions.TouchDevice(ctx, p.SessionID)

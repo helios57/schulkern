@@ -140,6 +140,7 @@
   "error.entry": "Non salvato: un dato più in alto non è ancora corretto.",
   "error.notEnrolled": "Non salvato: allora il bambino non è più a scuola.",
   "error.notServed": "Non salvato: a una fermata scelta l'autobus non ferma mai in questi giorni. Scegline un'altra.",
+  "error.somebodyElse": "Non salvato: chiedi a un'altra persona della segreteria di occuparsene.",
   "error.name": "Indica un nome.",
   "error.nameTaken": "Esiste già una linea con questo nome.",
   "error.seats": "Indica un numero da 1 a 200.",

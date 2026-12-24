@@ -3,6 +3,7 @@ package settingsrpc_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -18,6 +19,15 @@ import (
 type followed struct {
 	seen []settings.CalendarChange
 	err  error
+	// locked are the holidays the save had written when the feature took its lock.
+	locked []int
+}
+
+func (f *followed) LockCalendar(ctx context.Context, tx pgx.Tx) error {
+	var n int
+	err := tx.QueryRow(ctx, `SELECT count(*)::integer FROM school_holidays WHERE xmin::text = pg_current_xact_id_if_assigned()::xid::text`).Scan(&n)
+	f.locked = append(f.locked, n)
+	return err
 }
 
 func (f *followed) CalendarChanged(_ context.Context, _ pgx.Tx, c settings.CalendarChange, _ time.Time) error {
@@ -32,6 +42,12 @@ func TestSaveCalendar_tellsTheFeaturesWhichDaysChange(t *testing.T) {
 	f := &followed{}
 	u := &settings.Usages{}
 	u.AddCalendar(f)
+	t.Cleanup(func() {
+		// The feature locks before the save writes a row (settings.CalendarEffects).
+		if len(f.locked) < len(f.seen) || slices.ContainsFunc(f.locked, func(n int) bool { return n != 0 }) {
+			t.Errorf("%d locks for %d changes, with so many days written before: %v", len(f.locked), len(f.seen), f.locked)
+		}
+	})
 	s.svc.WithUsages(u)
 	karin := s.as(seed.Karin.Persona)
 	c := s.get().GetCalendar()

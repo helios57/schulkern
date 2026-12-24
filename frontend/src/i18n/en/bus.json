@@ -140,6 +140,7 @@
   "error.entry": "Not saved: an entry further up is not right yet.",
   "error.notEnrolled": "Not saved: the child is no longer at the school then.",
   "error.notServed": "Not saved: at one of the chosen stops the bus never stops on these days. Please choose another one.",
+  "error.somebodyElse": "Not saved: please ask somebody else in the school office to do this.",
   "error.name": "Please enter a name.",
   "error.nameTaken": "A line with this name exists already.",
   "error.seats": "Please enter a number from 1 to 200.",

@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -525,6 +526,30 @@ func TestChores_databaseGone(t *testing.T) {
 	} {
 		if err := call(); code(err) != codes.Internal || message(err) != "internal" {
 			t.Errorf("%s without a database: %v", name, err)
+		}
+	}
+}
+
+// PROFILES §3, UJ-10.S52: a guardian who is only informed hears of a chore exactly while the school has switched the notices on for her.
+func TestChores_anInformedGuardian(t *testing.T) {
+	s := newSite(t)
+	mael := s.student("Mael", "Wyss")
+	lukas := s.as(seed.Lukas)
+	links := `UPDATE student_guardians sg SET custody = false, academic_view = false, info_only = true, informed = $2 FROM guardians g JOIN users u USING (user_id)
+		WHERE sg.guardian_id = g.guardian_id AND u.email = 'reto@example.ch' AND sg.student_id = $1::uuid`
+	for i, informed := range []bool{false, true} {
+		if _, err := s.pool.Exec(context.Background(), links, mael, informed); err != nil {
+			t.Fatal(err)
+		}
+		made, err := s.svc.AddChore(lukas, &corev1.AddChoreRequest{IdempotencyKey: key(), ClassId: s.class("3./4. Klasse"), Name: "Tafel " + strconv.Itoa(i)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.svc.AssignChore(lukas, &corev1.AssignChoreRequest{IdempotencyKey: key(), ChoreId: made.Chore.Id, StudentId: mael, FirstWeek: day(2026, 9, 21), LastWeek: day(2026, 9, 21)}); err != nil {
+			t.Fatal(err)
+		}
+		if got := s.count(`SELECT count(*) FROM notifications n JOIN users u USING (user_id) WHERE n.kind = 'core.chore_assigned' AND u.email = 'reto@example.ch'`); got != i {
+			t.Errorf("informed %t: %d notices", informed, got)
 		}
 	}
 }

@@ -134,6 +134,7 @@ test.describe('UJ-10 custody', () => {
     const { person } = await call(karin, server, MasterDataServiceDefinition, 'getPerson', { id: mael });
     await call(karin, server, MasterDataServiceDefinition, 'setGuardianFlags', {
       idempotencyKey: key(),
+      reason: 'Entscheid vom Januar',
       studentId: mael,
       guardianId: person!.guardians.find((g) => g.name === RETO.name)!.guardianId,
       rowVersion: person!.guardians.find((g) => g.name === RETO.name)!.rowVersion,

@@ -123,7 +123,8 @@ export class CareOffersPage {
     const draft = this.form.draft();
     const offer = draft && checkOffer(draft).offer;
     if (!offer) return;
-    if (await this.form.run(async (_, key) => void (await this.api.save(key, offer)))) await this.finish('care.saved');
+    if (await this.form.run(async (_, keyOf) => void (await this.api.save(keyOf({ offer }), offer))))
+      await this.finish('care.saved');
   }
 
   protected async remove(): Promise<void> {
@@ -131,7 +132,7 @@ export class CareOffersPage {
     const offer = this.offers()?.find((o) => o.id === draft?.id);
     if (!offer || !draft) return;
     const opened = { ...offer, version: draft.version };
-    if (await this.form.run(async (_, key) => void (await this.api.remove(key, opened))))
+    if (await this.form.run(async (_, keyOf) => void (await this.api.remove(keyOf({ remove: opened }), opened))))
       await this.finish('care.removed');
   }
 

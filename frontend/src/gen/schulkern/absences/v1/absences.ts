@@ -3347,7 +3347,7 @@ export const AbsenceServiceDefinition = {
      * office with an `override_reason` ("PAST_DATE" is a warning without one). INVALID_ARGUMENT "absence_id", "back_day" (not one of its
      * days), "category", "note", "override_reason", "idempotency_key"; PERMISSION_DENIED "student" for everyone who neither has custody of the
      * child nor works in the office, "report" for the category and note of a report the caller did not make; NOT_FOUND "absence", also for one
-     * that is withdrawn; FAILED_PRECONDITION "day_past", "with_school"; ABORTED "stale".
+     * that is withdrawn; FAILED_PRECONDITION "day_past" (also for the category and the note of an absence that is over, but for the office), "with_school"; ABORTED "stale".
      */
     changeAbsence: {
       name: "ChangeAbsence",
@@ -3384,8 +3384,8 @@ export const AbsenceServiceDefinition = {
       options: {},
     },
     /**
-     * The children who are reported absent on a day, by class and name, with category and note, for the teachers and the office. Reading tells
-     * nobody. INVALID_ARGUMENT "day", "class_id"; PERMISSION_DENIED for everyone else.
+     * The children who are reported absent on a day, by class and name, with category and note, for the teachers and the office. About her own
+     * child the caller reads what she reads as a guardian: why only in her own report, and nothing without custody. Reading tells nobody. INVALID_ARGUMENT "day", "class_id"; PERMISSION_DENIED for everyone else.
      */
     listAbsences: {
       name: "ListAbsences",

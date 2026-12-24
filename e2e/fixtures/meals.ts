@@ -155,6 +155,7 @@ export async function nobodyPays(admin: Page, server: Server, student: string): 
             people.methods.setGuardianFlags,
             SetGuardianFlagsRequest.fromPartial({
               idempotencyKey: key(),
+              reason: 'Entscheid vom Januar',
               studentId: child.studentId,
               guardianId: guardian.id,
               flags: {

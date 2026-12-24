@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -22,6 +23,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
@@ -169,7 +171,7 @@ func (s *Service) ListOverrideRequests(ctx context.Context, req *corev1.ListOver
 		if !mine {
 			continue
 		}
-		m, err := s.message(ctx, s.pool, now, x, k, ids, known, nil)
+		m, err := s.messageFor(ctx, s.pool, now, p.UserID, x, k, ids, known, nil)
 		if err != nil {
 			if unreadable(err) {
 				s.skipped(x.ID, x.Kind, "describing")
@@ -206,6 +208,24 @@ func containsID(ids []string, id string) bool {
 		}
 	}
 	return false
+}
+
+// messageFor is a request as the list shows it to the reader. About her own child whoever works here reads only what she reads as a guardian (AGENTS
+// §5): what somebody else asked for that child, but neither why nor what the family answered, unless she is one of those who asked.
+func (s *Service) messageFor(ctx context.Context, db Querier, now time.Time, reader string, x row, k Kind, owners []string, known bool, detail *Detail) (*corev1.OverrideRequest, error) {
+	m, err := s.message(ctx, db, now, x, k, owners, known, detail)
+	if err != nil || x.StudentID == "" || x.RequestedBy == reader || slices.Contains(x.Also, reader) {
+		return m, err
+	}
+	own, err := people.OwnChildren(ctx, db, now.In(clock.Zurich), reader)
+	if err != nil || !own[x.StudentID] {
+		return m, err
+	}
+	m.RequestReason, m.DecisionReason, m.Facts, m.Answers = "", "", nil, nil
+	for _, a := range m.AlsoAsked {
+		a.Reason = ""
+	}
+	return m, nil
 }
 
 // message is a request as the list shows it.
@@ -316,7 +336,7 @@ func (s *Service) once(ctx context.Context, p session.Principal, req *corev1.Dec
 			if err := proto.Unmarshal(stored, out); err != nil {
 				return err
 			}
-			return s.again(ctx, tx, out, now)
+			return s.again(ctx, tx, p.UserID, out, now)
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return err
@@ -337,7 +357,7 @@ func (s *Service) once(ctx context.Context, p session.Principal, req *corev1.Dec
 }
 
 // again is the answer to a repeated decision: the request as it is now. One that is gone meanwhile is its ID alone.
-func (s *Service) again(ctx context.Context, tx pgx.Tx, out *corev1.DecideOverrideRequestResponse, now time.Time) error {
+func (s *Service) again(ctx context.Context, tx pgx.Tx, reader string, out *corev1.DecideOverrideRequestResponse, now time.Time) error {
 	x, err := s.read(ctx, tx, now, out.GetRequest().GetId())
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
@@ -349,7 +369,7 @@ func (s *Service) again(ctx context.Context, tx pgx.Tx, out *corev1.DecideOverri
 	if err != nil {
 		return err
 	}
-	m, err := s.message(ctx, tx, now, x, k, ids, known, nil)
+	m, err := s.messageFor(ctx, tx, now, reader, x, k, ids, known, nil)
 	var pg *pgconn.PgError
 	if err != nil && (errors.As(err, &pg) && !unreadable(err) || ctx.Err() != nil) {
 		return err
@@ -470,7 +490,7 @@ func (s *Service) decide(ctx context.Context, tx pgx.Tx, p session.Principal, re
 	}
 	x.Status, x.decider, x.decision = next, who, reason
 	x.decidedAt = &now
-	m, err := s.message(ctx, tx, now, x, k, ids, true, &d)
+	m, err := s.messageFor(ctx, tx, now, p.UserID, x, k, ids, true, &d)
 	if err != nil {
 		return err
 	}

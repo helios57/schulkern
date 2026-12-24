@@ -1,10 +1,11 @@
 import type { Page } from '@playwright/test';
 import { PersonKind } from '../../../frontend/src/gen/schulkern/core/v1/people';
+import { PickupServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/pickup';
 import { Role } from '../../../frontend/src/gen/schulkern/core/v1/session';
 import { MasterDataServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/people';
 import { expect, test } from '../../fixtures';
 import { LEO, MAEL, RETO, call, key, personId } from '../../fixtures/comm';
-import { restrict } from '../../fixtures/family';
+import { SECRET, restrict, textOf } from '../../fixtures/family';
 import { signIn, storedFactor, useSession } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
 import { currentCode } from '../../fixtures/totp';
@@ -132,8 +133,25 @@ test.describe('UJ-10 pickup restrictions', () => {
     await expect(row(page, RETO.name).getByTestId('restrictions.row.meta')).toContainText('KESB 2027-031');
   });
 
-  test('an account with the name of the person @UJ-10.E53', async ({ page, shot }) => {
+  test('an account with the name of the person @UJ-10.E53', async ({ page, server, newPage, shot }) => {
     await useSession(page, 'karin');
+    // Lukas has the page of Mael open when a restriction names his account: it closes at once and says no reason.
+    const lukas = await newPage();
+    await useSession(lukas, 'lukas');
+    const mael = await personId(page, server, PersonKind.PERSON_KIND_STUDENT, MAEL.name);
+    await lukas.goto(`/student/${mael}`);
+    await expect(lukas.getByTestId('people.read.name')).toHaveText(MAEL.name);
+    const user = await personId(page, server, PersonKind.PERSON_KIND_STAFF, seed.people.lukas.name);
+    await call(page, server, PickupServiceDefinition, 'savePickupRestriction', {
+      idempotencyKey: key(),
+      studentId: mael,
+      personName: seed.people.lukas.name,
+      userId: user,
+      reference: 'KESB 2027-019',
+    });
+    await expect(lukas.getByTestId('people.read.missing')).toBeVisible();
+    await expect(lukas.getByTestId('shell.main')).not.toContainText(MAEL.name);
+    expect(await textOf(lukas)).not.toMatch(SECRET);
     const record = async (child: string, name: string) => {
       await page.goto('/people/restrictions');
       await page.getByTestId('restrictions.record').click();

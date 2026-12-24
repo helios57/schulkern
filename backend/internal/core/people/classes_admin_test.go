@@ -10,6 +10,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
 )
 
 // The school's classes as a setting (slice 1D.17; UJ-17.S72, S73, E47, E48, E49, E53).
@@ -224,6 +225,15 @@ func TestSaveClass_noCoach(t *testing.T) {
 	if code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "no_coach:") ||
 		strings.Count(err.Error(), "|") != follow-1 {
 		t.Fatalf("%v (%d students follow)", err, follow)
+	}
+	// Whoever a pickup restriction names for one of them reads the names of the others only (REQ-CUST-SAFE-012).
+	kept := s.id(`SELECT student_id::text FROM student_enrollments WHERE class_id = $1::uuid AND coach_user_id IS NULL ORDER BY 1 LIMIT 1`, os89)
+	name := s.id(`SELECT first_name || ' ' || last_name FROM students WHERE student_id = $1::uuid`, kept)
+	req := &corev1.SaveClassRequest{ClassId: os89, Name: "OS 8/9"}
+	_, guard := namedfx.Named(t, ctx, s.pool, s.clock, kept)
+	_, named := s.saveClass(guard(ctx, "/schulkern.core.v1.MasterDataService/SaveClass", req), 5, req)
+	if !strings.Contains(err.Error(), name) || code(named) != codes.FailedPrecondition || strings.Contains(named.Error(), name) || strings.Count(named.Error(), "|") != follow-2 {
+		t.Errorf("somebody named reads %v", named)
 	}
 	if s.id(`SELECT class_teacher_user_id::text FROM classes WHERE class_id = $1::uuid`, os89) != simon || s.auditRows("class_teacher") != 0 {
 		t.Fatal("saved without the confirmation")

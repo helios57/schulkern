@@ -223,10 +223,10 @@ func optional(day time.Time) any {
 }
 
 // save writes the line itself, without its timetables, and returns its ID; before is the zero route for a new one.
-func (r route) save(ctx context.Context, tx pgx.Tx, today time.Time, before route) (string, error) {
+func (r route) save(ctx context.Context, tx pgx.Tx, now time.Time, before route) (string, error) {
 	if r.DriverID != "" && r.DriverID != before.DriverID {
 		var drives bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE user_id = $1::uuid AND roles & $2 <> 0)`, r.DriverID, int32(authz.RoleBusDriver)).Scan(&drives); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE user_id = $1::uuid AND roles_at(user_id, roles, $3) & $2 <> 0)`, r.DriverID, int32(authz.RoleBusDriver), now).Scan(&drives); err != nil {
 			return "", err
 		}
 		if !drives {
@@ -241,7 +241,7 @@ func (r route) save(ctx context.Context, tx pgx.Tx, today time.Time, before rout
 	if err := tx.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM bus_routes r JOIN bus_timetables t USING (route_id)
 		               WHERE lower(r.name) = lower($1) AND r.route_id::text <> $2 AND (upper_inf(t.valid_period) OR upper(t.valid_period) > $3::date)),
-		       $4 = '' OR EXISTS (SELECT 1 FROM sites WHERE site_id = NULLIF($4, '')::uuid)`, r.Name, r.ID, command.ISO(today), r.SiteID).Scan(&taken, &site); err != nil {
+		       $4 = '' OR EXISTS (SELECT 1 FROM sites WHERE site_id = NULLIF($4, '')::uuid)`, r.Name, r.ID, command.ISO(command.Today(now)), r.SiteID).Scan(&taken, &site); err != nil {
 		return "", err
 	}
 	if taken {
@@ -408,7 +408,7 @@ func (s *Service) apply(ctx context.Context, tx pgx.Tx, now time.Time, actor str
 		return t, err
 	}
 	if next.ID != "" || before.ID == "" {
-		if next.ID, err = next.save(ctx, tx, today, before); err != nil {
+		if next.ID, err = next.save(ctx, tx, now, before); err != nil {
 			return t, err
 		}
 	}
@@ -529,8 +529,11 @@ func (t touch) wire() []*busv1.AffectedRider {
 
 // key names exactly what the caller has read, so a child who joins between the question and the answer is asked about again; "" when the
 // change touches nobody.
-func (t touch) key() string {
-	if len(t.riders)+len(t.over) == 0 {
+func (t touch) key() string { return keyOf(t.wire(), t.over) }
+
+// keyOf is the key of what a caller has read before she confirms it; "" for nothing.
+func keyOf(affected []*busv1.AffectedRider, over []*busv1.OverSeats) string {
+	if len(affected)+len(over) == 0 {
 		return ""
 	}
 	h := sha256.New()
@@ -539,10 +542,10 @@ func (t touch) key() string {
 		_, _ = fmt.Fprintf(h, "%d:", len(b))
 		_, _ = h.Write(b)
 	}
-	for _, a := range t.wire() {
+	for _, a := range affected {
 		add(a)
 	}
-	for _, o := range t.over {
+	for _, o := range over {
 		add(o)
 	}
 	return hex.EncodeToString(h.Sum(nil))

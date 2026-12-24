@@ -488,7 +488,7 @@ func (s *Service) GetRoleHolders(ctx context.Context, req *corev1.GetRoleHolders
 	}
 	out := &corev1.GetRoleHoldersResponse{}
 	err = s.read(ctx, func(tx pgx.Tx, r Reader) error {
-		banned, err := people.RestrictedFor(ctx, tx, people.On(r.today()), p.UserID)
+		banned, err := people.RestrictedFor(ctx, tx, people.Days{From: r.today()}, p.UserID)
 		if err != nil {
 			return err
 		}

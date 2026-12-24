@@ -195,3 +195,44 @@ func TestAppend_namesTheAPIKeyOfTheCall(t *testing.T) {
 		t.Fatalf("a row without a key: %+v", rows[0])
 	}
 }
+
+// REQ-CUST-SAFE-012: whoever a pickup restriction names reads no entry about it, also when she is nobody's guardian and named by her account, chosen
+// only later, and after the end of the restriction. Everybody else reads them, and she the others.
+func TestList_aRestrictionNamesTheReader(t *testing.T) {
+	pool, ctx := testfx.NewPool(t), context.Background()
+	id := func(sql string) (v string) {
+		t.Helper()
+		if err := pool.QueryRow(ctx, sql).Scan(&v); err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	mael, leo := id(`SELECT student_id::text FROM students WHERE first_name = 'Mael' AND last_name = 'Wyss'`), id(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
+	lukas, karin, reto := id(`SELECT user_id::text FROM users WHERE email = 'lukas.meier@example.ch'`), id(`SELECT user_id::text FROM users WHERE email = 'karin.tobler@example.ch'`), id(`SELECT user_id::text FROM users WHERE email = 'reto@example.ch'`)
+	guardian := id(`SELECT guardian_id::text FROM guardians g JOIN users u USING (user_id) WHERE u.email = 'reto@example.ch'`)
+	at := testfx.FixtureStart()
+	for i, e := range []audit.Entry{
+		{Action: audit.PickupRestrictionRecorded, SubjectID: mael, After: "Peter"}, // nobody knew yet that it is his account
+		{Action: audit.PickupRestrictionChanged, SubjectID: mael, NamedID: lukas, After: "Peter (Lukas)"},
+		{Action: audit.PickupRestrictionEnded, SubjectID: mael, NamedID: lukas},
+		{Action: audit.PickupRestrictionRecorded, SubjectID: leo, RelatedID: guardian},
+		{Action: audit.StudentLevelSet, SubjectID: mael},
+	} {
+		e.ActorUserID, e.SubjectKind = karin, audit.KindStudent
+		if err := audit.Append(ctx, pool, at.Add(time.Duration(i)*time.Minute), e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for reader, want := range map[string]int{karin: 5, lukas: 2, reto: 4} {
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, total, err := audit.List(ctx, tx, audit.Filter{Reader: reader}, 10)
+		_ = tx.Rollback(ctx)
+		recent, err2 := audit.RecentFor(ctx, pool, reader, 10)
+		if err != nil || err2 != nil || total != want || len(recent) != want {
+			t.Errorf("a reader finds %d in the trail and %d on the dashboard, want %d (%v, %v)", total, len(recent), want, err, err2)
+		}
+	}
+}

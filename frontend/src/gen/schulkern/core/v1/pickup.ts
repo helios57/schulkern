@@ -2087,7 +2087,8 @@ export const PickupChanged: MessageFns<PickupChanged> = {
 /**
  * Authorization rows (PROFILES §3): "Pickup restriction (court or KESB): record, change, end" (the school admin; the secretary reads) and
  * "Pickup verification & restrictions" for the list (care staff, secretary, school admin). Whoever is named by a restriction never learns
- * of it, in no role: it is missing from every answer she gets, and a command about it answers NOT_FOUND "not found". A restriction has
+ * of it, in no role: it is missing from every answer she gets, and a request that names it answers PERMISSION_DENIED "student", like every
+ * request about the child. A restriction has
  * no exception, not even for a day. Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no UUID
  * or that another person or another call used before.
  */
@@ -2114,7 +2115,8 @@ export const PickupServiceDefinition = {
      * both), "reference" (empty or over 200 characters), "period" (a day that is none, or a last day before the first or before today);
      * NOT_FOUND "not found" for an unknown restriction; ABORTED "stale" when somebody changed or ended it since row_version;
      * FAILED_PRECONDITION "similar_person" when an account has the name of the person and neither user_id nor other_user_ids says who she is
-     * (FindPickupPersons names them), and "STEP_UP_REQUIRED" for a change after which it holds on fewer days.
+     * (FindPickupPersons names them), and "STEP_UP_REQUIRED" for a change after which it holds on fewer days or names
+     * another account than before.
      */
     savePickupRestriction: {
       name: "SavePickupRestriction",

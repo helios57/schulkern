@@ -184,7 +184,7 @@ type MasterDataServiceClient interface {
 	// school admin (PERMISSION_DENIED otherwise). The guardian is told about her access, nobody else.
 	LinkGuardian(ctx context.Context, in *LinkGuardianRequest, opts ...grpc.CallOption) (*LinkGuardianResponse, error)
 	// Sets the six rights of a guardian for a student, from today or from a later day on. NOT_FOUND "not found" without a
-	// current or coming link; ABORTED "stale" when somebody changed them since row_version. Only the school admin
+	// current or coming link; ABORTED "stale" when somebody changed them since row_version; INVALID_ARGUMENT "reason" for a change without one. Only the school admin
 	// (PERMISSION_DENIED otherwise). A save that changes nothing tells nothing; otherwise the guardian is told, before and after,
 	// never the reason, and her open pages follow. Her unused WebSocket tickets end with it (REQ-TECH-SEC-003).
 	SetGuardianFlags(ctx context.Context, in *SetGuardianFlagsRequest, opts ...grpc.CallOption) (*SetGuardianFlagsResponse, error)
@@ -759,7 +759,7 @@ type MasterDataServiceServer interface {
 	// school admin (PERMISSION_DENIED otherwise). The guardian is told about her access, nobody else.
 	LinkGuardian(context.Context, *LinkGuardianRequest) (*LinkGuardianResponse, error)
 	// Sets the six rights of a guardian for a student, from today or from a later day on. NOT_FOUND "not found" without a
-	// current or coming link; ABORTED "stale" when somebody changed them since row_version. Only the school admin
+	// current or coming link; ABORTED "stale" when somebody changed them since row_version; INVALID_ARGUMENT "reason" for a change without one. Only the school admin
 	// (PERMISSION_DENIED otherwise). A save that changes nothing tells nothing; otherwise the guardian is told, before and after,
 	// never the reason, and her open pages follow. Her unused WebSocket tickets end with it (REQ-TECH-SEC-003).
 	SetGuardianFlags(context.Context, *SetGuardianFlagsRequest) (*SetGuardianFlagsResponse, error)

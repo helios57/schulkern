@@ -126,6 +126,7 @@ async function setRights(
         setGuardianFlags,
         setGuardianFlags.requestType.fromPartial({
           idempotencyKey: crypto.randomUUID(),
+          reason: 'Entscheid vom Januar',
           studentId: id,
           guardianId: link.guardianId,
           rowVersion: link.rowVersion,

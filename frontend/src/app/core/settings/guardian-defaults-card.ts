@@ -5,6 +5,7 @@ import { GuardianFlags, MasterDataServiceDefinition } from '../../../gen/schulke
 import { Button } from '../../ui/button';
 import { I18n } from '../i18n/i18n';
 import { FLAGS, NoFlags, checked } from '../people/labels';
+import { Attempt, contentOf } from '../rpc/attempt';
 import { SaveNote } from './save-note';
 import { StaleSave } from './stale';
 
@@ -42,7 +43,7 @@ export class GuardianDefaultsCard {
     return names.join(', ') || this.i18n.t('settings.guardianDefaults.none');
   });
   private opened: GuardianFlags = NoFlags;
-  private key = '';
+  private readonly attempt = new Attempt();
 
   constructor() {
     this.load().catch((error: unknown) => {
@@ -58,7 +59,7 @@ export class GuardianDefaultsCard {
   }
 
   protected open(): void {
-    this.key = crypto.randomUUID();
+    this.attempt.done();
     this.opened = this.stored() ?? NoFlags;
     this.draft.set({ ...this.opened });
     this.saved.set('');
@@ -89,7 +90,8 @@ export class GuardianDefaultsCard {
     this.saving.set(true);
     this.failed.set(false);
     try {
-      const request = { idempotencyKey: this.key, flags: draft, opened: this.opened };
+      const command = { flags: draft, opened: this.opened };
+      const request = { ...command, idempotencyKey: this.attempt.keyFor('', contentOf(command)) };
       await firstValueFrom(this.transport.request(this.service, this.service.methods.saveGuardianDefaults, request));
       this.stored.set(draft);
       this.draft.set(null);

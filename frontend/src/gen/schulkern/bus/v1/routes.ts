@@ -407,6 +407,8 @@ export interface SetStudentRidesRequest {
   message: string;
   /** What was planned for later ends too. */
   endLater: boolean;
+  /** The key of the full trips that `override_reason` is about; empty at first. */
+  overKey: string;
 }
 
 /** The child as saved, or the full trips. */
@@ -417,6 +419,8 @@ export interface SetStudentRidesResponse {
     | undefined;
   /** The trips with more children than seats. */
   overSeats: OverSeats[];
+  /** What the repeated call sends as `over_key`: a reason holds for these trips and no others. */
+  overKey: string;
 }
 
 /** The live event of a change of the lines or the rides, to the office: the pages read again. */
@@ -3572,6 +3576,7 @@ function createBaseSetStudentRidesRequest(): SetStudentRidesRequest {
     overrideReason: "",
     message: "",
     endLater: false,
+    overKey: "",
   };
 }
 
@@ -3606,6 +3611,9 @@ export const SetStudentRidesRequest: MessageFns<SetStudentRidesRequest> = {
     }
     if (message.endLater !== false) {
       writer.uint32(72).bool(message.endLater);
+    }
+    if (message.overKey !== "") {
+      writer.uint32(82).string(message.overKey);
     }
     return writer;
   },
@@ -3695,6 +3703,14 @@ export const SetStudentRidesRequest: MessageFns<SetStudentRidesRequest> = {
             message.endLater = reader.bool();
             continue;
           }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.overKey = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3744,6 +3760,11 @@ export const SetStudentRidesRequest: MessageFns<SetStudentRidesRequest> = {
         : isSet(object.end_later)
         ? globalThis.Boolean(object.end_later)
         : false,
+      overKey: isSet(object.overKey)
+        ? globalThis.String(object.overKey)
+        : isSet(object.over_key)
+        ? globalThis.String(object.over_key)
+        : "",
     };
   },
 
@@ -3776,6 +3797,9 @@ export const SetStudentRidesRequest: MessageFns<SetStudentRidesRequest> = {
     if (message.endLater !== false) {
       obj.endLater = message.endLater;
     }
+    if (message.overKey !== "") {
+      obj.overKey = message.overKey;
+    }
     return obj;
   },
 
@@ -3797,12 +3821,13 @@ export const SetStudentRidesRequest: MessageFns<SetStudentRidesRequest> = {
     message.overrideReason = object.overrideReason ?? "";
     message.message = object.message ?? "";
     message.endLater = object.endLater ?? false;
+    message.overKey = object.overKey ?? "";
     return message;
   },
 };
 
 function createBaseSetStudentRidesResponse(): SetStudentRidesResponse {
-  return { rider: undefined, overSeats: [] };
+  return { rider: undefined, overSeats: [], overKey: "" };
 }
 
 export const SetStudentRidesResponse: MessageFns<SetStudentRidesResponse> = {
@@ -3812,6 +3837,9 @@ export const SetStudentRidesResponse: MessageFns<SetStudentRidesResponse> = {
     }
     for (const v of message.overSeats) {
       OverSeats.encode(v!, writer.uint32(18).fork()).join();
+    }
+    if (message.overKey !== "") {
+      writer.uint32(26).string(message.overKey);
     }
     return writer;
   },
@@ -3845,6 +3873,14 @@ export const SetStudentRidesResponse: MessageFns<SetStudentRidesResponse> = {
             message.overSeats.push(OverSeats.decode(reader, reader.uint32()));
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.overKey = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3865,6 +3901,11 @@ export const SetStudentRidesResponse: MessageFns<SetStudentRidesResponse> = {
         : globalThis.Array.isArray(object?.over_seats)
         ? object.over_seats.map((e: any) => OverSeats.fromJSON(e))
         : [],
+      overKey: isSet(object.overKey)
+        ? globalThis.String(object.overKey)
+        : isSet(object.over_key)
+        ? globalThis.String(object.over_key)
+        : "",
     };
   },
 
@@ -3875,6 +3916,9 @@ export const SetStudentRidesResponse: MessageFns<SetStudentRidesResponse> = {
     }
     if (message.overSeats?.length) {
       obj.overSeats = message.overSeats.map((e) => OverSeats.toJSON(e));
+    }
+    if (message.overKey !== "") {
+      obj.overKey = message.overKey;
     }
     return obj;
   },
@@ -3888,6 +3932,7 @@ export const SetStudentRidesResponse: MessageFns<SetStudentRidesResponse> = {
       ? BusRider.fromPartial(object.rider)
       : undefined;
     message.overSeats = object.overSeats?.map((e) => OverSeats.fromPartial(e)) || [];
+    message.overKey = object.overKey ?? "";
     return message;
   },
 };
@@ -3976,7 +4021,8 @@ export const BusRouteServiceDefinition = {
      * line has or had in the same direction: send that id, or `fresh`), "stop_name:<n>", "stop_time:<n>" (no time in a direction that runs, no
      * time of day, on the way out not before the arrival, on the way home not after the departure; n counts from 1), "from_day",
      * "idempotency_key"; NOT_FOUND "route"; FAILED_PRECONDITION "day_past"; ABORTED "stale" when somebody else saved the line since it was
-     * opened.
+     * opened. PERMISSION_DENIED "student" for whoever a pickup restriction names for a child, as for the two other commands: the answer would tell
+     * when and where she rides, so somebody else in the office does it.
      */
     saveBusRoute: {
       name: "SaveBusRoute",
@@ -4014,7 +4060,7 @@ export const BusRouteServiceDefinition = {
      * Sets the whole week of one child from a day on, until `last_day`, or until the next week that is entered already. What was planned for
      * later stays and holds again after `last_day`; only `end_later` ends it. Tells the guardians, the child with an account of her own and the
      * drivers. A trip with more children than seats on a day that is new for her is a warning (`over_seats`): nothing is saved until the call
-     * comes with `override_reason`. INVALID_ARGUMENT "student_id", "from_day", "last_day" (before from_day), "rides" (a weekday, direction or
+     * comes with `override_reason` and the `over_key` of the answer; other full trips are asked about again. INVALID_ARGUMENT "student_id", "from_day", "last_day" (before from_day), "rides" (a weekday, direction or
      * stop that does not exist, or the same weekday and direction twice), "stop_not_served" (no trip stops there on that weekday and in that
      * direction, and she has not agreed on it before), "override_reason", "message"; NOT_FOUND "student"; FAILED_PRECONDITION "day_past", "not_enrolled" (she leaves before
      * from_day); ABORTED "stale".

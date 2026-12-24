@@ -128,7 +128,7 @@ export class BroadcastTemplatesPage {
     const draft = this.form.draft();
     const template = draft && checkTemplate(draft, this.defaultLocale()).template;
     if (!template) return;
-    if (await this.form.run(async (_, key) => void (await this.api.save(key, template))))
+    if (await this.form.run(async (_, keyOf) => void (await this.api.save(keyOf({ template }), template))))
       await this.finish('safety.saved');
   }
 
@@ -137,7 +137,7 @@ export class BroadcastTemplatesPage {
     const template = this.templates()?.find((t) => t.id === draft?.id);
     if (!template || !draft) return;
     const opened = { ...template, version: draft.version };
-    if (await this.form.run(async (_, key) => void (await this.api.remove(key, opened))))
+    if (await this.form.run(async (_, keyOf) => void (await this.api.remove(keyOf({ remove: opened }), opened))))
       await this.finish('safety.removed');
   }
 

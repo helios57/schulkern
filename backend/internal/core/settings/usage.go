@@ -79,11 +79,27 @@ type CalendarChange struct {
 
 // CalendarEffects is what a feature does when school days come or go: it runs in the transaction of the save.
 type CalendarEffects interface {
+	// LockCalendar takes the lock under which the feature follows the school days. It runs before the save writes or locks a row: a command of
+	// the feature takes it first too, then the rows of the other features.
+	LockCalendar(ctx context.Context, tx pgx.Tx) error
 	CalendarChanged(ctx context.Context, tx pgx.Tx, c CalendarChange, now time.Time) error
 }
 
 // AddCalendar registers a feature's CalendarEffects (feature.Registrar, while the installation starts).
 func (u *Usages) AddCalendar(x CalendarEffects) { u.calendar = append(u.calendar, x) }
+
+// LockCalendar takes the locks of the features before a save that may move school days.
+func (u *Usages) LockCalendar(ctx context.Context, tx pgx.Tx) error {
+	if u == nil {
+		return nil
+	}
+	for _, x := range u.calendar {
+		if err := x.LockCalendar(ctx, tx); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
 // CalendarChanged lets every registered feature follow the school days that came and went.
 func (u *Usages) CalendarChanged(ctx context.Context, tx pgx.Tx, c CalendarChange, now time.Time) error {

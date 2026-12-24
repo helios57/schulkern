@@ -243,6 +243,7 @@ test.describe('UJ-11 the notification list', () => {
           people.methods.setGuardianFlags,
           SetGuardianFlagsRequest.fromPartial({
             idempotencyKey: crypto.randomUUID(),
+            reason: 'Entscheid vom Januar',
             studentId: created.id,
             guardianId: guardian(daniel.name),
             flags: {

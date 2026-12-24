@@ -11,6 +11,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/override"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
 	absencesv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/absences/v1"
 )
@@ -184,8 +185,18 @@ func (s *Service) ListAbsences(ctx context.Context, req *absencesv1.ListAbsences
 		if err != nil {
 			return err
 		}
+		// Whoever works here reads about her own child what she reads as a guardian: that the child is away, and why only when she said so herself.
+		own, err := ownChildren(ctx, tx, now, p.UserID)
+		if err != nil {
+			return err
+		}
 		for _, a := range list {
-			w := a.wire(true, office || a.ReporterID == p.UserID)
+			mine := a.ReporterID == p.UserID
+			reads, isOwn := own[a.StudentID]
+			if isOwn && !reads {
+				continue
+			}
+			w := a.wire(mine || !isOwn, mine || office && !isOwn)
 			w.Changeable = office
 			out.Absences = append(out.Absences, w)
 		}
@@ -195,6 +206,25 @@ func (s *Service) ListAbsences(ctx context.Context, req *absencesv1.ListAbsences
 		return nil, err
 	}
 	return out, nil
+}
+
+// ownChildren are the own children of somebody who works here (people.OwnChildren), and for each whether she reads its absences as a guardian: with
+// custody, and not for information only.
+func ownChildren(ctx context.Context, db command.Querier, now time.Time, user string) (map[string]bool, error) {
+	today := command.Today(now)
+	own, err := people.OwnChildren(ctx, db, today, user)
+	if err != nil || len(own) == 0 {
+		return nil, err
+	}
+	rel, err := people.GuardianRelations(ctx, db, today, user)
+	if err != nil {
+		return nil, err
+	}
+	for id := range own {
+		g, linked := rel.Guardian[id]
+		own[id] = linked && g.Custody && !g.InfoOnly
+	}
+	return own, nil
 }
 
 func firstDay(a *absencesv1.Absence) time.Time {

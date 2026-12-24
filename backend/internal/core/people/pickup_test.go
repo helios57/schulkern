@@ -387,7 +387,7 @@ func TestPickupList(t *testing.T) {
 		{&corev1.GuardianFlags{InfoOnly: true, Pickup: true}, true},
 		{&corev1.GuardianFlags{}, false},
 	} {
-		if _, err := s.svc.SetGuardianFlags(s.as("UP-09"), &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(10 + i), StudentId: mael, GuardianId: reto, Flags: c.flags, RowVersion: version}); err != nil {
+		if _, err := s.svc.SetGuardianFlags(s.as("UP-09"), &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(10 + i), StudentId: mael, GuardianId: reto, Flags: c.flags, RowVersion: version}); err != nil {
 			t.Fatal(c.flags, err)
 		}
 		version++
@@ -575,7 +575,7 @@ func TestLinkGuardian_later(t *testing.T) {
 		Flags: &corev1.GuardianFlags{Pickup: true}, Invite: true}); err != nil || again.GetInvited() {
 		t.Errorf("an active account: %v, %v", again, err)
 	}
-	if _, err := s.svc.SetGuardianFlags(s.as("UP-09"), &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(3), StudentId: mael, GuardianId: marco, RowVersion: 1,
+	if _, err := s.svc.SetGuardianFlags(s.as("UP-09"), &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(3), StudentId: mael, GuardianId: marco, RowVersion: 1,
 		Flags: &corev1.GuardianFlags{Billing: true}}); err != nil {
 		t.Fatal(err)
 	}
@@ -583,7 +583,7 @@ func TestLinkGuardian_later(t *testing.T) {
 	if g := find("UP-09"); !g.GetFlags().GetBilling() || lastDay(g.GetValidFrom()) != "2027-02-01" || g.GetValidUntil() != nil {
 		t.Errorf("changed before it begins: %v", g)
 	}
-	_, err = s.svc.SetGuardianFlags(s.as("UP-09"), &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(4), StudentId: mael, GuardianId: marco, RowVersion: 2,
+	_, err = s.svc.SetGuardianFlags(s.as("UP-09"), &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(4), StudentId: mael, GuardianId: marco, RowVersion: 2,
 		Flags: &corev1.GuardianFlags{Billing: true}, ValidUntil: ymd(2027, 1, 20)})
 	s.want("an end before it begins", err, codes.InvalidArgument, "period")
 	if _, err := s.svc.UnlinkGuardian(s.as("UP-09"), &corev1.UnlinkGuardianRequest{IdempotencyKey: key(5), StudentId: mael, GuardianId: marco}); err != nil || find("UP-09") != nil {
@@ -603,7 +603,7 @@ func TestSetGuardianFlags_twoAtOnce(t *testing.T) {
 	errs := make([]error, 2)
 	for i, flags := range []*corev1.GuardianFlags{{InfoOnly: true}, {Pickup: true, Billing: true}} {
 		wg.Go(func() {
-			_, errs[i] = s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(1 + i), StudentId: mael, GuardianId: reto, Flags: flags, RowVersion: 1})
+			_, errs[i] = s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(1 + i), StudentId: mael, GuardianId: reto, Flags: flags, RowVersion: 1})
 		})
 	}
 	wg.Wait()
@@ -716,7 +716,7 @@ func TestFollowRights(t *testing.T) {
 	}); code(err) != codes.Internal {
 		t.Errorf("a feature that fails: %v", err)
 	}
-	if _, err := s.svc.SetGuardianFlags(s.as("UP-09"), &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(32), StudentId: mael, GuardianId: reto, RowVersion: 5}); code(err) != codes.Internal {
+	if _, err := s.svc.SetGuardianFlags(s.as("UP-09"), &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(32), StudentId: mael, GuardianId: reto, RowVersion: 5}); code(err) != codes.Internal {
 		t.Errorf("a feature that fails: %v", err)
 	}
 	if got := s.restrictions(s.as("UP-09"), mael)[0]; got.GetReference() == "other" {

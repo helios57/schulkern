@@ -33,7 +33,6 @@ func Feature() feature.Feature {
 			// The one-time import of the subscriptions (slice 3A.7).
 			r.Service(&mealsv1.MealImportService_ServiceDesc, MealImportService{Service: s})
 			r.Job(JobSettle, s.settleJob)
-			r.Job(JobWaived, s.waivedJob)
 			// A change of the half-days names the weekdays with lunch it touches, and an approved one tells who decides (REQ-CUST-ACAD-005).
 			if r.HalfDays != nil {
 				r.HalfDays.AddEffects(HalfDays{})

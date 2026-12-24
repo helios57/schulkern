@@ -36,7 +36,7 @@ const maxConfirmed = 100
 // not for information only; the office for every child but those it reads about only as a guardian. Nobody for a child a pickup restriction keeps from her.
 func keepsNumbers(ctx context.Context, db querier, p session.Principal, today time.Time, students []string) (may, asOffice map[string]bool, err error) {
 	may, asOffice = map[string]bool{}, map[string]bool{}
-	banned, err := people.RestrictedFor(ctx, db, people.On(today), p.UserID)
+	banned, err := people.RestrictedFor(ctx, db, people.Days{From: today}, p.UserID)
 	if err != nil {
 		return nil, nil, err
 	}

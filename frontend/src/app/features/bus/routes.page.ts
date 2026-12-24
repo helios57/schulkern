@@ -100,6 +100,7 @@ export class BusRoutesPage {
     const d = this.form.draft();
     if (this.nameError() || (d && this.form.tried() && !checkRoute(d, this.today(), this.known()).route))
       return this.i18n.t('settings.error.entry');
+    if (this.form.refusal() === 'student') return this.i18n.t('bus.error.somebodyElse');
     return this.form.refusal() ? this.i18n.t('settings.error.save') : '';
   });
 
@@ -229,14 +230,14 @@ export class BusRoutesPage {
     const route = draft && checkRoute(draft, this.today(), this.known()).route;
     if (!route) return;
     const key = this.confirmed(false);
-    const done = await this.form.run(async (_, id) => {
-      const answer = await this.api.save({
-        idempotencyKey: id,
+    const done = await this.form.run(async (_, keyOf) => {
+      const request = {
         route,
         affectedKey: key,
         openedDay: draft.opened,
         endLater: draft.endLater,
-      });
+      };
+      const answer = await this.api.save({ ...request, idempotencyKey: keyOf(request) });
       this.affected.set(
         answer.route
           ? null
@@ -271,14 +272,14 @@ export class BusRoutesPage {
     const key = this.confirmed(true);
     // The version the form was opened with, so a line somebody else changed meanwhile is not removed unread.
     const opened = { ...route, version: this.form.draft()!.version };
-    const done = await this.form.run(async (_, id) => {
-      const answer = await this.api.remove({
-        idempotencyKey: id,
+    const done = await this.form.run(async (_, keyOf) => {
+      const request = {
         routeId: opened.id,
         version: opened.version,
         affectedKey: key,
         fromDay,
-      });
+      };
+      const answer = await this.api.remove({ ...request, idempotencyKey: keyOf(request) });
       this.affected.set(
         answer.removed
           ? null

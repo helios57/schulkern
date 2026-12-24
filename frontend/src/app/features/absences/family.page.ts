@@ -296,15 +296,15 @@ export class FamilyAbsencesPage {
     if (!draft || !days || this.noSchool()) return;
     const child = this.child();
     let answer: ReportAbsenceResponse | undefined;
-    const done = await this.form.run(async (d, idempotencyKey) => {
-      answer = await this.api.report({
-        idempotencyKey,
+    const done = await this.form.run(async (d, keyOf) => {
+      const request = {
         studentId: d.studentId,
         days,
         categoryId: d.categoryId,
         note: d.note.trim(),
         sendRequest: this.past(),
-      });
+      };
+      answer = await this.api.report({ ...request, idempotencyKey: keyOf(request) });
     });
     if (!done || !answer) return;
     if (answer.warnings.length > 0) {

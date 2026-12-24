@@ -320,7 +320,7 @@ func (s *Service) LinkGuardian(ctx context.Context, req *corev1.LinkGuardianRequ
 			}
 			out.Invited = wave.Sent > 0
 		}
-		if err := pickupChanged(ctx, tx, now, req.GetStudentId()); err != nil {
+		if err := pickupChanged(ctx, tx, now); err != nil {
 			return err
 		}
 		return changed(ctx, tx, now, req.GetStudentId())
@@ -375,7 +375,7 @@ func (s *Service) SetGuardianFlags(ctx context.Context, req *corev1.SetGuardianF
 		if err := s.hooks.PeopleChanged(ctx, tx, now, c.StudentID, c.GuardianID); err != nil {
 			return err
 		}
-		if err := pickupChanged(ctx, tx, now, c.StudentID); err != nil {
+		if err := pickupChanged(ctx, tx, now); err != nil {
 			return err
 		}
 		return changed(ctx, tx, now, c.StudentID)
@@ -421,7 +421,7 @@ func (s *Service) UnlinkGuardian(ctx context.Context, req *corev1.UnlinkGuardian
 		if err := s.hooks.PeopleChanged(ctx, tx, now, req.GetStudentId(), req.GetGuardianId()); err != nil {
 			return err
 		}
-		if err := pickupChanged(ctx, tx, now, req.GetStudentId()); err != nil {
+		if err := pickupChanged(ctx, tx, now); err != nil {
 			return err
 		}
 		return changed(ctx, tx, now, req.GetStudentId())

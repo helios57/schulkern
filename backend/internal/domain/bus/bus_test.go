@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -130,8 +131,83 @@ func ride(weekday int32, direction busv1.BusDirection, stop *busv1.BusStop) *bus
 }
 
 func (d *depot) set(who, student string, from *commonv1.LocalDate, version int64, reason string, rides ...*busv1.StudentRide) (*busv1.SetStudentRidesResponse, error) {
-	return d.svc.SetStudentRides(d.as(who), &busv1.SetStudentRidesRequest{IdempotencyKey: key(), StudentId: student, FromDay: from, Version: version,
-		OverrideReason: reason, Rides: rides})
+	return d.confirm(who, &busv1.SetStudentRidesRequest{StudentId: student, FromDay: from, Version: version, OverrideReason: reason, Rides: rides})
+}
+
+// confirm saves a week as the page does: a reason goes with the full trips that the answer before it named.
+func (d *depot) confirm(who string, req *busv1.SetStudentRidesRequest) (*busv1.SetStudentRidesResponse, error) {
+	reason := req.OverrideReason
+	req.IdempotencyKey, req.OverrideReason = key(), ""
+	res, err := d.svc.SetStudentRides(d.as(who), req)
+	if err != nil || reason == "" || len(res.OverSeats) == 0 {
+		return res, err
+	}
+	req.OverrideReason, req.OverKey = reason, res.OverKey
+	return d.svc.SetStudentRides(d.as(who), req)
+}
+
+// A reason is for the full trips that were read: when another one is full, or more children ride, it is asked for again (UJ-03.E71).
+func TestRides_aReasonForOtherTrips(t *testing.T) {
+	d := newDepot(t)
+	r := d.save(d.north()) // two seats
+	leo, mael, anna := d.student("Leo", "Keller"), d.student("Mael", "Wyss"), d.student("Anna", "Nussbaum")
+	for _, x := range []string{leo, mael} {
+		d.mustSet(x, day(2026, 11, 17), 0, ride(2, out, now(r).Stops[1]), ride(4, out, now(r).Stops[1]))
+	}
+	send := func(reason, overKey string, rides ...*busv1.StudentRide) *busv1.SetStudentRidesResponse {
+		t.Helper()
+		res, err := d.svc.SetStudentRides(d.as(andrea), &busv1.SetStudentRidesRequest{IdempotencyKey: key(), StudentId: anna, FromDay: day(2026, 11, 17), Rides: rides, OverrideReason: reason, OverKey: overKey})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+	tuesday, thursday := ride(2, out, now(r).Stops[0]), ride(4, out, now(r).Stops[0])
+	first := send("", "", tuesday)
+	if len(first.OverSeats) != 1 || first.OverKey == "" {
+		t.Fatalf("the first question: %v", first)
+	}
+	both := send("Geschwister", first.OverKey, tuesday, thursday)
+	if both.Rider != nil || len(both.OverSeats) != 2 || both.OverKey == first.OverKey {
+		t.Fatalf("a reason for Tuesday saved Thursday too: %v", both)
+	}
+	if n := d.one(`SELECT count(*)::text FROM bus_subscriptions WHERE student_id = $1::uuid`, anna); n != "0" {
+		t.Errorf("%s rides without a question", n)
+	}
+	if res := send("", both.OverKey, tuesday, thursday); res.Rider != nil {
+		t.Error("a key without a reason")
+	}
+	if res := send("Geschwister", both.OverKey, tuesday, thursday); res.Rider == nil || len(res.OverSeats) != 0 {
+		t.Errorf("what was read: %v", res)
+	}
+}
+
+// Who drives is read from the roles of today: somebody whose role as a driver is over takes no line and stands in no list, also before the night has
+// taken the role away (roles_at).
+func TestRoutes_driversOfToday(t *testing.T) {
+	d := newDepot(t) // 2026-11-17
+	line := d.north()
+	line.DriverUserId = ""
+	r := d.save(line)
+	d.exec(`INSERT INTO role_terms (user_id, role, valid_until, given_at) VALUES ($1::uuid, $2, '2026-11-17', '2026-10-01')`, d.user(beat), int32(authz.RoleBusDriver))
+	drives := func() (listed bool, err error) {
+		t.Helper()
+		listed = slices.ContainsFunc(routes(t, d, karin).Drivers, func(x *busv1.BusDriver) bool { return x.UserId == d.user(beat) })
+		r.DriverUserId = d.user(beat)
+		for _, x := range r.Timetables {
+			x.FromDay = nil // from today on
+		}
+		_, err = d.svc.SaveBusRoute(d.as(karin), &busv1.SaveBusRouteRequest{IdempotencyKey: key(), Route: r})
+		return listed, err
+	}
+	d.clock.Set(time.Date(2026, 11, 18, 7, 15, 0, 0, clock.Zurich))
+	if listed, err := drives(); listed || status.Convert(err).Message() != "driver" {
+		t.Errorf("the day after the last: listed %t, %v", listed, err)
+	}
+	d.clock.Set(time.Date(2026, 11, 17, 7, 15, 0, 0, clock.Zurich))
+	if listed, err := drives(); !listed || err != nil {
+		t.Errorf("on the last day: listed %t, %v", listed, err)
+	}
 }
 
 func (d *depot) mustSet(student string, from *commonv1.LocalDate, version int64, rides ...*busv1.StudentRide) *busv1.BusRider {

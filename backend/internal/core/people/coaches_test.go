@@ -247,11 +247,11 @@ func TestMoveCoachees_whoIsNotTold(t *testing.T) {
 	tim := s.student("Tim", "Aebi")
 	ursula, _ := s.guardian(s.id(`SELECT email::text FROM users WHERE first_name = 'Ursula' AND last_name = 'Aebi'`))
 	bernhard, _ := s.guardian(s.id(`SELECT email::text FROM users WHERE first_name = 'Bernhard' AND last_name = 'Aebi'`))
-	if _, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(1), StudentId: tim, GuardianId: ursula,
+	if _, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(1), StudentId: tim, GuardianId: ursula,
 		Flags: &corev1.GuardianFlags{Custody: true, InfoOnly: true}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(2), StudentId: tim, GuardianId: bernhard,
+	if _, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(2), StudentId: tim, GuardianId: bernhard,
 		Flags: &corev1.GuardianFlags{Pickup: true}}); err != nil {
 		t.Fatal(err)
 	}
@@ -328,12 +328,12 @@ func TestGuardianAndRoleNotices(t *testing.T) {
 	elin := s.student("Elin", "Bucher")
 	stefanEmail := s.id(`SELECT email::text FROM users WHERE first_name = 'Stefan' AND last_name = 'Bucher'`)
 	stefan, stefanUser := s.guardian(stefanEmail)
-	if _, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(1), StudentId: elin, GuardianId: stefan,
+	if _, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(1), StudentId: elin, GuardianId: stefan,
 		Flags: &corev1.GuardianFlags{InfoOnly: true}}); err != nil {
 		t.Fatal(err)
 	}
 	// Saving the same rights again tells nobody.
-	if _, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(2), StudentId: elin, GuardianId: stefan,
+	if _, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(2), StudentId: elin, GuardianId: stefan,
 		Flags: &corev1.GuardianFlags{InfoOnly: true}}); err != nil {
 		t.Fatal(err)
 	}
@@ -466,7 +466,7 @@ func TestNotices_failTheChange(t *testing.T) {
 				return err
 			},
 			"SetGuardianFlags": func(n int) error {
-				_, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(n), StudentId: elin, GuardianId: stefan,
+				_, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(n), StudentId: elin, GuardianId: stefan,
 					Flags: &corev1.GuardianFlags{InfoOnly: true}})
 				return err
 			},

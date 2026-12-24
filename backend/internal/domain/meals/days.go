@@ -156,7 +156,7 @@ func (s *Service) add(ctx context.Context, tx pgx.Tx, now time.Time, st *state, 
 	case v.Over && o.Extra:
 		if _, err := tx.Exec(ctx, `
 			UPDATE meal_day_overrides SET cancelled_at = NULL, cancelled_late = false, absent_at = NULL, absent_late = false, absence_over = false, waived_at = NULL,
-			       waiver_untold = NULL, waiver_message = NULL, changed_by = $2::uuid, row_version = row_version + 1
+			       waiver_untold = NULL, changed_by = $2::uuid, row_version = row_version + 1
 			WHERE override_id = $1::uuid`, o.ID, c.UserID); err != nil {
 			return err
 		}
@@ -276,7 +276,8 @@ func (s *Service) WaiveMeal(ctx context.Context, req *mealsv1.WaiveMealRequest) 
 		if !ok {
 			return refused("not_billed")
 		}
-		// A waiver that rests on the absence alone waits for whoever pays and must not learn of it: until the day is over it is on no bill.
+		// A waiver that rests on the absence alone waits for whoever pays and must not learn of it: until the day is over it is on no bill, and she gets no
+		// notice: her page says it then.
 		var silent []string
 		if o.HandAt == nil {
 			if silent, err = unaware(ctx, tx, now, st.id, day, day); err != nil {
@@ -284,16 +285,12 @@ func (s *Service) WaiveMeal(ctx context.Context, req *mealsv1.WaiveMealRequest) 
 			}
 		}
 		if _, err := tx.Exec(ctx, `
-			UPDATE meal_day_overrides SET waived_at = $2, waiver_untold = $3::uuid[], waiver_message = CASE WHEN $3::uuid[] IS NOT NULL THEN NULLIF($4, '') END, row_version = row_version + 1
-			WHERE override_id = $1::uuid`, o.ID, now, silent, message); err != nil {
+			UPDATE meal_day_overrides SET waived_at = $2, waiver_untold = $3::uuid[], row_version = row_version + 1 WHERE override_id = $1::uuid`, o.ID, now, silent); err != nil {
 			return err
 		}
 		credited := day
 		if len(silent) > 0 {
-			credited = time.Time{}
-			if err := s.creditLater(ctx, tx, now, o.ID, day); err != nil {
-				return err
-			}
+			credited = time.Time{} // the nightly run credits it (creditWaived)
 		}
 		if _, err := s.settle(ctx, tx, now, st.id, r, p.UserID, credited); err != nil {
 			return err

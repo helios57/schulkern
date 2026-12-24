@@ -142,7 +142,7 @@ func (s PhoneListService) book(ctx context.Context, tx pgx.Tx, p session.Princip
 		return b, err
 	}
 	today := dayOf(now)
-	if b.banned, err = people.RestrictedFor(ctx, tx, people.On(today), p.UserID); err != nil {
+	if b.banned, err = people.RestrictedFor(ctx, tx, people.Days{From: today}, p.UserID); err != nil {
 		return b, err
 	}
 	if b.seen, err = (lists.Reader{Now: now, Duty: s.Duty}).Enrolled(ctx, tx, lists.Viewer{UserID: p.UserID, Roles: p.Roles}, action); err != nil {

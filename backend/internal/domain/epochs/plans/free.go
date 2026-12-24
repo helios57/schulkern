@@ -223,7 +223,7 @@ func (s *Service) keptFrom(ctx context.Context, p session.Principal, today time.
 	if err != nil {
 		return nil, err
 	}
-	banned, err := people.RestrictedFor(ctx, s.pool, people.On(today), p.UserID)
+	banned, err := people.RestrictedFor(ctx, s.pool, people.Days{From: today}, p.UserID)
 	if err != nil {
 		return nil, err
 	}

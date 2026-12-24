@@ -6430,7 +6430,7 @@ type SetGuardianFlagsRequest struct {
 	ValidUntil *v1.LocalDate `protobuf:"bytes,7,opt,name=valid_until,json=validUntil,proto3" json:"valid_until,omitempty"`
 	// The automatic notices about the child for an information-only guardian.
 	Informed bool `protobuf:"varint,8,opt,name=informed,proto3" json:"informed,omitempty"`
-	// Why, for the audit trail; at most 300 characters (INVALID_ARGUMENT "reason"). The page asks for it.
+	// Why, for the audit trail; at most 300 characters (INVALID_ARGUMENT "reason"). Required: a change without one is not saved.
 	Reason        string `protobuf:"bytes,9,opt,name=reason,proto3" json:"reason,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

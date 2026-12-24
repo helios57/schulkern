@@ -365,7 +365,7 @@ func TestExportClassList(t *testing.T) {
 	lara := s.student("Lara", "Wenger")
 	philipp := s.id(`SELECT sg.guardian_id::text FROM student_guardians sg JOIN guardians g USING (guardian_id) JOIN users u USING (user_id)
 		WHERE sg.student_id = $1::uuid AND u.first_name = 'Philipp'`, lara)
-	if _, err := s.svc.SetGuardianFlags(admin, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(3), StudentId: lara, GuardianId: philipp,
+	if _, err := s.svc.SetGuardianFlags(admin, &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(3), StudentId: lara, GuardianId: philipp,
 		Flags: &corev1.GuardianFlags{InfoOnly: true}}); err != nil {
 		t.Fatal(err)
 	}

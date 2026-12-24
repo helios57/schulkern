@@ -33,6 +33,7 @@ import { DateDots } from '../../ui/date-input';
 import { EffectLine } from '../../ui/effect-line';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
+import { GrpcError, GrpcStatus } from 'nggorpc';
 import { BusApi } from './bus.api';
 import { iso, whenText } from './days';
 import { overLine, rideLines } from './ride-text';
@@ -94,6 +95,8 @@ export class BusRidersPage {
   protected readonly filter = signal('riding');
   protected readonly form = new EditState<RiderDraft>();
   protected readonly over = signal<readonly OverSeats[]>([]);
+  /** Which full trips the reason in the form is for, as the server named them. */
+  private overKey = '';
   protected readonly saved = signal('');
   /** The first day of a later week that she wants to open although the form is changed. */
   protected readonly leaving = signal<LocalDate | undefined>(undefined);
@@ -198,6 +201,7 @@ export class BusRidersPage {
     if (errors.from || errors.last || (this.form.tried() && this.anyGone())) return this.i18n.t('bus.error.entry');
     if (this.form.refusal() === 'stop_not_served') return this.i18n.t('bus.error.notServed');
     if (this.form.refusal() === 'not_enrolled') return this.i18n.t('bus.error.notEnrolled');
+    if (this.form.refusal() === 'student') return this.i18n.t('bus.error.somebodyElse');
     return this.form.refusal() ? this.i18n.t('bus.error.save') : '';
   });
 
@@ -259,14 +263,14 @@ export class BusRidersPage {
     this.leaving.set(undefined);
     this.saved.set('');
     this.notTaken.set('');
-    this.over.set([]);
+    this.full();
     this.form.open(riderDraft(r, this.today()));
   }
 
   /** Another first day: the week that holds then comes into the form, while nothing is changed in it. */
   protected begin(from: string): void {
     const rider = this.riders()?.find((r) => r.studentId === this.form.draft()!.id);
-    this.over.set([]);
+    this.full();
     this.form.set(moveTo(this.form.draft()!, rider, from));
   }
 
@@ -278,7 +282,7 @@ export class BusRidersPage {
       return;
     }
     const rider = this.riders()?.find((r) => r.studentId === d.id);
-    this.over.set([]);
+    this.full();
     this.leaving.set(undefined);
     if (rider) this.form.open({ ...openOn(rider, from), message: d.message });
     // The form begins above: the focus brings its first field into view, on a phone too.
@@ -315,17 +319,26 @@ export class BusRidersPage {
         overrideReason: '',
         message: '',
         endLater: false,
+        overKey: '',
       });
       this.saved.set(this.i18n.t('bus.riders.lastYear.stopped', { name: r.studentName }));
     } catch (error) {
       console.warn('the rider was not settled', error);
-      this.notTaken.set(this.i18n.t('bus.error.save'));
+      const named = error instanceof GrpcError && error.code === GrpcStatus.PERMISSION_DENIED;
+      this.notTaken.set(this.i18n.t(named ? 'bus.error.somebodyElse' : 'bus.error.save'));
     }
     await this.load();
   }
 
+  /** The trips that are too full; a reason that was given for others goes. */
+  private full(trips: readonly OverSeats[] = [], key = ''): void {
+    if (key !== this.overKey && this.form.draft()?.reason) this.form.set({ reason: '' });
+    this.over.set(trips);
+    this.overKey = key;
+  }
+
   protected close(): void {
-    this.over.set([]);
+    this.full();
     this.form.close();
   }
 
@@ -334,17 +347,17 @@ export class BusRidersPage {
   }
 
   protected pick(weekday: number, direction: BusDirection, stopId: string): void {
-    this.over.set([]);
+    this.full();
     this.form.set({ stops: { ...this.form.draft()!.stops, [cell(weekday, direction)]: stopId } });
   }
 
   protected copy(weekday: number): void {
-    this.over.set([]);
+    this.full();
     this.form.set({ stops: everyDay(this.form.draft()!, this.tables(), weekday) });
   }
 
   protected clear(): void {
-    this.over.set([]);
+    this.full();
     this.form.set({ stops: {} });
   }
 
@@ -359,9 +372,8 @@ export class BusRidersPage {
     const { from, last, errors } = checkDays(draft, this.today());
     if (!from || errors.from || errors.last || this.anyGone() || this.reasonMissing()) return;
     const cut = this.cut();
-    const done = await this.form.run(async (d, idempotencyKey) => {
-      const answer = await this.api.setRides({
-        idempotencyKey,
+    const done = await this.form.run(async (d, keyOf) => {
+      const request = {
         studentId: d.id,
         fromDay: from,
         lastDay: last,
@@ -370,8 +382,10 @@ export class BusRidersPage {
         overrideReason: d.reason.trim(),
         message: d.message.trim(),
         endLater: d.endLater && this.later().weeks.length > 0,
-      });
-      this.over.set(answer.rider ? [] : answer.overSeats);
+        overKey: this.overKey,
+      };
+      const answer = await this.api.setRides({ ...request, idempotencyKey: keyOf(request) });
+      this.full(answer.rider ? [] : answer.overSeats, answer.overKey);
     });
     if (!done) return;
     if (this.over().length > 0) {

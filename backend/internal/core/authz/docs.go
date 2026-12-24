@@ -137,7 +137,8 @@ var rowOf = map[string]string{
 
 // stepUp are the RPCs that ask for a second factor not older than ten minutes (auth.StepUp); a key has no second
 // factor, so a call with a key answers FAILED_PRECONDITION "step_up_required" and the action is done in the browser.
-// CreateStaff asks for it only when the new account gets roles, SavePickupRestriction only when a recorded one holds on fewer days.
+// CreateStaff asks for it only when the new account gets roles, SavePickupRestriction only when a recorded one
+// holds on fewer days or names another account.
 var stepUp = map[string]bool{
 	"/schulkern.core.v1.MasterDataService/CreateStaff":                    true,
 	"/schulkern.core.v1.MasterDataService/SetRoles":                       true,
@@ -170,7 +171,7 @@ var stepUp = map[string]bool{
 }
 
 // StepUpCondition says when a marked RPC asks for the second factor: "roles" for CreateStaff, which asks only when the
-// new account gets roles, "shorter" for SavePickupRestriction, which asks only for fewer days; "" where it always asks.
+// new account gets roles, "shorter" for SavePickupRestriction, which asks only for fewer days and for another account; "" where it always asks.
 func StepUpCondition(fullMethod string) string {
 	switch fullMethod {
 	case "/schulkern.core.v1.MasterDataService/CreateStaff":

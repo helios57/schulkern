@@ -11,13 +11,13 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 )
 
+// LockCalendar holds every report back while the school days move, and waits for those that run (settings.CalendarEffects).
+func (s *Service) LockCalendar(ctx context.Context, tx pgx.Tx) error { return lockCalendar(ctx, tx) }
+
 // CalendarChanged follows school days that came or went inside a stored absence (settings.CalendarEffects): a holiday that moves turns a day
 // between the first and the last into a school day, and the features that an absence touches learn it like a report, in the transaction that
 // moves the holiday. Nobody gets a notice: the family reported these days, and the calendar is no news of the child.
 func (s *Service) CalendarChanged(ctx context.Context, tx pgx.Tx, c settings.CalendarChange, now time.Time) error {
-	if err := lockCalendar(ctx, tx); err != nil {
-		return err
-	}
 	days := slices.Concat(c.Opened, c.Closed)
 	slices.SortFunc(days, time.Time.Compare)
 	rows, err := tx.Query(ctx, `

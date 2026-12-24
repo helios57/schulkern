@@ -405,6 +405,14 @@ describe('an editor that is closed while its save runs', () => {
     const held = new Held<YearReportTemplate>(() => Promise.resolve(read()));
     await held.reload();
     const api = {
+      check: (_block: string, text: string) => {
+        const lines = text.split('\n').filter(Boolean);
+        return Promise.resolve({ lines: lines.map((x) => ({ text: x, problem: '', known: false })), tooMany: false });
+      },
+      addSentences: (_block: string, text: string) => {
+        s.sentences.push(text);
+        return answer(() => undefined);
+      },
       saveSentence: (id: string, text: string, _version: bigint, when: { otherLevel: boolean }) => {
         s.sentences.push(`${id} ${text}`);
         return answer(() => (s.otherLevel = when.otherLevel));
@@ -502,6 +510,35 @@ describe('an editor that is closed while its save runs', () => {
     }
     expect(page.s.sentences).toEqual(['s1 plante gut.', 's1 plante sehr gut.']);
     expect(page.at('yr.sentences.error')).toBeNull();
+  });
+
+  it('keeps the sentences that are written while the ones before are saved', async () => {
+    const { s, held, api } = await slow();
+    const page = await render(SentenceList, api, () => ({
+      held,
+      template: held.value(),
+      block: held.value()!.sections[0]!.blocks[0]!,
+    }));
+    page.at('yr.sentences.paste')!.click();
+    await page.settle();
+    const type = async (words: string) => {
+      const box = page.at<HTMLTextAreaElement>('yr.paste.text')!;
+      box.value = words;
+      box.dispatchEvent(new Event('input'));
+      await page.settle();
+    };
+    await type('goss.');
+    page.at('yr.paste.add')!.click();
+    await type('goss.\njätete.');
+    s.answers[0]!(true);
+    await page.settle();
+    expect(page.at<HTMLTextAreaElement>('yr.paste.text')!.value).toBe('goss.\njätete.');
+    page.at('yr.paste.add')!.click();
+    await page.settle();
+    s.answers[1]!(true);
+    await page.settle();
+    expect(s.sentences).toEqual(['goss.', 'goss.\njätete.']);
+    expect(page.at('yr.paste.text')).toBeNull();
   });
 
   it('closes a suggestion and leaves no question behind', async () => {

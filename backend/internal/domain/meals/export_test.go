@@ -27,8 +27,3 @@ func SetMaxExport(n int) func() {
 	maxExport = n
 	return func() { maxExport = was }
 }
-
-// WaivedNow runs the job that tells of a waived meal when its day is over.
-func WaivedNow(ctx context.Context, s *Service, payload []byte) error {
-	return s.waivedJob(ctx, jobs.Job{Payload: payload})
-}

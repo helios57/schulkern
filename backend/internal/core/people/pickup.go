@@ -86,12 +86,12 @@ func restrictions(ctx context.Context, db Querier, today time.Time, reader, stud
 }
 
 // pickupChanged tells the open lists of who may collect a child that they changed; the event names nobody.
-func pickupChanged(ctx context.Context, tx pgx.Tx, now time.Time, studentID string) error {
+func pickupChanged(ctx context.Context, tx pgx.Tx, now time.Time) error {
 	payload, err := proto.Marshal(&corev1.PickupChanged{})
 	if err != nil {
 		return err
 	}
-	return events.Append(ctx, tx, now, events.New{Scopes: []string{events.ScopeOffice, events.ScopeCare}, Type: EventPickup, EntityID: studentID,
+	return events.Append(ctx, tx, now, events.New{Scopes: []string{events.ScopeOffice, events.ScopeCare}, Type: EventPickup, EntityID: audit.SchoolID,
 		RowVersion: 1, Payload: payload})
 }
 
@@ -363,7 +363,8 @@ func (x *Pickup) SavePickupRestriction(ctx context.Context, req *corev1.SavePick
 				out.RestrictionId = id
 				return nil
 			}
-			if r.shorter(before, s.today()) {
+			// Fewer days, or somebody else than the account that was named: the child is less guarded than before.
+			if r.shorter(before, s.today()) || before.user != "" && before.user != r.user {
 				if err := auth.StepUp(ctx, tx, p.SessionID, now); err != nil {
 					return err
 				}
@@ -434,27 +435,28 @@ func (x *Pickup) EndPickupRestriction(ctx context.Context, req *corev1.EndPickup
 }
 
 // restrictionChanged is what follows a restriction that was recorded, changed or ended: one audit row, and the open pages. Nobody is told
-// (PROFILES §3). The person it names gets the same empty events as after any change to her child, so her pages load again and show no more,
-// or again, where the child is.
+// (PROFILES §3). The person it names gets the same empty events as after any change to her child. They come first: with the first of them her
+// stream asks again who is kept from her (events.Service.WithKept) and lets all her pages load again, so none keeps the child, and what follows
+// about the child does not reach her any more.
 func (s *Service) restrictionChanged(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, r restriction, action audit.Action, before, after, reason string) error {
 	if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: action, SubjectKind: audit.KindStudent,
-		SubjectID: r.student, RelatedID: r.guardian, Field: "pickup_restriction", Before: before, After: after, Reason: reason}); err != nil {
+		SubjectID: r.student, RelatedID: r.guardian, Field: "pickup_restriction", NamedID: r.user, Before: before, After: after, Reason: reason}); err != nil {
 		return err
 	}
 	if r.user != "" {
+		if err := s.namedAgain(ctx, tx, now, r.student, r.user); err != nil {
+			return err
+		}
 		if days, ok := r.days(s.today()); ok {
 			if err := s.hooks.pickupRestricted(ctx, tx, now, actorOf(p), r.student, r.user, days); err != nil {
 				return err
 			}
 		}
-		if err := s.namedAgain(ctx, tx, now, r.student, r.user); err != nil {
-			return err
-		}
 		if err := s.hooks.PeopleChanged(ctx, tx, now, r.student, r.user); err != nil {
 			return err
 		}
 	}
-	if err := pickupChanged(ctx, tx, now, r.student); err != nil {
+	if err := pickupChanged(ctx, tx, now); err != nil {
 		return err
 	}
 	return changed(ctx, tx, now, r.student)

@@ -257,8 +257,10 @@ export class SentenceList {
     const text = this.adding() === 'one' ? this.pasted().replace(/\s+/g, ' ') : this.pasted();
     const { blockId } = this.block();
     try {
+      const written = this.pasted();
       await this.held().act(() => this.api.addSentences(blockId, text));
-      this.stopAdding();
+      if (this.pasted() === written) this.stopAdding();
+      else void this.paste(this.pasted()); // typed while it was saved: those words wait for a save of their own
     } catch (error) {
       console.warn('the sentences were not added', error);
       this.error.set(this.i18n.t('learning.failed.save'));

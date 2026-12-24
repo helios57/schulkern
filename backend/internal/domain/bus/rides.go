@@ -207,9 +207,13 @@ func (s *Service) SetStudentRides(ctx context.Context, req *busv1.SetStudentRide
 		if err != nil {
 			return err
 		}
-		if len(full) > 0 && e.reason == "" {
-			out.OverSeats = after.overSeats(full, routes)
-			return command.ErrNothing
+		if len(full) > 0 {
+			// The reason is for the trips she has read: when another one is full, or more children ride, she is asked again.
+			over := after.overSeats(full, routes)
+			if key := keyOf(nil, over); e.reason == "" || req.GetOverKey() != key {
+				out.OverSeats, out.OverKey = over, key
+				return command.ErrNothing
+			}
 		}
 		if err := e.tidy(ctx, tx, now, p.UserID, after, full, fresh); err != nil {
 			return err

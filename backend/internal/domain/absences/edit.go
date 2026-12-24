@@ -164,6 +164,9 @@ func (s *Service) ChangeAbsence(ctx context.Context, req *absencesv1.ChangeAbsen
 			if req.Note != nil {
 				newNote = note
 			}
+			if !e.by.office && e.Last.Before(today) {
+				return command.Refused("day_past") // what she said then stands (UJ-03.S73)
+			}
 		}
 		if req.GetBackDay() == nil {
 			// Another reason or note: no day changes, whatever the calendar has become since.

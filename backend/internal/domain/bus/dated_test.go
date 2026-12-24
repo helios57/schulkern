@@ -329,7 +329,7 @@ func TestRides_newDaysOnAFullTrip(t *testing.T) {
 	d.mustSet(leo, day(2026, 12, 1), 0, ride(2, out, now(r).Stops[0]))
 	week := func(who string, last *commonv1.LocalDate, version int64, reason string) *busv1.SetStudentRidesResponse {
 		t.Helper()
-		res, err := d.svc.SetStudentRides(d.as(who), &busv1.SetStudentRidesRequest{IdempotencyKey: key(), StudentId: mael, FromDay: day(2026, 11, 17), LastDay: last, Version: version,
+		res, err := d.confirm(who, &busv1.SetStudentRidesRequest{StudentId: mael, FromDay: day(2026, 11, 17), LastDay: last, Version: version,
 			OverrideReason: reason, Rides: []*busv1.StudentRide{ride(2, out, now(r).Stops[1])}})
 		if err != nil {
 			t.Fatal(err)

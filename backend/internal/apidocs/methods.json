@@ -133,7 +133,7 @@
    "path": "/api/v1/schulkern.absences.v1.AbsenceService/ChangeAbsence",
    "feature": "absences",
    "summary": "Shortens an absence (the child is back from a half-day on) or corrects its category and note.",
-   "description": "Shortens an absence (the child is back from a half-day on) or corrects its category and note. Days that are over change only for the office with an `override_reason` (\"PAST_DATE\" is a warning without one). INVALID_ARGUMENT \"absence_id\", \"back_day\" (not one of its days), \"category\", \"note\", \"override_reason\", \"idempotency_key\"; PERMISSION_DENIED \"student\" for everyone who neither has custody of the child nor works in the office, \"report\" for the category and note of a report the caller did not make; NOT_FOUND \"absence\", also for one that is withdrawn; FAILED_PRECONDITION \"day_past\", \"with_school\"; ABORTED \"stale\".",
+   "description": "Shortens an absence (the child is back from a half-day on) or corrects its category and note. Days that are over change only for the office with an `override_reason` (\"PAST_DATE\" is a warning without one). INVALID_ARGUMENT \"absence_id\", \"back_day\" (not one of its days), \"category\", \"note\", \"override_reason\", \"idempotency_key\"; PERMISSION_DENIED \"student\" for everyone who neither has custody of the child nor works in the office, \"report\" for the category and note of a report the caller did not make; NOT_FOUND \"absence\", also for one that is withdrawn; FAILED_PRECONDITION \"day_past\" (also for the category and the note of an absence that is over, but for the office), \"with_school\"; ABORTED \"stale\".",
    "command": true,
    "template": true,
    "notes": [],
@@ -371,7 +371,7 @@
    "path": "/api/v1/schulkern.absences.v1.AbsenceService/ListAbsences",
    "feature": "absences",
    "summary": "The children who are reported absent on a day, by class and name, with category and note, for the teachers and the office.",
-   "description": "The children who are reported absent on a day, by class and name, with category and note, for the teachers and the office. Reading tells nobody. INVALID_ARGUMENT \"day\", \"class_id\"; PERMISSION_DENIED for everyone else.",
+   "description": "The children who are reported absent on a day, by class and name, with category and note, for the teachers and the office. About her own child the caller reads what she reads as a guardian: why only in her own report, and nothing without custody. Reading tells nobody. INVALID_ARGUMENT \"day\", \"class_id\"; PERMISSION_DENIED for everyone else.",
    "command": false,
    "template": false,
    "notes": [],
@@ -2973,7 +2973,7 @@
    "path": "/api/v1/schulkern.bus.v1.BusRouteService/SaveBusRoute",
    "feature": "bus",
    "summary": "Creates a line (empty id) or saves its name, seats, driver and site at once and its stops and times as the timetable that holds from the day in `route.timetables[0].from_day` on (unset: today).",
-   "description": "Creates a line (empty id) or saves its name, seats, driver and site at once and its stops and times as the timetable that holds from the day in `route.timetables[0].from_day` on (unset: today). Days before it keep their timetable, and so does a trip of that day that has left already. A later timetable stays unless `end_later` is set; `opened_day` names one that is still to come and is changed or moved to another day. When children who ride get another stop or time, or a trip has more riders than the new seats, nothing is saved at first: the answer names them in `affected` and `over_seats` with `affected_key`, and the same call with that key saves and tells the families and the driver. What was agreed for a child stays as it is; on a day on which no trip makes her ride she has none. INVALID_ARGUMENT \"name\", \"name_taken\", \"seats\", \"driver\", \"site\", \"weekdays\", \"arrives_at\", \"departs_at\", \"stops\" (none, or more than 40), \"stop_known:\u003cn\u003e\" (the n-th stop is new and has the name of one that the line has or had in the same direction: send that id, or `fresh`), \"stop_name:\u003cn\u003e\", \"stop_time:\u003cn\u003e\" (no time in a direction that runs, no time of day, on the way out not before the arrival, on the way home not after the departure; n counts from 1), \"from_day\", \"idempotency_key\"; NOT_FOUND \"route\"; FAILED_PRECONDITION \"day_past\"; ABORTED \"stale\" when somebody else saved the line since it was opened.",
+   "description": "Creates a line (empty id) or saves its name, seats, driver and site at once and its stops and times as the timetable that holds from the day in `route.timetables[0].from_day` on (unset: today). Days before it keep their timetable, and so does a trip of that day that has left already. A later timetable stays unless `end_later` is set; `opened_day` names one that is still to come and is changed or moved to another day. When children who ride get another stop or time, or a trip has more riders than the new seats, nothing is saved at first: the answer names them in `affected` and `over_seats` with `affected_key`, and the same call with that key saves and tells the families and the driver. What was agreed for a child stays as it is; on a day on which no trip makes her ride she has none. INVALID_ARGUMENT \"name\", \"name_taken\", \"seats\", \"driver\", \"site\", \"weekdays\", \"arrives_at\", \"departs_at\", \"stops\" (none, or more than 40), \"stop_known:\u003cn\u003e\" (the n-th stop is new and has the name of one that the line has or had in the same direction: send that id, or `fresh`), \"stop_name:\u003cn\u003e\", \"stop_time:\u003cn\u003e\" (no time in a direction that runs, no time of day, on the way out not before the arrival, on the way home not after the departure; n counts from 1), \"from_day\", \"idempotency_key\"; NOT_FOUND \"route\"; FAILED_PRECONDITION \"day_past\"; ABORTED \"stale\" when somebody else saved the line since it was opened. PERMISSION_DENIED \"student\" for whoever a pickup restriction names for a child, as for the two other commands: the answer would tell when and where she rides, so somebody else in the office does it.",
    "command": true,
    "template": true,
    "notes": [],
@@ -2993,7 +2993,8 @@
     "INVALID_ARGUMENT",
     "NOT_FOUND",
     "FAILED_PRECONDITION",
-    "ABORTED"
+    "ABORTED",
+    "PERMISSION_DENIED"
    ],
    "reasons": [
     "name",
@@ -3012,7 +3013,8 @@
     "idempotency_key",
     "route",
     "day_past",
-    "stale"
+    "stale",
+    "student"
    ],
    "warningCodes": [],
    "request": {
@@ -3132,7 +3134,7 @@
    "path": "/api/v1/schulkern.bus.v1.BusRouteService/SetStudentRides",
    "feature": "bus",
    "summary": "Sets the whole week of one child from a day on, until `last_day`, or until the next week that is entered already.",
-   "description": "Sets the whole week of one child from a day on, until `last_day`, or until the next week that is entered already. What was planned for later stays and holds again after `last_day`; only `end_later` ends it. Tells the guardians, the child with an account of her own and the drivers. A trip with more children than seats on a day that is new for her is a warning (`over_seats`): nothing is saved until the call comes with `override_reason`. INVALID_ARGUMENT \"student_id\", \"from_day\", \"last_day\" (before from_day), \"rides\" (a weekday, direction or stop that does not exist, or the same weekday and direction twice), \"stop_not_served\" (no trip stops there on that weekday and in that direction, and she has not agreed on it before), \"override_reason\", \"message\"; NOT_FOUND \"student\"; FAILED_PRECONDITION \"day_past\", \"not_enrolled\" (she leaves before from_day); ABORTED \"stale\".",
+   "description": "Sets the whole week of one child from a day on, until `last_day`, or until the next week that is entered already. What was planned for later stays and holds again after `last_day`; only `end_later` ends it. Tells the guardians, the child with an account of her own and the drivers. A trip with more children than seats on a day that is new for her is a warning (`over_seats`): nothing is saved until the call comes with `override_reason` and the `over_key` of the answer; other full trips are asked about again. INVALID_ARGUMENT \"student_id\", \"from_day\", \"last_day\" (before from_day), \"rides\" (a weekday, direction or stop that does not exist, or the same weekday and direction twice), \"stop_not_served\" (no trip stops there on that weekday and in that direction, and she has not agreed on it before), \"override_reason\", \"message\"; NOT_FOUND \"student\"; FAILED_PRECONDITION \"day_past\", \"not_enrolled\" (she leaves before from_day); ABORTED \"stale\".",
    "command": true,
    "template": true,
    "notes": [],
@@ -3227,6 +3229,12 @@
       "json": "endLater",
       "type": "bool",
       "description": "What was planned for later ends too."
+     },
+     {
+      "name": "over_key",
+      "json": "overKey",
+      "type": "string",
+      "description": "The key of the full trips that `override_reason` is about; empty at first."
      }
     ]
    },
@@ -3246,6 +3254,12 @@
       "json": "overSeats",
       "type": "OverSeats[]",
       "description": "The trips with more children than seats."
+     },
+     {
+      "name": "over_key",
+      "json": "overKey",
+      "type": "string",
+      "description": "What the repeated call sends as `over_key`: a reason holds for these trips and no others."
      }
     ]
    },
@@ -3276,9 +3290,10 @@
     ],
     "version": "\u003cnumber\u003e",
     "message": "\u003cfree text from the person\u003e",
-    "endLater": "\u003ctrue or false: ask the person\u003e"
+    "endLater": "\u003ctrue or false: ask the person\u003e",
+    "overKey": "\u003cover key\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"fromDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"rides\":[{\"weekday\":\"\u003cnumber\u003e\",\"direction\":\"\u003cone of: BUS_DIRECTION_OUT, BUS_DIRECTION_HOME\u003e\",\"stopId\":\"\u003cid from a List... answer\u003e\",\"stopName\":\"\u003cstop name\u003e\",\"routeId\":\"\u003cid from a List... answer\u003e\",\"routeName\":\"\u003croute name\u003e\",\"time\":\"\u003ctime\u003e\",\"otherSite\":\"\u003ctrue or false: ask the person\u003e\"}],\"version\":\"\u003cnumber\u003e\",\"message\":\"\u003cfree text from the person\u003e\",\"endLater\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.bus.v1.BusRouteService/SetStudentRides"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"fromDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"rides\":[{\"weekday\":\"\u003cnumber\u003e\",\"direction\":\"\u003cone of: BUS_DIRECTION_OUT, BUS_DIRECTION_HOME\u003e\",\"stopId\":\"\u003cid from a List... answer\u003e\",\"stopName\":\"\u003cstop name\u003e\",\"routeId\":\"\u003cid from a List... answer\u003e\",\"routeName\":\"\u003croute name\u003e\",\"time\":\"\u003ctime\u003e\",\"otherSite\":\"\u003ctrue or false: ask the person\u003e\"}],\"version\":\"\u003cnumber\u003e\",\"message\":\"\u003cfree text from the person\u003e\",\"endLater\":\"\u003ctrue or false: ask the person\u003e\",\"overKey\":\"\u003cover key\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.bus.v1.BusRouteService/SetStudentRides"
   },
   {
    "service": "CareOfferService",
@@ -13246,7 +13261,7 @@
    "name": "SetGuardianFlags",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/SetGuardianFlags",
    "summary": "Sets the six rights of a guardian for a student, from today or from a later day on.",
-   "description": "Sets the six rights of a guardian for a student, from today or from a later day on. NOT_FOUND \"not found\" without a current or coming link; ABORTED \"stale\" when somebody changed them since row_version. Only the school admin (PERMISSION_DENIED otherwise). A save that changes nothing tells nothing; otherwise the guardian is told, before and after, never the reason, and her open pages follow. Her unused WebSocket tickets end with it.",
+   "description": "Sets the six rights of a guardian for a student, from today or from a later day on. NOT_FOUND \"not found\" without a current or coming link; ABORTED \"stale\" when somebody changed them since row_version; INVALID_ARGUMENT \"reason\" for a change without one. Only the school admin (PERMISSION_DENIED otherwise). A save that changes nothing tells nothing; otherwise the guardian is told, before and after, never the reason, and her open pages follow. Her unused WebSocket tickets end with it.",
    "command": true,
    "template": true,
    "notes": [
@@ -13267,10 +13282,12 @@
    "codes": [
     "NOT_FOUND",
     "ABORTED",
+    "INVALID_ARGUMENT",
     "PERMISSION_DENIED"
    ],
    "reasons": [
-    "stale"
+    "stale",
+    "reason"
    ],
    "warningCodes": [],
    "request": {
@@ -13330,7 +13347,7 @@
       "name": "reason",
       "json": "reason",
       "type": "string",
-      "description": "Why, for the audit trail; at most 300 characters (INVALID_ARGUMENT \"reason\"). The page asks for it."
+      "description": "Why, for the audit trail; at most 300 characters (INVALID_ARGUMENT \"reason\"). Required: a change without one is not saved."
      }
     ]
    },
@@ -14927,7 +14944,7 @@
    "name": "SavePickupRestriction",
    "path": "/api/v1/schulkern.core.v1.PickupService/SavePickupRestriction",
    "summary": "Records a restriction, or changes the one named by restriction_id.",
-   "description": "Records a restriction, or changes the one named by restriction_id. It holds at once on every screen, one audit row, and nobody is told (PROFILES §3). INVALID_ARGUMENT \"student_id\" (not at the school), \"person\" (neither a guardian of the child nor a name, or both), \"reference\" (empty or over 200 characters), \"period\" (a day that is none, or a last day before the first or before today); NOT_FOUND \"not found\" for an unknown restriction; ABORTED \"stale\" when somebody changed or ended it since row_version; FAILED_PRECONDITION \"similar_person\" when an account has the name of the person and neither user_id nor other_user_ids says who she is (FindPickupPersons names them), and \"STEP_UP_REQUIRED\" for a change after which it holds on fewer days.",
+   "description": "Records a restriction, or changes the one named by restriction_id. It holds at once on every screen, one audit row, and nobody is told (PROFILES §3). INVALID_ARGUMENT \"student_id\" (not at the school), \"person\" (neither a guardian of the child nor a name, or both), \"reference\" (empty or over 200 characters), \"period\" (a day that is none, or a last day before the first or before today); NOT_FOUND \"not found\" for an unknown restriction; ABORTED \"stale\" when somebody changed or ended it since row_version; FAILED_PRECONDITION \"similar_person\" when an account has the name of the person and neither user_id nor other_user_ids says who she is (FindPickupPersons names them), and \"STEP_UP_REQUIRED\" for a change after which it holds on fewer days or names another account than before.",
    "command": true,
    "template": true,
    "notes": [],

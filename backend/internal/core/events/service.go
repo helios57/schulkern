@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -45,15 +44,9 @@ type Service struct {
 	sources []GridSource
 	// alive is told on every heartbeat who still has a stream (WithAlive).
 	alive func(ctx context.Context, p session.Principal)
-	// keptFrom tells who is kept from an account (WithKept); kept holds the answer (keptIDs) for every account with a stream.
+	// keptFrom tells who is kept from an account, keeping the events after which it is asked again (WithKept).
 	keptFrom func(ctx context.Context, userID string) ([]string, error)
-	kept     sync.Map
-}
-
-// keptIDs are the IDs whose events stay away from an account; unknown while the database cannot tell: then every event does.
-type keptIDs struct {
-	ids     []string
-	unknown bool
+	keeping  []string
 }
 
 // GridYear is a time grid in a school year: the scope grid:<grid>:<year> of a stream.
@@ -81,31 +74,43 @@ func (s *Service) WithAlive(f func(ctx context.Context, p session.Principal)) *S
 }
 
 // WithKept sets who is kept from an account by a pickup restriction (REQ-CUST-SAFE-012): the IDs of the children, of their other guardians and of
-// the accounts of both. An event that holds one of them does not reach her stream.
-func (s *Service) WithKept(f func(ctx context.Context, userID string) ([]string, error)) *Service {
-	s.keptFrom = f
+// the accounts of both. An event that holds one of them does not reach her stream. again are the types of the events that go to an account of its
+// own when that may have changed; they come before every other event of the change.
+func (s *Service) WithKept(f func(ctx context.Context, userID string) ([]string, error), again ...string) *Service {
+	s.keptFrom, s.keeping = f, again
 	return s
 }
 
-// readKept reads who is kept from the account: when a stream of hers opens, and when what she may see changed.
-func (s *Service) readKept(ctx context.Context, userID string) error {
-	if s.keptFrom == nil || userID == "" { // a shared tablet is no person
-		return nil
+// keptOf reads who is kept from the person of a stream.
+func (s *Service) keptOf(ctx context.Context, p session.Principal) ([]string, error) {
+	if s.keptFrom == nil || p.UserID == "" { // a shared tablet is no person
+		return nil, nil
 	}
-	ids, err := s.keptFrom(ctx, userID)
-	s.kept.Store(userID, keptIDs{ids: ids, unknown: err != nil})
-	return err
+	ids, err := s.keptFrom(ctx, p.UserID)
+	if err != nil {
+		// Better no stream than one that tells: the client subscribes again.
+		return nil, status.Error(codes.Unavailable, "subscribe again")
+	}
+	slices.Sort(ids)
+	return ids, nil
+}
+
+// asksAgain reports whether who is kept from her is read again before these events go out: always while a restriction names her (another guardian of
+// the child may be new), and after an event that says it changed. The stream carries the events in the order of their commits, so whatever is
+// written after a restriction comes after that event, and the read finds the restriction.
+func (s *Service) asksAgain(p session.Principal, kept []string, got []Event) bool {
+	return len(kept) > 0 || slices.ContainsFunc(got, func(e Event) bool {
+		return slices.Contains(s.keeping, e.Type) && slices.Contains(e.Scopes, UserScope(p.UserID))
+	})
 }
 
 // withheld reports whether an event stays away from a person's stream: it holds the ID of somebody kept from her. What is written to her own
 // scope is meant for her (her rights changed).
-func (s *Service) withheld(p session.Principal, scopes []string, entityID string, payload []byte) bool {
-	v, _ := s.kept.Load(p.UserID)
-	k, _ := v.(keptIDs)
-	if p.Device != "" || slices.Contains(scopes, UserScope(p.UserID)) || slices.Contains(scopes, SessionScope(p.SessionID)) {
+func withheld(p session.Principal, kept, scopes []string, entityID string, payload []byte) bool {
+	if slices.Contains(scopes, UserScope(p.UserID)) || slices.Contains(scopes, SessionScope(p.SessionID)) {
 		return false
 	}
-	return k.unknown || slices.ContainsFunc(k.ids, func(id string) bool { return id == entityID || bytes.Contains(payload, []byte(id)) })
+	return slices.ContainsFunc(kept, func(id string) bool { return id == entityID || bytes.Contains(payload, []byte(id)) })
 }
 
 // NewService returns the service.
@@ -198,9 +203,6 @@ func (s *Service) ScopesOf(ctx context.Context, p session.Principal) []string {
 // their sessions have now (read from the database); a stream whose session ended or lost a scope
 // ends. It returns how many streams ended.
 func (s *Service) FactsChanged(ctx context.Context, userIDs []string) int {
-	for _, id := range userIDs {
-		_ = s.readKept(ctx, id) // unknown keeps every event away until she subscribes again
-	}
 	return s.hub.Revise(userIDs, func(o Owner) ([]string, bool) {
 		var roles int32
 		var now *time.Time // without a clock no day is over
@@ -228,12 +230,13 @@ func (s *Service) Subscribe(req *eventsv1.SubscribeRequest, stream grpc.ServerSt
 	if !ok {
 		return status.Error(codes.Unauthenticated, "no session")
 	}
-	if err := s.readKept(ctx, p.UserID); err != nil {
-		return status.Error(codes.Unavailable, "subscribe again")
-	}
 	scopes := s.ScopesOf(ctx, p)
 	sub, head := s.hub.SubscribeAs(Owner{UserID: p.UserID, SessionID: p.SessionID}, scopes)
 	defer s.hub.Unsubscribe(sub)
+	kept, err := s.keptOf(ctx, p)
+	if err != nil {
+		return err
+	}
 
 	first := &eventsv1.SubscribeResponse{Head: head}
 	last := req.GetLastSeenPubSeq()
@@ -242,7 +245,7 @@ func (s *Service) Subscribe(req *eventsv1.SubscribeRequest, stream grpc.ServerSt
 		// The client knows more than the server (a restored database, the nightly reset): reload.
 		first.SnapshotRequired = &eventsv1.SnapshotRequired{}
 	case last > 0 && last < head:
-		missed, more, err := s.replay(ctx, p, last, head, scopes)
+		missed, more, err := s.replay(ctx, p, kept, last, head, scopes)
 		if err != nil {
 			return status.Error(codes.Unavailable, "replay failed")
 		}
@@ -296,13 +299,27 @@ func (s *Service) Subscribe(req *eventsv1.SubscribeRequest, stream grpc.ServerSt
 			}
 			// One slot holds what one stamping published for this stream; it goes out in messages of
 			// at most maxBatch events.
+			if s.asksAgain(p, kept, got) {
+				now, err := s.keptOf(ctx, p)
+				if err != nil {
+					return err
+				}
+				if !slices.Equal(now, kept) {
+					// Her open pages may show a child who is kept from her now, or miss one who is not any more: all of them load again.
+					kept, sent = now, max(sent, got[len(got)-1].Seq)
+					if err := stream.Send(&eventsv1.SubscribeResponse{Head: sent, SnapshotRequired: &eventsv1.SnapshotRequired{}}); err != nil {
+						return err
+					}
+					continue
+				}
+			}
 			batch := &eventsv1.SubscribeResponse{}
 			for _, e := range got {
 				if e.Seq <= sent {
 					continue
 				}
 				sent = e.Seq
-				if s.withheld(p, e.Scopes, e.EntityID, e.Payload) {
+				if withheld(p, kept, e.Scopes, e.EntityID, e.Payload) {
 					continue
 				}
 				batch.Events = append(batch.Events, wire(e))
@@ -326,7 +343,7 @@ func (s *Service) Subscribe(req *eventsv1.SubscribeRequest, stream grpc.ServerSt
 }
 
 // replay reads the events after last up to head that the scopes may see; more tells that there are over MaxReplay.
-func (s *Service) replay(ctx context.Context, p session.Principal, last, head int64, scopes []string) (missed []*eventsv1.Event, more bool, err error) {
+func (s *Service) replay(ctx context.Context, p session.Principal, kept []string, last, head int64, scopes []string) (missed []*eventsv1.Event, more bool, err error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT published_seq, type, entity_id::text, row_version, payload, scopes
 		FROM domain_events
@@ -339,7 +356,7 @@ func (s *Service) replay(ctx context.Context, p session.Principal, last, head in
 	var x Event
 	read := 0
 	_, err = pgx.ForEachRow(rows, []any{&x.Seq, &x.Type, &x.EntityID, &x.RowVersion, &x.Payload, &x.Scopes}, func() error {
-		if read++; !s.withheld(p, x.Scopes, x.EntityID, x.Payload) {
+		if read++; !withheld(p, kept, x.Scopes, x.EntityID, x.Payload) {
 			missed = append(missed, wire(x))
 		}
 		return nil

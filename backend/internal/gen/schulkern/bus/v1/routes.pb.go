@@ -1833,7 +1833,9 @@ type SetStudentRidesRequest struct {
 	// A message to the family; at most 500 characters.
 	Message string `protobuf:"bytes,8,opt,name=message,proto3" json:"message,omitempty"`
 	// What was planned for later ends too.
-	EndLater      bool `protobuf:"varint,9,opt,name=end_later,json=endLater,proto3" json:"end_later,omitempty"`
+	EndLater bool `protobuf:"varint,9,opt,name=end_later,json=endLater,proto3" json:"end_later,omitempty"`
+	// The key of the full trips that `override_reason` is about; empty at first.
+	OverKey       string `protobuf:"bytes,10,opt,name=over_key,json=overKey,proto3" json:"over_key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1931,13 +1933,22 @@ func (x *SetStudentRidesRequest) GetEndLater() bool {
 	return false
 }
 
+func (x *SetStudentRidesRequest) GetOverKey() string {
+	if x != nil {
+		return x.OverKey
+	}
+	return ""
+}
+
 // The child as saved, or the full trips.
 type SetStudentRidesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The child with her new rides; unset while nothing is saved.
 	Rider *BusRider `protobuf:"bytes,1,opt,name=rider,proto3" json:"rider,omitempty"`
 	// The trips with more children than seats.
-	OverSeats     []*OverSeats `protobuf:"bytes,2,rep,name=over_seats,json=overSeats,proto3" json:"over_seats,omitempty"`
+	OverSeats []*OverSeats `protobuf:"bytes,2,rep,name=over_seats,json=overSeats,proto3" json:"over_seats,omitempty"`
+	// What the repeated call sends as `over_key`: a reason holds for these trips and no others.
+	OverKey       string `protobuf:"bytes,3,opt,name=over_key,json=overKey,proto3" json:"over_key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1984,6 +1995,13 @@ func (x *SetStudentRidesResponse) GetOverSeats() []*OverSeats {
 		return x.OverSeats
 	}
 	return nil
+}
+
+func (x *SetStudentRidesResponse) GetOverKey() string {
+	if x != nil {
+		return x.OverKey
+	}
+	return ""
 }
 
 // The live event of a change of the lines or the rides, to the office: the pages read again.
@@ -2175,7 +2193,7 @@ const file_schulkern_bus_v1_routes_proto_rawDesc = "" +
 	"\aweekday\x18\x02 \x01(\x05R\aweekday\x12<\n" +
 	"\tdirection\x18\x03 \x01(\x0e2\x1e.schulkern.bus.v1.BusDirectionR\tdirection\x12\x16\n" +
 	"\x06riders\x18\x04 \x01(\x05R\x06riders\x12\x14\n" +
-	"\x05seats\x18\x05 \x01(\x05R\x05seats\"\x85\x03\n" +
+	"\x05seats\x18\x05 \x01(\x05R\x05seats\"\xa0\x03\n" +
 	"\x16SetStudentRidesRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
@@ -2186,11 +2204,14 @@ const file_schulkern_bus_v1_routes_proto_rawDesc = "" +
 	"\aversion\x18\x06 \x01(\x03R\aversion\x12'\n" +
 	"\x0foverride_reason\x18\a \x01(\tR\x0eoverrideReason\x12\x18\n" +
 	"\amessage\x18\b \x01(\tR\amessage\x12\x1b\n" +
-	"\tend_later\x18\t \x01(\bR\bendLater\"\x87\x01\n" +
+	"\tend_later\x18\t \x01(\bR\bendLater\x12\x19\n" +
+	"\bover_key\x18\n" +
+	" \x01(\tR\aoverKey\"\xa2\x01\n" +
 	"\x17SetStudentRidesResponse\x120\n" +
 	"\x05rider\x18\x01 \x01(\v2\x1a.schulkern.bus.v1.BusRiderR\x05rider\x12:\n" +
 	"\n" +
-	"over_seats\x18\x02 \x03(\v2\x1b.schulkern.bus.v1.OverSeatsR\toverSeats\"\x10\n" +
+	"over_seats\x18\x02 \x03(\v2\x1b.schulkern.bus.v1.OverSeatsR\toverSeats\x12\x19\n" +
+	"\bover_key\x18\x03 \x01(\tR\aoverKey\"\x10\n" +
 	"\x0eBusPlanChanged*\\\n" +
 	"\fBusDirection\x12\x1d\n" +
 	"\x19BUS_DIRECTION_UNSPECIFIED\x10\x00\x12\x15\n" +

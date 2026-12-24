@@ -399,11 +399,13 @@ type Entry struct {
 	SubjectKind Kind
 	SubjectID   string
 	RelatedID   string // "" without one
-	Field       string
-	Before      string
-	After       string
-	Reason      string
-	Override    bool
+	// NamedID is the account a pickup restriction names, also one of nobody's guardian: it never reads the entry (readable). "" without one.
+	NamedID  string
+	Field    string
+	Before   string
+	After    string
+	Reason   string
+	Override bool
 }
 
 // DB is what Append needs: the transaction of the change.
@@ -423,11 +425,11 @@ func Append(ctx context.Context, db DB, now time.Time, e Entry) error {
 	}
 	_, err := db.Exec(ctx, `
 		INSERT INTO admin_audit_log (at, actor_user_id, actor_roles, action, subject_kind, subject_id, related_id, field,
-		                             before_value, after_value, reason, override, via_api_key)
+		                             before_value, after_value, reason, override, via_api_key, named_id)
 		VALUES ($1, NULLIF($2, '')::uuid, $12, $3, $4, $5::uuid, NULLIF($6, '')::uuid, NULLIF($7, ''),
-		        NULLIF($8, ''), NULLIF($9, ''), NULLIF($10, ''), $11, NULLIF($13, ''))`,
+		        NULLIF($8, ''), NULLIF($9, ''), NULLIF($10, ''), $11, NULLIF($13, ''), NULLIF($14, '')::uuid)`,
 		now, e.ActorUserID, string(e.Action), string(e.SubjectKind), e.SubjectID, e.RelatedID, e.Field,
-		e.Before, e.After, e.Reason, e.Override, int32(e.ActorRoles), via)
+		e.Before, e.After, e.Reason, e.Override, int32(e.ActorRoles), via, e.NamedID)
 	if err != nil {
 		return fmt.Errorf("audit: appending %s: %w", e.Action, err)
 	}
@@ -487,10 +489,11 @@ const named = `
 		LEFT JOIN guardians rg ON a.action LIKE 'PICKUP_RESTRICTION_%' AND rg.guardian_id = a.related_id
 		LEFT JOIN users ru ON ru.user_id = rg.user_id`
 
-// readable keeps from the reader $%d the entries about a pickup restriction that names her: the named person never learns of it, also not
-// as a school admin or DPO (REQ-CUST-SAFE-012).
-const readable = `(a.action NOT LIKE 'PICKUP_RESTRICTION_%%' OR a.related_id IS NULL OR NOT EXISTS (
-	SELECT 1 FROM guardians me WHERE me.guardian_id = a.related_id AND me.user_id = NULLIF($%d, '')::uuid))`
+// readable keeps from the reader $%d the entries about the pickup restrictions of a child for whom one ever named her, as a guardian or by her
+// account: the named person never learns of it, also not as a school admin or DPO and not after its end (REQ-CUST-SAFE-012).
+const readable = `(a.action NOT LIKE 'PICKUP_RESTRICTION_%%' OR NOT EXISTS (
+	SELECT 1 FROM admin_audit_log n WHERE n.action LIKE 'PICKUP_RESTRICTION_%%' AND n.subject_id = a.subject_id AND (n.named_id = NULLIF($%[1]d, '')::uuid
+	    OR n.related_id IN (SELECT guardian_id FROM guardians WHERE user_id = NULLIF($%[1]d, '')::uuid))))`
 
 // Recent returns the newest limit entries, newest first.
 func Recent(ctx context.Context, db Querier, limit int) ([]Row, error) {

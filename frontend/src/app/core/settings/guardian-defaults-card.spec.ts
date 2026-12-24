@@ -10,16 +10,17 @@ import { settingsDictionary } from './settings.i18n';
 // UJ-10.S52: the rights the school proposes for a new person.
 describe('GuardianDefaultsCard', () => {
   it('saves what was ticked, and keeps it when another admin was faster', async () => {
-    const store = { flags: {} as Partial<GuardianFlags>, stale: true };
-    const sent: { flags: GuardianFlags; opened: GuardianFlags }[] = [];
+    const store = { flags: {} as Partial<GuardianFlags>, stale: true, down: false };
+    const sent: { flags: GuardianFlags; opened: GuardianFlags; idempotencyKey: string }[] = [];
     const transport = {
       request: (
         _service: unknown,
         method: { name: string },
-        request: { flags: GuardianFlags; opened: GuardianFlags },
+        request: { flags: GuardianFlags; opened: GuardianFlags; idempotencyKey: string },
       ) => {
         if (method.name !== 'SaveGuardianDefaults') return of({ flags: GuardianFlags.fromPartial(store.flags) });
         sent.push(request);
+        if (store.down) return throwError(() => new GrpcError(GrpcStatus.UNAVAILABLE, 'down'));
         return store.stale ? throwError(() => new GrpcError(GrpcStatus.ABORTED, 'stale')) : of({});
       },
     };
@@ -60,5 +61,15 @@ describe('GuardianDefaultsCard', () => {
     await save();
     expect(at('now').textContent).toBe('Rechnungen, Abholen');
     expect(sent.map((s) => s.opened.billing)).toEqual([false, true]);
+    // The answer is lost: the same again is the same command, another tick another one, so it is never answered with what was saved before.
+    store.down = true;
+    at('edit').click();
+    await settle();
+    await save();
+    await save();
+    at('custody').click();
+    await save();
+    const keys = sent.slice(2).map((s) => s.idempotencyKey);
+    expect([keys[0] === keys[1], keys[1] === keys[2]]).toEqual([true, false]);
   });
 });

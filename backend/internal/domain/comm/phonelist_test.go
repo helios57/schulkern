@@ -407,7 +407,7 @@ func TestPhoneNumbers_followTheChild(t *testing.T) {
 	s.eq("the level he came to", s.phoneList(marcoA), "Leo Keller: Mami +41790001122")
 
 	before := get[int](s, `SELECT count(*)::int FROM domain_events WHERE type = 'schulkern.comm.v1.PhoneListChanged'`)
-	if _, err := s.people.SetGuardianFlags(s.as(karin), &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(), StudentId: mael, GuardianId: s.guardian(sandra),
+	if _, err := s.people.SetGuardianFlags(s.as(karin), &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(), StudentId: mael, GuardianId: s.guardian(sandra),
 		Flags: &corev1.GuardianFlags{InfoOnly: true}}); err != nil {
 		t.Fatal(err)
 	}
@@ -663,7 +663,7 @@ func TestPhoneNumbers_custodyEndsAtTheSameMoment(t *testing.T) {
 					TextVersion: 2, Per: byLevel})
 			}
 			end := func() {
-				_, changed = s.people.SetGuardianFlags(admin, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(), StudentId: mael, GuardianId: link,
+				_, changed = s.people.SetGuardianFlags(admin, &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(), StudentId: mael, GuardianId: link,
 					Flags: &corev1.GuardianFlags{AcademicView: true}})
 			}
 			first, second := end, save
@@ -691,4 +691,19 @@ func TestPhoneNumbers_custodyEndsAtTheSameMoment(t *testing.T) {
 			}
 		})
 	}
+}
+
+// REQ-CUST-SAFE-012: a restriction that begins later keeps the list from whoever it names from today on, as every other page does.
+func TestPhoneNumbers_aRestrictionThatBeginsLater(t *testing.T) {
+	s := newSite(t)
+	leo, mael := s.student("Leo", "Keller"), s.student("Mael", "Wyss")
+	s.mustEnter(mirjam, leo, "Mami", mirjamCell)
+	s.mustEnter(sandra, mael, "Mami", sandraCell)
+	if got := s.phoneList(reto); !strings.Contains(got, sandraCell) {
+		t.Fatalf("before the restriction: %s", got)
+	}
+	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
+		VALUES ($1::uuid, $2::uuid, 'KESB 2026-2', '[2027-06-01,)', '2026-01-01')`, mael, s.guardian(reto))
+	s.eq("Reto", s.phoneList(reto), "by phone")
+	s.want("Reto enters", s.enterPhone(reto, mael, "Papi", "+41790009999"), codes.PermissionDenied, "student")
 }

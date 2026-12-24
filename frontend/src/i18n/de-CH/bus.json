@@ -140,6 +140,7 @@
   "error.entry": "Nicht gespeichert: Weiter oben stimmt eine Eingabe noch nicht.",
   "error.notEnrolled": "Nicht gespeichert: Das Kind ist dann nicht mehr an der Schule.",
   "error.notServed": "Nicht gespeichert: An einer gewählten Haltestelle hält der Bus an diesen Tagen nie. Bitte eine andere wählen.",
+  "error.somebodyElse": "Nicht gespeichert: Das erledigt bitte jemand anderes im Schulbüro.",
   "error.name": "Bitte einen Namen angeben.",
   "error.nameTaken": "Eine Linie mit diesem Namen gibt es schon.",
   "error.seats": "Bitte eine Zahl von 1 bis 200 angeben.",

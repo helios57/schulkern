@@ -206,6 +206,9 @@ func SetRights(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 	if last == at && at.flags == r.Flags && at.informed == informed && at.until.Equal(r.Span.Until) {
 		return nil, nil
 	}
+	if reason == "" {
+		return nil, invalid("reason") // nothing is changed without one (UJ-17.S8)
+	}
 	if max(r.Version, 1) != last.version {
 		return nil, settings.ErrStale
 	}
@@ -412,7 +415,10 @@ func MyChildren(ctx context.Context, db Querier, today time.Time, userID string)
 		LEFT JOIN LATERAL (SELECT x.flags_before, x.since FROM (
 			SELECT h.change, h.flags_before, h.flags_after, coalesce(h.valid_from, (h.changed_at AT TIME ZONE 'Europe/Zurich')::date) AS since, h.changed_at, h.history_id
 			FROM guardian_link_history h WHERE h.student_id = sg.student_id AND h.guardian_id = sg.guardian_id) x
+			-- Only what holds: a change planned for a later day and replaced before it came is no news.
 			WHERE x.change = 'FLAGS' AND x.flags_before <> x.flags_after AND x.since <= $2::date
+			  AND x.flags_after = sg.custody::integer + 2 * sg.academic_view::integer + 4 * sg.billing::integer + 8 * sg.pickup::integer
+			                      + 16 * sg.consent_authority::integer + 32 * sg.info_only::integer
 			ORDER BY x.changed_at DESC, x.history_id DESC LIMIT 1) news ON news.since >= $2::date - $4::integer
 		JOIN students s ON s.student_id = sg.student_id
 		LEFT JOIN student_enrollments e ON e.student_id = s.student_id AND e.active_period @> $2::date

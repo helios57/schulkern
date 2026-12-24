@@ -55,7 +55,7 @@ COMMENT ON TABLE bus_timetable_stops IS 'retention: NONE (no personal data)';
 -- What the family and the office agreed: where a child boards or gets off, per weekday and direction, so each household can have its own
 -- stop. Another agreement ends the rows and starts new ones, so a past day keeps its ride; without an end one goes on to the end of the
 -- school year in which it begins. A timetable never changes an agreement: whether a trip makes the ride on a day, and when, follows from the
--- timetable of that day (bus_rides, 0264).
+-- timetable of that day (bus_rides, 0407).
 CREATE TABLE bus_subscriptions (
     subscription_id uuid        PRIMARY KEY DEFAULT uuidv7(),
     student_id      uuid        NOT NULL REFERENCES students (student_id) ON DELETE CASCADE,

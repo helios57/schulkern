@@ -300,7 +300,7 @@ func TestSetGuardianFlags(t *testing.T) {
 	stefan, stefanUser := s.guardian("stefan.bucher@example.ch")
 	_, regulaUser := s.guardian("regula.bucher@example.ch")
 	info := &corev1.GuardianFlags{InfoOnly: true}
-	if _, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(1), StudentId: elin, GuardianId: stefan, Flags: info}); err != nil {
+	if _, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(1), StudentId: elin, GuardianId: stefan, Flags: info}); err != nil {
 		t.Fatal(err)
 	}
 	children, err := s.svc.Family().ListMyChildren(s.asUser(stefanUser), &corev1.ListMyChildrenRequest{})
@@ -322,21 +322,21 @@ func TestSetGuardianFlags(t *testing.T) {
 		t.Fatalf("%d events to Regula", n)
 	}
 	// The same rights again change nothing.
-	if _, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(2), StudentId: elin, GuardianId: stefan, Flags: info}); err != nil {
+	if _, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(2), StudentId: elin, GuardianId: stefan, Flags: info}); err != nil {
 		t.Fatal(err)
 	}
 	if n := s.count(`SELECT count(*) FROM guardian_link_history WHERE change = 'FLAGS'`); n != 1 {
 		t.Fatalf("%d history rows after the same rights", n)
 	}
 	// No link: Stefan is not Nora's guardian.
-	if _, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(3), StudentId: s.nora(), GuardianId: stefan, Flags: info}); code(err) != codes.NotFound {
+	if _, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(3), StudentId: s.nora(), GuardianId: stefan, Flags: info}); code(err) != codes.NotFound {
 		t.Fatalf("without a link: %v", err)
 	}
-	if _, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(4), StudentId: "x", GuardianId: stefan, Flags: info}); code(err) != codes.NotFound {
+	if _, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(4), StudentId: "x", GuardianId: stefan, Flags: info}); code(err) != codes.NotFound {
 		t.Fatalf("a bad ID: %v", err)
 	}
 	// A link for bills and pickup alone does not show the timetable (PROFILES §3).
-	if _, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(41), StudentId: elin, GuardianId: stefan, RowVersion: 2,
+	if _, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(41), StudentId: elin, GuardianId: stefan, RowVersion: 2,
 		Flags: &corev1.GuardianFlags{Billing: true, Pickup: true}}); err != nil {
 		t.Fatal(err)
 	}
@@ -345,7 +345,7 @@ func TestSetGuardianFlags(t *testing.T) {
 		t.Fatalf("a link for bills: %v, %v", children, err)
 	}
 	// Only the school admin.
-	if _, err := s.svc.SetGuardianFlags(s.as("UP-12"), &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(5), StudentId: elin, GuardianId: stefan}); code(err) != codes.PermissionDenied {
+	if _, err := s.svc.SetGuardianFlags(s.as("UP-12"), &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(5), StudentId: elin, GuardianId: stefan}); code(err) != codes.PermissionDenied {
 		t.Fatalf("the secretary: %v", err)
 	}
 }
@@ -680,7 +680,7 @@ func TestChanges_brokenTransaction(t *testing.T) {
 			return err
 		},
 		"SetGuardianFlags": func() error {
-			_, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(4), StudentId: elin, GuardianId: stefan})
+			_, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(4), StudentId: elin, GuardianId: stefan})
 			return err
 		},
 		"UnlinkGuardian": func() error {

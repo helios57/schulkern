@@ -146,6 +146,7 @@ test.describe('UJ-02 the family reads the year report', () => {
           setGuardianFlags,
           setGuardianFlags.requestType.fromPartial({
             idempotencyKey: crypto.randomUUID(),
+            reason: 'Entscheid vom Januar',
             studentId: w.emma,
             guardianId: link,
             flags: { infoOnly: true },

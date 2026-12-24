@@ -165,6 +165,15 @@ var openAnswers = map[string]map[string]string{
 	"/schulkern.epochs.v1.TimetableService/GetTimetable":               {markModule: "the catalog", markRoom: "the timetable of the school, without who is in it"},
 	"/schulkern.epochs.v1.TimetableService/GetTimetablePdf":            {markModule: "the catalog", markRoom: "the timetable of the school, without who is in it"},
 	"/schulkern.epochs.v1.TeacherService/GetTeacherOffering":           {markModule: "the offering itself", markRoom: "the offering itself"},
+	"/schulkern.core.v1.SettingsService/SaveSchoolSettings":            {markRoom: "the rooms of the school"},
+	"/schulkern.core.v1.SettingsService/SaveTimeGrid":                  {markRoom: "the rooms of the school"},
+	"/schulkern.core.v1.SettingsService/SaveTimeWindows":               {markRoom: "the rooms of the school"},
+	"/schulkern.core.v1.SettingsService/SetSubjectColour":              {markRoom: "the rooms of the school"},
+	"/schulkern.core.v1.PickupService/SavePickupRestriction":           {markRestriction: "the one she has just recorded herself, about another child"},
+	"/schulkern.epochs.v1.CatalogService/CreateOffering":               {markModule: "the offering itself", markRoom: "the offering itself"},
+	"/schulkern.epochs.v1.CatalogService/UpdateOffering":               {markModule: "the offering itself, without her", markRoom: "the offering itself, without her"},
+	"/schulkern.epochs.v1.EvaluationService/SaveOfferingFeedback":      {markModule: "the offering itself, without her"},
+	"/schulkern.meals.v1.MenuService/SaveMenuWeek":                     {"2026-12-02": "a day of the menu of the school"},
 	"/schulkern.core.v1.FamilyService/ListMyChildren":                  {markChild: "his own child, by name", "ID": "his own child, by name"},
 	"/schulkern.core.v1.ChoreService/ListFamilyChores":                 {markChild: "the chores of his own child, no day and no place", "ID": "the chores of his own child"},
 	"/schulkern.account.v1.AccountService/ListNotifications":           {"ID": "his own rights link to the child"},
@@ -182,6 +191,7 @@ type walkWorld struct {
 	mael, reto, retoGuardian, sandra, sandraUser string
 	feeds                                        map[string]string // the paths of his calendar links from before
 	ids                                          map[string][]string
+	neutral                                      map[string]string // IDs of records that are not about the child alone (walkWorld.full)
 }
 
 // newWalkWorld builds it; without the ban it is the twin: the same school in which no restriction was recorded.
@@ -354,6 +364,12 @@ func newWalkWorld(t *testing.T, ban bool) *walkWorld {
 		"suggestion_id"} {
 		w.ids[name] = []string{nobody}
 	}
+	w.neutral = map[string]string{"student_id": leo, "student_ids": leo, "guardian_id": w.text(`SELECT guardian_id::text FROM guardians g JOIN users u USING (user_id) WHERE u.email = 'mirjam@example.ch'`),
+		"user_id": lukasID, "user_ids": lukasID, "teacher_id": lukasID, "coach_user_id": lukasID, "teacher_user_id": lukasID, "class_teacher_id": lukasID, "successor_user_id": w.userID(seed.TeacherNamed("Lang").Person()),
+		"driver_user_id": w.userID(seed.Beat), "offering_id": offering, "module_id": module, "class_id": class, "class_ids": class, "epoch_id": epoch, "room_id": room, "subject_id": subject,
+		"service_id": service, "field_id": field, "route_id": line.Route.Id, "grid_id": w.text(`SELECT time_grid_id::text FROM time_grids WHERE is_default`), "level_id": w.ids["level_ids"][0], "level_ids": w.ids["level_ids"][0],
+		"kind_id": w.text(`SELECT kind_id::text FROM date_kinds WHERE NOT day_off LIMIT 1`), "date_id": w.ids["date_id"][0], "academic_year_id": w.ids["academic_year_id"][0], "delegate_id": w.userID(seed.Lukas),
+		"category_id": w.ids["category_id"][0], "deputy_user_id": w.userID(seed.TeacherNamed("Lang").Person()), "year_id": w.ids["academic_year_id"][0]}
 	return w
 }
 
@@ -616,6 +632,8 @@ var walkedRoles = map[string]authz.Role{
 
 // notAsTwin are the RPCs whose answer differs from the twin's for a reason that is no error of the program, with the reason.
 var notAsTwin = map[string]string{
+	"/schulkern.core.v1.MasterDataService/SaveClass":           "the refusal names who would have no coach, without her",
+	"/schulkern.comm.v1.MessageService/StartThread":            "about another child: he is no guardian of any child here",
 	"/schulkern.account.v1.CalendarService/CreateCalendarFeed": "a family calendar without a child is none, for whomever",
 	"/schulkern.account.v1.CalendarService/RenewCalendarFeed":  "a family calendar without a child is none, for whomever",
 	"/schulkern.comm.v1.AnnouncementService/GetAnnouncement":   "a teacher reads the letters to the children she looks after: this one reached none she has here",
@@ -641,6 +659,10 @@ func TestWalk_nothingTellsTheNamedPerson(t *testing.T) {
 		}
 		return strings.Compare(a, b)
 	})
+	carried := map[string]bool{}
+	for _, name := range commandsToCarryOut(methods) {
+		carried[name] = true
+	}
 	for who, roles := range walkedRoles {
 		t.Run(who, func(t *testing.T) {
 			t.Parallel()
@@ -674,6 +696,13 @@ func TestWalk_nothingTellsTheNamedPerson(t *testing.T) {
 				if notWalked[name] != "" || !authz.AllowRPC(subject, name) {
 					continue
 				}
+				if carried[name] {
+					reqs, same = append(reqs, w.carriedOut(him, name, m.input)...), append(same, twin.carriedOut(his, name, m.input)...)
+					if len(reqs) != len(same) {
+						find(name, "%d requests, the twin %d", len(reqs), len(same))
+						continue
+					}
+				}
 				told := map[string]bool{}
 				for i, req := range reqs {
 					code, msg, res := ask(him, name, req, m.output)
@@ -684,6 +713,11 @@ func TestWalk_nothingTellsTheNamedPerson(t *testing.T) {
 					calls++
 					where := fmt.Sprintf("%s(%s)", name, shortRequest(req))
 					named := w.namesHer(name, req)
+					for _, mark := range marks { // a refusal names nobody either
+						if strings.Contains(msg, mark) {
+							find(where, "%d %q", code, msg)
+						}
+					}
 					switch {
 					case code == codeInternal:
 						find(where, "INTERNAL")

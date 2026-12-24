@@ -357,7 +357,13 @@ func (s *Service) recalled(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 			return list[0].sent(), err
 		}
 	}
-	knows := list[0].ReporterID == p.UserID || office
+	own, err := ownChildren(ctx, tx, now, p.UserID)
+	if err != nil {
+		return a, err
+	}
+	// The office reads why, but about her own child only what she reads as a guardian: what she said herself.
+	_, isOwn := own[list[0].StudentID]
+	knows := list[0].ReporterID == p.UserID || office && !isOwn
 	w := list[0].wire(knows, knows)
 	w.Changeable = !list[0].Last.Before(today) || office
 	return w, nil

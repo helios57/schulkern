@@ -7,8 +7,8 @@ describe('the open form of a setting', () => {
     const form = new EditState<{ name: string }>();
     const keys: string[] = [];
     form.open({ name: 'a' });
-    const lost = async (_: object, key: string) => {
-      keys.push(key);
+    const lost = async (d: object, keyOf: (request: object) => string) => {
+      keys.push(keyOf({ save: d }));
       throw new Error('no answer');
     };
     expect(await form.run(lost)).toBe(false);
@@ -16,10 +16,15 @@ describe('the open form of a setting', () => {
     expect(await form.run(lost)).toBe(false);
     form.set({ name: 'b' });
     expect(form.refusal()).toBe('');
-    expect(await form.run(async (d, key) => void keys.push(key + d.name))).toBe(true);
+    expect(await form.run(lost)).toBe(false);
+    // *Entfernen* after a save whose answer was lost is another command, also with the draft unchanged.
+    expect(await form.run(async (d, keyOf) => void keys.push(keyOf({ remove: d })))).toBe(true);
     expect(keys[0]).toBe(keys[1]);
-    expect(keys[2]).not.toBe(`${keys[0]}b`);
+    expect(new Set(keys).size).toBe(3);
     expect(form.draft()).toEqual({ name: 'b' });
+    // What went through is over: the same again is a new command.
+    expect(await form.run(async (d, keyOf) => void keys.push(keyOf({ remove: d })))).toBe(true);
+    expect(new Set(keys).size).toBe(4);
   });
 
   it('keeps what was typed when somebody else saved', async () => {

@@ -16,6 +16,10 @@ $$;
 ALTER TABLE pickup_restrictions
     ADD COLUMN other_users uuid[] NOT NULL DEFAULT '{}';
 
+-- The account a pickup restriction names, beside the entry about it: she never reads it, also when she is nobody's guardian and after its end.
+ALTER TABLE admin_audit_log
+    ADD COLUMN named_id uuid;
+
 -- The days a change holds, and why it was made: the reason is for the school admin and the audit trail only.
 ALTER TABLE guardian_link_history
     ADD COLUMN valid_from  date,

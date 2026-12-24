@@ -192,7 +192,7 @@ func (r Reader) children(ctx context.Context, db people.Querier, v Viewer, stude
 	if err != nil {
 		return nil, err
 	}
-	banned, err := people.RestrictedFor(ctx, db, people.On(today), v.UserID)
+	banned, err := people.RestrictedFor(ctx, db, people.Days{From: today}, v.UserID)
 	if err != nil {
 		return nil, err
 	}

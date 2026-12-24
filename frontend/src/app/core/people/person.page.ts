@@ -47,6 +47,7 @@ import {
 import { StepUpCancelled } from '../auth/step-up';
 import { HealthSlot } from './health-slot';
 import { ReportSlot } from './report-slot';
+import { isGone } from './gone';
 import { PeopleApi } from './people.api';
 import { CURRICULA, SEXES, addressLine, countryName, formatPhone, languageName, phoneKey } from './contact';
 import { CoachRole } from './coach-role';
@@ -276,7 +277,12 @@ export class PersonPage {
           },
           (error: unknown) => {
             console.warn('the person did not load', error);
-            if (call === latest) this.missing.set(true);
+            if (call !== latest) return;
+            if (this.person()?.id === id && !isGone(error)) return;
+            this.missing.set(true);
+            this.person.set(null);
+            this.plan.set(null);
+            this.restrictions.set([]);
           },
         ),
       );

@@ -202,7 +202,7 @@ func TestSetStudentLevel_noticeTexts(t *testing.T) {
 	tim := s.student("Tim", "Aebi")
 	ctx := s.as("UP-09")
 	ursula, _ := s.guardian(s.id(`SELECT email::text FROM users WHERE first_name = 'Ursula' AND last_name = 'Aebi'`))
-	if _, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(10), StudentId: tim, GuardianId: ursula,
+	if _, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{Reason: "Entscheid", IdempotencyKey: key(10), StudentId: tim, GuardianId: ursula,
 		Flags: &corev1.GuardianFlags{InfoOnly: true}}); err != nil {
 		t.Fatal(err)
 	}

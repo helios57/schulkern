@@ -473,8 +473,8 @@ func (s *Service) ListBusRoutes(ctx context.Context, _ *busv1.ListBusRoutesReque
 			return nil
 		}
 		if rows, err = tx.Query(ctx, `
-			SELECT user_id::text, first_name || ' ' || last_name FROM users WHERE roles & $1 <> 0 AND status <> 'LOCKED' ORDER BY last_name, first_name, user_id`,
-			int32(authz.RoleBusDriver)); err != nil {
+			SELECT user_id::text, first_name || ' ' || last_name FROM users WHERE roles_at(user_id, roles, $2) & $1 <> 0 AND status <> 'LOCKED' ORDER BY last_name, first_name, user_id`,
+			int32(authz.RoleBusDriver), now); err != nil {
 			return err
 		}
 		_, err = pgx.ForEachRow(rows, []any{&id, &name}, func() error {

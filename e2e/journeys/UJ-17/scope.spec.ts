@@ -108,6 +108,7 @@ test.describe('UJ-17 other roles are denied', () => {
         await statusOf(
           call(rpc, 'setGuardianFlags', {
             idempotencyKey: crypto.randomUUID(),
+            reason: 'Entscheid vom Januar',
             studentId: elinId,
             guardianId,
             flags: { infoOnly: true },

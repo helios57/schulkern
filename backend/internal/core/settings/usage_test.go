@@ -330,6 +330,10 @@ func TestNamedElsewhere(t *testing.T) {
 
 type calendarBy func(c settings.CalendarChange) error
 
+func (f calendarBy) LockCalendar(context.Context, pgx.Tx) error {
+	return f(settings.CalendarChange{ActorUserID: "lock"})
+}
+
 func (f calendarBy) CalendarChanged(_ context.Context, _ pgx.Tx, c settings.CalendarChange, _ time.Time) error {
 	return f(c)
 }
@@ -346,6 +350,13 @@ func TestUsages_calendarChanged(t *testing.T) {
 	u.AddCalendar(calendarBy(func(settings.CalendarChange) error { asked++; return nil }))
 	u.AddCalendar(calendarBy(func(settings.CalendarChange) error { asked++; return fail }))
 	u.AddCalendar(calendarBy(func(settings.CalendarChange) error { asked++; return nil }))
+	if err := errors.Join(none.LockCalendar(ctx, nil), (&settings.Usages{}).LockCalendar(ctx, nil)); err != nil {
+		t.Errorf("without features: %v", err)
+	}
+	if err := u.LockCalendar(ctx, nil); !errors.Is(err, fail) || asked != 2 {
+		t.Errorf("a lock that fails: %v, %d asked", err, asked)
+	}
+	asked = 0
 	if err := u.CalendarChanged(ctx, nil, settings.CalendarChange{}, time.Time{}); err != nil || asked != 0 {
 		t.Errorf("no day moves: %v, %d asked", err, asked)
 	}

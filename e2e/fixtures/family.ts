@@ -49,6 +49,7 @@ export async function addLina(admin: Page, server: Server): Promise<string> {
   const link = person!.guardians.find((g) => g.name === daniel.name)!;
   await call(admin, server, people, 'setGuardianFlags', {
     idempotencyKey: key(),
+    reason: 'Entscheid vom Januar',
     studentId: id,
     guardianId: link.guardianId,
     rowVersion: link.rowVersion,

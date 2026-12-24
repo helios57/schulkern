@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
@@ -36,6 +36,7 @@ import {
   plausibleEmail,
   value,
 } from './labels';
+import { isGone } from './gone';
 import { PeopleApi } from './people.api';
 import { SessionStore } from '../rpc/session.store';
 import { Role } from '../../../gen/schulkern/core/v1/session';
@@ -241,6 +242,22 @@ export class PersonEditPage {
   });
 
   constructor() {
+    // The form keeps what is typed whatever changes, but it closes when she is not there for its reader any more.
+    let first = true;
+    effect(() => {
+      this.api.changes();
+      if (first) {
+        first = false;
+        return;
+      }
+      untracked(() =>
+        this.api.person(this.id).catch((error: unknown) => {
+          if (!isGone(error)) return;
+          this.person.set(null);
+          this.missing.set(true);
+        }),
+      );
+    });
     void this.api.person(this.id).then(
       (p) => {
         if (!p) {
