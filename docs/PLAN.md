@@ -246,7 +246,7 @@ Related issues are built together ([WORKFLOW §1](WORKFLOW.md)). The rows stand 
 | A | Bus and care in daily use | #272, #275, #279, #282, #286, #293, #367, #368, #369 | trips, care groups and urgent alarms |
 | A | Accidents, medication, outings, closure | #312, #315, #317, #318, #373 | an incident, who is told and what is logged |
 | B | Emergency list | #463 | the important information of a child |
-| B | Coaching and evaluations | #465 to #473 | the coach pages, the week plan and its PDF |
+| B | Coaching and evaluations | #465 to #473, #475, #476 | the coach pages, the week plan and its PDF |
 | B | Diagnoses and support plans | #449, #255 | sealed documents about a child |
 | B | Forms of the families | #450, #249 | what parents report and the office confirms |
 | B | Lists | #451, #196, #202, #296 | choosing children and columns, one PDF frame |
@@ -259,7 +259,8 @@ Related issues are built together ([WORKFLOW §1](WORKFLOW.md)). The rows stand 
 | B | Invoices and payments | #326 to #338 | the invoice run and the bank files |
 | B | Financial reports and year end | #339 to #344 | closed periods |
 | B | Payroll | #252, #257, #262, #264, #269, #273, then #277, #281, #285, #290, #294, #298, #302, #307, #310 | the monthly run |
-| B | Release | #200, #201, #284, #291, #300, #303 | accounts, full import and operations |
+| B | Release | #200, #201, #284, #300, #303 | accounts, full import and operations |
+| B | Volunteer shifts | #291 | what families take on |
 
 ## 2. Prerequisites
 

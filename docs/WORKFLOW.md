@@ -5,9 +5,9 @@ How the work is planned and improved (owner, 2026-12-24: «nutze die Zeit währe
 ## 1. Bundles
 
 1. **Group by what the code shares**, not by milestone: the same package, the same pages, the same tables or the same rule. One bundle is one branch, one full local gate run, one pull request.
-2. **Size:** three to nine related issues that one agent can finish without losing the thread and one reviewer can read whole. A bundle whose hand-written diff grows beyond about 15,000 added lines is cut before its first review, or its first review is split by area.
+2. **Size:** as many related issues, usually three to nine, as one agent can finish without losing the thread and one reviewer can read whole. A longer row of PLAN §1b is built as several bundles, cut when it starts. A bundle whose hand-written diff grows beyond about 15,000 added lines is cut before its first review, or its first review is split by area.
 3. **Two lanes, two areas:** the bundles built at the same time share no feature package and no page. The shared lists ([PLAN §1a](PLAN.md)) only get new lines, and each lane has its own migration range.
-4. **Feedback of the head of the partner school goes first:** new items join the running plan at once. An item in the area of a bundle that has not started joins that bundle; otherwise the items form the next bundle.
+4. **Feedback of the head of the partner school goes first:** new items join the running plan at once. An item joins a bundle of its area that has not started, and that bundle moves to the front of its lane; otherwise the items form the next bundle. Either way they come before every other open slice ([AGENTS §9](../AGENTS.md)).
 5. **Leftovers travel with their area:** when a bundle starts, its brief takes the open points of the leftovers issue ([#105](https://github.com/helios57/schulkern/issues/105)) that touch the same files. Points that lose data, leak something or show something wrong come first; there is no separate clean-up project.
 6. **Shared parts first:** what several issues of a bundle need (a filter, a list, a PDF frame) is built once, as the first commit of the bundle.
 
@@ -26,7 +26,7 @@ Documentation that comes out of this joins the next pull request that is still o
 
 Reviews kept finding the same kinds of defects. The building agent checks each point against its own diff and says so in its report; reviewers look here first. A finding that comes up in two bundles becomes a point here, or better a gate or a shared part that makes it impossible.
 
-1. **Who must not see it:** staff who are parents of the child, and somebody a pickup restriction names. Check every way out: lists, answers of commands, error texts, tasks, notices, live events, exports, paper. A restriction that begins later counts from today on.
+1. **Who must not see it:** staff who are parents of the child, and somebody a pickup restriction names. Check every way out: lists, answers of commands, error texts, tasks, notices, live events, exports, paper. For what somebody may know, a restriction that begins later counts from today on.
 2. **A reduced view is never stored or printed as the whole.**
 3. **A sealed value that does not open** is neither empty nor overwritable: refuse with `unreadable`, and hide the edit.
 4. **Commands name what the person saw:** a decision, a removal or a second report carries the version or a new ID of the row, so a stale click changes nothing newer.
