@@ -339,18 +339,15 @@ func (c *CoachService) GetCoacheePlan(ctx context.Context, req *epochsv1.GetCoac
 func planView(ctx context.Context, db catalog.DB, now time.Time, student string, e catalog.Epoch, coaching []*epochsv1.CoachingAppointment) (*epochsv1.GetCoacheePlanResponse, error) {
 	out := &epochsv1.GetCoacheePlanResponse{StudentId: student,
 		Grid: &epochsv1.GetWeekGridResponse{StudentId: student, Epoch: catalog.EpochProto(e, now)}}
-	// The class of the epoch's school year: the enrolment that overlaps that year, the latest first; without
-	// one the latest enrolment.
-	err := db.QueryRow(ctx, `
-		SELECT st.first_name || ' ' || st.last_name, st.first_name, coalesce(c.name, '')
-		FROM students st
-		LEFT JOIN LATERAL (SELECT se.class_id FROM student_enrollments se JOIN academic_years y ON y.academic_year_id = $2::uuid
-		                   WHERE se.student_id = st.student_id
-		                   ORDER BY (se.active_period && y.period) DESC, lower(se.active_period) DESC LIMIT 1) se ON true
-		LEFT JOIN classes c ON c.class_id = se.class_id
-		WHERE st.student_id = $1::uuid`, student, e.YearID).Scan(&out.Name, &out.FirstName, &out.ClassName)
+	who, err := namesIn(ctx, db, e, student)
 	if err != nil {
 		return nil, err
+	}
+	if len(who) != 1 {
+		return nil, pgx.ErrNoRows
+	}
+	for _, x := range who {
+		out.Name, out.FirstName, out.ClassName = x.name, x.first, x.class
 	}
 	if out.CoachName, err = coachNameOf(ctx, db, student, now); err != nil {
 		return nil, err
@@ -385,6 +382,30 @@ func planView(ctx context.Context, db catalog.DB, now time.Time, student string,
 	}
 	out.HasPlan = len(out.Plan.Enrolments) > 0
 	return out, nil
+}
+
+// named is a student as the plan of an epoch names her.
+type named struct{ name, first, class string }
+
+// namesIn reads the names of the students with the class of the epoch's school year: the enrolment that overlaps that year, the latest first;
+// without one the latest enrolment.
+func namesIn(ctx context.Context, db catalog.DB, e catalog.Epoch, students ...string) (map[string]named, error) {
+	rows, err := db.Query(ctx, `
+		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, st.first_name, coalesce(c.name, '')
+		FROM students st
+		LEFT JOIN LATERAL (SELECT se.class_id FROM student_enrollments se JOIN academic_years y ON y.academic_year_id = $2::uuid
+		                   WHERE se.student_id = st.student_id
+		                   ORDER BY (se.active_period && y.period) DESC, lower(se.active_period) DESC LIMIT 1) se ON true
+		LEFT JOIN classes c ON c.class_id = se.class_id
+		WHERE st.student_id = ANY($1::uuid[])`, students, e.YearID)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]named{}
+	var id string
+	var n named
+	_, err = pgx.ForEachRow(rows, []any{&id, &n.name, &n.first, &n.class}, func() error { out[id] = n; return nil })
+	return out, err
 }
 
 // epochChoices lists every epoch of every school year for the coach's epoch choice: the current school year

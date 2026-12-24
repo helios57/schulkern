@@ -1,0 +1,237 @@
+// PlanOverviewService (PROTO-CONTRACTS §3, epochs.v1): the week plans of many children below each other, a block for each, and the same week
+// plans as one PDF (wish #457; REQ-CUST-ACAD-091, REQ-CUST-ACAD-023; UJ-16.S81 to S84, E81, E82; board PlanOverview).
+syntax = "proto3";
+
+package schulkern.epochs.v1;
+
+import "schulkern/epochs/v1/catalog.proto";
+import "schulkern/epochs/v1/coach.proto";
+import "schulkern/epochs/v1/exports.proto";
+import "schulkern/epochs/v1/plans.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
+
+// Authorization (PROFILES §3, "Week plans of the coachees: overview and one file"): the secretary and the school admin read every child; a teacher
+// the children of each site and level where she coaches somebody today, also as a deputy, whoever their coach is. Nobody finds her own child whose
+// plan she does not read as a guardian, nor a child a pickup restriction keeps from her. Everyone else is PERMISSION_DENIED "permission denied".
+// The settings are the school admin's.
+service PlanOverviewService {
+  // The children the caller reads, narrowed to a choice, by last name, in pieces; the first piece also says what can be chosen. A child of a level
+  // without the overview comes without a week. Reading writes nothing. INVALID_ARGUMENT "epoch_id" or "choice" (an ID that is no UUID); NOT_FOUND
+  // "epoch".
+  rpc GetPlanOverview(GetPlanOverviewRequest) returns (stream GetPlanOverviewResponse);
+  // Keeps the caller's own choice for the next time (once per idempotency key); no audit row, nobody is told. INVALID_ARGUMENT "idempotency_key" or
+  // "choice"; NOT_FOUND "choice" for a site, a level, a coach or a class that is gone.
+  rpc SavePlanOverviewChoice(SavePlanOverviewChoiceRequest) returns (SavePlanOverviewChoiceResponse);
+  // The week plans of the children named, one after the other in their order, as one PDF in pieces: each as GetWeekPlanPdf prints it, on a page of
+  // its own (a very full week on two). Every level has it. A child the caller does not read is left out. INVALID_ARGUMENT "epoch_id" or
+  // "student_ids" (none, too many, or one that is no UUID); NOT_FOUND "epoch"; PERMISSION_DENIED "student" when nobody is left.
+  rpc ExportWeekPlans(ExportWeekPlansRequest) returns (stream ExportWeekPlansResponse);
+  // Every level of the school in the order of its grades with whether it has the overview. A level the school set nothing for has none.
+  // PERMISSION_DENIED for anyone but the school admin.
+  rpc ListPlanOverviewLevels(ListPlanOverviewLevelsRequest) returns (ListPlanOverviewLevelsResponse);
+  // Switches the overview of one level on or off (once per idempotency key): one audit row and a live event, nobody is told. INVALID_ARGUMENT
+  // "idempotency_key" or "level_id"; NOT_FOUND "level".
+  rpc SavePlanOverviewLevel(SavePlanOverviewLevelRequest) returns (SavePlanOverviewLevelResponse);
+}
+
+// What the overview is narrowed to; an empty ID is all. A part that fits none of the children the parts before it leave counts as all.
+message PlanOverviewChoice {
+  // The site of the class.
+  string site_id = 1;
+  // The level.
+  string level_id = 2;
+  // The coach.
+  string coach_user_id = 3;
+  // The class.
+  string class_id = 4;
+}
+
+// A site, a level, a coach or a class by its name.
+message PlanOverviewOption {
+  // The ID (UUID).
+  string id = 1;
+  // The name as the school writes it.
+  string name = 2;
+}
+
+// Asks for the overview.
+message GetPlanOverviewRequest {
+  // The epoch, empty for the current one: the one that runs today, else the one being planned.
+  string epoch_id = 1;
+  // What to narrow it to. Unset: what the caller chose last, and before that her own coachees (everybody for whoever coaches nobody).
+  PlanOverviewChoice choice = 2;
+}
+
+// A piece of the overview.
+message GetPlanOverviewResponse {
+  // Only in the first piece.
+  PlanOverviewHead head = 1;
+  // The children of the piece.
+  repeated PlanOverviewChild children = 2;
+}
+
+// What the overview says about itself.
+message PlanOverviewHead {
+  // The epoch of the weeks.
+  Epoch epoch = 1;
+  // Every epoch of every school year, the current year first.
+  repeated EpochChoice epochs = 2;
+  // What the children are narrowed to.
+  PlanOverviewChoice choice = 3;
+  // The sites of the children the caller reads, by name.
+  repeated PlanOverviewOption sites = 4;
+  // The levels they have at the chosen site, youngest first.
+  repeated PlanOverviewOption levels = 5;
+  // The coaches they have at the site and of the level, by name.
+  repeated PlanOverviewOption coaches = 6;
+  // The classes of the children of the site, the level and the coach, by name.
+  repeated PlanOverviewOption classes = 7;
+  // The caller's own ID while she coaches somebody herself (*Meine Coachees*), else empty.
+  string own_coach_id = 8;
+  // The names of the levels among the children of the choice that have no overview.
+  repeated string without_overview = 9;
+  // How many children the caller reads without any choice.
+  int32 readable = 10;
+}
+
+// A child with her week.
+message PlanOverviewChild {
+  // The ID of the student (UUID).
+  string student_id = 1;
+  // First name and initial of the last name, the whole last name where two children of a class would read the same.
+  string name = 2;
+  // The full name of her coach, empty for none.
+  string coach_name = 3;
+  // The name of her class.
+  string class_name = 4;
+  // Her week, unset on a level without the overview.
+  PlanOverviewWeek week = 5;
+}
+
+// The week of a child on her own time grid: a line for each day and a column for each window.
+message PlanOverviewWeek {
+  // The windows of her grid from the first to the last of the day, and between them her extra windows (REQ-CUST-ACAD-064).
+  repeated PlanOverviewColumn columns = 1;
+  // How many columns stand before noon; the line of the noon comes after them.
+  int32 morning = 2;
+  // Monday to Friday, each with a cell for every column.
+  repeated PlanOverviewDay days = 3;
+  // What has no fixed time.
+  repeated PlanOverviewEntry unplaced = 4;
+}
+
+// A column of the week.
+message PlanOverviewColumn {
+  // The number of the window in the grid, 0 for an extra one.
+  int32 position = 1;
+  // "HH:MM": the times on the first day that has the window.
+  string starts_at = 2;
+  // "HH:MM".
+  string ends_at = 3;
+}
+
+// A day of the week.
+message PlanOverviewDay {
+  // 1 Monday … 5 Friday.
+  int32 weekday = 1;
+  // One for each column.
+  repeated PlanOverviewCell cells = 2;
+}
+
+// A window of a day.
+message PlanOverviewCell {
+  // The day has this window.
+  bool window = 1;
+  // "HH:MM" when the window begins or ends at another time than its column says, else empty.
+  string starts_at = 2;
+  // "HH:MM", with starts_at.
+  string ends_at = 3;
+  // The label of a fixed block, which takes no offering; empty for a window that does.
+  string fixed_label = 4;
+  // The child is not at school in the half-day of the window.
+  bool absent = 5;
+  // Nothing holds the window, it takes offerings and the child is there (a place on a waitlist holds nothing).
+  bool free = 6;
+  // What stands in it.
+  repeated PlanOverviewEntry entries = 7;
+}
+
+// A module, a self module or a coaching appointment in the week.
+message PlanOverviewEntry {
+  // The title of the module with its group, or *Coaching*.
+  string title = 1;
+  // "HH:MM" when it has another time than its window, and always in an extra window; else empty.
+  string starts_at = 2;
+  // "HH:MM", with starts_at.
+  string ends_at = 3;
+  // The name of its time grid when that is not the child's own, else empty.
+  string grid_name = 4;
+  // Where the enrolment stands; unspecified for a self module and an appointment.
+  EnrolmentStatus status = 5;
+  // A trial enrolment.
+  bool trial = 6;
+}
+
+// Asks to keep the choice.
+message SavePlanOverviewChoiceRequest {
+  // UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.
+  string idempotency_key = 1;
+  // The choice.
+  PlanOverviewChoice choice = 2;
+}
+
+// The choice is kept.
+message SavePlanOverviewChoiceResponse {}
+
+// Asks for the PDF of several week plans.
+message ExportWeekPlansRequest {
+  // The epoch, empty for the current one.
+  string epoch_id = 1;
+  // The children (UUIDs) in the order of the pages, at most 1000.
+  repeated string student_ids = 2;
+}
+
+// A piece of the PDF: the bytes of the pieces in their order are the file; its rows are the number of children.
+message ExportWeekPlansResponse {
+  // The piece.
+  ExportFile file = 1;
+}
+
+// Whether the children of a level have the overview.
+message PlanOverviewLevel {
+  // The ID of the level (UUID).
+  string level_id = 1;
+  // The name of the level.
+  string name = 2;
+  // The overview exists there.
+  bool enabled = 3;
+}
+
+// Asks for the setting of every level.
+message ListPlanOverviewLevelsRequest {}
+
+// The setting of every level.
+message ListPlanOverviewLevelsResponse {
+  // The levels in the order of their grades.
+  repeated PlanOverviewLevel levels = 1;
+}
+
+// Asks to change the setting of one level.
+message SavePlanOverviewLevelRequest {
+  // UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.
+  string idempotency_key = 1;
+  // The ID of the level (UUID).
+  string level_id = 2;
+  // The overview exists there.
+  bool enabled = 3;
+}
+
+// The setting after the call.
+message SavePlanOverviewLevelResponse {
+  // The levels in the order of their grades.
+  repeated PlanOverviewLevel levels = 1;
+}
+
+// The payload of the live event schulkern.epochs.v1.PlanOverviewLevelsChanged (scope school): an open overview loads again.
+message PlanOverviewLevelsChanged {}

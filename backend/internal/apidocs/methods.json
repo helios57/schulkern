@@ -24543,6 +24543,204 @@
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"moduleId\":\"\u003cid from a List... answer\u003e\",\"fields\":{\"title\":\"\u003ctitle\u003e\",\"subjectId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"description\":\"\u003cdescription\u003e\",\"completionCriteria\":\"\u003ccompletion criteria\u003e\",\"learningGoals\":[\"\u003clearning goals\u003e\"],\"additionalInfo\":\"\u003cadditional info\u003e\",\"code\":\"\u003ccode\u003e\",\"typeLabel\":\"\u003ctype label\u003e\",\"typeBuiltin\":\"\u003ctrue or false: ask the person\u003e\",\"excludedFromEvaluation\":\"\u003ctrue or false: ask the person\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ModuleService/UpdateModule"
   },
   {
+   "service": "PlanOverviewService",
+   "package": "schulkern.epochs.v1",
+   "name": "ListPlanOverviewLevels",
+   "path": "/api/v1/schulkern.epochs.v1.PlanOverviewService/ListPlanOverviewLevels",
+   "feature": "epochs",
+   "summary": "Every level of the school in the order of its grades with whether it has the overview.",
+   "description": "Every level of the school in the order of its grades with whether it has the overview. A level the school set nothing for has none. PERMISSION_DENIED for anyone but the school admin.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListPlanOverviewLevelsRequest",
+    "fullName": "schulkern.epochs.v1.ListPlanOverviewLevelsRequest",
+    "description": "Asks for the setting of every level.",
+    "fields": []
+   },
+   "response": {
+    "name": "ListPlanOverviewLevelsResponse",
+    "fullName": "schulkern.epochs.v1.ListPlanOverviewLevelsResponse",
+    "description": "The setting of every level.",
+    "fields": [
+     {
+      "name": "levels",
+      "json": "levels",
+      "type": "PlanOverviewLevel[]",
+      "description": "The levels in the order of their grades."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanOverviewService/ListPlanOverviewLevels"
+  },
+  {
+   "service": "PlanOverviewService",
+   "package": "schulkern.epochs.v1",
+   "name": "SavePlanOverviewChoice",
+   "path": "/api/v1/schulkern.epochs.v1.PlanOverviewService/SavePlanOverviewChoice",
+   "feature": "epochs",
+   "summary": "Keeps the caller's own choice for the next time (once per idempotency key); no audit row, nobody is told.",
+   "description": "Keeps the caller's own choice for the next time (once per idempotency key); no audit row, nobody is told. INVALID_ARGUMENT \"idempotency_key\" or \"choice\"; NOT_FOUND \"choice\" for a site, a level, a coach or a class that is gone.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.plans.overview",
+    "row": "Week plans of the coachees: overview and one file",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "choice"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SavePlanOverviewChoiceRequest",
+    "fullName": "schulkern.epochs.v1.SavePlanOverviewChoiceRequest",
+    "description": "Asks to keep the choice.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice."
+     },
+     {
+      "name": "choice",
+      "json": "choice",
+      "type": "PlanOverviewChoice",
+      "description": "The choice."
+     }
+    ]
+   },
+   "response": {
+    "name": "SavePlanOverviewChoiceResponse",
+    "fullName": "schulkern.epochs.v1.SavePlanOverviewChoiceResponse",
+    "description": "The choice is kept.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "choice": {
+     "siteId": "\u003cid from a List... answer\u003e",
+     "levelId": "\u003cid from a List... answer\u003e",
+     "coachUserId": "\u003cid from a List... answer\u003e",
+     "classId": "\u003cid from a List... answer\u003e"
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"choice\":{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"coachUserId\":\"\u003cid from a List... answer\u003e\",\"classId\":\"\u003cid from a List... answer\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanOverviewService/SavePlanOverviewChoice"
+  },
+  {
+   "service": "PlanOverviewService",
+   "package": "schulkern.epochs.v1",
+   "name": "SavePlanOverviewLevel",
+   "path": "/api/v1/schulkern.epochs.v1.PlanOverviewService/SavePlanOverviewLevel",
+   "feature": "epochs",
+   "summary": "Switches the overview of one level on or off (once per idempotency key): one audit row and a live event, nobody is told.",
+   "description": "Switches the overview of one level on or off (once per idempotency key): one audit row and a live event, nobody is told. INVALID_ARGUMENT \"idempotency_key\" or \"level_id\"; NOT_FOUND \"level\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "level_id",
+    "level"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SavePlanOverviewLevelRequest",
+    "fullName": "schulkern.epochs.v1.SavePlanOverviewLevelRequest",
+    "description": "Asks to change the setting of one level.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice."
+     },
+     {
+      "name": "level_id",
+      "json": "levelId",
+      "type": "string",
+      "description": "The ID of the level (UUID)."
+     },
+     {
+      "name": "enabled",
+      "json": "enabled",
+      "type": "bool",
+      "description": "The overview exists there."
+     }
+    ]
+   },
+   "response": {
+    "name": "SavePlanOverviewLevelResponse",
+    "fullName": "schulkern.epochs.v1.SavePlanOverviewLevelResponse",
+    "description": "The setting after the call.",
+    "fields": [
+     {
+      "name": "levels",
+      "json": "levels",
+      "type": "PlanOverviewLevel[]",
+      "description": "The levels in the order of their grades."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "levelId": "\u003cid from a List... answer\u003e",
+    "enabled": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"levelId\":\"\u003cid from a List... answer\u003e\",\"enabled\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanOverviewService/SavePlanOverviewLevel"
+  },
+  {
    "service": "PlanService",
    "package": "schulkern.epochs.v1",
    "name": "ConvertTrial",

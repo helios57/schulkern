@@ -45,6 +45,8 @@ var visitorSettings = [][2]string{
 	{"epoch_timetable_settings", `INSERT INTO epoch_timetable_settings (families) VALUES (false)`},
 	{"epoch_priority_settings", `INSERT INTO epoch_priority_settings (rule) VALUES ('LAST_OF_LEVEL')`},
 	{"level_enrolment_rules", `UPDATE level_enrolment_rules SET student = NOT student, guardians = NOT guardians`},
+	{"plan_overview_levels", `UPDATE plan_overview_levels SET enabled = NOT enabled`},
+	{"plan_overview_choices", `INSERT INTO plan_overview_choices (user_id, updated_at) SELECT user_id, now() FROM demo_personas LIMIT 1`},
 	{"reflection_catalogs", `INSERT INTO reflection_catalogs (version, payload, created_at) VALUES (1, '\x00', now())`},
 	{"completion_reminder_settings", `INSERT INTO completion_reminder_settings (count, first_days, second_days, third_days, updated_at) VALUES (1, 2, 3, 4, now())`},
 	{"level_evaluations", `UPDATE level_evaluations SET mode = 'COMPLETION_SHEET'`},

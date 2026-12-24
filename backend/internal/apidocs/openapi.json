@@ -18541,6 +18541,24 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.ListPlanOverviewLevelsRequest": {
+        "description": "Asks for the setting of every level.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListPlanOverviewLevelsResponse": {
+        "description": "The setting of every level.",
+        "properties": {
+          "levels": {
+            "description": "The levels in the order of their grades.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.PlanOverviewLevel"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.ListPlanTextsRequest": {
         "description": "Asks for the texts of a plan.",
         "properties": {
@@ -20444,6 +20462,46 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.PlanOverviewChoice": {
+        "description": "What the overview is narrowed to; an empty ID is all. A part that fits none of the children the parts before it leave counts as all.",
+        "properties": {
+          "classId": {
+            "description": "The class.",
+            "type": "string"
+          },
+          "coachUserId": {
+            "description": "The coach.",
+            "type": "string"
+          },
+          "levelId": {
+            "description": "The level.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site of the class.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.PlanOverviewLevel": {
+        "description": "Whether the children of a level have the overview.",
+        "properties": {
+          "enabled": {
+            "description": "The overview exists there.",
+            "type": "boolean"
+          },
+          "levelId": {
+            "description": "The ID of the level (UUID).",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name of the level.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.PlanReflections": {
         "description": "The weekly and epoch reflections of a student for one epoch.",
         "properties": {
@@ -22151,6 +22209,56 @@
           "priority": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.PlacePriority",
             "description": "The rule as saved."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SavePlanOverviewChoiceRequest": {
+        "description": "Asks to keep the choice.",
+        "properties": {
+          "choice": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.PlanOverviewChoice",
+            "description": "The choice."
+          },
+          "idempotencyKey": {
+            "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SavePlanOverviewChoiceResponse": {
+        "description": "The choice is kept.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SavePlanOverviewLevelRequest": {
+        "description": "Asks to change the setting of one level.",
+        "properties": {
+          "enabled": {
+            "description": "The overview exists there.",
+            "type": "boolean"
+          },
+          "idempotencyKey": {
+            "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.",
+            "type": "string"
+          },
+          "levelId": {
+            "description": "The ID of the level (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SavePlanOverviewLevelResponse": {
+        "description": "The setting after the call.",
+        "properties": {
+          "levels": {
+            "description": "The levels in the order of their grades.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.PlanOverviewLevel"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -55858,6 +55966,243 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.epochs.v1.PlanOverviewService/ListPlanOverviewLevels": {
+      "post": {
+        "description": "Every level of the school in the order of its grades with whether it has the overview. A level the school set nothing for has none. PERMISSION_DENIED for anyone but the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "PlanOverviewService_ListPlanOverviewLevels",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.ListPlanOverviewLevelsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.ListPlanOverviewLevelsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Every level of the school in the order of its grades with whether it has the overview.",
+        "tags": [
+          "PlanOverviewService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.PlanOverviewService/SavePlanOverviewChoice": {
+      "post": {
+        "description": "Keeps the caller's own choice for the next time (once per idempotency key); no audit row, nobody is told. INVALID_ARGUMENT \"idempotency_key\" or \"choice\"; NOT_FOUND \"choice\" for a site, a level, a coach or a class that is gone.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Week plans of the coachees: overview and one file\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "PlanOverviewService_SavePlanOverviewChoice",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "choice": {
+                  "siteId": "\u003cid from a List... answer\u003e",
+                  "levelId": "\u003cid from a List... answer\u003e",
+                  "coachUserId": "\u003cid from a List... answer\u003e",
+                  "classId": "\u003cid from a List... answer\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SavePlanOverviewChoiceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SavePlanOverviewChoiceResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Keeps the caller's own choice for the next time (once per idempotency key); no audit row, nobody is told.",
+        "tags": [
+          "PlanOverviewService"
+        ],
+        "x-schulkern-action": "epochs.plans.overview",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Week plans of the coachees: overview and one file",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "choice"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.PlanOverviewService/SavePlanOverviewLevel": {
+      "post": {
+        "description": "Switches the overview of one level on or off (once per idempotency key): one audit row and a live event, nobody is told. INVALID_ARGUMENT \"idempotency_key\" or \"level_id\"; NOT_FOUND \"level\".\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "PlanOverviewService_SavePlanOverviewLevel",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "levelId": "\u003cid from a List... answer\u003e",
+                "enabled": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SavePlanOverviewLevelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SavePlanOverviewLevelResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Switches the overview of one level on or off (once per idempotency key): one audit row and a live event, nobody is told.",
+        "tags": [
+          "PlanOverviewService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "level_id",
+          "level"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.epochs.v1.PlanService/ConvertTrial": {
       "post": {
         "description": "Turns a trial enrolment (CONFIRMED) into a regular one (*Definitiv einschreiben*): the flag is cleared and the normal rules run again (warnings, places, the enrolment window), so the answer is REQUESTED, WAITLISTED or CONFIRMED without a warning, PENDING with one (after the window closed the warning is WINDOW_CLOSED); a decider's own warnings (the student's coach, the school admin) are accepted in the same call. The student, her guardians (a child without a login), the offering's teachers and her coach decide while the plan is not confirmed, then only her coach (also her deputy) and the school admin; the plan keeps its state when staff decide. NOT_FOUND \"enrolment\" for one that is not hers, \"epoch\"; INVALID_ARGUMENT \"enrolment_id\", \"alternative_offering_id\" (not a UUID, or not one of the offering's alternatives), \"student_id\", \"idempotency_key\"; PERMISSION_DENIED \"student\" for a caller who may not decide, \"plan_confirmed\" for an offering's teacher or the secretary on a confirmed plan; FAILED_PRECONDITION \"not_trial\" for a regular enrolment, \"window_not_open\" before the window and \"plan_confirmed\" for the student or a guardian on a confirmed plan.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
@@ -69884,6 +70229,10 @@
     {
       "description": "The RPCs of schulkern.comm.v1.PhoneListService.",
       "name": "PhoneListService"
+    },
+    {
+      "description": "The RPCs of schulkern.epochs.v1.PlanOverviewService.",
+      "name": "PlanOverviewService"
     },
     {
       "description": "The RPCs of schulkern.epochs.v1.PlanService.",

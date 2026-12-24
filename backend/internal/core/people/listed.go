@@ -1,9 +1,11 @@
 package people
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -115,6 +117,60 @@ func EnrolledStudents(ctx context.Context, db Querier, day time.Time) ([]ListedS
 		return nil, fmt.Errorf("people: listing the children: %w", err)
 	}
 	return out, nil
+}
+
+// ShortNames are the names of children as a list without last names shows them, by ID: the first name with the initial of the last name, or the
+// whole last name where two children of a class would read the same.
+func ShortNames(list []ListedStudent) map[string]string {
+	short := func(s ListedStudent) string {
+		for _, r := range s.LastName {
+			return s.FirstName + " " + string(r) + "."
+		}
+		return s.FirstName
+	}
+	reads := map[[2]string]int{}
+	for _, s := range list {
+		reads[[2]string{s.ClassID, strings.ToLower(short(s))}]++
+	}
+	out := map[string]string{}
+	for _, s := range list {
+		out[s.ID] = short(s)
+		if reads[[2]string{s.ClassID, strings.ToLower(short(s))}] > 1 {
+			out[s.ID] = s.FirstName + " " + s.LastName
+		}
+	}
+	return out
+}
+
+// Naturally compares two names with their numbers as numbers: "2. Klasse" before "10. Klasse".
+func Naturally(a, b string) int {
+	x, y := []rune(strings.ToLower(a)), []rune(strings.ToLower(b))
+	for len(x) > 0 && len(y) > 0 {
+		n, m := digits(x), digits(y)
+		if n > 0 && m > 0 {
+			i, _ := strconv.Atoi(string(x[:n]))
+			j, _ := strconv.Atoi(string(y[:m]))
+			if c := cmp.Compare(i, j); c != 0 {
+				return c
+			}
+			x, y = x[n:], y[m:]
+			continue
+		}
+		if x[0] != y[0] {
+			return cmp.Compare(x[0], y[0])
+		}
+		x, y = x[1:], y[1:]
+	}
+	return cmp.Compare(len(x), len(y))
+}
+
+// digits is how many digits the text starts with, at most nine at a time.
+func digits(s []rune) int {
+	n := 0
+	for n < len(s) && n < 9 && s[n] >= '0' && s[n] <= '9' {
+		n++
+	}
+	return n
 }
 
 // ListedGuardian is a guardian of a child as the telephone list shows her.

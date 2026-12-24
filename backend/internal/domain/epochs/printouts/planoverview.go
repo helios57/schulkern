@@ -1,0 +1,87 @@
+package printouts
+
+import (
+	"google.golang.org/protobuf/proto"
+
+	"github.com/helios57/schulkern/backend/internal/core/halfdays"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/pdf"
+)
+
+// PlanOverview is the week of a student as the overview of many children shows it (wish #457; REQ-CUST-ACAD-091): the same blocks in the same windows as
+// her printed week plan, a line for each day. attends are the half-days she is at school.
+func (c Context) PlanOverview(v *epochsv1.GetCoacheePlanResponse, attends halfdays.Mask) *epochsv1.PlanOverviewWeek {
+	pl := c.layoutPlan(v)
+	out := &epochsv1.PlanOverviewWeek{Unplaced: pl.untimed}
+	at := map[[2]int]*epochsv1.GridWindow{}
+	for _, w := range pl.windows {
+		at[[2]int{int(w.Weekday), pl.rowOf(w)}] = w
+	}
+	morning := true
+	for i := range pl.rows {
+		var column *epochsv1.PlanOverviewColumn
+		first := ""
+		for wd := 1; wd <= 5; wd++ {
+			if w := at[[2]int{wd, i}]; w != nil {
+				if column == nil {
+					column, first = &epochsv1.PlanOverviewColumn{Position: w.Position, StartsAt: w.StartsAt, EndsAt: w.EndsAt}, w.StartsAt
+				}
+				first = min(first, w.StartsAt)
+			}
+		}
+		out.Columns = append(out.Columns, column)
+		if morning = morning && halfdays.BeforeNoon(first); morning {
+			out.Morning++
+		}
+	}
+	for wd := 1; wd <= 5; wd++ {
+		day := &epochsv1.PlanOverviewDay{Weekday: int32(wd)}
+		for i, column := range out.Columns {
+			cell := &epochsv1.PlanOverviewCell{}
+			day.Cells = append(day.Cells, cell)
+			w := at[[2]int{wd, i}]
+			if w == nil {
+				continue
+			}
+			cell.Window = true
+			if w.StartsAt != column.StartsAt || w.EndsAt != column.EndsAt {
+				cell.StartsAt, cell.EndsAt = w.StartsAt, w.EndsAt
+			}
+			if w.Fixed {
+				cell.FixedLabel = w.Label
+			}
+			touched := halfdays.Touched(wd, w.StartsAt, w.EndsAt)
+			cell.Absent = touched != 0 && touched&attends == 0
+			cell.Free = !w.Fixed && !cell.Absent
+			for _, b := range pl.blocks {
+				if b.weekday != wd || b.entry == nil || i < b.from || b.to < i {
+					continue
+				}
+				entry := proto.Clone(b.entry).(*epochsv1.PlanOverviewEntry)
+				// In a window of the grid only another time says something; an extra window is there for this time.
+				if w.Position > 0 && entry.StartsAt == w.StartsAt && entry.EndsAt == w.EndsAt {
+					entry.StartsAt, entry.EndsAt = "", ""
+				}
+				cell.Entries = append(cell.Entries, entry)
+				// A place on the waitlist holds no window (who is free, REQ-CUST-ACAD-089).
+				cell.Free = cell.Free && entry.Status == epochsv1.EnrolmentStatus_ENROLMENT_STATUS_WAITLISTED
+			}
+		}
+		out.Days = append(out.Days, day)
+	}
+	return out
+}
+
+// WeekPlans are the week plans of several students for an epoch in one file, each as WeekPlan draws it, with its own page numbers.
+func WeekPlans(c Context, e catalog.Epoch, views []*epochsv1.GetCoacheePlanResponse) []byte {
+	var all []*pdf.Page
+	for _, v := range views {
+		pages, lh := c.drawWeekPlan(e, v)
+		for i, p := range pages {
+			p.Footer(lh, i+1, len(pages))
+		}
+		all = append(all, pages...)
+	}
+	return pdf.Compose(all)
+}

@@ -1,6 +1,7 @@
 import { BackLink } from '../../../core/back-link';
 import { EnrolmentRules } from './enrolment-rules';
 import { PlacePrioritySetting } from './place-priority';
+import { PlanOverviewSetting } from './plan-overview-setting';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
@@ -56,6 +57,7 @@ interface StatusLine {
     Icon,
     Input,
     EnrolmentRules,
+    PlanOverviewSetting,
     PlacePrioritySetting,
     TimetableSetting,
     BackLink,

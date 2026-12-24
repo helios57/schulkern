@@ -82,7 +82,7 @@ func drawStudentGrid(ctx context.Context, db catalog.DB, now time.Time, out *epo
 	}
 	markOtherGrid(out.Offerings, out.GridId)
 	placeByGrid(out.Offerings, out.GridId)
-	selfs, err := selfModulesOf(ctx, db, student, e.ID)
+	selfs, err := selfModulesOf(ctx, db, e.ID, student)
 	if err != nil {
 		return err
 	}

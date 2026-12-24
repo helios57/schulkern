@@ -2,6 +2,8 @@ import { CoachingAppointmentsApi } from '../coaching/coaching.api';
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import coachCss from '../../../../styles/coach.css' with { loader: 'file' };
+import listsCss from '../../../../styles/lists.css' with { loader: 'file' };
+import overviewCss from '../../../../styles/plan-overview.css' with { loader: 'file' };
 import planCss from '../../../../styles/plan.css' with { loader: 'file' };
 import reportsCss from '../../../../styles/reports.css' with { loader: 'file' };
 import requestsCss from '../../../../styles/requests.css' with { loader: 'file' };
@@ -10,7 +12,8 @@ import teacherCss from '../../../../styles/teacher.css' with { loader: 'file' };
 import { afterLoading } from '../../../core/after-loading';
 import { I18n } from '../../../core/i18n/i18n';
 import { peopleDictionary } from '../../../core/people/people.i18n';
-import { teacherOrAdmin } from '../../../core/people/office';
+import { listsDictionary } from '../../../core/lists/lists.i18n';
+import { officeOrTeacher, teacherOrAdmin } from '../../../core/people/office';
 import { loadStyles } from '../../../core/styles';
 import { adminOnly } from '../../../core/settings/admin';
 import { DecideApi } from '../decide/decide.api';
@@ -22,6 +25,7 @@ import { SchoolGrids } from '../plan/school-grids';
 import type { CoachReportsPage } from '../reports/coach-reports.page';
 import { reportsDictionary } from '../reports/reports.i18n';
 import { CoachApi } from './coach.api';
+import { PlanOverviewApi } from './plan-overview.api';
 
 /**
  * The coach's plans under /coachees (feature epochs; slice 2C.1, board CoachPlans): a teacher's view, and the
@@ -58,6 +62,20 @@ export const coachRoutes: Routes = [
       styles: () => loadStyles(planCss, reportsCss),
     },
     loadComponent: () => import('../reports/coach-reports.page').then((m) => m.CoachReportsPage),
+  },
+  // The week plans of many children (issue 457, board PlanOverview): a coach, and the office for every child.
+  {
+    path: 'overview',
+    canMatch: [officeOrTeacher],
+    providers: [PlanOverviewApi],
+    resolve: {
+      epochs: () => inject(I18n).register('epochs', epochsDictionary),
+      // The names of the weekdays, and the filter by site and level.
+      modules: () => inject(I18n).register('modules', modulesDictionary),
+      lists: () => inject(I18n).register('lists', listsDictionary),
+      styles: () => loadStyles(listsCss, overviewCss),
+    },
+    loadComponent: () => import('./plan-overview.page').then((m) => m.PlanOverviewPage),
   },
   // The school admin opens the plan of a student from the statistics, for example to read her feedback; she coaches nobody.
   {

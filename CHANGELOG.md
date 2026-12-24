@@ -2,6 +2,12 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-24: the week plans of all coachees, and all of them in one PDF (issue 459, wish 457)
+
+Coaches have *Übersicht* under *Coachees*, the office *Wochenpläne* in the menu: a small table for each child with a line per day, the windows, times and noon of her own time grid, *frei* where nothing stands and grey where she is not at school. It opens with the own coachees and the running epoch; site, level, coach and class are kept for the next time. *Alle Wochenpläne als PDF* prints the week plans of the children on the page in one file, a page each, and single children can be left out.
+
+The school admin switches the overview on for each level in *Epochen* (migration 0399); without a setting there is none, and the file exists everywhere. A coach reads the children of every site and level where she has coachees, also those of other coaches. The demo has the overview for the Mittelstufe.
+
 ## 2026-12-23: the dates of the school year and the official class (issues 455 and 456, wish 447)
 
 Everybody has *Termine* in the menu. The school admin enters each date once, with a kind of the school's own list, the sites and levels it holds for and whether it is for team and parents or the team alone. Families see the dates of their children, the staff those of the places where they work, in Schulkern and in the subscription on the phone, which now everyone of the staff has. Holidays and days off are among them and still stand in the settings: it is one entry (migration 0398 keeps those that exist). A date or a holiday that moves or is cancelled tells everyone it is for, with the old and the new day. All dates of a school year go into the next one on the same weekday, as drafts until they are released. The office ticks which family has received the letter with the dates.

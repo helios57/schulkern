@@ -1,0 +1,211 @@
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1">{{ i18n.t('epochs.planOverview.title') }}</h1>
+  </div>
+  @if (!office()) {
+    <nav class="sk-seg" [attr.aria-label]="i18n.t('epochs.coach.nav')">
+      <a routerLink="/coachees" data-e2e="overview.nav.plans">{{ i18n.t('epochs.coach.nav.plans') }}</a>
+      <a routerLink="/coachees/overview" aria-current="page">{{ i18n.t('epochs.coach.nav.overview') }}</a>
+      <a routerLink="/coachees/reports">{{ i18n.t('epochs.coach.nav.reports') }}</a>
+    </nav>
+  }
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="overview.failed">
+    <sk-icon name="alert" />{{ i18n.t('epochs.planOverview.failed') }}
+  </p>
+}
+
+@if (head(); as h) {
+  @if (h.readable === 0) {
+    <div class="sk-empty" data-e2e="overview.none">
+      <sk-icon name="people" />
+      <div>{{ i18n.t(office() ? 'epochs.planOverview.none.office' : 'epochs.planOverview.none') }}</div>
+    </div>
+  } @else {
+    <div class="sk-po-tools" role="search" [attr.aria-label]="i18n.t('epochs.planOverview.filter')">
+      <sk-place-filter
+        [sites]="h.sites"
+        [levels]="h.levels"
+        [pairs]="pairs()"
+        [choice]="choice()"
+        [attr.data-kept]="kept()"
+        (picked)="pickPlace($event)"
+      >
+        <div class="sk-field sk-place-pick">
+          <label class="sk-label" for="po-coach">{{ i18n.t('epochs.planOverview.coach') }}</label>
+          <select
+            class="sk-input"
+            id="po-coach"
+            (change)="pick({ coachUserId: value($event) })"
+            data-e2e="overview.coach"
+          >
+            <option value="" [selected]="choice().coachUserId === ''">
+              {{ i18n.t('epochs.planOverview.allCoaches') }}
+            </option>
+            @for (c of h.coaches; track c.id) {
+              <option [value]="c.id" [selected]="choice().coachUserId === c.id">{{ c.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="sk-field sk-place-pick">
+          <label class="sk-label" for="po-class">{{ i18n.t('epochs.planOverview.class') }}</label>
+          <select class="sk-input" id="po-class" (change)="pick({ classId: value($event) })" data-e2e="overview.class">
+            <option value="" [selected]="choice().classId === ''">
+              {{ i18n.t('epochs.planOverview.allClasses') }}
+            </option>
+            @for (c of h.classes; track c.id) {
+              <option [value]="c.id" [selected]="choice().classId === c.id">{{ c.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="sk-field sk-place-pick">
+          <label class="sk-label" for="po-epoch">{{ i18n.t('epochs.coach.epoch.label') }}</label>
+          <select class="sk-input" id="po-epoch" (change)="epochId.set(value($event))" data-e2e="overview.epoch">
+            @for (c of h.epochs; track c.epoch?.id) {
+              <option [value]="c.epoch?.id" [selected]="c.epoch?.id === h.epoch?.id">{{ epochOption(c) }}</option>
+            }
+          </select>
+        </div>
+      </sk-place-filter>
+      <div class="sk-actions">
+        @if (h.ownCoachId) {
+          <button
+            type="button"
+            class="sk-btn sk-po-mine"
+            [attr.aria-pressed]="mine()"
+            (click)="pickMine()"
+            data-e2e="overview.mine"
+          >
+            <sk-icon name="people" />{{ i18n.t('epochs.planOverview.mine') }}
+          </button>
+        }
+        @if (printed().length > 0) {
+          <sk-print-button
+            [label]="printLabel()"
+            [failure]="i18n.t('epochs.print.failed')"
+            [make]="makePdf"
+            e2e="overview.pdf"
+          />
+        }
+        <button type="button" class="sk-btn sk-btn--ghost" (click)="toggleAll()" data-e2e="overview.toggleAll">
+          {{ i18n.t(printed().length > 0 ? 'epochs.planOverview.noneChosen' : 'epochs.planOverview.allChosen') }}
+        </button>
+      </div>
+    </div>
+    @if (notKept()) {
+      <p class="sk-error" role="alert" data-e2e="overview.notKept">{{ i18n.t('epochs.planOverview.notKept') }}</p>
+    }
+    @if (without()) {
+      <p class="sk-sm sk-muted sk-m0" data-e2e="overview.without">
+        {{ i18n.t('epochs.planOverview.without', { levels: without() }) }}
+      </p>
+    }
+    <p class="sk-vh" role="status" data-e2e="overview.count">
+      {{ i18n.t('epochs.planOverview.count', { n: children().length }) }}
+    </p>
+
+    <div class="sk-po-list" [attr.aria-busy]="loading()">
+      @for (c of children(); track c.studentId) {
+        <section class="sk-po-child" [attr.aria-label]="c.name" data-e2e="overview.child" [attr.data-name]="c.name">
+          <header class="sk-po-head">
+            <label class="sk-po-tick"
+              ><input
+                type="checkbox"
+                [checked]="!off().has(c.studentId)"
+                [attr.aria-label]="i18n.t('epochs.planOverview.inPdf', { name: c.name })"
+                (change)="toggle(c.studentId)"
+                data-e2e="overview.child.tick"
+            /></label>
+            <h2 class="sk-po-name">
+              <a [routerLink]="link()" [queryParams]="query(c)" data-e2e="overview.child.open">{{ c.name }}</a>
+            </h2>
+            <span class="sk-xs sk-muted sk-po-about" data-e2e="overview.child.about">{{ about(c) }}</span>
+          </header>
+          @if (c.week; as w) {
+            <table class="sk-po-week" data-e2e="overview.week">
+              <thead>
+                <tr>
+                  <th scope="col" class="sk-po-day" data-e2e="overview.week.epoch">
+                    <abbr [title]="i18n.t('epochs.planOverview.epoch', { n: h.epoch?.number ?? 0 })">{{
+                      i18n.t('epochs.planOverview.epoch.short', { n: h.epoch?.number ?? 0 })
+                    }}</abbr>
+                  </th>
+                  @for (x of w.columns; track $index) {
+                    <th scope="col" [class.sk-po-noon]="noon(w, $index)" data-e2e="overview.column">
+                      @if (x.position) {
+                        <span class="sk-po-no">{{ x.position }}</span>
+                      }
+                      @if (times(w, x, $index); as t) {
+                        <span class="sk-po-time"> {{ t }}</span>
+                      }
+                    </th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (d of w.days; track d.weekday) {
+                  <tr data-e2e="overview.day" [attr.data-day]="d.weekday">
+                    <th scope="row" class="sk-po-day">{{ i18n.t(days[d.weekday - 1]!) }}</th>
+                    @for (x of d.cells; track $index) {
+                      <td
+                        [class.sk-po-noon]="noon(w, $index)"
+                        [class.sk-po-free]="x.free"
+                        [class.sk-po-away]="x.absent"
+                        [class.sk-po-fixed]="x.fixedLabel"
+                        [class.sk-po-gap]="!x.window"
+                        data-e2e="overview.cell"
+                      >
+                        @if (x.startsAt) {
+                          <span class="sk-po-time">{{ x.startsAt }}–{{ x.endsAt }}</span>
+                        }
+                        @if (x.fixedLabel) {
+                          <span class="sk-muted"> {{ x.fixedLabel }}</span>
+                        }
+                        @if (x.free) {
+                          <span> {{ i18n.t('epochs.planOverview.free') }}</span>
+                        } @else if (x.absent) {
+                          <span class="sk-vh">{{ i18n.t('epochs.planOverview.away') }}</span>
+                        }
+                        @for (e of x.entries; track $index) {
+                          <span
+                            class="sk-po-entry"
+                            [class.sk-po-other]="e.gridName"
+                            [attr.title]="e.gridName || null"
+                            data-e2e="overview.entry"
+                          >
+                            <span data-e2e="overview.entry.title"> {{ e.title }}</span>
+                            @if (e.startsAt) {
+                              <span class="sk-po-time" data-e2e="overview.entry.time">
+                                {{ e.startsAt }}–{{ e.endsAt }}</span
+                              >
+                            }
+                            @if (state(e); as s) {
+                              <span class="sk-po-state" data-e2e="overview.entry.state"> {{ s }}</span>
+                            }
+                            @if (e.gridName) {
+                              <span class="sk-vh" data-e2e="overview.entry.grid"> {{ e.gridName }}</span>
+                            }
+                          </span>
+                        }
+                      </td>
+                    }
+                  </tr>
+                }
+                @if (w.unplaced.length > 0) {
+                  <tr data-e2e="overview.unplaced">
+                    <td [attr.colspan]="w.columns.length + 1">
+                      <span class="sk-muted">{{ i18n.t('epochs.planOverview.unplaced') }}</span>
+                      {{ unplaced(w) }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </section>
+      }
+    </div>
+  }
+}

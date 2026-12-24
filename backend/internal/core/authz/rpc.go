@@ -294,6 +294,12 @@ var rpcRules = map[string]Action{
 	// The school's default for the priority of grades (wish #441): the teachers read it in the form of an offering.
 	"/schulkern.epochs.v1.EnrolmentRuleService/GetPlacePriority":  ActionParticipantLists,
 	"/schulkern.epochs.v1.EnrolmentRuleService/SavePlacePriority": ActionSettings,
+	// The week plans of many children (wish #457): the service decides whose; the setting of the levels is the school admin's.
+	"/schulkern.epochs.v1.PlanOverviewService/GetPlanOverview":        ActionPlanOverview,
+	"/schulkern.epochs.v1.PlanOverviewService/SavePlanOverviewChoice": ActionPlanOverview,
+	"/schulkern.epochs.v1.PlanOverviewService/ExportWeekPlans":        ActionPlanOverview,
+	"/schulkern.epochs.v1.PlanOverviewService/ListPlanOverviewLevels": ActionSettings,
+	"/schulkern.epochs.v1.PlanOverviewService/SavePlanOverviewLevel":  ActionSettings,
 	// The student's own text in her week plan (issue #426): the service decides on whose plan and which texts.
 	"/schulkern.epochs.v1.PlanTextService/ListPlanTexts":     ActionPlanBuild,
 	"/schulkern.epochs.v1.PlanTextService/SavePlanText":      ActionPlanBuild,

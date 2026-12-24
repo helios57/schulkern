@@ -105,11 +105,11 @@ func scanSelf(r pgx.CollectableRow) (*epochsv1.SelfModule, error) {
 	return m, nil
 }
 
-// selfModulesOf lists the self modules of a student in an epoch, the oldest first.
+// selfModulesOf lists the self modules of the students in an epoch, the oldest first.
 func selfModulesOf(ctx context.Context, db interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
-}, student, epoch string) ([]*epochsv1.SelfModule, error) {
-	rows, err := db.Query(ctx, selfColumns+` WHERE sm.student_id = $1::uuid AND sm.epoch_id = $2::uuid ORDER BY sm.created_at, sm.self_module_id`, student, epoch)
+}, epoch string, students ...string) ([]*epochsv1.SelfModule, error) {
+	rows, err := db.Query(ctx, selfColumns+` WHERE sm.student_id = ANY($1::uuid[]) AND sm.epoch_id = $2::uuid ORDER BY sm.created_at, sm.self_module_id`, students, epoch)
 	if err != nil {
 		return nil, err
 	}
@@ -135,17 +135,18 @@ func selfModuleOf(ctx context.Context, db interface {
 	return list[0], nil
 }
 
-// withSelfModules adds the student's self modules of the plan's epoch to the plan: every state is listed, an
+// withSelfModules adds the self modules of the epoch to the plans of the students: every state is listed, an
 // approved one counts its weekly hours in the total.
 func withSelfModules(ctx context.Context, db interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
-}, plan *epochsv1.Plan) error {
-	list, err := selfModulesOf(ctx, db, plan.StudentId, plan.EpochId)
+}, plans map[string]*epochsv1.Plan, students []string, epoch string) error {
+	list, err := selfModulesOf(ctx, db, epoch, students...)
 	if err != nil {
 		return err
 	}
-	plan.SelfModules = list
 	for _, m := range list {
+		plan := plans[m.StudentId]
+		plan.SelfModules = append(plan.SelfModules, m)
 		if m.State == epochsv1.SelfModuleState_SELF_MODULE_STATE_APPROVED {
 			plan.TotalTenths += m.Fields.WorkloadTenths
 			plan.ModuleCount++

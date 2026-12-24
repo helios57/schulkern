@@ -1177,6 +1177,8 @@
   "audit.enrol.student.off": "{level}: iscrive solo il coach",
   "audit.enrol.guardians.on": "{level}: i genitori possono iscrivere",
   "audit.enrol.guardians.off": "{level}: i genitori non possono iscrivere",
+  "audit.planOverview.on": "Panoramica dei piani settimanali attivata per il livello {level}",
+  "audit.planOverview.off": "Panoramica dei piani settimanali disattivata per il livello {level}",
   "audit.priority.none": "Precedenza con posti limitati: nessuno",
   "audit.priority.last": "Precedenza con posti limitati: sempre l’ultima classe di un livello",
   "audit.priority.grades": "Precedenza con posti limitati: {grades}",

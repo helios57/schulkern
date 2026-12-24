@@ -99,6 +99,9 @@ const (
 	afternoonFrom = "13:00"
 )
 
+// BeforeNoon tells whether a window that starts then belongs to the morning, for a line between the two halves of a day.
+func BeforeNoon(starts string) bool { return starts < noon }
+
 // Touched are the half-days a block of a weekday lies in; empty without a weekday or a time.
 func Touched(weekday int, starts, ends string) Mask {
 	if starts == "" || ends == "" {

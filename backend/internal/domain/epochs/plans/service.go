@@ -495,32 +495,24 @@ func decidesFor(ctx context.Context, db people.Querier, now time.Time, p session
 }
 
 // planOf reads the plan; without a saved one it is a draft with the band a new plan would get.
-func planOf(ctx context.Context, db interface {
-	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}, now time.Time, studentID, epochID string) (*epochsv1.Plan, error) {
-	plan := &epochsv1.Plan{StudentId: studentID, EpochId: epochID, State: epochsv1.PlanState_PLAN_STATE_DRAFT}
-	var state string
-	var submitted *time.Time
-	err := db.QueryRow(ctx, `
-		SELECT plan_id::text, state, (target_min_ws * 10)::integer, (target_max_ws * 10)::integer, target_individual, submitted_at, coalesce(coach_note, ''), returned_at IS NOT NULL, override_reason IS NOT NULL,
-		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = returned_by), ''),
-		       CASE WHEN state = 'CONFIRMED' THEN coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = confirmed_by), '') ELSE '' END
-		FROM epoch_plans WHERE student_id = $1::uuid AND epoch_id = $2::uuid`, studentID, epochID).
-		Scan(&plan.Id, &state, &plan.TargetMinTenths, &plan.TargetMaxTenths, &plan.TargetIndividual, &submitted, &plan.CoachNote, &plan.Returned, &plan.Override, &plan.ReturnedByName,
-			&plan.ConfirmedByName)
+func planOf(ctx context.Context, db querier, now time.Time, studentID, epochID string) (*epochsv1.Plan, error) {
+	// The answer is keyed by the ID as the database writes it.
+	if id, err := uuid.Parse(studentID); err == nil {
+		studentID = id.String()
+	}
+	plans, err := plansOf(ctx, db, now, []string{studentID}, epochID)
+	if err != nil {
+		return nil, err
+	}
+	plan := plans[studentID]
 	switch {
-	case errors.Is(err, pgx.ErrNoRows):
+	case plan.Id == "":
 		t, err := newTarget(ctx, db, now, studentID, epochID)
 		if err != nil {
 			return nil, err
 		}
 		plan.TargetMinTenths, plan.TargetMaxTenths, plan.TargetIndividual = int32(t.lo), int32(t.hi), t.individual
-		return plan, withSelfModules(ctx, db, plan)
-	case err != nil:
-		return nil, err
-	}
-	if plan.TargetIndividual {
+	case plan.TargetIndividual:
 		// A target that equals a band of her level by value is that band: the flag is stale (a plan set through the previous
 		// binary, or bands changed since).
 		bands, _, err := bandsOf(ctx, db, now, studentID, epochID)
@@ -529,14 +521,58 @@ func planOf(ctx context.Context, db interface {
 		}
 		plan.TargetIndividual = bandIndex(bands, plan) == 0
 	}
-	plan.State = planStates[state]
-	if submitted != nil {
-		at := submitted.In(clock.Zurich)
-		plan.SubmittedOn = &commonv1.LocalDate{Year: int32(at.Year()), Month: int32(at.Month()), Day: int32(at.Day())}
-		plan.SubmittedAt = at.Format("15:04")
+	return plan, nil
+}
+
+// plansOf reads the plans of several students of an epoch, by student, in three queries: one without a saved plan has a draft without an ID and
+// without a target, and a target is as it was saved (planOf settles both for one student).
+func plansOf(ctx context.Context, db querier, now time.Time, students []string, epochID string) (map[string]*epochsv1.Plan, error) {
+	out := map[string]*epochsv1.Plan{}
+	for _, id := range students {
+		out[id] = &epochsv1.Plan{StudentId: id, EpochId: epochID, State: epochsv1.PlanState_PLAN_STATE_DRAFT}
 	}
 	rows, err := db.Query(ctx, `
-		SELECT en.enrolment_id::text, en.offering_id::text, en.status, en.warnings, coalesce(en.student_note, ''), coalesce((o.workload_ws * 10)::integer, 0),
+		SELECT student_id::text, plan_id::text, state, (target_min_ws * 10)::integer, (target_max_ws * 10)::integer, target_individual, submitted_at, coalesce(coach_note, ''), returned_at IS NOT NULL, override_reason IS NOT NULL,
+		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = returned_by), ''),
+		       CASE WHEN state = 'CONFIRMED' THEN coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = confirmed_by), '') ELSE '' END
+		FROM epoch_plans WHERE student_id = ANY($1::uuid[]) AND epoch_id = $2::uuid`, students, epochID)
+	if err != nil {
+		return nil, err
+	}
+	of := map[string]*epochsv1.Plan{}
+	var ids []string
+	if _, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (struct{}, error) {
+		var state string
+		var submitted *time.Time
+		p := &epochsv1.Plan{EpochId: epochID}
+		if err := r.Scan(&p.StudentId, &p.Id, &state, &p.TargetMinTenths, &p.TargetMaxTenths, &p.TargetIndividual, &submitted, &p.CoachNote, &p.Returned, &p.Override,
+			&p.ReturnedByName, &p.ConfirmedByName); err != nil {
+			return struct{}{}, err
+		}
+		p.State = planStates[state]
+		if submitted != nil {
+			at := submitted.In(clock.Zurich)
+			p.SubmittedOn = &commonv1.LocalDate{Year: int32(at.Year()), Month: int32(at.Month()), Day: int32(at.Day())}
+			p.SubmittedAt = at.Format("15:04")
+		}
+		out[p.StudentId], of[p.Id] = p, p
+		ids = append(ids, p.Id)
+		return struct{}{}, nil
+	}); err != nil {
+		return nil, err
+	}
+	if len(ids) > 0 {
+		if err := withEnrolments(ctx, db, now, ids, of); err != nil {
+			return nil, err
+		}
+	}
+	return out, withSelfModules(ctx, db, out, students, epochID)
+}
+
+// withEnrolments adds the enrolments to the plans with the IDs, the oldest first, and counts them.
+func withEnrolments(ctx context.Context, db querier, now time.Time, ids []string, of map[string]*epochsv1.Plan) error {
+	rows, err := db.Query(ctx, `
+		SELECT en.plan_id::text, en.enrolment_id::text, en.offering_id::text, en.status, en.warnings, coalesce(en.student_note, ''), coalesce((o.workload_ws * 10)::integer, 0),
 		       coalesce(en.alternative_offering_id::text, ''), dr.offering_id = en.offering_id OR dr.series_id IS NOT NULL
 		       OR (en.draw_run_id IS NULL AND o.max_participants > 0 AND `+offerings.SettledSQL("en.offering_id", "$2")+`),
 		       dr.offering_id <> en.offering_id AND dr.series_id IS NULL,
@@ -545,60 +581,50 @@ func planOf(ctx context.Context, db interface {
 		       coalesce(en.decision_comment, ''), coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.decided_by), ''),
 		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.entered_by), ''),
 		       EXISTS (SELECT 1 FROM override_requests q WHERE q.status = 'PENDING' AND q.kind = '`+KindWithdrawRequest+`'
-		               AND q.student_id = $3::uuid AND q.target_id = en.offering_id),
+		               AND q.student_id = pl.student_id AND q.target_id = en.offering_id),
 		       `+modules.LivedKind+` = 'STUDY_TIME' OR m.excluded_from_evaluation, m.excluded_from_evaluation
-		FROM enrolments en JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id
+		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id
 		LEFT JOIN draw_runs dr ON dr.draw_run_id = en.draw_run_id
-		WHERE en.plan_id = $1::uuid AND en.status <> 'CANCELLED'
-		ORDER BY en.created_at, en.enrolment_id`, plan.Id, now, studentID)
+		WHERE en.plan_id = ANY($1::uuid[]) AND en.status <> 'CANCELLED'
+		ORDER BY en.created_at, en.enrolment_id`, ids, now)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	var tenths []int
-	var listed []*epochsv1.Enrolment
-	if listed, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.Enrolment, error) {
+	_, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (struct{}, error) {
 		var en epochsv1.Enrolment
-		var st string
-		var ws int
+		var id, st string
+		var ws int32
 		var drawn, moved *bool
 		// uncounted: study time and a module that does not count in the evaluation are no module of the meter; the latter is in no sum.
 		var uncounted, excluded bool
-		if err := r.Scan(&en.Id, &en.OfferingId, &st, &en.Warnings, &en.StudentNote, &ws, &en.AlternativeOfferingId, &drawn, &moved,
+		if err := r.Scan(&id, &en.Id, &en.OfferingId, &st, &en.Warnings, &en.StudentNote, &ws, &en.AlternativeOfferingId, &drawn, &moved,
 			&en.Trial, &en.WaitlistPosition, &en.DecisionComment, &en.DecidedByName, &en.EnteredByName, &en.RemovalRequested, &uncounted, &excluded); err != nil {
-			return nil, err
+			return struct{}{}, err
 		}
+		plan := of[id]
 		en.Status = enrolmentStatuses[st]
 		en.Drawn, en.MovedByDraw = drawn != nil && *drawn, moved != nil && *moved
 		if st == Rejected {
 			// A rejected enrolment holds no window and counts no WS; the card of its offering shows it.
 			plan.Rejected = append(plan.Rejected, &en)
-			return nil, nil
+			return struct{}{}, nil
 		}
 		if excluded {
 			ws = 0
 		}
 		if (st == Requested || st == Confirmed) && !en.Trial {
-			tenths = append(tenths, ws)
+			plan.TotalTenths += ws
 		}
 		if !en.Trial && !uncounted {
 			plan.ModuleCount++
 		}
 		if st == Confirmed && en.Trial {
-			plan.TrialTenths += int32(ws)
+			plan.TrialTenths += ws
 		}
-		return &en, nil
-	}); err != nil {
-		return nil, err
-	}
-	for _, en := range listed {
-		if en != nil {
-			plan.Enrolments = append(plan.Enrolments, en)
-		}
-	}
-	for _, t := range tenths {
-		plan.TotalTenths += int32(t)
-	}
-	return plan, withSelfModules(ctx, db, plan)
+		plan.Enrolments = append(plan.Enrolments, &en)
+		return struct{}{}, nil
+	})
+	return err
 }
 
 // command runs a change once per idempotency key (PROTO-CONTRACTS §4): the answer is stored in

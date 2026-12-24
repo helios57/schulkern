@@ -29,7 +29,7 @@ SECTIONS = [
     ('Teachers and coaches: create, release, decide', [
         ('Modules', 'My modules'), ('ModuleEdit', 'Create a module'), ('OfferingEdit', 'Offer for an epoch and release'),
         ('TeacherWeek', 'Teacher: my week'), ('TeacherModule', 'Participants and completion'), ('ControlSheetPdf', 'PDF: control sheet (A4)'),
-        ('CoachPlans', 'Coach: plans of my coachees'), ('SelfModuleReview', 'Coach: review a self module'),
+        ('CoachPlans', 'Coach: plans of my coachees'), ('PlanOverview', 'Coach and office: the week plans of all coachees'), ('SelfModuleReview', 'Coach: review a self module'),
         ('CoachReports', 'Coach and school: statistics and reports'), ('StatisticsPdf', 'PDF: group overview and school statistics (A4)')]),
     ('Office: people and import', [
         ('Dashboard', 'Dashboard'), ('People', 'People'), ('PersonDetail', 'Person'), ('PersonEdit', 'Add or edit a person'),

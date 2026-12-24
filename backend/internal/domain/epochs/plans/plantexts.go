@@ -67,27 +67,54 @@ func (t planText) proto() *epochsv1.PlanText {
 // standsToTexts tells what the caller may do with the texts of a student: write them (she herself, her coach and the coach's deputy) and
 // read all of them (also her guardians). A teacher of an offering reads only the ones of that offering (textsOf).
 func standsToTexts(ctx context.Context, db people.Querier, now time.Time, p session.Principal, student string) (reads, writes bool, err error) {
+	r, w, err := textRights(ctx, db, now, p, []string{student})
+	return r[student], w[student], err
+}
+
+// textRights answers standsToTexts for several students at once.
+func textRights(ctx context.Context, db people.Querier, now time.Time, p session.Principal, students []string) (reads, writes map[string]bool, err error) {
+	reads, writes = map[string]bool{}, map[string]bool{}
 	if p.Roles.Has(authz.RoleStudentOS) {
-		var own bool
-		if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM students WHERE student_id = $1::uuid AND user_id = $2::uuid)`, student, p.UserID).Scan(&own); err != nil || own {
-			return own, own, err
+		own, err := stringsOf(ctx, db, `SELECT s::text FROM unnest($1::text[]) s WHERE s::uuid = (SELECT student_id FROM students WHERE user_id = $2::uuid)`, students, p.UserID)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, id := range own {
+			reads[id], writes[id] = true, true
 		}
 	}
 	if p.Roles.Has(authz.RoleTeacher) {
-		if coach, err := asCoach(ctx, db, now, student, p.UserID); err != nil || coach {
-			return coach, coach, err
+		rel, err := people.CoachRelations(ctx, db, catalog.Day(now), p.UserID, students...)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, id := range students {
+			if rel.CoachOf(id) {
+				reads[id], writes[id] = true, true
+			}
 		}
 	}
 	if p.Roles.Has(authz.RoleGuardian) {
 		rel, err := people.GuardianRelations(ctx, db, catalog.Day(now), p.UserID)
-		return err == nil && rel.GuardianOf(student), false, err
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, id := range students {
+			reads[id] = reads[id] || rel.GuardianOf(id)
+		}
 	}
-	return false, false, nil
+	return reads, writes, nil
 }
 
-// textsOf reads the text fields of a student's plan of an epoch: one for each active enrolment in an offering whose Art has a text. With
-// `reads` all of them, else those of the offerings the caller teaches.
-func textsOf(ctx context.Context, db catalog.DB, p session.Principal, student, epoch string, reads bool) ([]planText, error) {
+// textsOf reads the text fields of the students' plans of an epoch: one for each active enrolment in an offering whose Art has a text. Of a
+// student in `reads` all of them, else those of the offerings the caller teaches.
+func textsOf(ctx context.Context, db catalog.DB, p session.Principal, students []string, epoch string, reads map[string]bool) ([]planText, error) {
+	all := []string{}
+	for id, ok := range reads {
+		if ok {
+			all = append(all, id)
+		}
+	}
 	teacher := ""
 	if p.Roles.Has(authz.RoleTeacher) {
 		teacher = p.UserID
@@ -97,9 +124,9 @@ func textsOf(ctx context.Context, db catalog.DB, p session.Principal, student, e
 		FROM epoch_plans pl JOIN enrolments en ON en.plan_id = pl.plan_id AND en.status NOT IN ('CANCELLED', 'REJECTED')
 		JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id
 		LEFT JOIN plan_texts t ON t.enrolment_id = en.enrolment_id
-		WHERE pl.student_id = $1::uuid AND pl.epoch_id = $2::uuid AND `+kinds.OwnText+`
-		  AND ($3 OR EXISTS (SELECT 1 FROM module_offering_teachers x WHERE x.offering_id = o.offering_id AND x.user_id = nullif($4, '')::uuid))
-		ORDER BY en.created_at, en.enrolment_id, t.week_start NULLS FIRST`, student, epoch, reads, teacher)
+		WHERE pl.student_id = ANY($1::uuid[]) AND pl.epoch_id = $2::uuid AND `+kinds.OwnText+`
+		  AND (pl.student_id = ANY($3::uuid[]) OR EXISTS (SELECT 1 FROM module_offering_teachers x WHERE x.offering_id = o.offering_id AND x.user_id = nullif($4, '')::uuid))
+		ORDER BY en.created_at, en.enrolment_id, t.week_start NULLS FIRST`, students, epoch, all, teacher)
 	if err != nil {
 		return nil, err
 	}
@@ -147,18 +174,16 @@ func (s *Service) printedTexts(ctx context.Context, p session.Principal, now tim
 		week = weeks[i]
 	}
 	out := map[string]string{}
-	for _, st := range students {
-		reads, _, err := standsToTexts(ctx, s.pool, now, p, st)
-		if err != nil {
-			return nil, time.Time{}, err
-		}
-		texts, err := textsOf(ctx, s.pool, p, st, e.ID, reads)
-		if err != nil {
-			return nil, time.Time{}, err
-		}
-		for _, t := range texts {
-			out[t.enrolment] = t.in(week)
-		}
+	reads, _, err := textRights(ctx, s.pool, now, p, students)
+	if err != nil {
+		return nil, time.Time{}, err
+	}
+	texts, err := textsOf(ctx, s.pool, p, students, e.ID, reads)
+	if err != nil {
+		return nil, time.Time{}, err
+	}
+	for _, t := range texts {
+		out[t.enrolment] = t.in(week)
 	}
 	return out, week, nil
 }
@@ -186,7 +211,7 @@ func (t *PlanTextService) ListPlanTexts(ctx context.Context, req *epochsv1.ListP
 	if err != nil {
 		return nil, s.done("reading the right to the texts", err)
 	}
-	texts, err := textsOf(ctx, s.pool, p, student, e.ID, reads)
+	texts, err := textsOf(ctx, s.pool, p, []string{student}, e.ID, map[string]bool{student: reads})
 	if err != nil {
 		return nil, s.done("reading the texts", err)
 	}
@@ -287,7 +312,7 @@ func (t *PlanTextService) SavePlanText(ctx context.Context, req *epochsv1.SavePl
 		if err != nil {
 			return err
 		}
-		texts, err := textsOf(ctx, tx, p, student, epoch, true)
+		texts, err := textsOf(ctx, tx, p, []string{student}, epoch, map[string]bool{student: true})
 		if err != nil {
 			return err
 		}

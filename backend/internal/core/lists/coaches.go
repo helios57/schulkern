@@ -50,23 +50,14 @@ func (r Reader) Coaches(ctx context.Context, db people.Querier, v Viewer, y Year
 	if err != nil {
 		return nil, nil, seen, err
 	}
-	reads := map[[2]string]int{}
-	read := func(s people.ListedStudent) [2]string {
-		return [2]string{s.ClassID, strings.ToLower(s.FirstName + initial(s.LastName))}
-	}
-	for _, s := range seen.List {
-		reads[read(s)]++
-	}
+	names := people.ShortNames(seen.List)
 	children := make([]CoachChild, len(seen.List))
 	for i, s := range seen.List {
-		children[i] = CoachChild{ListedStudent: s, Name: s.FirstName + initial(s.LastName)}
-		if reads[read(s)] > 1 {
-			children[i].Name = s.FirstName + " " + s.LastName
-		}
+		children[i] = CoachChild{ListedStudent: s, Name: names[s.ID]}
 	}
 	// EnrolledStudents sorts by last name; the stable sort keeps that among equal first names.
 	slices.SortStableFunc(children, func(a, b CoachChild) int {
-		return cmp.Or(naturally(a.ClassName, b.ClassName), strings.Compare(strings.ToLower(a.FirstName), strings.ToLower(b.FirstName)))
+		return cmp.Or(people.Naturally(a.ClassName, b.ClassName), strings.Compare(strings.ToLower(a.FirstName), strings.ToLower(b.FirstName)))
 	})
 	places, err := people.CoachesOn(ctx, db, y.Day, r.today(), choice)
 	if err != nil {

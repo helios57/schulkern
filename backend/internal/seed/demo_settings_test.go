@@ -71,6 +71,11 @@ func checkDemoSettings(t *testing.T, pool *pgxpool.Pool) {
 			t.Errorf("%d epochs without a released Angebot %q", n, o.Title)
 		}
 	}
+	// The overview of the week plans (wish #457).
+	if got, want := scalar[string](t, pool, `SELECT coalesce(string_agg(l.name, ', ' ORDER BY l.name), '') FROM plan_overview_levels o JOIN school_levels l USING (level_id)
+		WHERE o.enabled`), strings.Join(seed.DemoOverviews, ", "); got != want {
+		t.Errorf("levels with the overview of the week plans: %q, want %q", got, want)
+	}
 	// Coaching: two windows and a maximum on the grid of the Oberstufe, any time on those of the Basisstufe and the Mittelstufe.
 	got := scalar[string](t, pool, `
 		SELECT string_agg(g.name || ' ' || coalesce(s.max_per_week, 0) || ' ' || (SELECT coalesce(string_agg(w.weekday || '/' || w.position, ' ' ORDER BY w.weekday), 'any')

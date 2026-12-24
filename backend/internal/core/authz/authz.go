@@ -308,6 +308,11 @@ const ActionDecideEnrolment Action = "epochs.enrolments.decide"
 // secretary are denied.
 const ActionStudentPlansRead Action = "epochs.plans.read"
 
+// ActionPlanOverview is reading the week plans of many children at once and printing them as one file (PlanOverviewService, wish #457): the
+// PROFILES §3 row "Week plans of the coachees: overview and one file", ◐ a teacher for the children of the sites and levels where she coaches
+// somebody (the service decides), ✓ secretary and school admin. Students, guardians and the rest are denied.
+const ActionPlanOverview Action = "epochs.plans.overview"
+
 // ActionSchoolDataRead is the read of school data that every teacher and the office share (slice 2D.12; the rule
 // *Every teacher reads every student's school data*, ADR-27): the enrolment overview of an epoch (PROFILES §3
 // "Enrolment overview; reminder", R overview). It only reads: the writes of the same rows keep their own actions,
@@ -681,7 +686,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleTeacher|Office) != 0
 	case ActionDaySheet, ActionNotThere:
 		return s.Roles&(RoleTeacher|Office) != 0
-	case ActionSchoolDataRead, ActionPersonRead, ActionContactLists, ActionParticipantLists:
+	case ActionSchoolDataRead, ActionPlanOverview, ActionPersonRead, ActionContactLists, ActionParticipantLists:
 		return s.Roles&(RoleTeacher|Office) != 0
 	case ActionOfferingsRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0

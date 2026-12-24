@@ -125,6 +125,11 @@ func (y *year) blocks(ctx context.Context, siteIDs map[string]string) error {
 			return fmt.Errorf("who enrols on %s: %w", name, err)
 		}
 	}
+	for _, name := range DemoOverviews {
+		if err := plans.SetPlanOverview(ctx, y.tx, y.now, "", levelIDs[name], true); err != nil {
+			return fmt.Errorf("the overview of the week plans on %s: %w", name, err)
+		}
+	}
 	bands := catalog.NewServiceOn(y.tx, y.at(y.now), y.log)
 	for _, name := range slices.Sorted(maps.Keys(DemoWorkload)) {
 		b := DemoWorkload[name]

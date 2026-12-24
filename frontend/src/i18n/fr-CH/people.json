@@ -1177,6 +1177,8 @@
   "audit.enrol.student.off": "{level} : seul le coach inscrit",
   "audit.enrol.guardians.on": "{level} : les parents peuvent inscrire",
   "audit.enrol.guardians.off": "{level} : les parents ne peuvent pas inscrire",
+  "audit.planOverview.on": "Aperçu des plans de semaine activé pour le niveau {level}",
+  "audit.planOverview.off": "Aperçu des plans de semaine désactivé pour le niveau {level}",
   "audit.priority.none": "Priorité quand les places sont limitées : personne",
   "audit.priority.last": "Priorité quand les places sont limitées : toujours le dernier degré d'un niveau",
   "audit.priority.grades": "Priorité quand les places sont limitées : {grades}",

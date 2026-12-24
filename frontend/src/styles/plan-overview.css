@@ -1,0 +1,158 @@
+/* The overview of the week plans (issue 457, feature epochs; board PlanOverview): a small table for each child, as many on the screen as fit. */
+
+.sk-po-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.sk-po-mine[aria-pressed='true'] {
+  border-color: var(--sk-primary);
+  background: var(--sk-primary-soft);
+  color: var(--sk-primary-text);
+}
+
+.sk-po-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+  align-items: start;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.sk-po-child {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-r);
+  background: var(--sk-surface);
+  /* A school has hundreds of these: what is far below is drawn when she gets there. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 260px;
+}
+
+.sk-po-head {
+  display: flex;
+  align-items: center;
+  gap: 0 8px;
+  padding: 0 10px 0 0;
+}
+
+.sk-po-tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+
+.sk-po-tick input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--sk-primary);
+}
+
+.sk-po-name {
+  margin: 0;
+  font-size: var(--sk-fs-sm);
+  font-weight: 700;
+}
+
+.sk-po-name a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--sk-primary-text);
+}
+
+.sk-po-about {
+  min-width: 0;
+}
+
+.sk-po-week {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: calc(11px * var(--sk-scale));
+  line-height: 1.2;
+}
+
+.sk-po-week th,
+.sk-po-week td {
+  padding: 2px 3px;
+  border-top: 1px solid var(--sk-border);
+  border-left: 1px solid var(--sk-border);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.sk-po-week thead th {
+  background: var(--sk-sunken);
+  color: var(--sk-muted);
+}
+
+.sk-po-week .sk-po-day {
+  width: 28px;
+  border-left: 0;
+  background: var(--sk-sunken);
+  color: var(--sk-muted);
+  font-weight: 700;
+}
+
+.sk-po-day abbr {
+  text-decoration: none;
+}
+
+/* The noon of her time grid. */
+.sk-po-week .sk-po-noon {
+  border-left: 3px solid var(--sk-border-strong);
+}
+
+.sk-po-no {
+  font-weight: 700;
+}
+
+.sk-po-time,
+.sk-po-state {
+  display: block;
+  color: var(--sk-muted);
+  font-size: calc(10px * var(--sk-scale));
+}
+
+.sk-po-week .sk-po-free {
+  background: var(--sk-accent-soft);
+  color: var(--sk-accent-text);
+}
+
+.sk-po-week .sk-po-away {
+  background: var(--sk-border);
+}
+
+.sk-po-week .sk-po-gap,
+.sk-po-week .sk-po-fixed {
+  background: var(--sk-sunken);
+}
+
+.sk-po-entry {
+  display: block;
+}
+
+.sk-po-entry + .sk-po-entry {
+  margin-top: 2px;
+  padding-top: 2px;
+  border-top: 1px dashed var(--sk-border-strong);
+}
+
+/* An offering of another time grid (REQ-CUST-ACAD-065), the frame of the week plan. */
+.sk-po-entry.sk-po-other {
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 2px var(--sk-accent-text);
+}

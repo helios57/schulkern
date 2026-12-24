@@ -1177,6 +1177,8 @@
   "audit.enrol.student.off": "{level}: Nur der Coach schreibt ein",
   "audit.enrol.guardians.on": "{level}: Eltern dürfen einschreiben",
   "audit.enrol.guardians.off": "{level}: Eltern dürfen nicht einschreiben",
+  "audit.planOverview.on": "Übersicht der Wochenpläne für die Stufe {level} eingeschaltet",
+  "audit.planOverview.off": "Übersicht der Wochenpläne für die Stufe {level} ausgeschaltet",
   "audit.priority.none": "Vortritt bei beschränkten Plätzen: niemand",
   "audit.priority.last": "Vortritt bei beschränkten Plätzen: immer die letzte Klassenstufe einer Stufe",
   "audit.priority.grades": "Vortritt bei beschränkten Plätzen: {grades}",

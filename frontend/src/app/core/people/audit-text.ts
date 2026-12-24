@@ -832,6 +832,14 @@ export class AuditText {
         { level: level ?? '' },
       );
     }
+    // Issue 457: whether a level has the overview of the week plans, as "<level>: true" or "<level>: false".
+    if (entry.field === 'epoch_plan_overview')
+      return this.i18n.t(
+        entry.after.endsWith(': true') ? 'people.audit.planOverview.on' : 'people.audit.planOverview.off',
+        {
+          level: entry.after.replace(/: (true|false)$/, ''),
+        },
+      );
     // Slice 6B.2: a part of a template of the year report ("year_report:<part>:<level · site>"), the school's own words before and after.
     const report = /^year_report:([a-z_]+):(.*)$/.exec(entry.field);
     if (report) {

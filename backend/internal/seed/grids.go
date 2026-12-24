@@ -69,6 +69,9 @@ var DemoLevels = []GridLevel{{"Basisstufe", 0, 4}, {"Mittelstufe", 5, 8}, {"Ober
 // (head of the partner school, 2026-12-22, issue #423; REQ-CUST-ACAD-085).
 var DemoEnrolsHerself = map[string]bool{"Oberstufe": true}
 
+// DemoOverviews are the levels of the demo with the overview of the week plans (wish #457; REQ-CUST-ACAD-091).
+var DemoOverviews = []string{"Mittelstufe"}
+
 // DemoEvaluations are the levels of the demo whose children get a feedback instead of a completion sheet (slice 2F.12; REQ-CUST-ACAD-051).
 var DemoEvaluations = map[string]string{"Basisstufe": evaluation.ModeFeedback, "Mittelstufe": evaluation.ModeYearReport}
 

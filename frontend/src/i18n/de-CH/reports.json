@@ -148,6 +148,7 @@
   "stat.title": "Auswertungen",
   "stat.nav": "Coachees",
   "stat.nav.plans": "Pläne",
+  "stat.nav.overview": "Übersicht",
   "stat.failed": "Die Auswertungen konnten nicht geladen werden. Bitte die Seite neu laden.",
   "stat.over": "{n} Coachees von {name}",
   "stat.over.one": "{n} Coachee von {name}",

@@ -205,6 +205,20 @@ func (s *Service) studentsOfGrid(ctx context.Context, p session.Principal, now t
 	if err != nil {
 		return nil, err
 	}
+	keeps, err := s.keptFrom(ctx, p, today)
+	if err != nil {
+		return nil, err
+	}
+	seen := map[string]bool{}
+	for _, id := range inGrid {
+		seen[id] = !keeps(id)
+	}
+	return slices.DeleteFunc(listed, func(st people.ListedStudent) bool { return !seen[st.ID] }), nil
+}
+
+// keptFrom tells of which children a member of the staff finds nothing in a list of plans: whom a pickup restriction keeps from her, and her own
+// whose plan she as a guardian does not read (people.OwnChildren).
+func (s *Service) keptFrom(ctx context.Context, p session.Principal, today time.Time) (func(id string) bool, error) {
 	own, err := people.OwnChildren(ctx, s.pool, today, p.UserID)
 	if err != nil {
 		return nil, err
@@ -214,12 +228,5 @@ func (s *Service) studentsOfGrid(ctx context.Context, p session.Principal, now t
 		return nil, err
 	}
 	rel, err := people.GuardianRelations(ctx, s.pool, today, p.UserID)
-	if err != nil {
-		return nil, err
-	}
-	seen := map[string]bool{}
-	for _, id := range inGrid {
-		seen[id] = !banned[id] && (!own[id] || rel.ActsFor(id))
-	}
-	return slices.DeleteFunc(listed, func(st people.ListedStudent) bool { return !seen[st.ID] }), nil
+	return func(id string) bool { return banned[id] || own[id] && !rel.ActsFor(id) }, err
 }

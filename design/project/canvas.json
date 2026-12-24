@@ -767,9 +767,24 @@
       "title": "Coach: plans of my coachees (phone)",
       "is_interactive": true
     },
-    "SelfModuleReview.dc.html": {
+    "PlanOverview.dc.html": {
       "x": 5460,
       "y": 28866,
+      "w": 1280,
+      "h": 900,
+      "title": "Coach and office: the week plans of all coachees",
+      "expand": "fill"
+    },
+    "PlanOverviewPhone.dc.html": {
+      "x": 6820,
+      "y": 28866,
+      "w": 390,
+      "h": 844,
+      "title": "Coach and office: the week plans of all coachees (phone)"
+    },
+    "SelfModuleReview.dc.html": {
+      "x": 0,
+      "y": 31426,
       "w": 1280,
       "h": 880,
       "title": "Coach: review a self module",
@@ -777,15 +792,15 @@
       "is_interactive": true
     },
     "SelfModuleReviewPhone.dc.html": {
-      "x": 6820,
-      "y": 28866,
+      "x": 1360,
+      "y": 31426,
       "w": 390,
       "h": 844,
       "title": "Coach: review a self module (phone)",
       "is_interactive": true
     },
     "CoachReports.dc.html": {
-      "x": 0,
+      "x": 1950,
       "y": 31426,
       "w": 1280,
       "h": 1800,
@@ -794,7 +809,7 @@
       "is_interactive": true
     },
     "CoachReportsPhone.dc.html": {
-      "x": 1360,
+      "x": 3310,
       "y": 31426,
       "w": 390,
       "h": 844,
@@ -802,7 +817,7 @@
       "is_interactive": true
     },
     "StatisticsPdf.dc.html": {
-      "x": 1950,
+      "x": 3900,
       "y": 31426,
       "w": 794,
       "h": 1123,
@@ -2928,6 +2943,8 @@
     "ControlSheetPdf.dc.html",
     "CoachPlans.dc.html",
     "CoachPlansPhone.dc.html",
+    "PlanOverview.dc.html",
+    "PlanOverviewPhone.dc.html",
     "SelfModuleReview.dc.html",
     "SelfModuleReviewPhone.dc.html",
     "CoachReports.dc.html",

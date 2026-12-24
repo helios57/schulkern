@@ -148,6 +148,7 @@
   "stat.title": "Valutazioni",
   "stat.nav": "Coachee",
   "stat.nav.plans": "Piani",
+  "stat.nav.overview": "Panoramica",
   "stat.failed": "Non è stato possibile caricare le valutazioni. Ricaricare la pagina.",
   "stat.over": "{n} coachee di {name}",
   "stat.over.one": "{n} coachee di {name}",

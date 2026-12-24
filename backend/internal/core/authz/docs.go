@@ -24,6 +24,7 @@ var actionRows = map[Action]string{
 	ActionModulesWrite:        "Epochs: catalog and offerings",
 	ActionOfferingsRead:       "Epochs: catalog and offerings",
 	ActionPlanBuild:           "Epoch plan: build and submit",
+	ActionPlanOverview:        "Week plans of the coachees: overview and one file",
 	ActionCoachPlans:          "Confirm an epoch plan, send it back, set the target band",
 	ActionDecideEnrolment:     "Decide a pending enrolment",
 	ActionStudentPlansRead:    "Plan of any student, read-only, in any epoch",

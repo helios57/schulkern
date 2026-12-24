@@ -148,6 +148,7 @@
   "stat.title": "Bilans",
   "stat.nav": "Coachés",
   "stat.nav.plans": "Plans",
+  "stat.nav.overview": "Aperçu",
   "stat.failed": "Les bilans n’ont pas pu être chargés. Merci de recharger la page.",
   "stat.over": "{n} coachés de {name}",
   "stat.over.one": "{n} coaché de {name}",

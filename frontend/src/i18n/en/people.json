@@ -1177,6 +1177,8 @@
   "audit.enrol.student.off": "{level}: only the coach enrols",
   "audit.enrol.guardians.on": "{level}: parents may enrol",
   "audit.enrol.guardians.off": "{level}: parents may not enrol",
+  "audit.planOverview.on": "Overview of the week plans switched on for the level {level}",
+  "audit.planOverview.off": "Overview of the week plans switched off for the level {level}",
   "audit.priority.none": "Priority when places are limited: nobody",
   "audit.priority.last": "Priority when places are limited: always the last grade of a level",
   "audit.priority.grades": "Priority when places are limited: {grades}",

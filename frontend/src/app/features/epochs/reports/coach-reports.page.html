@@ -6,6 +6,7 @@
   @if (!admin()) {
     <nav class="sk-seg" [attr.aria-label]="i18n.t('reports.stat.nav')">
       <a routerLink="/coachees" data-e2e="cr.nav.plans">{{ i18n.t('reports.stat.nav.plans') }}</a>
+      <a routerLink="/coachees/overview" data-e2e="cr.nav.overview">{{ i18n.t('reports.stat.nav.overview') }}</a>
       <a routerLink="/coachees/reports" aria-current="page">{{ i18n.t('reports.stat.title') }}</a>
     </nav>
   }

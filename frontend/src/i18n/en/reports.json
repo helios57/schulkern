@@ -148,6 +148,7 @@
   "stat.title": "Reports",
   "stat.nav": "Coachees",
   "stat.nav.plans": "Plans",
+  "stat.nav.overview": "Overview",
   "stat.failed": "The reports could not be loaded. Please reload the page.",
   "stat.over": "{n} coachees of {name}",
   "stat.over.one": "{n} coachee of {name}",

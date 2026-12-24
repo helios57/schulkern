@@ -322,6 +322,13 @@ export class Shell {
           label: 'shell.nav.daysheet',
           short: 'shell.nav.daysheet.short',
         },
+      this.office() &&
+        this.modules() && {
+          id: 'weekPlans',
+          link: '/coachees/overview',
+          icon: 'calendar',
+          label: 'shell.nav.weekPlans',
+        },
       this.teacher() &&
         this.modules() && { id: 'coachees', link: '/coachees', icon: 'people', label: 'shell.nav.coachees' },
       // The telephone list and the class list: without a feature they are in the bar of the phone, behind *Coachees* otherwise.

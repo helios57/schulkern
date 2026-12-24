@@ -118,6 +118,7 @@
   "nav.daysheet": "Blockzeiten",
   "nav.daysheet.short": "Blöcke",
   "nav.coachees": "Coachees",
+  "nav.weekPlans": "Wochenpläne",
   "nav.logins": "Zugangsdaten",
   "nav.logins.short": "Zugänge",
   "stepUp.action.apiKey": "API-Schlüssel erstellen",

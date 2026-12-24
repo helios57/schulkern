@@ -78,7 +78,8 @@ type planBlock struct {
 	info              []string
 	fill              pdf.RGB
 	tinted, fixed     bool
-	other             bool // an offering of another grid: the frame
+	other             bool                        // an offering of another grid: the frame
+	entry             *epochsv1.PlanOverviewEntry // the same for the overview, with its own time when it has one; nil for a fixed block
 	lane              int
 }
 
@@ -94,6 +95,7 @@ type plan struct {
 	windows []*epochsv1.GridWindow // of the grid, and the extra ones that hold something
 	blocks  []*planBlock
 	outside []string
+	untimed []*epochsv1.PlanOverviewEntry // the same as outside, for the overview
 }
 
 func titleOf(o *epochsv1.Offering) string {
@@ -132,6 +134,15 @@ func (c Context) holding(v *epochsv1.GetCoacheePlanResponse) []*epochsv1.GridWin
 	return out
 }
 
+// StandsIn is the rule which window of its weekday something stands in (DATA-MODEL §4, *Placement on a grid*): by its real times in each window it
+// overlaps (touching ends do not overlap), also an extra one; by its windows in those it names.
+func StandsIn(w *epochsv1.GridWindow, first, last int32, start, end string, byTime bool) bool {
+	if byTime {
+		return start < w.EndsAt && w.StartsAt < end
+	}
+	return w.Position > 0 && first <= w.Position && w.Position <= last
+}
+
 // layoutPlan places every active enrolment and approved self module of the view in the grid of the student: an own time and a self
 // module sit in each window of their weekday that they overlap, also an extra one, a module of windows in the windows it names, one
 // without a fixed time under the grid.
@@ -166,11 +177,7 @@ func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
 			if int(w.Weekday) != weekday || w.Fixed && !beside {
 				continue
 			}
-			in := first <= int(w.Position) && int(w.Position) <= last
-			if byTime {
-				in = start < w.EndsAt && w.StartsAt < end
-			}
-			if !in {
+			if !StandsIn(w, int32(first), int32(last), start, end, byTime) {
 				continue
 			}
 			if r := rowOf(w); from < 0 || r < from {
@@ -196,6 +203,10 @@ func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
 		o := byID[en.OfferingId]
 		if o == nil {
 			continue
+		}
+		entry := &epochsv1.PlanOverviewEntry{Title: titleOf(o), Status: en.Status, Trial: en.Trial}
+		if o.GetOtherGrid() {
+			entry.GridName = o.GetGridName()
 		}
 		// The name of its grid is the last line of an offering of another grid.
 		info := []string{c.artOf(o)}
@@ -251,18 +262,23 @@ func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
 			info = append(info, o.GetGridName())
 		}
 		if f.GetWeekday() == 0 {
+			out.untimed = append(out.untimed, entry)
 			out.outside = append(out.outside, titleOf(o)+" · "+strings.Join(info, " · "))
 			continue
 		}
+		if own {
+			entry.StartsAt, entry.EndsAt = o.GetStartsAt(), o.GetEndsAt()
+		}
 		from, to, when := covered(int(f.GetWeekday()), int(f.GetFirstWindow()), int(f.GetLastWindow()), o.GetStartsAt(), o.GetEndsAt(), own, false)
 		if from < 0 {
+			out.untimed = append(out.untimed, entry)
 			out.outside = append(out.outside, titleOf(o)+" · "+c.weekday(int(f.GetWeekday()))+" "+o.GetStartsAt()+"–"+o.GetEndsAt()+" · "+strings.Join(info, " · "))
 			continue
 		}
 		if own {
 			when = f.GetOwnStart() + "–" + f.GetOwnEnd()
 		}
-		b := &planBlock{weekday: int(f.GetWeekday()), from: from, to: to, lead: titleOf(o), when: when, info: info, other: o.GetOtherGrid()}
+		b := &planBlock{weekday: int(f.GetWeekday()), from: from, to: to, lead: titleOf(o), when: when, info: info, other: o.GetOtherGrid(), entry: entry}
 		b.fill, b.tinted = colourOf(o)
 		out.blocks = append(out.blocks, b)
 	}
@@ -275,6 +291,7 @@ func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
 		if art == "" {
 			art = c.t(i18n.PrintKindSelf, nil)
 		}
+		entry := &epochsv1.PlanOverviewEntry{Title: f.GetTitle(), StartsAt: m.GetStartsAt(), EndsAt: m.GetEndsAt()}
 		info := []string{art + " · " + c.t(i18n.PrintWS, map[string]string{"n": c.tenths(f.GetWorkloadTenths())})}
 		from, to, when := -1, -1, ""
 		if f.GetWeekday() > 0 {
@@ -282,10 +299,11 @@ func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
 			when = m.GetStartsAt() + "–" + m.GetEndsAt()
 		}
 		if from < 0 {
+			out.untimed = append(out.untimed, entry)
 			out.outside = append(out.outside, f.GetTitle()+" · "+strings.Join(info, " · "))
 			continue
 		}
-		b := &planBlock{weekday: int(f.GetWeekday()), from: from, to: to, lead: f.GetTitle(), when: when, info: info}
+		b := &planBlock{weekday: int(f.GetWeekday()), from: from, to: to, lead: f.GetTitle(), when: when, info: info, entry: entry}
 		b.fill, b.tinted = Tint(m.GetTypeColour())
 		out.blocks = append(out.blocks, b)
 	}

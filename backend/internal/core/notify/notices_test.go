@@ -134,7 +134,11 @@ func TestBatch(t *testing.T) {
 func TestBatch_tellActorAndMark(t *testing.T) {
 	pool, bg := testfx.NewPool(t), context.Background()
 	karin, lukas := userID(t, pool, `email = 'karin.tobler@example.ch'`), userID(t, pool, `email = 'lukas.meier@example.ch'`)
-	n := notify.Notice{Kind: notify.KindCoachChanged, SubjectKind: notify.SubjectStudent, SubjectID: userID(t, pool, `email = 'nora.keller@example.ch'`), Params: notify.Params{After: "x"}}
+	var nora string
+	if err := pool.QueryRow(bg, `SELECT student_id::text FROM students JOIN users u USING (user_id) WHERE u.email = 'nora.keller@example.ch'`).Scan(&nora); err != nil {
+		t.Fatal(err)
+	}
+	n := notify.Notice{Kind: notify.KindCoachChanged, SubjectKind: notify.SubjectStudent, SubjectID: nora, Params: notify.Params{After: "x"}}
 	batch := notify.NewBatch(karin, instant).TellActor()
 	if err := pgx.BeginFunc(bg, pool, func(tx pgx.Tx) error {
 		if told, err := batch.Add(bg, tx, n, karin); err != nil || !slices.Equal(told, []string{karin}) {
@@ -156,11 +160,13 @@ func TestBatch_tellActorAndMark(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if got := count(t, pool, `SELECT count(*) FROM notifications`); got != 1 {
-		t.Errorf("%d notices", got)
+	if all, hers := count(t, pool, `SELECT count(*) FROM notifications`), count(t, pool, `SELECT count(*) FROM notifications WHERE user_id = $1::uuid`, karin); all != 1 || hers != 1 {
+		t.Errorf("%d notices, %d of them Karin's, want hers alone", all, hers)
 	}
-	if got := count(t, pool, `SELECT count(*) FROM background_jobs WHERE kind = $1`, notify.JobNoticeEmail); got != 1 {
-		t.Errorf("%d email jobs, want Karin's alone", got)
+	jobs := `SELECT count(*) FROM background_jobs WHERE kind = $1`
+	all := count(t, pool, jobs, notify.JobNoticeEmail)
+	if hers := count(t, pool, jobs+` AND position(convert_to($2, 'UTF8') in payload) > 0`, notify.JobNoticeEmail, karin); all != 1 || hers != 1 {
+		t.Errorf("%d email jobs, %d of them Karin's, want hers alone", all, hers)
 	}
 }
 

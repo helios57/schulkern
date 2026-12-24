@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -99,40 +98,9 @@ func (r Reader) Classes(ctx context.Context, db people.Querier, v Viewer, y Year
 		place[l.ID] = i
 	}
 	slices.SortStableFunc(seen.List, func(a, b people.ListedStudent) int {
-		return cmp.Or(cmp.Compare(place[a.LevelID], place[b.LevelID]), naturally(a.ClassName, b.ClassName))
+		return cmp.Or(cmp.Compare(place[a.LevelID], place[b.LevelID]), people.Naturally(a.ClassName, b.ClassName))
 	})
 	return seen, nil
-}
-
-// naturally compares two names with their numbers as numbers: "2. Klasse" before "10. Klasse".
-func naturally(a, b string) int {
-	x, y := []rune(strings.ToLower(a)), []rune(strings.ToLower(b))
-	for len(x) > 0 && len(y) > 0 {
-		n, m := digits(x), digits(y)
-		if n > 0 && m > 0 {
-			i, _ := strconv.Atoi(string(x[:n]))
-			j, _ := strconv.Atoi(string(y[:m]))
-			if c := cmp.Compare(i, j); c != 0 {
-				return c
-			}
-			x, y = x[n:], y[m:]
-			continue
-		}
-		if x[0] != y[0] {
-			return cmp.Compare(x[0], y[0])
-		}
-		x, y = x[1:], y[1:]
-	}
-	return cmp.Compare(len(x), len(y))
-}
-
-// digits is how many digits the text starts with, at most nine at a time.
-func digits(s []rune) int {
-	n := 0
-	for n < len(s) && n < 9 && s[n] >= '0' && s[n] <= '9' {
-		n++
-	}
-	return n
 }
 
 // GetClassList reads the class list. See the contract in lists.proto.

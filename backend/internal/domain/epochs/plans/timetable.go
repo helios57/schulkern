@@ -218,11 +218,7 @@ func placeTimetable(out *epochsv1.GetTimetableResponse, windows []*epochsv1.Grid
 		}
 		for _, o := range out.Offerings {
 			f := o.Fields
-			in := w.Position > 0 && f.FirstWindow <= w.Position && w.Position <= f.LastWindow
-			if f.OwnStart != "" {
-				in = o.StartsAt < w.EndsAt && w.StartsAt < o.EndsAt
-			}
-			if f.Weekday == w.Weekday && in {
+			if f.Weekday == w.Weekday && printouts.StandsIn(w, f.FirstWindow, f.LastWindow, o.StartsAt, o.EndsAt, f.OwnStart != "") {
 				slot.OfferingIds = append(slot.OfferingIds, o.Id)
 				placed[o.Id] = true
 			}
