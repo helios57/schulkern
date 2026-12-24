@@ -3,7 +3,7 @@ import { PlanTexts } from '../plan/plan-texts';
 import { TextWeek } from '../plan/text-week';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import {
   Coachee,
@@ -449,6 +449,16 @@ export class CoachPage {
   });
 
   constructor() {
+    // The router knows one navigation at a time, and the newest wins: an address written when the list arrives would call off the link she clicked
+    // meanwhile. It waits until none is under way, and goes with the page.
+    effect(() => {
+      const queryParams = this.unwritten();
+      if (!queryParams || this.router.currentNavigation()) return;
+      untracked(() => {
+        this.unwritten.set(undefined);
+        void this.router.navigate([], { relativeTo: this.route, queryParams, replaceUrl: true });
+      });
+    });
     this.texts.follow(
       () => {
         const d = this.detail();
@@ -562,12 +572,9 @@ export class CoachPage {
 
   /** Writes the epoch and the student into the address without a new history entry. */
   private address(): void {
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { epoch: this.epochId() || null, student: this.selected() || null },
-      replaceUrl: true,
-    });
+    this.unwritten.set({ epoch: this.epochId() || null, student: this.selected() || null });
   }
+  private readonly unwritten = signal<Params | undefined>(undefined);
 
   /** "Epoche 1 · 2026/27 · vorbei". */
   protected epochOption(c: EpochChoice): string {

@@ -2,7 +2,7 @@ import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { NEVER } from 'rxjs';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { Coachee, GetCoacheePlanResponse, ListCoacheesResponse } from '../../../../gen/schulkern/epochs/v1/coach';
 import { I18n } from '../../../core/i18n/i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
@@ -36,6 +36,9 @@ const answer = (own: Coachee[], deputy: Coachee[] = []): ListCoacheesResponse =>
     deputyFor: deputy.length > 0 ? [{ coachUserId: 'c2', coachName: 'Lukas Meier', coachees: deputy }] : [],
   });
 
+/** Another page, which opens once its guard has its answer. */
+const guard = { passed: Promise.resolve(true) };
+
 async function open(
   list: ListCoacheesResponse,
   api: object = {},
@@ -56,7 +59,7 @@ async function open(
   };
   TestBed.configureTestingModule({
     providers: [
-      provideRouter([]),
+      provideRouter([{ path: 'other', canMatch: [() => guard.passed], children: [] }]),
       { provide: SessionStore, useValue: { me: signal({ today: { year: 2026, month: 11, day: 2 } }) } },
       // The texts of the plan (issue 426) are not asked for here.
       {
@@ -175,6 +178,35 @@ describe('the plan while another one is on its way', () => {
     await page.press('coach.back');
     await land('Nora e2');
     expect(page.at('coach.detail.name')).toBeNull();
+  });
+});
+
+// UJ-16.S81: the list writes the epoch into the address when it arrives; a link clicked before that still leads to its page.
+describe('the address while a link is on its way', () => {
+  it('waits for the page that was clicked, and is written when that one does not open', async () => {
+    for (const opens of [true, false]) {
+      let list: (answer: ListCoacheesResponse) => void = () => undefined;
+      let pass: (opens: boolean) => void = () => undefined;
+      guard.passed = new Promise((resolve) => (pass = resolve));
+      const page = await open(answer([]), { list: () => new Promise((resolve) => (list = resolve)) });
+      const router = TestBed.inject(Router);
+      const clicked = router.navigateByUrl('/other').catch(() => false);
+      list(answer([coachee('Nora')]));
+      // Not `settle`: the page is not stable before the navigation has ended.
+      for (let turn = 0; turn < 20; turn++) {
+        await Promise.resolve();
+        TestBed.tick();
+      }
+      expect(page.row('Nora')).not.toBeNull();
+      pass(opens);
+      expect(await clicked).toBe(opens);
+      if (opens) expect(router.url.split('?')[0]).toBe('/other');
+      else {
+        await page.settle();
+        expect(router.url).toBe('/?epoch=e2');
+      }
+      TestBed.resetTestingModule();
+    }
   });
 });
 
