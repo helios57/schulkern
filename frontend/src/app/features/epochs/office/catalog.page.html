@@ -4,6 +4,16 @@
     <h1 class="sk-h1">{{ i18n.t('epochs.catalog.title') }}</h1>
   </div>
   <div class="sk-actions">
+    @if (table(); as tt) {
+      @if (tt.printable()) {
+        <sk-print-button
+          [label]="i18n.t('plan.timetable.pdf')"
+          [failure]="i18n.t('plan.timetable.pdf.failed')"
+          [make]="tt.makePdf"
+          e2e="timetable.pdf"
+        />
+      }
+    }
     <a
       skButton
       routerLink="/modules"

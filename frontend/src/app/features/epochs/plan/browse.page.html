@@ -11,7 +11,18 @@
     }}</a>
     <a routerLink="/plan/search" aria-current="page" data-e2e="browse.nav.search">{{ i18n.t('plan.nav.search') }}</a>
   </nav>
-  @if (answer()) {
+  @if (timetable()) {
+    @if (table(); as tt) {
+      @if (tt.printable()) {
+        <sk-print-button
+          [label]="i18n.t('plan.timetable.pdf')"
+          [failure]="i18n.t('plan.timetable.pdf.failed')"
+          [make]="tt.makePdf"
+          e2e="timetable.pdf"
+        />
+      }
+    }
+  } @else if (answer()) {
     <sk-print-button
       [label]="i18n.t('plan.search.pdf')"
       [failure]="i18n.t('plan.print.failed')"

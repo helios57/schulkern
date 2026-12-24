@@ -53,6 +53,11 @@
     <sk-icon name="alert" />{{ i18n.t('plan.warn.closedNow') }}
   </p>
 }
+@if (arrived(); as text) {
+  <p class="sk-notice-line" role="status" data-e2e="plan.arrived">
+    <sk-icon name="check" /><span>{{ text }}</span>
+  </p>
+}
 @if (low(); as text) {
   <p class="sk-notice-line" role="status" data-e2e="plan.low">
     <sk-icon name="alert" /><span>{{ text }}</span>

@@ -63,7 +63,9 @@ test.describe('UJ-14 the module catalog by epoch', () => {
     const epoch = page.getByTestId('modules.epoch');
     await expect(epoch.locator('option:checked')).toHaveText('Epoche 2 (läuft)');
     await expect(page.getByTestId('modules.row.title')).toHaveText([HOLZ]);
-    await expect(row(page, HOLZ).getByTestId('modules.row.teacher')).toHaveText('Lukas Meier, Petra Lang');
+    await expect(row(page, HOLZ).getByTestId('modules.row.teacher')).toHaveText(
+      'Modul von Lukas Meier · unterrichtet von Lukas Meier, Petra Lang',
+    );
     await expect(row(page, HOLZ).getByTestId('modules.row.people')).toHaveText([
       'Teilnehmende · Mo 08:30 · Gruppe G1',
       'Teilnehmende · Di 08:30 · Gruppe G2',
@@ -73,7 +75,10 @@ test.describe('UJ-14 the module catalog by epoch', () => {
 
     await epoch.selectOption({ label: 'Epoche 3' });
     await expect(page.getByTestId('modules.row.title')).toHaveText([HOLZ, HOLZ3]);
-    await expect(page.getByTestId('modules.row.teacher')).toHaveText(['Lukas Meier', 'Lukas Meier']);
+    await expect(page.getByTestId('modules.row.teacher')).toHaveText([
+      'Geschrieben und unterrichtet von Lukas Meier',
+      'Geschrieben und unterrichtet von Lukas Meier',
+    ]);
     await expect(page.getByTestId('modules.count')).toHaveText('2 von 2 Modulen');
     await page.getByTestId('modules.search').fill('III');
     await expect(page.getByTestId('modules.count')).toHaveText('1 von 2 Modulen');
@@ -84,7 +89,7 @@ test.describe('UJ-14 the module catalog by epoch', () => {
     const all = seed.modules.length;
     await expect(page.getByTestId('modules.count')).toHaveText(`${all} von ${all} Modulen`);
     const wasser = seed.modules.find((m) => m.title === 'Naturlehre: Wasser')!;
-    await expect(row(page, wasser.title).getByTestId('modules.row.teacher')).toHaveText(wasser.owner);
+    await expect(row(page, wasser.title).getByTestId('modules.row.teacher')).toHaveText(`Modul von ${wasser.owner}`);
     await expect(page.getByTestId('modules.row.people')).toHaveCount(0);
     await shot('UJ-14.S36', 'Modules');
   });

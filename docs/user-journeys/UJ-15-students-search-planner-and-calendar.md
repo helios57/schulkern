@@ -11,7 +11,7 @@
   5. Subject colours: the setup of these steps sets *Werken* orange and *Mathematik* blue through `SetSubjectColour` (the same values as the result of `UJ-17.S63`, which itself starts from none); every other subject has none (neutral).
   6. For `UJ-15.S5`: the setup also releases the module *Lesecafé* without a subject (*ohne Fach*; Ruth Ammann, Fri W2, 1 WS, no maximum) in Epoch 2.
   7. For the steps dated before `2026-09-15` (the year planning and the series): the accounts of the staff, of the students with a login and of the guardians already exist and are active; the setup creates them so.
-- **Phone (390 px):** S1–S5, S9, S10, S13, S16–S20, S27, S28, S29, S32, S33, S34, S35, S36, S37, S38, S39, S40, S41, S42, S44, S45, S46, S47, S48, S49, S57, S58, S61, S62, S63, S68, E2 and E21 also run in the phone project (boards `Planner`, `Browse`, `OfferingInfo`, `MyWeek`, `Completions`, `Reports`, `SelfModule`, `SelfReflection`, `CoachPlans`); on the phone the planner shows one day at a time with the day tabs.
+- **Phone (390 px):** S1–S5, S9, S10, S13, S16–S20, S27, S28, S29, S32, S33, S34, S35, S36, S37, S38, S39, S40, S41, S42, S44, S45, S46, S47, S48, S49, S57, S58, S61, S62, S63, S68, S70, S71, E2 and E21 also run in the phone project (boards `Planner`, `Browse`, `OfferingInfo`, `MyWeek`, `Completions`, `Reports`, `SelfModule`, `SelfReflection`, `CoachPlans`); on the phone the planner shows one day at a time with the day tabs.
 
 "Live" means within 2 s without reload (AGENTS.md §6). A step without `(screens: …)` is a Go integration test on the real binary; a clause marked *(Go)* is asserted by a Go test with the same step tag ([matrix](00-TRACEABILITY-MATRIX.md)).
 
@@ -229,6 +229,14 @@
 ### `UJ-15.S69` — A Report Without Weekly Hours
 1. **Action:** Mael Wyss (*4. Klasse*; every level on *Abschlussblatt*) has five Epoch 2 modules of the *Modulform* *Angebot*, which counts no WS (set up by this step): *Kochen*, *Tanzen* and *Wald* `COMPLETED`, *Malen* `ATTENDED`, *Werken* `WORK_MISSING` with the comment *"Das Vogelhaus ist noch nicht fertig."*. On `2026-12-19` his father Reto (`UP-02`) opens Mael's *Auswertung* for Epoch 2 and switches to *Schuljahr* (screens: `Reports`).
 2. **Expected:** Epoch 2 reads *5 Module* enrolled (*ohne Wochenstunden*), *4 von 5* completed and *80 %* of the modules completed; there is no figure in WS, no *Ziel* and no *Unter dem Ziel*. The summary counts modules by subject, and every module has its status and comment without a column WS. *Schuljahr* lists each module with *ohne WS* in the column of its status and under Epoch 2 *"80 % der Module abgeschlossen (4 von 5)"*. *(Go)* A plan with modules of both kinds counts WS, and a module without WS reads «–» and counts as a module.
+
+### `UJ-15.S70` — The PDF Stands at the Same Place in Both Views
+1. **Action:** `UP-03` opens *Module suchen*, looks at the list and at the *Stundenplan* and prints both (screens: `Browse`).
+2. **Expected:** *Katalog als PDF* and *Stundenplan als PDF* stand in the head of the page at the same place, on the phone and on the desktop. In *Angebote der Epoche* the button of the *Stundenplan* stands in the head too.
+
+### `UJ-15.S71` — Back in the Week Plan After a Replacement
+1. **Action:** `UP-01` takes Leo out of *Töpfern* (Tue W4) on the page of the offering and clicks *Einschreiben* at *Zeichnen* under *Ersatz für dieses Zeitfenster*; then she clicks *Rückgängig*. `UP-04` does the same for Leo from *Coachees* (screens: `OfferingInfo`, `Planner`).
+2. **Expected:** Each of them is in Leo's week plan of Epoch 2 on Tuesday, which reads *"«Zeichnen»: eingeschrieben."* and offers *Rückgängig*; the browser's way back leads to the page before the offering, never to *Töpfern*. After *Rückgängig* Leo has *Töpfern* again and no *Zeichnen*.
 
 ## Edge Cases
 

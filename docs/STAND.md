@@ -38,6 +38,7 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 ### Epochen: Module und Angebote (Lehrpersonen, Schulleitung)
 
 - Module erfassen mit Beschreibung, Lernzielen und Wochenstunden (WS).
+- *Meine Module* zeigt die selbst geschriebenen Module und die, die man in diesem Schuljahr unterrichtet, mit dem Weg zu jedem Angebot. In den Listen steht, von wem ein Modul ist und wer es unterrichtet.
 - Regeln setzen, zum Beispiel Stufe oder Voraussetzung. Regeln warnen nur, sie blockieren nie.
 - Angebote für eine Epoche mit Zeit, Raum, Lehrpersonen und Platzzahl erstellen, freigeben und in die nächste Epoche kopieren.
 - Ein freigegebenes Angebot bleibt änderbar: Wird Zeit, Raum oder Lehrperson geändert, werden alle Eingeschriebenen, ihre Eltern und Coaches automatisch informiert.

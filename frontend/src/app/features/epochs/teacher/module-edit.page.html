@@ -9,7 +9,9 @@
       data-e2e="moduleEdit.back"
       >{{ i18n.t('modules.mine') }}</a
     >
-    <h1 class="sk-h1 sk-m0">{{ id ? i18n.t('modules.form.editTitle') : i18n.t('modules.form.newTitle') }}</h1>
+    <h1 class="sk-h1 sk-m0">
+      {{ !id ? i18n.t('modules.form.newTitle') : editable() ? i18n.t('modules.form.editTitle') : module()?.title }}
+    </h1>
   </div>
 </header>
 

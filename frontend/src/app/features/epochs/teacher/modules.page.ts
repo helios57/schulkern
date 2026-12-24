@@ -15,7 +15,7 @@ import { Chip } from '../../../ui/chip';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { KINDS, kindName, meta, subjectName } from './labels';
-import { ALL_EPOCHS, byModule, firstEpoch, offeredBy } from './module-catalog';
+import { ALL_EPOCHS, byModule, byline, elsewhere, firstEpoch, teachersOf } from './module-catalog';
 import { ModulesApi } from './modules.api';
 import { CatalogScopeBar } from './scope';
 import { TeacherApi } from './teacher.api';
@@ -102,7 +102,19 @@ export class ModulesPage {
     const all = this.all() ?? [];
     return this.epochShown() === 0 ? all : all.filter((m) => this.inEpoch().has(m.id));
   });
-  protected readonly offeredBy = (m: Module) => offeredBy(m, this.epochShown(), this.inEpoch().get(m.id) ?? []);
+  /** Who teaches a module in the shown epoch; with *Alle Epochen* in the whole school year. */
+  private readonly teachers = (m: Module) =>
+    teachersOf(
+      this.epochShown() === 0 ? this.released().filter((o) => o.moduleId === m.id) : (this.inEpoch().get(m.id) ?? []),
+    );
+  protected readonly offeredBy = (m: Module) => byline(this.i18n, m, this.teachers(m));
+  /** The same on a card of *Meine Module*: in the whole school year, her drafts too. */
+  protected readonly cardBy = (m: Module) =>
+    byline(
+      this.i18n,
+      m,
+      teachersOf([...this.released().filter((o) => o.moduleId === m.id), ...this.elsewhereOf(m), ...this.activeOf(m)]),
+    );
 
   /** The school's subjects (the settings' list), then *ohne Fach*. */
   protected readonly schoolSubjects = signal<readonly { id: string; name: string }[]>([]);
@@ -117,7 +129,7 @@ export class ModulesPage {
     const kind = this.kind();
     return this.ofEpoch().filter(
       (m) =>
-        (!q || m.title.toLowerCase().includes(q) || m.code.toLowerCase().includes(q)) &&
+        (!q || [m.title, m.code, m.ownerName, ...this.teachers(m)].some((t) => t.toLowerCase().includes(q))) &&
         (!subject || (subject === NO_SUBJECT ? !m.subjectId : m.subjectId === subject)) &&
         (!kind || String(m.kind) === kind),
     );
@@ -161,6 +173,33 @@ export class ModulesPage {
       .sort((a, b) => (a.fields?.groupLabel ?? '').localeCompare(b.fields?.groupLabel ?? '', 'de'));
   }
 
+  /** Her offerings of a module in the other epochs of the school year, one line each with the way to it (report 480). */
+  protected elsewhereOf(m: Module): Offering[] {
+    return elsewhere(this.offerings(), m.id, this.epochs(), this.next()?.id);
+  }
+
+  /** "Epoche 2 · Mo 13:30–14:30 · Entwurf". */
+  protected otherText(o: Offering): string {
+    return [
+      this.i18n.t('modules.offer.epochName', { n: o.epochNumber }),
+      slotText(this.i18n, o),
+      o.fields?.groupLabel ?? '',
+      o.status === OfferingStatus.OFFERING_STATUS_DRAFT ? this.i18n.t('modules.state.draft') : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  private activeOf(m: Module): Offering[] {
+    return this.blocksOf(m).filter((o) => o.status !== OfferingStatus.OFFERING_STATUS_CANCELLED);
+  }
+
+  /** An offering of an epoch that is over is held as it was: the card offers no change of it. */
+  protected changeable(o: Offering): boolean {
+    const e = this.epochs().find((x) => x.id === o.fields?.epochId);
+    return o.editable && e?.state !== EpochState.EPOCH_STATE_DONE;
+  }
+
   /** The label of the next parallel group of the module in the next epoch: G2 after one offering (UJ-14.S11). */
   protected nextGroup(m: Module): string {
     return `G${this.blocksOf(m).filter((o) => o.status !== OfferingStatus.OFFERING_STATUS_CANCELLED).length + 1}`;
@@ -168,7 +207,7 @@ export class ModulesPage {
 
   /** The module has a draft or a released offering in the next epoch. */
   protected hasActive(m: Module): boolean {
-    return this.blocksOf(m).some((o) => o.status !== OfferingStatus.OFFERING_STATUS_CANCELLED);
+    return this.activeOf(m).length > 0;
   }
 
   /** The module's released offering of the latest epoch before the next one, to copy (UJ-14.S10). */

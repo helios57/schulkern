@@ -484,3 +484,42 @@ func TestListAllModules_offeringLinksCarryWeekdayAndStart(t *testing.T) {
 		t.Errorf("no fixed time: %v", l)
 	}
 }
+
+// UJ-14.S42, S43 (#488): *Meine Module* has what she wrote, whenever it was offered, and what she teaches in the school year of today; not
+// a colleague's module she taught in another year, nor one whose offering was cancelled.
+func TestListMyModules_whatSheTeachesThisYear(t *testing.T) {
+	s := newSite(t)
+	simonID := s.id(`SELECT user_id::text FROM users WHERE first_name = 'Simon' AND last_name = 'Hunziker'`)
+	simon := s.as(simonID)
+	mine := func() []string {
+		t.Helper()
+		return titles(must(s.svc.ListMyModules(simon, &epochsv1.ListMyModulesRequest{})).Modules)
+	}
+	before := mine()
+	if slices.Contains(before, "Theater") {
+		t.Fatalf("the seed: Simon teaches no Theater: %v", before)
+	}
+	year := s.id(`INSERT INTO academic_years (name, period) VALUES ('2025/26', '[2025-08-18,2026-07-04)') RETURNING academic_year_id::text`)
+	old := s.id(`INSERT INTO epochs (academic_year_id, number, active_period, enrolment_window, closing_week, draw_seed)
+		VALUES ($1::uuid, 1, '[2025-08-18,2025-10-11)', '[2025-08-01T10:00:00Z,2025-08-10T10:00:00Z)', '[2025-10-06,2025-10-11)', 1) RETURNING epoch_id::text`, year)
+	offering := s.id(`INSERT INTO module_offerings (module_id, epoch_id, status, released_at, created_at, updated_at)
+		SELECT module_id, $1::uuid, 'RELEASED', '2025-08-01T10:00:00Z', '2025-08-01T10:00:00Z', '2025-08-01T10:00:00Z' FROM modules WHERE title = 'Theater'
+		RETURNING offering_id::text`, old)
+	s.exec(`INSERT INTO module_offering_teachers (offering_id, user_id) VALUES ($1::uuid, $2::uuid)`, offering, simonID)
+	if got := mine(); !slices.Equal(got, before) {
+		t.Errorf("a module of last year is listed: %v", got)
+	}
+	s.exec(`UPDATE module_offerings SET epoch_id = (SELECT epoch_id FROM epochs WHERE number = 1 AND epoch_id <> $2::uuid) WHERE offering_id = $1::uuid`, offering, old)
+	if got := mine(); !slices.Contains(got, "Theater") {
+		t.Errorf("a module of an epoch of this year that is over is missing: %v", got)
+	}
+	s.exec(`UPDATE module_offerings SET status = 'CANCELLED' WHERE offering_id = $1::uuid`, offering)
+	if got := mine(); slices.Contains(got, "Theater") {
+		t.Errorf("a cancelled offering is listed: %v", got)
+	}
+	// What she wrote stays, whatever became of its offerings.
+	s.exec(`UPDATE modules SET owner_user_id = $1::uuid WHERE title = 'Theater'`, simonID)
+	if got := mine(); !slices.Contains(got, "Theater") {
+		t.Errorf("her own module is missing: %v", got)
+	}
+}

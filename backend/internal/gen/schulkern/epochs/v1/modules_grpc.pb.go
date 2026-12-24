@@ -50,8 +50,8 @@ const (
 // with the same key returns the first answer. A module_id that is not a UUID is INVALID_ARGUMENT
 // "module_id" wherever an RPC takes one.
 type ModuleServiceClient interface {
-	// The modules the caller owns plus those with a not cancelled offering she teaches, by title (the
-	// modules in use, or the archived ones with archived = true). No error of its own beyond authorization.
+	// The modules the caller owns plus those with a not cancelled offering she teaches in the school year (in the
+	// summer break the next one), by title (the modules in use, or the archived ones with archived = true). No error of its own beyond authorization.
 	ListMyModules(ctx context.Context, in *ListMyModulesRequest, opts ...grpc.CallOption) (*ListMyModulesResponse, error)
 	// Every module of the school in use (archived = true: the archived ones), by title, each with whether
 	// the caller may edit it and its author. No error of its own beyond authorization.
@@ -217,8 +217,8 @@ func (c *moduleServiceClient) RestoreModule(ctx context.Context, in *RestoreModu
 // with the same key returns the first answer. A module_id that is not a UUID is INVALID_ARGUMENT
 // "module_id" wherever an RPC takes one.
 type ModuleServiceServer interface {
-	// The modules the caller owns plus those with a not cancelled offering she teaches, by title (the
-	// modules in use, or the archived ones with archived = true). No error of its own beyond authorization.
+	// The modules the caller owns plus those with a not cancelled offering she teaches in the school year (in the
+	// summer break the next one), by title (the modules in use, or the archived ones with archived = true). No error of its own beyond authorization.
 	ListMyModules(context.Context, *ListMyModulesRequest) (*ListMyModulesResponse, error)
 	// Every module of the school in use (archived = true: the archived ones), by title, each with whether
 	// the caller may edit it and its author. No error of its own beyond authorization.

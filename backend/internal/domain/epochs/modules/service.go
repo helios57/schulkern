@@ -296,14 +296,20 @@ func mayEdit(p session.Principal, owner string) bool {
 }
 
 // ListMyModules returns the caller's own modules in use (archived = true: the archived ones): the modules she
-// owns and those with an offering she teaches that is not cancelled.
+// owns and those with an offering of the school year of the lists she teaches that is not cancelled.
 func (s *Service) ListMyModules(ctx context.Context, req *epochsv1.ListMyModulesRequest) (*epochsv1.ListMyModulesResponse, error) {
 	p, err := principal(ctx)
 	if err != nil {
 		return nil, err
 	}
+	year, _, err := catalog.YearOf(ctx, s.pool, catalog.Day(s.clock.Now()))
+	if err != nil {
+		return nil, s.done("reading the school year", err)
+	}
 	mods, err := list(ctx, s.pool, p, `WHERE (m.owner_user_id = $1::uuid OR EXISTS (SELECT 1 FROM module_offerings o JOIN module_offering_teachers t ON t.offering_id = o.offering_id
-		WHERE o.module_id = m.module_id AND o.status <> 'CANCELLED' AND t.user_id = $1::uuid)) AND (m.archived_at IS NOT NULL) = $2`, p.UserID, req.GetArchived())
+		JOIN epochs e ON e.epoch_id = o.epoch_id
+		WHERE o.module_id = m.module_id AND o.status <> 'CANCELLED' AND t.user_id = $1::uuid AND e.academic_year_id::text = $3)) AND (m.archived_at IS NOT NULL) = $2`,
+		p.UserID, req.GetArchived(), year.ID)
 	if err != nil {
 		return nil, s.done("listing the own modules", err)
 	}
@@ -335,7 +341,7 @@ func (s *Service) ListAllModules(ctx context.Context, req *epochsv1.ListAllModul
 		}
 	}
 	if has && grids != nil {
-		// Her own modules stay: the ones she wrote and the ones she teaches (as in Meine Module); the others count by an offering
+		// Her own modules stay: the ones she wrote and the ones she teaches or taught; the others count by an offering
 		// of that school year that is not cancelled.
 		where += ` AND (m.owner_user_id = $2::uuid
 			OR EXISTS (SELECT 1 FROM module_offerings o JOIN module_offering_teachers t ON t.offering_id = o.offering_id

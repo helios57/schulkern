@@ -396,6 +396,8 @@ export interface Undo {
   removal: string;
   /** What the toast says went. */
   titles: readonly string[];
+  /** The enrolment chosen instead in a second step (report 482): it goes first. */
+  took?: string;
   /** After the undo: what did not come back as it was, a sentence each. The toast then offers nothing any more. */
   told?: readonly string[];
 }

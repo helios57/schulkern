@@ -223,7 +223,7 @@ test.describe('UJ-14 offerings', () => {
     await server.quiesce();
     expect(await mail.recipients()).toEqual(before);
 
-    // After a release, Angebot noch einmal ändern opens the same form with these values.
+    // After a release, Angebot bearbeiten opens the same form with these values.
     await velo.getByTestId('modules.card.change').click();
     await page.getByTestId('offeringEdit.release').click();
     const done = page.getByTestId('offeringEdit.released');
@@ -246,7 +246,7 @@ test.describe('UJ-14 offerings', () => {
     await expect(page.getByTestId('offeringEdit.saveChange')).toBeVisible();
     await page.getByTestId('offeringEdit.back').click();
     await expect(velo.getByTestId('modules.card.state')).toHaveText('Freigegeben');
-    await expect(velo.getByTestId('modules.card.change')).toHaveText('Angebot noch einmal ändern');
+    await expect(velo.getByTestId('modules.card.change')).toHaveText('Angebot bearbeiten');
     await server.quiesce();
     expect(await mail.recipients()).toEqual(before);
   });

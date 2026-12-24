@@ -3258,8 +3258,8 @@ export const ModuleServiceDefinition = {
   fullName: "schulkern.epochs.v1.ModuleService",
   methods: {
     /**
-     * The modules the caller owns plus those with a not cancelled offering she teaches, by title (the
-     * modules in use, or the archived ones with archived = true). No error of its own beyond authorization.
+     * The modules the caller owns plus those with a not cancelled offering she teaches in the school year (in the
+     * summer break the next one), by title (the modules in use, or the archived ones with archived = true). No error of its own beyond authorization.
      */
     listMyModules: {
       name: "ListMyModules",

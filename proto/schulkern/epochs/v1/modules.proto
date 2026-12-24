@@ -19,8 +19,8 @@ option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulker
 // with the same key returns the first answer. A module_id that is not a UUID is INVALID_ARGUMENT
 // "module_id" wherever an RPC takes one.
 service ModuleService {
-  // The modules the caller owns plus those with a not cancelled offering she teaches, by title (the
-  // modules in use, or the archived ones with archived = true). No error of its own beyond authorization.
+  // The modules the caller owns plus those with a not cancelled offering she teaches in the school year (in the
+  // summer break the next one), by title (the modules in use, or the archived ones with archived = true). No error of its own beyond authorization.
   rpc ListMyModules(ListMyModulesRequest) returns (ListMyModulesResponse);
   // Every module of the school in use (archived = true: the archived ones), by title, each with whether
   // the caller may edit it and its author. No error of its own beyond authorization.

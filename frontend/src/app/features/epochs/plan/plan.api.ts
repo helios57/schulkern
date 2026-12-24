@@ -1,6 +1,7 @@
 import { LocalDate } from '../../../../gen/schulkern/common/v1/types';
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
+import { GrpcError, GrpcStatus } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { FamilyServiceDefinition, MyChild, NextHolidays } from '../../../../gen/schulkern/core/v1/family';
 import {
@@ -41,6 +42,15 @@ const RULES_EVENT = 'schulkern.epochs.v1.EnrolmentRulesChanged';
 /** The live event of a change of the date of the year planning (scope school; slice 2D.21): the epoch choice and the plan change. */
 const YEAR_EVENT = 'schulkern.epochs.v1.YearPlanningChanged';
 
+/** See PlanApi.arrival. */
+export interface Arrival {
+  readonly studentId: string;
+  readonly epochId: string;
+  readonly text: string;
+  readonly weekday: number;
+  readonly undo: Undo | undefined;
+}
+
 /**
  * The PlanService (slice 2B.1): the week grid, the plan and the picks of a student. `changes` moves
  * with every OfferingChanged event, every change of the school settings (a time window) and every reload
@@ -67,6 +77,11 @@ export class PlanApi {
   private childrenLoaded = false;
   /** The query of the last search list, so the way back from the planner keeps the filters. */
   lastSearch: Record<string, string> = {};
+  /**
+   * What an offering's page hands to the week plan when it leads there after a replacement was chosen (report 482): what to say, the way
+   * back, and where in the week the new one stands. The planner takes it once, for the child and the epoch it is about.
+   */
+  arrival: Arrival | undefined;
   /** The offering whose page was opened from the search list: the way back scrolls to its card (UJ-15.S26). */
   lastCard = '';
 
@@ -246,6 +261,7 @@ export class PlanApi {
   async undo(u: Undo): Promise<{ plan: Plan | undefined; left: Undo | undefined }> {
     const left = (told: readonly string[]) => (told.length > 0 ? { ...u, removal: '', told } : undefined);
     try {
+      if (u.took) await this.giveBack(u.took);
       const answer = await firstValueFrom(
         this.transport.request(this.service, this.service.methods.restoreEnrolments, {
           idempotencyKey: crypto.randomUUID(),
@@ -257,6 +273,15 @@ export class PlanApi {
     } catch (error) {
       if (!removalOver(error)) throw error;
       return { plan: undefined, left: left([this.i18n.t('plan.undo.over')]) };
+    }
+  }
+
+  /** Takes out what was chosen instead; one that is out already (a first try that did not end) is no obstacle. */
+  private async giveBack(enrolmentId: string): Promise<void> {
+    try {
+      await this.withdraw(crypto.randomUUID(), enrolmentId);
+    } catch (error) {
+      if (!(error instanceof GrpcError && error.code === GrpcStatus.NOT_FOUND)) throw error;
     }
   }
 

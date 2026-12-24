@@ -10,6 +10,7 @@ import {
   Injector,
   linkedSignal,
   signal,
+  viewChild,
   untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -173,6 +174,8 @@ export class BrowsePage {
   /** The school shows the timetable to families; without it there is only the list. */
   protected readonly families = signal(false);
   protected readonly timetable = computed(() => this.families() && this.params().get('view') === 'timetable');
+  /** The timetable while it is on the screen: its PDF button stands in the head, where the one of the list does. */
+  protected readonly table = viewChild(TimetableView);
   /** The time grid picked in the timetable; it starts over with another child. */
   protected readonly gridId = linkedSignal({ source: this.api.child, computation: () => '' });
   /** *Katalog als PDF* of the epoch on the screen (slice 2E.5; UJ-15.S34, E23). */

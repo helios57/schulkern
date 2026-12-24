@@ -25,7 +25,6 @@ import { value } from '../../../core/people/labels';
 import { SingleFlight } from '../../../core/rpc/single-flight';
 import { Button } from '../../../ui/button';
 import { Icon } from '../../../ui/icon';
-import { PrintButton } from '../exports/print-button';
 import { offeringPriority } from '../priority';
 import { hours, kindName, noHours } from '../teacher/labels';
 import { DAYS, colourOf, slotText } from '../teacher/offering-labels';
@@ -44,7 +43,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
  */
 @Component({
   selector: 'sk-timetable',
-  imports: [RouterLink, Button, Icon, PrintButton],
+  imports: [RouterLink, Button, Icon],
   templateUrl: './timetable-view.html',
   host: { class: 'sk-vstack' },
   providers: [TimetableApi],
@@ -128,8 +127,9 @@ export class TimetableView {
     studentId: this.studentId(),
   }));
   private readonly loads = new SingleFlight(() => this.fetch());
-  protected readonly makePdf = () =>
-    this.api.pdf({ ...this.request(), gridId: this.answer()?.gridId ?? this.gridId() });
+  /** The PDF, for the button in the head of the page around it: beside the one of the list, at the same place (report 481). */
+  readonly printable = computed(() => !!this.answer());
+  readonly makePdf = () => this.api.pdf({ ...this.request(), gridId: this.answer()?.gridId ?? this.gridId() });
 
   constructor() {
     const wayBack = inject(WayBack);

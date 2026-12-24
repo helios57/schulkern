@@ -66,8 +66,11 @@
         @for (m of mods; track m.id) {
           <article class="sk-card sk-md-card" data-e2e="modules.card">
             <div class="sk-vstack sk-vstack--tight">
-              <h2 class="sk-h3 sk-m0" data-e2e="modules.card.title">{{ m.title }}</h2>
+              <h2 class="sk-h3 sk-m0">
+                <a [routerLink]="['/modules', m.id]" data-e2e="modules.card.title">{{ m.title }}</a>
+              </h2>
               <div class="sk-sm sk-muted" data-e2e="modules.card.meta">{{ meta(m) }}</div>
+              <div class="sk-sm" data-e2e="modules.card.by">{{ cardBy(m) }}</div>
               @if (m.archived) {
                 <span skChip class="sk-self-start" data-e2e="modules.card.archived"
                   ><sk-icon name="minus" />{{ i18n.t('modules.archived.chip') }}</span
@@ -181,6 +184,37 @@
                   </div>
                 }
               </div>
+            }
+            @if (!m.archived && elsewhereOf(m); as list) {
+              @if (list.length > 0) {
+                <ul class="sk-list" data-e2e="modules.card.elsewhere">
+                  @for (o of list; track o.id) {
+                    <li data-e2e="modules.card.other">
+                      <span class="sk-list-main">
+                        <a
+                          class="sk-list-title sk-num"
+                          [routerLink]="o.status === draft ? ['/modules', m.id, 'offer'] : ['/modules/offering', o.id]"
+                          [queryParams]="o.status === draft ? { offering: o.id } : null"
+                          [attr.aria-label]="`${otherText(o)}: ${m.title}`"
+                          data-e2e="modules.card.other.open"
+                          >{{ otherText(o) }}</a
+                        >
+                      </span>
+                      @if (changeable(o)) {
+                        <a
+                          skButton
+                          variant="ghost"
+                          [routerLink]="['/modules', m.id, 'offer']"
+                          [queryParams]="{ offering: o.id }"
+                          [attr.aria-label]="`${i18n.t('modules.offer.reopen')}: ${otherText(o)} ${m.title}`"
+                          data-e2e="modules.card.other.change"
+                          >{{ i18n.t('modules.offer.reopen') }}</a
+                        >
+                      }
+                    </li>
+                  }
+                </ul>
+              }
             }
             @if (m.editable && !m.archived && hasActive(m) && next(); as e) {
               <div class="sk-md-actions">
@@ -336,7 +370,9 @@
           <tbody>
             @for (m of filtered(); track m.id) {
               <tr data-e2e="modules.row">
-                <td data-e2e="modules.row.title">{{ m.title }}</td>
+                <td>
+                  <a [routerLink]="['/modules', m.id]" data-e2e="modules.row.title">{{ m.title }}</a>
+                </td>
                 <td [attr.data-label]="i18n.t('modules.col.teacher')" data-e2e="modules.row.teacher">
                   {{ offeredBy(m) }}
                 </td>

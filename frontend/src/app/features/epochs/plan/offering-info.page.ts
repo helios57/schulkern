@@ -3,7 +3,7 @@ import { BackLink } from '../../../core/back-link';
 import { WhoEnrols } from './who-enrols';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { map } from 'rxjs';
 import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
@@ -31,7 +31,7 @@ import {
 } from './plan';
 import { goesLine, warningLines } from './warnings';
 import { offeringPriority } from '../priority';
-import { PlanApi } from './plan.api';
+import { Arrival, PlanApi } from './plan.api';
 import { Action, actionOf, planLine, replacedKey, stateOf, weekRows } from './offering-info';
 import { UndoToast } from './undo-toast';
 
@@ -67,6 +67,7 @@ export class OfferingInfoPage {
   protected readonly i18n = inject(I18n);
   protected readonly value = value;
   protected readonly api = inject(PlanApi);
+  private readonly router = inject(Router);
   private readonly id = toSignal(inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id') ?? '')), {
     requireSync: true,
   });
@@ -303,8 +304,6 @@ export class OfferingInfoPage {
         )
       : '';
   });
-  /** *«Deutsch: Debattieren»: eingeschrieben.* after a replacement was picked. */
-  protected readonly replaced = signal('');
   /** *Platz angefragt. Am 09.10. erfährst du, ob er bestätigt ist; dein Ersatz ist Töpfern.* */
   protected readonly askedLine = computed(() => {
     const i = this.info();
@@ -469,10 +468,9 @@ export class OfferingInfoPage {
     this.sheet.set(false);
   }
 
-  /** What the page offered after a withdrawal, and said about it, is over. */
+  /** What the page offered after a withdrawal is over. */
   private settled(): void {
     this.gaveUp.set(false);
-    this.replaced.set('');
   }
 
   /** *Einschreiben* at a replacement: enrols in that offering; its warnings open the sheet first. */
@@ -495,17 +493,33 @@ export class OfferingInfoPage {
   protected async enrolChosen(note = ''): Promise<void> {
     const it = this.chosen();
     if (!it?.info.offering || this.busy()) return;
-    const offering = it.info.offering.id;
+    const offering = it.info.offering;
+    const gone = this.removed();
+    let arrival = undefined as Arrival | undefined;
     await this.change(async () => {
       const student = this.api.child();
-      const got = await this.api.enrol(crypto.randomUUID(), offering, '', note);
+      const got = await this.api.enrol(crypto.randomUUID(), offering.id, '', note);
       const went = it.info.clashWith.filter((w) => got.removedEnrolmentIds.includes(w.enrolmentId)).map((w) => w.title);
-      this.removed.set(undoOf(student, got.removalId, went));
-      this.done.set('');
-      this.settled();
-      this.replaced.set(this.i18n.t(replacedKey(got.enrolment?.status), { title: it.title }));
+      arrival = {
+        studentId: student,
+        epochId: it.info.epoch?.id ?? '',
+        text: this.i18n.t(replacedKey(got.enrolment?.status), { title: it.title }),
+        weekday: offering.fields?.weekday ?? 0,
+        // What the new one took out comes back with it; else the offering of this page does, and the new one goes.
+        undo:
+          undoOf(student, got.removalId, went) ??
+          (gone?.removal && got.enrolment ? { ...gone, took: got.enrolment.id } : undefined),
+      };
     });
     this.chosen.set(undefined);
+    if (!arrival) return;
+    // What she came for is done: her week plan takes the place of the page of the old offering, which is no page to come back to.
+    this.api.arrival = arrival;
+    const student = this.api.behalf();
+    await this.router.navigate(['/plan'], {
+      queryParams: { epoch: arrival.epochId, ...(student ? { student } : {}) },
+      replaceUrl: true,
+    });
   }
 
   /** *Für alle Epochen einschreiben*: every offering of the series from the chosen epoch on, each under the rules of its epoch. */
@@ -554,7 +568,6 @@ export class OfferingInfoPage {
       await this.api.withdraw(crypto.randomUUID(), id);
       this.done.set('');
       this.removed.set(undefined);
-      this.replaced.set('');
       this.gaveUp.set(true);
     });
   }
@@ -582,7 +595,6 @@ export class OfferingInfoPage {
       if (got.warnings.length > 0) return;
       this.done.set('');
       this.removed.set(undoOf(student, got.removalId, [this.title()]));
-      this.replaced.set('');
       this.gaveUp.set(true);
     });
   }

@@ -60719,7 +60719,7 @@
     },
     "/api/v1/schulkern.epochs.v1.ModuleService/ListMyModules": {
       "post": {
-        "description": "The modules the caller owns plus those with a not cancelled offering she teaches, by title (the modules in use, or the archived ones with archived = true). No error of its own beyond authorization.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "The modules the caller owns plus those with a not cancelled offering she teaches in the school year (in the summer break the next one), by title (the modules in use, or the archived ones with archived = true). No error of its own beyond authorization.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "ModuleService_ListMyModules",
         "requestBody": {
           "content": {
@@ -60761,7 +60761,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "The modules the caller owns plus those with a not cancelled offering she teaches, by title (the modules in use, or the archived ones with archived = true).",
+        "summary": "The modules the caller owns plus those with a not cancelled offering she teaches in the school year (in the summer break the next one), by title (the modules in use, or the archived ones with archived = true).",
         "tags": [
           "ModuleService"
         ],

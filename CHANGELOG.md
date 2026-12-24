@@ -20,6 +20,10 @@ A target the coach sets holds from that epoch to the end of the school year. An 
 
 The evaluations are filtered by site, level and coach, and the choice is kept (migration 0452). The details of a child open below her row. The coach decides for each child whether *Ziel* is printed; the parents never see it. The year evaluation has the epochs one below the other in the colours of the school and of the subjects, on the screen and in the PDF.
 
+## 2026-12-24: whose module it is, and where a click leads (issue 488, wishes 479 to 482)
+
+The lists of the modules say who wrote a module and who teaches it, and the search finds both. *Meine Module* has what she wrote and what she teaches this school year, with the way to each offering, also in another epoch; a colleague's module of an earlier year is no longer there. The PDF of the list and of the timetable stand at the same place. Whoever chose an offering in the place of one she gave up is in the week plan afterwards, with *Rückgängig*.
+
 ## 2026-12-24: the emergency list to hang up, and the important information of a child (issue 463, wish 448)
 
 *Wichtige Infos* are written down once at the child, by the secretary, the school admin or her coach, sealed like the health profile and with every access in the log. Parents report a change under *Gesundheit und Notfall*; it holds once the office has confirmed it. They also say whether the text may stand on the list on the wall.

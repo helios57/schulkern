@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { TimeGrid } from '../../../../gen/schulkern/core/v1/settings';
@@ -13,6 +22,7 @@ import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { EpochsApi } from '../epochs.api';
+import { PrintButton } from '../exports/print-button';
 import { KINDS } from '../teacher/labels';
 import { ModulesApi } from '../teacher/modules.api';
 import { CatalogScopeBar } from '../teacher/scope';
@@ -51,7 +61,7 @@ import { STATE_LOOK, rangeText } from './epochs';
  */
 @Component({
   selector: 'sk-catalog-page',
-  imports: [RouterLink, Button, Chip, Icon, CatalogScopeBar, TimetableView],
+  imports: [RouterLink, Button, Chip, Icon, CatalogScopeBar, PrintButton, TimetableView],
   templateUrl: './catalog.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -103,6 +113,8 @@ export class CatalogPage {
   protected readonly limit = signal(PAGE);
 
   /** *Stundenplan* instead of the list. */
+  /** The timetable while it is on the screen: its PDF button stands in the head of the page. */
+  protected readonly table = viewChild(TimetableView);
   protected readonly timetable = signal(this.route.snapshot.queryParamMap.get('view') === 'timetable');
   /** Moves with every live change of an offering or a plan. */
   protected readonly live = this.modules.changes;

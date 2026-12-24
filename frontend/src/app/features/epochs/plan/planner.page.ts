@@ -154,6 +154,8 @@ export class PlannerPage {
   protected readonly removed = signal<Undo | undefined>(undefined);
   /** The whole-year series that *Frei lassen* or a tap on the chosen one left in place: the page says why. */
   protected readonly kept = signal('');
+  /** What she did on the page of an offering that led here (`PlanApi.arrival`). */
+  protected readonly arrived = signal('');
   /** The weekday the phone shows: today's, else Monday. */
   protected readonly day = signal(this.today());
 
@@ -392,6 +394,7 @@ export class PlannerPage {
   private leave(): void {
     this.place++;
     this.removed.set(undefined);
+    this.arrived.set('');
     this.kept.set('');
     this.sheet.set(undefined);
     this.closedNow.set(false);
@@ -423,6 +426,7 @@ export class PlannerPage {
       this.currentYear.set(answer.currentYear);
       this.gridUnlocks.set(answer.gridUnlocks);
       if (answer.plan) this.model.set(new PlanModel(grid, answer.plan));
+      this.arrive(grid.epoch?.id ?? '');
       this.notStudent.set(false);
       this.failed.set(false);
     } catch (e) {
@@ -430,6 +434,16 @@ export class PlannerPage {
       if (e instanceof GrpcError && e.code === GrpcStatus.PERMISSION_DENIED) this.notStudent.set(true);
       else this.failed.set(true);
     }
+  }
+
+  /** Takes what the page of an offering handed over, once and only for the child and the epoch it is about. */
+  private arrive(epochId: string): void {
+    const it = this.api.arrival;
+    this.api.arrival = undefined;
+    if (!it || it.studentId !== this.api.child() || it.epochId !== epochId) return;
+    this.arrived.set(it.text);
+    this.removed.set(it.undo);
+    if (it.weekday > 0) this.day.set(it.weekday);
   }
 
   /** A grid was unlocked or taken back: the planner loads again, and with it the offerings of that grid. */
@@ -793,6 +807,7 @@ export class PlannerPage {
     if (this.asked.length <= 1) this.closedNow.set(false);
     this.low.set('');
     this.kept.set('');
+    this.arrived.set('');
     try {
       const got = await call();
       if (place !== this.place) return true;

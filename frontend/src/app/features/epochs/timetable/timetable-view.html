@@ -3,26 +3,16 @@
     <sk-icon name="alert" />{{ i18n.t('plan.timetable.failed') }}
   </p>
 }
-@if (answer() || grids().length > 1) {
+@if (grids().length > 1) {
   <div class="sk-tt-head">
-    @if (grids().length > 1) {
-      <div class="sk-field sk-cat-select">
-        <label class="sk-label" for="tt-grid">{{ i18n.t('plan.timetable.grid') }}</label>
-        <select class="sk-input" id="tt-grid" (change)="pickGrid(value($event))" data-e2e="timetable.grid">
-          @for (g of grids(); track g.id) {
-            <option [value]="g.id" [selected]="g.id === shownGrid()">{{ g.name }}</option>
-          }
-        </select>
-      </div>
-    }
-    @if (answer()) {
-      <sk-print-button
-        [label]="i18n.t('plan.timetable.pdf')"
-        [failure]="i18n.t('plan.timetable.pdf.failed')"
-        [make]="makePdf"
-        e2e="timetable.pdf"
-      />
-    }
+    <div class="sk-field sk-cat-select">
+      <label class="sk-label" for="tt-grid">{{ i18n.t('plan.timetable.grid') }}</label>
+      <select class="sk-input" id="tt-grid" (change)="pickGrid(value($event))" data-e2e="timetable.grid">
+        @for (g of grids(); track g.id) {
+          <option [value]="g.id" [selected]="g.id === shownGrid()">{{ g.name }}</option>
+        }
+      </select>
+    </div>
   </div>
 }
 @if (answer(); as t) {

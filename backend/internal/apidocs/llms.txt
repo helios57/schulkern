@@ -441,7 +441,7 @@
 - /api/v1/schulkern.epochs.v1.ModuleService/DeleteModule  [roles TEACHER,SCHOOL_ADMIN]: Deletes a module for good: only while none of its offerings was ever released; its drafts and the prerequisite rules naming it go with it; its code is never given again.
 - /api/v1/schulkern.epochs.v1.ModuleService/GetModule  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: One module with its rules, for its form, also an archived one.
 - /api/v1/schulkern.epochs.v1.ModuleService/ListAllModules  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Every module of the school in use (archived = true: the archived ones), by title, each with whether the caller may edit it and its author.
-- /api/v1/schulkern.epochs.v1.ModuleService/ListMyModules  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The modules the caller owns plus those with a not cancelled offering she teaches, by title (the modules in use, or the archived ones with archived = true).
+- /api/v1/schulkern.epochs.v1.ModuleService/ListMyModules  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The modules the caller owns plus those with a not cancelled offering she teaches in the school year (in the summer break the next one), by title (the modules in use, or the archived ones with archived = true).
 - /api/v1/schulkern.epochs.v1.ModuleService/RestoreModule  [roles TEACHER,SCHOOL_ADMIN]: Brings an archived module back; restoring a module in use changes nothing and writes no audit row.
 - /api/v1/schulkern.epochs.v1.ModuleService/SetModuleRules  [roles TEACHER,SCHOOL_ADMIN]: Replaces the rules of a module; a rule never blocks an enrolment.
 - /api/v1/schulkern.epochs.v1.ModuleService/UpdateModule  [roles TEACHER,SCHOOL_ADMIN]: Changes a module's fields; the code stays.

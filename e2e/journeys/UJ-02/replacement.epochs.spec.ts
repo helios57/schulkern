@@ -51,9 +51,7 @@ test.describe('UJ-02 the replacement of an offering that was given up', () => {
     await expect(page.getByTestId('info.alt')).toHaveCount(0);
     await shot('UJ-02.S107', 'OfferingInfo');
     await replace.getByRole('button', { name: 'Einschreiben: Töpfern' }).click();
-    await expect(page.getByTestId('info.replaced.text')).toHaveText('«Töpfern»: eingeschrieben.');
-    await expect(replace).toHaveCount(0);
-    await expect(page.getByTestId('info.state')).toHaveCount(0);
+    await expect(page.getByTestId('plan.arrived')).toHaveText('«Töpfern»: eingeschrieben.');
     expect(await plan()).toEqual([[toepfern, CONFIRMED]]);
 
     // The same from an offering without a maximum; the rule of the new one is named before it is saved.
@@ -66,9 +64,8 @@ test.describe('UJ-02 the replacement of an offering that was given up', () => {
     expect(await plan()).toEqual([]);
     await shot('UJ-02.S107', 'OfferingInfo');
     await sheet.getByTestId('plan.sheet.confirm').click();
-    await expect(page.getByTestId('info.replaced.text')).toHaveText('«Zeichnen»: wartet auf Entscheid.');
+    await expect(page.getByTestId('plan.arrived')).toHaveText('«Zeichnen»: wartet auf Entscheid.');
     expect(await plan()).toEqual([[zeichnen, WAITS]]);
-    await page.getByTestId('info.replaced.toPlan').click();
-    await expect(page).toHaveURL(/\/plan$/);
+    await expect(page).toHaveURL(/\/plan\?epoch=/);
   });
 });
