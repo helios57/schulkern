@@ -3,6 +3,7 @@ package health_test
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -17,6 +18,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/health"
 	healthv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/health/v1"
 	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
+	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
 // The important information of these tests; leaks looks for its words everywhere.
@@ -81,7 +83,16 @@ func (s *site) enter(ctx context.Context, id string, version int64, text string)
 }
 
 func (s *site) report(ctx context.Context, id string, version int64, text string) error {
-	_, err := s.svc.EmergencyList().ReportImportantInfo(ctx, &healthv1.ReportImportantInfoRequest{IdempotencyKey: key(), StudentId: id, RowVersion: version, Text: text})
+	seen, err := s.svc.EmergencyList().GetImportantInfo(ctx, &healthv1.GetImportantInfoRequest{StudentId: id})
+	if err != nil {
+		seen = nil
+	}
+	return s.reportOver(ctx, id, version, seen.GetReport().GetRowVersion(), text)
+}
+
+// reportOver reports over the report that she sees, 0 for none.
+func (s *site) reportOver(ctx context.Context, id string, version, report int64, text string) error {
+	_, err := s.svc.EmergencyList().ReportImportantInfo(ctx, &healthv1.ReportImportantInfoRequest{IdempotencyKey: key(), StudentId: id, RowVersion: version, ReportVersion: report, Text: text})
 	return err
 }
 
@@ -201,7 +212,7 @@ func TestImportantInfo_reported(t *testing.T) {
 	if got = s.important(mirjam, s.leo); got.Report != nil {
 		t.Errorf("taken back: %+v", got.Report)
 	}
-	same(t, "nothing to take back", s.since(func() { s.ok(s.report(mirjam, s.leo, 2, info+", neu")) }), "")
+	same(t, "nothing to take back", s.since(func() { s.ok(s.reportOver(mirjam, s.leo, 2, 0, info+", neu")) }), "")
 }
 
 // While the school has no active secretary, the school admins hear of a report.
@@ -366,6 +377,17 @@ func TestEmergencyListTasks_outdated(t *testing.T) {
 	s.exec(`UPDATE students SET email = 'leo@example.ch', birth_date = '2017-01-01' WHERE student_id = $1::uuid`, s.leo)
 	old("what does not stand on it", false)
 
+	print()
+	s.exec(`UPDATE users SET first_name = 'Miriam' WHERE user_id = $1::uuid`, s.user("Mirjam Keller"))
+	old("the name of whom to call", true)
+	print()
+	s.exec(`INSERT INTO pickup_restrictions (student_id, person_name, reference, valid_period, recorded_at) VALUES ($1::uuid, 'Erika Beispiel', 'KESB', daterange('2026-11-01', NULL), $2)`, s.leo, s.clock.Now())
+	old("a restriction", true)
+	print()
+	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2026-11-02') WHERE student_id = $1::uuid AND active_period @> '2026-11-18'::date`, s.student("Mael", "Wyss"))
+	old("a child who left", true)
+	print()
+
 	// A list that does not hang any more is forgotten; once more is no error.
 	s.exec(`UPDATE students SET mobile = '+41790004455' WHERE student_id = $1::uuid`, s.leo)
 	id := s.tasks().Outdated[0].PrintId
@@ -376,6 +398,64 @@ func TestEmergencyListTasks_outdated(t *testing.T) {
 	old("taken down", false)
 	_, err = s.svc.EmergencyList().TakeDownEmergencyList(andrea, &healthv1.TakeDownEmergencyListRequest{IdempotencyKey: key(), PrintId: "x"})
 	want(t, "no print", err, codes.InvalidArgument, "print_id")
+}
+
+// A teacher whose school shows her only the children of her own sites prints a part of the school: that is no list the office hears of (UJ-06.S84).
+func TestEmergencyListTasks_ownSitesOnly(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	lukas := s.as("Lukas Meier")
+	one := s.text(`INSERT INTO sites (name) VALUES ('Lernwil') RETURNING site_id::text`)
+	two := s.text(`INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`)
+	s.exec(`UPDATE classes SET site_id = CASE WHEN name = 'Basisstufe' THEN $2::uuid ELSE $1::uuid END`, one, two)
+	s.exec(`UPDATE contact_list_settings SET teachers_own_site = true`)
+	s.exec(`UPDATE student_enrollments SET coach_user_id = NULL WHERE coach_user_id = $1::uuid AND class_id IN (SELECT class_id FROM classes WHERE name = 'Basisstufe')`, s.user("Lukas Meier"))
+	_, _, err := s.print(lukas, &healthv1.PrintEmergencyListRequest{})
+	s.ok(err)
+	if n := s.text(`SELECT count(*)::text FROM emergency_list_prints`); n != "0" {
+		t.Errorf("a part of the school counts as its list: %s", n)
+	}
+	_, _, err = s.print(lukas, &healthv1.PrintEmergencyListRequest{SiteId: one})
+	s.ok(err)
+	if n := s.text(`SELECT count(*)::text FROM emergency_list_prints WHERE site_id = $1::uuid`, one); n != "1" {
+		t.Errorf("her own site as a whole: %s", n)
+	}
+}
+
+// A number that changes while the list is printed stands on the paper as it was: the print is out of date from the start, never taken for the new list.
+func TestEmergencyListTasks_changedWhilePrinting(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	lukas, ctx := s.as("Lukas Meier"), context.Background()
+	class := s.on(lukas, s.leo).ClassId
+	// Only the list of a teacher looks at this table, after it has read the children: she waits there while Leo's number changes.
+	hold, err := s.pool.Begin(ctx)
+	s.ok(err)
+	defer func() { _ = hold.Rollback(ctx) }()
+	_, err = hold.Exec(ctx, `LOCK TABLE contact_list_settings IN ACCESS EXCLUSIVE MODE`)
+	s.ok(err)
+	type done struct {
+		file []byte
+		err  error
+	}
+	printed := make(chan done, 1)
+	go func() {
+		_, file, err := s.print(lukas, &healthv1.PrintEmergencyListRequest{ClassId: class})
+		printed <- done{file, err}
+	}()
+	testfx.Eventually(t, "the print waits", func() bool {
+		return s.text(`SELECT count(*)::text FROM pg_locks WHERE NOT granted AND relation = 'contact_list_settings'::regclass`) == "1"
+	})
+	s.exec(`UPDATE students SET mobile = '+41790004455' WHERE student_id = $1::uuid`, s.leo)
+	s.ok(hold.Commit(ctx))
+	got := <-printed
+	s.ok(got.err)
+	if strings.Contains(string(pdftest.Plain(got.file)), "000 44 55") {
+		t.Fatal("the paper has the new number: the test changed it too early")
+	}
+	if x := s.tasks().Outdated; len(x) != 1 {
+		t.Errorf("the print with the old number counts as up to date: %+v", x)
+	}
 }
 
 // Step UJ-06.E80 (Go): who is not the coach, not the office and no guardian of the child reads and changes nothing, and the log says so.
@@ -477,7 +557,7 @@ func TestImportantInfo_lostKey(t *testing.T) {
 	andrea, mirjam := s.as("Andrea Brunner"), s.as("Mirjam Keller")
 	_, err := s.enter(andrea, s.leo, 0, info)
 	s.ok(err)
-	s.ok(s.report(mirjam, s.leo, 1, info+"!"))
+	s.ok(s.reportOver(mirjam, s.leo, 1, 0, info+"!"))
 	s.ok(s.agree(mirjam, s.leo, true))
 	other, err := crypto.ParseKeys(strings.Replace(crypto.NewKeySpec(), "v1:", "v9:", 1))
 	s.ok(err)
@@ -514,6 +594,154 @@ func TestRetention_importantInfo(t *testing.T) {
 	if got := s.text(count); got != "0" {
 		t.Errorf("a year after: %s", got)
 	}
+}
+
+// guardian makes somebody a guardian of a child from today on.
+func (s *site) guardian(name, student string, custody bool) {
+	s.t.Helper()
+	s.exec(`INSERT INTO guardians (user_id, created_at, updated_at) SELECT $1::uuid, $2, $2 WHERE NOT EXISTS (SELECT 1 FROM guardians WHERE user_id = $1::uuid)`, s.user(name), s.clock.Now())
+	s.exec(`INSERT INTO student_guardians (student_id, guardian_id, custody, academic_view, billing, pickup, consent_authority, info_only, valid_period)
+		SELECT $1::uuid, guardian_id, $3, $3, false, false, $3, false, daterange('2026-08-01', NULL) FROM guardians WHERE user_id = $2::uuid`,
+		student, s.user(name), custody)
+}
+
+func (s *site) events() string {
+	return s.text(`SELECT count(*)::text FROM domain_events WHERE type = $1`, health.EventImportant)
+}
+
+// What somebody with a reduced view of a child prints is no list to hang up (UJ-06.E82): her own child, with custody or without and named by a
+// restriction, stands on it with the name and that the office knows, the same with and without a text, and the print of the office stays the one that counts.
+func TestPrintEmergencyList_reducedView(t *testing.T) {
+	t.Parallel()
+	for name, custody := range map[string]bool{"own child with custody": true, "without custody, named by a restriction": false} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			s := newSite(t)
+			andrea, karin := s.as("Andrea Brunner"), s.as("Karin Tobler")
+			mael := s.student("Mael", "Wyss")
+			s.exec(`UPDATE students SET mobile = '+41790004346' WHERE student_id = $1::uuid`, mael)
+			s.exec(`INSERT INTO guardian_phones (guardian_id, kind, number) SELECT guardian_id, 'WORK', '+41440009911' FROM guardians WHERE user_id = $1::uuid ON CONFLICT DO NOTHING`, s.user("Sandra Wyss"))
+			class := s.on(andrea, mael).ClassId
+			_, _, err := s.print(karin, &healthv1.PrintEmergencyListRequest{ClassId: class})
+			s.ok(err)
+			_, _, err = s.print(karin, &healthv1.PrintEmergencyListRequest{OnlyImportant: true})
+			want(t, "nobody has important information", err, codes.FailedPrecondition, "empty")
+			s.guardian("Andrea Brunner", mael, custody)
+			if !custody {
+				s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
+					SELECT $1::uuid, guardian_id, 'KESB', daterange('2026-11-01', NULL), $3 FROM guardians WHERE user_id = $2::uuid`, mael, s.user("Andrea Brunner"), s.clock.Now())
+			}
+			before := s.text(`SELECT string_agg(printed_by::text || encode(content, 'hex'), ' ') FROM emergency_list_prints`)
+			paper := func(only bool) string {
+				t.Helper()
+				_, file, err := s.print(andrea, &healthv1.PrintEmergencyListRequest{ClassId: class, OnlyImportant: only})
+				s.ok(err)
+				return string(pdftest.Plain(file))
+			}
+			for _, only := range []bool{false, true} {
+				without := paper(only)
+				_, err := s.enter(karin, mael, s.important(karin, mael).RowVersion, info)
+				s.ok(err)
+				s.ok(s.agree(s.as("Sandra Wyss"), mael, true))
+				same(t, "the texts read for the paper", s.since(func() {
+					if with := paper(only); with != without {
+						t.Errorf("only %t: the paper tells whether there is a text", only)
+					}
+				}), "")
+				if !strings.Contains(without, "Wyss Mael") || !strings.Contains(without, "im Sekretariat nachfragen") || strings.Contains(without, "Kinderallergologe") ||
+					strings.Contains(without, "000 99 11") || strings.Contains(without, "000 43 46") || strings.Contains(without, "Sandra") || strings.Contains(without, "keine Telefonnummer erfasst.\nWyss") {
+					t.Errorf("only %t: the paper says more or less than to ask:\n%s", only, without)
+				}
+				_, err = s.enter(karin, mael, s.important(karin, mael).RowVersion, "")
+				s.ok(err)
+			}
+			if after := s.text(`SELECT string_agg(printed_by::text || encode(content, 'hex'), ' ') FROM emergency_list_prints`); after != before {
+				t.Error("her print took the place of the one that hangs")
+			}
+		})
+	}
+}
+
+// Whoever is kept from a child hears nothing of her as staff, neither in a notice nor among the tasks; somebody who may decide does.
+func TestImportantInfo_staffKeptFromTheChild(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	andrea, mirjam := s.as("Andrea Brunner"), s.as("Mirjam Keller")
+	s.as("Karin Tobler")
+	s.guardian("Andrea Brunner", s.leo, false)
+	s.guardian("Lukas Meier", s.leo, false) // his coach
+	s.as("Lukas Meier")
+	s.ok(s.report(mirjam, s.leo, 0, info))
+	same(t, "told of the report", s.told(health.KindImportantReported), "Karin Tobler")
+	if x := s.tasks(); len(x.Reports) != 0 {
+		t.Errorf("her tasks: %+v", x.Reports)
+	}
+	s.ok(s.report(mirjam, s.nora, 0, info))
+	if x := s.tasks(); len(x.Reports) != 1 || x.Reports[0].StudentName != "Norah Keller" {
+		t.Errorf("her tasks with another child: %+v", x.Reports)
+	}
+	karin := s.as("Karin Tobler")
+	s.ok(s.decide(karin, s.leo, 0, s.important(karin, s.leo).Report.RowVersion, true))
+	same(t, "told of the change", s.told(health.KindImportantChanged), "Mirjam Keller")
+	s.exec(`UPDATE student_guardians SET custody = true WHERE student_id = $1::uuid AND guardian_id = (SELECT guardian_id FROM guardians WHERE user_id = $2::uuid)`, s.leo, s.user("Andrea Brunner"))
+	s.ok(s.report(mirjam, s.leo, 1, "neu"))
+	if x, err := s.svc.EmergencyList().GetEmergencyListTasks(andrea, &healthv1.GetEmergencyListTasksRequest{}); err != nil || len(x.Reports) != 2 {
+		t.Errorf("with custody: %+v, %v", x, err)
+	}
+}
+
+// What a report says may hold already when it is confirmed: the report goes, and every open page and the log hear it.
+func TestImportantInfo_confirmedWithoutAChange(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	andrea, mirjam := s.as("Andrea Brunner"), s.as("Mirjam Keller")
+	s.ok(s.report(mirjam, s.leo, 0, info))
+	_, err := s.enter(andrea, s.leo, 0, info)
+	s.ok(err)
+	version, before := s.important(andrea, s.leo).Report.RowVersion, s.events()
+	same(t, "the log", s.since(func() { s.ok(s.decide(andrea, s.leo, 1, version, true)) }), "DELETE Andrea Brunner/SECRETARY Leo important_info_report IMPORTANT_INFO_REPORT")
+	if s.events() == before {
+		t.Error("no open page hears that the report is gone")
+	}
+	if x := s.important(andrea, s.leo); x.Report != nil || x.RowVersion != 1 {
+		t.Errorf("after it: %+v", x)
+	}
+}
+
+// Two parents report at once: the second reads the first report before hers takes its place.
+func TestImportantInfo_twoParentsReport(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	sandra, reto := s.as("Sandra Wyss"), s.as("Reto Wyss")
+	mael := s.student("Mael", "Wyss")
+	s.ok(s.reportOver(sandra, mael, 0, 0, info))
+	want(t, "over a report he has not seen", s.reportOver(reto, mael, 0, 0, "Bus"), codes.Aborted, "stale")
+	seen := s.important(reto, mael).Report
+	if seen.GetText().GetText() != info || seen.GetReportedByName() != "Sandra Wyss" {
+		t.Fatalf("he reads %+v", seen)
+	}
+	s.ok(s.reportOver(reto, mael, 0, seen.RowVersion, info+", und der Bus"))
+	want(t, "taking back a report she has not seen", s.reportOver(sandra, mael, 0, seen.RowVersion, ""), codes.Aborted, "stale")
+}
+
+// The answer to a save says who was told, and that nothing changed.
+func TestSaveImportantInfo_saysWhoWasTold(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	andrea, lukas := s.as("Andrea Brunner"), s.as("Lukas Meier")
+	save := func(ctx context.Context, version int64, text string) string {
+		t.Helper()
+		out, err := s.svc.EmergencyList().SaveImportantInfo(ctx, &healthv1.SaveImportantInfoRequest{IdempotencyKey: key(), StudentId: s.leo, RowVersion: version, Text: text})
+		s.ok(err)
+		return fmt.Sprint(out.Changed, out.GuardiansTold, out.CoachTold)
+	}
+	s.exec(`UPDATE users SET status = 'INVITED' WHERE user_id = $1::uuid`, s.user("Mirjam Keller"))
+	same(t, "while Mirjam never signed in", save(andrea, 0, info), "true false true")
+	same(t, "the same again", save(andrea, 1, info), "false false false")
+	s.as("Mirjam Keller")
+	s.exec(`UPDATE users SET status = 'ACTIVE' WHERE user_id = $1::uuid`, s.user("Mirjam Keller"))
+	same(t, "by the coach", save(lukas, 1, "neu"), "true true false")
+	same(t, "by the office", save(andrea, 2, info), "true true true")
 }
 
 // Everybody of lists is nobody's guardian, so a digest never depends on who printed.

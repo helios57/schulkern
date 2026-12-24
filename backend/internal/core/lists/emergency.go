@@ -60,6 +60,8 @@ type EmergencyRow struct {
 	Text      string
 	// Version tells one text from another without saying it; it goes into the digest alone.
 	Version int64
+	// NameOnly: whoever prints reads about her only as a guardian does. The page says her name and to ask in the office.
+	NameOnly bool
 }
 
 // Digest is what a printed list says, as 32 bytes that name nobody: the children, the names and the numbers of whom to call, whom she is not handed over to
@@ -162,6 +164,10 @@ type wallBlock struct {
 
 func (l Look) wall(r EmergencyRow) wallBlock {
 	b := wallBlock{row: r}
+	if r.NameOnly {
+		b.note = l.t(i18n.ListEmergencyAsk, nil)
+		return b
+	}
 	for _, h := range r.Homes {
 		for _, n := range h.Phones {
 			b.private = append(b.private, FormatPhone(n))

@@ -55,6 +55,9 @@ a{color:inherit}
     <sc-if value="{{old}}" hint-placeholder-val="{{ false }}">
       <div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px"><span>Seit du die Liste geöffnet hast, hat sich etwas geändert.</span><button type="button" class="sk-btn" style="align-self: flex-start">Neuen Stand laden</button></div></div>
     </sc-if>
+    <sc-if value="{{partly}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-banner" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span style="flex: 1; min-width: 0">Auf der Liste steht ein Kind, über das du nur liest, was Eltern lesen. Auf deinem Ausdruck steht bei ihm nur der Name und «im Sekretariat nachfragen», und er zählt nicht als Aushang. Bitte eine Person aus dem Team, die Liste zum Aufhängen zu drucken.</span></div>
+    </sc-if>
     <sc-if value="{{printed}}" hint-placeholder-val="{{ false }}"><p class="sk-sm sk-m0" role="status">Die Liste ist gespeichert. Häng sie nur dort auf, wo nur das Team sie sieht.</p></sc-if>
     <sc-if value="{{shut}}" hint-placeholder-val="{{ false }}">
       <div class="sk-empty"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><div>Die Liste enthält Gesundheitsangaben. Bestätige zuerst, dass du es bist.</div><button type="button" class="sk-btn sk-btn--primary">Liste öffnen</button></div>
@@ -91,7 +94,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"Liste","options":["Liste","Aushang nicht mehr aktuell","gedruckt","etwas hat sich geändert","noch nicht bestätigt"],"section":"Zustand"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1500}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"Liste","options":["Liste","Aushang nicht mehr aktuell","gedruckt","etwas hat sich geändert","eigenes Kind","noch nicht bestätigt"],"section":"Zustand"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1500}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { only: false }; }
   renderVals() {
@@ -107,7 +110,7 @@ class Component extends DCLogic {
     const children = all.filter((c) => !this.state.only || c.info).map((c) => Object.assign({ info: '', not: '', noPhone: false }, c, { hasInfo: !!c.info, hasNot: !!c.not }));
     return Object.assign(this.look(), {
       children: children, count: children.length + ' Kinder', only: this.state.only, setOnly: (e) => this.setState({ only: e.target.checked }),
-      outdated: z === 'Aushang nicht mehr aktuell', printed: z === 'gedruckt', old: z === 'etwas hat sich geändert', shut: z === 'noch nicht bestätigt', hasList: z !== 'noch nicht bestätigt'
+      outdated: z === 'Aushang nicht mehr aktuell', printed: z === 'gedruckt', partly: z === 'eigenes Kind', old: z === 'etwas hat sich geändert', shut: z === 'noch nicht bestätigt', hasList: z !== 'noch nicht bestätigt'
     });
   }
 

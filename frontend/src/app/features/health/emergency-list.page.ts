@@ -124,6 +124,21 @@ export class EmergencyListPage {
     const n = this.shown().length;
     return this.i18n.t(n === 1 ? 'lists.count.one' : 'lists.count.other', { n });
   });
+  /**
+   * Whether a print would hold a child whom she reads about only as a guardian does: the paper says her name and to ask in the office, and it is no list
+   * to hang up. Such a child stands among those with important information too, so that nobody learns whether there is any.
+   */
+  protected readonly partly = computed(() => {
+    const own = this.rows().filter((r) => r.own);
+    return ({ siteId, levelId, classId }: Pick<Narrowed, 'siteId' | 'levelId' | 'classId'>) =>
+      own.some(
+        (r) =>
+          (!siteId || r.siteId === siteId) &&
+          (!levelId || r.levelId === levelId) &&
+          (!classId || r.classId === classId),
+      );
+  });
+  protected readonly partlyShown = computed(() => this.partly()({ ...this.choice(), classId: this.classId() }));
   protected readonly printLine = computed(() =>
     [placeLine(this.i18n, this.choice(), this.list()?.head), this.count()].filter(Boolean).join(' · '),
   );
@@ -194,7 +209,8 @@ export class EmergencyListPage {
     try {
       const request = { siteId, levelId, classId, onlyImportant, byFirstName: this.byFirstName() };
       saveFile(this.document, await this.confirmed(() => this.api.print(request)));
-      this.printed.set(this.i18n.t('health.list.printed'));
+      const partly = this.partly()({ siteId, levelId, classId });
+      this.printed.set(this.i18n.t(partly ? 'health.list.printed.partly' : 'health.list.printed'));
     } catch (error) {
       if (error instanceof StepUpCancelled) return;
       console.warn('the emergency list was not printed', error);

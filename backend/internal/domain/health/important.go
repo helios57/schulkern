@@ -3,6 +3,7 @@ package health
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -237,45 +238,69 @@ func (s *EmergencyList) SaveImportantInfo(ctx context.Context, req *healthv1.Sav
 	out := &healthv1.SaveImportantInfoResponse{}
 	return out, s.keep(ctx, req.GetIdempotencyKey(), methodSaveInfo, req.GetStudentId(), out, func(st standing) bool { return st.change },
 		func(tx pgx.Tx, now time.Time, p session.Principal, st standing, id string) error {
-			var err error
-			out.RowVersion, err = s.write(ctx, tx, now, p, st, id, req.GetRowVersion(), text)
+			w, err := s.write(ctx, tx, now, p, st, id, req.GetRowVersion(), text)
+			out.RowVersion, out.Changed, out.GuardiansTold, out.CoachTold = w.version, w.changed, w.guardians, w.coach
 			return err
 		})
 }
 
+// written is what became of a text: its version, whether it is another one, and who reads the notice of it now.
+type written struct {
+	version                   int64
+	changed, guardians, coach bool
+}
+
 // write saves the text, tells the guardians with custody and the coach, and appends the entry; the same text again is no change.
-func (s *EmergencyList) write(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, st standing, id string, version int64, text string) (int64, error) {
-	next, changed, err := importantinfo.Save(ctx, tx, s.keys, now, id, p.UserID, version, text)
-	if err != nil || !changed {
-		return next, err
+func (s *EmergencyList) write(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, st standing, id string, version int64, text string) (written, error) {
+	var w written
+	var err error
+	if w.version, w.changed, err = importantinfo.Save(ctx, tx, s.keys, now, id, p.UserID, version, text); err != nil || !w.changed {
+		return w, err
 	}
 	custodians, err := people.CustodiansOf(ctx, tx, duty.DayOf(now), id)
 	if err != nil {
-		return 0, err
+		return w, err
 	}
 	coach, err := coachOf(ctx, tx, now, id)
 	if err != nil {
-		return 0, err
+		return w, err
 	}
-	who := []string{coach}
+	// A coach who is kept from the child hears nothing as her coach; with custody she is among the guardians.
+	staff, err := notKept(ctx, tx, now, id, []string{coach})
+	if err != nil {
+		return w, err
+	}
+	var guardians []string
 	for _, c := range custodians {
-		who = append(who, c.UserID)
+		guardians = append(guardians, c.UserID)
 	}
-	if err := tellImportant(ctx, tx, now, p.UserID, id, KindImportantChanged, who...); err != nil {
-		return 0, err
+	told, err := tellImportant(ctx, tx, now, p.UserID, id, KindImportantChanged, slices.Concat(staff, guardians)...)
+	if err != nil {
+		return w, err
 	}
+	// An account that never signed in holds the notice for later, but nobody reads it now.
+	rows, err := tx.Query(ctx, `SELECT user_id::text FROM users WHERE user_id = ANY($1::uuid[]) AND status = 'ACTIVE'`, told)
+	if err != nil {
+		return w, err
+	}
+	reads, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return w, err
+	}
+	w.guardians = slices.ContainsFunc(guardians, func(g string) bool { return slices.Contains(reads, g) })
+	w.coach = slices.ContainsFunc(staff, func(c string) bool { return slices.Contains(reads, c) })
 	if err := importantChanged(ctx, tx, now, id); err != nil {
-		return 0, err
+		return w, err
 	}
 	action := accesslog.Update
 	switch {
 	case text == "":
 		action = accesslog.Delete
-	case next == 1:
+	case w.version == 1:
 		action = accesslog.Create
 	}
 	_, err = accesslog.Append(ctx, tx, accesslog.Entry{At: now, Actor: p.UserID, Role: st.role, Action: action, Student: id, Fields: []string{importantinfo.Field}, Purpose: purposeImportant})
-	return next, err
+	return w, err
 }
 
 // ReportImportantInfo keeps what a guardian reports until the office has decided. See the contract in emergency_list.proto.
@@ -294,6 +319,14 @@ func (s *EmergencyList) ReportImportantInfo(ctx context.Context, req *healthv1.R
 			if x.Version != req.GetRowVersion() {
 				return importantinfo.ErrStale
 			}
+			// The other parent may have reported something else meanwhile: hers is shown, never replaced unseen.
+			open, err := importantinfo.ReportOf(ctx, tx, s.keys, id)
+			if err != nil {
+				return err
+			}
+			if open.Version != req.GetReportVersion() {
+				return importantinfo.ErrStale
+			}
 			e := accesslog.Entry{At: now, Actor: p.UserID, Role: st.role, Action: accesslog.Update, Student: id, Fields: []string{importantinfo.ReportField}, Purpose: purposeReported}
 			if x.Failure == nil && x.Value == text {
 				dropped, err := importantinfo.DropReport(ctx, tx, id)
@@ -305,11 +338,11 @@ func (s *EmergencyList) ReportImportantInfo(ctx context.Context, req *healthv1.R
 				if err := importantinfo.SaveReport(ctx, tx, s.keys, now, id, p.UserID, text); err != nil {
 					return err
 				}
-				who, err := secretaries(ctx, tx, now)
+				who, err := deciders(ctx, tx, now, id)
 				if err != nil {
 					return err
 				}
-				if err := tellImportant(ctx, tx, now, p.UserID, id, KindImportantReported, who...); err != nil {
+				if _, err := tellImportant(ctx, tx, now, p.UserID, id, KindImportantReported, who...); err != nil {
 					return err
 				}
 			}
@@ -340,12 +373,13 @@ func (s *EmergencyList) DecideImportantInfoReport(ctx context.Context, req *heal
 				return err
 			}
 			if req.GetConfirm() {
-				_, err := s.write(ctx, tx, now, p, st, id, req.GetRowVersion(), r.Value)
+				if _, err := s.write(ctx, tx, now, p, st, id, req.GetRowVersion(), r.Value); err != nil {
+					return err
+				}
+			} else if _, err := tellImportant(ctx, tx, now, p.UserID, id, KindImportantDeclined, r.ByID); err != nil {
 				return err
 			}
-			if err := tellImportant(ctx, tx, now, p.UserID, id, KindImportantDeclined, r.ByID); err != nil {
-				return err
-			}
+			// Also when the text says so already: the report is gone, for every open page and for the log.
 			if err := importantChanged(ctx, tx, now, id); err != nil {
 				return err
 			}
@@ -402,23 +436,41 @@ func importantChanged(ctx context.Context, tx pgx.Tx, now time.Time, studentID s
 	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: EventImportant, EntityID: entity, Payload: payload})
 }
 
-// secretaries are the active accounts of the secretaries, or of the school admins while there is none: whoever confirms a report.
-func secretaries(ctx context.Context, tx pgx.Tx, now time.Time) ([]string, error) {
+// deciders are the active accounts that confirm a report about the child: the secretaries, or the school admins while no secretary may, because
+// there is none or it is her own child.
+func deciders(ctx context.Context, tx pgx.Tx, now time.Time, studentID string) ([]string, error) {
 	rows, err := tx.Query(ctx, `SELECT user_id::text FROM users WHERE roles_at(user_id, roles, $2) & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(authz.RoleSecretary), now)
 	if err != nil {
 		return nil, err
 	}
 	who, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil || len(who) > 0 {
+	if err != nil {
+		return nil, err
+	}
+	if who, err = notKept(ctx, tx, now, studentID, who); err != nil || len(who) > 0 {
 		return who, err
 	}
-	return admins(ctx, tx, now)
+	if who, err = admins(ctx, tx, now); err != nil {
+		return nil, err
+	}
+	return notKept(ctx, tx, now, studentID, who)
 }
 
-func tellImportant(ctx context.Context, tx pgx.Tx, now time.Time, actor, studentID, kind string, who ...string) error {
-	batch := notify.NewBatch(actor, now)
-	if _, err := batch.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectStudent, SubjectID: studentID}, who...); err != nil {
-		return err
+// notKept leaves out of the staff whoever reads about the child only as a guardian does, or is kept from her by a restriction.
+func notKept(ctx context.Context, tx pgx.Tx, now time.Time, studentID string, staff []string) ([]string, error) {
+	kept, err := people.KeptFrom(ctx, tx, duty.DayOf(now), []string{studentID})
+	if err != nil {
+		return nil, err
 	}
-	return batch.Close(ctx, tx)
+	return slices.DeleteFunc(staff, func(u string) bool { return u == "" || kept[studentID][u] }), nil
+}
+
+// tellImportant returns the accounts that got the notice.
+func tellImportant(ctx context.Context, tx pgx.Tx, now time.Time, actor, studentID, kind string, who ...string) ([]string, error) {
+	batch := notify.NewBatch(actor, now)
+	told, err := batch.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectStudent, SubjectID: studentID}, who...)
+	if err != nil {
+		return nil, err
+	}
+	return told, batch.Close(ctx, tx)
 }

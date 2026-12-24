@@ -27,7 +27,7 @@ export async function agreeToList(rpc: RawRpc, studentId: string, agree: boolean
 
 /** What the server answers to every call about a child and the list: reading, writing, reporting, agreeing, deciding, the tasks, the list, a print, the foot. */
 export async function tryEmergencyList(rpc: RawRpc, studentId: string): Promise<(number | 'answered')[]> {
-  const call = { idempotencyKey: crypto.randomUUID(), studentId, rowVersion: 99n, text: 'x' };
+  const call = { idempotencyKey: crypto.randomUUID(), studentId, rowVersion: 99n, reportVersion: 0n, text: 'x' };
   const places = { siteId: '', levelId: '', classId: '', onlyImportant: false, byFirstName: false };
   const { transport } = rpc;
   return [

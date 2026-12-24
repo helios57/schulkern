@@ -96,6 +96,12 @@ export interface SaveImportantInfoRequest {
 export interface SaveImportantInfoResponse {
   /** The version now. */
   rowVersion: bigint;
+  /** The text is another one than before; false: it said so already, and nobody was told. */
+  changed: boolean;
+  /** A guardian who can sign in was told. */
+  guardiansTold: boolean;
+  /** The coach was told; not when she changed it herself. */
+  coachTold: boolean;
 }
 
 /** Reports how the text should read. */
@@ -108,6 +114,8 @@ export interface ReportImportantInfoRequest {
   rowVersion: bigint;
   /** The text, at most 500 characters. */
   text: string;
+  /** The version of the open report on the screen, 0 for none. */
+  reportVersion: bigint;
 }
 
 /** The report is with the office. */
@@ -941,7 +949,7 @@ export const SaveImportantInfoRequest: MessageFns<SaveImportantInfoRequest> = {
 };
 
 function createBaseSaveImportantInfoResponse(): SaveImportantInfoResponse {
-  return { rowVersion: 0n };
+  return { rowVersion: 0n, changed: false, guardiansTold: false, coachTold: false };
 }
 
 export const SaveImportantInfoResponse: MessageFns<SaveImportantInfoResponse> = {
@@ -951,6 +959,15 @@ export const SaveImportantInfoResponse: MessageFns<SaveImportantInfoResponse> = 
         throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
       }
       writer.uint32(8).int64(message.rowVersion);
+    }
+    if (message.changed !== false) {
+      writer.uint32(16).bool(message.changed);
+    }
+    if (message.guardiansTold !== false) {
+      writer.uint32(24).bool(message.guardiansTold);
+    }
+    if (message.coachTold !== false) {
+      writer.uint32(32).bool(message.coachTold);
     }
     return writer;
   },
@@ -976,6 +993,30 @@ export const SaveImportantInfoResponse: MessageFns<SaveImportantInfoResponse> = 
             message.rowVersion = reader.int64() as bigint;
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.changed = reader.bool();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.guardiansTold = reader.bool();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.coachTold = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -995,6 +1036,17 @@ export const SaveImportantInfoResponse: MessageFns<SaveImportantInfoResponse> = 
         : isSet(object.row_version)
         ? BigInt(object.row_version)
         : 0n,
+      changed: isSet(object.changed) ? globalThis.Boolean(object.changed) : false,
+      guardiansTold: isSet(object.guardiansTold)
+        ? globalThis.Boolean(object.guardiansTold)
+        : isSet(object.guardians_told)
+        ? globalThis.Boolean(object.guardians_told)
+        : false,
+      coachTold: isSet(object.coachTold)
+        ? globalThis.Boolean(object.coachTold)
+        : isSet(object.coach_told)
+        ? globalThis.Boolean(object.coach_told)
+        : false,
     };
   },
 
@@ -1002,6 +1054,15 @@ export const SaveImportantInfoResponse: MessageFns<SaveImportantInfoResponse> = 
     const obj: any = {};
     if (message.rowVersion !== 0n) {
       obj.rowVersion = message.rowVersion.toString();
+    }
+    if (message.changed !== false) {
+      obj.changed = message.changed;
+    }
+    if (message.guardiansTold !== false) {
+      obj.guardiansTold = message.guardiansTold;
+    }
+    if (message.coachTold !== false) {
+      obj.coachTold = message.coachTold;
     }
     return obj;
   },
@@ -1014,12 +1075,15 @@ export const SaveImportantInfoResponse: MessageFns<SaveImportantInfoResponse> = 
     message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
       ? BigInt(object.rowVersion)
       : 0n;
+    message.changed = object.changed ?? false;
+    message.guardiansTold = object.guardiansTold ?? false;
+    message.coachTold = object.coachTold ?? false;
     return message;
   },
 };
 
 function createBaseReportImportantInfoRequest(): ReportImportantInfoRequest {
-  return { idempotencyKey: "", studentId: "", rowVersion: 0n, text: "" };
+  return { idempotencyKey: "", studentId: "", rowVersion: 0n, text: "", reportVersion: 0n };
 }
 
 export const ReportImportantInfoRequest: MessageFns<ReportImportantInfoRequest> = {
@@ -1038,6 +1102,12 @@ export const ReportImportantInfoRequest: MessageFns<ReportImportantInfoRequest> 
     }
     if (message.text !== "") {
       writer.uint32(34).string(message.text);
+    }
+    if (message.reportVersion !== 0n) {
+      if (BigInt.asIntN(64, message.reportVersion) !== message.reportVersion) {
+        throw new globalThis.Error("value provided for field message.reportVersion of type int64 too large");
+      }
+      writer.uint32(40).int64(message.reportVersion);
     }
     return writer;
   },
@@ -1087,6 +1157,14 @@ export const ReportImportantInfoRequest: MessageFns<ReportImportantInfoRequest> 
             message.text = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.reportVersion = reader.int64() as bigint;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1117,6 +1195,11 @@ export const ReportImportantInfoRequest: MessageFns<ReportImportantInfoRequest> 
         ? BigInt(object.row_version)
         : 0n,
       text: isSet(object.text) ? globalThis.String(object.text) : "",
+      reportVersion: isSet(object.reportVersion)
+        ? BigInt(object.reportVersion)
+        : isSet(object.report_version)
+        ? BigInt(object.report_version)
+        : 0n,
     };
   },
 
@@ -1134,6 +1217,9 @@ export const ReportImportantInfoRequest: MessageFns<ReportImportantInfoRequest> 
     if (message.text !== "") {
       obj.text = message.text;
     }
+    if (message.reportVersion !== 0n) {
+      obj.reportVersion = message.reportVersion.toString();
+    }
     return obj;
   },
 
@@ -1148,6 +1234,9 @@ export const ReportImportantInfoRequest: MessageFns<ReportImportantInfoRequest> 
       ? BigInt(object.rowVersion)
       : 0n;
     message.text = object.text ?? "";
+    message.reportVersion = (object.reportVersion !== undefined && object.reportVersion !== null)
+      ? BigInt(object.reportVersion)
+      : 0n;
     return message;
   },
 };
@@ -3193,7 +3282,8 @@ export const EmergencyListServiceDefinition = {
     /**
      * A guardian with custody reports how the text should read. It holds once the office has confirmed it, and the office is told. A new report
      * takes the place of an open one; a report that says what holds already takes the open one back. INVALID_ARGUMENT "student_id", "text" or
-     * "idempotency_key"; PERMISSION_DENIED "student"; ABORTED "stale" when the text changed since she read it.
+     * "idempotency_key"; PERMISSION_DENIED "student"; ABORTED "stale" when the text changed since she read it, or when somebody reported another
+     * change since: the open report is never replaced unseen.
      */
     reportImportantInfo: {
       name: "ReportImportantInfo",
@@ -3243,7 +3333,9 @@ export const EmergencyListServiceDefinition = {
     /**
      * Renders the emergency list as a PDF (A4 portrait) in pieces, with the date of the day and the foot of the school. Every print is an entry
      * of the audit trail. INVALID_ARGUMENT "site_id", "level_id" or "class_id"; NOT_FOUND "site", "level" or "class"; FAILED_PRECONDITION
-     * "empty" without a child, "STEP_UP_REQUIRED"; PERMISSION_DENIED as above.
+     * "empty" without a child, "STEP_UP_REQUIRED"; PERMISSION_DENIED as above. Of a child whom the caller reads about only as a guardian does, or whom
+     * a restriction keeps from her, the paper says the name and to ask in the office, also among the children with important information; such a
+     * print is no list to hang up: the office is not told when it is out of date, and it takes the place of no other print.
      */
     printEmergencyList: {
       name: "PrintEmergencyList",

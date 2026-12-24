@@ -344,7 +344,7 @@
   "important.decline": "Non riprendere",
   "important.saved": "Salvato. I genitori e il coach hanno ricevuto un avviso, senza il testo.",
   "important.confirmed": "Confermato. Il nuovo testo vale ora ovunque.",
-  "important.declined": "Non ripreso. Chi lo ha segnalato è informato.",
+  "important.declined": "Non ripreso. Il testo attuale resta valido.",
   "important.family": "Questo è ciò che il team della scuola sa di {name}, per esempio malattie e medicamenti. Una modifica vale appena la segreteria la conferma.",
   "important.change": "Segnalare una modifica",
   "important.send": "Segnalare",
@@ -390,5 +390,11 @@
   "log.field.emergency_list_consent": "Consenso alla lista di emergenza",
   "log.why.IMPORTANT_INFO": "Pagina del bambino",
   "log.why.IMPORTANT_INFO_REPORT": "Segnalazione dei genitori",
-  "log.why.EMERGENCY_LIST": "Lista di emergenza"
+  "log.why.EMERGENCY_LIST": "Lista di emergenza",
+  "important.same": "Il testo era già così. Non è cambiato nulla.",
+  "important.saved.parents": "Salvato. I genitori hanno ricevuto un avviso, senza il testo.",
+  "important.saved.coach": "Salvato. Il coach ha ricevuto un avviso, senza il testo. I genitori non hanno ancora un accesso.",
+  "important.saved.nobody": "Salvato. I genitori non hanno ancora un accesso e non ne sanno nulla.",
+  "list.partly": "Sulla lista c'è un bambino di cui leggi solo ciò che leggono i genitori. Sulla tua stampa c'è solo il nome e «chiedere in segreteria», e non vale come lista da appendere. Chiedi a una persona del team di stampare la lista da appendere.",
+  "list.printed.partly": "La lista è salvata. Non vale come lista da appendere: per un bambino figura solo il nome."
 }

@@ -5,6 +5,7 @@ import type { GetHealthSummaryResponse } from '../../../gen/schulkern/health/v1/
 import { I18n } from '../../core/i18n/i18n';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
+import { EmergencyListApi } from './emergency-list.api';
 import { allergyText, refusedWith } from './health';
 import { HealthApi } from './health.api';
 import { healthDictionary } from './health.i18n';
@@ -18,7 +19,7 @@ import { ImportantCard } from './important-card';
 @Component({
   selector: 'sk-health-summary',
   imports: [Chip, Icon, ImportantCard, RouterLink],
-  providers: [HealthApi],
+  providers: [HealthApi, EmergencyListApi],
   template: `
     @if (ready() && data(); as d) {
       <section class="sk-card sk-vstack" aria-labelledby="hs-title" data-e2e="summary">
@@ -79,8 +80,17 @@ export class HealthSummary {
 
   constructor() {
     void this.i18n.register('health', healthDictionary).then(() => this.ready.set(true));
+    // A report about the important information came or was decided: the mark on the closed card follows.
+    const list = inject(EmergencyListApi);
+    const reports = signal(0);
+    effect(() => {
+      const change = list.info();
+      if (change && (!change.studentId || change.studentId === untracked(this.studentId)))
+        untracked(() => reports.update((n) => n + 1));
+    });
     let latest = 0;
     effect(() => {
+      reports();
       const change = this.api.health();
       const id = this.studentId();
       if (!id || (change?.studentId && change.studentId !== id)) return;

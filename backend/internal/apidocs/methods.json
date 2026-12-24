@@ -31832,7 +31832,7 @@
    "path": "/api/v1/schulkern.health.v1.EmergencyListService/ReportImportantInfo",
    "feature": "health",
    "summary": "A guardian with custody reports how the text should read.",
-   "description": "A guardian with custody reports how the text should read. It holds once the office has confirmed it, and the office is told. A new report takes the place of an open one; a report that says what holds already takes the open one back. INVALID_ARGUMENT \"student_id\", \"text\" or \"idempotency_key\"; PERMISSION_DENIED \"student\"; ABORTED \"stale\" when the text changed since she read it.",
+   "description": "A guardian with custody reports how the text should read. It holds once the office has confirmed it, and the office is told. A new report takes the place of an open one; a report that says what holds already takes the open one back. INVALID_ARGUMENT \"student_id\", \"text\" or \"idempotency_key\"; PERMISSION_DENIED \"student\"; ABORTED \"stale\" when the text changed since she read it, or when somebody reported another change since: the open report is never replaced unseen.",
    "command": true,
    "template": true,
    "notes": [],
@@ -31889,6 +31889,12 @@
       "json": "text",
       "type": "string",
       "description": "The text, at most 500 characters."
+     },
+     {
+      "name": "report_version",
+      "json": "reportVersion",
+      "type": "int64 (as a string)",
+      "description": "The version of the open report on the screen, 0 for none."
      }
     ]
    },
@@ -31902,9 +31908,10 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "studentId": "\u003cid from a List... answer\u003e",
     "rowVersion": "\u003cnumber\u003e",
-    "text": "\u003ctext\u003e"
+    "text": "\u003ctext\u003e",
+    "reportVersion": "\u003cnumber\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"text\":\"\u003ctext\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.health.v1.EmergencyListService/ReportImportantInfo"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"text\":\"\u003ctext\u003e\",\"reportVersion\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.health.v1.EmergencyListService/ReportImportantInfo"
   },
   {
    "service": "EmergencyListService",
@@ -32082,6 +32089,24 @@
       "json": "rowVersion",
       "type": "int64 (as a string)",
       "description": "The version now."
+     },
+     {
+      "name": "changed",
+      "json": "changed",
+      "type": "bool",
+      "description": "The text is another one than before; false: it said so already, and nobody was told."
+     },
+     {
+      "name": "guardians_told",
+      "json": "guardiansTold",
+      "type": "bool",
+      "description": "A guardian who can sign in was told."
+     },
+     {
+      "name": "coach_told",
+      "json": "coachTold",
+      "type": "bool",
+      "description": "The coach was told; not when she changed it herself."
      }
     ]
    },

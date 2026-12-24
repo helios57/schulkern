@@ -344,7 +344,7 @@
   "important.decline": "Do not take over",
   "important.saved": "Saved. The parents and the coach have been told, without the text.",
   "important.confirmed": "Confirmed. The new text holds everywhere now.",
-  "important.declined": "Not taken over. Whoever reported it has been told.",
+  "important.declined": "Not taken over. The text stays as it was.",
   "important.family": "This is what the team of the school knows about {name}, for example illnesses and medication. A change holds once the office has confirmed it.",
   "important.change": "Report a change",
   "important.send": "Report",
@@ -390,5 +390,11 @@
   "log.field.emergency_list_consent": "Consent to the emergency list",
   "log.why.IMPORTANT_INFO": "The child's page",
   "log.why.IMPORTANT_INFO_REPORT": "Report of the parents",
-  "log.why.EMERGENCY_LIST": "Emergency list"
+  "log.why.EMERGENCY_LIST": "Emergency list",
+  "important.same": "The text said so already. Nothing has changed.",
+  "important.saved.parents": "Saved. The parents have been told, without the text.",
+  "important.saved.coach": "Saved. The coach has been told, without the text. The parents have no access yet.",
+  "important.saved.nobody": "Saved. The parents have no access yet and do not know of it.",
+  "list.partly": "There is a child on the list about whom you read only what parents read. Your printout says only the name and “ask at the office”, and it does not count as the list on the wall. Please ask somebody in the team to print the list to hang up.",
+  "list.printed.partly": "The list is saved. It does not count as the list on the wall: one child has only the name."
 }

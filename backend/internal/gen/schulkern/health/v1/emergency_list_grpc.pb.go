@@ -54,7 +54,8 @@ type EmergencyListServiceClient interface {
 	SaveImportantInfo(ctx context.Context, in *SaveImportantInfoRequest, opts ...grpc.CallOption) (*SaveImportantInfoResponse, error)
 	// A guardian with custody reports how the text should read. It holds once the office has confirmed it, and the office is told. A new report
 	// takes the place of an open one; a report that says what holds already takes the open one back. INVALID_ARGUMENT "student_id", "text" or
-	// "idempotency_key"; PERMISSION_DENIED "student"; ABORTED "stale" when the text changed since she read it.
+	// "idempotency_key"; PERMISSION_DENIED "student"; ABORTED "stale" when the text changed since she read it, or when somebody reported another
+	// change since: the open report is never replaced unseen.
 	ReportImportantInfo(ctx context.Context, in *ReportImportantInfoRequest, opts ...grpc.CallOption) (*ReportImportantInfoResponse, error)
 	// The office confirms a report, then its text holds, or does not take it over; whoever reported it is told. INVALID_ARGUMENT "student_id" or
 	// "idempotency_key"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "STEP_UP_REQUIRED"; ABORTED "stale" when the report or the text is
@@ -68,7 +69,9 @@ type EmergencyListServiceClient interface {
 	GetEmergencyList(ctx context.Context, in *GetEmergencyListRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[GetEmergencyListResponse], error)
 	// Renders the emergency list as a PDF (A4 portrait) in pieces, with the date of the day and the foot of the school. Every print is an entry
 	// of the audit trail. INVALID_ARGUMENT "site_id", "level_id" or "class_id"; NOT_FOUND "site", "level" or "class"; FAILED_PRECONDITION
-	// "empty" without a child, "STEP_UP_REQUIRED"; PERMISSION_DENIED as above.
+	// "empty" without a child, "STEP_UP_REQUIRED"; PERMISSION_DENIED as above. Of a child whom the caller reads about only as a guardian does, or whom
+	// a restriction keeps from her, the paper says the name and to ask in the office, also among the children with important information; such a
+	// print is no list to hang up: the office is not told when it is out of date, and it takes the place of no other print.
 	PrintEmergencyList(ctx context.Context, in *PrintEmergencyListRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[PrintEmergencyListResponse], error)
 	// Reads what the office has to do: the open reports of the guardians, and the printed lists on which something has changed since. No text.
 	// PERMISSION_DENIED for everyone but the office.
@@ -236,7 +239,8 @@ type EmergencyListServiceServer interface {
 	SaveImportantInfo(context.Context, *SaveImportantInfoRequest) (*SaveImportantInfoResponse, error)
 	// A guardian with custody reports how the text should read. It holds once the office has confirmed it, and the office is told. A new report
 	// takes the place of an open one; a report that says what holds already takes the open one back. INVALID_ARGUMENT "student_id", "text" or
-	// "idempotency_key"; PERMISSION_DENIED "student"; ABORTED "stale" when the text changed since she read it.
+	// "idempotency_key"; PERMISSION_DENIED "student"; ABORTED "stale" when the text changed since she read it, or when somebody reported another
+	// change since: the open report is never replaced unseen.
 	ReportImportantInfo(context.Context, *ReportImportantInfoRequest) (*ReportImportantInfoResponse, error)
 	// The office confirms a report, then its text holds, or does not take it over; whoever reported it is told. INVALID_ARGUMENT "student_id" or
 	// "idempotency_key"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "STEP_UP_REQUIRED"; ABORTED "stale" when the report or the text is
@@ -250,7 +254,9 @@ type EmergencyListServiceServer interface {
 	GetEmergencyList(*GetEmergencyListRequest, grpc.ServerStreamingServer[GetEmergencyListResponse]) error
 	// Renders the emergency list as a PDF (A4 portrait) in pieces, with the date of the day and the foot of the school. Every print is an entry
 	// of the audit trail. INVALID_ARGUMENT "site_id", "level_id" or "class_id"; NOT_FOUND "site", "level" or "class"; FAILED_PRECONDITION
-	// "empty" without a child, "STEP_UP_REQUIRED"; PERMISSION_DENIED as above.
+	// "empty" without a child, "STEP_UP_REQUIRED"; PERMISSION_DENIED as above. Of a child whom the caller reads about only as a guardian does, or whom
+	// a restriction keeps from her, the paper says the name and to ask in the office, also among the children with important information; such a
+	// print is no list to hang up: the office is not told when it is out of date, and it takes the place of no other print.
 	PrintEmergencyList(*PrintEmergencyListRequest, grpc.ServerStreamingServer[PrintEmergencyListResponse]) error
 	// Reads what the office has to do: the open reports of the guardians, and the printed lists on which something has changed since. No text.
 	// PERMISSION_DENIED for everyone but the office.

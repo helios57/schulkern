@@ -10,6 +10,8 @@ export const MAX_IMPORTANT = 500;
 export interface ImportantDraft {
   readonly studentId: string;
   readonly rowVersion: bigint;
+  /** The version of the open report on the screen, 0 for none; the school has no use for it. */
+  readonly reportVersion?: bigint;
   readonly key: string;
   readonly text: string;
 }

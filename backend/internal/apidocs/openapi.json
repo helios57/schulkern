@@ -26399,6 +26399,14 @@
             "description": "The key of the command (UUID).",
             "type": "string"
           },
+          "reportVersion": {
+            "description": "The version of the open report on the screen, 0 for none.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
           "rowVersion": {
             "description": "The version of the text on the screen.",
             "format": "int64",
@@ -26595,6 +26603,18 @@
       "schulkern.health.v1.SaveImportantInfoResponse": {
         "description": "The text is saved.",
         "properties": {
+          "changed": {
+            "description": "The text is another one than before; false: it said so already, and nobody was told.",
+            "type": "boolean"
+          },
+          "coachTold": {
+            "description": "The coach was told; not when she changed it herself.",
+            "type": "boolean"
+          },
+          "guardiansTold": {
+            "description": "A guardian who can sign in was told.",
+            "type": "boolean"
+          },
           "rowVersion": {
             "description": "The version now.",
             "format": "int64",
@@ -62207,7 +62227,7 @@
     },
     "/api/v1/schulkern.health.v1.EmergencyListService/ReportImportantInfo": {
       "post": {
-        "description": "A guardian with custody reports how the text should read. It holds once the office has confirmed it, and the office is told. A new report takes the place of an open one; a report that says what holds already takes the open one back. INVALID_ARGUMENT \"student_id\", \"text\" or \"idempotency_key\"; PERMISSION_DENIED \"student\"; ABORTED \"stale\" when the text changed since she read it.\n\nRights: roles GUARDIAN (row \"Important information of a child\" of PROFILES §3); browser only: a key never calls it. Only while the feature health is on; otherwise UNIMPLEMENTED.",
+        "description": "A guardian with custody reports how the text should read. It holds once the office has confirmed it, and the office is told. A new report takes the place of an open one; a report that says what holds already takes the open one back. INVALID_ARGUMENT \"student_id\", \"text\" or \"idempotency_key\"; PERMISSION_DENIED \"student\"; ABORTED \"stale\" when the text changed since she read it, or when somebody reported another change since: the open report is never replaced unseen.\n\nRights: roles GUARDIAN (row \"Important information of a child\" of PROFILES §3); browser only: a key never calls it. Only while the feature health is on; otherwise UNIMPLEMENTED.",
         "operationId": "EmergencyListService_ReportImportantInfo",
         "parameters": [
           {
@@ -62227,7 +62247,8 @@
               "example": {
                 "studentId": "\u003cid from a List... answer\u003e",
                 "rowVersion": "\u003cnumber\u003e",
-                "text": "\u003ctext\u003e"
+                "text": "\u003ctext\u003e",
+                "reportVersion": "\u003cnumber\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.health.v1.ReportImportantInfoRequest"

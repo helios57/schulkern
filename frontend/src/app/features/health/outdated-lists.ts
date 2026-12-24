@@ -32,6 +32,9 @@ export function outdatedText(i18n: Pick<I18n, 't'>, o: OutdatedEmergencyList): {
         <div class="sk-grow sk-min0 sk-vstack sk-vstack--tight">
           <span class="sk-strong" data-e2e="emergencyList.outdated.text">{{ text(o).title }}</span>
           <span class="sk-xs">{{ text(o).hint }}</span>
+          @if (partly()(o)) {
+            <span class="sk-sm" data-e2e="emergencyList.outdated.partly">{{ i18n.t('health.list.partly') }}</span>
+          }
           <div class="sk-actions">
             <button
               skButton
@@ -62,6 +65,8 @@ export class OutdatedLists {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(EmergencyListApi);
   readonly printing = input(false);
+  /** Whether a print of hers would hold a child by name alone: it is no list to hang up then. */
+  readonly partly = input.required<(list: OutdatedEmergencyList) => boolean>();
   readonly print = output<OutdatedEmergencyList>();
   protected readonly lists = signal<readonly OutdatedEmergencyList[]>([]);
   protected readonly busy = signal(false);

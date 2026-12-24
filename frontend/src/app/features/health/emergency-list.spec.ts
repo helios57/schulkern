@@ -1,4 +1,4 @@
-import { Type, signal } from '@angular/core';
+import { Provider, Type, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
@@ -22,18 +22,26 @@ import { SessionStore } from '../../core/rpc/session.store';
 import { settingsDictionary } from '../../core/settings/settings.i18n';
 import { EmergencyListApi } from './emergency-list.api';
 import { EmergencyListPage } from './emergency-list.page';
+import { HealthApi } from './health.api';
 import { healthDictionary } from './health.i18n';
 import { ImportantCard } from './important-card';
 import { ImportantFamily } from './important-family';
 import { EmergencyListSettings } from './list-settings';
 import { EmergencyListTasks } from './list-tasks.row';
+import { HealthSummary } from './summary-card';
 
 const refused = (code: GrpcStatus, message: string) => Promise.reject(new GrpcError(code, message));
 const STALE = () => refused(GrpcStatus.ABORTED, 'stale');
 const NO_FACTOR = () => refused(GrpcStatus.FAILED_PRECONDITION, 'STEP_UP_REQUIRED');
 
 /** Renders a component against the answers in api; the second factor is given at once unless `run` says otherwise. */
-async function render<T>(component: Type<T>, api: Record<string, unknown>, view = Role.ROLE_SECRETARY, run?: unknown) {
+async function render<T>(
+  component: Type<T>,
+  api: Record<string, unknown>,
+  view = Role.ROLE_SECRETARY,
+  run?: unknown,
+  more: Provider[] = [],
+) {
   const changes = signal(0);
   const info = signal<{ studentId: string } | null>(null);
   TestBed.configureTestingModule({
@@ -50,7 +58,7 @@ async function render<T>(component: Type<T>, api: Record<string, unknown>, view 
     tasks: () => Promise.resolve({ reports: [], outdated: [] }),
     ...api,
   };
-  TestBed.overrideComponent(component, { set: { providers: [{ provide: EmergencyListApi, useValue }] } });
+  TestBed.overrideComponent(component, { set: { providers: [{ provide: EmergencyListApi, useValue }, ...more] } });
   const i18n = TestBed.inject(I18n);
   await i18n.use('de-CH');
   await i18n.register('health', healthDictionary);
@@ -58,7 +66,11 @@ async function render<T>(component: Type<T>, api: Record<string, unknown>, view 
   await i18n.register('people', peopleDictionary);
   await i18n.register('settings', settingsDictionary);
   const fixture = TestBed.createComponent(component);
-  if (component === (ImportantCard as unknown) || component === (ImportantFamily as unknown))
+  if (
+    component === (HealthSummary as unknown) ||
+    component === (ImportantCard as unknown) ||
+    component === (ImportantFamily as unknown)
+  )
     fixture.componentRef.setInput('studentId', 'leo');
   if (component === (ImportantFamily as unknown)) fixture.componentRef.setInput('name', 'Leo');
   const el: HTMLElement = fixture.nativeElement;
@@ -259,6 +271,35 @@ describe('Notfallliste', () => {
   });
 });
 
+it('says before the print that her own child stands on the paper by name alone, also among those with important information', async () => {
+  const children = [
+    { child: child('a', 'Zoe', 'Aebi'), classId: 'k1', important: true, text: 'Asthma' },
+    { child: child('c', 'Mael', 'Wyss', { ownChild: true }), classId: 'k2', important: false, text: '' },
+  ] as EmergencyListChild[];
+  const outdated = [
+    OutdatedEmergencyList.fromPartial({ printId: 'p', classId: 'k1' }),
+    OutdatedEmergencyList.fromPartial({ printId: 'q', classId: 'k2' }),
+  ];
+  vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
+  const p = await render(EmergencyListPage, {
+    list: () => Promise.resolve({ head: ListHead.fromPartial({}), children }),
+    tasks: () => Promise.resolve({ reports: [], outdated }),
+    print: () => Promise.resolve({ data: new Uint8Array(), contentType: 'application/pdf', fileName: 'x.pdf' }),
+  });
+  expect(p.text('emergencyList.partly')[0]).toContain('Bitte eine Person aus dem Team');
+  expect(p.all('emergencyList.outdated.partly')).toHaveLength(1);
+  p.all('emergencyList.only')[0]!.click();
+  await p.settle();
+  expect(p.all('emergencyList.partly')).toHaveLength(1);
+  await p.click('emergencyList.pdf');
+  expect(p.text('emergencyList.printed')[0]).toContain('zählt nicht als Aushang');
+  await p.choose('emergencyList.class', 'k1');
+  expect(p.all('emergencyList.partly')).toHaveLength(0);
+  await p.click('emergencyList.pdf');
+  expect(p.text('emergencyList.printed')[0]).toContain('nur das Team');
+  vi.restoreAllMocks();
+});
+
 describe('Wichtige Infos', () => {
   const answer = (more: Partial<GetImportantInfoResponse> = {}) =>
     GetImportantInfoResponse.fromPartial({
@@ -280,7 +321,7 @@ describe('Wichtige Infos', () => {
   it('opens, is changed in place, and keeps what is typed when somebody else saved', async () => {
     let held = answer();
     const saves: unknown[][] = [];
-    let save: () => Promise<void> = STALE;
+    let save: () => Promise<unknown> = STALE;
     const p = await render(ImportantCard, {
       important: () => Promise.resolve(held),
       save: (...args: unknown[]) => (saves.push(args), save()),
@@ -301,10 +342,20 @@ describe('Wichtige Infos', () => {
     expect((p.all('important.text')[0] as HTMLTextAreaElement).value).toBe('Diabetes, Traubenzucker');
     await p.click('important.failed.reload');
     expect((p.all('important.text')[0] as HTMLTextAreaElement).value).toBe('Epilepsie');
-    save = () => Promise.resolve();
-    await p.click('important.save');
-    expect(p.all('important.text')).toHaveLength(0);
-    expect(p.text('important.saved')[0]).toContain('Gespeichert');
+    // It says who was told, and that nothing changed.
+    for (const [changed, guardiansTold, coachTold, said] of [
+      [true, true, true, 'Eltern und Coach haben'],
+      [true, true, false, 'Die Eltern haben einen Hinweis'],
+      [true, false, true, 'Der Coach hat'],
+      [true, false, false, 'wissen nichts davon'],
+      [false, false, false, 'Es hat sich nichts geändert'],
+    ] as const) {
+      save = () => Promise.resolve({ rowVersion: 5n, changed, guardiansTold, coachTold });
+      if (p.all('important.text').length === 0) await p.click('important.edit');
+      await p.click('important.save');
+      expect(p.all('important.text')).toHaveLength(0);
+      expect(p.text('important.saved')[0]).toContain(said);
+    }
   });
 
   it('confirms a report or not, over the versions on the screen', async () => {
@@ -351,10 +402,15 @@ describe('Wichtige Infos', () => {
   it('takes the report of a guardian and her consent to the list', async () => {
     let held = answer({ canChange: false, canDecide: false, canReport: true });
     let send: () => Promise<void> = STALE;
+    const reports: unknown[] = [];
     let agree: () => Promise<void> = () => refused(GrpcStatus.INTERNAL, 'x') as Promise<void>;
     const p = await render(
       ImportantFamily,
-      { important: () => Promise.resolve(held), report: () => send(), agree: () => agree() },
+      {
+        important: () => Promise.resolve(held),
+        report: (r: unknown) => (reports.push(r), send()),
+        agree: () => agree(),
+      },
       Role.ROLE_GUARDIAN,
     );
     const page = p.page as unknown as ImportantFamily;
@@ -363,8 +419,12 @@ describe('Wichtige Infos', () => {
     expect(page.typed()).toBe(false);
     await p.type('important.text', 'Asthma');
     expect(page.typed()).toBe(true);
+    // The other parent reported something meanwhile: it stands there, and her words stay.
+    held = { ...held, report: { ...report, reportedByName: 'Reto Wyss', text: { ...report.text, text: 'Bus' } } };
     await p.click('important.send');
+    expect(reports[0]).toMatchObject({ rowVersion: 3n, reportVersion: 0n, text: 'Asthma' });
     expect((p.all('important.text')[0] as HTMLTextAreaElement).value).toBe('Asthma');
+    expect(p.text('important.waiting.text')).toEqual(['Bus']);
     send = () => {
       held = { ...held, report };
       return Promise.resolve();
@@ -388,6 +448,47 @@ describe('Wichtige Infos', () => {
     await p.click('important.agree');
     expect(box().checked).toBe(true);
     expect(p.text('important.agree.meta')[0]).toContain('Zugestimmt am 11.01.2027 von Mirjam Keller');
+  });
+
+  it('marks a reported change on the closed card live, and no longer once it is decided', async () => {
+    const info = signal<{ studentId: string } | null>(null);
+    let reported = false;
+    let held = answer();
+    const list = {
+      info,
+      changes: signal(0),
+      prints: signal(0),
+      important: () => Promise.resolve(held),
+      // No event comes in this test: the open card knows from its own answer that the report is gone.
+      decide: () => {
+        held = answer();
+        return Promise.resolve();
+      },
+    };
+    const health = {
+      health: signal(null),
+      summary: () => Promise.resolve({ allergies: [], canKeepImportantInfo: true, importantInfoReported: reported }),
+    };
+    TestBed.overrideComponent(ImportantCard, { set: { providers: [{ provide: EmergencyListApi, useValue: list }] } });
+    const p = await render(HealthSummary, list, Role.ROLE_SECRETARY, undefined, [
+      { provide: HealthApi, useValue: health },
+    ]);
+    await p.input('leo');
+    await TestBed.inject(I18n).register('health', healthDictionary);
+    await p.settle();
+    expect(p.all('important')).toHaveLength(1);
+    expect(p.all('important.reported')).toHaveLength(0);
+    reported = true;
+    held = answer({ report });
+    info.set({ studentId: 'nora' });
+    await p.settle();
+    expect(p.all('important.reported')).toHaveLength(0);
+    info.set({ studentId: 'leo' });
+    await p.settle();
+    expect(p.all('important.reported')).toHaveLength(1);
+    await p.click('important.show');
+    await p.click('important.confirm');
+    expect(p.all('important.reported')).toHaveLength(0);
   });
 
   it('says when it did not load', async () => {

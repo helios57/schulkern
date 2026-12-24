@@ -11,7 +11,9 @@ import {
   GetImportantInfoResponse,
   ImportantInfoChanged,
   PrintEmergencyListRequest,
+  ReportImportantInfoRequest,
   SaveEmergencyListSettingsRequest,
+  SaveImportantInfoResponse,
 } from '../../../gen/schulkern/health/v1/emergency_list';
 import { LISTS_EVENT, pdfOf } from '../../core/lists/lists.api';
 import type { PlaceChoice } from '../../core/lists/place-filter';
@@ -63,13 +65,17 @@ export class EmergencyListApi {
     return firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.getImportantInfo, { studentId }));
   }
 
-  async save(idempotencyKey: string, studentId: string, rowVersion: bigint, text: string): Promise<void> {
+  save(
+    idempotencyKey: string,
+    studentId: string,
+    rowVersion: bigint,
+    text: string,
+  ): Promise<SaveImportantInfoResponse> {
     const request = { idempotencyKey, studentId, rowVersion, text };
-    await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.saveImportantInfo, request));
+    return firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.saveImportantInfo, request));
   }
 
-  async report(idempotencyKey: string, studentId: string, rowVersion: bigint, text: string): Promise<void> {
-    const request = { idempotencyKey, studentId, rowVersion, text };
+  async report(request: ReportImportantInfoRequest): Promise<void> {
     await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.reportImportantInfo, request));
   }
 

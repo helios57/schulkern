@@ -75,6 +75,12 @@ test('what Mirjam reports holds once Andrea has confirmed it @UJ-06.S81 @phone',
   await withRpc(office, server, (rpc) => writeImportant(rpc, leo, DIABETES));
   await office.goto('/overview');
   await expect(office.getByTestId('people.dashboard.importantInfo')).toHaveCount(0);
+  // Somebody has Leo's page open, with the card still closed.
+  const admin = await newPage();
+  await useSession(admin, 'karin');
+  await admin.goto(`/people/${leo}`);
+  await expect(admin.getByTestId('important.show')).toBeVisible();
+  await expect(admin.getByTestId('important.reported')).toHaveCount(0);
 
   await signIn(page, server, mail, mirjam.email);
   await openHealth(page, 'Leo');
@@ -91,6 +97,7 @@ test('what Mirjam reports holds once Andrea has confirmed it @UJ-06.S81 @phone',
   await expect(page.getByTestId('important.shown')).toHaveText(DIABETES);
   await shot('UJ-06.S81', 'HealthProfile');
 
+  await expect(admin.getByTestId('important.reported')).toHaveText('Änderung gemeldet');
   const task = office.getByTestId('people.dashboard.importantInfo');
   await expect(task).toContainText('Änderung der wichtigen Infos von Leo Keller bestätigen');
   await expect(task).not.toContainText('Diabetes');
@@ -105,6 +112,8 @@ test('what Mirjam reports holds once Andrea has confirmed it @UJ-06.S81 @phone',
   await office.getByTestId('important.confirm').click();
   await expect(office.getByTestId('important.shown')).toHaveText('Diabetes – Pumpe am Gurt');
   await expect(office.getByTestId('important.report')).toHaveCount(0);
+  await expect(office.getByTestId('important.reported')).toHaveCount(0);
+  await expect(admin.getByTestId('important.reported')).toHaveCount(0);
 
   await expect(page.getByTestId('important.shown')).toHaveText('Diabetes – Pumpe am Gurt');
   await expect(page.getByTestId('important.waiting')).toHaveCount(0);
@@ -124,7 +133,13 @@ test('a report that is not taken over changes nothing, and two who write at once
   await signIn(parent, server, mail, mirjam.email);
   await withRpc(parent, server, async (rpc) => {
     const service = EmergencyListServiceDefinition;
-    const request = { idempotencyKey: crypto.randomUUID(), studentId: leo, rowVersion: 1n, text: '' };
+    const request = {
+      idempotencyKey: crypto.randomUUID(),
+      studentId: leo,
+      rowVersion: 1n,
+      reportVersion: 0n,
+      text: '',
+    };
     await firstValueFrom(rpc.transport.request(service, service.methods.reportImportantInfo, request));
   });
   await page.goto(`/people/${leo}`);

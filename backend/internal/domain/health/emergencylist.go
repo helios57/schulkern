@@ -219,7 +219,20 @@ func (s *EmergencyList) print(ctx context.Context, tx pgx.Tx, now time.Time, p s
 	if err != nil {
 		return "", nil, err
 	}
+	// Of a child whom she reads about only as a guardian does, the paper says to ask, whether there is a text or not: what stands there would be the
+	// numbers of one parent, or none, and everybody who reads the wall would take it for the whole.
+	partly := false
+	for i, r := range got.rows {
+		if r.Own {
+			got.rows[i] = lists.EmergencyRow{Child: lists.Child{ListedStudent: people.ListedStudent{ID: r.ID, FirstName: r.FirstName, LastName: r.LastName,
+				SiteID: r.SiteID, LevelID: r.LevelID, ClassID: r.ClassID}}, Important: true, NameOnly: true}
+			delete(got.read, r.ID)
+		}
+	}
 	rows := narrow(got.rows, site, level, class, only)
+	for _, r := range rows {
+		partly = partly || r.NameOnly
+	}
 	if len(rows) == 0 {
 		return "", nil, status.Error(codes.FailedPrecondition, "empty")
 	}
@@ -236,8 +249,8 @@ func (s *EmergencyList) print(ctx context.Context, tx pgx.Tx, now time.Time, p s
 		return "", nil, err
 	}
 	// The office hears when this list is out of date, once it holds every child of its places: a teacher whose school shows her only her own sites may
-	// have printed a part of it.
-	if whole := narrow(all.rows, site, level, class, only); len(whole) == len(rows) {
+	// have printed a part of it, and a print with a name alone is no list to hang up.
+	if whole := narrow(all.rows, site, level, class, only); len(whole) == len(rows) && !partly {
 		content, err := lists.Digest(whole)
 		if err != nil {
 			return "", nil, err
@@ -284,7 +297,25 @@ func (s *EmergencyList) print(ctx context.Context, tx pgx.Tx, now time.Time, p s
 func (s *EmergencyList) GetEmergencyListTasks(ctx context.Context, _ *healthv1.GetEmergencyListTasksRequest) (*healthv1.GetEmergencyListTasksResponse, error) {
 	now := s.clock.Now()
 	out := &healthv1.GetEmergencyListTasksResponse{}
-	err := s.access(ctx, func(tx pgx.Tx) error {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	err = s.access(ctx, func(tx pgx.Tx) error {
+		// About a child kept from her, or one she has no custody of, she hears nothing here either.
+		own, err := people.OwnChildren(ctx, tx, duty.DayOf(now), p.UserID)
+		if err != nil {
+			return err
+		}
+		for id := range own {
+			custodians, err := people.CustodiansOf(ctx, tx, duty.DayOf(now), id)
+			if err != nil {
+				return err
+			}
+			if slices.ContainsFunc(custodians, func(g people.Custodian) bool { return g.UserID == p.UserID }) {
+				delete(own, id)
+			}
+		}
 		rows, err := tx.Query(ctx, `
 			SELECT r.student_id::text, s.first_name || ' ' || s.last_name, r.reported_at FROM student_important_info_reports r JOIN students s USING (student_id)
 			ORDER BY r.reported_at, r.student_id`)
@@ -294,6 +325,9 @@ func (s *EmergencyList) GetEmergencyListTasks(ctx context.Context, _ *healthv1.G
 		var id, name string
 		var at time.Time
 		if _, err := pgx.ForEachRow(rows, []any{&id, &name, &at}, func() error {
+			if own[id] {
+				return nil
+			}
 			out.Reports = append(out.Reports, &healthv1.OpenImportantInfoReport{StudentId: id, StudentName: name, ReportedAt: timestamppb.New(at)})
 			return nil
 		}); err != nil {

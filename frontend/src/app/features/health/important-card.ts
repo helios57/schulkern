@@ -11,10 +11,13 @@ import {
   untracked,
 } from '@angular/core';
 import { GrpcStatus } from 'nggorpc';
-import type { GetImportantInfoResponse } from '../../../gen/schulkern/health/v1/emergency_list';
+import type {
+  GetImportantInfoResponse,
+  SaveImportantInfoResponse,
+} from '../../../gen/schulkern/health/v1/emergency_list';
 import { StepUp, StepUpCancelled, needsStepUp } from '../../core/auth/step-up';
 import { focusAfterRender } from '../../core/focus';
-import { I18n } from '../../core/i18n/i18n';
+import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { zurichDay } from '../../core/people/labels';
 import { SaveNote } from '../../core/settings/save-note';
 import { settingsDictionary } from '../../core/settings/settings.i18n';
@@ -24,6 +27,13 @@ import { Icon } from '../../ui/icon';
 import { EmergencyListApi } from './emergency-list.api';
 import { refusedWith } from './health';
 import { ImportantDraft, ImportantField, ImportantShown } from './important-text';
+
+/** What became of a save, and who really was told. */
+function savedKey(a: SaveImportantInfoResponse): I18nKey {
+  if (!a.changed) return 'health.important.same';
+  if (a.guardiansTold) return a.coachTold ? 'health.important.saved' : 'health.important.saved.parents';
+  return a.coachTold ? 'health.important.saved.coach' : 'health.important.saved.nobody';
+}
 
 /**
  * *Wichtige Infos* on a child's page for the coach and the office (board PersonDetail; slice 9B.16; UJ-06.S80, S81, E81): the text opens with the second
@@ -37,7 +47,7 @@ import { ImportantDraft, ImportantField, ImportantShown } from './important-text
     <section class="sk-card sk-vstack" aria-labelledby="im-title" data-e2e="important">
       <div class="sk-cluster">
         <h2 class="sk-h3 sk-hp-title sk-m0" id="im-title">{{ i18n.t('health.important.title') }}</h2>
-        @if (reported() || data()?.report) {
+        @if (waiting()) {
           <span skChip tone="accent" data-e2e="important.reported"
             ><sk-icon name="bell" />{{ i18n.t('health.important.reported') }}</span
           >
@@ -133,6 +143,11 @@ export class ImportantCard {
   readonly reported = input(false);
 
   protected readonly data = signal<GetImportantInfoResponse | null>(null);
+  /** The open card knows it from what it shows, the closed one from the summary of the page. */
+  protected readonly waiting = computed(() => {
+    const d = this.data();
+    return d ? !!d.report : this.reported();
+  });
   protected readonly draft = signal<ImportantDraft | null>(null);
   protected readonly busy = signal(false);
   protected readonly saved = signal('');
@@ -257,9 +272,9 @@ export class ImportantCard {
     if (!f) return Promise.resolve();
     return this.run(
       () => this.api.save(f.key, f.studentId, f.rowVersion, f.text),
-      () => {
+      (answer) => {
         this.draft.set(null);
-        this.saved.set(this.i18n.t('health.important.saved'));
+        this.saved.set(this.i18n.t(savedKey(answer)));
       },
     );
   }
@@ -282,15 +297,15 @@ export class ImportantCard {
     );
   }
 
-  private async run(command: () => Promise<void>, then: () => void): Promise<void> {
+  private async run<T>(command: () => Promise<T>, then: (answer: T) => void): Promise<void> {
     if (this.busy()) return;
     const id = this.studentId();
     this.clear();
     this.busy.set(true);
     try {
-      await this.stepUp.run(command, 'health.important.stepup');
+      const answer = await this.stepUp.run(command, 'health.important.stepup');
       if (id !== this.studentId()) return;
-      then();
+      then(answer);
       await this.follow();
     } catch (error) {
       if (id !== this.studentId() || error instanceof StepUpCancelled) return;

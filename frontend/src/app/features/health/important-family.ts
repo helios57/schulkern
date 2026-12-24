@@ -205,6 +205,7 @@ export class ImportantFamily {
     this.draft.set({
       studentId: this.studentId(),
       rowVersion: d.rowVersion,
+      reportVersion: d.report?.rowVersion ?? 0n,
       key: crypto.randomUUID(),
       text: (d.report ? d.report.text?.text : d.text?.text) ?? '',
     });
@@ -223,7 +224,8 @@ export class ImportantFamily {
     this.busy.set(true);
     const reported = f.text.trim() !== (this.data()?.text?.text ?? '');
     try {
-      await this.api.report(f.key, f.studentId, f.rowVersion, f.text);
+      const { key: idempotencyKey, studentId, rowVersion, reportVersion = 0n, text } = f;
+      await this.api.report({ idempotencyKey, studentId, rowVersion, reportVersion, text });
       if (f.studentId !== this.studentId()) return;
       this.drop();
       this.saved.set(this.i18n.t(reported ? 'health.important.sent' : 'health.important.unchanged'));
@@ -233,6 +235,8 @@ export class ImportantFamily {
       console.warn('the change was not reported', error);
       this.stale.set(refusedWith(error, GrpcStatus.ABORTED));
       this.problem.set(this.i18n.t(this.stale() ? 'health.stale' : 'health.saveFailed'));
+      // What the other parent reported, or the school wrote, stands above the words she typed.
+      if (this.stale()) await this.load();
     } finally {
       if (f.studentId === this.studentId()) this.busy.set(false);
     }

@@ -369,7 +369,13 @@ func (x *SaveImportantInfoRequest) GetText() string {
 type SaveImportantInfoResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The version now.
-	RowVersion    int64 `protobuf:"varint,1,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
+	RowVersion int64 `protobuf:"varint,1,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
+	// The text is another one than before; false: it said so already, and nobody was told.
+	Changed bool `protobuf:"varint,2,opt,name=changed,proto3" json:"changed,omitempty"`
+	// A guardian who can sign in was told.
+	GuardiansTold bool `protobuf:"varint,3,opt,name=guardians_told,json=guardiansTold,proto3" json:"guardians_told,omitempty"`
+	// The coach was told; not when she changed it herself.
+	CoachTold     bool `protobuf:"varint,4,opt,name=coach_told,json=coachTold,proto3" json:"coach_told,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -411,6 +417,27 @@ func (x *SaveImportantInfoResponse) GetRowVersion() int64 {
 	return 0
 }
 
+func (x *SaveImportantInfoResponse) GetChanged() bool {
+	if x != nil {
+		return x.Changed
+	}
+	return false
+}
+
+func (x *SaveImportantInfoResponse) GetGuardiansTold() bool {
+	if x != nil {
+		return x.GuardiansTold
+	}
+	return false
+}
+
+func (x *SaveImportantInfoResponse) GetCoachTold() bool {
+	if x != nil {
+		return x.CoachTold
+	}
+	return false
+}
+
 // Reports how the text should read.
 type ReportImportantInfoRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -421,7 +448,9 @@ type ReportImportantInfoRequest struct {
 	// The version of the text on the screen.
 	RowVersion int64 `protobuf:"varint,3,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
 	// The text, at most 500 characters.
-	Text          string `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
+	Text string `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
+	// The version of the open report on the screen, 0 for none.
+	ReportVersion int64 `protobuf:"varint,5,opt,name=report_version,json=reportVersion,proto3" json:"report_version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -482,6 +511,13 @@ func (x *ReportImportantInfoRequest) GetText() string {
 		return x.Text
 	}
 	return ""
+}
+
+func (x *ReportImportantInfoRequest) GetReportVersion() int64 {
+	if x != nil {
+		return x.ReportVersion
+	}
+	return 0
 }
 
 // The report is with the office.
@@ -1718,17 +1754,22 @@ const file_schulkern_health_v1_emergency_list_proto_rawDesc = "" +
 	"student_id\x18\x02 \x01(\tR\tstudentId\x12\x1f\n" +
 	"\vrow_version\x18\x03 \x01(\x03R\n" +
 	"rowVersion\x12\x12\n" +
-	"\x04text\x18\x04 \x01(\tR\x04text\"<\n" +
+	"\x04text\x18\x04 \x01(\tR\x04text\"\x9c\x01\n" +
 	"\x19SaveImportantInfoResponse\x12\x1f\n" +
 	"\vrow_version\x18\x01 \x01(\x03R\n" +
-	"rowVersion\"\x99\x01\n" +
+	"rowVersion\x12\x18\n" +
+	"\achanged\x18\x02 \x01(\bR\achanged\x12%\n" +
+	"\x0eguardians_told\x18\x03 \x01(\bR\rguardiansTold\x12\x1d\n" +
+	"\n" +
+	"coach_told\x18\x04 \x01(\bR\tcoachTold\"\xc0\x01\n" +
 	"\x1aReportImportantInfoRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x02 \x01(\tR\tstudentId\x12\x1f\n" +
 	"\vrow_version\x18\x03 \x01(\x03R\n" +
 	"rowVersion\x12\x12\n" +
-	"\x04text\x18\x04 \x01(\tR\x04text\"\x1d\n" +
+	"\x04text\x18\x04 \x01(\tR\x04text\x12%\n" +
+	"\x0ereport_version\x18\x05 \x01(\x03R\rreportVersion\"\x1d\n" +
 	"\x1bReportImportantInfoResponse\"\xcc\x01\n" +
 	" DecideImportantInfoReportRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +

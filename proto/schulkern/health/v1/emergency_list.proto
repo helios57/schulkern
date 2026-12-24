@@ -26,7 +26,8 @@ service EmergencyListService {
   rpc SaveImportantInfo(SaveImportantInfoRequest) returns (SaveImportantInfoResponse);
   // A guardian with custody reports how the text should read. It holds once the office has confirmed it, and the office is told. A new report
   // takes the place of an open one; a report that says what holds already takes the open one back. INVALID_ARGUMENT "student_id", "text" or
-  // "idempotency_key"; PERMISSION_DENIED "student"; ABORTED "stale" when the text changed since she read it.
+  // "idempotency_key"; PERMISSION_DENIED "student"; ABORTED "stale" when the text changed since she read it, or when somebody reported another
+  // change since: the open report is never replaced unseen.
   rpc ReportImportantInfo(ReportImportantInfoRequest) returns (ReportImportantInfoResponse);
   // The office confirms a report, then its text holds, or does not take it over; whoever reported it is told. INVALID_ARGUMENT "student_id" or
   // "idempotency_key"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "STEP_UP_REQUIRED"; ABORTED "stale" when the report or the text is
@@ -40,7 +41,9 @@ service EmergencyListService {
   rpc GetEmergencyList(GetEmergencyListRequest) returns (stream GetEmergencyListResponse);
   // Renders the emergency list as a PDF (A4 portrait) in pieces, with the date of the day and the foot of the school. Every print is an entry
   // of the audit trail. INVALID_ARGUMENT "site_id", "level_id" or "class_id"; NOT_FOUND "site", "level" or "class"; FAILED_PRECONDITION
-  // "empty" without a child, "STEP_UP_REQUIRED"; PERMISSION_DENIED as above.
+  // "empty" without a child, "STEP_UP_REQUIRED"; PERMISSION_DENIED as above. Of a child whom the caller reads about only as a guardian does, or whom
+  // a restriction keeps from her, the paper says the name and to ask in the office, also among the children with important information; such a
+  // print is no list to hang up: the office is not told when it is out of date, and it takes the place of no other print.
   rpc PrintEmergencyList(PrintEmergencyListRequest) returns (stream PrintEmergencyListResponse);
   // Reads what the office has to do: the open reports of the guardians, and the printed lists on which something has changed since. No text.
   // PERMISSION_DENIED for everyone but the office.
@@ -117,6 +120,12 @@ message SaveImportantInfoRequest {
 message SaveImportantInfoResponse {
   // The version now.
   int64 row_version = 1;
+  // The text is another one than before; false: it said so already, and nobody was told.
+  bool changed = 2;
+  // A guardian who can sign in was told.
+  bool guardians_told = 3;
+  // The coach was told; not when she changed it herself.
+  bool coach_told = 4;
 }
 
 // Reports how the text should read.
@@ -129,6 +138,8 @@ message ReportImportantInfoRequest {
   int64 row_version = 3;
   // The text, at most 500 characters.
   string text = 4;
+  // The version of the open report on the screen, 0 for none.
+  int64 report_version = 5;
 }
 
 // The report is with the office.

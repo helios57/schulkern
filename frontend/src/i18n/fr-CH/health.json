@@ -344,7 +344,7 @@
   "important.decline": "Ne pas reprendre",
   "important.saved": "Enregistré. Les parents et le coach ont reçu un avis, sans le texte.",
   "important.confirmed": "Confirmé. Le nouveau texte est valable partout.",
-  "important.declined": "Non repris. La personne qui l'a annoncé est informée.",
+  "important.declined": "Non repris. Le texte actuel reste valable.",
   "important.family": "Voici ce que l'équipe de l'école sait de {name}, par exemple maladies et médicaments. Une modification est valable dès que le secrétariat l'a confirmée.",
   "important.change": "Annoncer une modification",
   "important.send": "Annoncer",
@@ -390,5 +390,11 @@
   "log.field.emergency_list_consent": "Accord pour la liste d'urgence",
   "log.why.IMPORTANT_INFO": "Page de l'enfant",
   "log.why.IMPORTANT_INFO_REPORT": "Annonce des parents",
-  "log.why.EMERGENCY_LIST": "Liste d'urgence"
+  "log.why.EMERGENCY_LIST": "Liste d'urgence",
+  "important.same": "Le texte était déjà ainsi. Rien n'a changé.",
+  "important.saved.parents": "Enregistré. Les parents ont reçu un avis, sans le texte.",
+  "important.saved.coach": "Enregistré. Le coach a reçu un avis, sans le texte. Les parents n'ont pas encore d'accès.",
+  "important.saved.nobody": "Enregistré. Les parents n'ont pas encore d'accès et n'en savent rien.",
+  "list.partly": "Sur la liste figure un enfant dont tu ne lis que ce que lisent des parents. Sur ton impression, il n'a que son nom et « se renseigner au secrétariat », et elle ne compte pas comme liste affichée. Demande à une personne de l'équipe d'imprimer la liste à afficher.",
+  "list.printed.partly": "La liste est enregistrée. Elle ne compte pas comme liste affichée : pour un enfant, seul le nom y figure."
 }

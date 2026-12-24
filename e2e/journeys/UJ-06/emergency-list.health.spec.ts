@@ -170,6 +170,7 @@ test('the PDF to hang up has the day, the foot of the school, and leaves a trace
 test('a number changes after the print: the office hears it until the list is printed anew @UJ-06.S84 @phone', async ({
   page,
   server,
+  mail,
   newPage,
   shot,
 }) => {
@@ -220,6 +221,41 @@ test('a number changes after the print: the office hears it until the list is pr
   await page.getByTestId('emergencyList.outdated.gone').click();
   await expect(page.getByTestId('emergencyList.outdated')).toHaveCount(0);
   await expect(admin.getByTestId('people.dashboard.emergencyList')).toHaveCount(0);
+
+  // Petra is a guardian of Leo too: she reads before the print that hers is no list to hang up, and why; the paper keeps to his name.
+  const petra = seed.roster.staff.find((x) => x.name === 'Petra Lang')!;
+  await withRpc(admin, server, async (rpc) => {
+    const { linkGuardian } = master.methods;
+    const [firstName, lastName] = petra.name.split(' ') as [string, string];
+    const request = { studentId: await studentId(rpc, 'Leo Keller'), firstName, lastName, email: petra.email };
+    await firstValueFrom(
+      rpc.transport.request(
+        master,
+        linkGuardian,
+        linkGuardian.requestType.fromPartial({
+          idempotencyKey: crypto.randomUUID(),
+          ...request,
+          flags: { custody: true, academicView: true },
+        }),
+      ),
+    );
+  });
+  const teacher = await newPage();
+  await signIn(teacher, server, mail, petra.email);
+  await teacher.goto('/lists/emergency');
+  // The list opens on her own site; Leo is at the other one.
+  await teacher.getByTestId('lists.filter.site').selectOption({ label: 'Spielhausen' });
+  await teacher.getByTestId('lists.filter.level').selectOption({ label: 'Alle Stufen' });
+  await teacher.getByTestId('emergencyList.class').selectOption({ label: '3./4. Klasse' });
+  await expect(teacher.getByTestId('emergencyList.partly')).toContainText(
+    'Bitte eine Person aus dem Team, die Liste zum Aufhängen zu drucken.',
+  );
+  await shot('UJ-06.S84', 'EmergencyList', teacher);
+  const own = pdfText((await download(teacher, 'emergencyList.pdf')).data);
+  expect(own).toContain('Keller Leo');
+  expect(own).toContain(ASK);
+  expect(own).not.toContain('+41 44 000 55 66');
+  await expect(teacher.getByTestId('emergencyList.printed')).toContainText('zählt nicht als Aushang');
 });
 
 test('nobody else reads or changes anything, not even by a call of her own @UJ-06.E80', async ({

@@ -20,7 +20,12 @@
 <sk-people-tabs />
 
 @if (office()) {
-  <sk-outdated-lists [printing]="printing()" (print)="pdf($event)" />
+  <sk-outdated-lists [printing]="printing()" [partly]="partly()" (print)="pdf($event)" />
+}
+@if (partlyShown()) {
+  <div class="sk-banner" role="note" data-e2e="emergencyList.partly">
+    <sk-icon name="alert" /><span class="sk-grow sk-min0">{{ i18n.t('health.list.partly') }}</span>
+  </div>
 }
 <div role="status">
   @if (printed(); as text) {
