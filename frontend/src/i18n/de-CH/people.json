@@ -364,6 +364,7 @@
   "person.guardian.until": "bis {day}",
   "person.guardian.planned": "Ab {day}: {rights}",
   "person.guardian.informed": "bekommt Mitteilungen",
+  "person.guardian.plannedInformed": "Ab {day}: bekommt Mitteilungen",
   "person.guardian.changed": "Geändert am {at} von {name}: {reason}",
   "person.restricted": "Abholverbot",
   "trail.link.informed": "mit Mitteilungen",

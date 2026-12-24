@@ -539,6 +539,44 @@ func (x *FindPickupPersonsResponse) GetMatches() []*PickupPersonMatch {
 	return nil
 }
 
+// The event of a restriction that was recorded, changed or ended, to the account it names. It never goes out: the stream sends SnapshotRequired in its place,
+// so all her open pages load again and nothing says why.
+type KeptChildrenChanged struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *KeptChildrenChanged) Reset() {
+	*x = KeptChildrenChanged{}
+	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *KeptChildrenChanged) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*KeptChildrenChanged) ProtoMessage() {}
+
+func (x *KeptChildrenChanged) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use KeptChildrenChanged.ProtoReflect.Descriptor instead.
+func (*KeptChildrenChanged) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_pickup_proto_rawDescGZIP(), []int{6}
+}
+
 // Records or changes a restriction.
 type SavePickupRestrictionRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -570,7 +608,7 @@ type SavePickupRestrictionRequest struct {
 
 func (x *SavePickupRestrictionRequest) Reset() {
 	*x = SavePickupRestrictionRequest{}
-	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[6]
+	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -582,7 +620,7 @@ func (x *SavePickupRestrictionRequest) String() string {
 func (*SavePickupRestrictionRequest) ProtoMessage() {}
 
 func (x *SavePickupRestrictionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[6]
+	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -595,7 +633,7 @@ func (x *SavePickupRestrictionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SavePickupRestrictionRequest.ProtoReflect.Descriptor instead.
 func (*SavePickupRestrictionRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_pickup_proto_rawDescGZIP(), []int{6}
+	return file_schulkern_core_v1_pickup_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *SavePickupRestrictionRequest) GetIdempotencyKey() string {
@@ -686,7 +724,7 @@ type SavePickupRestrictionResponse struct {
 
 func (x *SavePickupRestrictionResponse) Reset() {
 	*x = SavePickupRestrictionResponse{}
-	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[7]
+	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -698,7 +736,7 @@ func (x *SavePickupRestrictionResponse) String() string {
 func (*SavePickupRestrictionResponse) ProtoMessage() {}
 
 func (x *SavePickupRestrictionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[7]
+	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -711,7 +749,7 @@ func (x *SavePickupRestrictionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SavePickupRestrictionResponse.ProtoReflect.Descriptor instead.
 func (*SavePickupRestrictionResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_pickup_proto_rawDescGZIP(), []int{7}
+	return file_schulkern_core_v1_pickup_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *SavePickupRestrictionResponse) GetRestrictionId() string {
@@ -740,7 +778,7 @@ type EndPickupRestrictionRequest struct {
 
 func (x *EndPickupRestrictionRequest) Reset() {
 	*x = EndPickupRestrictionRequest{}
-	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[8]
+	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -752,7 +790,7 @@ func (x *EndPickupRestrictionRequest) String() string {
 func (*EndPickupRestrictionRequest) ProtoMessage() {}
 
 func (x *EndPickupRestrictionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[8]
+	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -765,7 +803,7 @@ func (x *EndPickupRestrictionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EndPickupRestrictionRequest.ProtoReflect.Descriptor instead.
 func (*EndPickupRestrictionRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_pickup_proto_rawDescGZIP(), []int{8}
+	return file_schulkern_core_v1_pickup_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *EndPickupRestrictionRequest) GetIdempotencyKey() string {
@@ -812,7 +850,7 @@ type EndPickupRestrictionResponse struct {
 
 func (x *EndPickupRestrictionResponse) Reset() {
 	*x = EndPickupRestrictionResponse{}
-	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[9]
+	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -824,7 +862,7 @@ func (x *EndPickupRestrictionResponse) String() string {
 func (*EndPickupRestrictionResponse) ProtoMessage() {}
 
 func (x *EndPickupRestrictionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[9]
+	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -837,7 +875,7 @@ func (x *EndPickupRestrictionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EndPickupRestrictionResponse.ProtoReflect.Descriptor instead.
 func (*EndPickupRestrictionResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_pickup_proto_rawDescGZIP(), []int{9}
+	return file_schulkern_core_v1_pickup_proto_rawDescGZIP(), []int{10}
 }
 
 // Asks for the list of who may collect whom.
@@ -851,7 +889,7 @@ type GetPickupListRequest struct {
 
 func (x *GetPickupListRequest) Reset() {
 	*x = GetPickupListRequest{}
-	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[10]
+	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -863,7 +901,7 @@ func (x *GetPickupListRequest) String() string {
 func (*GetPickupListRequest) ProtoMessage() {}
 
 func (x *GetPickupListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[10]
+	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -876,7 +914,7 @@ func (x *GetPickupListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPickupListRequest.ProtoReflect.Descriptor instead.
 func (*GetPickupListRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_pickup_proto_rawDescGZIP(), []int{10}
+	return file_schulkern_core_v1_pickup_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetPickupListRequest) GetQuery() string {
@@ -899,7 +937,7 @@ type GetPickupListResponse struct {
 
 func (x *GetPickupListResponse) Reset() {
 	*x = GetPickupListResponse{}
-	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[11]
+	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -911,7 +949,7 @@ func (x *GetPickupListResponse) String() string {
 func (*GetPickupListResponse) ProtoMessage() {}
 
 func (x *GetPickupListResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[11]
+	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -924,7 +962,7 @@ func (x *GetPickupListResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPickupListResponse.ProtoReflect.Descriptor instead.
 func (*GetPickupListResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_pickup_proto_rawDescGZIP(), []int{11}
+	return file_schulkern_core_v1_pickup_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *GetPickupListResponse) GetChildren() []*PickupChild {
@@ -960,7 +998,7 @@ type PickupChild struct {
 
 func (x *PickupChild) Reset() {
 	*x = PickupChild{}
-	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[12]
+	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -972,7 +1010,7 @@ func (x *PickupChild) String() string {
 func (*PickupChild) ProtoMessage() {}
 
 func (x *PickupChild) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[12]
+	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -985,7 +1023,7 @@ func (x *PickupChild) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PickupChild.ProtoReflect.Descriptor instead.
 func (*PickupChild) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_pickup_proto_rawDescGZIP(), []int{12}
+	return file_schulkern_core_v1_pickup_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *PickupChild) GetStudentId() string {
@@ -1038,7 +1076,7 @@ type PickupPerson struct {
 
 func (x *PickupPerson) Reset() {
 	*x = PickupPerson{}
-	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[13]
+	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1050,7 +1088,7 @@ func (x *PickupPerson) String() string {
 func (*PickupPerson) ProtoMessage() {}
 
 func (x *PickupPerson) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[13]
+	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1063,7 +1101,7 @@ func (x *PickupPerson) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PickupPerson.ProtoReflect.Descriptor instead.
 func (*PickupPerson) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_pickup_proto_rawDescGZIP(), []int{13}
+	return file_schulkern_core_v1_pickup_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *PickupPerson) GetName() string {
@@ -1096,7 +1134,7 @@ type PickupChanged struct {
 
 func (x *PickupChanged) Reset() {
 	*x = PickupChanged{}
-	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[14]
+	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1108,7 +1146,7 @@ func (x *PickupChanged) String() string {
 func (*PickupChanged) ProtoMessage() {}
 
 func (x *PickupChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[14]
+	mi := &file_schulkern_core_v1_pickup_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1121,7 +1159,7 @@ func (x *PickupChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PickupChanged.ProtoReflect.Descriptor instead.
 func (*PickupChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_pickup_proto_rawDescGZIP(), []int{14}
+	return file_schulkern_core_v1_pickup_proto_rawDescGZIP(), []int{15}
 }
 
 var File_schulkern_core_v1_pickup_proto protoreflect.FileDescriptor
@@ -1170,7 +1208,8 @@ const file_schulkern_core_v1_pickup_proto_rawDesc = "" +
 	"\x18FindPickupPersonsRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"[\n" +
 	"\x19FindPickupPersonsResponse\x12>\n" +
-	"\amatches\x18\x01 \x03(\v2$.schulkern.core.v1.PickupPersonMatchR\amatches\"\xcd\x03\n" +
+	"\amatches\x18\x01 \x03(\v2$.schulkern.core.v1.PickupPersonMatchR\amatches\"\x15\n" +
+	"\x13KeptChildrenChanged\"\xcd\x03\n" +
 	"\x1cSavePickupRestrictionRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12%\n" +
 	"\x0erestriction_id\x18\x02 \x01(\tR\rrestrictionId\x12\x1d\n" +
@@ -1243,7 +1282,7 @@ func file_schulkern_core_v1_pickup_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_core_v1_pickup_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_schulkern_core_v1_pickup_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_schulkern_core_v1_pickup_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_schulkern_core_v1_pickup_proto_goTypes = []any{
 	(PickupRestrictionState)(0),            // 0: schulkern.core.v1.PickupRestrictionState
 	(*ListPickupRestrictionsRequest)(nil),  // 1: schulkern.core.v1.ListPickupRestrictionsRequest
@@ -1252,46 +1291,47 @@ var file_schulkern_core_v1_pickup_proto_goTypes = []any{
 	(*PickupPersonMatch)(nil),              // 4: schulkern.core.v1.PickupPersonMatch
 	(*FindPickupPersonsRequest)(nil),       // 5: schulkern.core.v1.FindPickupPersonsRequest
 	(*FindPickupPersonsResponse)(nil),      // 6: schulkern.core.v1.FindPickupPersonsResponse
-	(*SavePickupRestrictionRequest)(nil),   // 7: schulkern.core.v1.SavePickupRestrictionRequest
-	(*SavePickupRestrictionResponse)(nil),  // 8: schulkern.core.v1.SavePickupRestrictionResponse
-	(*EndPickupRestrictionRequest)(nil),    // 9: schulkern.core.v1.EndPickupRestrictionRequest
-	(*EndPickupRestrictionResponse)(nil),   // 10: schulkern.core.v1.EndPickupRestrictionResponse
-	(*GetPickupListRequest)(nil),           // 11: schulkern.core.v1.GetPickupListRequest
-	(*GetPickupListResponse)(nil),          // 12: schulkern.core.v1.GetPickupListResponse
-	(*PickupChild)(nil),                    // 13: schulkern.core.v1.PickupChild
-	(*PickupPerson)(nil),                   // 14: schulkern.core.v1.PickupPerson
-	(*PickupChanged)(nil),                  // 15: schulkern.core.v1.PickupChanged
-	(*v1.LocalDate)(nil),                   // 16: schulkern.common.v1.LocalDate
-	(*timestamppb.Timestamp)(nil),          // 17: google.protobuf.Timestamp
-	(Role)(0),                              // 18: schulkern.core.v1.Role
-	(*Phone)(nil),                          // 19: schulkern.core.v1.Phone
+	(*KeptChildrenChanged)(nil),            // 7: schulkern.core.v1.KeptChildrenChanged
+	(*SavePickupRestrictionRequest)(nil),   // 8: schulkern.core.v1.SavePickupRestrictionRequest
+	(*SavePickupRestrictionResponse)(nil),  // 9: schulkern.core.v1.SavePickupRestrictionResponse
+	(*EndPickupRestrictionRequest)(nil),    // 10: schulkern.core.v1.EndPickupRestrictionRequest
+	(*EndPickupRestrictionResponse)(nil),   // 11: schulkern.core.v1.EndPickupRestrictionResponse
+	(*GetPickupListRequest)(nil),           // 12: schulkern.core.v1.GetPickupListRequest
+	(*GetPickupListResponse)(nil),          // 13: schulkern.core.v1.GetPickupListResponse
+	(*PickupChild)(nil),                    // 14: schulkern.core.v1.PickupChild
+	(*PickupPerson)(nil),                   // 15: schulkern.core.v1.PickupPerson
+	(*PickupChanged)(nil),                  // 16: schulkern.core.v1.PickupChanged
+	(*v1.LocalDate)(nil),                   // 17: schulkern.common.v1.LocalDate
+	(*timestamppb.Timestamp)(nil),          // 18: google.protobuf.Timestamp
+	(Role)(0),                              // 19: schulkern.core.v1.Role
+	(*Phone)(nil),                          // 20: schulkern.core.v1.Phone
 }
 var file_schulkern_core_v1_pickup_proto_depIdxs = []int32{
 	3,  // 0: schulkern.core.v1.ListPickupRestrictionsResponse.restrictions:type_name -> schulkern.core.v1.PickupRestriction
-	16, // 1: schulkern.core.v1.PickupRestriction.valid_from:type_name -> schulkern.common.v1.LocalDate
-	16, // 2: schulkern.core.v1.PickupRestriction.valid_until:type_name -> schulkern.common.v1.LocalDate
+	17, // 1: schulkern.core.v1.PickupRestriction.valid_from:type_name -> schulkern.common.v1.LocalDate
+	17, // 2: schulkern.core.v1.PickupRestriction.valid_until:type_name -> schulkern.common.v1.LocalDate
 	0,  // 3: schulkern.core.v1.PickupRestriction.state:type_name -> schulkern.core.v1.PickupRestrictionState
-	17, // 4: schulkern.core.v1.PickupRestriction.recorded_at:type_name -> google.protobuf.Timestamp
+	18, // 4: schulkern.core.v1.PickupRestriction.recorded_at:type_name -> google.protobuf.Timestamp
 	4,  // 5: schulkern.core.v1.PickupRestriction.matches:type_name -> schulkern.core.v1.PickupPersonMatch
-	18, // 6: schulkern.core.v1.PickupPersonMatch.roles:type_name -> schulkern.core.v1.Role
+	19, // 6: schulkern.core.v1.PickupPersonMatch.roles:type_name -> schulkern.core.v1.Role
 	4,  // 7: schulkern.core.v1.FindPickupPersonsResponse.matches:type_name -> schulkern.core.v1.PickupPersonMatch
-	16, // 8: schulkern.core.v1.SavePickupRestrictionRequest.valid_from:type_name -> schulkern.common.v1.LocalDate
-	16, // 9: schulkern.core.v1.SavePickupRestrictionRequest.valid_until:type_name -> schulkern.common.v1.LocalDate
-	13, // 10: schulkern.core.v1.GetPickupListResponse.children:type_name -> schulkern.core.v1.PickupChild
-	14, // 11: schulkern.core.v1.PickupChild.allowed:type_name -> schulkern.core.v1.PickupPerson
+	17, // 8: schulkern.core.v1.SavePickupRestrictionRequest.valid_from:type_name -> schulkern.common.v1.LocalDate
+	17, // 9: schulkern.core.v1.SavePickupRestrictionRequest.valid_until:type_name -> schulkern.common.v1.LocalDate
+	14, // 10: schulkern.core.v1.GetPickupListResponse.children:type_name -> schulkern.core.v1.PickupChild
+	15, // 11: schulkern.core.v1.PickupChild.allowed:type_name -> schulkern.core.v1.PickupPerson
 	3,  // 12: schulkern.core.v1.PickupChild.restrictions:type_name -> schulkern.core.v1.PickupRestriction
-	19, // 13: schulkern.core.v1.PickupPerson.phones:type_name -> schulkern.core.v1.Phone
-	16, // 14: schulkern.core.v1.PickupPerson.since:type_name -> schulkern.common.v1.LocalDate
+	20, // 13: schulkern.core.v1.PickupPerson.phones:type_name -> schulkern.core.v1.Phone
+	17, // 14: schulkern.core.v1.PickupPerson.since:type_name -> schulkern.common.v1.LocalDate
 	1,  // 15: schulkern.core.v1.PickupService.ListPickupRestrictions:input_type -> schulkern.core.v1.ListPickupRestrictionsRequest
-	7,  // 16: schulkern.core.v1.PickupService.SavePickupRestriction:input_type -> schulkern.core.v1.SavePickupRestrictionRequest
-	9,  // 17: schulkern.core.v1.PickupService.EndPickupRestriction:input_type -> schulkern.core.v1.EndPickupRestrictionRequest
+	8,  // 16: schulkern.core.v1.PickupService.SavePickupRestriction:input_type -> schulkern.core.v1.SavePickupRestrictionRequest
+	10, // 17: schulkern.core.v1.PickupService.EndPickupRestriction:input_type -> schulkern.core.v1.EndPickupRestrictionRequest
 	5,  // 18: schulkern.core.v1.PickupService.FindPickupPersons:input_type -> schulkern.core.v1.FindPickupPersonsRequest
-	11, // 19: schulkern.core.v1.PickupService.GetPickupList:input_type -> schulkern.core.v1.GetPickupListRequest
+	12, // 19: schulkern.core.v1.PickupService.GetPickupList:input_type -> schulkern.core.v1.GetPickupListRequest
 	2,  // 20: schulkern.core.v1.PickupService.ListPickupRestrictions:output_type -> schulkern.core.v1.ListPickupRestrictionsResponse
-	8,  // 21: schulkern.core.v1.PickupService.SavePickupRestriction:output_type -> schulkern.core.v1.SavePickupRestrictionResponse
-	10, // 22: schulkern.core.v1.PickupService.EndPickupRestriction:output_type -> schulkern.core.v1.EndPickupRestrictionResponse
+	9,  // 21: schulkern.core.v1.PickupService.SavePickupRestriction:output_type -> schulkern.core.v1.SavePickupRestrictionResponse
+	11, // 22: schulkern.core.v1.PickupService.EndPickupRestriction:output_type -> schulkern.core.v1.EndPickupRestrictionResponse
 	6,  // 23: schulkern.core.v1.PickupService.FindPickupPersons:output_type -> schulkern.core.v1.FindPickupPersonsResponse
-	12, // 24: schulkern.core.v1.PickupService.GetPickupList:output_type -> schulkern.core.v1.GetPickupListResponse
+	13, // 24: schulkern.core.v1.PickupService.GetPickupList:output_type -> schulkern.core.v1.GetPickupListResponse
 	20, // [20:25] is the sub-list for method output_type
 	15, // [15:20] is the sub-list for method input_type
 	15, // [15:15] is the sub-list for extension type_name
@@ -1312,7 +1352,7 @@ func file_schulkern_core_v1_pickup_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_core_v1_pickup_proto_rawDesc), len(file_schulkern_core_v1_pickup_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   15,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

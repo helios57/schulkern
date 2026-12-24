@@ -48,7 +48,7 @@ func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, keys *crypt
 
 // uncover runs what opens secret values in a transaction that commits with its entries of the log: no entry, no answer.
 func (s *Service) uncover(ctx context.Context, what string, do func(tx pgx.Tx, now time.Time) error) error {
-	err := pgx.BeginFunc(ctx, s.run.Pool, func(tx pgx.Tx) error { return do(tx, s.run.Clock.Now()) })
+	err := pgx.BeginFunc(ctx, s.run.Pool, people.Asking(ctx, func(tx pgx.Tx) error { return do(tx, s.run.Clock.Now()) }))
 	if err == nil {
 		return nil
 	}

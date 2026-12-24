@@ -20,6 +20,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/adapters"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	mealsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 )
 
@@ -336,7 +337,7 @@ func (s MealImportService) DryRunMealImport(ctx context.Context, req *mealsv1.Dr
 		return nil, err
 	}
 	now, out := s.clock.Now(), &mealsv1.DryRunMealImportResponse{}
-	err = s.done("DryRunMealImport", pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err = s.done("DryRunMealImport", pgx.BeginFunc(ctx, s.pool, people.Asking(ctx, func(tx pgx.Tx) error {
 		i, _, err := evaluate(ctx, tx, now, req.GetCsv(), false)
 		if err != nil {
 			return err
@@ -360,7 +361,8 @@ func (s MealImportService) DryRunMealImport(ctx context.Context, req *mealsv1.Dr
 		}
 		out.Run, err = loadRun(ctx, tx, id)
 		return err
-	}))
+	})))
+
 	if err != nil {
 		return nil, err
 	}
@@ -380,7 +382,7 @@ func (s MealImportService) ApplyMealImport(ctx context.Context, req *mealsv1.App
 		return nil, status.Error(codes.NotFound, "run")
 	}
 	now, out := s.clock.Now(), &mealsv1.ApplyMealImportResponse{}
-	err = s.done("ApplyMealImport", pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err = s.done("ApplyMealImport", pgx.BeginFunc(ctx, s.pool, people.Asking(ctx, func(tx pgx.Tx) error {
 		// Like the roster: subscriptions that bill a whole school ask for a fresh second factor.
 		if err := auth.StepUp(ctx, tx, p.SessionID, now); err != nil {
 			return stepUp(err)
@@ -446,7 +448,8 @@ func (s MealImportService) ApplyMealImport(ctx context.Context, req *mealsv1.App
 		}
 		// Last again: still her session, held until the commit.
 		return stepUp(auth.StepUpHeld(ctx, tx, p.SessionID, now))
-	}))
+	})))
+
 	if err != nil {
 		return nil, err
 	}

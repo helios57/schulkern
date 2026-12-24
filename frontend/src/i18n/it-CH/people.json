@@ -364,6 +364,7 @@
   "person.guardian.until": "fino al {day}",
   "person.guardian.planned": "Dal {day}: {rights}",
   "person.guardian.informed": "riceve le comunicazioni",
+  "person.guardian.plannedInformed": "Dal {day}: riceve gli avvisi",
   "person.guardian.changed": "Modificato il {at} da {name}: {reason}",
   "person.restricted": "Divieto",
   "trail.link.informed": "con comunicazioni",

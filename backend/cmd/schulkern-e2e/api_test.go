@@ -268,26 +268,23 @@ func TestAPI_everyRPCTimesEveryPersonaAsOverTheSocket(t *testing.T) {
 	h := apiHarness(t, "epochs,schedules,comm,meals,learning,health,logins,absences,bus,care,safety")
 	karin := h.rpcAs(seed.Karin)
 	h.setAccess(karin, corev1.ApiAccess_API_ACCESS_ALL)
-	type persona struct {
-		rpc *testfx.RPC
-		key string
-	}
-	people := map[string]persona{}
+	// Karin first, whose socket is open; everybody else signs in when her turn comes. A socket on which nobody reads does not answer the server's PING, and
+	// is closed after forty seconds.
+	people := []seed.Person{seed.Karin}
 	for _, p := range seed.People() {
-		if p.Status != "ACTIVE" {
-			continue // Nora has not accepted her invitation yet
+		if p.Status == "ACTIVE" && p.Persona != seed.Karin.Persona { // Nora has not accepted her invitation yet
+			people = append(people, p)
 		}
-		rpc := karin
-		if p.Persona != seed.Karin.Persona {
-			rpc = h.rpcAs(p)
-		}
-		people[p.Persona] = persona{rpc: rpc, key: h.apiKey(rpc, "Matrix", corev1.ApiKeyMode_API_KEY_MODE_WRITE)}
 	}
 	methods := authz.RPCs()
 	slices.Sort(methods)
 	calls, denied, allowed := 0, 0, 0
-	for _, name := range slices.Sorted(mapKeys(people)) {
-		p := people[name]
+	for _, person := range people {
+		name, rpc := person.Persona, karin
+		if name != seed.Karin.Persona {
+			rpc = h.rpcAs(person)
+		}
+		key := h.apiKey(rpc, "Matrix", corev1.ApiKeyMode_API_KEY_MODE_WRITE)
 		for _, m := range methods {
 			desc := methodDesc(t, m)
 			if calls++; calls%20 == 0 {
@@ -296,7 +293,7 @@ func TestAPI_everyRPCTimesEveryPersonaAsOverTheSocket(t *testing.T) {
 					t.Fatalf("/clock: %d", code)
 				}
 			}
-			a := h.api(p.key, m, `{}`)
+			a := h.api(key, m, `{}`)
 			if a.Code == "UNIMPLEMENTED" {
 				t.Fatalf("%s is not served: every feature must be on, or the comparison says nothing about it", m)
 			}
@@ -308,7 +305,7 @@ func TestAPI_everyRPCTimesEveryPersonaAsOverTheSocket(t *testing.T) {
 				}
 				continue
 			}
-			code, msg := p.rpc.Unary(m, dynamicpb.NewMessage(desc.Input()), dynamicpb.NewMessage(desc.Output()))
+			code, msg := rpc.Unary(m, dynamicpb.NewMessage(desc.Input()), dynamicpb.NewMessage(desc.Output()))
 			socketDenied := code == 7 && msg == "permission denied"
 			if socketDenied {
 				denied++
@@ -326,16 +323,6 @@ func TestAPI_everyRPCTimesEveryPersonaAsOverTheSocket(t *testing.T) {
 	// The matrix holds both answers for every persona together; an empty run proves nothing.
 	if len(people) != 9 || denied < 500 || allowed < 300 {
 		t.Fatalf("%d personas, %d denied, %d allowed calls", len(people), denied, allowed)
-	}
-}
-
-func mapKeys[V any](m map[string]V) func(func(string) bool) {
-	return func(yield func(string) bool) {
-		for k := range m {
-			if !yield(k) {
-				return
-			}
-		}
 	}
 }
 

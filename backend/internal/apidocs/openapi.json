@@ -9241,6 +9241,10 @@
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The first day of planned_flags."
           },
+          "plannedInformed": {
+            "description": "The same for the rights planned from planned_from on; informed is what holds today.",
+            "type": "boolean"
+          },
           "rowVersion": {
             "description": "The version of the link, for the next change of its rights.",
             "format": "int64",

@@ -268,7 +268,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	// The JSON API with personal keys (slice 1D.20, ADR-29): every service registers with both, so every RPC is
 	// also POST /api/v1/{service}/{method}, through the same feature switch and authz.
 	a.api = httpapi.NewAPI(sessions, a.clock, a.log, a.features.Unimplemented, a.features.Denied)
-	rpc := httpapi.Registrar(a.rpc, a.api, keeper.Guard(a.pool), ranBefore(a.pool))
+	rpc := httpapi.Registrar(a.rpc, a.api, keeper.Guard(a.pool), ranBefore(a.pool, a.log))
 	build := Build()
 	a.api.SetBuild(build)
 	// The own account (slice 1C.2): appearance and language, read again by every WhoAmI.
@@ -325,7 +325,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	}
 	eventService := events.NewService(a.pool, a.hub).WithClock(a.clock).WithKept(func(ctx context.Context, userID string) ([]string, error) {
 		return keeper.KeptFrom(ctx, a.pool, userID)
-	}, people.ChildrenEventType).WithAlive(func(ctx context.Context, p session.Principal) {
+	}, people.KeptEventType).WithAlive(func(ctx context.Context, p session.Principal) {
 		err := error(nil)
 		if p.Device != "" {
 			err = sessions.TouchDevice(ctx, p.SessionID)
@@ -715,12 +715,14 @@ func (a *App) Shutdown(ctx context.Context) error {
 	return err
 }
 
-// ranBefore reports whether a command of the caller is kept under a key as she sent it (httpapi.Ran). A database that cannot tell says no: the command
-// then fails on it as well.
-func ranBefore(pool *pgxpool.Pool) httpapi.Ran {
-	return func(ctx context.Context, key string) (ran bool) {
+// ranBefore reports whether a command of the caller is kept under a key as she sent it (httpapi.Ran).
+func ranBefore(pool *pgxpool.Pool, log *slog.Logger) httpapi.Ran {
+	return func(ctx context.Context, key string) (ran bool, err error) {
 		p, _ := session.PrincipalFrom(ctx)
-		_ = pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM processed_commands WHERE idempotency_key = $1::uuid AND user_id = NULLIF($2, '')::uuid)`, key, p.UserID).Scan(&ran)
-		return ran
+		if err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM processed_commands WHERE idempotency_key = $1::uuid AND user_id = NULLIF($2, '')::uuid)`, key, p.UserID).Scan(&ran); err != nil {
+			log.Error("looking for a command that ran before failed", "class", "database")
+			return false, err
+		}
+		return ran, nil
 	}
 }

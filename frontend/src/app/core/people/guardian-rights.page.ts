@@ -147,7 +147,7 @@ export class GuardianRightsPage {
   private show(g: GuardianLink): void {
     this.guardian.set(g);
     this.flags.set({ ...NoFlags, ...(g.plannedFlags ?? g.flags) });
-    this.informed.set(g.informed);
+    this.informed.set(g.plannedFlags ? g.plannedInformed : g.informed);
     this.from.set(numericDate(g.plannedFrom ?? g.validFrom));
     this.until.set(numericDate(g.validUntil));
   }

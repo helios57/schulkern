@@ -364,6 +364,7 @@
   "person.guardian.until": "jusqu'au {day}",
   "person.guardian.planned": "Dès le {day} : {rights}",
   "person.guardian.informed": "reçoit les messages",
+  "person.guardian.plannedInformed": "Dès le {day} : reçoit les avis",
   "person.guardian.changed": "Modifié le {at} par {name} : {reason}",
   "person.restricted": "Interdiction",
   "trail.link.informed": "avec messages",

@@ -344,6 +344,9 @@ func (s *Service) once(ctx context.Context, p session.Principal, req *corev1.Dec
 		if err := s.decide(ctx, tx, p, req, reason, out, now); err != nil {
 			return err
 		}
+		if err := people.AskAgain(ctx, tx); err != nil {
+			return err
+		}
 		// Only the ID is stored: the request holds what its owner has to know to decide, and that stands in no other table.
 		response, err := proto.Marshal(&corev1.DecideOverrideRequestResponse{Request: &corev1.OverrideRequest{Id: out.GetRequest().GetId()}})
 		if err != nil {

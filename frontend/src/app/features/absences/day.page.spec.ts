@@ -170,6 +170,7 @@ describe('the absences of a day', () => {
     expect(typed()).toBe('12.01.2027');
 
     await page.pick('absences.day.class', 'c56');
+    await page.click('shell.leave.go');
     expect(page.at('absences.change.form')).toBeNull();
     await page.answer(2, listOf(mael));
     expect(page.names()).toEqual(['Mael Wyss']);
@@ -200,5 +201,32 @@ describe('the absences of a day', () => {
     await page.click('absences.day.today');
     expect(page.url()).toBe('/absences');
     expect(page.calls.at(-1)!.day).toEqual(day(11));
+  });
+
+  it('asks before another day or class closes a change with something typed in it', async () => {
+    const page = await open();
+    await page.answer(0, listOf(leo, mael));
+    await page.click('absences.item.change');
+    // Nothing is chosen yet: another day opens at once.
+    await page.click('absences.day.after');
+    expect(page.url()).toContain('2027-01-12');
+    await page.answer(1, listOf(leo, mael));
+    await page.click('absences.item.change');
+    await page.click('absences.change.withdraw');
+    const kept = async (go: () => Promise<void>) => {
+      await go();
+      expect(page.url()).toContain('2027-01-12');
+      await page.click('shell.leave.stay');
+      expect(page.at('absences.change.form')).not.toBeNull();
+    };
+    await kept(() => page.click('absences.day.after'));
+    await kept(() => page.type('absences.day.date', '14.01.2027'));
+    expect((page.at('absences.day.date') as HTMLInputElement).value).toBe('12.01.2027');
+    await kept(() => page.pick('absences.day.class', 'c56'));
+    expect((page.at('absences.day.class') as HTMLSelectElement).value).toBe('');
+    await page.pick('absences.day.class', 'c56');
+    await page.click('shell.leave.go');
+    expect(page.at('absences.change.form')).toBeNull();
+    expect(page.calls.at(-1)!.classId).toBe('c56');
   });
 });

@@ -253,10 +253,14 @@ func (o *Office) link(ctx context.Context, group corev1.CalendarGroup, id string
 		if who.locked {
 			return status.Error(codes.FailedPrecondition, "locked")
 		}
-		if !renew {
-			return o.create(ctx, tx, now, p, who, hash)
+		save := o.create
+		if renew {
+			save = o.renew
 		}
-		return o.renew(ctx, tx, now, p, who, hash)
+		if err := save(ctx, tx, now, p, who, hash); err != nil {
+			return err
+		}
+		return people.AskAgain(ctx, tx)
 	})
 	if err != nil {
 		return person{}, "", o.answer("saving a link", err)

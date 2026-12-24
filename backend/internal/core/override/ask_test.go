@@ -8,11 +8,15 @@ import (
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
+	"google.golang.org/grpc/codes"
 
 	"github.com/helios57/schulkern/backend/internal/core/override"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/seed"
+	"github.com/helios57/schulkern/backend/internal/testfx"
+	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
 )
 
 // Ask drops nothing (ADR-23): who asks for the same joins with her own message, who asks for something else has a request of her own,
@@ -195,5 +199,35 @@ func TestDecide_answersTheOthers(t *testing.T) {
 		return err
 	}); err == nil {
 		t.Error("the error of the question is swallowed")
+	}
+}
+
+// Whoever decides about a request of a child while a pickup restriction that names her is recorded: the decision waits for the child, she is asked for
+// again, and it is not kept (REQ-CUST-SAFE-012).
+func TestDecide_whileARestrictionIsRecorded(t *testing.T) {
+	s := newSite(t)
+	lukas, ctx := s.user(seed.Lukas)
+	andrea, _ := s.user(seed.Andrea)
+	s.owners = []string{lukas}
+	student := s.id(`SELECT student_id::text FROM students ORDER BY student_id LIMIT 1`)
+	id := s.create(andrea, student, uuid.New().String(), s.clock.Now())
+	s.during = func(ctx context.Context, tx pgx.Tx) error { return people.LockStudents(ctx, tx, []string{student}) }
+	req := &corev1.DecideOverrideRequestRequest{IdempotencyKey: uuid.New().String(), RequestId: id, Approve: true, Reason: "ok"}
+	began := namedfx.Began(t, ctx, s.pool, s.clock, "/schulkern.core.v1.OverrideService/DecideOverrideRequest", req)
+	tx := namedfx.Recording(t, ctx, s.pool, s.clock, student)
+	done := make(chan error, 1)
+	go func() {
+		_, err := s.svc.DecideOverrideRequest(began, req)
+		done <- err
+	}()
+	testfx.Eventually(t, "the decision waits for the child", testfx.Waiting(t, s.pool, 1))
+	if err := tx.Commit(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; code(err) != codes.PermissionDenied || message(err) != "student" {
+		t.Errorf("she decides: %v", err)
+	}
+	if state := s.id(`SELECT status FROM override_requests WHERE request_id = $1::uuid`, id); state != "PENDING" {
+		t.Errorf("the request is %s", state)
 	}
 }

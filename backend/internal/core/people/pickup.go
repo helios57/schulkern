@@ -27,6 +27,10 @@ import (
 // admin records, changes and ends them in one form; there is no exception, not even for a day. Whoever a restriction names never reads that
 // it exists, in no role she has: every query here leaves out what names the caller.
 
+// KeptEventType is the type of the event that tells the stream of an account that who is kept from it changed (events.Service.WithKept). It is not the one
+// of a change to her children: a new coach or other rights are read by the pages that show them, and nothing else loads again.
+var KeptEventType = string((&corev1.KeptChildrenChanged{}).ProtoReflect().Descriptor().FullName())
+
 // EventPickup is the type of the live event of a change to who may collect a child (payload PickupChanged, scopes office and care).
 var EventPickup = string((&corev1.PickupChanged{}).ProtoReflect().Descriptor().FullName())
 
@@ -453,7 +457,7 @@ func (x *Pickup) EndPickupRestriction(ctx context.Context, req *corev1.EndPickup
 }
 
 // restrictionChanged is what follows a restriction that was recorded, changed or ended: one audit row, and the open pages. Nobody is told
-// (PROFILES §3). The person it names gets the same empty events as after any change to her child. They come first: with the first of them her
+// (PROFILES §3). The person it names gets empty events that say so to her stream alone. They come first: with the first of them her
 // stream asks again who is kept from her (events.Service.WithKept) and lets all her pages load again, so none keeps the child, and what follows
 // about the child does not reach her any more.
 func (s *Service) restrictionChanged(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, r restriction, action audit.Action, before, after, reason string) error {
@@ -485,7 +489,11 @@ func (s *Service) namedAgain(ctx context.Context, tx pgx.Tx, now time.Time, stud
 	if err := auth.DropTickets(ctx, tx, user); err != nil {
 		return err
 	}
-	if err := childrenChanged(ctx, tx, now, student, user); err != nil {
+	payload, err := proto.Marshal(&corev1.KeptChildrenChanged{})
+	if err != nil {
+		return err
+	}
+	if err := events.Append(ctx, tx, now, events.New{Scopes: []string{events.UserScope(user)}, Type: KeptEventType, EntityID: student, RowVersion: 1, Payload: payload}); err != nil {
 		return err
 	}
 	return notify.ListChanged(ctx, tx, now, user)

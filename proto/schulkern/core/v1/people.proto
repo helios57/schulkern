@@ -866,6 +866,8 @@ message GuardianLink {
   google.protobuf.Timestamp changed_at = 15;
   // The reason of the last change, for the school admin only.
   string changed_reason = 16;
+  // The same for the rights planned from planned_from on; informed is what holds today.
+  bool planned_informed = 17;
 }
 
 // Asks for the classes of the current school year; it has no parameters.

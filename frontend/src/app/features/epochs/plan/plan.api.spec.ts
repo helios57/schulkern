@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
-import { Subject } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { EventStream } from '../../../core/rpc/events';
 import { PlanApi } from './plan.api';
 
@@ -33,5 +33,29 @@ describe('PlanApi (slice 2D.21)', () => {
     expect(api.changes()).toBe(before + 1);
     events.send('schulkern.epochs.v1.SomethingElse');
     expect(api.changes()).toBe(before + 1);
+  });
+
+  it('reads the children again when they changed, and when the stream asks for a reload', async () => {
+    const events = new FakeEvents();
+    let coach = 'Lukas Meier';
+    const request = () => of({ children: [{ studentId: 'nora', coachName: coach }] });
+    TestBed.configureTestingModule({
+      providers: [
+        PlanApi,
+        { provide: EventStream, useValue: events },
+        { provide: NG_GO_RPC_CLIENT, useValue: { createTransport: () => ({ request }) } },
+      ],
+    });
+    const api = TestBed.inject(PlanApi);
+    await api.ensureChildren();
+    const next = async (name: string, tell: () => void) => {
+      const before = api.changes();
+      coach = name;
+      tell();
+      await vi.waitFor(() => expect(api.changes()).toBe(before + 1));
+      expect(api.children()[0]!.coachName).toBe(name);
+    };
+    await next('Petra Lang', () => events.send('schulkern.core.v1.ChildrenChanged'));
+    await next('Simon Hunziker', () => events.snapshots.next());
   });
 });

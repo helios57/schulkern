@@ -925,7 +925,7 @@ func personProto(p Person) *corev1.Person {
 	for _, g := range p.Guardians {
 		l := &corev1.GuardianLink{
 			GuardianId: g.GuardianID, Name: g.Name, Email: g.Email, Status: statusProto(g.Status), Flags: flagsProto(g.Flags),
-			Address: addressProto(g.Contact.Address), Phones: phonesProto(g.Contact.Phones), RowVersion: g.Version, Informed: g.Informed,
+			Address: addressProto(g.Contact.Address), Phones: phonesProto(g.Contact.Phones), RowVersion: g.Version, Informed: g.Informed, PlannedInformed: g.PlannedInformed,
 			ValidFrom: dateProto(g.From), PlannedFrom: dateProto(g.PlannedFrom), ChangedByName: g.ChangedBy, ChangedAt: timeProto(g.ChangedAt), ChangedReason: g.Reason,
 		}
 		if g.Until != nil {

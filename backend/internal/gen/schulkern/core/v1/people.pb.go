@@ -3304,8 +3304,10 @@ type GuardianLink struct {
 	ChangedAt *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=changed_at,json=changedAt,proto3" json:"changed_at,omitempty"`
 	// The reason of the last change, for the school admin only.
 	ChangedReason string `protobuf:"bytes,16,opt,name=changed_reason,json=changedReason,proto3" json:"changed_reason,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// The same for the rights planned from planned_from on; informed is what holds today.
+	PlannedInformed bool `protobuf:"varint,17,opt,name=planned_informed,json=plannedInformed,proto3" json:"planned_informed,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *GuardianLink) Reset() {
@@ -3448,6 +3450,13 @@ func (x *GuardianLink) GetChangedReason() string {
 		return x.ChangedReason
 	}
 	return ""
+}
+
+func (x *GuardianLink) GetPlannedInformed() bool {
+	if x != nil {
+		return x.PlannedInformed
+	}
+	return false
 }
 
 // Asks for the classes of the current school year; it has no parameters.
@@ -8314,7 +8323,7 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	" \x01(\bR\apasskey\x12\x1e\n" +
 	"\n" +
 	"recovering\x18\v \x01(\bR\n" +
-	"recovering\"\x83\x06\n" +
+	"recovering\"\xae\x06\n" +
 	"\fGuardianLink\x12\x1f\n" +
 	"\vguardian_id\x18\x01 \x01(\tR\n" +
 	"guardianId\x12\x12\n" +
@@ -8337,7 +8346,8 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\x0fchanged_by_name\x18\x0e \x01(\tR\rchangedByName\x129\n" +
 	"\n" +
 	"changed_at\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\tchangedAt\x12%\n" +
-	"\x0echanged_reason\x18\x10 \x01(\tR\rchangedReason\"\x14\n" +
+	"\x0echanged_reason\x18\x10 \x01(\tR\rchangedReason\x12)\n" +
+	"\x10planned_informed\x18\x11 \x01(\bR\x0fplannedInformed\"\x14\n" +
 	"\x12ListClassesRequest\"\xf6\x01\n" +
 	"\x13ListClassesResponse\x128\n" +
 	"\aclasses\x18\x01 \x03(\v2\x1e.schulkern.core.v1.SchoolClassR\aclasses\x127\n" +

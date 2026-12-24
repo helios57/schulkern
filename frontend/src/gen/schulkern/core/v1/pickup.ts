@@ -152,6 +152,13 @@ export interface FindPickupPersonsResponse {
   matches: PickupPersonMatch[];
 }
 
+/**
+ * The event of a restriction that was recorded, changed or ended, to the account it names. It never goes out: the stream sends SnapshotRequired in its place,
+ * so all her open pages load again and nothing says why.
+ */
+export interface KeptChildrenChanged {
+}
+
 /** Records or changes a restriction. */
 export interface SavePickupRestrictionRequest {
   /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
@@ -1084,6 +1091,58 @@ export const FindPickupPersonsResponse: MessageFns<FindPickupPersonsResponse> = 
   fromPartial(object: DeepPartial<FindPickupPersonsResponse>): FindPickupPersonsResponse {
     const message = createBaseFindPickupPersonsResponse();
     message.matches = object.matches?.map((e) => PickupPersonMatch.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseKeptChildrenChanged(): KeptChildrenChanged {
+  return {};
+}
+
+export const KeptChildrenChanged: MessageFns<KeptChildrenChanged> = {
+  encode(_: KeptChildrenChanged, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): KeptChildrenChanged {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseKeptChildrenChanged();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): KeptChildrenChanged {
+    return {};
+  },
+
+  toJSON(_: KeptChildrenChanged): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<KeptChildrenChanged>): KeptChildrenChanged {
+    return KeptChildrenChanged.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<KeptChildrenChanged>): KeptChildrenChanged {
+    const message = createBaseKeptChildrenChanged();
     return message;
   },
 };

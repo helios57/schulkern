@@ -354,6 +354,8 @@ type Guardian struct {
 	// Planned are the rights from PlannedFrom on; nil without a planned change.
 	Planned     *Flags
 	PlannedFrom *time.Time
+	// PlannedInformed is Informed from PlannedFrom on.
+	PlannedInformed bool
 	// ChangedBy, ChangedAt and Reason are of the last change of the rights; nil and "" when nobody changed them.
 	ChangedBy, Reason string
 	ChangedAt         *time.Time
@@ -424,7 +426,7 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 	rows, err := db.Query(ctx, `
 		SELECT g.guardian_id::text, u.first_name || ' ' || u.last_name, u.email::text, `+accountStatus+`,
 		       sg.custody, sg.academic_view, sg.billing, sg.pickup, sg.consent_authority, sg.info_only,
-		       coalesce(n.informed, sg.informed), CASE WHEN lower(sg.valid_period) > $2::date THEN lower(sg.valid_period) END, upper(coalesce(n.valid_period, sg.valid_period)),
+		       sg.informed, coalesce(n.informed, false), CASE WHEN lower(sg.valid_period) > $2::date THEN lower(sg.valid_period) END, upper(coalesce(n.valid_period, sg.valid_period)),
 		       coalesce(n.row_version, sg.row_version),
 		       lower(n.valid_period), coalesce(n.custody, false), coalesce(n.academic_view, false), coalesce(n.billing, false), coalesce(n.pickup, false),
 		       coalesce(n.consent_authority, false), coalesce(n.info_only, false),
@@ -449,7 +451,7 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 		var status string
 		var next Flags
 		err := row.Scan(&g.GuardianID, &g.Name, &g.Email, &status, &g.Flags.Custody, &g.Flags.AcademicView, &g.Flags.Billing,
-			&g.Flags.Pickup, &g.Flags.ConsentAuthority, &g.Flags.InfoOnly, &g.Informed, &g.From, &g.Until, &g.Version,
+			&g.Flags.Pickup, &g.Flags.ConsentAuthority, &g.Flags.InfoOnly, &g.Informed, &g.PlannedInformed, &g.From, &g.Until, &g.Version,
 			&g.PlannedFrom, &next.Custody, &next.AcademicView, &next.Billing, &next.Pickup, &next.ConsentAuthority, &next.InfoOnly,
 			&g.ChangedBy, &g.ChangedAt, &g.Reason)
 		g.Status = Status(status)

@@ -1007,6 +1007,8 @@ export interface GuardianLink {
     | undefined;
   /** The reason of the last change, for the school admin only. */
   changedReason: string;
+  /** The same for the rights planned from planned_from on; informed is what holds today. */
+  plannedInformed: boolean;
 }
 
 /** Asks for the classes of the current school year; it has no parameters. */
@@ -7243,6 +7245,7 @@ function createBaseGuardianLink(): GuardianLink {
     changedByName: "",
     changedAt: undefined,
     changedReason: "",
+    plannedInformed: false,
   };
 }
 
@@ -7298,6 +7301,9 @@ export const GuardianLink: MessageFns<GuardianLink> = {
     }
     if (message.changedReason !== "") {
       writer.uint32(130).string(message.changedReason);
+    }
+    if (message.plannedInformed !== false) {
+      writer.uint32(136).bool(message.plannedInformed);
     }
     return writer;
   },
@@ -7443,6 +7449,14 @@ export const GuardianLink: MessageFns<GuardianLink> = {
             message.changedReason = reader.string();
             continue;
           }
+          case 17: {
+            if (tag !== 136) {
+              break;
+            }
+
+            message.plannedInformed = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -7509,6 +7523,11 @@ export const GuardianLink: MessageFns<GuardianLink> = {
         : isSet(object.changed_reason)
         ? globalThis.String(object.changed_reason)
         : "",
+      plannedInformed: isSet(object.plannedInformed)
+        ? globalThis.Boolean(object.plannedInformed)
+        : isSet(object.planned_informed)
+        ? globalThis.Boolean(object.planned_informed)
+        : false,
     };
   },
 
@@ -7562,6 +7581,9 @@ export const GuardianLink: MessageFns<GuardianLink> = {
     if (message.changedReason !== "") {
       obj.changedReason = message.changedReason;
     }
+    if (message.plannedInformed !== false) {
+      obj.plannedInformed = message.plannedInformed;
+    }
     return obj;
   },
 
@@ -7600,6 +7622,7 @@ export const GuardianLink: MessageFns<GuardianLink> = {
     message.changedByName = object.changedByName ?? "";
     message.changedAt = object.changedAt ?? undefined;
     message.changedReason = object.changedReason ?? "";
+    message.plannedInformed = object.plannedInformed ?? false;
     return message;
   },
 };

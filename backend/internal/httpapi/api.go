@@ -156,7 +156,7 @@ func (a *API) RegisterService(sd *grpc.ServiceDesc, ss any) {
 type Guard func(ctx context.Context, fullMethod string, req any) (context.Context, error)
 
 // Ran reports whether a command of the caller is kept under a key as she sent it, from before the keys were bound to the content (bindKey).
-type Ran func(ctx context.Context, key string) bool
+type Ran func(ctx context.Context, key string) (bool, error)
 
 // Registrar registers every service with the socket's server and with the API, so a new RPC is in both, behind the guard (nil: none).
 func Registrar(ws *wsgrpc.Server, api *API, guard Guard, ran Ran) grpc.ServiceRegistrar {
@@ -171,7 +171,7 @@ func Registrar(ws *wsgrpc.Server, api *API, guard Guard, ran Ran) grpc.ServiceRe
 
 func unguarded(ctx context.Context, _ string, _ any) (context.Context, error) { return ctx, nil }
 
-func neverRan(context.Context, string) bool { return false }
+func neverRan(context.Context, string) (bool, error) { return false, nil }
 
 type both struct {
 	ws    *wsgrpc.Server
@@ -207,7 +207,9 @@ func inViews(sd *grpc.ServiceDesc, guard Guard, ran Ran) *grpc.ServiceDesc {
 					if ctx, err = guard(ctx, info.FullMethod, req); err != nil {
 						return nil, err
 					}
-					bindKey(req, func(key string) bool { return ran(ctx, key) })
+					if err := bindKey(req, func(key string) (bool, error) { return ran(ctx, key) }); err != nil {
+						return nil, status.Error(codes.Internal, "internal")
+					}
 					return handler(ctx, req)
 				}
 				if outer == nil {
@@ -229,28 +231,32 @@ func inViews(sd *grpc.ServiceDesc, guard Guard, ran Ran) *grpc.ServiceDesc {
 // bindKey binds the idempotency key of a command to everything else the command says (PROTO-CONTRACTS §4): the same request again is the same command,
 // and one with the same key and another content is another one. So a form that keeps its key after a change is never answered with what it said
 // before. A key that is no UUID stays as it is, for the method to refuse, and so does one under which a command ran before the keys were bound: a repeat
-// of it across that roll-out gets its answer and does nothing twice.
-func bindKey(req any, ran func(key string) bool) {
+// of it across that roll-out gets its answer and does nothing twice. While nobody can say whether one ran, the command is refused: it might run twice.
+func bindKey(req any, ran func(key string) (bool, error)) error {
 	m, ok := req.(proto.Message)
 	if !ok {
-		return
+		return nil
 	}
 	r := m.ProtoReflect()
 	fd := r.Descriptor().Fields().ByName("idempotency_key")
 	if fd == nil || fd.Kind() != protoreflect.StringKind {
-		return
+		return nil
 	}
-	if _, err := uuid.Parse(r.Get(fd).String()); err != nil || ran(r.Get(fd).String()) {
-		return
+	if _, err := uuid.Parse(r.Get(fd).String()); err != nil {
+		return nil
+	}
+	if before, err := ran(r.Get(fd).String()); err != nil || before {
+		return err
 	}
 	content, err := proto.MarshalOptions{Deterministic: true}.Marshal(m)
 	if err != nil {
-		return
+		return nil
 	}
 	sum := sha256.Sum256(content)
 	id := uuid.UUID(sum[:16])
 	id[6], id[8] = id[6]&0x0f|0x80, id[8]&0x3f|0x80 // version 8: made from a hash
 	r.Set(fd, protoreflect.ValueOfString(id.String()))
+	return nil
 }
 
 // guardedStream asks the guard about the request of a stream, as inViews does for a unary call; the method takes its context after it.

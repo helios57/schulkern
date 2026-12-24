@@ -143,10 +143,11 @@ func (s *Service) DryRunRoster(ctx context.Context, req *corev1.DryRunRosterRequ
 	}
 	now, today := s.clock.Now(), s.today()
 	var id string
-	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err = pgx.BeginFunc(ctx, s.pool, people.Asking(ctx, func(tx pgx.Tx) error {
 		id, err = dryRun(ctx, tx, req, files, Actor{UserID: p.UserID, Roles: p.Roles}, s.domain, s.keys, now, today)
 		return err
-	})
+	}))
+
 	if errors.Is(err, people.ErrNoFieldKeys) {
 		return nil, status.Error(codes.FailedPrecondition, "no_field_keys")
 	}
@@ -183,7 +184,7 @@ func (s *Service) ApplyRoster(ctx context.Context, req *corev1.ApplyRosterReques
 	}
 	now, today := s.clock.Now(), s.today()
 	var facts []string
-	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err = pgx.BeginFunc(ctx, s.pool, people.Asking(ctx, func(tx pgx.Tx) error {
 		// The new accounts get the school's default language: held until the commit (settings.HoldLanguages).
 		if _, err := settings.HoldLanguages(ctx, tx); err != nil {
 			return err
@@ -195,7 +196,8 @@ func (s *Service) ApplyRoster(ctx context.Context, req *corev1.ApplyRosterReques
 		}
 		// Last (the lock order): still her session, still within the step-up, and held until the commit.
 		return auth.StepUpHeld(ctx, tx, p.SessionID, now)
-	})
+	}))
+
 	switch {
 	case errors.Is(err, auth.ErrStepUpRequired):
 		return nil, status.Error(codes.FailedPrecondition, auth.StepUpRequired)

@@ -364,6 +364,7 @@
   "person.guardian.until": "until {day}",
   "person.guardian.planned": "From {day}: {rights}",
   "person.guardian.informed": "gets the notices",
+  "person.guardian.plannedInformed": "From {day}: gets notices",
   "person.guardian.changed": "Changed on {at} by {name}: {reason}",
   "person.restricted": "Restriction",
   "trail.link.informed": "with notices",

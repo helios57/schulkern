@@ -142,7 +142,18 @@ export class AbsenceDayPage {
     return (await this.read()).absences.find((a) => a.id === id);
   };
 
-  protected show(day: LocalDate | undefined): void {
+  /** Goes on once nothing typed in an open change is lost by it. */
+  private async leaving(go: () => void): Promise<boolean> {
+    const free = await this.leave.mayLeave();
+    if (free) go();
+    return free;
+  }
+
+  protected show(day: LocalDate | undefined): Promise<boolean> {
+    return this.leaving(() => this.open(day));
+  }
+
+  private open(day: LocalDate | undefined): void {
     const other = day && dayNumber(day) !== dayNumber(this.today()) ? day : undefined;
     this.saved.set('');
     this.picked.set(other);
@@ -150,22 +161,31 @@ export class AbsenceDayPage {
   }
 
   /** Another class: an open change stays while its child is among those shown. */
-  protected pickClass(id: string): void {
+  protected async pickClass(field: HTMLSelectElement): Promise<void> {
+    const id = field.value;
+    const pick = () => {
+      this.saved.set('');
+      this.classId.set(id);
+    };
     const open = this.changing()?.absence;
     const name = this.classes().find((c) => c.id === id)?.name;
-    if (open && id !== '' && open.className !== name) this.changing.set(undefined);
-    this.saved.set('');
-    this.classId.set(id);
+    if (!open || id === '' || open.className === name) return pick();
+    const left = await this.leaving(() => {
+      this.changing.set(undefined);
+      pick();
+    });
+    if (!left) field.value = this.classId();
   }
 
-  protected type(text: string): void {
+  protected async type(text: string): Promise<void> {
     const day = parseDate(text);
-    if (day) this.show(day);
     this.typed.set(text);
+    // Another day takes what was typed off the field: it comes back as typed, but for a day that was not opened.
+    if (day && dayNumber(day) !== this.dayId()) this.typed.set((await this.show(day)) ? text : null);
   }
 
   protected step(by: -1 | 1): void {
-    this.show(nextSchoolday(this.day(), by));
+    void this.show(nextSchoolday(this.day(), by));
   }
 
   protected when(a: Absence): string {

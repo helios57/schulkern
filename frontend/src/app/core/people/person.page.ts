@@ -318,6 +318,7 @@ export class PersonPage {
     const out: string[] = [];
     if (g.validFrom) out.push(this.i18n.t('people.person.guardian.from', { day: numericDate(g.validFrom) }));
     if (g.validUntil) out.push(this.i18n.t('people.person.guardian.until', { day: numericDate(g.validUntil) }));
+    if (g.informed) out.push(this.i18n.t('people.person.guardian.informed'));
     if (g.plannedFlags)
       out.push(
         this.i18n.t('people.person.guardian.planned', {
@@ -325,7 +326,8 @@ export class PersonPage {
           rights: this.rights(g.plannedFlags).granted.join(', ') || this.i18n.t('people.none'),
         }),
       );
-    if (g.informed) out.push(this.i18n.t('people.person.guardian.informed'));
+    if (g.plannedInformed)
+      out.push(this.i18n.t('people.person.guardian.plannedInformed', { day: numericDate(g.plannedFrom) }));
     if (g.changedAt && g.changedReason)
       out.push(
         this.i18n.t('people.person.guardian.changed', {

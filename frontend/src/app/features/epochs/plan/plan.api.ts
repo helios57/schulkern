@@ -80,12 +80,13 @@ export class PlanApi {
     const year = events?.of(YEAR_EVENT).subscribe(bump);
     const settings = events?.of(SETTINGS_CHANGED).subscribe(bump);
     const rules = events?.of(RULES_EVENT).subscribe(bump);
-    const snapshots = events?.snapshots.subscribe(bump);
-    // A guardian's rights or links changed (UJ-17.S54): the children are read again and the pages load again.
-    const kids = events?.of(CHILDREN_EVENT).subscribe(() => {
+    // A guardian's rights or links changed (UJ-17.S54), or the stores must reload: the children are read again and the pages load again.
+    const family = () => {
       this.childrenLoaded = false;
       void this.ensureChildren().then(bump);
-    });
+    };
+    const kids = events?.of(CHILDREN_EVENT).subscribe(family);
+    const snapshots = events?.snapshots.subscribe(family);
     inject(DestroyRef).onDestroy(() => {
       kids?.unsubscribe();
       live?.unsubscribe();

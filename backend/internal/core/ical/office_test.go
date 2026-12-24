@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
@@ -18,6 +19,8 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	"github.com/helios57/schulkern/backend/internal/testfx"
+	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
 )
 
 // The calendars of other people from the office (slice 5A.4; UJ-17.S44) on a clone. Who may call is the authorization matrix.
@@ -456,5 +459,43 @@ func TestLinks_betweenTwoSchoolYears(t *testing.T) {
 	o.exec(`DELETE FROM ical_feeds`)
 	if _, err := o.svc.CreateCalendarFeed(o.as(own), &accountv1.CreateCalendarFeedRequest{Kind: accountv1.CalendarKind_CALENDAR_KIND_STUDENT}); code(err) != codes.FailedPrecondition {
 		t.Errorf("a new link of a student who left: %v", err)
+	}
+}
+
+// A link that somebody of the office makes while a pickup restriction that names her is recorded: she waits for the child, is asked for again and gets
+// none, or she would hold one that says where the child is (REQ-CUST-SAFE-012).
+func TestOffice_whileARestrictionIsRecorded(t *testing.T) {
+	for name, renew := range map[string]bool{"a new link": false, "a renewed link": true} {
+		t.Run(name, func(t *testing.T) {
+			o := newOffice(t)
+			kid := o.studentWithoutLogin()
+			if renew {
+				o.create(students, kid)
+			}
+			before := o.id(`SELECT coalesce(string_agg(encode(token_hash, 'hex'), ''), '') FROM ical_feeds`)
+			method := "/schulkern.core.v1.OfficeCalendarService/" + map[bool]string{false: "Create", true: "Renew"}[renew] + "PersonCalendarFeed"
+			ctx := namedfx.Began(t, o.ctx, o.pool, o.clk, method, &corev1.CreatePersonCalendarFeedRequest{Group: students, PersonId: kid})
+			tx := namedfx.Recording(t, o.ctx, o.pool, o.clk, kid)
+			done := make(chan error, 1)
+			go func() {
+				var err error
+				if renew {
+					_, err = o.office.RenewPersonCalendarFeed(ctx, &corev1.RenewPersonCalendarFeedRequest{Group: students, PersonId: kid})
+				} else {
+					_, err = o.office.CreatePersonCalendarFeed(ctx, &corev1.CreatePersonCalendarFeedRequest{Group: students, PersonId: kid})
+				}
+				done <- err
+			}()
+			testfx.Eventually(t, "the call waits for the child", testfx.Waiting(t, o.pool, 1))
+			if err := tx.Commit(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			if err := <-done; status.Code(err) != codes.PermissionDenied || status.Convert(err).Message() != "student" {
+				t.Errorf("she gets %v", err)
+			}
+			if after := o.id(`SELECT coalesce(string_agg(encode(token_hash, 'hex'), ''), '') FROM ical_feeds`); after != before {
+				t.Error("the link was saved")
+			}
+		})
 	}
 }

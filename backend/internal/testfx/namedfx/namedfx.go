@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
@@ -42,4 +43,33 @@ func Named(t *testing.T, ctx context.Context, db *pgxpool.Pool, clk clock.Clock,
 		}
 		return out
 	}
+}
+
+// Began returns the context of a command of the person of ctx that passed the guard while no restriction named her.
+func Began(t *testing.T, ctx context.Context, db *pgxpool.Pool, clk clock.Clock, method string, req any) context.Context {
+	t.Helper()
+	out, err := people.NewKeeper(clk, slog.New(slog.DiscardHandler), &people.Hooks{}).Guard(db)(ctx, method, req)
+	if err != nil {
+		t.Fatalf("%s: %v", method, err)
+	}
+	return out
+}
+
+// Recording begins the transaction that records a restriction for the person of ctx, as the command does: it holds the child. The caller commits it.
+func Recording(t *testing.T, ctx context.Context, db *pgxpool.Pool, clk clock.Clock, student string) pgx.Tx {
+	t.Helper()
+	p, _ := session.PrincipalFrom(ctx)
+	tx, err := db.Begin(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = tx.Rollback(context.Background()) })
+	if err := people.LockStudents(context.Background(), tx, []string{student}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(context.Background(), `INSERT INTO pickup_restrictions (student_id, user_id, person_name, reference, valid_period, recorded_at)
+		VALUES ($1::uuid, $2::uuid, 'Peter Beispiel', 'Entscheid', daterange($3::date, NULL), $4)`, student, p.UserID, clk.Now().In(clock.Zurich).Format("2006-01-02"), clk.Now()); err != nil {
+		t.Fatal(err)
+	}
+	return tx
 }

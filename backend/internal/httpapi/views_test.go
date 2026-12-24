@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"testing"
 	"uuid"
@@ -144,7 +145,9 @@ func TestBindKey(t *testing.T) {
 	const key, old = "0198a7c2-1111-7000-8000-000000000001", "0198a7c2-1111-7000-8000-000000000002"
 	bound := func(name, key string) string {
 		req := &corev1.SaveClassRequest{IdempotencyKey: key, Name: name}
-		bindKey(req, func(k string) bool { return k == old })
+		if err := bindKey(req, func(k string) (bool, error) { return k == old, nil }); err != nil {
+			t.Fatal(err)
+		}
 		return req.IdempotencyKey
 	}
 	first := bound("3./4. Klasse", key)
@@ -164,6 +167,12 @@ func TestBindKey(t *testing.T) {
 	if got := bound("3./4. Klasse", old); got != old {
 		t.Errorf("a repeat across the roll-out runs as %q", got)
 	}
-	bindKey(&corev1.GetPersonRequest{Id: key}, nil)
-	bindKey("no message", nil)
+	// While nobody can say whether it ran, it does not run: it might be the second time.
+	unknown := errors.New("no database")
+	if err := bindKey(&corev1.SaveClassRequest{IdempotencyKey: key}, func(string) (bool, error) { return false, unknown }); !errors.Is(err, unknown) {
+		t.Errorf("without an answer: %v", err)
+	}
+	if err := errors.Join(bindKey(&corev1.GetPersonRequest{Id: key}, nil), bindKey("no message", nil)); err != nil {
+		t.Error(err)
+	}
 }

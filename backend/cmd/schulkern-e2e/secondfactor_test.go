@@ -58,6 +58,9 @@ func (h *harness) sessionState(cookies []*http.Cookie) string {
 	return who.State
 }
 
+// activating holds the tests back that set up a second factor at the same moment.
+var activating = make(chan struct{}, 2)
+
 // setUpSecondFactor sets up the second factor of a session in MFA_SETUP_REQUIRED, as the set-up
 // page does (UJ-01.S8), and returns the secret.
 func (h *harness) setUpSecondFactor(cookies []*http.Cookie) string {
@@ -67,6 +70,9 @@ func (h *harness) setUpSecondFactor(cookies []*http.Cookie) string {
 	if res.StatusCode != http.StatusOK || json.NewDecoder(res.Body).Decode(&setup) != nil {
 		h.t.Fatalf("POST /auth/totp/setup: %d", res.StatusCode)
 	}
+	// The activation hashes the recovery codes, of which the process does only a few at a time and refuses who waits too long: the tests take turns.
+	activating <- struct{}{}
+	defer func() { <-activating }()
 	if res := h.post("/auth/totp/activate", `{"code":"`+h.totp(setup.Secret)+`"}`, cookies); res.StatusCode != http.StatusOK {
 		h.t.Fatalf("POST /auth/totp/activate: %d", res.StatusCode)
 	}

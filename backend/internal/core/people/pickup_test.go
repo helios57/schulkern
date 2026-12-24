@@ -529,12 +529,12 @@ func TestSetGuardianFlags_days(t *testing.T) {
 		t.Fatal(err)
 	}
 	again := link("UP-09")
-	if !again.GetInformed() || again.GetPlannedFlags() == nil {
+	if !again.GetPlannedInformed() || again.GetInformed() || again.GetPlannedFlags() == nil {
 		t.Errorf("the planned notices: %v", again)
 	}
 	if err := set(42, 3, func(r *req) {
-		r.ValidFrom, r.ValidUntil, r.Informed = ymd(2027, 3, 1), ymd(2027, 7, 31), again.GetInformed()
-	}); err != nil || !link("UP-09").GetInformed() {
+		r.ValidFrom, r.ValidUntil, r.Informed = ymd(2027, 3, 1), ymd(2027, 7, 31), again.GetPlannedInformed()
+	}); err != nil || !link("UP-09").GetPlannedInformed() {
 		t.Errorf("saved again as shown: %v, %v", err, link("UP-09"))
 	}
 	if err := set(43, link("UP-09").GetRowVersion(), func(r *req) { r.ValidFrom, r.ValidUntil = ymd(2027, 3, 1), ymd(2027, 7, 31) }); err != nil {

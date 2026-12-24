@@ -174,6 +174,16 @@ func AskAgain(ctx context.Context, db Querier) error {
 	return err
 }
 
+// Asking is what a transaction runs that reads or writes about children outside a runner of commands: do, and then AskAgain.
+func Asking(ctx context.Context, do func(tx pgx.Tx) error) func(tx pgx.Tx) error {
+	return func(tx pgx.Tx) error {
+		if err := do(tx); err != nil {
+			return err
+		}
+		return AskAgain(ctx, tx)
+	}
+}
+
 // Reading is the Guard of what is read without an RPC: a file of a feature, the calendar link. It returns the context to read in. A guardian and
 // nothing else reads by the rules of the feature, like the RPCs of authz.OpenToNamed.
 func (x *Keeper) Reading(ctx context.Context, db Querier, p session.Principal) (context.Context, error) {

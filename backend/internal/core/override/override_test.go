@@ -42,7 +42,9 @@ type site struct {
 	settledErr error
 	// replayErr is what the registered kind's replay fails with while it is set.
 	replayErr error
-	owners    []string
+	// during runs inside the registered kind's replay while it is set.
+	during func(ctx context.Context, tx pgx.Tx) error
+	owners []string
 }
 
 func newSite(t *testing.T) *site {
@@ -67,6 +69,11 @@ func newSite(t *testing.T) *site {
 		Replay: func(ctx context.Context, tx pgx.Tx, _ time.Time, _ session.Principal, _ override.Request, _ string, _ []string) error {
 			if s.replayErr != nil {
 				return s.replayErr
+			}
+			if s.during != nil {
+				if err := s.during(ctx, tx); err != nil {
+					return err
+				}
 			}
 			s.replays++
 			_, err := tx.Exec(ctx, `SELECT 1`)

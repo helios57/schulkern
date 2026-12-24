@@ -65,7 +65,7 @@
   }
   @if (classes().length > 0) {
     <sk-field [label]="i18n.t('absences.field.class')">
-      <select skInput (change)="pickClass(value($event))" data-e2e="absences.day.class">
+      <select #chosen skInput (change)="pickClass(chosen)" data-e2e="absences.day.class">
         <option value="" [selected]="classId() === ''">{{ i18n.t('absences.allClasses') }}</option>
         @for (c of classes(); track c.id) {
           <option [value]="c.id" [selected]="classId() === c.id">{{ c.name }}</option>

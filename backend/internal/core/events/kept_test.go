@@ -109,6 +109,16 @@ func TestSubscribe_whoIsKeptFromHer(t *testing.T) {
 	// Somebody whom no restriction named is asked for again only with such an event: from then on the child is kept from her too.
 	her, hers, _ := s.subscribe("sandra", 11)
 	asked.Store("sandra", []string{child})
+	// Any other event to her own account goes out as it is, also about a child: a page that keeps what it read asks again for just that.
+	write("user:sandra", uuidN(3)) // seq 12
+	for live.Reset(); len(live.Events) == 0; {
+		if _, ok := her.Recv(hers, live); !ok || live.SnapshotRequired != nil {
+			t.Fatalf("a change to her children is not told to her: %v (the stream is open: %t)", live, ok)
+		}
+	}
+	if e := live.Events[0]; e.Type != "test.Thing" || e.EntityId != uuidN(3) {
+		t.Errorf("she hears %v", live.Events)
+	}
 	restricted := func(user string) {
 		t.Helper()
 		appendTyped(t, pool, keeping, "user:"+user, child, at)
@@ -116,23 +126,23 @@ func TestSubscribe_whoIsKeptFromHer(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	restricted("sandra") // seq 12
+	restricted("sandra") // seq 13
 	for again.Reset(); again.SnapshotRequired == nil; {
 		if _, ok := her.Recv(hers, again); !ok || len(again.Events) > 0 {
 			t.Fatalf("she hears %v (the stream is open: %t)", seqs(again), ok)
 		}
 	}
 	// Her stream was down while it was recorded: her pages are older than that, so they load again, and nothing is replayed.
-	if _, _, back := s.subscribe("sandra", 11); back.SnapshotRequired == nil || len(back.Events) != 0 || back.Head != 12 {
+	if _, _, back := s.subscribe("sandra", 12); back.SnapshotRequired == nil || len(back.Events) != 0 || back.Head != 13 {
 		t.Errorf("back after the restriction she gets %v", back)
 	}
-	if _, _, back := s.subscribe("mirjam", 11); back.SnapshotRequired != nil {
+	if _, _, back := s.subscribe("mirjam", 12); back.SnapshotRequired != nil {
 		t.Error("somebody else loads everything again")
 	}
 	// A stream that opened after the restriction, but before its event was delivered: it knows who is kept from her already, her pages do not.
 	asked.Store("karin", []string{child})
-	other, others, _ := s.subscribe("karin", 12)
-	restricted("karin") // seq 13
+	other, others, _ := s.subscribe("karin", 13)
+	restricted("karin") // seq 14
 	for again.Reset(); again.SnapshotRequired == nil; {
 		if _, ok := other.Recv(others, again); !ok || len(again.Events) > 0 {
 			t.Fatalf("she hears %v (the stream is open: %t)", seqs(again), ok)
@@ -140,7 +150,7 @@ func TestSubscribe_whoIsKeptFromHer(t *testing.T) {
 	}
 	// Nobody can say who is kept from him: his stream ends, and no new one opens.
 	broken.Store(true)
-	write("school", uuidN(2)) // seq 14
+	write("school", uuidN(2)) // seq 15
 	for open := true; open; {
 		r, ok := him.Recv(his, live)
 		if open = ok; !ok && r.Message != "subscribe again" {

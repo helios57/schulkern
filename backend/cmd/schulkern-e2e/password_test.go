@@ -43,7 +43,6 @@ func (h *harness) passwordSignIn(p seed.Person, password, from string) (code int
 
 // @UJ-11.E3
 func TestPassword_wrongGuessesFromThreeAddressesLockOnlyThatAccount(t *testing.T) {
-	t.Parallel()
 	h := socketHarness(t)
 	const andrea, lukas = "Rosenweg-14-Fribourg", "Holzwerkstatt-2027"
 	h.setPassword(h.fullSession(seed.Andrea), andrea)
@@ -91,7 +90,6 @@ func TestPassword_wrongGuessesFromThreeAddressesLockOnlyThatAccount(t *testing.T
 // with Retry-After when every Argon2id slot stayed taken for passwords.SlotWait; the server keeps
 // answering afterwards.
 func TestPassword_twentyFourConcurrentSignInsAllGetAnAnswer(t *testing.T) {
-	t.Parallel()
 	h := socketHarness(t)
 	const right = "Holzwerkstatt-2027"
 	h.setPassword(h.fullSession(seed.Mirjam), right)
