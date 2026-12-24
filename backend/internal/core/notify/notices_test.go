@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
@@ -127,6 +128,40 @@ func TestBatch(t *testing.T) {
 		t.Fatal("queued in a failed transaction")
 	}
 	_ = tx.Rollback(bg)
+}
+
+// The actor hears of a change that a job makes in her name, and what a savepoint undid sends no email.
+func TestBatch_tellActorAndMark(t *testing.T) {
+	pool, bg := testfx.NewPool(t), context.Background()
+	karin, lukas := userID(t, pool, `email = 'karin.tobler@example.ch'`), userID(t, pool, `email = 'lukas.meier@example.ch'`)
+	n := notify.Notice{Kind: notify.KindCoachChanged, SubjectKind: notify.SubjectStudent, SubjectID: userID(t, pool, `email = 'nora.keller@example.ch'`), Params: notify.Params{After: "x"}}
+	batch := notify.NewBatch(karin, instant).TellActor()
+	if err := pgx.BeginFunc(bg, pool, func(tx pgx.Tx) error {
+		if told, err := batch.Add(bg, tx, n, karin); err != nil || !slices.Equal(told, []string{karin}) {
+			t.Errorf("told %v, %v", told, err)
+		}
+		undo := batch.Mark()
+		inner, err := tx.Begin(bg)
+		if err != nil {
+			return err
+		}
+		if _, err := batch.Add(bg, inner, n, lukas); err != nil {
+			return err
+		}
+		if err := inner.Rollback(bg); err != nil {
+			return err
+		}
+		undo()
+		return batch.Close(bg, tx)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if got := count(t, pool, `SELECT count(*) FROM notifications`); got != 1 {
+		t.Errorf("%d notices", got)
+	}
+	if got := count(t, pool, `SELECT count(*) FROM background_jobs WHERE kind = $1`, notify.JobNoticeEmail); got != 1 {
+		t.Errorf("%d email jobs, want Karin's alone", got)
+	}
 }
 
 // The neutral email job: an unreadable payload ends it, a gone or locked account gets nothing, an

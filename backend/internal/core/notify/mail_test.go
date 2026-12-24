@@ -282,7 +282,8 @@ func TestSMTP_noServerAndASilentServer(t *testing.T) {
 		t.Fatalf("cancelled: %v", err)
 	}
 
-	// A server that accepts the connection and never says a word: the context ends the wait.
+	// A server that greets and then never says a word: the context ends the wait. That it has heard the client proves that the client waits for an answer:
+	// an accepted connection alone may still be on its way out of the client's dial.
 	silent, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -290,14 +291,19 @@ func TestSMTP_noServerAndASilentServer(t *testing.T) {
 	defer silent.Close()
 	accepted := make(chan net.Conn, 1)
 	go func() {
-		if conn, err := silent.Accept(); err == nil {
-			accepted <- conn
+		conn, err := silent.Accept()
+		if err != nil {
+			return
 		}
+		if _, err := io.WriteString(conn, "220 ready\r\n"); err == nil {
+			_, _ = bufio.NewReader(conn).ReadString('\n') // EHLO
+		}
+		accepted <- conn
 	}()
 	ctx, stop := context.WithCancel(context.Background())
 	result := make(chan error, 1)
 	go func() { result <- s(silent.Addr().String()).Send(ctx, msg) }()
-	conn := <-accepted // the client is connected and waits for the greeting
+	conn := <-accepted // the client is connected and waits for the answer
 	defer conn.Close()
 	stop() // a shutdown
 	select {
