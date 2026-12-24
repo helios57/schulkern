@@ -41,6 +41,7 @@ import { outdatedText } from './outdated-lists';
       }
     }
   `,
+  host: { class: 'sk-vstack sk-vstack--tight' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EmergencyListTasks {
