@@ -245,7 +245,6 @@ Related issues are built together ([WORKFLOW §1](WORKFLOW.md)). The rows stand 
 | A | Roll call and pickup | #297, #299, #304, #306, #309, #370, #371, #372, #313, #289 | presence of the day and who may fetch a child |
 | A | Bus and care in daily use | #272, #275, #279, #282, #286, #293, #367, #368, #369, #322 | trips, care groups and urgent alarms |
 | A | Accidents, medication, outings, closure | #312, #315, #317, #318, #373 | an incident, who is told and what is logged |
-| B | Coaching, evaluations and module lists | #465 to #473, #475, #476, #479 to #483 | the coach pages, the week plan, the module lists |
 | B | Diagnoses and documents | #489 | a sealed store for a child's documents |
 | B | The form of the families | #490, #491, #492 | one directory of a child's data, reports and confirmation |
 | B | List builder | #493, #494 | the same directory gives the columns |
@@ -273,7 +272,7 @@ Related issues are built together ([WORKFLOW §1](WORKFLOW.md)). The rows stand 
 | This machine | Docker Desktop running; `deploy/compose.yaml` starts PostgreSQL 18.7 and Mailpit 1.34.1 (pinned digests, volume at `/var/lib/postgresql`, raised `max_connections`) and the `dev` toolchain service. Each working copy is its own compose project (own PostgreSQL, Mailpit and `node_modules` volumes, owner 2026-12-08); the Go module and build caches are external volumes shared by all | done in K1 |
 | This machine | Only Docker and a POSIX shell (owner rule): Go, Node, buf and Playwright run in pinned toolchain images through `ci/gates.sh`, with `-race` on every Go test run and the journey suite against a `-race` e2e binary; `ci/profile.sh` profiles every slice; `ci/dev.sh <command>` runs one command in the container; `kubectl kustomize`; no `kind` (rehearsal only in CI). Gate run: 3 min 45 s cold, 35 s warm | done in K1 |
 | Pins | Angular 22.3.x, `typescript@~6.0`, Vitest 5.1.x, Playwright 1.65.x, `ts-proto` 2.24.x + `@bufbuild/protobuf`, `nggorpc` 2.0.0; `wsgrpc/v2` v2.0.0, pgx v5.13.x, `google.golang.org/grpc`, `google.golang.org/protobuf`; `@bufbuild/buf` with pinned plugins (no `protoc`); Go tools in `tools/go.mod`; Go 1.27.5 and Node 24.22.3 in `ci/toolchain/Dockerfile` (no `.nvmrc`) | done in K1 |
-| CI (GitHub Actions) | checks out and runs the same `ci/gates.sh`, split into parallel jobs (the journey suite and the Go tests in parts balanced by recorded duration, the other gates) whose last job `gates` merges the parts and judges them with the step gate (no `setup-go`/`setup-node`, no service containers: toolchain image, PostgreSQL and Mailpit come from `deploy/compose.yaml`); tests with `-race`, release build with `CGO_ENABLED=0`; a `kind` job on changes under `deploy/` and nightly | K1 (gates), K8 (image, rehearsal) |
+| CI (GitHub Actions) | checks out and runs the same `ci/gates.sh`, split into parallel jobs (the journey suite and the Go tests in parts balanced by recorded duration, the self-test with the image, the other gates) whose last job `gates` merges the parts and judges them with the step gate (no `setup-go`/`setup-node`, no service containers: toolchain image, PostgreSQL and Mailpit come from `deploy/compose.yaml`); tests with `-race`, release build with `CGO_ENABLED=0`; a `kind` job on changes under `deploy/` and nightly | K1 (gates), K8 (image, rehearsal) |
 | Needs no owner input | K1–K9 and all of phases 1–2 locally | — |
 | Waits for the owner | OAuth registrations for real providers: the owner registers Schulkern with Microsoft and Google for the demo instance (2026-12-12; slice 1C.4 tests against local `httptest` providers). Mail on the demo goes through the hosting side's Google SMTP relay (2026-12-08). Pushing, registry and build location are decided (2026-12-08) | OAuth: owner |
 
@@ -1162,7 +1161,7 @@ Self-check (run after every change to this table or to the phase rows; must prin
 | :--- | :--- | :--- |
 | NgGoRPC v2 (released 2026-12-06) differs from the option names in AGENTS §5 | A compile test references every named option and method before anything is built on it | K1 |
 | The raw RPC client for denial steps does not run outside Angular | `NgGoRpcClient` runs in the Node test process with a ticket fetched through the context's cookies (`e2e/fixtures/rpc.ts`) | K3 |
-| The bundle budget is unrealistic | The empty shell stays under the enforced 102 400 bytes gzip (`REQ-TECH-SYS-004`); watch the number in every slice profile | K1, then every slice |
+| The bundle budget is unrealistic | The empty shell stays under the enforced 102 400 bytes gzip and 92 160 bytes with Brotli (`REQ-TECH-SYS-004`); watch the number in every slice profile | K1, then every slice |
 | Flaky "live" tests with zero retries | Clock + `quiesce` instead of waits; every new test runs five times before a slice is accepted; the full suite runs on every push with zero retries | every slice |
 | Agents weaken gates to get green | Gate configuration, thresholds and `steps.tsv` are orchestrator-only; the diff of a slice may not touch them | every slice |
 | Fixture drift over 250 tests | One seed package with exported constants; tests never hold literals of names, dates or WS | K2 onward |

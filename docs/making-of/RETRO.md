@@ -2,6 +2,52 @@
 
 One entry per round ([WORKFLOW §4](../WORKFLOW.md)), newest first: facts, causes, measures. This file is history; the rules that follow from it stand in WORKFLOW and [AGENTS](../../AGENTS.md).
 
+## 2026-12-24, optimization round (issue 495)
+
+**Facts**
+
+- A start page came in 14 or 15 waves of requests until its heading stood, 22 to 26 with what is loaded behind it; at 100 ms latency and 10 Mbit/s that took 1.9 to 2.4 seconds. On `main` a journey on the phone (`UJ-17.S81`) failed because of it: six people opened the app at once.
+- CI from 22 December (run 51074909667, 12.6 minutes) to 24 December (run 51649016629, 22.7 minutes): the journeys went from 866 to 1,234 tests, and the 840 tests that both runs have took 11.5 % longer. The Go packages took 2,155 instead of 971 seconds, 2,587 instead of 1,741 tests.
+- The longest job was `static`: 1,126 seconds instead of 560. Its self-test took 379 seconds instead of 181, more than half of it for thirty planted privacy violations, each of which read the whole repository again.
+- The set-up before the first journey took 96 seconds instead of 39 in every one of the twelve parts, because each built the demo's school year twice. Nine spec files need it.
+
+**Causes and measures**
+
+| Cause | Measure |
+| :--- | :--- |
+| Every file of a start page was found only when the one before it had arrived. | The build lists the files of each start page and the browser loads them at once; a gate counts files and waves (`ci/start-files.mjs`), a browser test names what is missing. |
+| Work that every job repeats grows with the repository. | The planted privacy violations are judged in a small tree; only one part builds the demo; the self-test and the image are a job of their own; the Go tests run in three parts; the recorded durations are of today. |
+| Four tests of the demo's reset each made the same first reset. | They share it as a template. |
+
+## 2026-12-24, after coaching, evaluations and module lists (pull request #496)
+
+**Facts**
+
+- Both CI runs were green, 22.7 and 26.4 minutes. The last review left four small points of one page.
+- The run on `main` after the bundle before was red with a page that started slowly under load, and green when its part ran again.
+
+**Causes and measures**
+
+| Cause | Measure |
+| :--- | :--- |
+| A question on a page that several answers can overtake was guarded by a flag. | The request whose answer waits is named (`coach-reports.page.ts`); three tests for quick answers. |
+| CI had become slower by more than 20 %. | The optimization round above. |
+
+## 2026-12-24, after absences, bus, care and pickup restrictions (pull request #487)
+
+**Facts**
+
+- Three CI runs, two of them red; four rounds of reviews, the first two in two parts each; three fix rounds.
+- The bundle had 75,000 added lines, about 30,000 of them written by hand.
+
+**Causes and measures**
+
+| Cause | Measure |
+| :--- | :--- |
+| The bundle was too large: every round of reviews found new places of the same kind. | The limit of 15,000 lines holds (WORKFLOW §1.2). |
+| The question about a pickup restriction stood in many places by hand. | One way to ask again (`people.AskAgain`), a test over all commands, and a walk over all calls with nested requests. |
+| A change of the live stream was tested with one journey alone; CI found two others. | WORKFLOW §3.11: whoever changes `core/events`, `command`, `session` or `authz` runs all specs with live steps before the push. |
+
 ## 2026-12-24, after the emergency list (pull request #474)
 
 **Facts**

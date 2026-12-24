@@ -36,6 +36,8 @@ Reviews kept finding the same kinds of defects. The building agent checks each p
 8. **Tests can fail:** each fix is undone once to see its test turn red. Walks over all calls send requests that are really carried out, nested fields included, and read error texts too.
 9. **Coverage with a margin:** a changed package stays at 90.5 % or more, so timing in CI does not push it below the gate.
 10. **A new feature is complete:** topic of its notices, demo data, retention, rotation of its sealed columns, its place on the demo (`SCHULKERN_FEATURES`).
+11. **A change of the live stream reaches every page:** whoever changes `core/events`, `command`, `session` or `authz` runs all specs with live steps (a second person's `newPage()`) before the push, not only those of the own journey.
+12. **A start page that loads something new is on the lists:** `frontend/scripts/starts.mjs` names it, so the page does not wait one more way to the server (FRONTEND-AND-UX §1).
 
 ## 4. Rounds
 
