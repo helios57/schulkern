@@ -67,6 +67,8 @@ const TELLS: Record<'own' | 'office', Record<'told' | 'changed' | 'ended' | 'sta
   },
 };
 
+const order = (d: LocalDate) => d.year * 10000 + d.month * 100 + d.day;
+
 /** Somebody to choose. */
 export interface Choice {
   id: string;
@@ -127,8 +129,11 @@ export class CoachDeputies {
   /** Who will be told, before anyone saves, as the server does it (people.tellDeputyFamilies). */
   protected readonly tells = computed(() => {
     const f = this.form();
-    const known = this.deputies().find((d) => d.id === f?.id)?.toldStudentIds ?? [];
-    const ends = f?.only ? known.some((id) => !f.only!.has(id)) : false;
+    const was = this.deputies().find((d) => d.id === f?.id);
+    const known = was?.toldStudentIds ?? [];
+    const last = parseDate(f?.last ?? '');
+    const shorter = known.length > 0 && !!last && order(last) < order(was!.lastDay!);
+    const ends = shorter || (f?.only ? known.some((id) => !f.only!.has(id)) : false);
     const families = f?.tell ? (f.id ? 'changed' : 'told') : ends ? 'ended' : 'staff';
     return this.i18n.t(TELLS[this.own() ? 'own' : 'office'][families], {
       coach: this.coach().name,
@@ -189,7 +194,6 @@ export class CoachDeputies {
     if (!f || this.busy()) return;
     const [first, last] = [parseDate(f.first), parseDate(f.last)];
     if (!f.deputy || !first || !last) return this.error.set(this.i18n.t('people.classes.deputy.error.missing'));
-    const order = (d: LocalDate) => d.year * 10000 + d.month * 100 + d.day;
     if (order(last) < order(first)) return this.error.set(this.i18n.t('people.classes.deputy.error.order'));
     if (f.only?.size === 0) return this.error.set(this.i18n.t('people.classes.deputy.error.nobody'));
     this.busy.set(true);

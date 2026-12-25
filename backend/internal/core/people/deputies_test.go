@@ -725,13 +725,13 @@ func TestCoachDeputy_familiesHearOfTheEndOnce(t *testing.T) {
 	lukas, petra, simon := s.user("Lukas", "Meier"), s.user("Petra", "Lang"), s.user("Simon", "Hunziker")
 	leo := s.ids(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)[0]
 	mael := s.ids(`SELECT student_id::text FROM students WHERE first_name = 'Mael' AND last_name = 'Wyss'`)[0]
-	n, month := 0, 0
+	n, year, month, first, last := 0, 2026, 11, 3, 20
 	own := s.asTeacher(lukas)
 	set := func(id, deputy string, tell bool, students ...string) string {
 		t.Helper()
 		n++
 		out, err := s.svc.SetCoachDeputy(own, &corev1.SetCoachDeputyRequest{IdempotencyKey: key(n), DeputyId: id, CoachUserId: lukas, DeputyUserId: deputy,
-			FirstDay: day(2026, 11+month, 3), LastDay: day(2026, 11+month, 20), StudentIds: students, TellFamilies: tell})
+			FirstDay: day(year, month, first), LastDay: day(year, month, last), StudentIds: students, TellFamilies: tell})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -761,9 +761,12 @@ func TestCoachDeputy_familiesHearOfTheEndOnce(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if p.After == "" {
+			switch _, last, _ := strings.Cut(p.After, "|"); {
+			case p.After == "":
 				out = append(out, p.Subject+" ends")
-			} else {
+			case p.Before != "":
+				out = append(out, p.Subject+" until "+last)
+			default:
 				out = append(out, p.Subject+" from")
 			}
 		}
@@ -792,7 +795,7 @@ func TestCoachDeputy_familiesHearOfTheEndOnce(t *testing.T) {
 	end(id)
 	want("nobody stands in any more", "Petra Lang ends", "Petra Lang ends")
 
-	month = 1
+	month = 12
 	id = set("", petra, true, leo, mael)
 	want("two of them", "Petra Lang from", "Petra Lang from")
 	id = set(id, petra, false, mael)
@@ -802,4 +805,42 @@ func TestCoachDeputy_familiesHearOfTheEndOnce(t *testing.T) {
 
 	end(set("", petra, false))
 	want("never told", "", "")
+
+	// The days that were told get shorter: by the coach, or because somebody else takes over later for the others alone.
+	year, month, last = 2027, 2, 20
+	s.clock.Set(time.Date(2027, 2, 3, 9, 0, 0, 0, clock.Zurich))
+	if _, err := s.pool.Exec(context.Background(), `DELETE FROM coach_deputies`); err != nil {
+		t.Fatal(err)
+	}
+	id = set("", petra, true)
+	want("told once more", "Petra Lang from", "Petra Lang from")
+	last = 10
+	id = set(id, petra, false)
+	want("until the 10th without the tick", "Petra Lang until 2027-02-10", "Petra Lang until 2027-02-10")
+	last = 20
+	id = set(id, petra, false)
+	want("longer again without the tick", "", "")
+	id = set(id, petra, true)
+	want("and told", "Petra Lang until 2027-02-20", "Petra Lang until 2027-02-20")
+
+	s.clock.Set(time.Date(2027, 2, 5, 9, 0, 0, 0, clock.Zurich))
+	first = 10
+	simons := set(id, simon, false)
+	want("Simon follows from the 10th without the tick", "", "")
+	s.clock.Set(time.Date(2027, 2, 6, 9, 0, 0, 0, clock.Zurich))
+	end(simons)
+	want("he does not, and she goes on until the 9th", "Petra Lang until 2027-02-09", "Petra Lang until 2027-02-09")
+	end(id)
+	want("she ends", "Petra Lang ends", "Petra Lang ends")
+
+	first = 6
+	id = set("", petra, true)
+	want("a last time", "Petra Lang from", "Petra Lang from")
+	s.clock.Set(time.Date(2027, 2, 7, 9, 0, 0, 0, clock.Zurich))
+	first = 10
+	simons = set(id, simon, false, mael)
+	want("Simon follows for Mael alone", "Petra Lang until 2027-02-09", "")
+	s.clock.Set(time.Date(2027, 2, 11, 9, 0, 0, 0, clock.Zurich))
+	end(simons)
+	want("his end, when hers is over", "", "Petra Lang ends")
 }

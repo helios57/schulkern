@@ -347,6 +347,11 @@ func (c *CoachingService) ListCoachingAppointments(ctx context.Context, req *epo
 			continue
 		}
 		pa := a.proto(reason || a.coach == p.UserID)
+		if deputy != nil {
+			// And of a group the exceptions of these alone, as on the page of a child.
+			pa.Exceptions = slices.DeleteFunc(pa.Exceptions, func(x *epochsv1.CoachingException) bool { return !deputy.Covers(coach, x.StudentId) })
+			pa.OverrideReason = firstReason(pa)
+		}
 		pa.StartsInEpoch = !a.first.Before(e.First.AddDate(0, 0, 7))
 		pa.EndsInEpoch = a.endsIn(off, e)
 		if held {

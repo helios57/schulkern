@@ -66,6 +66,14 @@ func TestCoaching_exceptionOfTheStudentConcerned(t *testing.T) {
 	if err != nil || about(own.Appointments[0]) != "Norah Keller COACHING_OVERLAP: Abgesprochen" {
 		t.Errorf("the coach's own: %v %v", own, err)
 	}
+	// A deputy for Mael alone reads nothing of what is about Nora.
+	c.exec(`WITH d AS (INSERT INTO coach_deputies (coach_user_id, deputy_user_id, period, set_at, selected)
+		SELECT $1::uuid, user_id, daterange('2026-10-01', '2026-10-31'), $2, true FROM users WHERE first_name = 'Petra' AND last_name = 'Lang' RETURNING deputy_id)
+		INSERT INTO coach_deputy_students (deputy_id, student_id) SELECT deputy_id, $3::uuid FROM d`, c.lukasID, c.clock.Now(), c.mael)
+	stood, err := c.svc.ListCoachingAppointments(c.petra, &epochsv1.ListCoachingAppointmentsRequest{CoachUserId: c.lukasID})
+	if err != nil || len(stood.Appointments) != 1 || about(stood.Appointments[0]) != "" || stood.Appointments[0].OverrideReason != "" {
+		t.Errorf("the deputy for Mael: %v %v", stood, err)
+	}
 	// Mael goes alone from a day on; the mark stays with Nora, in the part that ended too.
 	c.at(2026, 11, 3)
 	change := &epochsv1.SaveCoachingAppointmentRequest{IdempotencyKey: key(), Appointment: weekly(c.tue3, "", "", c.mael), FromDay: cday(2026, 11, 10)}

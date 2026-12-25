@@ -56,18 +56,23 @@ function untilThere(ask: () => Promise<void>): () => Promise<void> {
     } while (again);
     asking = false;
   };
+  onConnection(() => void bring());
+  return bring;
+}
+
+/** Calls `again` whenever the connection of the page is back, whoever was away. Called where inject() works. */
+export function onConnection(again: () => void): void {
   const view = inject(DOCUMENT).defaultView;
-  view?.addEventListener('online', bring);
+  view?.addEventListener('online', again);
   // The first state is the one of now, no news.
   const back = inject(NG_GO_RPC_CLIENT, { optional: true })
     ?.connectionState$?.pipe(
       skip(1),
       filter((state) => state === ConnectionState.Connected),
     )
-    .subscribe(() => void bring());
+    .subscribe(() => again());
   inject(DestroyRef).onDestroy(() => {
-    view?.removeEventListener('online', bring);
+    view?.removeEventListener('online', again);
     back?.unsubscribe();
   });
-  return bring;
 }

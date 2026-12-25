@@ -1,7 +1,6 @@
 package people
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -49,8 +48,8 @@ type Deputy struct {
 	Students []string
 	// Tell: the families of these coachees are told and see who stands in (issue #519).
 	Tell bool
-	// Told are the coachees whose families know that somebody stands in, with the name they were told: they hear when nobody does any more.
-	Told, ToldName []string
+	// Told are the coachees whose families know that somebody stands in on one of these days: they hear when nobody does any more, or not as long.
+	Told []string
 }
 
 // covers reports whether the appointment holds for a coachee.
@@ -77,17 +76,17 @@ type DeputyChange struct {
 	Users  []string
 }
 
-// toldSQL are the told coachees of the appointment d who still are coachees of this coach.
-const toldSQL = `FROM coach_deputy_told t JOIN users p ON p.user_id = t.told_user_id WHERE t.deputy_id = d.deputy_id
+// toldSQL are the coachees of this coach whose families know of a deputy on one of the days of the appointment d, by whichever appointment they were told.
+const toldSQL = `FROM coach_deputy_told t JOIN coach_deputies o ON o.deputy_id = t.deputy_id WHERE o.coach_user_id = d.coach_user_id AND daterange(t.first_day, t.last_day, '[]') && d.period
 		             AND EXISTS (SELECT 1 FROM student_enrollments e JOIN classes c USING (class_id) WHERE e.student_id = t.student_id AND e.active_period && d.period
-		                         AND coalesce(e.coach_user_id, c.class_teacher_user_id) = d.coach_user_id) ORDER BY t.student_id`
+		                         AND coalesce(e.coach_user_id, c.class_teacher_user_id) = d.coach_user_id) ORDER BY 1`
 
 // deputySQL reads the columns of Deputy; a condition follows.
 const deputySQL = `
 		SELECT d.deputy_id::text, d.coach_user_id::text, d.deputy_user_id::text, u.first_name || ' ' || u.last_name,
 		       lower(d.period), upper(d.period) - 1, d.selected,
 		       ARRAY(SELECT s.student_id::text FROM coach_deputy_students s WHERE s.deputy_id = d.deputy_id ORDER BY s.student_id), d.tell_families,
-		       ARRAY(SELECT t.student_id::text ` + toldSQL + `), ARRAY(SELECT p.first_name || ' ' || p.last_name ` + toldSQL + `)
+		       ARRAY(SELECT DISTINCT t.student_id::text ` + toldSQL + `)
 		FROM coach_deputies d JOIN users u ON u.user_id = d.deputy_user_id`
 
 // ReadDeputies lists the deputies whose period has not ended on today, by coach and first day.
@@ -203,6 +202,10 @@ func SetCoachDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Ac
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return DeputyChange{}, fmt.Errorf("people: reading the deputies: %w", err)
 	}
+	known, err := toldOf(ctx, db, today, in.CoachUserID)
+	if err != nil {
+		return DeputyChange{}, err
+	}
 	d := Deputy{ID: in.ID, CoachUserID: in.CoachUserID, UserID: in.DeputyUserID, Name: name, First: first, Last: in.Last, Selected: in.Selected, Tell: in.Tell}
 	if d.Selected {
 		mine, err := OwnCoachees(ctx, db, coacheesDay(today, d.First), d.CoachUserID)
@@ -298,7 +301,7 @@ func SetCoachDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Ac
 	if err := tellDeputy(ctx, db, batch, without(staff, in.untold...), admins, params); err != nil {
 		return DeputyChange{}, err
 	}
-	if err := tellDeputyFamilies(ctx, db, today, batch, coachName, old, &d); err != nil {
+	if err := tellDeputyFamilies(ctx, db, today, batch, coachName, known, d, d.Tell); err != nil {
 		return DeputyChange{}, err
 	}
 	users := []string{d.UserID, d.CoachUserID}
@@ -339,6 +342,14 @@ func removeDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Acto
 	if err := db.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, d.CoachUserID).Scan(&coachName); err != nil {
 		return DeputyChange{}, fmt.Errorf("people: reading the coach: %w", err)
 	}
+	// One change per coach at a time, as in SetCoachDeputy.
+	if _, err := db.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('coach_deputy:' || $1))`, d.CoachUserID); err != nil {
+		return DeputyChange{}, err
+	}
+	known, err := toldOf(ctx, db, today, d.CoachUserID)
+	if err != nil {
+		return DeputyChange{}, err
+	}
 	// A period that has started ends yesterday, so what the deputy did stays hers; one that has not started goes.
 	sql := `DELETE FROM coach_deputies WHERE deputy_id = $1::uuid AND $2::date IS NOT NULL`
 	if d.First.Before(today) {
@@ -359,7 +370,7 @@ func removeDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Acto
 	if err := tellDeputy(ctx, db, batch, without([]string{d.UserID, d.CoachUserID}, not...), admins, notify.Params{Subject: d.Name, Message: coachName}); err != nil {
 		return DeputyChange{}, err
 	}
-	if err := tellDeputyFamilies(ctx, db, today, batch, coachName, &d, nil); err != nil {
+	if err := tellDeputyFamilies(ctx, db, today, batch, coachName, known, d, false); err != nil {
 		return DeputyChange{}, err
 	}
 	return DeputyChange{Deputy: d, Users: []string{d.UserID, d.CoachUserID}}, nil
@@ -509,43 +520,96 @@ func tellDeputy(ctx context.Context, db TxDB, batch *notify.Batch, staff, admins
 	return nil
 }
 
-// tellDeputyFamilies tells the family of a coachee (herself with a login and her guardians with custody or academic view) who stands in, when the appointment is
-// told to families and covers the child. The end it tells only when nobody stands in for the child any more, and only to a family that heard of the
-// beginning: while somebody does, the tick that is taken away says nothing. old and is are the appointment before and after, nil for none. The coachees
-// are those of the first day, or of today once the period has started.
-func tellDeputyFamilies(ctx context.Context, db TxDB, today time.Time, batch *notify.Batch, coachName string, old, is *Deputy) error {
-	some := cmp.Or(is, old)
-	if (is == nil || !is.Tell) && (old == nil || len(old.Told) == 0) {
+// told is what the family of a coachee was told: who stands in from which day to which. It stands at the appointment that was told, also when that one was
+// shortened since and somebody else goes on without a word to the families.
+type told struct {
+	DeputyID, StudentID, UserID, Name string
+	First, Last                       time.Time
+}
+
+// toldOf reads what the families of the coachees of a coach know about today and the days to come. It is read before an appointment changes.
+func toldOf(ctx context.Context, db Querier, today time.Time, coach string) ([]told, error) {
+	rows, err := db.Query(ctx, `
+		SELECT t.deputy_id::text, t.student_id::text, t.told_user_id::text, u.first_name || ' ' || u.last_name, t.first_day, t.last_day
+		FROM coach_deputy_told t JOIN coach_deputies d USING (deputy_id) JOIN users u ON u.user_id = t.told_user_id
+		WHERE d.coach_user_id = $1::uuid AND t.last_day >= $2::date ORDER BY t.student_id, t.first_day`, coach, today.Format(time.DateOnly))
+	if err != nil {
+		return nil, fmt.Errorf("people: reading who knows of a deputy: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, pgx.RowToStructByPos[told])
+	if err != nil {
+		return nil, fmt.Errorf("people: reading who knows of a deputy: %w", err)
+	}
+	return out, nil
+}
+
+// tellDeputyFamilies tells the family of a coachee (herself with a login and her guardians with custody or academic view) what she does not know yet after an
+// appointment was entered, changed or ended: who stands in, when changed is told to families (tell) and covers the child; else what no longer is as she
+// was told. That is the end only when nobody stands in for the child any more, and the new days when the one she knows of stands in for a shorter time and
+// nobody goes on after her. While somebody else goes on, the family hears nothing. known is toldOf from before the change.
+func tellDeputyFamilies(ctx context.Context, db TxDB, today time.Time, batch *notify.Batch, coachName string, known []told, changed Deputy, tell bool) error {
+	if !tell && len(known) == 0 {
 		return nil
 	}
-	day := coacheesDay(today, some.First)
-	mine, err := OwnCoachees(ctx, db, day, some.CoachUserID)
+	rows, err := db.Query(ctx, deputySQL+` WHERE d.coach_user_id = $1::uuid AND upper(d.period) > $2::date ORDER BY d.period`, changed.CoachUserID, today.Format(time.DateOnly))
+	if err != nil {
+		return fmt.Errorf("people: reading the deputies: %w", err)
+	}
+	now, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Deputy])
+	if err != nil {
+		return fmt.Errorf("people: reading the deputies: %w", err)
+	}
+	day := coacheesDay(today, changed.First)
+	mine, err := OwnCoachees(ctx, db, day, changed.CoachUserID)
 	if err != nil {
 		return err
 	}
-	knows := map[string]string{}
-	if old != nil {
-		for i, id := range old.Told {
-			knows[id] = old.ToldName[i]
-		}
+	of := map[string][]told{}
+	for _, k := range known {
+		of[k.StudentID] = append(of[k.StudentID], k)
 	}
-	covered := func(id string) bool { return is != nil && is.covers(id) }
-	if err := keepTold(ctx, db, old, is, slices.DeleteFunc(slices.Clone(mine), func(id string) bool { return !covered(id) })); err != nil {
-		return err
+	if !tell {
+		mine = slices.DeleteFunc(mine, func(id string) bool { return len(of[id]) == 0 })
 	}
 	for _, id := range mine {
-		var p notify.Params
-		switch {
-		case covered(id) && is.Tell:
-			p = notify.Params{Subject: is.Name, Message: coachName, After: periodText(is.First, is.Last)}
-			if old != nil && old.Tell && old.covers(id) && old.UserID == is.UserID {
-				if p.Before = periodText(old.First, old.Last); p.Before == p.After {
-					continue
+		var keep []told
+		var say []notify.Params
+		if tell && changed.covers(id) {
+			p := notify.Params{Subject: changed.Name, Message: coachName, After: periodText(changed.First, changed.Last)}
+			for _, k := range of[id] {
+				if k.UserID == changed.UserID && (k.DeputyID == changed.ID || !k.First.After(changed.Last) && !k.Last.Before(changed.First)) {
+					p.Before = periodText(k.First, k.Last)
 				}
 			}
-		case !covered(id) && knows[id] != "":
-			p = notify.Params{Subject: knows[id], Message: coachName}
-		default:
+			if p.Before != p.After {
+				say = append(say, p)
+			}
+			keep = append(keep, told{DeputyID: changed.ID, StudentID: id, UserID: changed.UserID, Name: changed.Name, First: changed.First, Last: changed.Last})
+			// What she knew before holds until the day before.
+			of[id] = slices.DeleteFunc(of[id], func(k told) bool {
+				return k.DeputyID == changed.ID || !k.First.Before(changed.First) && !k.Last.After(changed.Last)
+			})
+			for i := range of[id] {
+				if k := &of[id][i]; k.First.Before(changed.First) && !k.Last.Before(changed.First) {
+					k.Last = changed.First.AddDate(0, 0, -1)
+				}
+			}
+		}
+		for _, k := range of[id] {
+			left, still, over := k.left(now, today)
+			if over {
+				say = append(say, notify.Params{Subject: k.Name, Message: coachName})
+				continue
+			}
+			if !still {
+				say = append(say, notify.Params{Subject: k.Name, Message: coachName, Before: periodText(k.First, k.Last), After: periodText(left.First, left.Last)})
+			}
+			keep = append(keep, left)
+		}
+		if err := keepTold(ctx, db, today, changed.CoachUserID, id, keep); err != nil {
+			return err
+		}
+		if len(say) == 0 {
 			continue
 		}
 		family, _, err := familyOf(ctx, db, day, id)
@@ -557,33 +621,61 @@ func tellDeputyFamilies(ctx context.Context, db TxDB, today time.Time, batch *no
 			return fmt.Errorf("people: reading the student: %w", err)
 		}
 		recipients := slices.DeleteFunc(append([]string{user}, family...), func(u string) bool { return u == "" })
-		if _, err := batch.Add(ctx, db, notify.Notice{Kind: notify.KindCoachDeputyFamily, SubjectKind: notify.SubjectStudent, SubjectID: id, Params: p}, recipients...); err != nil {
-			return err
+		for _, p := range say {
+			if _, err := batch.Add(ctx, db, notify.Notice{Kind: notify.KindCoachDeputyFamily, SubjectKind: notify.SubjectStudent, SubjectID: id, Params: p}, recipients...); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
 }
 
-// keepTold writes down whose families know of a deputy from now on: the covered coachees that are told by is, and those that knew before. What a deputy who
-// is replaced had goes to the one after her.
-func keepTold(ctx context.Context, db TxDB, old, is *Deputy, covered []string) error {
-	if is == nil {
-		if _, err := db.Exec(ctx, `DELETE FROM coach_deputy_told WHERE deputy_id = $1::uuid`, old.ID); err != nil {
+// left is what holds of it with the appointments of now, in the order of their days: still while the child has somebody on every day she was told of, or
+// while somebody else than she was told of goes on; over when nobody stands in any more; else the shorter time of the one she knows.
+func (k told) left(now []Deputy, today time.Time) (left told, still, over bool) {
+	from := k.First
+	if from.Before(today) {
+		from = today
+	}
+	var first, last time.Time // the days without a gap from the first one on that somebody stands in
+	who := ""
+	for _, d := range now {
+		if !d.covers(k.StudentID) || d.Last.Before(from) || d.First.After(k.Last) {
+			continue
+		}
+		if who == "" {
+			first, last, who, k.DeputyID = d.First, d.Last, d.UserID, d.ID
+		} else if d.First.Equal(last.AddDate(0, 0, 1)) {
+			last = d.Last
+		}
+	}
+	switch late := first.After(from); {
+	case who == "" || late && who != k.UserID && !k.First.After(today):
+		return k, false, true
+	case who != k.UserID || !late && !last.Before(k.Last):
+		return k, true, false
+	case late:
+		k.First = first
+	}
+	if last.Before(k.Last) {
+		k.Last = last
+	}
+	return k, false, false
+}
+
+// keepTold writes down what the family of a coachee of the coach knows from now on.
+func keepTold(ctx context.Context, db TxDB, today time.Time, coach, student string, keep []told) error {
+	if _, err := db.Exec(ctx, `DELETE FROM coach_deputy_told t USING coach_deputies d WHERE d.deputy_id = t.deputy_id AND d.coach_user_id = $1::uuid AND t.student_id = $2::uuid AND t.last_day >= $3::date`,
+		coach, student, today.Format(time.DateOnly)); err != nil {
+		return fmt.Errorf("people: writing who knows of the deputy: %w", err)
+	}
+	for _, k := range keep {
+		if _, err := db.Exec(ctx, `
+			INSERT INTO coach_deputy_told (deputy_id, student_id, told_user_id, first_day, last_day) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::date, $5::date)
+			ON CONFLICT (deputy_id, student_id) DO UPDATE SET told_user_id = excluded.told_user_id, first_day = excluded.first_day, last_day = excluded.last_day`,
+			k.DeputyID, student, k.UserID, k.First.Format(time.DateOnly), k.Last.Format(time.DateOnly)); err != nil {
 			return fmt.Errorf("people: writing who knows of the deputy: %w", err)
 		}
-		return nil
-	}
-	from := is.ID
-	if old != nil {
-		from = old.ID
-	}
-	if _, err := db.Exec(ctx, `
-		WITH known AS (DELETE FROM coach_deputy_told WHERE deputy_id = $1::uuid RETURNING student_id, told_user_id)
-		INSERT INTO coach_deputy_told (deputy_id, student_id, told_user_id)
-		SELECT $2::uuid, c.id, CASE WHEN $4 THEN $5::uuid ELSE k.told_user_id END
-		FROM unnest($3::uuid[]) AS c (id) LEFT JOIN known k ON k.student_id = c.id WHERE $4 OR k.student_id IS NOT NULL
-		ON CONFLICT (deputy_id, student_id) DO UPDATE SET told_user_id = excluded.told_user_id`, from, is.ID, covered, is.Tell, is.UserID); err != nil {
-		return fmt.Errorf("people: writing who knows of the deputy: %w", err)
 	}
 	return nil
 }

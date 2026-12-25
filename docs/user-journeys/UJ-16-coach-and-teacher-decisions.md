@@ -336,7 +336,7 @@
 
 ### `UJ-16.S96` — A Deputy for One Coachee, Told to the Family
 1. **Action:** On `2026-10-30` `UP-09` opens *Klassen und Coaches*, enters Petra Lang for Lukas Meier from `02.11.2026` to `27.11.2026` for *einzelne Coachees*, Leo alone, with *Eltern informieren*. On `2026-11-03` `UP-01` opens *Meine Woche* and Petra Lang *Coachees* (screens: `Classes`, `MyWeek`, `CoachPlans`).
-2. **Expected:** The line ends with *für einen Coachee*. `UP-01` gets one notice, about Leo, and reads *Stellvertretung bis 27.11.2026: Petra Lang* under Leo's coach and nothing under Nora's. Petra Lang has Leo alone under *In Stellvertretung für Lukas Meier*. *(Go)* Without the tick later, or with somebody else without it, a family that was told hears nothing while its child has a deputy, and of the end once nobody stands in for it; the form says so before it is saved.
+2. **Expected:** The line ends with *für einen Coachee*. `UP-01` gets one notice, about Leo, and reads *Stellvertretung bis 27.11.2026: Petra Lang* under Leo's coach and nothing under Nora's. Petra Lang has Leo alone under *In Stellvertretung für Lukas Meier*. *(Go)* Without the tick later, or with somebody else without it, a family that was told hears nothing while its child has a deputy, and of the end once nobody stands in for it, and of a shorter time when nobody goes on after her; the form says so before it is saved.
 
 ### `UJ-16.S100` — The School Switches the Week Plan On for a Level, With Its Own Template
 1. **Action:** `UP-09` opens *Wochenplan*, *Stufen und Vorlage* and *Bearbeiten* at *Primarschule*, ticks *Diese Stufe arbeitet mit Wochenplänen*, renames the area *Franz/Sonstiges* to *Franz*, adds *Programmieren* and saves (screens: `WeekTasks`, `WeekTaskLevels`).

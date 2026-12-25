@@ -1,6 +1,9 @@
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Notification } from '../../../gen/schulkern/account/v1/account';
-import { markRead, when } from './notifications.store';
+import { TestBed } from '@angular/core/testing';
+import { NG_GO_RPC_CLIENT } from 'nggorpc';
+import { Subject } from 'rxjs';
+import { NotificationStore, markRead, when } from './notifications.store';
 
 const entry = (id: string, read: boolean): Notification => ({
   id,
@@ -49,5 +52,32 @@ describe('when', () => {
       date: '11.01.2027',
       time: '08:00',
     });
+  });
+});
+
+describe('the list and a notice that is opened before it is there', () => {
+  it('is loaded again when its answer was dropped', async () => {
+    const lists: Subject<unknown>[] = [];
+    const marks: Subject<unknown>[] = [];
+    const request = (_: unknown, method: { name: string }) => {
+      const answer = new Subject<unknown>();
+      (method.name === 'ListNotifications' ? lists : marks).push(answer);
+      return answer;
+    };
+    TestBed.configureTestingModule({
+      providers: [NotificationStore, { provide: NG_GO_RPC_CLIENT, useValue: { createTransport: () => ({ request }) } }],
+    });
+    const store = TestBed.inject(NotificationStore);
+    TestBed.tick();
+    const opened = store.open('a');
+    marks[0]!.next({ marked: [entry('a', true)], unread: 1 });
+    await opened;
+    // Read before the notice was opened: it would say that it is unread.
+    lists[0]!.next({ notifications: [entry('a', false)], unread: 2 });
+    await Promise.resolve();
+    expect(lists).toHaveLength(2);
+    lists[1]!.next({ notifications: [entry('a', true), entry('b', false)], unread: 1 });
+    await vi.waitFor(() => expect(store.loaded()).toBe(true));
+    expect([store.items().length, store.unread()]).toEqual([2, 1]);
   });
 });

@@ -1,15 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { GrpcError, GrpcStatus } from 'nggorpc';
 import type { Notification } from '../../../gen/schulkern/account/v1/account';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { BackLink } from '../back-link';
 import { I18n } from '../i18n/i18n';
+import { onConnection } from '../lazy-card';
 import { NavigationNote } from '../navigation-note';
 import { SessionStore } from '../rpc/session.store';
 import { WayBack } from '../way-back';
 import { NotificationStore, whenText } from './notifications.store';
+
+/** The server's words for an entry that is not hers, that is gone or that she may no longer see. */
+const GONE: readonly GrpcStatus[] = [GrpcStatus.NOT_FOUND, GrpcStatus.PERMISSION_DENIED, GrpcStatus.INVALID_ARGUMENT];
 
 /**
  * One entry (/notifications/<id>, board Notifications, issue 509; UJ-11.S70, E70): the whole text with who did it and when, and one button that says
@@ -89,6 +94,10 @@ export class NotificationOpenPage {
   });
 
   constructor() {
+    onConnection(() => {
+      this.backs++;
+      if (this.lost) void this.open(this.id());
+    });
     // The entry, and again in another language.
     effect(() => {
       const id = this.id();
@@ -109,9 +118,14 @@ export class NotificationOpenPage {
     });
   }
 
+  /** The entry could not be asked for: it is asked for again with the connection. */
+  private lost = false;
+  private backs = 0;
   private latest = 0;
   private async open(id: string): Promise<void> {
     const call = ++this.latest;
+    const backs = this.backs;
+    this.lost = false;
     if (this.entry()?.id !== id) this.entry.set(null);
     this.missing.set(false);
     try {
@@ -120,6 +134,12 @@ export class NotificationOpenPage {
     } catch (error) {
       if (call !== this.latest) return;
       console.warn('the notification did not open', error);
+      if (!(error instanceof GrpcError && GONE.includes(error.code))) {
+        // Nobody has said that it is gone: what stands there stays. The connection may be back already while this answer was still on its way.
+        if (this.backs !== backs) return void this.open(id);
+        this.lost = true;
+        return;
+      }
       this.entry.set(null);
       this.missing.set(true);
     }

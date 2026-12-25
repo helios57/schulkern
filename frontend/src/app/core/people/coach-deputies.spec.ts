@@ -39,7 +39,18 @@ describe('who hears of a deputy', () => {
       el.querySelectorAll<HTMLElement>(`[data-e2e="people.classes.deputy.${id}"]`)[nth]!.click();
       await fixture.whenStable();
     };
-    return { click, says: () => el.querySelector('sk-effect-line')!.textContent!.trim(), text: () => el.textContent! };
+    const type = async (id: string, text: string) => {
+      const field = el.querySelector<HTMLInputElement>(`[data-e2e="people.classes.deputy.${id}"]`)!;
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    };
+    return {
+      click,
+      type,
+      says: () => el.querySelector('sk-effect-line')!.textContent!.trim(),
+      text: () => el.textContent!,
+    };
   }
   const STAFF = 'Die Stellvertretung und die Schulleitung werden informiert';
 
@@ -59,7 +70,17 @@ describe('who hears of a deputy', () => {
     expect(says()).toBe(`${STAFF}, die Familien nicht.`);
     await click('some');
     await click('coachee', 1);
-    expect(says()).toContain('nur jene davon, die von der Stellvertretung wussten und deren Kind sie nicht mehr hat');
+    expect(says()).toContain(
+      'nur jene davon, die von der Stellvertretung wussten und deren Kind sie nicht mehr oder weniger lang hat',
+    );
+  });
+
+  it('is the family that was told of more days, when they get fewer without the tick', async () => {
+    const { click, says, type } = await render([petra({ tellFamilies: false, toldStudentIds: ['leo'] })]);
+    await click('change');
+    expect(says()).toBe(`${STAFF}, die Familien nicht.`);
+    await type('last', '10.11.2026');
+    expect(says()).toContain('oder weniger lang hat');
   });
 
   it('asks before the end with the families that were told, also when the tick is gone', async () => {

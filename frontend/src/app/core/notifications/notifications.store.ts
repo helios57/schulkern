@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
-import { NG_GO_RPC_CLIENT } from 'nggorpc';
+import { GrpcError, GrpcStatus, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { AccountServiceDefinition, Notification } from '../../../gen/schulkern/account/v1/account';
 import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
@@ -27,6 +27,8 @@ export class NotificationStore {
   /** How often the list was read: an open page of an entry that is not in it asks again then. */
   readonly reads = signal(0);
   private latest = 0;
+  /** How many requests of the list are on their way. */
+  private loading = 0;
 
   constructor() {
     const events = inject(EventStream, { optional: true });
@@ -46,6 +48,7 @@ export class NotificationStore {
   /** Loads the list; an answer that an answer of a later request overtook is dropped. */
   async load(): Promise<void> {
     const call = ++this.latest;
+    this.loading++;
     try {
       const answer = await firstValueFrom(
         this.transport.request(AccountServiceDefinition, AccountServiceDefinition.methods.listNotifications, {
@@ -60,6 +63,8 @@ export class NotificationStore {
       this.reads.update((n) => n + 1);
     } catch (error) {
       console.warn('the notification list did not load', error);
+    } finally {
+      this.loading--;
     }
   }
 
@@ -76,7 +81,7 @@ export class NotificationStore {
       }),
     );
     const entry = answer.marked[0];
-    if (!entry) throw new Error('the server marked nothing');
+    if (!entry) throw new GrpcError(GrpcStatus.NOT_FOUND, 'the server marked nothing');
     this.apply([id], answer.unread);
     return entry;
   }
@@ -97,9 +102,12 @@ export class NotificationStore {
   }
 
   private apply(ids: readonly string[], unread: number): void {
+    // A list on its way was read before this, so its answer is dropped, and the list is asked for again.
+    const dropped = this.loading > 0;
     ++this.latest;
     this.items.update((items) => markRead(items, ids));
     this.unread.set(unread);
+    if (dropped) void this.load();
   }
 }
 

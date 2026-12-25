@@ -165,7 +165,8 @@ func (s *Diagnoses) teams(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 	}, nil
 }
 
-// taughtOn are the children somebody teaches, coaches or leads the class of on a day.
+// taughtOn are the children somebody teaches, coaches herself or leads the class of on a day. Whoever stands in for a coach belongs to no team by it: the
+// children she stands in for are hers by themselves (sightsOf), the others of their level are not.
 func (s *Diagnoses) taughtOn(ctx context.Context, tx pgx.Tx, now, day time.Time, userID string) (map[string]bool, error) {
 	relations, err := people.CoachRelationsAt(ctx, tx, day, duty.DayOf(now), userID)
 	if err != nil {
@@ -179,10 +180,15 @@ func (s *Diagnoses) taughtOn(ctx context.Context, tx pgx.Tx, now, day time.Time,
 	for _, t := range taught {
 		out[t.Student] = true
 	}
-	for _, more := range []map[string]bool{relations.Coachees, relations.ClassMembers} {
-		for id, is := range more {
-			out[id] = out[id] || is
-		}
+	coached, err := people.OwnCoachees(ctx, tx, day, userID)
+	if err != nil {
+		return nil, err
+	}
+	for _, id := range coached {
+		out[id] = true
+	}
+	for id, is := range relations.ClassMembers {
+		out[id] = out[id] || is
 	}
 	return out, nil
 }
