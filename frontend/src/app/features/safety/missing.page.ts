@@ -67,6 +67,16 @@ export class MissingPage {
   });
 
   constructor() {
+    // Another case: nothing of the one before, neither what it says nor a question or a button that would now mean somebody else.
+    effect(() => {
+      this.id();
+      untracked(() => {
+        this.case.set(undefined);
+        this.failed.set('');
+        this.closing.set(false);
+        this.wrong.set(false);
+      });
+    });
     effect(() => {
       this.api.changes();
       const id = this.id();

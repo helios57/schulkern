@@ -21,6 +21,7 @@ import { MissingCase } from '../../../gen/schulkern/safety/v1/missing';
 import { SessionStore } from '../../core/rpc/session.store';
 import { AlarmApi } from './alarm.api';
 import { CaseCard } from './case-card';
+import { CaseGroup } from './case-group';
 import { MissingApi } from './missing.api';
 import { missingDictionary } from './missing.i18n';
 import { AlarmDesk } from './alarm-desk';
@@ -39,11 +40,12 @@ const COUNTERS: readonly Role[] = [
 /**
  * The red bar on every page while an alarm runs of which she was told (UJ-09.S84, E87): it leads to the list. One that nobody ended, and one that was closed
  * without an end while somebody was still open, stay there until somebody has said what was. It also hands the desk its connection, so what was ticked
- * without a network goes out from whatever page she is on. A child who is missing after an alarm stands below it with what there is to do (UJ-09.S89).
+ * without a network goes out from whatever page she is on. A child who is missing after an alarm stands below it with what there is to do (UJ-09.S89),
+ * several of one alarm in one box (UJ-09.S96).
  */
 @Component({
   selector: 'sk-alarm-strip',
-  imports: [CaseCard, Icon, RouterLink],
+  imports: [CaseCard, CaseGroup, Icon, RouterLink],
   providers: [AlarmApi, MissingApi],
   template: `
     @if (ready()) {
@@ -55,7 +57,10 @@ const COUNTERS: readonly Role[] = [
           </a>
         }
       </div>
-      @for (c of cases(); track c.id) {
+      @for (g of groups(); track g.id) {
+        <sk-case-group [cases]="g.cases" [shown]="shown()" />
+      }
+      @for (c of cards(); track c.id) {
         <sk-case-card [case]="c" />
       }
     }
@@ -78,7 +83,6 @@ export class AlarmStrip {
     .roles()
     .some((r) => COUNTERS.includes(r));
   private readonly open = signal<readonly MissingCase[]>([]);
-  protected readonly cases = computed(() => this.open().filter((c) => !this.here().startsWith(`/missing/${c.id}`)));
   private readonly runs = signal<ListRunningEvacuationsResponse | undefined>(undefined);
   private timer: ReturnType<typeof setTimeout> | undefined;
   private readonly here = toSignal(
@@ -88,6 +92,27 @@ export class AlarmStrip {
     ),
     { initialValue: this.router.url },
   );
+
+  /** The case whose page is open. */
+  protected readonly shown = computed(() => /^\/missing\/([^/?#]+)/.exec(this.here())?.[1] ?? '');
+  /** The staff's cases, one box per alarm: from the second case on, and for every other case while the page of one is open. */
+  protected readonly groups = computed(() => {
+    const byAlarm = new Map<string, MissingCase[]>();
+    for (const c of this.open()) {
+      if (c.asParent) continue;
+      const cases = byAlarm.get(c.evacuationId);
+      if (cases) cases.push(c);
+      else byAlarm.set(c.evacuationId, [c]);
+    }
+    return [...byAlarm]
+      .map(([id, cases]) => ({ id, cases }))
+      .filter(({ cases }) => cases.length > 1 || (this.shown() && cases[0]!.id !== this.shown()));
+  });
+  /** Alone after an alarm, and what a guardian is asked: a card of its own, except above its own page. */
+  protected readonly cards = computed(() => {
+    const grouped = new Set(this.groups().flatMap((g) => g.cases));
+    return this.open().filter((c) => !grouped.has(c) && c.id !== this.shown());
+  });
 
   protected readonly bars = computed(() => {
     const runs = this.runs();

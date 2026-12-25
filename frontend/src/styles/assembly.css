@@ -65,3 +65,32 @@
   border: 2px solid var(--sk-danger);
   background: var(--sk-danger-soft);
 }
+
+/* Several of one alarm (UJ-09.S96): the number and every name, folded on the page of a case. */
+.sk-as-group > summary {
+  padding: 9px 0;
+  color: var(--sk-danger);
+  font-size: var(--sk-fs-md);
+  font-weight: 600;
+  cursor: pointer;
+}
+.sk-as-names {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 0 16px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sk-as-names a {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px 0;
+  color: var(--sk-text);
+  overflow-wrap: anywhere;
+}
+.sk-as-names a[aria-current] {
+  text-decoration: none;
+}

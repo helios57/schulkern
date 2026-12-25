@@ -30,3 +30,17 @@ export function seenText(i18n: Texts, c: MissingCase): string {
     received: c.seenReceived,
   });
 }
+
+/** One line about a case in a list: "Die Eltern wissen es noch nicht", with the police and a late tick before it. */
+export function stateText(i18n: Texts, c: MissingCase): string {
+  const there = c.seen?.state === EvacuationState.EVACUATION_STATE_PRESENT;
+  return [
+    ...(c.seen ? [i18n.t(there ? 'missing.group.seen' : 'missing.group.left', { time: c.seen.clock })] : []),
+    ...(c.police ? [i18n.t('missing.police.since', { time: c.police })] : []),
+    c.nobodyReached
+      ? i18n.t('missing.group.unreached')
+      : c.parentsWait
+        ? i18n.t('missing.group.waits')
+        : i18n.t('missing.parentsTold', { time: c.parentsTold }),
+  ].join(' ');
+}
