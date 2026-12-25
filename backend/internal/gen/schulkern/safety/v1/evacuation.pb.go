@@ -148,7 +148,7 @@ type EvacuationGroup int32
 const (
 	// Never sent.
 	EvacuationGroup_EVACUATION_GROUP_UNSPECIFIED EvacuationGroup = 0
-	// Expected at the site: the only ones that count as missing without being marked so.
+	// Expected at the site: missing until somebody says something about her. Of the other groups only whoever is marked so is, or was ticked in the drill before the emergency.
 	EvacuationGroup_EVACUATION_GROUP_EXPECTED EvacuationGroup = 1
 	// *Eben noch da*.
 	EvacuationGroup_EVACUATION_GROUP_JUST_LEFT EvacuationGroup = 2

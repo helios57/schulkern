@@ -248,7 +248,7 @@ export class AlarmDesk {
   private async restore(): Promise<void> {
     const kept = await this.store.read();
     if (kept.lists.length + kept.steps.length === 0) return;
-    const safe = await this.vault.open(SAFE, kept.lists.length > 0 ? LIST_MS : 0);
+    const safe = await this.vault.open(SAFE, kept.lists.length > 0 ? kept.leftMs : 0);
     const now = deviceNow().getTime();
     const ran = (at: number) => performance.now() - Math.max(0, now - at);
     const steps = kept.steps.map(({ id, value }) => {
@@ -304,7 +304,10 @@ export class AlarmDesk {
     const value = new Uint8Array(body.length + 8);
     new DataView(value.buffer).setFloat64(0, deviceNow().getTime() - (performance.now() - ran));
     value.set(body, 8);
-    void this.store.putList(id, value);
+    const { quiet, quietInSeconds } = answer.evacuation!;
+    // The last start or tick was half an hour before it becomes quiet; of one that is quiet the list does not say how long ago it was.
+    const signAt = deviceNow().getTime() - (performance.now() - ran) + quietInSeconds * 1000 - QUIET_MS;
+    void this.store.putList(id, value, quiet ? undefined : signAt);
   }
 
   /** Keeps the lists of a site for a start without a network, until the day is over. */

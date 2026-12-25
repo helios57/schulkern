@@ -16,6 +16,8 @@ export interface KeptAlarm {
   readonly lists: readonly { id: string; value: Uint8Array }[];
   /** What waits, in the order in which it was done. */
   readonly steps: readonly { id: string; value: Uint8Array }[];
+  /** How long the lists may still stay, in milliseconds; 0 without one. */
+  readonly leftMs: number;
 }
 
 interface Sealed {
@@ -23,7 +25,7 @@ interface Sealed {
   data: ArrayBuffer;
 }
 
-const NOTHING: KeptAlarm = { lists: [], steps: [] };
+const NOTHING: KeptAlarm = { lists: [], steps: [], leftMs: 0 };
 
 /**
  * What of a running alarm outlives the page (ADR-13 *One exception, the running alarm*; REQ-CUST-SAFE-008, REQ-TECH-SEC-007; UJ-09.S90): the lists and the
@@ -56,23 +58,27 @@ export class AlarmStore {
       const at = (await ask(db.transaction('meta').objectStore('meta').get('last'))) as number | undefined;
       const now = deviceNow().getTime();
       // Setting the clock back prolongs nothing.
-      if (at === undefined || now < at || now - at >= KEPT_MS) await this.clearLists(db);
+      const leftMs = at === undefined || now < at ? 0 : Math.max(0, at + KEPT_MS - now);
+      if (leftMs === 0) await this.clearLists(db);
       const all = async (store: 'lists' | 'steps') => {
         const rows = (await ask(db.transaction(store).objectStore(store).getAll())) as { id: string; sealed: Sealed }[];
         return Promise.all(rows.map(async ({ id, sealed }) => ({ id, value: await this.unseal(seal, sealed) })));
       };
-      return { lists: await all('lists'), steps: await all('steps') };
+      return { lists: await all('lists'), steps: await all('steps'), leftMs };
     }, NOTHING);
   }
 
-  /** Keeps the list of an alarm instead of the one before. */
-  putList(id: string, value: Uint8Array): Promise<void> {
-    return this.write('lists', id, value);
+  /**
+   * Keeps the list of an alarm instead of the one before. signAt: when the last start or tick on it was, by the clock of the device; undefined when the list
+   * does not say it. Reading a list prolongs nothing.
+   */
+  putList(id: string, value: Uint8Array, signAt: number | undefined): Promise<void> {
+    return this.write('lists', id, value, signAt);
   }
 
   /** Keeps something she did until the server has it. */
   addStep(id: string, value: Uint8Array): Promise<void> {
-    return this.write('steps', id, value);
+    return this.write('steps', id, value, deviceNow().getTime());
   }
 
   removeSteps(ids: readonly string[]): Promise<void> {
@@ -90,7 +96,12 @@ export class AlarmStore {
     return this.queued((db) => this.clearLists(db).then(() => this.tidy(db)), undefined);
   }
 
-  private async write(store: 'lists' | 'steps', id: string, value: Uint8Array): Promise<void> {
+  private async write(
+    store: 'lists' | 'steps',
+    id: string,
+    value: Uint8Array,
+    signAt: number | undefined,
+  ): Promise<void> {
     if (this.sessionEnd.ended || !this.owner.account) return;
     const { account } = this.owner;
     // The store of before is dropped, or going: this one begins a new one behind it.
@@ -110,7 +121,12 @@ export class AlarmStore {
         const old = await ask(rows.index('id').getKey(id));
         if (old !== undefined) rows.delete(old);
         rows.add({ id, sealed: { iv, data } });
-        t.objectStore('meta').put(deviceNow().getTime(), 'last');
+        const meta = t.objectStore('meta');
+        const now = deviceNow().getTime();
+        const last = (await ask(meta.get('last'))) as number | undefined;
+        const at = Math.min(signAt ?? last ?? now, now);
+        // One that lies ahead is of a clock that was set back since.
+        if (last === undefined || last > now || at > last) meta.put(at, 'last');
         await done(t);
         return true;
       }, false),

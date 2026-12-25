@@ -2,7 +2,9 @@ import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, inject } from
 import { alarmOwner } from '../../core/alarm-mark';
 import { AuthService } from '../../core/auth/auth.service';
 import { I18n } from '../../core/i18n/i18n';
+import { NavigationNote } from '../../core/navigation-note';
 import { PageOwner } from '../../core/page-owner';
+import { School } from '../../core/school';
 import { AlarmDesk } from './alarm-desk';
 import { AssemblyList } from './assembly-list';
 
@@ -36,6 +38,8 @@ export class StandbyPage {
   protected readonly i18n = inject(I18n);
   private readonly auth = inject(AuthService);
   private readonly document = inject(DOCUMENT);
+  private readonly pages = inject(NavigationNote);
+  private readonly school = inject(School);
   protected readonly desk = this.ofItsOwner();
 
   constructor() {
@@ -68,8 +72,27 @@ export class StandbyPage {
       return;
     }
     const alarm = this.desk.all()[0];
+    const { location } = this.document;
     // Without an alarm the page opens that she had asked for.
-    if (alarm) this.document.location.assign(`/attendance/assembly/${alarm.alarm.id}`);
-    else this.document.location.reload();
+    const to = alarm ? `/attendance/assembly/${alarm.alarm.id}` : location.pathname + location.search;
+    // Within the app: a full load waits for the server anew, and on a slow network this page would come back again and again, with the ticks still on it.
+    this.dress();
+    const opened = await this.pages.goTo(to, { onSameUrlNavigation: 'reload' });
+    // A part of the page is not at the school any more (a new version), or the page failed: only a full load helps.
+    if (!opened && this.pages.note()?.why !== 'offline') location.assign(to);
+    // This page is still there only when the network went once more.
+    else this.asking = false;
+  }
+
+  /** What the kept page had to do without: the theme and the names of the school. */
+  private dress(): void {
+    const { head } = this.document;
+    if (!head.querySelector('link[href^="theme.css"]')) {
+      const theme = this.document.createElement('link');
+      theme.rel = 'stylesheet';
+      theme.href = 'theme.css';
+      head.append(theme);
+    }
+    void this.school.load();
   }
 }

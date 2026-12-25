@@ -57,7 +57,7 @@ func (d *daily) alarm() error {
 	if err != nil {
 		return err
 	}
-	// Three people tick one after the other; the last child on the list, whose parents are no persona, is nowhere.
+	// Three people tick one after the other; the first child of whose family nobody is a persona is nowhere.
 	var missing string
 	marks := map[int][]*safetyv1.EvacuationMark{}
 	for i, p := range list.People {

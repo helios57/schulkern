@@ -276,6 +276,12 @@ func TestMissing(t *testing.T) {
 	s.must(s.tell(karin, c.Id))
 	s.must(s.tell(karin, c.Id))
 	s.hears("parents", "Katrin", "Urs")
+	// The case is open: that the parents know takes the numbers from nobody who calls them.
+	for _, who := range []string{daniel, claudia} {
+		if got, _ := s.read(who, c.Id); got.ParentsWait || got.NumbersLater || len(got.Numbers) == 0 {
+			t.Errorf("%s once the parents know: %v", who, got)
+		}
+	}
 	mother := s.open(katrin)
 	if !mother.AsParent || mother.Police == "" || mother.ParentsWait || mother.Coach != "" || mother.Told != "" || len(mother.Numbers) != 0 || mother.PoliceBy != "" || mother.OpenedBy != "" {
 		t.Errorf("what the mother reads: %v", mother)

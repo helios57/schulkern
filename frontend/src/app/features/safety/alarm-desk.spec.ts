@@ -13,7 +13,7 @@ import {
 } from '../../../gen/schulkern/safety/v1/evacuation';
 import { PageOwner } from '../../core/page-owner';
 import { SessionEnd } from '../../core/session-end';
-import { AlarmDesk, AlarmPort, Step, decodeStep, encodeStep } from './alarm-desk';
+import { AlarmDesk, AlarmPort, LIST_MS, Step, decodeStep, encodeStep } from './alarm-desk';
 import { AlarmStore } from './alarm-store';
 import { missing } from './stand';
 
@@ -35,15 +35,23 @@ describe('AlarmDesk', () => {
       })),
     });
 
-  const below = { lists: new Map<string, Uint8Array>(), steps: new Map<string, Uint8Array>() };
+  const below = {
+    lists: new Map<string, Uint8Array>(),
+    steps: new Map<string, Uint8Array>(),
+    leftMs: 0,
+    signs: [] as (number | undefined)[],
+  };
   const entries = (m: ReadonlyMap<string, Uint8Array>) => [...m].map(([id, value]) => ({ id, value }));
 
   function setUp() {
     // What the browser keeps below the vault: here a page's memory, which a second desk finds again (alarm-store.spec.ts reads the real one).
     const store = {
       safe: () => true,
-      read: () => Promise.resolve({ lists: entries(below.lists), steps: entries(below.steps) }),
-      putList: async (id: string, value: Uint8Array) => void below.lists.set(id, value),
+      read: () => Promise.resolve({ lists: entries(below.lists), steps: entries(below.steps), leftMs: below.leftMs }),
+      putList: async (id: string, value: Uint8Array, signAt: number | undefined) => {
+        below.lists.set(id, value);
+        below.signs.push(signAt);
+      },
       addStep: async (id: string, value: Uint8Array) => void below.steps.set(id, value),
       removeSteps: async (ids: readonly string[]) => ids.forEach((id) => below.steps.delete(id)),
       dropList: async (id: string) => void below.lists.delete(id),
@@ -102,6 +110,8 @@ describe('AlarmDesk', () => {
   beforeEach(() => {
     below.lists.clear();
     below.steps.clear();
+    below.leftMs = LIST_MS;
+    below.signs = [];
     vi.useFakeTimers({ now: new Date('2027-01-12T13:00:00Z') });
   });
   afterEach(() => vi.useRealTimers());
@@ -300,6 +310,27 @@ describe('AlarmDesk', () => {
     await settle();
     expect(last.desk.all()).toHaveLength(0);
     expect(below.lists.size).toBe(0);
+  });
+
+  it('says to the store when the last tick was, not when it read the list, and takes the time up that is left', async () => {
+    const { desk, port } = setUp();
+    port.answer.evacuation!.quietInSeconds = 10 * 60;
+    await desk.read('a');
+    vi.advanceTimersByTime(11 * 60_000);
+    port.answer = answer('a');
+    Object.assign(port.answer.evacuation!, { quiet: true, quietInSeconds: 0 });
+    await desk.read('a');
+    expect(below.signs).toEqual([new Date('2027-01-12T12:40:00Z').getTime(), undefined]);
+
+    TestBed.resetTestingModule();
+    below.leftMs = 60_000;
+    const next = setUp();
+    next.connected.set(false);
+    await settle();
+    expect(next.desk.all()).toHaveLength(1);
+    vi.advanceTimersByTime(61_000);
+    await settle();
+    expect(next.desk.all()).toHaveLength(0);
   });
 
   it('sends again what was lost while there is a connection, also when a call says nothing', async () => {

@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   EvacuationGroup,
+  EvacuationKind,
   EvacuationPerson,
   EvacuationState,
   EvacuationWho,
@@ -21,6 +22,8 @@ describe('AssemblyList', () => {
   const current = signal(true);
   const connected = signal(true);
   const waiting = signal(0);
+  const kind = signal(EvacuationKind.EVACUATION_KIND_DRILL);
+  const local = signal(false);
   const ticks: string[] = [];
   let fixture: ComponentFixture<AssemblyList>;
 
@@ -36,8 +39,11 @@ describe('AssemblyList', () => {
   const set = (id: string, state: EvacuationState) =>
     people.update((all) => all.map((p) => (p.id === id ? { ...p, state } : p)));
   const view = (): AlarmView => {
-    const answer = GetEvacuationResponse.fromPartial({ evacuation: { id: 'a', since: '14:00' }, clock: '14:07' });
-    return { alarm: answer.evacuation!, answer, people: people(), local: false, current: current() };
+    const answer = GetEvacuationResponse.fromPartial({
+      evacuation: { id: 'a', since: '14:00', kind: kind() },
+      clock: '14:07',
+    });
+    return { alarm: answer.evacuation!, answer, people: people(), local: local(), current: current() };
   };
   const show = async () => {
     fixture.componentRef.setInput('view', view());
@@ -61,6 +67,8 @@ describe('AssemblyList', () => {
     current.set(true);
     connected.set(true);
     waiting.set(0);
+    kind.set(EvacuationKind.EVACUATION_KIND_DRILL);
+    local.set(false);
     people.set(['Ada', 'Ben', 'Cleo', 'Dan'].map((id) => person(id)));
     const desk = {
       connected,
@@ -124,6 +132,23 @@ describe('AssemblyList', () => {
     set('Cleo', THERE);
     await show();
     expect(rows('missing')).toEqual(['Ben', 'Cleo', 'Dan']);
+  });
+
+  it('lets the rows rest when the numbers to call appear, and when the note goes that nobody was told', async () => {
+    for (const change of [
+      () => kind.set(EvacuationKind.EVACUATION_KIND_EMERGENCY),
+      () => local.set(true),
+      () => local.set(false),
+    ]) {
+      change();
+      await show();
+      await tap(0);
+      expect(ticks).toEqual([]);
+      vi.advanceTimersByTime(500);
+      await show();
+    }
+    await tap(0);
+    expect(ticks).toEqual([`Ada ${THERE}`]);
   });
 
   it('says that all are there only of a list of now, and why the alarm cannot be ended', async () => {

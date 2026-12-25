@@ -62,26 +62,26 @@ describe('the store of a running alarm below the vault', () => {
 
   it('gives a new page of the same person the list and the ticks in their order, and nobody else anything', async () => {
     const first = as('lukas');
-    await first.putList('a', bytes('one'));
-    await first.putList('a', bytes('two'));
+    await first.putList('a', bytes('one'), undefined);
+    await first.putList('a', bytes('two'), undefined);
     for (const id of ['z', 'b', 'k']) await first.addStep(id, bytes(id));
     await first.removeSteps(['b']);
     const second = as('lukas');
     expect(await lists(second)).toEqual(['two']);
     expect((await second.read()).steps.map((s) => s.id)).toEqual(['z', 'k']);
 
-    expect(await as('petra').read()).toEqual({ lists: [], steps: [] });
+    expect(await as('petra').read()).toEqual({ lists: [], steps: [], leftMs: 0 });
     // Another account that keeps an alarm of its own takes nothing over.
     const petra = as('petra');
-    await petra.putList('p', bytes('hers'));
+    await petra.putList('p', bytes('hers'), undefined);
     expect(await lists(petra)).toEqual(['hers']);
     expect((await petra.read()).steps).toEqual([]);
-    expect(await as('lukas').read()).toEqual({ lists: [], steps: [] });
+    expect(await as('lukas').read()).toEqual({ lists: [], steps: [], leftMs: 0 });
   });
 
   it('holds nothing that can be read in it: the values are sealed, and no script gets the key', async () => {
     const store = as('lukas');
-    await store.putList('a', bytes('Mia R.'));
+    await store.putList('a', bytes('Mia R.'), undefined);
     await store.addStep('s', bytes('Mia R.'));
     const all = (await raw()).map(({ value }) => text(value)).join('\n');
     expect(all).toContain('key false');
@@ -120,25 +120,25 @@ describe('the store of a running alarm below the vault', () => {
 
   it('ends: with the last list and tick, at the sign-out, before another account, and 12 hours after the last tick', async () => {
     let store = as('lukas');
-    await store.putList('a', bytes('list'));
+    await store.putList('a', bytes('list'), undefined);
     await store.addStep('s', bytes('tick'));
     await store.dropList('a');
     expect(await raw()).not.toHaveLength(0);
     await store.removeSteps(['s']);
     expect([alarmOwner(), await raw()]).toEqual(['', []]);
 
-    await store.putList('a', bytes('list'));
+    await store.putList('a', bytes('list'), undefined);
     dropAlarm('lukas');
     expect(await lists(store)).toEqual(['list']);
     dropAlarm('petra');
     // A new alarm begins at once: what was dropped takes nothing of it along.
-    await store.putList('n', bytes('new'));
+    await store.putList('n', bytes('new'), undefined);
     expect(await lists(store)).toEqual(['new']);
     dropAlarm();
     expect([alarmOwner(), await raw()]).toEqual(['', []]);
 
     // The server ended the session: the list goes, what waits stays.
-    await store.putList('a', bytes('list'));
+    await store.putList('a', bytes('list'), undefined);
     await store.addStep('s', bytes('tick'));
     await store.dropLists();
     const left = await store.read();
@@ -146,16 +146,20 @@ describe('the store of a running alarm below the vault', () => {
 
     vi.useFakeTimers({ now: new Date('2027-01-12T13:00:00Z'), toFake: ['Date'] });
     store = as('lukas');
-    await store.putList('a', bytes('list'));
+    await store.putList('a', bytes('list'), Date.now());
+    // Reading the list later prolongs nothing.
+    vi.setSystemTime(new Date('2027-01-12T20:00:00Z'));
+    await store.putList('a', bytes('list'), undefined);
+    await store.putList('a', bytes('list'), new Date('2027-01-12T12:50:00Z').getTime());
     vi.setSystemTime(new Date('2027-01-12T13:00:00Z').getTime() + KEPT_MS - 1);
-    expect(await lists(store)).toEqual(['list']);
+    expect(await store.read()).toMatchObject({ lists: [{ id: 'a' }], leftMs: 1 });
     vi.setSystemTime(new Date('2027-01-12T13:00:00Z').getTime() + KEPT_MS);
     expect(await lists(store)).toEqual([]);
     expect((await store.read()).steps).toHaveLength(1);
 
     // A tick that is written while the last list goes is not lost with it.
     await store.removeSteps(['s']);
-    await store.putList('a', bytes('list'));
+    await store.putList('a', bytes('list'), undefined);
     void store.dropList('a');
     await store.addStep('w', bytes('tick'));
     store = as('lukas');
@@ -164,7 +168,7 @@ describe('the store of a running alarm below the vault', () => {
     expect([alarmOwner(), await raw()]).toEqual(['', []]);
 
     // What was asked before she signed out and waited its turn is not written after it.
-    void store.putList('a', bytes('one'));
+    void store.putList('a', bytes('one'), undefined);
     const late = store.addStep('t', bytes('two'));
     dropAlarm();
     await late;
@@ -173,7 +177,7 @@ describe('the store of a running alarm below the vault', () => {
     // After she has signed out no late answer fills it again.
     dropAlarm();
     await TestBed.inject(SessionEnd).end('left');
-    await store.putList('a', bytes('late'));
+    await store.putList('a', bytes('late'), undefined);
     expect([alarmOwner(), await raw()]).toEqual(['', []]);
   });
 });

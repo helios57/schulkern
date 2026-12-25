@@ -158,8 +158,16 @@ export class AssemblyList {
 
   constructor() {
     effect(() => {
-      // A note that comes or goes above the list moves every row.
+      // Whatever comes or goes above the list moves every row.
+      const { local, answer } = this.view();
       const above = [
+        this.numbers() && this.allThere(),
+        answer.unknown,
+        this.emergency(),
+        local,
+        answer.reopened,
+        this.levels().length > 1,
+        this.desk.tooLate(),
         this.desk.connected(),
         this.quiet(),
         this.unsettled() > 0,

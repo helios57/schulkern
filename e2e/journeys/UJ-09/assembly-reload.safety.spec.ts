@@ -81,7 +81,14 @@ test('the phone drops the page without a network: the running alarm opens again 
   await expect(isThere(lukas, 'Emma V.')).toHaveCount(1);
   await expect(petra.getByTestId('alarm.open')).toHaveText(String(all));
 
-  // The network is back: the page of the alarm opens by itself, and Petra sees each tick once.
+  // The network is back, but slow: a whole page and its first question take longer than the phone waits for them. The page of the alarm opens by itself all
+  // the same, without a full load, and Petra sees each tick once.
+  const slow = lukas.context();
+  await slow.route('**/*', async (route, request) => {
+    if (request.resourceType() === 'document') return; // it does not come
+    if (new URL(request.url()).pathname === '/auth/session') await lukas.locator('main').waitFor();
+    await route.continue();
+  });
   await his.find();
   await expect(lukas).toHaveURL(`/attendance/assembly/${id}`);
   for (const p of [lukas, petra]) {
@@ -90,6 +97,7 @@ test('the phone drops the page without a network: the running alarm opens again 
   }
   await expect(lukas.getByTestId('alarm.offline')).toHaveCount(0);
   await expect(lukas.getByTestId('alarm.waiting')).toHaveCount(0);
+  await slow.unrouteAll({ behavior: 'ignoreErrors' });
 
   // The network hangs: the server takes every question and answers none, and the page opens all the same.
   const release = server.hang();

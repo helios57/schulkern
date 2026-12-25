@@ -173,8 +173,8 @@ func (c *missingCase) wire(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		if err != nil {
 			return nil, err
 		}
-		// Whoever cannot decide calls the parents once nobody has decided in time.
-		if !c.waits() || now.Before(c.waitSince.Add(r.takeOver)) {
+		// Whoever cannot decide has the numbers from the first take-over time on, as long as the case is open, also once the parents know.
+		if now.Before(c.opened.Add(r.takeOver)) {
 			out.NumbersLater = c.waits()
 			return out, nil
 		}

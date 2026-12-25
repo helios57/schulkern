@@ -127,7 +127,7 @@ export function evacuationStateToJSON(object: EvacuationState): string {
 export enum EvacuationGroup {
   /** EVACUATION_GROUP_UNSPECIFIED - Never sent. */
   EVACUATION_GROUP_UNSPECIFIED = 0,
-  /** EVACUATION_GROUP_EXPECTED - Expected at the site: the only ones that count as missing without being marked so. */
+  /** EVACUATION_GROUP_EXPECTED - Expected at the site: missing until somebody says something about her. Of the other groups only whoever is marked so is, or was ticked in the drill before the emergency. */
   EVACUATION_GROUP_EXPECTED = 1,
   /** EVACUATION_GROUP_JUST_LEFT - Eben noch da*. */
   EVACUATION_GROUP_JUST_LEFT = 2,
