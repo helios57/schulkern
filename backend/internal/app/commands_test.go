@@ -82,6 +82,7 @@ var withoutKey = map[string]string{
 	"/schulkern.account.v1.AccountService/SetAppearance":                ownAccount,
 	"/schulkern.account.v1.AccountService/SetNotificationPreference":    ownAccount,
 	"/schulkern.account.v1.AccountService/SetPush":                      ownAccount,
+	"/schulkern.safety.v1.AttendanceService/MarkEvacuation":             "people.Asking in the transaction of the ticks",
 	"/schulkern.account.v1.CalendarService/CreateCalendarFeed":          ownAccount,
 	"/schulkern.account.v1.CalendarService/RenewCalendarFeed":           ownAccount,
 	"/schulkern.account.v1.DeviceService/PairDevice":                    noPupil,

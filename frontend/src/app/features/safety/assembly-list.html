@@ -1,0 +1,284 @@
+<section
+  class="sk-card sk-vstack sk-vstack--tight"
+  role="status"
+  [class.sk-at-alarm]="emergency() || open() > 0"
+  data-e2e="alarm.head"
+>
+  <div class="sk-over" data-e2e="alarm.since">{{ head() }}</div>
+  @if (numbers()) {
+    @if (allThere()) {
+      <h1 class="sk-h1 sk-m0" data-e2e="alarm.allThere">{{ i18n.t('alarm.allThere') }}</h1>
+      <p class="sk-m0">{{ i18n.t('alarm.allThere.text', { there: there(), gone: notHere() }) }}</p>
+    } @else {
+      <h1 class="sk-h1 sk-m0">
+        {{ i18n.t('alarm.open') }} <span class="sk-num" data-e2e="alarm.open">{{ open() }}</span>
+      </h1>
+      <p class="sk-m0 sk-strong" data-e2e="alarm.split">{{ split() || i18n.t('attendance.nobody') }}</p>
+    }
+  } @else {
+    <h1 class="sk-h1 sk-m0">{{ i18n.t('alarm.title') }}</h1>
+    <p class="sk-m0 sk-strong" data-e2e="alarm.ask">
+      {{
+        view().answer.askName
+          ? i18n.t('attendance.ask', { name: view().answer.askName })
+          : i18n.t('attendance.ask.nobody')
+      }}
+    </p>
+  }
+  @if (view().answer.unknown) {
+    <p class="sk-m0" data-e2e="alarm.unknown">
+      {{
+        view().answer.school
+          ? view().answer.dayUntil
+            ? i18n.t('attendance.after', { time: view().answer.dayUntil })
+            : ''
+          : i18n.t('attendance.noSchool')
+      }}
+      {{ i18n.t('attendance.unknown') }}
+    </p>
+  }
+  <p class="sk-sm sk-m0" data-e2e="alarm.stay">{{ i18n.t('alarm.stay') }}</p>
+</section>
+
+@if (emergency()) {
+  <div class="sk-vstack sk-vstack--tight">
+    <a skButton variant="danger" class="sk-as-call" [type]="null" href="tel:118" data-e2e="alarm.call.118"
+      ><sk-icon name="phone" />{{ i18n.t('attendance.call.118') }}</a
+    >
+    <div class="sk-actions">
+      <a skButton [type]="null" href="tel:144"><sk-icon name="phone" />{{ i18n.t('attendance.call.144') }}</a>
+      <a skButton [type]="null" href="tel:117"><sk-icon name="phone" />{{ i18n.t('attendance.call.117') }}</a>
+    </div>
+  </div>
+}
+@if (view().local) {
+  <div class="sk-banner" role="alert" data-e2e="alarm.nobodyTold">
+    <sk-icon name="alert" />
+    <span class="sk-grow sk-min0"
+      ><strong>{{ i18n.t('alarm.nobodyTold') }}</strong> {{ i18n.t('alarm.nobodyTold.text') }}</span
+    >
+  </div>
+}
+@if (!desk.connected()) {
+  <div class="sk-banner" role="status" data-e2e="alarm.offline">
+    <sk-icon name="alert" />
+    <span class="sk-grow sk-min0"
+      >{{ i18n.t('alarm.offline') }}
+      @if (desk.waiting() > 0) {
+        <strong data-e2e="alarm.waiting">{{
+          i18n.t(desk.waiting() === 1 ? 'alarm.waiting.one' : 'alarm.waiting.other', { n: desk.waiting() })
+        }}</strong>
+      }
+    </span>
+  </div>
+}
+@if (quiet()) {
+  <div class="sk-banner" role="status" data-e2e="alarm.quiet">
+    <sk-icon name="alert" />
+    <div class="sk-grow sk-min0 sk-vstack sk-vstack--tight">
+      <span
+        ><strong>{{ i18n.t('alarm.quiet', { time: view().alarm.lastSign }) }}</strong>
+        {{ i18n.t('alarm.quiet.text') }}</span
+      >
+      @if (signedIn()) {
+        <div class="sk-actions">
+          <button skButton (click)="end.emit()" data-e2e="alarm.quiet.end">{{ i18n.t('alarm.end') }}</button>
+          <button skButton variant="danger" (click)="restart.emit(0)" data-e2e="alarm.quiet.restart">
+            {{ i18n.t('alarm.restart') }}
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+}
+@if (refused() || desk.tooLate()) {
+  <p class="sk-error sk-m0" role="alert" data-e2e="alarm.refused">
+    {{ refused() || i18n.t('alarm.error.quiet') }}
+  </p>
+}
+@if (unsettled() > 0) {
+  <div class="sk-row sk-row--info" role="note" data-e2e="alarm.unsettled">
+    <sk-icon name="info" /><span
+      ><strong>{{ i18n.t('alarm.unsettled', { n: unsettled() }) }}</strong> {{ i18n.t('alarm.unsettled.text') }}</span
+    >
+  </div>
+}
+@if (view().answer.reopened) {
+  <div class="sk-row sk-row--info" role="note" data-e2e="alarm.reopened">
+    <sk-icon name="info" /><span>{{ i18n.t('alarm.reopened') }}</span>
+  </div>
+}
+
+@if (!emergency() && !quiet()) {
+  @if (asking()) {
+    <section class="sk-card sk-vstack" aria-labelledby="as-turn" data-e2e="alarm.turn.question">
+      <h2 class="sk-h3 sk-m0" id="as-turn">{{ i18n.t('alarm.turn.question') }}</h2>
+      <p class="sk-m0">{{ i18n.t(view().answer.counting ? 'alarm.turn.keeps' : 'alarm.turn.opens') }}</p>
+      <div class="sk-actions">
+        <button skButton (click)="asking.set(false)">{{ i18n.t('alarm.cancel') }}</button>
+        <button skButton variant="danger" (click)="turn()" data-e2e="alarm.turn.yes">
+          {{ i18n.t(view().answer.counting ? 'alarm.turn' : 'alarm.start.emergency') }}
+        </button>
+      </div>
+    </section>
+  } @else {
+    <button skButton variant="danger" class="sk-self-start" (click)="asking.set(true)" data-e2e="alarm.turn">
+      <sk-icon name="alert" />{{ i18n.t(view().answer.counting ? 'alarm.turn' : 'alarm.start.emergency') }}
+    </button>
+  }
+}
+
+@if (levels().length > 1) {
+  <sk-field class="sk-place-pick" [label]="i18n.t('attendance.level')">
+    <select skInput (change)="levelId.set(value($event))" data-e2e="alarm.level">
+      <option value="" [selected]="levelId() === ''">{{ i18n.t('attendance.allLevels') }}</option>
+      @for (l of levels(); track l.id) {
+        <option [value]="l.id" [selected]="l.id === levelId()">{{ l.name }}</option>
+      }
+    </select>
+  </sk-field>
+}
+
+@if (missing().length > 0) {
+  <section class="sk-vstack sk-vstack--tight" aria-labelledby="as-missing">
+    <h2 class="sk-h2 sk-m0" id="as-missing">{{ i18n.t('alarm.missing') }}</h2>
+    <ul class="sk-as-list" data-e2e="alarm.missing">
+      @for (x of missing(); track x.id) {
+        <li data-e2e="alarm.missing.person">
+          <button
+            skButton
+            class="sk-as-person"
+            aria-pressed="false"
+            [disabled]="quiet()"
+            (click)="isThere(x.p)"
+            data-e2e="alarm.tick"
+          >
+            <span class="sk-as-box" aria-hidden="true"></span>
+            <span class="sk-as-name"
+              ><strong>{{ x.name }}</strong
+              ><span class="sk-xs sk-muted">{{ x.meta }}</span></span
+            >
+          </button>
+          @if (x.named) {
+            <button
+              skButton
+              variant="ghost"
+              [disabled]="quiet()"
+              [attr.aria-label]="i18n.t('alarm.back.label', { name: x.name })"
+              (click)="takeBack(x.p)"
+              data-e2e="alarm.back"
+            >
+              {{ i18n.t('alarm.back') }}
+            </button>
+          } @else {
+            <button
+              skButton
+              variant="ghost"
+              [disabled]="quiet()"
+              [attr.aria-label]="i18n.t('alarm.notHere.label', { name: x.name })"
+              (click)="isNotHere(x.p)"
+              data-e2e="alarm.notHere"
+            >
+              {{ i18n.t('alarm.notHere') }}
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+}
+@for (g of beside(); track g.id) {
+  <section class="sk-vstack sk-vstack--tight" [attr.aria-label]="g.name" [attr.data-e2e]="`alarm.beside.${g.id}`">
+    <h2 class="sk-h2 sk-m0">{{ g.name }}</h2>
+    <p class="sk-sm sk-muted sk-m0">{{ g.text }}</p>
+    <ul class="sk-as-list">
+      @for (x of g.people; track x.id) {
+        <li data-e2e="alarm.beside.person">
+          <button
+            skButton
+            class="sk-as-person"
+            aria-pressed="false"
+            [disabled]="quiet()"
+            (click)="isThere(x.p)"
+            data-e2e="alarm.tick"
+          >
+            <span class="sk-as-box" aria-hidden="true"></span>
+            <span class="sk-as-name"
+              ><strong>{{ x.name }}</strong
+              ><span class="sk-xs sk-muted">{{ x.meta }}</span></span
+            >
+          </button>
+          <button
+            skButton
+            variant="ghost"
+            [disabled]="quiet()"
+            [attr.aria-label]="i18n.t('alarm.lost.label', { name: x.name })"
+            (click)="isMissing(x.p)"
+            data-e2e="alarm.lost"
+          >
+            {{ i18n.t('alarm.lost') }}
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+}
+@if (!quiet()) {
+  <button skButton class="sk-self-start" (click)="add.emit()" data-e2e="alarm.add">
+    <sk-icon name="plus" />{{ i18n.t('alarm.add') }}
+  </button>
+}
+@if (present().length > 0) {
+  <section class="sk-vstack sk-vstack--tight" aria-labelledby="as-there">
+    <h2 class="sk-h2 sk-m0" id="as-there">{{ i18n.t('alarm.there') }}</h2>
+    <ul class="sk-as-list" data-e2e="alarm.there">
+      @for (x of present(); track x.id) {
+        <li data-e2e="alarm.there.person">
+          <button
+            skButton
+            variant="soft"
+            class="sk-as-person"
+            aria-pressed="true"
+            [disabled]="quiet()"
+            (click)="takeBack(x.p)"
+            data-e2e="alarm.untick"
+          >
+            <sk-icon name="check" />
+            <span class="sk-as-name"
+              ><strong>{{ x.name }}</strong
+              ><span class="sk-xs">{{ x.meta }}</span></span
+            >
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+}
+@if (gone().length > 0) {
+  <section class="sk-vstack sk-vstack--tight" aria-labelledby="as-gone">
+    <h2 class="sk-h2 sk-m0" id="as-gone">{{ i18n.t('alarm.notHere') }}</h2>
+    <ul class="sk-as-list" data-e2e="alarm.gone">
+      @for (x of gone(); track x.id) {
+        <li data-e2e="alarm.gone.person">
+          <span class="sk-as-name sk-grow"
+            ><strong>{{ x.name }}</strong
+            ><span class="sk-xs sk-muted">{{ x.meta }}</span></span
+          >
+          <button
+            skButton
+            variant="ghost"
+            [disabled]="quiet()"
+            [attr.aria-label]="i18n.t('alarm.back.label', { name: x.name })"
+            (click)="takeBack(x.p)"
+            data-e2e="alarm.back"
+          >
+            {{ i18n.t('alarm.back') }}
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+}
+@if (signedIn() && !quiet()) {
+  <button skButton block (click)="end.emit()" data-e2e="alarm.end">{{ i18n.t('alarm.end') }}</button>
+}

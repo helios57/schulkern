@@ -19,6 +19,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/onsite"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/core/session"
@@ -37,7 +38,15 @@ func Feature() feature.Feature {
 		Services: []*grpc.ServiceDesc{&safetyv1.BroadcastTemplateService_ServiceDesc, &safetyv1.AttendanceService_ServiceDesc},
 		Register: func(r *feature.Registrar) error {
 			r.Service(&safetyv1.BroadcastTemplateService_ServiceDesc, NewTemplates(command.Runner{Feature: Name, Pool: r.Pool, Clock: r.Clock, Log: r.Log}))
-			r.Service(&safetyv1.AttendanceService_ServiceDesc, NewAttendance(command.Runner{Feature: Name, Pool: r.Pool, Clock: r.Clock, Log: r.Log}, r.Onsite, r.Duty))
+			attendance := NewAttendance(command.Runner{Feature: Name, Pool: r.Pool, Clock: r.Clock, Log: r.Log, Wake: r.WakeJobs}, r.Onsite, r.Duty)
+			r.Service(&safetyv1.AttendanceService_ServiceDesc, attendance)
+			r.Job(JobQuiet, attendance.Quiet)
+			if r.Notices != nil {
+				r.Notices.Register(KindAlarm, notify.Renderer{Render: renderAlarm})
+			}
+			// Nobody mutes an alarm.
+			notify.RegisterTopic(KindAlarm, i18n.NoticeTopicAlarm)
+			notify.RegisterCategory(KindAlarm, notify.CategoryPeople)
 			// An absence and changed half-days move somebody on the open lists.
 			r.OnFact(presence.FactAbsenceChanged, func(ctx context.Context, tx pgx.Tx, fact feature.Fact) error {
 				if f, ok := fact.(presence.AbsenceChanged); ok {

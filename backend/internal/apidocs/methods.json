@@ -45530,6 +45530,194 @@
   {
    "service": "AttendanceService",
    "package": "schulkern.safety.v1",
+   "name": "AnswerOpenPerson",
+   "path": "/api/v1/schulkern.safety.v1.AttendanceService/AnswerOpenPerson",
+   "feature": "safety",
+   "summary": "Says what was with somebody who was open when the alarm ended: for a list that nobody ended the school admin, for a missing adult or visitor everybody who reads the list.",
+   "description": "Says what was with somebody who was open when the alarm ended: for a list that nobody ended the school admin, for a missing adult or visitor everybody who reads the list. INVALID_ARGUMENT \"answer\"; NOT_FOUND \"evacuation\", \"person\"; FAILED_PRECONDITION \"answered\", \"running\"; PERMISSION_DENIED \"answer\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "safety.evacuation",
+    "row": "Evacuation, assembly point",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "answer",
+    "evacuation",
+    "person",
+    "answered",
+    "running"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "AnswerOpenPersonRequest",
+    "fullName": "schulkern.safety.v1.AnswerOpenPersonRequest",
+    "description": "Answers for somebody who was open when an alarm ended.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "evacuation_id",
+      "json": "evacuationId",
+      "type": "string",
+      "description": "The alarm."
+     },
+     {
+      "name": "person_id",
+      "json": "personId",
+      "type": "string",
+      "description": "The person."
+     },
+     {
+      "name": "answer",
+      "json": "answer",
+      "type": "EvacuationAnswer",
+      "description": "Found, or a case.",
+      "values": [
+       "EVACUATION_ANSWER_UNSPECIFIED",
+       "EVACUATION_ANSWER_HOME",
+       "EVACUATION_ANSWER_NOT_YET",
+       "EVACUATION_ANSWER_FOUND",
+       "EVACUATION_ANSWER_CASE"
+      ]
+     }
+    ]
+   },
+   "response": {
+    "name": "AnswerOpenPersonResponse",
+    "fullName": "schulkern.safety.v1.AnswerOpenPersonResponse",
+    "description": "The answer is stored.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "evacuationId": "\u003cid from a List... answer\u003e",
+    "personId": "\u003cid from a List... answer\u003e",
+    "answer": "\u003cone of: EVACUATION_ANSWER_HOME, EVACUATION_ANSWER_NOT_YET, EVACUATION_ANSWER_FOUND, EVACUATION_ANSWER_CASE\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"evacuationId\":\"\u003cid from a List... answer\u003e\",\"personId\":\"\u003cid from a List... answer\u003e\",\"answer\":\"\u003cone of: EVACUATION_ANSWER_HOME, EVACUATION_ANSWER_NOT_YET, EVACUATION_ANSWER_FOUND, EVACUATION_ANSWER_CASE\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.AttendanceService/AnswerOpenPerson"
+  },
+  {
+   "service": "AttendanceService",
+   "package": "schulkern.safety.v1",
+   "name": "EndEvacuation",
+   "path": "/api/v1/schulkern.safety.v1.AttendanceService/EndEvacuation",
+   "feature": "safety",
+   "summary": "Ends an alarm.",
+   "description": "Ends an alarm. INVALID_ARGUMENT \"told\" (somebody is missing and nobody was told, or too long); ABORTED \"stale\" when somebody else is missing or without an answer than the page said; FAILED_PRECONDITION \"ended\", \"ask_office\" for a reader who does not see everybody of the site; NOT_FOUND \"evacuation\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "safety.evacuation",
+    "row": "Evacuation, assembly point",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "ABORTED",
+    "FAILED_PRECONDITION",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "told",
+    "stale",
+    "ended",
+    "ask_office",
+    "evacuation"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "EndEvacuationRequest",
+    "fullName": "schulkern.safety.v1.EndEvacuationRequest",
+    "description": "Ends an alarm.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "evacuation_id",
+      "json": "evacuationId",
+      "type": "string",
+      "description": "The alarm."
+     },
+     {
+      "name": "told",
+      "json": "told",
+      "type": "string",
+      "description": "Who was told of the missing people; needed while somebody is missing, at most 200 characters."
+     },
+     {
+      "name": "missing_ids",
+      "json": "missingIds",
+      "type": "string[]",
+      "description": "The people whom the page named as missing."
+     },
+     {
+      "name": "unsettled_ids",
+      "json": "unsettledIds",
+      "type": "string[]",
+      "description": "The people of *Eben noch da* and *Kommen gleich* of whom it was said that they had gone home, or had not come yet."
+     }
+    ]
+   },
+   "response": {
+    "name": "EndEvacuationResponse",
+    "fullName": "schulkern.safety.v1.EndEvacuationResponse",
+    "description": "The alarm is over.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "evacuationId": "\u003cid from a List... answer\u003e",
+    "told": "\u003ctold\u003e",
+    "missingIds": [
+     "\u003cid from a List... answer\u003e"
+    ],
+    "unsettledIds": [
+     "\u003cid from a List... answer\u003e"
+    ]
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"evacuationId\":\"\u003cid from a List... answer\u003e\",\"told\":\"\u003ctold\u003e\",\"missingIds\":[\"\u003cid from a List... answer\u003e\"],\"unsettledIds\":[\"\u003cid from a List... answer\u003e\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.AttendanceService/EndEvacuation"
+  },
+  {
+   "service": "AttendanceService",
+   "package": "schulkern.safety.v1",
    "name": "GetAttendance",
    "path": "/api/v1/schulkern.safety.v1.AttendanceService/GetAttendance",
    "feature": "safety",
@@ -45754,6 +45942,776 @@
     "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
    "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"day\":{\"year\":2027,\"month\":1,\"day\":11},\"part\":\"DAY_PART_MORNING\",\"siteId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.AttendanceService/GetAttendance"
+  },
+  {
+   "service": "AttendanceService",
+   "package": "schulkern.safety.v1",
+   "name": "GetEvacuation",
+   "path": "/api/v1/schulkern.safety.v1.AttendanceService/GetEvacuation",
+   "feature": "safety",
+   "summary": "An alarm with everybody on its list, also after its end.",
+   "description": "An alarm with everybody on its list, also after its end. NOT_FOUND \"evacuation\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "safety.evacuation",
+    "row": "Evacuation, assembly point",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "evacuation"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetEvacuationRequest",
+    "fullName": "schulkern.safety.v1.GetEvacuationRequest",
+    "description": "Which alarm.",
+    "fields": [
+     {
+      "name": "evacuation_id",
+      "json": "evacuationId",
+      "type": "string",
+      "description": "Its ID, or a start that joined it."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetEvacuationResponse",
+    "fullName": "schulkern.safety.v1.GetEvacuationResponse",
+    "description": "An alarm with its list.",
+    "fields": [
+     {
+      "name": "evacuation",
+      "json": "evacuation",
+      "type": "Evacuation",
+      "description": "The alarm."
+     },
+     {
+      "name": "people",
+      "json": "people",
+      "type": "EvacuationPerson[]",
+      "description": "The list, the adults first, then by name."
+     },
+     {
+      "name": "levels",
+      "json": "levels",
+      "type": "AttendancePlace[]",
+      "description": "The levels of the school, in order."
+     },
+     {
+      "name": "unknown",
+      "json": "unknown",
+      "type": "bool",
+      "description": "Nobody knows who is in the house: outside the school day, or on a day without school. *Alle da* is never said then."
+     },
+     {
+      "name": "school",
+      "json": "school",
+      "type": "bool",
+      "description": "The day has school."
+     },
+     {
+      "name": "day_until",
+      "json": "dayUntil",
+      "type": "string",
+      "description": "The end of the school day, \"HH:MM\"."
+     },
+     {
+      "name": "reopened",
+      "json": "reopened",
+      "type": "bool",
+      "description": "The emergency has opened everybody again who was ticked in the drill."
+     },
+     {
+      "name": "counting",
+      "json": "counting",
+      "type": "bool",
+      "description": "The reader has ticked: she may turn a drill into an emergency."
+     },
+     {
+      "name": "no_numbers",
+      "json": "noNumbers",
+      "type": "bool",
+      "description": "The page shows no number, because the reader does not see everybody of the site; she cannot end the alarm."
+     },
+     {
+      "name": "ask_name",
+      "json": "askName",
+      "type": "string",
+      "description": "Who gives the numbers then; empty when nobody is known."
+     },
+     {
+      "name": "me",
+      "json": "me",
+      "type": "string",
+      "description": "The reader's name, as a tick names her."
+     },
+     {
+      "name": "may_answer",
+      "json": "mayAnswer",
+      "type": "bool",
+      "description": "The reader may answer for whoever was open at the end."
+     },
+     {
+      "name": "coming_from",
+      "json": "comingFrom",
+      "type": "string",
+      "description": "When *Kommen gleich* are expected, \"HH:MM\"."
+     }
+    ]
+   },
+   "example": {
+    "evacuationId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"evacuationId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.AttendanceService/GetEvacuation"
+  },
+  {
+   "service": "AttendanceService",
+   "package": "schulkern.safety.v1",
+   "name": "GetEvacuationLists",
+   "path": "/api/v1/schulkern.safety.v1.AttendanceService/GetEvacuationLists",
+   "feature": "safety",
+   "summary": "What a device keeps for a time without a network: the list of the site for every moment of the rest of the day, and everybody of the school, who can be added at the assembly point.",
+   "description": "What a device keeps for a time without a network: the list of the site for every moment of the rest of the day, and everybody of the school, who can be added at the assembly point. INVALID_ARGUMENT \"site_id\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "safety.evacuation",
+    "row": "Evacuation, assembly point",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "site_id"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetEvacuationListsRequest",
+    "fullName": "schulkern.safety.v1.GetEvacuationListsRequest",
+    "description": "Which list to keep for a time without a network.",
+    "fields": [
+     {
+      "name": "site_id",
+      "json": "siteId",
+      "type": "string",
+      "description": "The site; empty for the reader's own one, as GetAttendance picks it."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetEvacuationListsResponse",
+    "fullName": "schulkern.safety.v1.GetEvacuationListsResponse",
+    "description": "What a device keeps before an alarm.",
+    "fields": [
+     {
+      "name": "site",
+      "json": "site",
+      "type": "AttendancePlace",
+      "description": "The site."
+     },
+     {
+      "name": "day",
+      "json": "day",
+      "type": "LocalDate",
+      "description": "The day."
+     },
+     {
+      "name": "clock",
+      "json": "clock",
+      "type": "string",
+      "description": "The time of the answer, \"HH:MM\"."
+     },
+     {
+      "name": "left_seconds",
+      "json": "leftSeconds",
+      "type": "int32",
+      "description": "Seconds from the answer to the end of the day."
+     },
+     {
+      "name": "people",
+      "json": "people",
+      "type": "EvacuationPerson[]",
+      "description": "Everybody of the school, also whoever is not expected here: she can be added at the assembly point. \"site\" is the one of her class."
+     },
+     {
+      "name": "moments",
+      "json": "moments",
+      "type": "EvacuationMoment[]",
+      "description": "The lists of the rest of the day, by time."
+     },
+     {
+      "name": "no_numbers",
+      "json": "noNumbers",
+      "type": "bool",
+      "description": "The page shows no number, because the reader does not see everybody of the site."
+     },
+     {
+      "name": "ask_name",
+      "json": "askName",
+      "type": "string",
+      "description": "Who gives the numbers then."
+     },
+     {
+      "name": "me",
+      "json": "me",
+      "type": "string",
+      "description": "Who asks, as a tick names her."
+     }
+    ]
+   },
+   "example": {
+    "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"siteId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.AttendanceService/GetEvacuationLists"
+  },
+  {
+   "service": "AttendanceService",
+   "package": "schulkern.safety.v1",
+   "name": "GetEvacuationLog",
+   "path": "/api/v1/schulkern.safety.v1.AttendanceService/GetEvacuationLog",
+   "feature": "safety",
+   "summary": "Who started, who ticked whom when, who ended, and the numbers.",
+   "description": "Who started, who ticked whom when, who ended, and the numbers. The secretary and the school admin. NOT_FOUND \"evacuation\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "safety.evacuation.log",
+    "row": "Log of the evacuations and drills",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "evacuation"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetEvacuationLogRequest",
+    "fullName": "schulkern.safety.v1.GetEvacuationLogRequest",
+    "description": "Which log.",
+    "fields": [
+     {
+      "name": "evacuation_id",
+      "json": "evacuationId",
+      "type": "string",
+      "description": "The alarm."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetEvacuationLogResponse",
+    "fullName": "schulkern.safety.v1.GetEvacuationLogResponse",
+    "description": "The log of an alarm.",
+    "fields": [
+     {
+      "name": "evacuation",
+      "json": "evacuation",
+      "type": "Evacuation",
+      "description": "The alarm."
+     },
+     {
+      "name": "starts",
+      "json": "starts",
+      "type": "EvacuationStart[]",
+      "description": "Every start, in order."
+     },
+     {
+      "name": "lines",
+      "json": "lines",
+      "type": "EvacuationLogLine[]",
+      "description": "Every tick, in the order of the taps."
+     },
+     {
+      "name": "expected",
+      "json": "expected",
+      "type": "int32",
+      "description": "How many were expected at the start."
+     },
+     {
+      "name": "present",
+      "json": "present",
+      "type": "int32",
+      "description": "How many were there at the end."
+     },
+     {
+      "name": "not_here",
+      "json": "notHere",
+      "type": "int32",
+      "description": "How many had left before."
+     },
+     {
+      "name": "added",
+      "json": "added",
+      "type": "int32",
+      "description": "How many came in addition."
+     },
+     {
+      "name": "missing",
+      "json": "missing",
+      "type": "EvacuationPerson[]",
+      "description": "Who was missing at the end, with what was answered."
+     },
+     {
+      "name": "asked",
+      "json": "asked",
+      "type": "EvacuationPerson[]",
+      "description": "Who was asked about at the end: whether they had gone home, or had not come yet."
+     },
+     {
+      "name": "no_numbers",
+      "json": "noNumbers",
+      "type": "bool",
+      "description": "The reader reads no numbers, because she does not see everybody of the site."
+     },
+     {
+      "name": "ask_name",
+      "json": "askName",
+      "type": "string",
+      "description": "Who gives them then."
+     }
+    ]
+   },
+   "example": {
+    "evacuationId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"evacuationId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.AttendanceService/GetEvacuationLog"
+  },
+  {
+   "service": "AttendanceService",
+   "package": "schulkern.safety.v1",
+   "name": "ListEvacuations",
+   "path": "/api/v1/schulkern.safety.v1.AttendanceService/ListEvacuations",
+   "feature": "safety",
+   "summary": "The log of the school: every alarm and drill.",
+   "description": "The log of the school: every alarm and drill. The secretary and the school admin. INVALID_ARGUMENT \"before_id\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "safety.evacuation.log",
+    "row": "Log of the evacuations and drills",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "before_id"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ListEvacuationsRequest",
+    "fullName": "schulkern.safety.v1.ListEvacuationsRequest",
+    "description": "Which part of the log.",
+    "fields": [
+     {
+      "name": "before_id",
+      "json": "beforeId",
+      "type": "string",
+      "description": "Before this alarm; empty for the newest."
+     }
+    ]
+   },
+   "response": {
+    "name": "ListEvacuationsResponse",
+    "fullName": "schulkern.safety.v1.ListEvacuationsResponse",
+    "description": "The alarms and drills, the newest first.",
+    "fields": [
+     {
+      "name": "evacuations",
+      "json": "evacuations",
+      "type": "Evacuation[]",
+      "description": "At most 50."
+     },
+     {
+      "name": "more",
+      "json": "more",
+      "type": "bool",
+      "description": "There are older ones."
+     }
+    ]
+   },
+   "example": {
+    "beforeId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"beforeId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.AttendanceService/ListEvacuations"
+  },
+  {
+   "service": "AttendanceService",
+   "package": "schulkern.safety.v1",
+   "name": "ListRunningEvacuations",
+   "path": "/api/v1/schulkern.safety.v1.AttendanceService/ListRunningEvacuations",
+   "feature": "safety",
+   "summary": "The alarms and drills that run now, and for the school admin those that nobody ended and that still have somebody open.",
+   "description": "The alarms and drills that run now, and for the school admin those that nobody ended and that still have somebody open. PERMISSION_DENIED for everyone who does not read the attendance list.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "safety.evacuation",
+    "row": "Evacuation, assembly point",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListRunningEvacuationsRequest",
+    "fullName": "schulkern.safety.v1.ListRunningEvacuationsRequest",
+    "description": "Which alarms run.",
+    "fields": []
+   },
+   "response": {
+    "name": "ListRunningEvacuationsResponse",
+    "fullName": "schulkern.safety.v1.ListRunningEvacuationsResponse",
+    "description": "The alarms that run at the sites of the school.",
+    "fields": [
+     {
+      "name": "running",
+      "json": "running",
+      "type": "Evacuation[]",
+      "description": "Those that run, the oldest first."
+     },
+     {
+      "name": "open",
+      "json": "open",
+      "type": "Evacuation[]",
+      "description": "For the school admin those that nobody ended and that still have somebody open."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.AttendanceService/ListRunningEvacuations"
+  },
+  {
+   "service": "AttendanceService",
+   "package": "schulkern.safety.v1",
+   "name": "MarkEvacuation",
+   "path": "/api/v1/schulkern.safety.v1.AttendanceService/MarkEvacuation",
+   "feature": "safety",
+   "summary": "Ticks, in any order and as often as they are sent.",
+   "description": "Ticks, in any order and as often as they are sent. One that arrives after the end stands in the log and changes no number. INVALID_ARGUMENT \"marks\", \"mark_id\", \"person_id\", \"state\", \"replaces\", \"ago_ms\", \"name\"; NOT_FOUND \"evacuation\".",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "safety.evacuation",
+    "row": "Evacuation, assembly point",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "marks",
+    "mark_id",
+    "person_id",
+    "state",
+    "replaces",
+    "ago_ms",
+    "name",
+    "evacuation"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "MarkEvacuationRequest",
+    "fullName": "schulkern.safety.v1.MarkEvacuationRequest",
+    "description": "Sends ticks, in any order.",
+    "fields": [
+     {
+      "name": "evacuation_id",
+      "json": "evacuationId",
+      "type": "string",
+      "description": "The alarm, or the start that this device made without a network."
+     },
+     {
+      "name": "marks",
+      "json": "marks",
+      "type": "EvacuationMark[]",
+      "description": "At most 200."
+     }
+    ]
+   },
+   "response": {
+    "name": "MarkEvacuationResponse",
+    "fullName": "schulkern.safety.v1.MarkEvacuationResponse",
+    "description": "What became of the ticks.",
+    "fields": [
+     {
+      "name": "too_late",
+      "json": "tooLate",
+      "type": "string[]",
+      "description": "Those that changed nothing, because nobody had started or ticked for 30 minutes when they were tapped."
+     }
+    ]
+   },
+   "example": {
+    "evacuationId": "\u003cid from a List... answer\u003e",
+    "marks": [
+     {
+      "id": "\u003cid from a List... answer\u003e",
+      "personId": "\u003cid from a List... answer\u003e",
+      "state": "\u003cone of: EVACUATION_STATE_PRESENT, EVACUATION_STATE_MISSING, EVACUATION_STATE_NOT_HERE, EVACUATION_STATE_OPEN\u003e",
+      "replaces": [
+       "\u003creplaces\u003e"
+      ],
+      "agoMs": "\u003cnumber\u003e",
+      "firstName": "\u003cfirst name\u003e",
+      "lastName": "\u003clast name\u003e"
+     }
+    ]
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"evacuationId\":\"\u003cid from a List... answer\u003e\",\"marks\":[{\"id\":\"\u003cid from a List... answer\u003e\",\"personId\":\"\u003cid from a List... answer\u003e\",\"state\":\"\u003cone of: EVACUATION_STATE_PRESENT, EVACUATION_STATE_MISSING, EVACUATION_STATE_NOT_HERE, EVACUATION_STATE_OPEN\u003e\",\"replaces\":[\"\u003creplaces\u003e\"],\"agoMs\":\"\u003cnumber\u003e\",\"firstName\":\"\u003cfirst name\u003e\",\"lastName\":\"\u003clast name\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.AttendanceService/MarkEvacuation"
+  },
+  {
+   "service": "AttendanceService",
+   "package": "schulkern.safety.v1",
+   "name": "StartEvacuation",
+   "path": "/api/v1/schulkern.safety.v1.AttendanceService/StartEvacuation",
+   "feature": "safety",
+   "summary": "Starts an alarm at a site and tells everybody concerned, or joins the one that runs there, as long as somebody has started or ticked in the last 30 minutes.",
+   "description": "Starts an alarm at a site and tells everybody concerned, or joins the one that runs there, as long as somebody has started or ticked in the last 30 minutes. An emergency turns a running drill and opens everybody again; a drill never replaces an emergency. A start that was tapped earlier belongs to the alarm of that time and alarms nobody anew. INVALID_ARGUMENT \"idempotency_key\", \"kind\", \"site_id\", \"ago_ms\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "safety.evacuation",
+    "row": "Evacuation, assembly point",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "kind",
+    "site_id",
+    "ago_ms"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "StartEvacuationRequest",
+    "fullName": "schulkern.safety.v1.StartEvacuationRequest",
+    "description": "Starts an alarm, or joins the one that runs.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID made on the device: the start happens once, however often it is sent. The device names its start by it until it knows the alarm."
+     },
+     {
+      "name": "kind",
+      "json": "kind",
+      "type": "EvacuationKind",
+      "description": "An emergency or a drill.",
+      "values": [
+       "EVACUATION_KIND_UNSPECIFIED",
+       "EVACUATION_KIND_DRILL",
+       "EVACUATION_KIND_EMERGENCY"
+      ]
+     },
+     {
+      "name": "site_id",
+      "json": "siteId",
+      "type": "string",
+      "description": "Where; empty in a school without sites."
+     },
+     {
+      "name": "ago_ms",
+      "json": "agoMs",
+      "type": "int64 (as a string)",
+      "description": "How long ago it was tapped, in milliseconds."
+     }
+    ]
+   },
+   "response": {
+    "name": "StartEvacuationResponse",
+    "fullName": "schulkern.safety.v1.StartEvacuationResponse",
+    "description": "What became of a start.",
+    "fields": [
+     {
+      "name": "evacuation_id",
+      "json": "evacuationId",
+      "type": "string",
+      "description": "The alarm that the start belongs to."
+     },
+     {
+      "name": "joined",
+      "json": "joined",
+      "type": "bool",
+      "description": "It ran already, and the start joined it."
+     },
+     {
+      "name": "emergency_runs",
+      "json": "emergencyRuns",
+      "type": "bool",
+      "description": "A drill was asked for while an emergency runs: nothing was started."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "kind": "\u003cone of: EVACUATION_KIND_DRILL, EVACUATION_KIND_EMERGENCY\u003e",
+    "siteId": "\u003cid from a List... answer\u003e",
+    "agoMs": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"kind\":\"\u003cone of: EVACUATION_KIND_DRILL, EVACUATION_KIND_EMERGENCY\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"agoMs\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.AttendanceService/StartEvacuation"
+  },
+  {
+   "service": "AttendanceService",
+   "package": "schulkern.safety.v1",
+   "name": "TurnIntoEmergency",
+   "path": "/api/v1/schulkern.safety.v1.AttendanceService/TurnIntoEmergency",
+   "feature": "safety",
+   "summary": "*Es ist ein Ernstfall*: the drill becomes an emergency and the ticks stay.",
+   "description": "*Es ist ein Ernstfall*: the drill becomes an emergency and the ticks stay. INVALID_ARGUMENT \"ago_ms\"; NOT_FOUND \"evacuation\"; FAILED_PRECONDITION \"not_counting\" for somebody who has not ticked, \"quiet\" half an hour after the last tick, \"ended\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "safety.evacuation",
+    "row": "Evacuation, assembly point",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "ago_ms",
+    "evacuation",
+    "not_counting",
+    "quiet",
+    "ended"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "TurnIntoEmergencyRequest",
+    "fullName": "schulkern.safety.v1.TurnIntoEmergencyRequest",
+    "description": "Turns a drill into an emergency and keeps the ticks.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "evacuation_id",
+      "json": "evacuationId",
+      "type": "string",
+      "description": "The alarm, or the start that this device made without a network."
+     },
+     {
+      "name": "ago_ms",
+      "json": "agoMs",
+      "type": "int64 (as a string)",
+      "description": "How long ago it was tapped, in milliseconds."
+     }
+    ]
+   },
+   "response": {
+    "name": "TurnIntoEmergencyResponse",
+    "fullName": "schulkern.safety.v1.TurnIntoEmergencyResponse",
+    "description": "The drill is an emergency.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "evacuationId": "\u003cid from a List... answer\u003e",
+    "agoMs": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"evacuationId\":\"\u003cid from a List... answer\u003e\",\"agoMs\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.AttendanceService/TurnIntoEmergency"
   },
   {
    "service": "BroadcastTemplateService",

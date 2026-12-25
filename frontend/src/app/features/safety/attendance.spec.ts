@@ -4,17 +4,18 @@ import { provideRouter } from '@angular/router';
 import { DayPart } from '../../../gen/schulkern/core/v1/staff_plan';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import {
-  AttendanceNote,
   AttendancePerson,
   AttendancePhase,
   GetAttendanceRequest,
   GetAttendanceResponse,
 } from '../../../gen/schulkern/safety/v1/attendance';
+import { AttendanceNote } from '../../../gen/schulkern/safety/v1/attendance_types';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { NEVER } from 'rxjs';
 import { I18n } from '../../core/i18n/i18n';
 import { SessionStore } from '../../core/rpc/session.store';
 import { shellDictionary } from '../../core/shell/shell.i18n';
+import { AlarmApi } from './alarm.api';
 import { AttendanceApi } from './attendance.api';
 import { attendanceDictionary } from './attendance.i18n';
 import { AttendancePage } from './attendance.page';
@@ -120,6 +121,7 @@ describe('AttendancePage', () => {
         provideRouter([]),
         { provide: NG_GO_RPC_CLIENT, useValue: { connectionState$: NEVER } },
         { provide: AttendanceApi, useValue: api },
+        { provide: AlarmApi, useValue: { connected: signal(true), lists: () => Promise.reject(new Error('gone')) } },
         {
           provide: SessionStore,
           useValue: {

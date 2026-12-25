@@ -2,11 +2,11 @@ import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { DayPart } from '../../../gen/schulkern/core/v1/staff_plan';
 import {
   AttendanceGroup,
-  AttendanceNote,
   AttendancePerson,
   AttendancePhase,
   GetAttendanceResponse,
 } from '../../../gen/schulkern/safety/v1/attendance';
+import { AttendanceNote } from '../../../gen/schulkern/safety/v1/attendance_types';
 import type { I18n, I18nKey } from '../../core/i18n/i18n';
 import { numericDate } from '../../core/people/labels';
 
@@ -78,7 +78,11 @@ export function splitText(i18n: Texts, groups: readonly AttendanceGroup[]): stri
 }
 
 /** What stands beside a name: "bis 14:30", "in Lernwil bis 15:00", "auf einem Ausflug"; empty for nothing. now: the list is about this moment. */
-export function noteText(i18n: Texts, p: AttendancePerson, now: boolean): string {
+export function noteText(
+  i18n: Texts,
+  p: Pick<AttendancePerson, 'note' | 'site' | 'from' | 'until'>,
+  now: boolean,
+): string {
   const { from, until } = p;
   switch (p.note) {
     case AttendanceNote.ATTENDANCE_NOTE_PARTLY:
@@ -94,6 +98,10 @@ export function noteText(i18n: Texts, p: AttendancePerson, now: boolean): string
       return i18n.t('attendance.note.later', { time: until });
     case AttendanceNote.ATTENDANCE_NOTE_BETWEEN:
       return i18n.t('attendance.note.away', { times: `${from}–${until}` });
+    case AttendanceNote.ATTENDANCE_NOTE_MISSED_MORNING:
+      return i18n.t('attendance.note.missed.1');
+    case AttendanceNote.ATTENDANCE_NOTE_MISSED_MIDDAY:
+      return i18n.t('attendance.note.missed.2');
     default:
       return '';
   }

@@ -20,6 +20,8 @@ var actionRows = map[Action]string{
 	ActionOthersCalendars:     "Calendar links of other people",
 	ActionStaffPlan:           "Staff plan",
 	ActionAttendance:          "Attendance list",
+	ActionEvacuation:          "Evacuation, assembly point",
+	ActionEvacuationLog:       "Log of the evacuations and drills",
 	ActionVisits:              "Announced visits",
 	ActionVisitSettings:       "School settings",
 	ActionStaffOwn:            "Staff plan",

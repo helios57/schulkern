@@ -36885,6 +36885,40 @@
         },
         "type": "object"
       },
+      "schulkern.safety.v1.AnswerOpenPersonRequest": {
+        "description": "Answers for somebody who was open when an alarm ended.",
+        "properties": {
+          "answer": {
+            "description": "Found, or a case.",
+            "enum": [
+              "EVACUATION_ANSWER_UNSPECIFIED",
+              "EVACUATION_ANSWER_HOME",
+              "EVACUATION_ANSWER_NOT_YET",
+              "EVACUATION_ANSWER_FOUND",
+              "EVACUATION_ANSWER_CASE"
+            ],
+            "type": "string"
+          },
+          "evacuationId": {
+            "description": "The alarm.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          },
+          "personId": {
+            "description": "The person.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.AnswerOpenPersonResponse": {
+        "description": "The answer is stored.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.safety.v1.AttendanceGroup": {
         "description": "The people of a level, or those without one, or the visits.",
         "properties": {
@@ -36937,7 +36971,9 @@
               "ATTENDANCE_NOTE_OTHER_SITE",
               "ATTENDANCE_NOTE_TRIP",
               "ATTENDANCE_NOTE_LATER",
-              "ATTENDANCE_NOTE_BETWEEN"
+              "ATTENDANCE_NOTE_BETWEEN",
+              "ATTENDANCE_NOTE_MISSED_MORNING",
+              "ATTENDANCE_NOTE_MISSED_MIDDAY"
             ],
             "type": "string"
           },
@@ -37012,6 +37048,490 @@
           },
           "title": {
             "description": "The title, at most 120 characters.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.EndEvacuationRequest": {
+        "description": "Ends an alarm.",
+        "properties": {
+          "evacuationId": {
+            "description": "The alarm.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          },
+          "missingIds": {
+            "description": "The people whom the page named as missing.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "told": {
+            "description": "Who was told of the missing people; needed while somebody is missing, at most 200 characters.",
+            "type": "string"
+          },
+          "unsettledIds": {
+            "description": "The people of *Eben noch da* and *Kommen gleich* of whom it was said that they had gone home, or had not come yet.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.EndEvacuationResponse": {
+        "description": "The alarm is over.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.safety.v1.Evacuation": {
+        "description": "An alarm that runs, or one that has ended.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Its day."
+          },
+          "end": {
+            "$ref": "#/components/schemas/schulkern.safety.v1.EvacuationEnd",
+            "description": "How it ended; unset while it runs."
+          },
+          "id": {
+            "description": "Its ID.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "What it is.",
+            "enum": [
+              "EVACUATION_KIND_UNSPECIFIED",
+              "EVACUATION_KIND_DRILL",
+              "EVACUATION_KIND_EMERGENCY"
+            ],
+            "type": "string"
+          },
+          "lastSign": {
+            "description": "The last start or tick, \"HH:MM\".",
+            "type": "string"
+          },
+          "mine": {
+            "description": "The reader was told of it, or joined it.",
+            "type": "boolean"
+          },
+          "quiet": {
+            "description": "Nobody has started, joined or ticked for 30 minutes: it takes no tick any more.",
+            "type": "boolean"
+          },
+          "quietInSeconds": {
+            "description": "In how many seconds it becomes quiet; 0 when it is, or has ended.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "since": {
+            "description": "When it began, \"HH:MM\".",
+            "type": "string"
+          },
+          "site": {
+            "$ref": "#/components/schemas/schulkern.safety.v1.AttendancePlace",
+            "description": "Where; empty in a school without sites."
+          },
+          "startedBy": {
+            "description": "Who started it.",
+            "type": "string"
+          },
+          "unanswered": {
+            "description": "Nobody has answered yet about this many people who were open at the end; 0 for a reader who reads no numbers.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.EvacuationCount": {
+        "description": "How many children, adults and visitors.",
+        "properties": {
+          "adults": {
+            "description": "Adults of the school.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "children": {
+            "description": "Children.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "visits": {
+            "description": "Visitors.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.EvacuationEnd": {
+        "description": "How an alarm ended.",
+        "properties": {
+          "by": {
+            "description": "Who ended it; empty for one that nobody ended.",
+            "type": "string"
+          },
+          "clock": {
+            "description": "When, \"HH:MM\".",
+            "type": "string"
+          },
+          "minutes": {
+            "description": "How long it took, in minutes.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "missing": {
+            "$ref": "#/components/schemas/schulkern.safety.v1.EvacuationCount",
+            "description": "Who was missing; empty for a reader who reads no numbers."
+          },
+          "notEnded": {
+            "description": "Nobody ended it: a later start closed it.",
+            "type": "boolean"
+          },
+          "told": {
+            "description": "Who was told of the missing people.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.EvacuationLogLine": {
+        "description": "A line of the log.",
+        "properties": {
+          "by": {
+            "description": "Who tapped.",
+            "type": "string"
+          },
+          "clock": {
+            "description": "When it was tapped, \"HH:MM\".",
+            "type": "string"
+          },
+          "late": {
+            "description": "It arrived after the end and changed no number.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The person; empty for what is about the whole alarm.",
+            "type": "string"
+          },
+          "received": {
+            "description": "When it arrived, \"HH:MM\", when that was a minute or more later.",
+            "type": "string"
+          },
+          "state": {
+            "description": "What the tick says.",
+            "enum": [
+              "EVACUATION_STATE_UNSPECIFIED",
+              "EVACUATION_STATE_PRESENT",
+              "EVACUATION_STATE_MISSING",
+              "EVACUATION_STATE_NOT_HERE",
+              "EVACUATION_STATE_OPEN"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.EvacuationMark": {
+        "description": "A tick.",
+        "properties": {
+          "agoMs": {
+            "description": "How long ago it was tapped, in milliseconds.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "firstName": {
+            "description": "The first name of a visitor who is typed in.",
+            "type": "string"
+          },
+          "id": {
+            "description": "A UUID made on the device: the tick counts once, however often it is sent.",
+            "type": "string"
+          },
+          "lastName": {
+            "description": "Her last name, of which the initial is kept.",
+            "type": "string"
+          },
+          "personId": {
+            "description": "EvacuationPerson.id; for somebody who is not on the list yet of GetEvacuationListsResponse.people, or a new UUID with a name.",
+            "type": "string"
+          },
+          "replaces": {
+            "description": "The ticks about her that the device had seen.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "state": {
+            "description": "What it says.",
+            "enum": [
+              "EVACUATION_STATE_UNSPECIFIED",
+              "EVACUATION_STATE_PRESENT",
+              "EVACUATION_STATE_MISSING",
+              "EVACUATION_STATE_NOT_HERE",
+              "EVACUATION_STATE_OPEN"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.EvacuationMoment": {
+        "description": "The list of a site from a moment of the day on, until the next one.",
+        "properties": {
+          "from": {
+            "description": "From when it holds, \"HH:MM\".",
+            "type": "string"
+          },
+          "seats": {
+            "description": "Who is on it.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.EvacuationSeat"
+            },
+            "type": "array"
+          },
+          "unknown": {
+            "description": "Nobody knows who is in the house: outside the school day, or on a day without school.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.EvacuationPerson": {
+        "description": "A person of an alarm.",
+        "properties": {
+          "answer": {
+            "description": "What was answered about her after the end.",
+            "enum": [
+              "EVACUATION_ANSWER_UNSPECIFIED",
+              "EVACUATION_ANSWER_HOME",
+              "EVACUATION_ANSWER_NOT_YET",
+              "EVACUATION_ANSWER_FOUND",
+              "EVACUATION_ANSWER_CASE"
+            ],
+            "type": "string"
+          },
+          "className": {
+            "description": "The class of a child.",
+            "type": "string"
+          },
+          "from": {
+            "description": "\"HH:MM\" or empty.",
+            "type": "string"
+          },
+          "fullName": {
+            "description": "First and last name; of a visitor the first name with the initial.",
+            "type": "string"
+          },
+          "group": {
+            "description": "Where she stands on the list.",
+            "enum": [
+              "EVACUATION_GROUP_UNSPECIFIED",
+              "EVACUATION_GROUP_EXPECTED",
+              "EVACUATION_GROUP_JUST_LEFT",
+              "EVACUATION_GROUP_ABOUT_TO_COME",
+              "EVACUATION_GROUP_AWAY",
+              "EVACUATION_GROUP_ADDED"
+            ],
+            "type": "string"
+          },
+          "hint": {
+            "description": "Ticked in the drill before the emergency began: only a hint, \"HH:MM\"; empty for none.",
+            "type": "string"
+          },
+          "id": {
+            "description": "Her ID: the student, the account or the member of the staff plan, the visit, or for somebody typed in the one that the device made.",
+            "type": "string"
+          },
+          "late": {
+            "$ref": "#/components/schemas/schulkern.safety.v1.EvacuationTick",
+            "description": "A tick that arrived after the end, the last one."
+          },
+          "level": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "levelId": {
+            "description": "The level she stands with; empty for none.",
+            "type": "string"
+          },
+          "name": {
+            "description": "First name and initial, or the whole name where two would read alike.",
+            "type": "string"
+          },
+          "note": {
+            "description": "What stands beside the name, as on the attendance list.",
+            "enum": [
+              "ATTENDANCE_NOTE_UNSPECIFIED",
+              "ATTENDANCE_NOTE_PARTLY",
+              "ATTENDANCE_NOTE_OTHER_SITE",
+              "ATTENDANCE_NOTE_TRIP",
+              "ATTENDANCE_NOTE_LATER",
+              "ATTENDANCE_NOTE_BETWEEN",
+              "ATTENDANCE_NOTE_MISSED_MORNING",
+              "ATTENDANCE_NOTE_MISSED_MIDDAY"
+            ],
+            "type": "string"
+          },
+          "remark": {
+            "description": "What a visit is about.",
+            "type": "string"
+          },
+          "reported": {
+            "description": "She was reported absent after the start.",
+            "type": "boolean"
+          },
+          "site": {
+            "description": "The name of the other site.",
+            "type": "string"
+          },
+          "state": {
+            "description": "What holds of her.",
+            "enum": [
+              "EVACUATION_STATE_UNSPECIFIED",
+              "EVACUATION_STATE_PRESENT",
+              "EVACUATION_STATE_MISSING",
+              "EVACUATION_STATE_NOT_HERE",
+              "EVACUATION_STATE_OPEN"
+            ],
+            "type": "string"
+          },
+          "ticks": {
+            "description": "The ticks that no other has replaced: what a tick of this device takes back.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.EvacuationTick"
+            },
+            "type": "array"
+          },
+          "until": {
+            "description": "\"HH:MM\" or empty.",
+            "type": "string"
+          },
+          "who": {
+            "description": "Who she is.",
+            "enum": [
+              "EVACUATION_WHO_UNSPECIFIED",
+              "EVACUATION_WHO_ADULT",
+              "EVACUATION_WHO_CHILD",
+              "EVACUATION_WHO_VISITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.EvacuationSeat": {
+        "description": "Somebody on the list of a moment.",
+        "properties": {
+          "from": {
+            "description": "\"HH:MM\" or empty.",
+            "type": "string"
+          },
+          "group": {
+            "description": "Where she stands.",
+            "enum": [
+              "EVACUATION_GROUP_UNSPECIFIED",
+              "EVACUATION_GROUP_EXPECTED",
+              "EVACUATION_GROUP_JUST_LEFT",
+              "EVACUATION_GROUP_ABOUT_TO_COME",
+              "EVACUATION_GROUP_AWAY",
+              "EVACUATION_GROUP_ADDED"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "description": "What stands beside the name.",
+            "enum": [
+              "ATTENDANCE_NOTE_UNSPECIFIED",
+              "ATTENDANCE_NOTE_PARTLY",
+              "ATTENDANCE_NOTE_OTHER_SITE",
+              "ATTENDANCE_NOTE_TRIP",
+              "ATTENDANCE_NOTE_LATER",
+              "ATTENDANCE_NOTE_BETWEEN",
+              "ATTENDANCE_NOTE_MISSED_MORNING",
+              "ATTENDANCE_NOTE_MISSED_MIDDAY"
+            ],
+            "type": "string"
+          },
+          "person": {
+            "description": "Her place among the people of the answer, from 0.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "site": {
+            "description": "The name of the other site.",
+            "type": "string"
+          },
+          "until": {
+            "description": "\"HH:MM\" or empty.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.EvacuationStart": {
+        "description": "A start.",
+        "properties": {
+          "by": {
+            "description": "Who.",
+            "type": "string"
+          },
+          "clock": {
+            "description": "When, \"HH:MM\".",
+            "type": "string"
+          },
+          "kind": {
+            "description": "As what.",
+            "enum": [
+              "EVACUATION_KIND_UNSPECIFIED",
+              "EVACUATION_KIND_DRILL",
+              "EVACUATION_KIND_EMERGENCY"
+            ],
+            "type": "string"
+          },
+          "turned": {
+            "description": "The tap was *Es ist ein Ernstfall* on the open list.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.EvacuationTick": {
+        "description": "A tick as the list shows it.",
+        "properties": {
+          "by": {
+            "description": "Who tapped.",
+            "type": "string"
+          },
+          "clock": {
+            "description": "When, \"HH:MM\".",
+            "type": "string"
+          },
+          "id": {
+            "description": "Its ID, which a later tick names when it replaces it.",
+            "type": "string"
+          },
+          "state": {
+            "description": "What it says.",
+            "enum": [
+              "EVACUATION_STATE_UNSPECIFIED",
+              "EVACUATION_STATE_PRESENT",
+              "EVACUATION_STATE_MISSING",
+              "EVACUATION_STATE_NOT_HERE",
+              "EVACUATION_STATE_OPEN"
+            ],
             "type": "string"
           }
         },
@@ -37166,6 +37686,215 @@
         },
         "type": "object"
       },
+      "schulkern.safety.v1.GetEvacuationListsRequest": {
+        "description": "Which list to keep for a time without a network.",
+        "properties": {
+          "siteId": {
+            "description": "The site; empty for the reader's own one, as GetAttendance picks it.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.GetEvacuationListsResponse": {
+        "description": "What a device keeps before an alarm.",
+        "properties": {
+          "askName": {
+            "description": "Who gives the numbers then.",
+            "type": "string"
+          },
+          "clock": {
+            "description": "The time of the answer, \"HH:MM\".",
+            "type": "string"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "leftSeconds": {
+            "description": "Seconds from the answer to the end of the day.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "me": {
+            "description": "Who asks, as a tick names her.",
+            "type": "string"
+          },
+          "moments": {
+            "description": "The lists of the rest of the day, by time.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.EvacuationMoment"
+            },
+            "type": "array"
+          },
+          "noNumbers": {
+            "description": "The page shows no number, because the reader does not see everybody of the site.",
+            "type": "boolean"
+          },
+          "people": {
+            "description": "Everybody of the school, also whoever is not expected here: she can be added at the assembly point. \"site\" is the one of her class.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.EvacuationPerson"
+            },
+            "type": "array"
+          },
+          "site": {
+            "$ref": "#/components/schemas/schulkern.safety.v1.AttendancePlace",
+            "description": "The site."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.GetEvacuationLogRequest": {
+        "description": "Which log.",
+        "properties": {
+          "evacuationId": {
+            "description": "The alarm.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.GetEvacuationLogResponse": {
+        "description": "The log of an alarm.",
+        "properties": {
+          "added": {
+            "description": "How many came in addition.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "askName": {
+            "description": "Who gives them then.",
+            "type": "string"
+          },
+          "asked": {
+            "description": "Who was asked about at the end: whether they had gone home, or had not come yet.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.EvacuationPerson"
+            },
+            "type": "array"
+          },
+          "evacuation": {
+            "$ref": "#/components/schemas/schulkern.safety.v1.Evacuation",
+            "description": "The alarm."
+          },
+          "expected": {
+            "description": "How many were expected at the start.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "lines": {
+            "description": "Every tick, in the order of the taps.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.EvacuationLogLine"
+            },
+            "type": "array"
+          },
+          "missing": {
+            "description": "Who was missing at the end, with what was answered.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.EvacuationPerson"
+            },
+            "type": "array"
+          },
+          "noNumbers": {
+            "description": "The reader reads no numbers, because she does not see everybody of the site.",
+            "type": "boolean"
+          },
+          "notHere": {
+            "description": "How many had left before.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "present": {
+            "description": "How many were there at the end.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "starts": {
+            "description": "Every start, in order.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.EvacuationStart"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.GetEvacuationRequest": {
+        "description": "Which alarm.",
+        "properties": {
+          "evacuationId": {
+            "description": "Its ID, or a start that joined it.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.GetEvacuationResponse": {
+        "description": "An alarm with its list.",
+        "properties": {
+          "askName": {
+            "description": "Who gives the numbers then; empty when nobody is known.",
+            "type": "string"
+          },
+          "comingFrom": {
+            "description": "When *Kommen gleich* are expected, \"HH:MM\".",
+            "type": "string"
+          },
+          "counting": {
+            "description": "The reader has ticked: she may turn a drill into an emergency.",
+            "type": "boolean"
+          },
+          "dayUntil": {
+            "description": "The end of the school day, \"HH:MM\".",
+            "type": "string"
+          },
+          "evacuation": {
+            "$ref": "#/components/schemas/schulkern.safety.v1.Evacuation",
+            "description": "The alarm."
+          },
+          "levels": {
+            "description": "The levels of the school, in order.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.AttendancePlace"
+            },
+            "type": "array"
+          },
+          "mayAnswer": {
+            "description": "The reader may answer for whoever was open at the end.",
+            "type": "boolean"
+          },
+          "me": {
+            "description": "The reader's name, as a tick names her.",
+            "type": "string"
+          },
+          "noNumbers": {
+            "description": "The page shows no number, because the reader does not see everybody of the site; she cannot end the alarm.",
+            "type": "boolean"
+          },
+          "people": {
+            "description": "The list, the adults first, then by name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.EvacuationPerson"
+            },
+            "type": "array"
+          },
+          "reopened": {
+            "description": "The emergency has opened everybody again who was ticked in the drill.",
+            "type": "boolean"
+          },
+          "school": {
+            "description": "The day has school.",
+            "type": "boolean"
+          },
+          "unknown": {
+            "description": "Nobody knows who is in the house: outside the school day, or on a day without school. *Alle da* is never said then.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.safety.v1.ListBroadcastTemplatesRequest": {
         "description": "Asks for the templates.",
         "properties": {},
@@ -37189,6 +37918,88 @@
             "description": "The templates, by name.",
             "items": {
               "$ref": "#/components/schemas/schulkern.safety.v1.BroadcastTemplate"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.ListEvacuationsRequest": {
+        "description": "Which part of the log.",
+        "properties": {
+          "beforeId": {
+            "description": "Before this alarm; empty for the newest.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.ListEvacuationsResponse": {
+        "description": "The alarms and drills, the newest first.",
+        "properties": {
+          "evacuations": {
+            "description": "At most 50.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.Evacuation"
+            },
+            "type": "array"
+          },
+          "more": {
+            "description": "There are older ones.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.ListRunningEvacuationsRequest": {
+        "description": "Which alarms run.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.safety.v1.ListRunningEvacuationsResponse": {
+        "description": "The alarms that run at the sites of the school.",
+        "properties": {
+          "open": {
+            "description": "For the school admin those that nobody ended and that still have somebody open.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.Evacuation"
+            },
+            "type": "array"
+          },
+          "running": {
+            "description": "Those that run, the oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.Evacuation"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.MarkEvacuationRequest": {
+        "description": "Sends ticks, in any order.",
+        "properties": {
+          "evacuationId": {
+            "description": "The alarm, or the start that this device made without a network.",
+            "type": "string"
+          },
+          "marks": {
+            "description": "At most 200.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.EvacuationMark"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.MarkEvacuationResponse": {
+        "description": "What became of the ticks.",
+        "properties": {
+          "tooLate": {
+            "description": "Those that changed nothing, because nobody had started or ticked for 30 minutes when they were tapped.",
+            "items": {
+              "type": "string"
             },
             "type": "array"
           }
@@ -37244,6 +38055,82 @@
             "description": "The template."
           }
         },
+        "type": "object"
+      },
+      "schulkern.safety.v1.StartEvacuationRequest": {
+        "description": "Starts an alarm, or joins the one that runs.",
+        "properties": {
+          "agoMs": {
+            "description": "How long ago it was tapped, in milliseconds.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "idempotencyKey": {
+            "description": "A UUID made on the device: the start happens once, however often it is sent. The device names its start by it until it knows the alarm.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "An emergency or a drill.",
+            "enum": [
+              "EVACUATION_KIND_UNSPECIFIED",
+              "EVACUATION_KIND_DRILL",
+              "EVACUATION_KIND_EMERGENCY"
+            ],
+            "type": "string"
+          },
+          "siteId": {
+            "description": "Where; empty in a school without sites.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.StartEvacuationResponse": {
+        "description": "What became of a start.",
+        "properties": {
+          "emergencyRuns": {
+            "description": "A drill was asked for while an emergency runs: nothing was started.",
+            "type": "boolean"
+          },
+          "evacuationId": {
+            "description": "The alarm that the start belongs to.",
+            "type": "string"
+          },
+          "joined": {
+            "description": "It ran already, and the start joined it.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.TurnIntoEmergencyRequest": {
+        "description": "Turns a drill into an emergency and keeps the ticks.",
+        "properties": {
+          "agoMs": {
+            "description": "How long ago it was tapped, in milliseconds.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "evacuationId": {
+            "description": "The alarm, or the start that this device made without a network.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.TurnIntoEmergencyResponse": {
+        "description": "The drill is an emergency.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.schedules.v1.ApproveScheduleChangeRequest": {
@@ -78451,6 +79338,195 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.safety.v1.AttendanceService/AnswerOpenPerson": {
+      "post": {
+        "description": "Says what was with somebody who was open when the alarm ended: for a list that nobody ended the school admin, for a missing adult or visitor everybody who reads the list. INVALID_ARGUMENT \"answer\"; NOT_FOUND \"evacuation\", \"person\"; FAILED_PRECONDITION \"answered\", \"running\"; PERMISSION_DENIED \"answer\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Evacuation, assembly point\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AttendanceService_AnswerOpenPerson",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "evacuationId": "\u003cid from a List... answer\u003e",
+                "personId": "\u003cid from a List... answer\u003e",
+                "answer": "\u003cone of: EVACUATION_ANSWER_HOME, EVACUATION_ANSWER_NOT_YET, EVACUATION_ANSWER_FOUND, EVACUATION_ANSWER_CASE\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.AnswerOpenPersonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.AnswerOpenPersonResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Says what was with somebody who was open when the alarm ended: for a list that nobody ended the school admin, for a missing adult or visitor everybody who reads the list.",
+        "tags": [
+          "AttendanceService"
+        ],
+        "x-schulkern-action": "safety.evacuation",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Evacuation, assembly point",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "answer",
+          "evacuation",
+          "person",
+          "answered",
+          "running"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.safety.v1.AttendanceService/EndEvacuation": {
+      "post": {
+        "description": "Ends an alarm. INVALID_ARGUMENT \"told\" (somebody is missing and nobody was told, or too long); ABORTED \"stale\" when somebody else is missing or without an answer than the page said; FAILED_PRECONDITION \"ended\", \"ask_office\" for a reader who does not see everybody of the site; NOT_FOUND \"evacuation\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Evacuation, assembly point\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AttendanceService_EndEvacuation",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "evacuationId": "\u003cid from a List... answer\u003e",
+                "told": "\u003ctold\u003e",
+                "missingIds": [
+                  "\u003cid from a List... answer\u003e"
+                ],
+                "unsettledIds": [
+                  "\u003cid from a List... answer\u003e"
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.EndEvacuationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.EndEvacuationResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Ends an alarm.",
+        "tags": [
+          "AttendanceService"
+        ],
+        "x-schulkern-action": "safety.evacuation",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ABORTED",
+          "FAILED_PRECONDITION",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Evacuation, assembly point",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "told",
+          "stale",
+          "ended",
+          "ask_office",
+          "evacuation"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.safety.v1.AttendanceService/GetAttendance": {
       "post": {
         "description": "Who is at a site: now at the reader's own one, or as asked. INVALID_ARGUMENT \"day\", \"part\" (a midday in a school without one), \"site_id\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Attendance list\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
@@ -78518,6 +79594,623 @@
           "day",
           "part",
           "site_id"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.safety.v1.AttendanceService/GetEvacuation": {
+      "post": {
+        "description": "An alarm with everybody on its list, also after its end. NOT_FOUND \"evacuation\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Evacuation, assembly point\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AttendanceService_GetEvacuation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "evacuationId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.GetEvacuationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.GetEvacuationResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "An alarm with everybody on its list, also after its end.",
+        "tags": [
+          "AttendanceService"
+        ],
+        "x-schulkern-action": "safety.evacuation",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Evacuation, assembly point",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "evacuation"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.safety.v1.AttendanceService/GetEvacuationLists": {
+      "post": {
+        "description": "What a device keeps for a time without a network: the list of the site for every moment of the rest of the day, and everybody of the school, who can be added at the assembly point. INVALID_ARGUMENT \"site_id\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Evacuation, assembly point\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AttendanceService_GetEvacuationLists",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.GetEvacuationListsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.GetEvacuationListsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "What a device keeps for a time without a network: the list of the site for every moment of the rest of the day, and everybody of the school, who can be added at the assembly point.",
+        "tags": [
+          "AttendanceService"
+        ],
+        "x-schulkern-action": "safety.evacuation",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Evacuation, assembly point",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "site_id"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.safety.v1.AttendanceService/GetEvacuationLog": {
+      "post": {
+        "description": "Who started, who ticked whom when, who ended, and the numbers. The secretary and the school admin. NOT_FOUND \"evacuation\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Log of the evacuations and drills\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AttendanceService_GetEvacuationLog",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "evacuationId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.GetEvacuationLogRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.GetEvacuationLogResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Who started, who ticked whom when, who ended, and the numbers.",
+        "tags": [
+          "AttendanceService"
+        ],
+        "x-schulkern-action": "safety.evacuation.log",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Log of the evacuations and drills",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "evacuation"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.safety.v1.AttendanceService/ListEvacuations": {
+      "post": {
+        "description": "The log of the school: every alarm and drill. The secretary and the school admin. INVALID_ARGUMENT \"before_id\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Log of the evacuations and drills\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AttendanceService_ListEvacuations",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "beforeId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.ListEvacuationsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.ListEvacuationsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The log of the school: every alarm and drill.",
+        "tags": [
+          "AttendanceService"
+        ],
+        "x-schulkern-action": "safety.evacuation.log",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Log of the evacuations and drills",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "before_id"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.safety.v1.AttendanceService/ListRunningEvacuations": {
+      "post": {
+        "description": "The alarms and drills that run now, and for the school admin those that nobody ended and that still have somebody open. PERMISSION_DENIED for everyone who does not read the attendance list.\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Evacuation, assembly point\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AttendanceService_ListRunningEvacuations",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.ListRunningEvacuationsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.ListRunningEvacuationsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The alarms and drills that run now, and for the school admin those that nobody ended and that still have somebody open.",
+        "tags": [
+          "AttendanceService"
+        ],
+        "x-schulkern-action": "safety.evacuation",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Evacuation, assembly point",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.safety.v1.AttendanceService/MarkEvacuation": {
+      "post": {
+        "description": "Ticks, in any order and as often as they are sent. One that arrives after the end stands in the log and changes no number. INVALID_ARGUMENT \"marks\", \"mark_id\", \"person_id\", \"state\", \"replaces\", \"ago_ms\", \"name\"; NOT_FOUND \"evacuation\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Evacuation, assembly point\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AttendanceService_MarkEvacuation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "evacuationId": "\u003cid from a List... answer\u003e",
+                "marks": [
+                  {
+                    "id": "\u003cid from a List... answer\u003e",
+                    "personId": "\u003cid from a List... answer\u003e",
+                    "state": "\u003cone of: EVACUATION_STATE_PRESENT, EVACUATION_STATE_MISSING, EVACUATION_STATE_NOT_HERE, EVACUATION_STATE_OPEN\u003e",
+                    "replaces": [
+                      "\u003creplaces\u003e"
+                    ],
+                    "agoMs": "\u003cnumber\u003e",
+                    "firstName": "\u003cfirst name\u003e",
+                    "lastName": "\u003clast name\u003e"
+                  }
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.MarkEvacuationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.MarkEvacuationResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Ticks, in any order and as often as they are sent.",
+        "tags": [
+          "AttendanceService"
+        ],
+        "x-schulkern-action": "safety.evacuation",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Evacuation, assembly point",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "marks",
+          "mark_id",
+          "person_id",
+          "state",
+          "replaces",
+          "ago_ms",
+          "name",
+          "evacuation"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.safety.v1.AttendanceService/StartEvacuation": {
+      "post": {
+        "description": "Starts an alarm at a site and tells everybody concerned, or joins the one that runs there, as long as somebody has started or ticked in the last 30 minutes. An emergency turns a running drill and opens everybody again; a drill never replaces an emergency. A start that was tapped earlier belongs to the alarm of that time and alarms nobody anew. INVALID_ARGUMENT \"idempotency_key\", \"kind\", \"site_id\", \"ago_ms\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Evacuation, assembly point\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AttendanceService_StartEvacuation",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "kind": "\u003cone of: EVACUATION_KIND_DRILL, EVACUATION_KIND_EMERGENCY\u003e",
+                "siteId": "\u003cid from a List... answer\u003e",
+                "agoMs": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.StartEvacuationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.StartEvacuationResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Starts an alarm at a site and tells everybody concerned, or joins the one that runs there, as long as somebody has started or ticked in the last 30 minutes.",
+        "tags": [
+          "AttendanceService"
+        ],
+        "x-schulkern-action": "safety.evacuation",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Evacuation, assembly point",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "kind",
+          "site_id",
+          "ago_ms"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.safety.v1.AttendanceService/TurnIntoEmergency": {
+      "post": {
+        "description": "*Es ist ein Ernstfall*: the drill becomes an emergency and the ticks stay. INVALID_ARGUMENT \"ago_ms\"; NOT_FOUND \"evacuation\"; FAILED_PRECONDITION \"not_counting\" for somebody who has not ticked, \"quiet\" half an hour after the last tick, \"ended\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Evacuation, assembly point\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AttendanceService_TurnIntoEmergency",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "evacuationId": "\u003cid from a List... answer\u003e",
+                "agoMs": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.TurnIntoEmergencyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.TurnIntoEmergencyResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "*Es ist ein Ernstfall*: the drill becomes an emergency and the ticks stay.",
+        "tags": [
+          "AttendanceService"
+        ],
+        "x-schulkern-action": "safety.evacuation",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Evacuation, assembly point",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "ago_ms",
+          "evacuation",
+          "not_counting",
+          "quiet",
+          "ended"
         ],
         "x-schulkern-roles": [
           "TEACHER",

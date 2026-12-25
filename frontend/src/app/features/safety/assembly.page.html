@@ -1,0 +1,275 @@
+@if (ended(); as e) {
+  <header class="sk-pagehead">
+    <div>
+      <a sk-back skButton variant="ghost" class="sk-btn--flush" [type]="null" routerLink="/attendance">{{
+        i18n.t('attendance.title')
+      }}</a>
+      <div class="sk-over">{{ e.over }}</div>
+      <h1 class="sk-h1" data-e2e="alarm.ended">{{ e.title }}</h1>
+    </div>
+  </header>
+  @if (e.notEnded) {
+    <div class="sk-banner" role="status" data-e2e="alarm.ended.nobody">
+      <sk-icon name="alert" />
+      <span class="sk-grow sk-min0"
+        ><strong>{{ i18n.t('alarm.ended.nobody.text') }}</strong>
+        @if (e.still.length > 0) {
+          {{ i18n.t('alarm.ended.ask') }}
+        }
+      </span>
+    </div>
+  }
+  @if (e.missing) {
+    <section class="sk-card sk-vstack sk-at-alarm" role="alert">
+      <h2 class="sk-h2 sk-m0" data-e2e="alarm.ended.missing">{{ e.missing }}</h2>
+      @if (e.told) {
+        <p class="sk-m0" data-e2e="alarm.ended.told">{{ i18n.t('alarm.ended.told', { name: e.told }) }}</p>
+      }
+      <a skButton variant="danger" class="sk-self-start" [type]="null" href="tel:118"
+        ><sk-icon name="phone" />{{ i18n.t('attendance.call.118') }}</a
+      >
+    </section>
+  } @else if (e.allThere) {
+    <section class="sk-card" role="status">
+      <h2 class="sk-h2 sk-m0" data-e2e="alarm.ended.allThere">{{ i18n.t('alarm.allThere') }}</h2>
+    </section>
+  }
+  @if (e.still.length > 0) {
+    <h2 class="sk-h2 sk-m0">
+      {{ i18n.t(e.still.length === 1 ? 'alarm.still.one' : 'alarm.still.other', { n: e.still.length }) }}
+    </h2>
+    <ul class="sk-list" [attr.aria-label]="i18n.t('alarm.missing')">
+      @for (p of e.still; track p.id) {
+        <li data-e2e="alarm.still">
+          <span class="sk-list-main">
+            <span class="sk-list-title">{{ p.text }}</span>
+            @if (p.late) {
+              <span class="sk-list-meta">{{ p.late }}</span>
+            }
+          </span>
+          @if (e.mayAnswer) {
+            <button
+              skButton
+              [attr.aria-label]="i18n.t('alarm.found.label', { name: p.text })"
+              (click)="answer(p.id)"
+              data-e2e="alarm.found"
+            >
+              {{ i18n.t('alarm.found') }}
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  }
+  @if (wrong()) {
+    <p class="sk-error sk-m0" role="alert">{{ wrong() }}</p>
+  }
+  @if (office()) {
+    <a
+      skButton
+      class="sk-self-start"
+      [type]="null"
+      [routerLink]="['/attendance/alarms', view()!.alarm.id]"
+      data-e2e="alarm.toLog"
+      >{{ i18n.t('alarm.toLog') }}</a
+    >
+  }
+} @else if (view(); as v) {
+  @switch (mode()) {
+    @case ('add') {
+      <header class="sk-pagehead">
+        <div>
+          <button skButton variant="ghost" class="sk-btn--flush" (click)="mode.set('list')" data-e2e="alarm.toAssembly">
+            <sk-icon name="back" />{{ i18n.t('alarm.title') }}
+          </button>
+          <h1 class="sk-h1">{{ i18n.t('alarm.add.title') }}</h1>
+        </div>
+      </header>
+      <sk-field [label]="i18n.t('alarm.add.search')">
+        <input
+          skInput
+          type="text"
+          autocomplete="off"
+          [value]="typed()"
+          (input)="typed.set(value($event))"
+          data-e2e="alarm.add.search"
+        />
+      </sk-field>
+      @if (found().length > 0) {
+        <ul class="sk-list" [attr.aria-label]="i18n.t('alarm.add.found')">
+          @for (x of found(); track x.p.id) {
+            <li data-e2e="alarm.add.row">
+              <span class="sk-list-main">
+                <span class="sk-list-title">{{ x.name }}</span>
+                <span class="sk-list-meta">{{ x.meta }}</span>
+              </span>
+              <button
+                skButton
+                variant="primary"
+                [attr.aria-label]="i18n.t('alarm.add.there.label', { name: x.name })"
+                (click)="isThere(x.p)"
+                data-e2e="alarm.add.there"
+              >
+                {{ i18n.t('alarm.add.there') }}
+              </button>
+            </li>
+          }
+        </ul>
+      } @else if (typed().trim()) {
+        <p class="sk-m0 sk-muted" data-e2e="alarm.add.nobody">{{ i18n.t('alarm.add.nobody') }}</p>
+      }
+      <section class="sk-card sk-vstack" aria-labelledby="as-guest">
+        <h2 class="sk-h3 sk-m0" id="as-guest">{{ i18n.t('alarm.add.guest') }}</h2>
+        <sk-field [label]="i18n.t('alarm.add.first')">
+          <input
+            skInput
+            type="text"
+            autocomplete="off"
+            maxlength="60"
+            [value]="first()"
+            (input)="first.set(value($event))"
+            data-e2e="alarm.add.first"
+          />
+        </sk-field>
+        <sk-field [label]="i18n.t('alarm.add.last')">
+          <input
+            skInput
+            type="text"
+            autocomplete="off"
+            maxlength="60"
+            [value]="last()"
+            (input)="last.set(value($event))"
+            data-e2e="alarm.add.last"
+          />
+        </sk-field>
+        <button
+          skButton
+          class="sk-self-start"
+          [disabled]="!first().trim()"
+          (click)="guestIsThere()"
+          data-e2e="alarm.add.guest"
+        >
+          {{ i18n.t('alarm.add.there') }}
+        </button>
+      </section>
+    }
+    @case ('end') {
+      <header class="sk-pagehead">
+        <div>
+          <button skButton variant="ghost" class="sk-btn--flush" (click)="mode.set('list')" data-e2e="alarm.toAssembly">
+            <sk-icon name="back" />{{ i18n.t('alarm.title') }}
+          </button>
+          <h1 class="sk-h1" data-e2e="alarm.end.title">
+            {{
+              missing().text && !v.answer.noNumbers
+                ? i18n.t('alarm.end.missing', { missing: missing().text })
+                : i18n.t('alarm.end')
+            }}
+          </h1>
+        </div>
+      </header>
+      @if (v.answer.noNumbers) {
+        <div class="sk-row sk-row--info" role="note" data-e2e="alarm.end.ask">
+          <sk-icon name="info" /><span>{{
+            v.answer.askName ? i18n.t('alarm.end.ask', { name: v.answer.askName }) : i18n.t('alarm.end.ask.nobody')
+          }}</span>
+        </div>
+        <button skButton class="sk-self-start" (click)="mode.set('list')">{{ i18n.t('alarm.toList') }}</button>
+      } @else if (questions()[0]; as q) {
+        <div class="sk-banner" role="status" data-e2e="alarm.end.unsettled">
+          <sk-icon name="alert" />
+          <span class="sk-grow sk-min0"
+            ><strong>{{
+              i18n.t(
+                q.id === 'home'
+                  ? q.n === 1
+                    ? 'alarm.home.one'
+                    : 'alarm.home.other'
+                  : q.n === 1
+                    ? 'alarm.notYet.one'
+                    : 'alarm.notYet.other',
+                { n: q.n }
+              )
+            }}</strong>
+            {{ q.names }}</span
+          >
+        </div>
+        <div class="sk-actions">
+          <button skButton (click)="mode.set('list')" data-e2e="alarm.end.look">{{ i18n.t('alarm.end.look') }}</button>
+          <button skButton variant="primary" (click)="settle(q.ids)" data-e2e="alarm.end.settle">
+            {{
+              i18n.t(
+                q.id === 'home'
+                  ? q.n === 1
+                    ? 'alarm.home.yes.one'
+                    : 'alarm.home.yes.other'
+                  : q.n === 1
+                    ? 'alarm.notYet.yes.one'
+                    : 'alarm.notYet.yes.other'
+              )
+            }}
+          </button>
+        </div>
+      } @else {
+        @if (missing().people.length > 0) {
+          <section class="sk-card sk-vstack sk-at-alarm" role="alert" data-e2e="alarm.end.names">
+            <ul class="sk-m0">
+              @for (p of missing().people; track p.id) {
+                <li>
+                  <strong>{{ p.text }}</strong>
+                </li>
+              }
+            </ul>
+            <p class="sk-m0">{{ i18n.t('alarm.end.report') }}</p>
+            <a skButton variant="danger" class="sk-self-start" [type]="null" href="tel:118"
+              ><sk-icon name="phone" />{{ i18n.t('attendance.call.118') }}</a
+            >
+          </section>
+          <sk-field [label]="i18n.t('alarm.end.told')">
+            <input
+              skInput
+              type="text"
+              autocomplete="off"
+              maxlength="200"
+              [value]="told()"
+              (input)="told.set(value($event))"
+              data-e2e="alarm.end.told"
+            />
+          </sk-field>
+        }
+        @if (wrong()) {
+          <p class="sk-error sk-m0" role="alert" data-e2e="alarm.end.wrong">{{ wrong() }}</p>
+        }
+        @if (!desk.connected()) {
+          <p class="sk-m0" role="status" data-e2e="alarm.end.offline">{{ i18n.t('alarm.end.offline') }}</p>
+        }
+        <div class="sk-actions">
+          <button skButton (click)="mode.set('list')">{{ i18n.t('alarm.end.back') }}</button>
+          <button
+            skButton
+            [variant]="missing().people.length > 0 ? 'danger' : 'primary'"
+            [disabled]="ending() || !desk.connected() || desk.waiting() > 0"
+            (click)="finish()"
+            data-e2e="alarm.end.yes"
+          >
+            {{ missing().text ? i18n.t('alarm.end.missing', { missing: missing().text }) : i18n.t('alarm.end') }}
+          </button>
+        </div>
+      }
+    }
+    @default {
+      <sk-assembly-list class="sk-vstack" [view]="v" (add)="openAdd()" (end)="openEnd()" (restart)="restart($event)" />
+    }
+  }
+} @else if (gone()) {
+  <div class="sk-card sk-empty" data-e2e="alarm.gone">{{ i18n.t('alarm.none') }}</div>
+}
+@if (failed() && !view()) {
+  <section class="sk-card sk-vstack sk-at-alarm" role="alert" data-e2e="alarm.failed">
+    <h2 class="sk-h2 sk-m0">{{ i18n.t(desk.connected() ? 'attendance.failed' : 'attendance.offline') }}</h2>
+    <p class="sk-m0">{{ i18n.t('attendance.folder') }}</p>
+    <a skButton variant="danger" class="sk-self-start" [type]="null" href="tel:118">{{
+      i18n.t('attendance.call.118')
+    }}</a>
+  </section>
+}

@@ -24,6 +24,7 @@ import {
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
+import assemblyCss from '../../../styles/assembly.css' with { loader: 'file' };
 import feedbackCss from '../../../styles/feedback.css' with { loader: 'file' };
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
@@ -81,6 +82,14 @@ interface NavEntry {
   /** Other areas whose pages belong to this entry. */
   readonly also?: readonly string[];
 }
+
+/** Who reads the attendance list and counts at the assembly point (authz.ActionEvacuation). */
+const COUNTERS: readonly Role[] = [
+  Role.ROLE_TEACHER,
+  Role.ROLE_CARE_STAFF,
+  Role.ROLE_SECRETARY,
+  Role.ROLE_SCHOOL_ADMIN,
+];
 
 /** The places of the bottom bar on the phone; with more entries the fifth is *Mehr* (design/AUTHORING §4). */
 const BAR_PLACES = 5;
@@ -154,6 +163,14 @@ export class Shell {
       const wanted = () => this.session.view() === Role.ROLE_GUARDIAN && this.session.features().includes('comm');
       wanted();
       if (host) untracked(() => void this.showHint(host, wanted));
+    });
+    // Whoever counts at the assembly point has the alarms on every page, in whatever view she is.
+    effect(() => {
+      const host = this.alarmHost();
+      const wanted = () =>
+        this.session.features().includes('safety') && this.session.roles().some((r) => COUNTERS.includes(r));
+      wanted();
+      if (host) untracked(() => void this.showAlarms(host, wanted));
     });
     const injector = inject(Injector);
     this.pushed.begin();
@@ -486,6 +503,16 @@ export class Shell {
     if (!wanted()) return;
     const { PhoneHint } = await import('../../features/comm/phone-hint');
     if (wanted() && host.length === 0) host.createComponent(PhoneHint);
+  }
+
+  private readonly alarmHost = viewChild('alarmHost', { read: ViewContainerRef });
+
+  /** The red bar of the alarms (slice 7B.4): a part of the feature safety, loaded while it is on. */
+  private async showAlarms(host: ViewContainerRef, wanted: () => boolean): Promise<void> {
+    if (!wanted()) return host.clear();
+    if (host.length > 0) return;
+    const [{ AlarmStrip }] = await Promise.all([import('../../features/safety/alarm-strip'), loadStyles(assemblyCss)]);
+    if (wanted() && host.length === 0) host.createComponent(AlarmStrip);
   }
 
   /** Opens the sheet: its code, store and texts load only now (a lazy chunk). */

@@ -1,0 +1,34 @@
+// What the attendance list and the assembly point share (REQ-CUST-SAFE-008, -013).
+syntax = "proto3";
+
+package schulkern.safety.v1;
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/safety/v1;safetyv1";
+
+// What stands beside a name.
+enum AttendanceNote {
+  // Nothing.
+  ATTENDANCE_NOTE_UNSPECIFIED = 0;
+  // Here only from "from" to "until"; one of them may be empty.
+  ATTENDANCE_NOTE_PARTLY = 1;
+  // At the site "site" from "from" to "until"; in a group of a part of the day: here before and after it.
+  ATTENDANCE_NOTE_OTHER_SITE = 2;
+  // Away with the school, back at "until" when that is known.
+  ATTENDANCE_NOTE_TRIP = 3;
+  // Comes (back) at "until".
+  ATTENDANCE_NOTE_LATER = 4;
+  // Here, but not from "from" to "until".
+  ATTENDANCE_NOTE_BETWEEN = 5;
+  // Here now, and reported absent for the morning.
+  ATTENDANCE_NOTE_MISSED_MORNING = 6;
+  // Here now, and reported absent for the midday.
+  ATTENDANCE_NOTE_MISSED_MIDDAY = 7;
+}
+
+// A site or a level by its name.
+message AttendancePlace {
+  // The id (UUID).
+  string id = 1;
+  // The name.
+  string name = 2;
+}

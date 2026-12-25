@@ -1,0 +1,61 @@
+/* The assembly point (slice 7B.4; boards AssemblyPoint, AssemblyPointPhone). */
+.sk-as-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-as-list > li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 64px;
+}
+
+/* A tap per person, in the cold and in a hurry. */
+.sk-as-person {
+  flex: 1 1 0;
+  justify-content: flex-start;
+  min-width: 0;
+  min-height: 64px;
+  text-align: start;
+  white-space: normal;
+}
+
+.sk-as-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sk-as-box {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--sk-border-strong);
+  border-radius: 6px;
+}
+
+.sk-as-call {
+  min-height: 56px;
+}
+
+/* The red bar on every page while an alarm runs. */
+.sk-as-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-bottom: 2px solid var(--sk-danger);
+  background: var(--sk-danger-soft);
+  color: var(--sk-danger);
+  font-weight: 600;
+  text-decoration: none;
+}

@@ -1,0 +1,464 @@
+// The assembly point (*Sammelplatz*; REQ-CUST-SAFE-008, -012, -013; slice 7B.4, UJ-09.S84 to S86, S92, E82 to E84, E87, E88, E90, E92): what the calls
+// of AttendanceService about an alarm or a drill take and give. A tick is a fact with an ID and the time of the tap, both from the device that made
+// it: the time as how long ago it was, so a wrong clock never counts. Which state a person has follows from all ticks about her together, the same in
+// whatever order they arrive.
+syntax = "proto3";
+
+package schulkern.safety.v1;
+
+import "schulkern/common/v1/types.proto";
+import "schulkern/safety/v1/attendance_types.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/safety/v1;safetyv1";
+
+// What an alarm is.
+enum EvacuationKind {
+  // Never sent.
+  EVACUATION_KIND_UNSPECIFIED = 0;
+  // *Übung*.
+  EVACUATION_KIND_DRILL = 1;
+  // *Ernstfall*.
+  EVACUATION_KIND_EMERGENCY = 2;
+}
+
+// What a tick says, and what follows from all of them for a person. Where two devices say different things without having seen each other, the first
+// of the list counts.
+enum EvacuationState {
+  // Never sent.
+  EVACUATION_STATE_UNSPECIFIED = 0;
+  // She is at the assembly point.
+  EVACUATION_STATE_PRESENT = 1;
+  // *Fehlt*: somebody who was not expected is missed.
+  EVACUATION_STATE_MISSING = 2;
+  // *Nicht anwesend*: she left before the alarm.
+  EVACUATION_STATE_NOT_HERE = 3;
+  // Taken back, or never ticked.
+  EVACUATION_STATE_OPEN = 4;
+}
+
+// Where somebody stands on the list.
+enum EvacuationGroup {
+  // Never sent.
+  EVACUATION_GROUP_UNSPECIFIED = 0;
+  // Expected at the site: the only ones that count as missing without being marked so.
+  EVACUATION_GROUP_EXPECTED = 1;
+  // *Eben noch da*.
+  EVACUATION_GROUP_JUST_LEFT = 2;
+  // *Kommen gleich*.
+  EVACUATION_GROUP_ABOUT_TO_COME = 3;
+  // *Unterwegs*.
+  EVACUATION_GROUP_AWAY = 4;
+  // *Zusätzlich da*: added at the assembly point.
+  EVACUATION_GROUP_ADDED = 5;
+}
+
+// Who somebody is.
+enum EvacuationWho {
+  // Never sent.
+  EVACUATION_WHO_UNSPECIFIED = 0;
+  // An adult of the school.
+  EVACUATION_WHO_ADULT = 1;
+  // A child.
+  EVACUATION_WHO_CHILD = 2;
+  // A visitor.
+  EVACUATION_WHO_VISITOR = 3;
+}
+
+// What was answered about somebody who was open at the end.
+enum EvacuationAnswer {
+  // Nothing, or nobody asked.
+  EVACUATION_ANSWER_UNSPECIFIED = 0;
+  // She had gone home.
+  EVACUATION_ANSWER_HOME = 1;
+  // She had not come yet.
+  EVACUATION_ANSWER_NOT_YET = 2;
+  // Found.
+  EVACUATION_ANSWER_FOUND = 3;
+  // A case was opened.
+  EVACUATION_ANSWER_CASE = 4;
+}
+
+// A tick as the list shows it.
+message EvacuationTick {
+  // Its ID, which a later tick names when it replaces it.
+  string id = 1;
+  // What it says.
+  EvacuationState state = 2;
+  // Who tapped.
+  string by = 3;
+  // When, "HH:MM".
+  string clock = 4;
+}
+
+// A person of an alarm.
+message EvacuationPerson {
+  // Her ID: the student, the account or the member of the staff plan, the visit, or for somebody typed in the one that the device made.
+  string id = 1;
+  // First name and initial, or the whole name where two would read alike.
+  string name = 2;
+  // First and last name; of a visitor the first name with the initial.
+  string full_name = 3;
+  // The class of a child.
+  string class_name = 4;
+  // Who she is.
+  EvacuationWho who = 5;
+  // The level she stands with; empty for none.
+  string level_id = 6;
+  // Its name.
+  string level = 7;
+  // Where she stands on the list.
+  EvacuationGroup group = 8;
+  // What stands beside the name, as on the attendance list.
+  AttendanceNote note = 9;
+  // The name of the other site.
+  string site = 10;
+  // "HH:MM" or empty.
+  string from = 11;
+  // "HH:MM" or empty.
+  string until = 12;
+  // What a visit is about.
+  string remark = 13;
+  // She was reported absent after the start.
+  bool reported = 14;
+  // What holds of her.
+  EvacuationState state = 15;
+  // The ticks that no other has replaced: what a tick of this device takes back.
+  repeated EvacuationTick ticks = 16;
+  // Ticked in the drill before the emergency began: only a hint, "HH:MM"; empty for none.
+  string hint = 17;
+  // What was answered about her after the end.
+  EvacuationAnswer answer = 18;
+  // A tick that arrived after the end, the last one.
+  EvacuationTick late = 19;
+}
+
+// How many children, adults and visitors.
+message EvacuationCount {
+  // Children.
+  int32 children = 1;
+  // Adults of the school.
+  int32 adults = 2;
+  // Visitors.
+  int32 visits = 3;
+}
+
+// How an alarm ended.
+message EvacuationEnd {
+  // When, "HH:MM".
+  string clock = 1;
+  // Who ended it; empty for one that nobody ended.
+  string by = 2;
+  // Who was told of the missing people.
+  string told = 3;
+  // Nobody ended it: a later start closed it.
+  bool not_ended = 4;
+  // How long it took, in minutes.
+  int32 minutes = 5;
+  // Who was missing; empty for a reader who reads no numbers.
+  EvacuationCount missing = 6;
+}
+
+// An alarm that runs, or one that has ended.
+message Evacuation {
+  // Its ID.
+  string id = 1;
+  // What it is.
+  EvacuationKind kind = 2;
+  // Where; empty in a school without sites.
+  AttendancePlace site = 3;
+  // Its day.
+  schulkern.common.v1.LocalDate day = 4;
+  // When it began, "HH:MM".
+  string since = 5;
+  // Who started it.
+  string started_by = 6;
+  // Nobody has started, joined or ticked for 30 minutes: it takes no tick any more.
+  bool quiet = 7;
+  // In how many seconds it becomes quiet; 0 when it is, or has ended.
+  int32 quiet_in_seconds = 8;
+  // The last start or tick, "HH:MM".
+  string last_sign = 9;
+  // How it ended; unset while it runs.
+  EvacuationEnd end = 10;
+  // Nobody has answered yet about this many people who were open at the end; 0 for a reader who reads no numbers.
+  int32 unanswered = 11;
+  // The reader was told of it, or joined it.
+  bool mine = 12;
+}
+
+// Which alarms run.
+message ListRunningEvacuationsRequest {}
+
+// The alarms that run at the sites of the school.
+message ListRunningEvacuationsResponse {
+  // Those that run, the oldest first.
+  repeated Evacuation running = 1;
+  // For the school admin those that nobody ended and that still have somebody open.
+  repeated Evacuation open = 2;
+}
+
+// Which list to keep for a time without a network.
+message GetEvacuationListsRequest {
+  // The site; empty for the reader's own one, as GetAttendance picks it.
+  string site_id = 1;
+}
+
+// Somebody on the list of a moment.
+message EvacuationSeat {
+  // Her place among the people of the answer, from 0.
+  int32 person = 1;
+  // Where she stands.
+  EvacuationGroup group = 2;
+  // What stands beside the name.
+  AttendanceNote note = 3;
+  // The name of the other site.
+  string site = 4;
+  // "HH:MM" or empty.
+  string from = 5;
+  // "HH:MM" or empty.
+  string until = 6;
+}
+
+// The list of a site from a moment of the day on, until the next one.
+message EvacuationMoment {
+  // From when it holds, "HH:MM".
+  string from = 1;
+  // Nobody knows who is in the house: outside the school day, or on a day without school.
+  bool unknown = 2;
+  // Who is on it.
+  repeated EvacuationSeat seats = 3;
+}
+
+// What a device keeps before an alarm.
+message GetEvacuationListsResponse {
+  // The site.
+  AttendancePlace site = 1;
+  // The day.
+  schulkern.common.v1.LocalDate day = 2;
+  // The time of the answer, "HH:MM".
+  string clock = 3;
+  // Seconds from the answer to the end of the day.
+  int32 left_seconds = 4;
+  // Everybody of the school, also whoever is not expected here: she can be added at the assembly point. "site" is the one of her class.
+  repeated EvacuationPerson people = 5;
+  // The lists of the rest of the day, by time.
+  repeated EvacuationMoment moments = 6;
+  // The page shows no number, because the reader does not see everybody of the site.
+  bool no_numbers = 7;
+  // Who gives the numbers then.
+  string ask_name = 8;
+  // Who asks, as a tick names her.
+  string me = 9;
+}
+
+// Starts an alarm, or joins the one that runs.
+message StartEvacuationRequest {
+  // A UUID made on the device: the start happens once, however often it is sent. The device names its start by it until it knows the alarm.
+  string idempotency_key = 1;
+  // An emergency or a drill.
+  EvacuationKind kind = 2;
+  // Where; empty in a school without sites.
+  string site_id = 3;
+  // How long ago it was tapped, in milliseconds.
+  int64 ago_ms = 4;
+}
+
+// What became of a start.
+message StartEvacuationResponse {
+  // The alarm that the start belongs to.
+  string evacuation_id = 1;
+  // It ran already, and the start joined it.
+  bool joined = 2;
+  // A drill was asked for while an emergency runs: nothing was started.
+  bool emergency_runs = 3;
+}
+
+// Turns a drill into an emergency and keeps the ticks.
+message TurnIntoEmergencyRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The alarm, or the start that this device made without a network.
+  string evacuation_id = 2;
+  // How long ago it was tapped, in milliseconds.
+  int64 ago_ms = 3;
+}
+
+// The drill is an emergency.
+message TurnIntoEmergencyResponse {}
+
+// A tick.
+message EvacuationMark {
+  // A UUID made on the device: the tick counts once, however often it is sent.
+  string id = 1;
+  // EvacuationPerson.id; for somebody who is not on the list yet of GetEvacuationListsResponse.people, or a new UUID with a name.
+  string person_id = 2;
+  // What it says.
+  EvacuationState state = 3;
+  // The ticks about her that the device had seen.
+  repeated string replaces = 4;
+  // How long ago it was tapped, in milliseconds.
+  int64 ago_ms = 5;
+  // The first name of a visitor who is typed in.
+  string first_name = 6;
+  // Her last name, of which the initial is kept.
+  string last_name = 7;
+}
+
+// Sends ticks, in any order.
+message MarkEvacuationRequest {
+  // The alarm, or the start that this device made without a network.
+  string evacuation_id = 1;
+  // At most 200.
+  repeated EvacuationMark marks = 2;
+}
+
+// What became of the ticks.
+message MarkEvacuationResponse {
+  // Those that changed nothing, because nobody had started or ticked for 30 minutes when they were tapped.
+  repeated string too_late = 1;
+}
+
+// Which alarm.
+message GetEvacuationRequest {
+  // Its ID, or a start that joined it.
+  string evacuation_id = 1;
+}
+
+// An alarm with its list.
+message GetEvacuationResponse {
+  // The alarm.
+  Evacuation evacuation = 1;
+  // The list, the adults first, then by name.
+  repeated EvacuationPerson people = 2;
+  // The levels of the school, in order.
+  repeated AttendancePlace levels = 3;
+  // Nobody knows who is in the house: outside the school day, or on a day without school. *Alle da* is never said then.
+  bool unknown = 4;
+  // The day has school.
+  bool school = 5;
+  // The end of the school day, "HH:MM".
+  string day_until = 6;
+  // The emergency has opened everybody again who was ticked in the drill.
+  bool reopened = 7;
+  // The reader has ticked: she may turn a drill into an emergency.
+  bool counting = 8;
+  // The page shows no number, because the reader does not see everybody of the site; she cannot end the alarm.
+  bool no_numbers = 9;
+  // Who gives the numbers then; empty when nobody is known.
+  string ask_name = 10;
+  // The reader's name, as a tick names her.
+  string me = 11;
+  // The reader may answer for whoever was open at the end.
+  bool may_answer = 12;
+  // When *Kommen gleich* are expected, "HH:MM".
+  string coming_from = 13;
+}
+
+// Ends an alarm.
+message EndEvacuationRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The alarm.
+  string evacuation_id = 2;
+  // Who was told of the missing people; needed while somebody is missing, at most 200 characters.
+  string told = 3;
+  // The people whom the page named as missing.
+  repeated string missing_ids = 4;
+  // The people of *Eben noch da* and *Kommen gleich* of whom it was said that they had gone home, or had not come yet.
+  repeated string unsettled_ids = 5;
+}
+
+// The alarm is over.
+message EndEvacuationResponse {}
+
+// Answers for somebody who was open when an alarm ended.
+message AnswerOpenPersonRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The alarm.
+  string evacuation_id = 2;
+  // The person.
+  string person_id = 3;
+  // Found, or a case.
+  EvacuationAnswer answer = 4;
+}
+
+// The answer is stored.
+message AnswerOpenPersonResponse {}
+
+// Which part of the log.
+message ListEvacuationsRequest {
+  // Before this alarm; empty for the newest.
+  string before_id = 1;
+}
+
+// The alarms and drills, the newest first.
+message ListEvacuationsResponse {
+  // At most 50.
+  repeated Evacuation evacuations = 1;
+  // There are older ones.
+  bool more = 2;
+}
+
+// Which log.
+message GetEvacuationLogRequest {
+  // The alarm.
+  string evacuation_id = 1;
+}
+
+// A line of the log.
+message EvacuationLogLine {
+  // When it was tapped, "HH:MM".
+  string clock = 1;
+  // The person; empty for what is about the whole alarm.
+  string name = 2;
+  // What the tick says.
+  EvacuationState state = 3;
+  // Who tapped.
+  string by = 4;
+  // When it arrived, "HH:MM", when that was a minute or more later.
+  string received = 5;
+  // It arrived after the end and changed no number.
+  bool late = 6;
+}
+
+// A start.
+message EvacuationStart {
+  // When, "HH:MM".
+  string clock = 1;
+  // Who.
+  string by = 2;
+  // As what.
+  EvacuationKind kind = 3;
+  // The tap was *Es ist ein Ernstfall* on the open list.
+  bool turned = 4;
+}
+
+// The log of an alarm.
+message GetEvacuationLogResponse {
+  // The alarm.
+  Evacuation evacuation = 1;
+  // Every start, in order.
+  repeated EvacuationStart starts = 2;
+  // Every tick, in the order of the taps.
+  repeated EvacuationLogLine lines = 3;
+  // How many were expected at the start.
+  int32 expected = 4;
+  // How many were there at the end.
+  int32 present = 5;
+  // How many had left before.
+  int32 not_here = 6;
+  // How many came in addition.
+  int32 added = 7;
+  // Who was missing at the end, with what was answered.
+  repeated EvacuationPerson missing = 8;
+  // Who was asked about at the end: whether they had gone home, or had not come yet.
+  repeated EvacuationPerson asked = 9;
+  // The reader reads no numbers, because she does not see everybody of the site.
+  bool no_numbers = 10;
+  // Who gives them then.
+  string ask_name = 11;
+}
+
+// The live event of an alarm, without anybody's name: the entity is the alarm, and the open pages read again.
+message EvacuationChanged {}

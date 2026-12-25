@@ -1,5 +1,7 @@
 {
   "title": "Wer ist da",
+  "alarm": "Notfall / Sammelplatz starten",
+  "alarm.logs": "Alarme und Übungen",
   "now": "Jetzt",
   "live": "Live",
   "nobody": "niemand",
@@ -58,6 +60,8 @@
   "note.trip": "auf einem Ausflug",
   "note.trip.until": "auf einem Ausflug bis {time}",
   "note.later": "kommt um {time}",
+  "note.missed.1": "am Vormittag abgemeldet",
+  "note.missed.2": "am Mittag abgemeldet",
   "print.title": "Für den Notfallordner",
   "print.text": "Fallen Strom oder Netz aus, bleibt nur das Papier. Die Wochenübersicht zeigt pro Tag und Zeit, wer nach Belegung und Einsatzplan da ist, ohne Absenzen.",
   "print": "Wochenübersicht als PDF",

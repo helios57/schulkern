@@ -322,6 +322,17 @@ var matrix = map[string]map[string]bool{
 	// Attendance list (slice 7B.3): R teacher, care staff, secretary and school admin.
 	"/schulkern.safety.v1.AttendanceService/GetAttendance":        yearReportListers,
 	"/schulkern.safety.v1.AttendanceService/ExportAttendanceWeek": yearReportListers,
+	// The assembly point (slice 7B.4): ✓ teacher, care staff, secretary and school admin; its log R secretary and school admin.
+	"/schulkern.safety.v1.AttendanceService/ListRunningEvacuations": yearReportListers,
+	"/schulkern.safety.v1.AttendanceService/GetEvacuationLists":     yearReportListers,
+	"/schulkern.safety.v1.AttendanceService/StartEvacuation":        yearReportListers,
+	"/schulkern.safety.v1.AttendanceService/TurnIntoEmergency":      yearReportListers,
+	"/schulkern.safety.v1.AttendanceService/GetEvacuation":          yearReportListers,
+	"/schulkern.safety.v1.AttendanceService/MarkEvacuation":         yearReportListers,
+	"/schulkern.safety.v1.AttendanceService/EndEvacuation":          yearReportListers,
+	"/schulkern.safety.v1.AttendanceService/AnswerOpenPerson":       yearReportListers,
+	"/schulkern.safety.v1.AttendanceService/ListEvacuations":        office,
+	"/schulkern.safety.v1.AttendanceService/GetEvacuationLog":       office,
 	// Staff plan (slice 7B.2): ✓ secretary and school admin for everybody; ◐ every other role that works at the school, her own week, days and
 	// absences (the service refuses somebody else's, UJ-09.E80).
 	"/schulkern.core.v1.StaffPlanService/ListStaffPlans":     office,

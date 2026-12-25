@@ -1,5 +1,7 @@
 {
   "title": "Who is here",
+  "alarm": "Emergency / start the assembly point",
+  "alarm.logs": "Alarms and drills",
   "now": "Now",
   "live": "Live",
   "nobody": "nobody",
@@ -58,6 +60,8 @@
   "note.trip": "on an excursion",
   "note.trip.until": "on an excursion until {time}",
   "note.later": "comes at {time}",
+  "note.missed.1": "reported absent for the morning",
+  "note.missed.2": "reported absent for midday",
   "print.title": "For the emergency folder",
   "print.text": "When power or network fail, only paper is left. The week overview shows for each day and time who is here by the timetable and the staff plan, without absences.",
   "print": "Week overview as PDF",

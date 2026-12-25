@@ -8,14 +8,37 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { LocalDate } from "../../common/v1/types";
 import { DayPart, dayPartFromJSON, dayPartToJSON } from "../../core/v1/staff_plan";
+import { AttendanceNote, attendanceNoteFromJSON, attendanceNoteToJSON, AttendancePlace } from "./attendance_types";
+import {
+  AnswerOpenPersonRequest,
+  AnswerOpenPersonResponse,
+  EndEvacuationRequest,
+  EndEvacuationResponse,
+  GetEvacuationListsRequest,
+  GetEvacuationListsResponse,
+  GetEvacuationLogRequest,
+  GetEvacuationLogResponse,
+  GetEvacuationRequest,
+  GetEvacuationResponse,
+  ListEvacuationsRequest,
+  ListEvacuationsResponse,
+  ListRunningEvacuationsRequest,
+  ListRunningEvacuationsResponse,
+  MarkEvacuationRequest,
+  MarkEvacuationResponse,
+  StartEvacuationRequest,
+  StartEvacuationResponse,
+  TurnIntoEmergencyRequest,
+  TurnIntoEmergencyResponse,
+} from "./evacuation";
 
 export const protobufPackage = "schulkern.safety.v1";
 
 export const protobufFileName = "schulkern/safety/v1/attendance.proto";
 
 /**
- * AttendanceService: who is expected at a site at a moment or in a part of a day, and the week overview for the emergency folder (*Wer ist da*;
- * REQ-CUST-SAFE-012 to -014; slice 7B.3, UJ-09.S82, S83, S93, E81). The answer comes from one place in core (core/onsite), which the assembly
+ * AttendanceService: who is expected at a site at a moment or in a part of a day, the week overview for the emergency folder (*Wer ist da*;
+ * REQ-CUST-SAFE-012 to -014; slice 7B.3, UJ-09.S82, S83, S93, E81), and the assembly point (evacuation.proto). The answer comes from one place in core (core/onsite), which the assembly
  * point and the lunch list ask too. Somebody from whom a pickup restriction keeps a child of the site reads no number here, on any day.
  */
 
@@ -69,70 +92,6 @@ export function attendancePhaseToJSON(object: AttendancePhase): string {
   }
 }
 
-/** What stands beside a name. */
-export enum AttendanceNote {
-  /** ATTENDANCE_NOTE_UNSPECIFIED - Nothing. */
-  ATTENDANCE_NOTE_UNSPECIFIED = 0,
-  /** ATTENDANCE_NOTE_PARTLY - Here only from "from" to "until"; one of them may be empty. */
-  ATTENDANCE_NOTE_PARTLY = 1,
-  /** ATTENDANCE_NOTE_OTHER_SITE - At the site "site" from "from" to "until"; in a group of a part of the day: here before and after it. */
-  ATTENDANCE_NOTE_OTHER_SITE = 2,
-  /** ATTENDANCE_NOTE_TRIP - Away with the school, back at "until" when that is known. */
-  ATTENDANCE_NOTE_TRIP = 3,
-  /** ATTENDANCE_NOTE_LATER - Comes (back) at "until". */
-  ATTENDANCE_NOTE_LATER = 4,
-  /** ATTENDANCE_NOTE_BETWEEN - Here, but not from "from" to "until". */
-  ATTENDANCE_NOTE_BETWEEN = 5,
-  UNRECOGNIZED = -1,
-}
-
-export function attendanceNoteFromJSON(object: any): AttendanceNote {
-  switch (object) {
-    case 0:
-    case "ATTENDANCE_NOTE_UNSPECIFIED":
-      return AttendanceNote.ATTENDANCE_NOTE_UNSPECIFIED;
-    case 1:
-    case "ATTENDANCE_NOTE_PARTLY":
-      return AttendanceNote.ATTENDANCE_NOTE_PARTLY;
-    case 2:
-    case "ATTENDANCE_NOTE_OTHER_SITE":
-      return AttendanceNote.ATTENDANCE_NOTE_OTHER_SITE;
-    case 3:
-    case "ATTENDANCE_NOTE_TRIP":
-      return AttendanceNote.ATTENDANCE_NOTE_TRIP;
-    case 4:
-    case "ATTENDANCE_NOTE_LATER":
-      return AttendanceNote.ATTENDANCE_NOTE_LATER;
-    case 5:
-    case "ATTENDANCE_NOTE_BETWEEN":
-      return AttendanceNote.ATTENDANCE_NOTE_BETWEEN;
-    case -1:
-    case "UNRECOGNIZED":
-    default:
-      return AttendanceNote.UNRECOGNIZED;
-  }
-}
-
-export function attendanceNoteToJSON(object: AttendanceNote): string {
-  switch (object) {
-    case AttendanceNote.ATTENDANCE_NOTE_UNSPECIFIED:
-      return "ATTENDANCE_NOTE_UNSPECIFIED";
-    case AttendanceNote.ATTENDANCE_NOTE_PARTLY:
-      return "ATTENDANCE_NOTE_PARTLY";
-    case AttendanceNote.ATTENDANCE_NOTE_OTHER_SITE:
-      return "ATTENDANCE_NOTE_OTHER_SITE";
-    case AttendanceNote.ATTENDANCE_NOTE_TRIP:
-      return "ATTENDANCE_NOTE_TRIP";
-    case AttendanceNote.ATTENDANCE_NOTE_LATER:
-      return "ATTENDANCE_NOTE_LATER";
-    case AttendanceNote.ATTENDANCE_NOTE_BETWEEN:
-      return "ATTENDANCE_NOTE_BETWEEN";
-    case AttendanceNote.UNRECOGNIZED:
-    default:
-      return "UNRECOGNIZED";
-  }
-}
-
 /** What to read. */
 export interface GetAttendanceRequest {
   /** The day; none for today. */
@@ -175,14 +134,6 @@ export interface AttendanceGroup {
   visits: boolean;
   /** The adults first, each by first name. */
   people: AttendancePerson[];
-}
-
-/** A site or a level by its name. */
-export interface AttendancePlace {
-  /** The id (UUID). */
-  id: string;
-  /** The name. */
-  name: string;
 }
 
 /** Who is there. */
@@ -663,91 +614,6 @@ export const AttendanceGroup: MessageFns<AttendanceGroup> = {
     message.name = object.name ?? "";
     message.visits = object.visits ?? false;
     message.people = object.people?.map((e) => AttendancePerson.fromPartial(e)) || [];
-    return message;
-  },
-};
-
-function createBaseAttendancePlace(): AttendancePlace {
-  return { id: "", name: "" };
-}
-
-export const AttendancePlace: MessageFns<AttendancePlace> = {
-  encode(message: AttendancePlace, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.id !== "") {
-      writer.uint32(10).string(message.id);
-    }
-    if (message.name !== "") {
-      writer.uint32(18).string(message.name);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): AttendancePlace {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseAttendancePlace();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.id = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.name = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): AttendancePlace {
-    return {
-      id: isSet(object.id) ? globalThis.String(object.id) : "",
-      name: isSet(object.name) ? globalThis.String(object.name) : "",
-    };
-  },
-
-  toJSON(message: AttendancePlace): unknown {
-    const obj: any = {};
-    if (message.id !== "") {
-      obj.id = message.id;
-    }
-    if (message.name !== "") {
-      obj.name = message.name;
-    }
-    return obj;
-  },
-
-  create(base?: DeepPartial<AttendancePlace>): AttendancePlace {
-    return AttendancePlace.fromPartial(base ?? {});
-  },
-  fromPartial(object: DeepPartial<AttendancePlace>): AttendancePlace {
-    const message = createBaseAttendancePlace();
-    message.id = object.id ?? "";
-    message.name = object.name ?? "";
     return message;
   },
 };
@@ -1407,8 +1273,8 @@ export const ExportAttendanceWeekResponse: MessageFns<ExportAttendanceWeekRespon
 };
 
 /**
- * Authorization (PROFILES §3, "Attendance list"): every teacher, the care staff, the secretary and the school admin. Everyone else gets
- * PERMISSION_DENIED.
+ * Authorization (PROFILES §3, "Attendance list", "Evacuation, assembly point", "Log of the evacuations and drills"): every teacher, the care staff,
+ * the secretary and the school admin, the log the secretary and the school admin alone. Everyone else gets PERMISSION_DENIED.
  */
 export type AttendanceServiceDefinition = typeof AttendanceServiceDefinition;
 export const AttendanceServiceDefinition = {
@@ -1434,6 +1300,120 @@ export const AttendanceServiceDefinition = {
       requestStream: false,
       responseType: ExportAttendanceWeekResponse as typeof ExportAttendanceWeekResponse,
       responseStream: true,
+      options: {},
+    },
+    /**
+     * The alarms and drills that run now, and for the school admin those that nobody ended and that still have somebody open. PERMISSION_DENIED for
+     * everyone who does not read the attendance list.
+     */
+    listRunningEvacuations: {
+      name: "ListRunningEvacuations",
+      requestType: ListRunningEvacuationsRequest as typeof ListRunningEvacuationsRequest,
+      requestStream: false,
+      responseType: ListRunningEvacuationsResponse as typeof ListRunningEvacuationsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * What a device keeps for a time without a network: the list of the site for every moment of the rest of the day, and everybody of the school,
+     * who can be added at the assembly point. INVALID_ARGUMENT "site_id".
+     */
+    getEvacuationLists: {
+      name: "GetEvacuationLists",
+      requestType: GetEvacuationListsRequest as typeof GetEvacuationListsRequest,
+      requestStream: false,
+      responseType: GetEvacuationListsResponse as typeof GetEvacuationListsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Starts an alarm at a site and tells everybody concerned, or joins the one that runs there, as long as somebody has started or ticked in the
+     * last 30 minutes. An emergency turns a running drill and opens everybody again; a drill never replaces an emergency. A start that was tapped
+     * earlier belongs to the alarm of that time and alarms nobody anew. INVALID_ARGUMENT "idempotency_key", "kind", "site_id", "ago_ms".
+     */
+    startEvacuation: {
+      name: "StartEvacuation",
+      requestType: StartEvacuationRequest as typeof StartEvacuationRequest,
+      requestStream: false,
+      responseType: StartEvacuationResponse as typeof StartEvacuationResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Es ist ein Ernstfall*: the drill becomes an emergency and the ticks stay. INVALID_ARGUMENT "ago_ms"; NOT_FOUND "evacuation";
+     * FAILED_PRECONDITION "not_counting" for somebody who has not ticked, "quiet" half an hour after the last tick, "ended".
+     */
+    turnIntoEmergency: {
+      name: "TurnIntoEmergency",
+      requestType: TurnIntoEmergencyRequest as typeof TurnIntoEmergencyRequest,
+      requestStream: false,
+      responseType: TurnIntoEmergencyResponse as typeof TurnIntoEmergencyResponse,
+      responseStream: false,
+      options: {},
+    },
+    /** An alarm with everybody on its list, also after its end. NOT_FOUND "evacuation". */
+    getEvacuation: {
+      name: "GetEvacuation",
+      requestType: GetEvacuationRequest as typeof GetEvacuationRequest,
+      requestStream: false,
+      responseType: GetEvacuationResponse as typeof GetEvacuationResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Ticks, in any order and as often as they are sent. One that arrives after the end stands in the log and changes no number. INVALID_ARGUMENT
+     * "marks", "mark_id", "person_id", "state", "replaces", "ago_ms", "name"; NOT_FOUND "evacuation".
+     */
+    markEvacuation: {
+      name: "MarkEvacuation",
+      requestType: MarkEvacuationRequest as typeof MarkEvacuationRequest,
+      requestStream: false,
+      responseType: MarkEvacuationResponse as typeof MarkEvacuationResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Ends an alarm. INVALID_ARGUMENT "told" (somebody is missing and nobody was told, or too long); ABORTED "stale" when somebody else is missing
+     * or without an answer than the page said; FAILED_PRECONDITION "ended", "ask_office" for a reader who does not see everybody of the site;
+     * NOT_FOUND "evacuation".
+     */
+    endEvacuation: {
+      name: "EndEvacuation",
+      requestType: EndEvacuationRequest as typeof EndEvacuationRequest,
+      requestStream: false,
+      responseType: EndEvacuationResponse as typeof EndEvacuationResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Says what was with somebody who was open when the alarm ended: for a list that nobody ended the school admin, for a missing adult or visitor
+     * everybody who reads the list. INVALID_ARGUMENT "answer"; NOT_FOUND "evacuation", "person"; FAILED_PRECONDITION "answered", "running";
+     * PERMISSION_DENIED "answer".
+     */
+    answerOpenPerson: {
+      name: "AnswerOpenPerson",
+      requestType: AnswerOpenPersonRequest as typeof AnswerOpenPersonRequest,
+      requestStream: false,
+      responseType: AnswerOpenPersonResponse as typeof AnswerOpenPersonResponse,
+      responseStream: false,
+      options: {},
+    },
+    /** The log of the school: every alarm and drill. The secretary and the school admin. INVALID_ARGUMENT "before_id". */
+    listEvacuations: {
+      name: "ListEvacuations",
+      requestType: ListEvacuationsRequest as typeof ListEvacuationsRequest,
+      requestStream: false,
+      responseType: ListEvacuationsResponse as typeof ListEvacuationsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /** Who started, who ticked whom when, who ended, and the numbers. The secretary and the school admin. NOT_FOUND "evacuation". */
+    getEvacuationLog: {
+      name: "GetEvacuationLog",
+      requestType: GetEvacuationLogRequest as typeof GetEvacuationLogRequest,
+      requestStream: false,
+      responseType: GetEvacuationLogResponse as typeof GetEvacuationLogResponse,
+      responseStream: false,
       options: {},
     },
   },

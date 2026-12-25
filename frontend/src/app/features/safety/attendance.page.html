@@ -13,8 +13,24 @@
   </div>
 </header>
 <sk-daily-tabs current="attendance" />
+<div class="sk-actions">
+  <a
+    skButton
+    variant="danger"
+    [type]="null"
+    routerLink="/attendance/assembly"
+    [queryParams]="alarmSite()"
+    data-e2e="attendance.alarm"
+    ><sk-icon name="alert" />{{ i18n.t('attendance.alarm') }}</a
+  >
+  @if (office()) {
+    <a skButton variant="ghost" [type]="null" routerLink="/attendance/alarms" data-e2e="attendance.alarms">{{
+      i18n.t('attendance.alarm.logs')
+    }}</a>
+  }
+</div>
 
-@if (failed() && !answer()) {
+@if ((failed() || !connected()) && !answer()) {
   <section class="sk-card sk-vstack sk-at-alarm" role="alert" data-e2e="attendance.failed">
     <h2 class="sk-h2 sk-m0">{{ i18n.t(connected() ? 'attendance.failed' : 'attendance.offline') }}</h2>
     <p class="sk-m0">{{ i18n.t('attendance.folder') }}</p>

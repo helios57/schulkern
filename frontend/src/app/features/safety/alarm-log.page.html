@@ -1,0 +1,72 @@
+<header class="sk-pagehead">
+  <div>
+    <a sk-back skButton variant="ghost" class="sk-btn--flush" [type]="null" routerLink="/attendance/alarms">{{
+      i18n.t('alarm.logs')
+    }}</a>
+    @if (log(); as l) {
+      <div class="sk-over" data-e2e="alarm.log.over">{{ over(l) }}</div>
+      <h1 class="sk-h1" data-e2e="alarm.log.title">{{ title(l) }}</h1>
+    } @else {
+      <h1 class="sk-h1">{{ i18n.t('alarm.logs') }}</h1>
+    }
+  </div>
+</header>
+@if (failed()) {
+  <p class="sk-error" role="alert">{{ i18n.t('attendance.failed') }}</p>
+}
+@if (log(); as l) {
+  <dl class="sk-kv">
+    <dt>{{ i18n.t('alarm.log.started') }}</dt>
+    <dd data-e2e="alarm.log.started">
+      @for (s of starts(l); track $index) {
+        <div>{{ s }}</div>
+      }
+    </dd>
+    <dt>{{ i18n.t('alarm.log.ended') }}</dt>
+    <dd data-e2e="alarm.log.ended">{{ end(l) }}</dd>
+    @if (l.noNumbers) {
+      <dt>{{ i18n.t('alarm.log.missed') }}</dt>
+      <dd>
+        {{ l.askName ? i18n.t('attendance.ask', { name: l.askName }) : i18n.t('attendance.ask.nobody') }}
+      </dd>
+    } @else {
+      <dt>{{ i18n.t('alarm.log.expected') }}</dt>
+      <dd class="sk-num" data-e2e="alarm.log.expected">{{ l.expected }}</dd>
+      <dt>{{ i18n.t('alarm.there') }}</dt>
+      <dd class="sk-num" data-e2e="alarm.log.present">{{ l.present }}</dd>
+      <dt>{{ i18n.t('alarm.notHere') }}</dt>
+      <dd class="sk-num" data-e2e="alarm.log.notHere">{{ l.notHere }}</dd>
+      <dt>{{ i18n.t('alarm.log.added') }}</dt>
+      <dd class="sk-num" data-e2e="alarm.log.added">{{ l.added }}</dd>
+      <dt>{{ i18n.t('alarm.log.missed') }}</dt>
+      <dd data-e2e="alarm.log.missed">
+        @for (m of missing(l); track $index) {
+          <div>{{ m }}</div>
+        } @empty {
+          {{ allThere(l) ? i18n.t('alarm.allThere') : i18n.t('attendance.nobody') }}
+        }
+      </dd>
+      @if (l.asked.length > 0) {
+        <dt>{{ i18n.t('alarm.log.asked') }}</dt>
+        <dd data-e2e="alarm.log.asked">
+          @for (m of asked(l); track $index) {
+            <div>{{ m }}</div>
+          }
+        </dd>
+      }
+    }
+  </dl>
+  <section class="sk-vstack" aria-labelledby="al-lines">
+    <h2 class="sk-h2 sk-m0" id="al-lines">{{ i18n.t('alarm.log.lines') }}</h2>
+    <ul class="sk-list">
+      @for (x of lines(l); track x.i) {
+        <li data-e2e="alarm.log.line">
+          <span class="sk-num">{{ x.clock }}</span>
+          <span class="sk-list-main">{{ x.text }}</span>
+        </li>
+      } @empty {
+        <li class="sk-empty">{{ i18n.t('alarm.log.none') }}</li>
+      }
+    </ul>
+  </section>
+}

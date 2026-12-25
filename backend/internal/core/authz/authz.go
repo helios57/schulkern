@@ -290,6 +290,14 @@ const ActionStaffOwn Action = "staff.own"
 // school admin.
 const ActionAttendance Action = "safety.attendance"
 
+// ActionEvacuation is starting, counting and ending an alarm at the assembly point (AttendanceService, slice 7B.4): the PROFILES §3 row "Evacuation,
+// assembly point", ✓ teacher, care staff, secretary and school admin; that somebody whom a pickup restriction names does not end it at the site of the
+// child is a rule of the service. ActionEvacuationLog is its log: R secretary and school admin.
+const (
+	ActionEvacuation    Action = "safety.evacuation"
+	ActionEvacuationLog Action = "safety.evacuation.log"
+)
+
 // ActionVisits are the announced visits (VisitService, slice 7B.8): the PROFILES §3 row "Announced visits", ✓ teacher, care staff, secretary and school
 // admin. ActionVisitSettings are their kinds and the time of the reminder: the row "School settings", ✓ school admin.
 const (
@@ -765,11 +773,11 @@ func Allow(s Subject, action Action) bool {
 		return true // every signed-in person, whatever the role; the data is the caller's own
 	case ActionVisitSettings:
 		return s.Roles.Has(RoleSchoolAdmin)
-	case ActionAttendance, ActionVisits:
+	case ActionAttendance, ActionVisits, ActionEvacuation:
 		return s.Roles&(RoleTeacher|RoleCareStaff|RoleSecretary|RoleSchoolAdmin) != 0
 	case ActionStaffOwn:
 		return s.Roles&(staffRoles&^RoleDPOAuditor) != 0
-	case ActionPeople, ActionContactRoles, ActionRosterSync, ActionStaffPlan, ActionOthersCalendars, ActionStaffRecovery, ActionStaffRoles, ActionDateLetters, ActionPickupRead:
+	case ActionPeople, ActionEvacuationLog, ActionContactRoles, ActionRosterSync, ActionStaffPlan, ActionOthersCalendars, ActionStaffRecovery, ActionStaffRoles, ActionDateLetters, ActionPickupRead:
 		return s.Roles&Office != 0
 	case ActionPickupList:
 		return s.Roles&(Office|RoleCareStaff) != 0

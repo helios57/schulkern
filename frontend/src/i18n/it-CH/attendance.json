@@ -1,5 +1,7 @@
 {
   "title": "Chi c'è",
+  "alarm": "Emergenza / aprire il punto di raccolta",
+  "alarm.logs": "Allarmi ed esercitazioni",
   "now": "Adesso",
   "live": "In diretta",
   "nobody": "nessuno",
@@ -58,6 +60,8 @@
   "note.trip": "in gita",
   "note.trip.until": "in gita fino alle {time}",
   "note.later": "arriva alle {time}",
+  "note.missed.1": "assenza segnalata al mattino",
+  "note.missed.2": "assenza segnalata a mezzogiorno",
   "print.title": "Per il raccoglitore di emergenza",
   "print.text": "Se mancano corrente o rete, resta solo la carta. La panoramica settimanale mostra per giorno e momento chi c'è secondo l'orario e il piano di presenza, senza assenze.",
   "print": "Panoramica settimanale in PDF",

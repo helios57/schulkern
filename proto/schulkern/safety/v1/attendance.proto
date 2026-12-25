@@ -1,5 +1,5 @@
-// AttendanceService: who is expected at a site at a moment or in a part of a day, and the week overview for the emergency folder (*Wer ist da*;
-// REQ-CUST-SAFE-012 to -014; slice 7B.3, UJ-09.S82, S83, S93, E81). The answer comes from one place in core (core/onsite), which the assembly
+// AttendanceService: who is expected at a site at a moment or in a part of a day, the week overview for the emergency folder (*Wer ist da*;
+// REQ-CUST-SAFE-012 to -014; slice 7B.3, UJ-09.S82, S83, S93, E81), and the assembly point (evacuation.proto). The answer comes from one place in core (core/onsite), which the assembly
 // point and the lunch list ask too. Somebody from whom a pickup restriction keeps a child of the site reads no number here, on any day.
 syntax = "proto3";
 
@@ -7,17 +7,50 @@ package schulkern.safety.v1;
 
 import "schulkern/common/v1/types.proto";
 import "schulkern/core/v1/staff_plan.proto";
+import "schulkern/safety/v1/attendance_types.proto";
+import "schulkern/safety/v1/evacuation.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/safety/v1;safetyv1";
 
-// Authorization (PROFILES §3, "Attendance list"): every teacher, the care staff, the secretary and the school admin. Everyone else gets
-// PERMISSION_DENIED.
+// Authorization (PROFILES §3, "Attendance list", "Evacuation, assembly point", "Log of the evacuations and drills"): every teacher, the care staff,
+// the secretary and the school admin, the log the secretary and the school admin alone. Everyone else gets PERMISSION_DENIED.
 service AttendanceService {
   // Who is at a site: now at the reader's own one, or as asked. INVALID_ARGUMENT "day", "part" (a midday in a school without one), "site_id".
   rpc GetAttendance(GetAttendanceRequest) returns (GetAttendanceResponse);
   // The week of a site as a PDF, A4 portrait, as the weeks of the children and the staff plan say it, without absences; one audit row.
   // INVALID_ARGUMENT "week" (no Monday), "site_id".
   rpc ExportAttendanceWeek(ExportAttendanceWeekRequest) returns (stream ExportAttendanceWeekResponse);
+
+  // The alarms and drills that run now, and for the school admin those that nobody ended and that still have somebody open. PERMISSION_DENIED for
+  // everyone who does not read the attendance list.
+  rpc ListRunningEvacuations(ListRunningEvacuationsRequest) returns (ListRunningEvacuationsResponse);
+  // What a device keeps for a time without a network: the list of the site for every moment of the rest of the day, and everybody of the school,
+  // who can be added at the assembly point. INVALID_ARGUMENT "site_id".
+  rpc GetEvacuationLists(GetEvacuationListsRequest) returns (GetEvacuationListsResponse);
+  // Starts an alarm at a site and tells everybody concerned, or joins the one that runs there, as long as somebody has started or ticked in the
+  // last 30 minutes. An emergency turns a running drill and opens everybody again; a drill never replaces an emergency. A start that was tapped
+  // earlier belongs to the alarm of that time and alarms nobody anew. INVALID_ARGUMENT "idempotency_key", "kind", "site_id", "ago_ms".
+  rpc StartEvacuation(StartEvacuationRequest) returns (StartEvacuationResponse);
+  // *Es ist ein Ernstfall*: the drill becomes an emergency and the ticks stay. INVALID_ARGUMENT "ago_ms"; NOT_FOUND "evacuation";
+  // FAILED_PRECONDITION "not_counting" for somebody who has not ticked, "quiet" half an hour after the last tick, "ended".
+  rpc TurnIntoEmergency(TurnIntoEmergencyRequest) returns (TurnIntoEmergencyResponse);
+  // An alarm with everybody on its list, also after its end. NOT_FOUND "evacuation".
+  rpc GetEvacuation(GetEvacuationRequest) returns (GetEvacuationResponse);
+  // Ticks, in any order and as often as they are sent. One that arrives after the end stands in the log and changes no number. INVALID_ARGUMENT
+  // "marks", "mark_id", "person_id", "state", "replaces", "ago_ms", "name"; NOT_FOUND "evacuation".
+  rpc MarkEvacuation(MarkEvacuationRequest) returns (MarkEvacuationResponse);
+  // Ends an alarm. INVALID_ARGUMENT "told" (somebody is missing and nobody was told, or too long); ABORTED "stale" when somebody else is missing
+  // or without an answer than the page said; FAILED_PRECONDITION "ended", "ask_office" for a reader who does not see everybody of the site;
+  // NOT_FOUND "evacuation".
+  rpc EndEvacuation(EndEvacuationRequest) returns (EndEvacuationResponse);
+  // Says what was with somebody who was open when the alarm ended: for a list that nobody ended the school admin, for a missing adult or visitor
+  // everybody who reads the list. INVALID_ARGUMENT "answer"; NOT_FOUND "evacuation", "person"; FAILED_PRECONDITION "answered", "running";
+  // PERMISSION_DENIED "answer".
+  rpc AnswerOpenPerson(AnswerOpenPersonRequest) returns (AnswerOpenPersonResponse);
+  // The log of the school: every alarm and drill. The secretary and the school admin. INVALID_ARGUMENT "before_id".
+  rpc ListEvacuations(ListEvacuationsRequest) returns (ListEvacuationsResponse);
+  // Who started, who ticked whom when, who ended, and the numbers. The secretary and the school admin. NOT_FOUND "evacuation".
+  rpc GetEvacuationLog(GetEvacuationLogRequest) returns (GetEvacuationLogResponse);
 }
 
 // What to read.
@@ -40,22 +73,6 @@ enum AttendancePhase {
   ATTENDANCE_PHASE_DURING = 2;
   // It is over: nobody knows who is still in the house.
   ATTENDANCE_PHASE_AFTER = 3;
-}
-
-// What stands beside a name.
-enum AttendanceNote {
-  // Nothing.
-  ATTENDANCE_NOTE_UNSPECIFIED = 0;
-  // Here only from "from" to "until"; one of them may be empty.
-  ATTENDANCE_NOTE_PARTLY = 1;
-  // At the site "site" from "from" to "until"; in a group of a part of the day: here before and after it.
-  ATTENDANCE_NOTE_OTHER_SITE = 2;
-  // Away with the school, back at "until" when that is known.
-  ATTENDANCE_NOTE_TRIP = 3;
-  // Comes (back) at "until".
-  ATTENDANCE_NOTE_LATER = 4;
-  // Here, but not from "from" to "until".
-  ATTENDANCE_NOTE_BETWEEN = 5;
 }
 
 // A person of the list.
@@ -88,14 +105,6 @@ message AttendanceGroup {
   bool visits = 3;
   // The adults first, each by first name.
   repeated AttendancePerson people = 4;
-}
-
-// A site or a level by its name.
-message AttendancePlace {
-  // The id (UUID).
-  string id = 1;
-  // The name.
-  string name = 2;
 }
 
 // Who is there.

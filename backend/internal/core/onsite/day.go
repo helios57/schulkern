@@ -50,6 +50,8 @@ type Somebody struct {
 	// ID is the student, the account or the member of the staff plan without one, or the visit.
 	ID          string
 	First, Last string
+	// Class is the class of a child.
+	Class string
 	// SiteID and LevelID are where she belongs: a child to the site of her class and to her level, everybody else to where she stands first.
 	SiteID, LevelID string
 	Stays           []Stay
@@ -204,7 +206,7 @@ func (h *Hooks) children(ctx context.Context, db Querier, day time.Time, p setti
 	}
 	var out []Somebody
 	for _, s := range list {
-		x := Somebody{Kind: Child, ID: s.ID, First: s.FirstName, Last: s.LastName, SiteID: s.SiteID, LevelID: s.LevelID}
+		x := Somebody{Kind: Child, ID: s.ID, First: s.FirstName, Last: s.LastName, Class: s.ClassName, SiteID: s.SiteID, LevelID: s.LevelID}
 		for _, st := range stays[s.ID] {
 			switch st.Why {
 			case presence.Expected:

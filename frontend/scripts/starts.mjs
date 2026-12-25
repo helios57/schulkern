@@ -53,6 +53,13 @@ export const STARTS = {
     texts: ['learning'],
     styles: [],
   },
+  // The red bar of a running alarm (feature safety, whoever counts at the assembly point).
+  alarmBar: {
+    on: ['overview', 'teacher', 'pickup', 'home'],
+    modules: ['features/safety/alarm-strip'],
+    texts: ['alarm', 'attendance'],
+    styles: ['assembly'],
+  },
   // What the office entered for the phone list, above the page of a guardian (feature comm).
   phoneHint: { on: ['week', 'home'], modules: ['features/comm/phone-hint'], texts: ['comm'], styles: [] },
   // The list of the kitchen (board Kitchen).

@@ -35,6 +35,9 @@ const (
 	Later
 	// Between: she is here, but not from From to Until.
 	Between
+	// MissedMorning and MissedMidday: she is here, and was reported absent for that part of the day.
+	MissedMorning
+	MissedMidday
 )
 
 // Entry is a person of a list with what stands beside her name.
@@ -145,6 +148,8 @@ func (d Day) At(siteID, clock string) View {
 			e := Entry{Somebody: s, Level: now.LevelID}
 			if _, until := s.through(now); until < end {
 				e.Why, e.Until = Partly, until
+			} else {
+				e.Why = s.missed(d.Times, clock)
 			}
 			v.Here = append(v.Here, e)
 			continue
@@ -183,6 +188,20 @@ func (d Day) At(siteID, clock string) View {
 		}
 	}
 	return v
+}
+
+// missed is the part of the day before the instant for which a child who is here now was reported absent; Plain for none.
+func (s Somebody) missed(p settings.SchoolDay, clock string) Why {
+	for _, x := range []struct {
+		part settings.Part
+		why  Why
+	}{{settings.Morning, MissedMorning}, {settings.Midday, MissedMidday}} {
+		from, until := p.Window(x.part)
+		if from < until && until <= clock && slices.ContainsFunc(s.Stays, func(y Stay) bool { return y.State == Gone && y.From <= from && y.Until >= until }) {
+			return x.why
+		}
+	}
+	return Plain
 }
 
 // somewhere is where a child of the site is now, when that is worth a line: at another site, on a trip, or away for a time and back on the day, also

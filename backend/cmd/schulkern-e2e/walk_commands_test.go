@@ -203,6 +203,7 @@ var notCarriedOut = map[string]string{
 	"/schulkern.core.v1.PickupService/EndPickupRestriction":                         aboutOne,
 	"/schulkern.core.v1.SchoolDatesService/RemoveSchoolDate":                        aSetting,
 	"/schulkern.core.v1.SettingsService/DeleteTimeGrid":                             aSetting,
+	"/schulkern.safety.v1.AttendanceService/MarkEvacuation":                         "it answers with the IDs of the caller's own ticks",
 	"/schulkern.core.v1.SettingsService/SetTheme":                                   aSetting,
 	"/schulkern.core.v1.StaffPlanService/RemoveStaffAbsence":                        aboutThem,
 	"/schulkern.core.v1.StaffPlanService/SaveStaffPlan":                             aboutThem,

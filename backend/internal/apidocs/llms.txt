@@ -710,7 +710,17 @@
 
 ### AttendanceService
 
+- /api/v1/schulkern.safety.v1.AttendanceService/AnswerOpenPerson  [browser only]: Says what was with somebody who was open when the alarm ended: for a list that nobody ended the school admin, for a missing adult or visitor everybody who reads the list.
+- /api/v1/schulkern.safety.v1.AttendanceService/EndEvacuation  [browser only]: Ends an alarm.
 - /api/v1/schulkern.safety.v1.AttendanceService/GetAttendance  [browser only]: Who is at a site: now at the reader's own one, or as asked.
+- /api/v1/schulkern.safety.v1.AttendanceService/GetEvacuation  [browser only]: An alarm with everybody on its list, also after its end.
+- /api/v1/schulkern.safety.v1.AttendanceService/GetEvacuationLists  [browser only]: What a device keeps for a time without a network: the list of the site for every moment of the rest of the day, and everybody of the school, who can be added at the assembly point.
+- /api/v1/schulkern.safety.v1.AttendanceService/GetEvacuationLog  [browser only]: Who started, who ticked whom when, who ended, and the numbers.
+- /api/v1/schulkern.safety.v1.AttendanceService/ListEvacuations  [browser only]: The log of the school: every alarm and drill.
+- /api/v1/schulkern.safety.v1.AttendanceService/ListRunningEvacuations  [browser only]: The alarms and drills that run now, and for the school admin those that nobody ended and that still have somebody open.
+- /api/v1/schulkern.safety.v1.AttendanceService/MarkEvacuation  [browser only]: Ticks, in any order and as often as they are sent.
+- /api/v1/schulkern.safety.v1.AttendanceService/StartEvacuation  [browser only]: Starts an alarm at a site and tells everybody concerned, or joins the one that runs there, as long as somebody has started or ticked in the last 30 minutes.
+- /api/v1/schulkern.safety.v1.AttendanceService/TurnIntoEmergency  [browser only]: *Es ist ein Ernstfall*: the drill becomes an emergency and the ticks stay.
 
 ### BroadcastTemplateService
 

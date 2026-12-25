@@ -25,6 +25,8 @@ import { Chip } from '../../ui/chip';
 import { DateDots } from '../../ui/date-input';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
+import { AlarmApi } from './alarm.api';
+import { AlarmDesk } from './alarm-desk';
 import { AttendanceApi } from './attendance.api';
 import { PARTS, folderWeek, noteText, peopleText, splitText, titleOf } from './attendance-text';
 
@@ -46,6 +48,8 @@ const MAX_WAIT_MS = 2 ** 31 - 1;
 export class AttendancePage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(AttendanceApi);
+  private readonly alarms = inject(AlarmApi);
+  private readonly desk = inject(AlarmDesk);
   private readonly session = inject(SessionStore);
   private readonly document = inject(DOCUMENT);
   protected readonly value = value;
@@ -145,6 +149,7 @@ export class AttendancePage {
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
+    this.desk.attach(this.alarms);
     effect(() => {
       this.api.changes();
       this.siteId();
@@ -171,6 +176,7 @@ export class AttendancePage {
       if (!newest()) return;
       this.answer.set(a);
       this.failed.set(false);
+      if (a.now) void this.keep(a.site?.id ?? '', newest);
       clearTimeout(this.timer);
       if (a.nextInSeconds > 0) {
         this.timer = setTimeout(() => void this.load(), Math.min((a.nextInSeconds + 1) * 1000, MAX_WAIT_MS));
@@ -180,6 +186,21 @@ export class AttendancePage {
       if (newest()) this.failed.set(true);
     }
   }
+
+  /** The lists of the site for the rest of the day stay on the device: an alarm can then be started without a network. */
+  private async keep(site: string, newest: () => boolean): Promise<void> {
+    try {
+      const lists = await this.alarms.lists(site);
+      if (newest()) await this.desk.keepLists(lists);
+    } catch (error) {
+      console.warn('the lists of an alarm did not load', error);
+    }
+  }
+  /** The site at which an alarm starts from here: the one on the screen. */
+  protected readonly alarmSite = computed(() => {
+    const site = this.printSite()?.id;
+    return site ? { site } : {};
+  });
 
   /** Another day is read from its morning on; only today has a now. */
   protected type(text: string): void {

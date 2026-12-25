@@ -113,6 +113,7 @@ var noChild = map[string]string{
 	"core.staff_day":                   "the staff plan of an adult, no child",
 	"core.staff_plan":                  "the staff plan of an adult, no child",
 	"core.visit":                       "a visitor of the school, no child",
+	"safety.alarm":                     "an alarm at a site, how many are missing only for a reader who sees everybody",
 	"dates.cancelled":                  "a date of the school",
 	"dates.moved":                      "a date of the school",
 	"epochs.cancel_decided":            "an offering by its title, no child",
@@ -465,6 +466,18 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		"level_ids":   one(`SELECT student_level_id($1::uuid, '2026-11-16', '2026-11-16')::text`, w.mael),
 	}
 	w.ids["visit_id"] = one(`INSERT INTO visits (day, parts, first_name, last_name, eats, updated_at) VALUES ('2026-11-20', B'100', 'Karl', 'Rundgang', false, '2026-11-01') RETURNING visit_id::text`)
+	// A drill that ended with the child missing, and one that runs, on which somebody has ticked her.
+	for _, ended := range []string{"'2026-11-13 09:20+01'", "NULL"} {
+		alarm := one(`INSERT INTO evacuation_events (kind, site_name, day, unknown, school, coming_from, started_at, counting_since, last_sign_at, expected, ended_at, missing_children, unanswered)
+			SELECT 'DRILL', '', at::date, false, true, '', at, at, at, 1, ` + ended + `, CASE WHEN ` + ended + ` IS NULL THEN 0 ELSE 1 END, CASE WHEN ` + ended + ` IS NULL THEN 0 ELSE 1 END
+			FROM (SELECT CASE WHEN ` + ended + ` IS NULL THEN timestamptz '2026-11-16 00:00+01' ELSE '2026-11-13 09:00+01' END AS at) x RETURNING event_id::text`)
+		w.exec(`WITH p AS (INSERT INTO evacuation_people (event_id, person_id, student_id, who, first_name, last_name, class_name, standing, why, other_site, from_time, until_time, remark)
+			SELECT $1::uuid, student_id, student_id, 'CHILD', first_name, last_name, '', 'EXPECTED', 2, CASE WHEN student_id = $2::uuid THEN 'ZMARKALARM' ELSE '' END, '', '09:55', '' FROM students WHERE student_id IN ($2::uuid, $3::uuid) RETURNING entry_id)
+			INSERT INTO evacuation_marks (mark_id, entry_id, state, user_id, tapped_at, received_at, late, replaces) SELECT gen_random_uuid(), entry_id, 'MISSING', $4::uuid, started_at, started_at, false, '{}'
+			FROM p JOIN evacuation_events e ON e.event_id = $1::uuid`, alarm[0], w.mael, leo, lukasID)
+		w.ids["evacuation_id"] = append(w.ids["evacuation_id"], alarm...)
+	}
+	w.ids["before_id"], w.ids["missing_ids"], w.ids["unsettled_ids"] = []string{""}, student, student
 	// Nothing of these exists about the child here; the walk names nobody with them.
 	for _, name := range []string{"survey_id", "template_id", "self_module_id", "run_id", "recovery_id", "block_id", "sentence_id", "section_id", "key_id", "entry_id",
 		"deputy_id", "chore_id", "catalog_id", "wave_id", "takedown_id", "staff_meal_id", "session_id", "removal_id", "passkey_id", "check_id", "assignment_id", "flag_id", "contact_id", "attachment_ids", "extra_id", "message_id", "move_id", "note_id", "offer_id", "other_user_ids",
@@ -476,7 +489,8 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		"driver_user_id": w.userID(seed.Beat), "offering_id": offering, "module_id": module, "class_id": class, "class_ids": class, "epoch_id": epoch, "room_id": room, "subject_id": subject,
 		"service_id": service, "field_id": field, "route_id": line.Route.Id, "grid_id": w.text(`SELECT time_grid_id::text FROM time_grids WHERE is_default`), "level_id": w.ids["level_ids"][0], "level_ids": w.ids["level_ids"][0],
 		"kind_id": w.text(`SELECT kind_id::text FROM date_kinds WHERE NOT day_off LIMIT 1`), "date_id": w.ids["date_id"][0], "academic_year_id": w.ids["academic_year_id"][0], "delegate_id": w.userID(seed.Lukas),
-		"visit_id": w.ids["visit_id"][0], "category_id": w.ids["category_id"][0], "deputy_user_id": w.userID(seed.TeacherNamed("Lang").Person()), "year_id": w.ids["academic_year_id"][0]}
+		"visit_id": w.ids["visit_id"][0], "category_id": w.ids["category_id"][0], "deputy_user_id": w.userID(seed.TeacherNamed("Lang").Person()), "year_id": w.ids["academic_year_id"][0],
+		"evacuation_id": w.ids["evacuation_id"][1], "missing_ids": leo}
 	return w
 }
 
