@@ -20,7 +20,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
-	"github.com/helios57/schulkern/backend/internal/core/halfdays"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
@@ -311,7 +310,7 @@ func (o *PlanOverviewService) weeks(ctx context.Context, p session.Principal, no
 	}
 	// The half-days of today, of an epoch to come those of its first day, of a past one those of its last.
 	day := epochDay(e, now)
-	known, err := s.halfDays.Attended(ctx, s.pool, ids, day, day.AddDate(0, 0, 1))
+	there, err := s.weeksAt(ctx, day, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -323,18 +322,14 @@ func (o *PlanOverviewService) weeks(ctx context.Context, p session.Principal, no
 	if err != nil {
 		return nil, err
 	}
-	noon, err := settings.ReadNoon(ctx, s.pool)
+	parts, err := settings.ReadParts(ctx, s.pool)
 	if err != nil {
 		return nil, err
 	}
 	pc := printouts.Context{Locale: i18n.Parse(tag), Coaching: coaching}
 	out := map[string]*epochsv1.PlanOverviewWeek{}
 	for _, v := range views {
-		attends := halfdays.All
-		if periods := known[v.StudentId]; len(periods) > 0 {
-			attends = periods[0].Attends
-		}
-		out[v.StudentId] = pc.PlanOverview(v, attends, noon, func(w *epochsv1.GridWindow) bool {
+		out[v.StudentId] = pc.PlanOverview(v, there(v.StudentId), parts, func(w *epochsv1.GridWindow) bool {
 			_, free := freeIn(w, taken[v.StudentId])
 			return free
 		})

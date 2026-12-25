@@ -8,6 +8,7 @@ import (
 	"google.golang.org/grpc/codes"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/halfdays"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -174,5 +175,35 @@ func TestFreeStudents_denied(t *testing.T) {
 	after, err := ask(teacher, "", def)
 	if err != nil || len(after.Students) != len(before.Students)-1 {
 		t.Errorf("a restricted child: %d of %d students, %v", len(after.Students), len(before.Students), err)
+	}
+}
+
+// UJ-02.S119, wish #514: who is not at the school in a half-day by her usual half-days is not free in its windows; a student without any is there.
+func TestFreeStudents_halfDays(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	name := s.id(`SELECT first_name || ' ' || last_name FROM students WHERE user_id = $1::uuid`, s.students(1)[0])
+	nora := s.id(`SELECT student_id::text FROM students WHERE user_id = $1::uuid`, s.students(1)[0])
+	hooks := &halfdays.Hooks{}
+	hooks.SetPresence(presentIn{nora, halfdays.All &^ halfdays.HalfDay{Weekday: 2, Afternoon: true}.Mask(), false})
+	s.svc.UseHalfDays(hooks)
+	v, err := plans.NewTimetableService(s.svc).ListFreeStudents(s.as(s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Töpfern'`)),
+		&epochsv1.ListFreeStudentsRequest{GridId: s.id(`SELECT time_grid_id::text FROM time_grids WHERE is_default`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for at, want := range map[[2]int32]string{{2, 3}: "", {2, 4}: "-", {2, 5}: "-", {1, 4}: ""} {
+		if got := freeAt(v, name, at[0], at[1]); got != want {
+			t.Errorf("day %d window %d: %q, want %q", at[0], at[1], got, want)
+		}
+	}
+	for _, w := range v.Windows {
+		want := len(v.Students)
+		if w.Weekday == 2 && w.Position > 3 {
+			want--
+		}
+		if len(w.Free) != want {
+			t.Errorf("day %d window %d: %d free, want %d", w.Weekday, w.Position, len(w.Free), want)
+		}
 	}
 }

@@ -89,6 +89,17 @@ func missed(b block, parts settings.Parts, from, to time.Time, periods []halfday
 	return out
 }
 
+// weeksAt tells the half-days each student attends in the week of a day; every half-day where none are entered or no feature keeps them.
+func (s *Service) weeksAt(ctx context.Context, day time.Time, students []string) (func(student string) halfdays.Period, error) {
+	known, err := s.halfDays.Attended(ctx, s.pool, students, day, day.AddDate(0, 0, 1))
+	return func(student string) halfdays.Period {
+		if periods := known[student]; len(periods) > 0 {
+			return periods[0]
+		}
+		return halfdays.EveryHalfDay()
+	}, err
+}
+
 // hintHalfDays adds to the plan the half-days it uses that the student does not attend, each with what lies there. Days before today
 // count only in an epoch that is over.
 func (s *Service) hintHalfDays(ctx context.Context, db halfdays.Querier, now time.Time, userID string, plan *epochsv1.Plan, e catalog.Epoch) error {

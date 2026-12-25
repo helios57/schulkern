@@ -4,15 +4,16 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/pdf"
 )
 
 // PlanOverview is the week of a student as the overview of many children shows it (wish #457; REQ-CUST-ACAD-091): the same blocks in the same windows as
-// her printed week plan, a line for each day, and beside them the self modules that wait. attends are the half-days she is at school, noon is the school's *Mittag*, free tells whether she
+// her printed week plan, a line for each day, and beside them the self modules that wait. week are the half-days she is at school, parts is the school's day, free tells whether she
 // is free at the time of a window (the one definition is the caller's: plans.takenBy).
-func (c Context) PlanOverview(v *epochsv1.GetCoacheePlanResponse, attends halfdays.Mask, noon string, free func(*epochsv1.GridWindow) bool) *epochsv1.PlanOverviewWeek {
+func (c Context) PlanOverview(v *epochsv1.GetCoacheePlanResponse, week halfdays.Period, parts settings.Parts, free func(*epochsv1.GridWindow) bool) *epochsv1.PlanOverviewWeek {
 	pl := c.layoutPlan(v, true)
 	out := &epochsv1.PlanOverviewWeek{Unplaced: pl.untimed}
 	at := map[[2]int]*epochsv1.GridWindow{}
@@ -32,7 +33,7 @@ func (c Context) PlanOverview(v *epochsv1.GetCoacheePlanResponse, attends halfda
 			}
 		}
 		out.Columns = append(out.Columns, column)
-		if morning = morning && halfdays.BeforeNoon(first, noon); morning {
+		if morning = morning && halfdays.BeforeNoon(first, parts.Noon); morning {
 			out.Morning++
 		}
 	}
@@ -52,8 +53,7 @@ func (c Context) PlanOverview(v *epochsv1.GetCoacheePlanResponse, attends halfda
 			if w.Fixed {
 				cell.FixedLabel = w.Label
 			}
-			touched := halfdays.Touched(wd, w.StartsAt, w.EndsAt, noon)
-			cell.Absent = touched != 0 && touched&attends == 0
+			cell.Absent = week.Away(wd, w.StartsAt, w.EndsAt, parts.Noon, parts.From, parts.Until)
 			cell.Free = w.Position > 0 && !w.Fixed && !cell.Absent && free(w)
 			for _, b := range pl.blocks {
 				if b.weekday != wd || b.entry == nil || i < b.from || b.to < i {

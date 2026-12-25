@@ -80,3 +80,13 @@ func (p Period) Misses(weekday int, starts, ends, noon, from, until string) Mask
 	}
 	return needs &^ p.Attends
 }
+
+// Away reports whether a block of a weekday lies outside this period altogether: she attends no part of the day it touches (REQ-CUST-ACAD-089,
+// -091). A block she could attend in part is not away.
+func (p Period) Away(weekday int, starts, ends, noon, from, until string) bool {
+	needs := Touched(weekday, starts, ends, noon)
+	return needs != 0 && p.Misses(weekday, starts, ends, noon, from, until) == needs
+}
+
+// EveryHalfDay is the week of a student of whom nothing else is known.
+func EveryHalfDay() Period { return Period{Attends: All} }

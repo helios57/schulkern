@@ -33,7 +33,7 @@ service TimetableService {
   rpc ListTimetableParticipants(ListTimetableParticipantsRequest) returns (ListTimetableParticipantsResponse);
   // Who is free in each time window of a grid (*Frei*, wish #440; REQ-CUST-ACAD-089; UJ-02.S114, S115, E107), for teachers and the office
   // only: the students of the grid, by last name, and for each window of the grid that takes offerings those who hold nothing at that
-  // time. Confirmed, waiting (PENDING, REQUESTED) and trial enrolments, study time, self modules and repeated coaching appointments hold
+  // time and are at the school in its half-day by their usual half-days (a student without any entered is there; wish #514). Confirmed, waiting (PENDING, REQUESTED) and trial enrolments, study time, self modules and repeated coaching appointments hold
   // it, compared by their real times; a place on the waitlist and a rejected enrolment (not of a cancelled offering) do not and are named beside the student. A child
   // whom a pickup restriction keeps from the caller, or whose plan she as a guardian does not read, is not in it. INVALID_ARGUMENT
   // "epoch_id" or "grid" (not a UUID); NOT_FOUND "epoch" or "grid"; PERMISSION_DENIED for students and guardians, also in the view of a

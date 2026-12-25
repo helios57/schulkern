@@ -1,7 +1,7 @@
 package plans
 
 // Who is free in each time window (wish #440; REQ-CUST-ACAD-089; UJ-02.S114, S115, E107): the students of a time grid who hold nothing
-// at the time of a window. The count and the names of the timetable are the same answer, so they never differ.
+// at the time of a window and are at the school in that half-day by their usual half-days (wish #514; UJ-02.S119). The count and the names of the timetable are the same answer, so they never differ.
 
 import (
 	"context"
@@ -146,12 +146,24 @@ func (s *Service) freeStudents(ctx context.Context, p session.Principal, epochID
 	if err != nil {
 		return nil, err
 	}
+	// The same day as in the overview of the week plans, so both say the same of a child.
+	there, err := s.weeksAt(ctx, epochDay(e, now), ids)
+	if err != nil {
+		return nil, err
+	}
+	parts, err := settings.ReadParts(ctx, s.pool)
+	if err != nil {
+		return nil, err
+	}
 	for _, w := range windows {
 		if w.Fixed {
 			continue
 		}
 		fw := &epochsv1.FreeWindow{Weekday: w.Weekday, Position: w.Position}
 		for i, id := range ids {
+			if there(id).Away(int(w.Weekday), w.StartsAt, w.EndsAt, parts.Noon, parts.From, parts.Until) {
+				continue
+			}
 			if hints, free := freeIn(w, weeks[id]); free {
 				fw.Free = append(fw.Free, &epochsv1.FreeEntry{Student: int32(i), Hints: hints})
 			}

@@ -84,6 +84,21 @@ func TestPeriod_misses(t *testing.T) {
 			t.Errorf("%s %s to %s: %s, want %s", c.attends, c.starts, c.ends, got, c.want)
 		}
 	}
+	// Away is who could attend no part of a block; whoever could a part of it is not, and nobody is at the weekend.
+	for _, c := range []struct {
+		week         halfdays.Period
+		day          int
+		starts, ends string
+		want         bool
+	}{
+		{halfdays.Period{Attends: am}, 2, "09:00", "10:00", false}, {halfdays.Period{Attends: am}, 2, "13:30", "14:30", true}, {halfdays.Period{Attends: am}, 2, "11:30", "13:30", false},
+		{halfdays.Period{Attends: am}, 2, "12:15", "12:45", true}, {halfdays.Period{Attends: am, Added: added}, 2, "12:15", "12:45", false}, {halfdays.Period{Attends: am}, 3, "09:00", "10:00", true},
+		{halfdays.Period{}, 6, "09:00", "10:00", false}, {halfdays.EveryHalfDay(), 5, "13:30", "14:30", false},
+	} {
+		if got := c.week.Away(c.day, c.starts, c.ends, "12:15", "12:00", "13:30"); got != c.want {
+			t.Errorf("%s day %d %s to %s: away %v", c.week.Attends, c.day, c.starts, c.ends, got)
+		}
+	}
 	if got := (halfdays.Period{Attends: am, Added: added}).Misses(2, "12:15", "12:45", "12:15", "", ""); got != pm {
 		t.Errorf("a school without a midday: %s", got)
 	}

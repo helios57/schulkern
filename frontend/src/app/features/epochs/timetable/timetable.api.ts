@@ -9,7 +9,7 @@ import {
   TimetableParticipant,
   TimetableServiceDefinition,
 } from '../../../../gen/schulkern/epochs/v1/timetable';
-import { EventStream } from '../../../core/rpc/events';
+import { EventStream, HALF_DAYS_EVENT } from '../../../core/rpc/events';
 
 /** The live event of the setting *Stundenplan aller Angebote für Kinder und Eltern*. */
 const SETTINGS_EVENT = 'schulkern.epochs.v1.TimetableSettingsChanged';
@@ -34,7 +34,7 @@ export class TimetableApi {
     const events = inject(EventStream, { optional: true });
     const bump = () => this.changes.update((n) => n + 1);
     const subs = [
-      ...[SETTINGS_EVENT, ...COACHING_EVENTS].map((e) => events?.of(e).subscribe(bump)),
+      ...[SETTINGS_EVENT, HALF_DAYS_EVENT, ...COACHING_EVENTS].map((e) => events?.of(e).subscribe(bump)),
       events?.snapshots.subscribe(bump),
     ];
     inject(DestroyRef).onDestroy(() => subs.forEach((s) => s?.unsubscribe()));
