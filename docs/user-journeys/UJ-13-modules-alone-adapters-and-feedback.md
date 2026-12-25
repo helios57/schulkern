@@ -24,7 +24,7 @@
 
 ### `UJ-13.S3` — Enrolments Back to the Existing System
 1. **Action:** After the plans are confirmed, `UP-09` opens *Exporte*, picks *Epoche 2* and clicks *CSV herunterladen* (screens: `Exports`).
-2. **Expected:** The office navigation now shows *Übersicht*, *Personen*, *Module*, *Exporte*, *Blockzeiten*, *Wochenpläne*, *Termine* and *Einstellungen*. `einschreibungen-epoche-2.csv`: one row per enrolment with the student's `external_id`, the Schulkern module code, group, weekday, time window, status and `trial` (`true` for a *Schnuppern* enrolment); UTF-8, the same rows as the enrolment overview. The download is listed under *Verlauf* (time, export, by whom, *Heruntergeladen*, row count).
+2. **Expected:** The office navigation now shows *Übersicht*, *Personen*, *Module*, *Exporte*, *Blockzeiten*, *Epochenpläne*, *Termine* and *Einstellungen*. `einschreibungen-epoche-2.csv`: one row per enrolment with the student's `external_id`, the Schulkern module code, group, weekday, time window, status and `trial` (`true` for a *Schnuppern* enrolment); UTF-8, the same rows as the enrolment overview. The download is listed under *Verlauf* (time, export, by whom, *Heruntergeladen*, row count).
 
 ### `UJ-13.S4` — Feedback on a Test Build
 1. **Action:** On the test instance `UP-09` signs in as a tester (sign-in link to her real mailbox, TOTP), taps *Feedback* on her start page, writes *"Bitte den Schulnamen grösser anzeigen."*, attaches a photo of her screen and clicks *Feedback senden* (screens: `Feedback`).
