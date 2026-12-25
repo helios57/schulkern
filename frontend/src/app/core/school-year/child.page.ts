@@ -84,6 +84,13 @@ export class YearChildPage {
       place: [gradeLabel(this.i18n, t.grade), t.className, coach].filter(Boolean).join(', '),
     });
   });
+  /** Who becomes the guardian of a child who enters, once she is enrolled. */
+  protected readonly guardian = computed(() => {
+    const c = this.child();
+    return c?.guardianName
+      ? this.i18n.t('schoolyear.child.guardian', { name: c.guardianName, email: c.guardianEmail })
+      : '';
+  });
   protected readonly by = computed(() => {
     const c = this.child();
     return c?.setByName && c.setAt
@@ -141,11 +148,13 @@ export class YearChildPage {
 
   /** The current year changed: what stands by hand stays, and the change is seen. */
   protected async keep(): Promise<void> {
+    if (!(await this.leave.mayLeave())) return;
     const c = this.child();
     if (c) await this.write(choiceOf(draftOf(c), c), false);
   }
 
   protected async follow(): Promise<void> {
+    if (!(await this.leave.mayLeave())) return;
     await this.write(emptyChoice(), false);
   }
 
@@ -170,7 +179,10 @@ export class YearChildPage {
       if (error instanceof GrpcError && error.code === GrpcStatus.ABORTED) {
         this.stale.set(true);
         await this.load();
-      } else this.problem.set(this.i18n.t('schoolyear.notSaved'));
+      } else {
+        this.problem.set(this.i18n.t('schoolyear.notSaved'));
+        if (!this.opened()) await this.load(); // what was typed is gone, and she said so
+      }
     } finally {
       this.saving.set(false);
     }

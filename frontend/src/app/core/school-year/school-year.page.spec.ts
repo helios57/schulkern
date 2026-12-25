@@ -127,6 +127,14 @@ describe('SchoolYearPage', () => {
     ]);
   });
 
+  it('leads from each number to the children it counts', async () => {
+    const { el } = await render(() => Promise.resolve(year()));
+    const to = [...el.querySelectorAll<HTMLAnchorElement>('.sk-sy-stat')].map(
+      (a) => a.getAttribute('href')!.split('=')[1],
+    );
+    expect(to).toEqual(['all', 'goUp', 'repeats', 'goes', 'noClass']);
+  });
+
   it('sends a group elsewhere, confirms one that does not fit, and adds a class', async () => {
     const { el, api, settle, text } = await render(() => Promise.resolve(year()));
     const [first, , third] = [...el.querySelectorAll<HTMLSelectElement>('[data-e2e="schoolyear.group.to"]')];
@@ -182,6 +190,46 @@ describe('SchoolYearPage', () => {
       opened: undefined,
     });
     expect(text('schoolyear.class.form')).toEqual([]);
+  });
+
+  it('keeps a half-filled class: it asks before another one opens, and loads the new state after a change', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    let answer = year();
+    const { el, api, settle, text } = await render(() => Promise.resolve(answer));
+    const press = async (id: string, i = 0) => {
+      el.querySelectorAll<HTMLElement>(`[data-e2e="${id}"]`)[i]!.click();
+      await settle();
+    };
+    const name = () => el.querySelector<HTMLInputElement>('[data-e2e="schoolyear.class.name"]')!;
+    const type = async (v: string) => {
+      name().value = v;
+      name().dispatchEvent(new Event('input'));
+      await settle();
+    };
+    await press('schoolyear.class.edit', 0);
+    await type('OS 8');
+    await press('schoolyear.class.edit', 1);
+    await press('shell.leave.stay');
+    expect(name().value).toBe('OS 8');
+
+    api.saveClass.mockImplementationOnce(() => Promise.reject(new GrpcError(GrpcStatus.ABORTED, 'stale')));
+    answer = year({ classes: answer.classes.map((c) => (c.id === 'b' ? { ...c, name: 'OS 8/9 neu' } : c)) });
+    await press('schoolyear.class.save');
+    expect(text('schoolyear.class.stale')[0]).toContain('gespeichert ist nichts davon');
+    expect(name().value).toBe('OS 8');
+    await press('schoolyear.class.reload');
+    expect(name().value).toBe('OS 8/9 neu');
+    await type('OS 8');
+    await press('schoolyear.class.save');
+    expect(api.saveClass).toHaveBeenLastCalledWith(
+      expect.objectContaining({ classId: 'b', opened: expect.objectContaining({ name: 'OS 8/9 neu' }) }),
+    );
+
+    await press('schoolyear.class.edit', 0);
+    await type('OS 7');
+    await press('schoolyear.class.edit', 1);
+    await press('shell.leave.go');
+    expect(name().value).toBe('Basisstufe');
   });
 
   it('follows the current year and keeps the last answer when one fails', async () => {

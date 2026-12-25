@@ -175,8 +175,11 @@ func TestAddYearStudent(t *testing.T) {
 		noa.GetNext().GetCoachName() != "Miriam Hofer" || noa.GetToday() != nil || noa.GetIncomplete() {
 		t.Errorf("Noa: %v", noa)
 	}
-	if got := s.text(`SELECT valid_period::text || ' ' || u.status FROM student_guardians sg JOIN guardians g USING (guardian_id) JOIN users u USING (user_id) WHERE sg.student_id = $1::uuid`, added.GetStudentId()); got != "[2027-08-16,) NOT_INVITED" {
-		t.Errorf("her mother: %s", got)
+	if noa.GetGuardianName() != "Vera Zimmerli" || noa.GetGuardianEmail() != "vera.zimmerli@example.ch" {
+		t.Errorf("her mother: %v", noa)
+	}
+	if n := s.text(`SELECT count(*)::text FROM users WHERE last_name = 'Zimmerli'`); n != "0" {
+		t.Errorf("%s accounts for a family that waits", n)
 	}
 	after, err := people.CountAttention(context.Background(), s.pool, today)
 	if err != nil || after != before {
@@ -266,7 +269,7 @@ func TestYearClassesAndReset(t *testing.T) {
 		_, err := s.svc.RemoveYearClass(s.ctx, &corev1.RemoveYearClassRequest{IdempotencyKey: key(), YearId: s.year, ClassId: id})
 		return err
 	}
-	if err := remove(made.GetClassId()); status.Code(err) != codes.FailedPrecondition || !strings.HasPrefix(status.Convert(err).Message(), "class_used:") {
+	if err := remove(made.GetClassId()); !refused(err, codes.FailedPrecondition, "class_used") {
 		t.Errorf("a class with children: %v", err)
 	}
 	spare, err := s.svc.SaveYearClass(s.ctx, &corev1.SaveYearClassRequest{IdempotencyKey: key(), YearId: s.year, Fields: &corev1.YearClassFields{Name: "Werkgruppe"}})
@@ -287,7 +290,10 @@ func TestYearClassesAndReset(t *testing.T) {
 	if p := preview(); p.GetMoves() != 1 || p.GetClasses() != 1 || p.GetChoices() != 0 || !p.GetRemovable() {
 		t.Errorf("before the reset: %v", p)
 	}
-	if _, err := s.svc.ResetYearPreparation(admin, &corev1.ResetYearPreparationRequest{IdempotencyKey: key(), YearId: s.year}); err != nil {
+	if _, err := s.svc.ResetYearPreparation(admin, &corev1.ResetYearPreparationRequest{IdempotencyKey: key(), YearId: s.year}); !refused(err, codes.Aborted, "stale") {
+		t.Errorf("a reset without what was seen: %v", err)
+	}
+	if _, err := s.svc.ResetYearPreparation(admin, &corev1.ResetYearPreparationRequest{IdempotencyKey: key(), YearId: s.year, State: preview().GetState()}); err != nil {
 		t.Fatal(err)
 	}
 	if p := preview(); p.GetMoves() != 0 || p.GetClasses() != 0 || len(y().GetClasses()) != 5 {
@@ -303,8 +309,9 @@ func TestYearClassesAndReset(t *testing.T) {
 		}
 		return has, nil
 	})
+	seen := preview().GetState()
 	drop := func() error {
-		_, err := s.svc.RemoveSchoolYear(admin, &corev1.RemoveSchoolYearRequest{IdempotencyKey: key(), YearId: s.year})
+		_, err := s.svc.RemoveSchoolYear(admin, &corev1.RemoveSchoolYearRequest{IdempotencyKey: key(), YearId: s.year, State: seen})
 		return err
 	}
 	if p := preview(); p.GetRemovable() {
@@ -318,6 +325,17 @@ func TestYearClassesAndReset(t *testing.T) {
 		t.Errorf("a feature that cannot answer: %v", err)
 	}
 	has, failing = false, false
+	if _, err := s.pool.Exec(context.Background(), `INSERT INTO school_holidays (academic_year_id, name, first_day, last_day) VALUES ($1::uuid, 'Brücke', '2028-05-26', '2028-05-26')`, s.year); err != nil {
+		t.Fatal(err)
+	}
+	if err := drop(); !refused(err, codes.Aborted, "stale") {
+		t.Errorf("a holiday she has not seen goes with the year: %v", err)
+	}
+	now := preview()
+	if now.GetHolidays() == 0 || now.GetState() == seen {
+		t.Errorf("with one more holiday: %v", now)
+	}
+	seen = now.GetState()
 	if err := drop(); err != nil {
 		t.Fatal(err)
 	}

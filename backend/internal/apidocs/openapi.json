@@ -6784,7 +6784,7 @@
             "type": "string"
           },
           "guardianFirstName": {
-            "description": "The first name of a guardian; all three empty for none yet.",
+            "description": "The first name of a guardian, who gets no account and no right before the child is enrolled; all three empty for none yet.",
             "type": "string"
           },
           "guardianLastName": {
@@ -11775,14 +11775,23 @@
             "format": "int32",
             "type": "integer"
           },
+          "holidays": {
+            "description": "Its holidays: they stay after a reset and go with the year.",
+            "format": "int32",
+            "type": "integer"
+          },
           "moves": {
             "description": "Groups that somebody sent to a class: gone after a reset.",
             "format": "int32",
             "type": "integer"
           },
           "removable": {
-            "description": "The year has no epoch and no child who enters, so it can be removed.",
+            "description": "No child enters with the year and no feature has planned anything in it, so it can be removed.",
             "type": "boolean"
+          },
+          "state": {
+            "description": "What was read, for the reset or the removal: another one as soon as something changed.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -11986,6 +11995,10 @@
             "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
             "type": "string"
           },
+          "state": {
+            "description": "The state PreviewYearReset answered with; ABORTED stale when something changed since.",
+            "type": "string"
+          },
           "yearId": {
             "description": "The school year (UUID).",
             "type": "string"
@@ -12138,6 +12151,10 @@
         "properties": {
           "idempotencyKey": {
             "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          },
+          "state": {
+            "description": "The state PreviewYearReset answered with; ABORTED stale when something changed since.",
             "type": "string"
           },
           "yearId": {
@@ -16072,6 +16089,14 @@
           },
           "firstName": {
             "description": "The first name.",
+            "type": "string"
+          },
+          "guardianEmail": {
+            "description": "Her email address.",
+            "type": "string"
+          },
+          "guardianName": {
+            "description": "Who becomes the guardian of a child who enters, once she is enrolled; empty for nobody named.",
             "type": "string"
           },
           "incomplete": {
@@ -55627,7 +55652,8 @@
           "content": {
             "application/json": {
               "example": {
-                "yearId": "\u003cid from a List... answer\u003e"
+                "yearId": "\u003cid from a List... answer\u003e",
+                "state": "\u003cstate\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.RemoveSchoolYearRequest"
@@ -55788,7 +55814,8 @@
           "content": {
             "application/json": {
               "example": {
-                "yearId": "\u003cid from a List... answer\u003e"
+                "yearId": "\u003cid from a List... answer\u003e",
+                "state": "\u003cstate\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.ResetYearPreparationRequest"

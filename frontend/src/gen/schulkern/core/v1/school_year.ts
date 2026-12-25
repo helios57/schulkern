@@ -356,7 +356,13 @@ export interface YearStudent {
   /** Who set the choice; empty for nobody. */
   setByName: string;
   /** When. */
-  setAt: Date | undefined;
+  setAt:
+    | Date
+    | undefined;
+  /** Who becomes the guardian of a child who enters, once she is enrolled; empty for nobody named. */
+  guardianName: string;
+  /** Her email address. */
+  guardianEmail: string;
 }
 
 /** The choice for one child, all of it. */
@@ -441,7 +447,7 @@ export interface AddYearStudentRequest {
   coachUserId: string;
   /** The language of the family, for example de-CH. */
   locale: string;
-  /** The first name of a guardian; all three empty for none yet. */
+  /** The first name of a guardian, who gets no account and no right before the child is enrolled; all three empty for none yet. */
   guardianFirstName: string;
   /** Her last name. */
   guardianLastName: string;
@@ -519,8 +525,12 @@ export interface PreviewYearResetResponse {
   classes: number;
   /** Children who enter: they stay. */
   entries: number;
-  /** The year has no epoch and no child who enters, so it can be removed. */
+  /** No child enters with the year and no feature has planned anything in it, so it can be removed. */
   removable: boolean;
+  /** Its holidays: they stay after a reset and go with the year. */
+  holidays: number;
+  /** What was read, for the reset or the removal: another one as soon as something changed. */
+  state: string;
 }
 
 /** Takes back everything that stands by hand. */
@@ -529,6 +539,8 @@ export interface ResetYearPreparationRequest {
   idempotencyKey: string;
   /** The school year (UUID). */
   yearId: string;
+  /** The state PreviewYearReset answered with; ABORTED stale when something changed since. */
+  state: string;
 }
 
 /** The first proposal holds again. */
@@ -541,6 +553,8 @@ export interface RemoveSchoolYearRequest {
   idempotencyKey: string;
   /** The school year (UUID). */
   yearId: string;
+  /** The state PreviewYearReset answered with; ABORTED stale when something changed since. */
+  state: string;
 }
 
 /** The year is gone. */
@@ -2362,6 +2376,8 @@ function createBaseYearStudent(): YearStudent {
     incomplete: false,
     setByName: "",
     setAt: undefined,
+    guardianName: "",
+    guardianEmail: "",
   };
 }
 
@@ -2420,6 +2436,12 @@ export const YearStudent: MessageFns<YearStudent> = {
     }
     if (message.setAt !== undefined) {
       Timestamp.encode(toTimestamp(message.setAt), writer.uint32(138).fork()).join();
+    }
+    if (message.guardianName !== "") {
+      writer.uint32(146).string(message.guardianName);
+    }
+    if (message.guardianEmail !== "") {
+      writer.uint32(154).string(message.guardianEmail);
     }
     return writer;
   },
@@ -2573,6 +2595,22 @@ export const YearStudent: MessageFns<YearStudent> = {
             message.setAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
             continue;
           }
+          case 18: {
+            if (tag !== 146) {
+              break;
+            }
+
+            message.guardianName = reader.string();
+            continue;
+          }
+          case 19: {
+            if (tag !== 154) {
+              break;
+            }
+
+            message.guardianEmail = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2640,6 +2678,16 @@ export const YearStudent: MessageFns<YearStudent> = {
         : isSet(object.set_at)
         ? fromJsonTimestamp(object.set_at)
         : undefined,
+      guardianName: isSet(object.guardianName)
+        ? globalThis.String(object.guardianName)
+        : isSet(object.guardian_name)
+        ? globalThis.String(object.guardian_name)
+        : "",
+      guardianEmail: isSet(object.guardianEmail)
+        ? globalThis.String(object.guardianEmail)
+        : isSet(object.guardian_email)
+        ? globalThis.String(object.guardian_email)
+        : "",
     };
   },
 
@@ -2696,6 +2744,12 @@ export const YearStudent: MessageFns<YearStudent> = {
     if (message.setAt !== undefined) {
       obj.setAt = message.setAt.toISOString();
     }
+    if (message.guardianName !== "") {
+      obj.guardianName = message.guardianName;
+    }
+    if (message.guardianEmail !== "") {
+      obj.guardianEmail = message.guardianEmail;
+    }
     return obj;
   },
 
@@ -2729,6 +2783,8 @@ export const YearStudent: MessageFns<YearStudent> = {
     message.incomplete = object.incomplete ?? false;
     message.setByName = object.setByName ?? "";
     message.setAt = object.setAt ?? undefined;
+    message.guardianName = object.guardianName ?? "";
+    message.guardianEmail = object.guardianEmail ?? "";
     return message;
   },
 };
@@ -4337,7 +4393,7 @@ export const PreviewYearResetRequest: MessageFns<PreviewYearResetRequest> = {
 };
 
 function createBasePreviewYearResetResponse(): PreviewYearResetResponse {
-  return { choices: 0, moves: 0, classes: 0, entries: 0, removable: false };
+  return { choices: 0, moves: 0, classes: 0, entries: 0, removable: false, holidays: 0, state: "" };
 }
 
 export const PreviewYearResetResponse: MessageFns<PreviewYearResetResponse> = {
@@ -4356,6 +4412,12 @@ export const PreviewYearResetResponse: MessageFns<PreviewYearResetResponse> = {
     }
     if (message.removable !== false) {
       writer.uint32(40).bool(message.removable);
+    }
+    if (message.holidays !== 0) {
+      writer.uint32(48).int32(message.holidays);
+    }
+    if (message.state !== "") {
+      writer.uint32(58).string(message.state);
     }
     return writer;
   },
@@ -4413,6 +4475,22 @@ export const PreviewYearResetResponse: MessageFns<PreviewYearResetResponse> = {
             message.removable = reader.bool();
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.holidays = reader.int32();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.state = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4432,6 +4510,8 @@ export const PreviewYearResetResponse: MessageFns<PreviewYearResetResponse> = {
       classes: isSet(object.classes) ? globalThis.Number(object.classes) : 0,
       entries: isSet(object.entries) ? globalThis.Number(object.entries) : 0,
       removable: isSet(object.removable) ? globalThis.Boolean(object.removable) : false,
+      holidays: isSet(object.holidays) ? globalThis.Number(object.holidays) : 0,
+      state: isSet(object.state) ? globalThis.String(object.state) : "",
     };
   },
 
@@ -4452,6 +4532,12 @@ export const PreviewYearResetResponse: MessageFns<PreviewYearResetResponse> = {
     if (message.removable !== false) {
       obj.removable = message.removable;
     }
+    if (message.holidays !== 0) {
+      obj.holidays = Math.round(message.holidays);
+    }
+    if (message.state !== "") {
+      obj.state = message.state;
+    }
     return obj;
   },
 
@@ -4465,12 +4551,14 @@ export const PreviewYearResetResponse: MessageFns<PreviewYearResetResponse> = {
     message.classes = object.classes ?? 0;
     message.entries = object.entries ?? 0;
     message.removable = object.removable ?? false;
+    message.holidays = object.holidays ?? 0;
+    message.state = object.state ?? "";
     return message;
   },
 };
 
 function createBaseResetYearPreparationRequest(): ResetYearPreparationRequest {
-  return { idempotencyKey: "", yearId: "" };
+  return { idempotencyKey: "", yearId: "", state: "" };
 }
 
 export const ResetYearPreparationRequest: MessageFns<ResetYearPreparationRequest> = {
@@ -4480,6 +4568,9 @@ export const ResetYearPreparationRequest: MessageFns<ResetYearPreparationRequest
     }
     if (message.yearId !== "") {
       writer.uint32(18).string(message.yearId);
+    }
+    if (message.state !== "") {
+      writer.uint32(26).string(message.state);
     }
     return writer;
   },
@@ -4513,6 +4604,14 @@ export const ResetYearPreparationRequest: MessageFns<ResetYearPreparationRequest
             message.yearId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.state = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4537,6 +4636,7 @@ export const ResetYearPreparationRequest: MessageFns<ResetYearPreparationRequest
         : isSet(object.year_id)
         ? globalThis.String(object.year_id)
         : "",
+      state: isSet(object.state) ? globalThis.String(object.state) : "",
     };
   },
 
@@ -4548,6 +4648,9 @@ export const ResetYearPreparationRequest: MessageFns<ResetYearPreparationRequest
     if (message.yearId !== "") {
       obj.yearId = message.yearId;
     }
+    if (message.state !== "") {
+      obj.state = message.state;
+    }
     return obj;
   },
 
@@ -4558,6 +4661,7 @@ export const ResetYearPreparationRequest: MessageFns<ResetYearPreparationRequest
     const message = createBaseResetYearPreparationRequest();
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.yearId = object.yearId ?? "";
+    message.state = object.state ?? "";
     return message;
   },
 };
@@ -4615,7 +4719,7 @@ export const ResetYearPreparationResponse: MessageFns<ResetYearPreparationRespon
 };
 
 function createBaseRemoveSchoolYearRequest(): RemoveSchoolYearRequest {
-  return { idempotencyKey: "", yearId: "" };
+  return { idempotencyKey: "", yearId: "", state: "" };
 }
 
 export const RemoveSchoolYearRequest: MessageFns<RemoveSchoolYearRequest> = {
@@ -4625,6 +4729,9 @@ export const RemoveSchoolYearRequest: MessageFns<RemoveSchoolYearRequest> = {
     }
     if (message.yearId !== "") {
       writer.uint32(18).string(message.yearId);
+    }
+    if (message.state !== "") {
+      writer.uint32(26).string(message.state);
     }
     return writer;
   },
@@ -4658,6 +4765,14 @@ export const RemoveSchoolYearRequest: MessageFns<RemoveSchoolYearRequest> = {
             message.yearId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.state = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4682,6 +4797,7 @@ export const RemoveSchoolYearRequest: MessageFns<RemoveSchoolYearRequest> = {
         : isSet(object.year_id)
         ? globalThis.String(object.year_id)
         : "",
+      state: isSet(object.state) ? globalThis.String(object.state) : "",
     };
   },
 
@@ -4693,6 +4809,9 @@ export const RemoveSchoolYearRequest: MessageFns<RemoveSchoolYearRequest> = {
     if (message.yearId !== "") {
       obj.yearId = message.yearId;
     }
+    if (message.state !== "") {
+      obj.state = message.state;
+    }
     return obj;
   },
 
@@ -4703,6 +4822,7 @@ export const RemoveSchoolYearRequest: MessageFns<RemoveSchoolYearRequest> = {
     const message = createBaseRemoveSchoolYearRequest();
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.yearId = object.yearId ?? "";
+    message.state = object.state ?? "";
     return message;
   },
 };

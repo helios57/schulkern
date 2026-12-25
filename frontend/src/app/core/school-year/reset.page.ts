@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { PreviewYearResetResponse, YearPreparation } from '../../../gen/schulkern/core/v1/school_year';
@@ -10,7 +10,7 @@ import { SchoolYearApi } from './school-year.api';
 
 /**
  * *Vorbereitung zurücksetzen?* (board Rollover, slice 11A.2b; UJ-07.E27), for the school admin: what goes and what stays, before the click; and an
- * empty year can be removed.
+ * empty year can be removed. The numbers follow what others change meanwhile, and only what was shown goes.
  */
 @Component({
   selector: 'sk-year-reset-page',
@@ -31,15 +31,18 @@ export class YearResetPage {
   protected readonly problem = signal('');
 
   constructor() {
-    void this.load();
+    effect(() => {
+      this.api.changes();
+      untracked(() => void this.load());
+    });
   }
 
   protected async reset(): Promise<void> {
-    await this.run(() => this.api.reset(this.year()!.yearId), '/school-year');
+    await this.run(() => this.api.reset(this.year()!.yearId, this.counts()!.state), '/school-year');
   }
 
   protected async remove(): Promise<void> {
-    await this.run(() => this.api.remove(this.year()!.yearId), '/settings');
+    await this.run(() => this.api.remove(this.year()!.yearId, this.counts()!.state), '/settings');
   }
 
   private async run(change: () => Promise<void>, then: string): Promise<void> {
@@ -51,26 +54,39 @@ export class YearResetPage {
       await this.lead(() => ({ commands: [then], extras: { replaceUrl: true } }));
     } catch (error) {
       console.warn('the preparation was not reset', error);
-      const kept = error instanceof GrpcError && error.code === GrpcStatus.FAILED_PRECONDITION;
-      this.problem.set(this.i18n.t(kept ? 'schoolyear.reset.notEmpty' : 'schoolyear.notSaved'));
-      if (kept) await this.load();
-    } finally {
+      const code = error instanceof GrpcError ? error.code : undefined;
+      this.problem.set(
+        this.i18n.t(
+          code === GrpcStatus.FAILED_PRECONDITION
+            ? 'schoolyear.reset.notEmpty'
+            : code === GrpcStatus.ABORTED
+              ? 'schoolyear.reset.stale'
+              : 'schoolyear.notSaved',
+        ),
+      );
       this.saving.set(false);
+      await this.load();
     }
   }
 
+  private last = 0;
   private async load(): Promise<void> {
+    const mine = ++this.last;
     try {
       const year = await this.api.preparation();
-      if (!year) {
+      const counts = year && (await this.api.previewReset(year.yearId));
+      // A newer answer is on its way, or the page leaves after its own change.
+      if (mine !== this.last || this.saving()) return;
+      if (!year || !counts) {
         await this.lead(() => ({ commands: ['/school-year'], extras: { replaceUrl: true } }));
         return;
       }
-      this.counts.set(await this.api.previewReset(year.yearId));
+      this.counts.set(counts);
       this.year.set(year);
+      this.failed.set(false);
     } catch (error) {
       console.warn('the preparation did not load', error);
-      this.failed.set(true);
+      if (mine === this.last) this.failed.set(true);
     }
   }
 }

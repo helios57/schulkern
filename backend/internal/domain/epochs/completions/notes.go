@@ -76,21 +76,23 @@ type epochFacts struct {
 	first, last time.Time
 }
 
-// epochOf reads an epoch; id "" is the one that runs today, else the latest that has started. NOT_FOUND "epoch" for none.
+// epochOf reads an epoch; id "" is the one that runs today, else the latest that has started, of a year that is released. NOT_FOUND "epoch" for none.
 func epochOf(ctx context.Context, db catalog.DB, today time.Time, id string) (epochFacts, error) {
 	var e epochFacts
 	var err error
-	const cols = `SELECT epoch_id::text, number, lower(active_period), upper(active_period) - 1 FROM epochs `
 	switch {
 	case id == "":
-		err = db.QueryRow(ctx, cols+`WHERE lower(active_period) <= $1::date ORDER BY (active_period @> $1::date) DESC, lower(active_period) DESC LIMIT 1`,
+		err = db.QueryRow(ctx, `SELECT epoch_id::text, number, lower(active_period), upper(active_period) - 1 FROM epochs
+			WHERE lower(active_period) <= $1::date AND year_released(academic_year_id) ORDER BY (active_period @> $1::date) DESC, lower(active_period) DESC LIMIT 1`,
 			dateText(today)).Scan(&e.id, &e.number, &e.first, &e.last)
 	case !isUUID(id):
 		return e, status.Error(codes.InvalidArgument, "epoch_id")
 	default:
-		err = db.QueryRow(ctx, cols+`WHERE epoch_id = $1::uuid`, id).Scan(&e.id, &e.number, &e.first, &e.last)
+		var found catalog.Epoch
+		found, err = catalog.Find(ctx, db, id)
+		e = epochFacts{found.ID, found.Number, found.First, found.Last}
 	}
-	if errors.Is(err, pgx.ErrNoRows) {
+	if errors.Is(err, pgx.ErrNoRows) || errors.Is(err, catalog.ErrNotFound) {
 		return e, status.Error(codes.NotFound, "epoch")
 	}
 	return e, err

@@ -111,21 +111,23 @@ export class SchoolYearApi {
     return firstValueFrom(this.transport.request(this.service, this.service.methods.previewYearReset, { yearId }));
   }
 
-  async reset(yearId: string): Promise<void> {
+  async reset(yearId: string, state: string): Promise<void> {
     await firstValueFrom(
       this.transport.request(this.service, this.service.methods.resetYearPreparation, {
         idempotencyKey: crypto.randomUUID(),
         yearId,
+        state,
       }),
     );
     this.undo.set(null);
   }
 
-  async remove(yearId: string): Promise<void> {
+  async remove(yearId: string, state: string): Promise<void> {
     await firstValueFrom(
       this.transport.request(this.service, this.service.methods.removeSchoolYear, {
         idempotencyKey: crypto.randomUUID(),
         yearId,
+        state,
       }),
     );
     this.undo.set(null);

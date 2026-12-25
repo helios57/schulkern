@@ -110,6 +110,8 @@ type Student struct {
 	ClassName, LevelName, CoachName             string
 	RuleClassName, RuleLevelName, RuleCoachName string
 	Guardians                                   int
+	// Who will be her guardian once she is enrolled (Entry.Guardian), "" for nobody named yet.
+	GuardianName, GuardianEmail string
 	// Hand is what stands by hand, also while she goes.
 	Hand      Choice
 	SetByName string
@@ -129,6 +131,7 @@ func Students(ctx context.Context, db Querier, yearID, studentID string) ([]Stud
 		       coalesce(c.name, ''), coalesce(l.name, ''), coalesce(co.first_name || ' ' || co.last_name, ''),
 		       coalesce(rc.name, ''), coalesce(rl.name, ''), coalesce(ru.first_name || ' ' || ru.last_name, ''),
 		       (SELECT count(*) FROM student_guardians g WHERE g.student_id = y.student_id AND g.valid_period @> y.first_day)::int,
+		       coalesce(en.guardian_first_name || ' ' || en.guardian_last_name, ''), coalesce(en.guardian_email, ''),
 		       coalesce(sb.first_name || ' ' || sb.last_name, ''), h.set_at,
 		       h.grade::integer, CASE WHEN h.class_set THEN coalesce(h.class_id::text, '') END, h.level_id::text, CASE WHEN h.coach_set THEN coalesce(h.coach_user_id::text, '') END
 		FROM year_enrolments($1::uuid, year_base_day($1::uuid)) y JOIN students s USING (student_id)
@@ -136,6 +139,7 @@ func Students(ctx context.Context, db Querier, yearID, studentID string) ([]Stud
 		LEFT JOIN classes c ON c.class_id = y.class_id LEFT JOIN school_levels l ON l.level_id = y.level_id LEFT JOIN users co ON co.user_id = y.coach
 		LEFT JOIN classes rc ON rc.class_id = y.rule_class_id LEFT JOIN school_levels rl ON rl.level_id = y.rule_level_id LEFT JOIN users ru ON ru.user_id = y.rule_coach
 		LEFT JOIN year_student_choices h ON h.academic_year_id = $1::uuid AND h.student_id = y.student_id LEFT JOIN users sb ON sb.user_id = h.set_by
+		LEFT JOIN student_entries en ON en.student_id = y.student_id
 		WHERE nullif($2, '')::uuid IS NULL OR y.student_id = nullif($2, '')::uuid
 		ORDER BY s.last_name COLLATE "und-x-icu", s.first_name COLLATE "und-x-icu", y.student_id`, yearID, studentID)
 	if err != nil {
@@ -146,7 +150,7 @@ func Students(ctx context.Context, db Querier, yearID, studentID string) ([]Stud
 		err = r.Scan(&c.StudentID, &c.State, &c.FromClassID, &c.FromLevelID, &c.FromGrade, &c.Grade, &c.ClassID, &c.LevelID, &c.LevelByHand, &c.OwnCoachID, &c.CoachID,
 			&c.CoachLost, &c.FirstDay, &c.NewGroup, &c.ByHand, &c.RuleGoes, &c.RuleGrade, &c.RuleClassID, &c.RuleLevelID, &c.RuleCoachID, &c.Version, &c.Changed,
 			&s.FirstName, &s.LastName, &s.BirthDate, &s.FromClassName, &s.FromLevelName, &s.FromCoachName, &s.ClassName, &s.LevelName, &s.CoachName,
-			&s.RuleClassName, &s.RuleLevelName, &s.RuleCoachName, &s.Guardians, &s.SetByName, &s.SetAt,
+			&s.RuleClassName, &s.RuleLevelName, &s.RuleCoachName, &s.Guardians, &s.GuardianName, &s.GuardianEmail, &s.SetByName, &s.SetAt,
 			&s.Hand.Grade, &s.Hand.ClassID, &s.Hand.LevelID, &s.Hand.CoachID)
 		return s, err
 	})
@@ -181,7 +185,7 @@ type Group struct {
 	Grade                      int
 	// ToClassID is where they go, "" while that is open.
 	ToClassID, ToClassName string
-	// New: the group did not exist when the year was created.
+	// New: the group came up after the year was created, and nobody has confirmed where it goes.
 	New bool
 	// RuleDiffers: the rule would send them to RuleClassName now ("" for open), not where it did then.
 	RuleDiffers   bool
@@ -202,7 +206,7 @@ func Groups(ctx context.Context, db Querier, yearID string, children []Child) ([
 		}
 	}
 	rows, err := db.Query(ctx, `
-		SELECT f.class_id::text, f.name, g.grade, coalesce(t.class_id::text, ''), coalesce(t.name, ''), m.from_class_id IS NULL,
+		SELECT f.class_id::text, f.name, g.grade, coalesce(t.class_id::text, ''), coalesce(t.name, ''), m.from_class_id IS NULL OR m.arose AND m.set_at IS NULL,
 		       m.from_class_id IS NOT NULL AND r.now IS DISTINCT FROM m.proposed_class_id, coalesce(n.name, ''), coalesce(m.row_version, 0)
 		FROM unnest($2::uuid[], $3::int[]) g (class_id, grade) JOIN classes f ON f.class_id = g.class_id
 		CROSS JOIN LATERAL (SELECT proposed_class($1::uuid, g.class_id, g.grade) AS now) r

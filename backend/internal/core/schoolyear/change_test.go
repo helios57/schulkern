@@ -364,6 +364,14 @@ func TestMovesAndClasses(t *testing.T) {
 	}
 }
 
+// seen is what somebody reads who looks at the year now.
+func (s *suite) seen(yearID string) schoolyear.Seen {
+	s.t.Helper()
+	p, err := schoolyear.Count(context.Background(), s.pool, yearID)
+	s.must(err)
+	return schoolyear.Seen{State: p.State}
+}
+
 // UJ-07.E27 (Go side): what goes and what stays, the first proposal again, and an empty year that can be removed.
 func TestResetAndRemove(t *testing.T) {
 	s := newSuite(t)
@@ -381,21 +389,36 @@ func TestResetAndRemove(t *testing.T) {
 	s.exec(`DELETE FROM classes WHERE academic_year_id = $1::uuid AND name = '5./6. Klasse'`, y.ID)
 	s.exec(`INSERT INTO classes (academic_year_id, name) VALUES ($1::uuid, 'Neu')`, y.ID)
 	p, err := schoolyear.Count(context.Background(), s.pool, y.ID)
-	if err != nil || p != (schoolyear.Prepared{Choices: 2, Moves: 2, Classes: 4, Entries: 1}) {
+	if err != nil || p != (schoolyear.Prepared{Choices: 2, Moves: 2, Classes: 4, Entries: 1, Holidays: p.Holidays, State: p.State}) || p.State == "" {
 		t.Errorf("before: %+v %v", p, err)
 	}
 	remove := func(keeps ...schoolyear.Keeps) error {
 		return s.tx(func(ctx context.Context, tx pgx.Tx) error {
-			return schoolyear.Remove(ctx, tx, s.now, s.actor, y.ID, keeps...)
+			return schoolyear.Remove(ctx, tx, s.now, s.actor, y.ID, s.seen(y.ID), keeps...)
 		})
 	}
 	if err := remove(); !errors.Is(err, schoolyear.ErrNotEmpty) {
 		t.Errorf("removing a year with a child who enters: %v", err)
 	}
-	s.must(s.tx(func(ctx context.Context, tx pgx.Tx) error {
-		_, err := schoolyear.Reset(ctx, tx, s.now, s.actor, y.ID)
-		return err
-	}))
+	reset := func(seen schoolyear.Seen) error {
+		return s.tx(func(ctx context.Context, tx pgx.Tx) error {
+			_, err := schoolyear.Reset(ctx, tx, s.now, s.actor, y.ID, seen)
+			return err
+		})
+	}
+	// She read what goes, and then somebody changed a child again: the numbers are the same, and still nothing goes that she has not seen.
+	seen := s.seen(y.ID)
+	s.must(s.set(y, schoolyear.Choice{Grade: of(5)}, "Ida"))
+	if err := reset(seen); !errors.Is(err, schoolyear.ErrStale) {
+		t.Errorf("a reset of something she has not seen: %v", err)
+	}
+	// Whoever a restriction names reads the numbers without the child kept from her, and confirms those.
+	ida := s.student(y, "Ida").StudentID
+	without, err := schoolyear.Count(context.Background(), s.pool, y.ID, ida)
+	if err != nil || without.Choices != 1 || without.State == s.seen(y.ID).State {
+		t.Errorf("without Ida: %+v %v", without, err)
+	}
+	s.must(reset(schoolyear.Seen{State: without.State, Without: []string{ida}}))
 	if got := s.groups(y.ID); got != first {
 		t.Errorf("the groups after the reset:\n%s\nwant\n%s", got, first)
 	}
@@ -403,7 +426,7 @@ func TestResetAndRemove(t *testing.T) {
 		t.Errorf("the classes after the reset: %s, want %s", got, firstClasses)
 	}
 	s.want(y.ID, map[string]string{"Noa Zimmerli": "ENTERS 1 Basisstufe Kindergarten Hofer", "Ida Kälin": "STAYS 4 Basisstufe Primarschule Hofer"})
-	if p, err := schoolyear.Count(context.Background(), s.pool, y.ID); err != nil || p != (schoolyear.Prepared{Entries: 1}) {
+	if p, err := schoolyear.Count(context.Background(), s.pool, y.ID); err != nil || p != (schoolyear.Prepared{Entries: 1, Holidays: p.Holidays, State: p.State}) {
 		t.Errorf("after: %+v %v", p, err)
 	}
 	s.exec(`DELETE FROM student_entries`)
@@ -450,10 +473,12 @@ func TestChanges_everyStatementFails(t *testing.T) {
 			return err
 		},
 		"a reset": func(ctx context.Context, tx pgx.Tx) error {
-			_, err := schoolyear.Reset(ctx, tx, s.now, s.actor, y.ID)
+			_, err := schoolyear.Reset(ctx, tx, s.now, s.actor, y.ID, s.seen(y.ID))
 			return err
 		},
-		"a remove": func(ctx context.Context, tx pgx.Tx) error { return schoolyear.Remove(ctx, tx, s.now, s.actor, y.ID) },
+		"a remove": func(ctx context.Context, tx pgx.Tx) error {
+			return schoolyear.Remove(ctx, tx, s.now, s.actor, y.ID, s.seen(y.ID))
+		},
 	} {
 		failed := 0
 		for i := 1; ; i++ {

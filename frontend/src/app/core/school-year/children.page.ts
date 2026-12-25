@@ -20,6 +20,7 @@ const SHOW_KEYS: Record<Show, I18nKey> = {
   enters: 'schoolyear.show.enters',
   goes: 'schoolyear.show.goes',
   repeats: 'schoolyear.show.repeats',
+  goUp: 'schoolyear.show.goUp',
   level: 'schoolyear.show.level',
 };
 

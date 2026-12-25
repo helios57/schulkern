@@ -209,10 +209,10 @@ type view struct {
 	people  []person
 }
 
-// epochOnDay is the epoch whose days hold the day; ok is false for a day in no epoch.
+// epochOnDay is the epoch whose days hold the day; ok is false for a day in no epoch, and in one of a year that nobody has released.
 func epochOnDay(ctx context.Context, db catalog.DB, day time.Time) (e catalog.Epoch, ok bool, err error) {
 	var id string
-	err = db.QueryRow(ctx, `SELECT epoch_id::text FROM epochs WHERE active_period @> $1::date`, dateText(day)).Scan(&id)
+	err = db.QueryRow(ctx, `SELECT epoch_id::text FROM epochs WHERE active_period @> $1::date AND year_released(academic_year_id)`, dateText(day)).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return e, false, nil
 	}

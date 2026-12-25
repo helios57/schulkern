@@ -284,6 +284,10 @@ message YearStudent {
   string set_by_name = 16;
   // When.
   google.protobuf.Timestamp set_at = 17;
+  // Who becomes the guardian of a child who enters, once she is enrolled; empty for nobody named.
+  string guardian_name = 18;
+  // Her email address.
+  string guardian_email = 19;
 }
 
 // The choice for one child, all of it.
@@ -364,7 +368,7 @@ message AddYearStudentRequest {
   string coach_user_id = 9;
   // The language of the family, for example de-CH.
   string locale = 10;
-  // The first name of a guardian; all three empty for none yet.
+  // The first name of a guardian, who gets no account and no right before the child is enrolled; all three empty for none yet.
   string guardian_first_name = 11;
   // Her last name.
   string guardian_last_name = 12;
@@ -439,8 +443,12 @@ message PreviewYearResetResponse {
   int32 classes = 3;
   // Children who enter: they stay.
   int32 entries = 4;
-  // The year has no epoch and no child who enters, so it can be removed.
+  // No child enters with the year and no feature has planned anything in it, so it can be removed.
   bool removable = 5;
+  // Its holidays: they stay after a reset and go with the year.
+  int32 holidays = 6;
+  // What was read, for the reset or the removal: another one as soon as something changed.
+  string state = 7;
 }
 
 // Takes back everything that stands by hand.
@@ -449,6 +457,8 @@ message ResetYearPreparationRequest {
   string idempotency_key = 1;
   // The school year (UUID).
   string year_id = 2;
+  // The state PreviewYearReset answered with; ABORTED stale when something changed since.
+  string state = 3;
 }
 
 // The first proposal holds again.
@@ -460,6 +470,8 @@ message RemoveSchoolYearRequest {
   string idempotency_key = 1;
   // The school year (UUID).
   string year_id = 2;
+  // The state PreviewYearReset answered with; ABORTED stale when something changed since.
+  string state = 3;
 }
 
 // The year is gone.

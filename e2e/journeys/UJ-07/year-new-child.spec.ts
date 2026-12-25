@@ -6,7 +6,7 @@ import { seed } from '../../fixtures/seed';
 // UJ-07: a child enters with the new year (slice 11A.2b, REQ-CUST-ACAD-080; board YearStudents). She is only in 2027/28, and nobody is told.
 
 test.describe('UJ-07 a new child in the next school year', () => {
-  test('the secretary adds Noa with her mother, and 2026/27 does not know her @UJ-07.S28', async ({
+  test('the secretary adds Noa with her mother, and 2026/27 does not know her @UJ-07.S28 @phone', async ({
     page,
     newPage,
     server,

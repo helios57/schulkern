@@ -18,6 +18,9 @@
         <div class="sk-over">{{ i18n.t('schoolyear.child.over', { year: data()!.yearName }) }}</div>
         <h1 class="sk-h1 sk-m0" data-e2e="schoolyear.child.title">{{ name() }}</h1>
         <p class="sk-sm sk-muted sk-m0" data-e2e="schoolyear.child.today">{{ today() }}</p>
+        @if (guardian()) {
+          <p class="sk-sm sk-muted sk-m0" data-e2e="schoolyear.child.guardian">{{ guardian() }}</p>
+        }
         <div class="sk-cluster">
           @for (m of marks(c); track m.key) {
             <span skChip [tone]="m.tone" data-e2e="schoolyear.child.mark">{{ i18n.t(m.key, m.params) }}</span>

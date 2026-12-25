@@ -67,7 +67,7 @@ CREATE FUNCTION year_enrolments(p_year uuid, p_day date) RETURNS TABLE (
     SELECT b.student_id, s.state, b.from_class_id, b.from_grade, b.from_level_id, g.grade, k.class_id, l.level_id,
            v.present AND h.level_id IS NULL AND r.kept_level IS NOT NULL, o.own, coalesce(o.own, t.class_teacher_user_id),
            CASE WHEN v.present AND NOT coalesce(h.coach_set, false) THEN w.lost END, b.first_day,
-           v.present AND NOT b.enters AND h.grade IS NULL AND m.from_class_id IS NULL,
+           v.present AND NOT b.enters AND h.grade IS NULL AND (m.from_class_id IS NULL OR m.arose AND m.set_at IS NULL),
            (h.goes IS NOT NULL)::integer + 2 * (h.grade IS NOT NULL)::integer + 4 * coalesce(h.class_set, false)::integer
                + 8 * (h.level_id IS NOT NULL)::integer + 16 * coalesce(h.coach_set, false)::integer,
            b.finishes, b.next_grade, k.rule_class_id, r.level_id, coalesce(CASE WHEN w.lost IS NULL THEN b.had END, t.class_teacher_user_id),

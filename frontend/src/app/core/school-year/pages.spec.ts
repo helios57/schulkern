@@ -9,6 +9,7 @@ import { peopleDictionary } from '../people/people.i18n';
 import { YearChildPage } from './child.page';
 import { YearChildrenPage } from './children.page';
 import { child } from './children.testing';
+import { YearResetPage } from './reset.page';
 import { SchoolYearApi, Undo } from './school-year.api';
 import { schoolYearDictionary } from './school-year.i18n';
 
@@ -17,8 +18,16 @@ async function render<T>(page: Type<T>, students: YearStudent[], params: Record<
   const changes = signal(0);
   const saved: YearStudentSave[][] = [];
   const server = { students };
+  const preview = { choices: 1, moves: 0, classes: 0, entries: 0, holidays: 2, removable: true, state: 'a' };
+  const seen = (_: string, state: string) =>
+    state === preview.state ? Promise.resolve() : Promise.reject(new GrpcError(GrpcStatus.ABORTED, 'stale'));
   const api = {
     changes,
+    preview,
+    preparation: () => Promise.resolve({ yearId: 'y1', name: '2027/28' }),
+    previewReset: () => Promise.resolve({ ...preview }),
+    reset: vi.fn(seen),
+    remove: vi.fn(seen),
     undo: signal<Undo | null>(null),
     students: (id = '') =>
       Promise.resolve({
@@ -63,8 +72,11 @@ async function render<T>(page: Type<T>, students: YearStudent[], params: Record<
   const fixture = TestBed.createComponent(page);
   const el: HTMLElement = fixture.nativeElement;
   const settle = async () => {
-    for (let i = 0; i < 30; i++) await Promise.resolve();
-    await fixture.whenStable();
+    // Twice: an effect that loads runs only while the page settles, and what it loaded is drawn after that.
+    for (let round = 0; round < 2; round++) {
+      for (let i = 0; i < 30; i++) await Promise.resolve();
+      await fixture.whenStable();
+    }
   };
   const all = (id: string) => [...el.querySelectorAll<HTMLElement>(`[data-e2e="${id}"]`)];
   const at = (id: string) => all(id)[0];
@@ -188,5 +200,48 @@ describe('one child in the year in preparation', () => {
     expect(saved[0]![0]).toMatchObject({ version: 3n, choice: { classId: 'b' } });
     await press('schoolyear.child.follow');
     expect(saved[1]![0]!.choice!.classId).toBeUndefined();
+  });
+
+  it('asks before the answer to the change drops what is typed', async () => {
+    const hand = child({ changed: true, version: 3n, choice: { ...child().choice!, classId: 'b' } });
+    const { at, press, choose, saved } = await render(YearChildPage, [hand], { id: 'mara' });
+    for (const answer of ['schoolyear.child.keep', 'schoolyear.child.follow']) {
+      await choose('schoolyear.child.coach', 'l');
+      await press(answer);
+      expect(at('shell.leave')).toBeDefined();
+      await press('shell.leave.stay');
+      expect((at('schoolyear.child.coach') as HTMLSelectElement).value).toBe('l');
+    }
+    expect(saved).toEqual([]);
+    await press('schoolyear.child.keep');
+    await press('shell.leave.go');
+    expect(saved[0]![0]!.choice).toMatchObject({ classId: 'b', coachUserId: undefined });
+  });
+
+  it('names who becomes the guardian of a child who enters', async () => {
+    const noa = child({ guardianName: 'Vera Zimmerli', guardianEmail: 'vera.zimmerli@example.ch' });
+    const { texts } = await render(YearChildPage, [noa], { id: 'mara' });
+    expect(texts('schoolyear.child.guardian')[0]).toContain('Vera Zimmerli, vera.zimmerli@example.ch');
+  });
+});
+
+describe('the reset of the preparation', () => {
+  it('sends what it has shown, follows a change, and says when it was late', async () => {
+    const { api, press, texts, changes, settle, go } = await render(YearResetPage, []);
+    expect(texts('schoolyear.reset.goes')[0]).toContain('von Hand gesetzt ist (1)');
+    expect(texts('schoolyear.remove.text')[0]).toContain('Ferien und freie Tage eingetragen (2)');
+    Object.assign(api.preview, { choices: 4, state: 'b' });
+    changes.set(1);
+    await settle();
+    expect(texts('schoolyear.reset.goes')[0]).toContain('(4)');
+    Object.assign(api.preview, { choices: 5, state: 'c' });
+    await press('schoolyear.reset.confirm');
+    expect(api.reset).toHaveBeenLastCalledWith('y1', 'b');
+    expect(texts('schoolyear.problem')[0]).toContain('Gemacht wurde nichts');
+    expect(texts('schoolyear.reset.goes')[0]).toContain('(5)');
+    expect(go).not.toHaveBeenCalled();
+    await press('schoolyear.remove');
+    expect(api.remove).toHaveBeenLastCalledWith('y1', 'c');
+    expect(String(go.mock.calls[0]![0])).toBe('/settings');
   });
 });

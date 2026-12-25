@@ -26,7 +26,7 @@ CREATE INDEX classes_copied_from_idx ON classes (copied_from);
 
 -- Where the children of a class who reach a grade go in the year that is prepared; to_class_id NULL: child by child. Written when the year is
 -- created, so nothing that happens in the current year moves a group silently: proposed_class_id is what the rule said then, and a
--- difference is shown.
+-- difference is shown. arose: the group came up later, by a change of the current year (year_groups_arise), and is new until somebody confirms it.
 CREATE TABLE year_class_moves (
     academic_year_id  uuid        NOT NULL REFERENCES academic_years (academic_year_id) ON DELETE CASCADE,
     from_class_id     uuid        NOT NULL REFERENCES classes (class_id) ON DELETE CASCADE,
@@ -35,6 +35,7 @@ CREATE TABLE year_class_moves (
     proposed_class_id uuid        REFERENCES classes (class_id) ON DELETE SET NULL,
     set_by            uuid        REFERENCES users (user_id) ON DELETE SET NULL,
     set_at            timestamptz,
+    arose             boolean     NOT NULL DEFAULT false,
     row_version       bigint      NOT NULL DEFAULT 1,
     PRIMARY KEY (academic_year_id, from_class_id, new_grade)
 );
@@ -94,7 +95,7 @@ CREATE FUNCTION year_enrolments(p_year uuid, p_day date) RETURNS TABLE (
         FROM (
             SELECT g.student_id, g.state, g.from_class_id, g.from_grade, g.from_level_id, g.grade, g.first_day, g.had, g.level_by_hand, g.level_id,
                    CASE WHEN g.state = 'STAYS' THEN CASE WHEN m.from_class_id IS NOT NULL THEN m.to_class_id ELSE proposed_class(p_year, g.from_class_id, g.grade) END END AS class_id,
-                   g.state = 'STAYS' AND m.from_class_id IS NULL AS new_group,
+                   g.state = 'STAYS' AND (m.from_class_id IS NULL OR m.arose AND m.set_at IS NULL) AS new_group,
                    CASE WHEN g.had IS NULL THEN NULL
                         WHEN staff_goes_before(g.had, g.first_day) THEN 'EXIT'
                         WHEN NOT may_coach(g.had) THEN 'ROLE'
@@ -141,6 +142,22 @@ CREATE FUNCTION prepare_year(p_year uuid) RETURNS void LANGUAGE sql AS $$
           WHERE NOT year_released(p_year) AND e.active_period @> year_base_day(p_year) AND e.grade < s.last_grade) g
     ON CONFLICT DO NOTHING;
 $$;
+
+-- A group that comes up while the year is prepared gets its row at that moment, so it does not move silently either: whatever changes an enrolment of
+-- the current year (a page, an import, a job) ends here. It costs nothing while no year is in preparation.
+CREATE FUNCTION year_groups_arise() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    INSERT INTO year_class_moves (academic_year_id, from_class_id, new_grade, to_class_id, proposed_class_id, arose)
+    SELECT g.year, g.class_id, g.grade, p.class_id, p.class_id, true
+    FROM (SELECT DISTINCT y.academic_year_id AS year, e.class_id, e.grade + 1 AS grade
+          FROM academic_years y CROSS JOIN school_settings s JOIN student_enrollments e ON e.active_period @> year_base_day(y.academic_year_id) AND e.grade < s.last_grade
+          WHERE NOT year_released(y.academic_year_id)) g
+    CROSS JOIN LATERAL (SELECT proposed_class(g.year, g.class_id, g.grade) AS class_id) p
+    WHERE NOT EXISTS (SELECT 1 FROM year_class_moves m WHERE m.academic_year_id = g.year AND m.from_class_id = g.class_id AND m.new_grade = g.grade)
+    ON CONFLICT DO NOTHING;
+    RETURN NULL;
+END $$;
+CREATE TRIGGER student_enrollments_groups AFTER INSERT OR UPDATE ON student_enrollments FOR EACH STATEMENT EXECUTE FUNCTION year_groups_arise();
 
 -- What an installation has prepared of its next year so far (slice 1D.19).
 SELECT prepare_year(academic_year_id) FROM academic_years WHERE NOT year_released(academic_year_id);

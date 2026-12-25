@@ -15,6 +15,7 @@
 #                     unless another run of the project still needs them; the volumes stay.
 #                     ci/clean.sh removes the volumes too, and the projects of working copies
 #                     that no longer exist
+#   SCHULKERN_CPUSET  the processor threads of the services and the runs (deploy/compose.yaml); empty for all
 #   COMPOSE_PROJECT_NAME, project
 #                     the compose project of this working copy (exported, so every docker compose
 #                     call of the caller uses it)
@@ -22,6 +23,18 @@
 # Git Bash would rewrite /work/... arguments into Windows paths.
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'
 compose="docker compose --progress=quiet -f deploy/compose.yaml"
+# On a developer machine the services and the runs of a working copy get the first half of the processor threads (AGENTS.md §9 *Environment*), so
+# nproc in the container says half too and the gates start half as many workers. SCHULKERN_CPUSET overrides it ("0-3"; "all" for every thread); in CI
+# nothing is limited. Working copies share the same half, so several runs together stay below it too.
+if [ -z "${SCHULKERN_CPUSET:-}" ] && [ -z "${CI:-}" ]; then
+  threads=$(docker info --format '{{.NCPU}}' 2> /dev/null || true)
+  case "$threads" in
+    '' | *[!0-9]* | 0 | 1) ;;
+    *) SCHULKERN_CPUSET="0-$((threads / 2 - 1))" ;;
+  esac
+fi
+if [ "${SCHULKERN_CPUSET:-}" = all ]; then SCHULKERN_CPUSET=""; fi
+export SCHULKERN_CPUSET="${SCHULKERN_CPUSET:-}"
 # Every working copy is a compose project of its own: its own PostgreSQL, Mailpit, node_modules and
 # database volume, so the gates of two checkouts or worktrees on one machine never meet. The name
 # is "schulkern-" and a checksum of the path of the repository root; an explicit

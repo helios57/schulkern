@@ -379,6 +379,7 @@
   "trail.change.familyCheckDone": "Vertrag für {child} geprüft nach der Änderung der Rechte vom {day}",
   "rights.linked": "Dieser Elternteil ist schon verknüpft.",
   "rights.mailDomain": "In der Demo sind nur Adressen der Demo erlaubt.",
+  "rights.waits": "Dieses Kind kommt erst mit dem nächsten Schuljahr. Eine Bezugsperson kannst du erfassen, sobald es eingeteilt und das Schuljahr freigegeben ist.",
   "audit.fieldCorrected": "{name}: {field} korrigiert ({before} → {after})",
   "audit.correctionRemoved": "{name}: Korrektur von {field} aufgehoben",
   "audit.personUpdated": "{name}: {field} geändert",

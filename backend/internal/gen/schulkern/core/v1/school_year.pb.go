@@ -1173,7 +1173,11 @@ type YearStudent struct {
 	// Who set the choice; empty for nobody.
 	SetByName string `protobuf:"bytes,16,opt,name=set_by_name,json=setByName,proto3" json:"set_by_name,omitempty"`
 	// When.
-	SetAt         *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=set_at,json=setAt,proto3" json:"set_at,omitempty"`
+	SetAt *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=set_at,json=setAt,proto3" json:"set_at,omitempty"`
+	// Who becomes the guardian of a child who enters, once she is enrolled; empty for nobody named.
+	GuardianName string `protobuf:"bytes,18,opt,name=guardian_name,json=guardianName,proto3" json:"guardian_name,omitempty"`
+	// Her email address.
+	GuardianEmail string `protobuf:"bytes,19,opt,name=guardian_email,json=guardianEmail,proto3" json:"guardian_email,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1325,6 +1329,20 @@ func (x *YearStudent) GetSetAt() *timestamppb.Timestamp {
 		return x.SetAt
 	}
 	return nil
+}
+
+func (x *YearStudent) GetGuardianName() string {
+	if x != nil {
+		return x.GuardianName
+	}
+	return ""
+}
+
+func (x *YearStudent) GetGuardianEmail() string {
+	if x != nil {
+		return x.GuardianEmail
+	}
+	return ""
 }
 
 // The choice for one child, all of it.
@@ -1716,7 +1734,7 @@ type AddYearStudentRequest struct {
 	CoachUserId string `protobuf:"bytes,9,opt,name=coach_user_id,json=coachUserId,proto3" json:"coach_user_id,omitempty"`
 	// The language of the family, for example de-CH.
 	Locale string `protobuf:"bytes,10,opt,name=locale,proto3" json:"locale,omitempty"`
-	// The first name of a guardian; all three empty for none yet.
+	// The first name of a guardian, who gets no account and no right before the child is enrolled; all three empty for none yet.
 	GuardianFirstName string `protobuf:"bytes,11,opt,name=guardian_first_name,json=guardianFirstName,proto3" json:"guardian_first_name,omitempty"`
 	// Her last name.
 	GuardianLastName string `protobuf:"bytes,12,opt,name=guardian_last_name,json=guardianLastName,proto3" json:"guardian_last_name,omitempty"`
@@ -2252,8 +2270,12 @@ type PreviewYearResetResponse struct {
 	Classes int32 `protobuf:"varint,3,opt,name=classes,proto3" json:"classes,omitempty"`
 	// Children who enter: they stay.
 	Entries int32 `protobuf:"varint,4,opt,name=entries,proto3" json:"entries,omitempty"`
-	// The year has no epoch and no child who enters, so it can be removed.
-	Removable     bool `protobuf:"varint,5,opt,name=removable,proto3" json:"removable,omitempty"`
+	// No child enters with the year and no feature has planned anything in it, so it can be removed.
+	Removable bool `protobuf:"varint,5,opt,name=removable,proto3" json:"removable,omitempty"`
+	// Its holidays: they stay after a reset and go with the year.
+	Holidays int32 `protobuf:"varint,6,opt,name=holidays,proto3" json:"holidays,omitempty"`
+	// What was read, for the reset or the removal: another one as soon as something changed.
+	State         string `protobuf:"bytes,7,opt,name=state,proto3" json:"state,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2323,13 +2345,29 @@ func (x *PreviewYearResetResponse) GetRemovable() bool {
 	return false
 }
 
+func (x *PreviewYearResetResponse) GetHolidays() int32 {
+	if x != nil {
+		return x.Holidays
+	}
+	return 0
+}
+
+func (x *PreviewYearResetResponse) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
 // Takes back everything that stands by hand.
 type ResetYearPreparationRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The school year (UUID).
-	YearId        string `protobuf:"bytes,2,opt,name=year_id,json=yearId,proto3" json:"year_id,omitempty"`
+	YearId string `protobuf:"bytes,2,opt,name=year_id,json=yearId,proto3" json:"year_id,omitempty"`
+	// The state PreviewYearReset answered with; ABORTED stale when something changed since.
+	State         string `protobuf:"bytes,3,opt,name=state,proto3" json:"state,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2378,6 +2416,13 @@ func (x *ResetYearPreparationRequest) GetYearId() string {
 	return ""
 }
 
+func (x *ResetYearPreparationRequest) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
 // The first proposal holds again.
 type ResetYearPreparationResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -2421,7 +2466,9 @@ type RemoveSchoolYearRequest struct {
 	// A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The school year (UUID).
-	YearId        string `protobuf:"bytes,2,opt,name=year_id,json=yearId,proto3" json:"year_id,omitempty"`
+	YearId string `protobuf:"bytes,2,opt,name=year_id,json=yearId,proto3" json:"year_id,omitempty"`
+	// The state PreviewYearReset answered with; ABORTED stale when something changed since.
+	State         string `protobuf:"bytes,3,opt,name=state,proto3" json:"state,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2466,6 +2513,13 @@ func (x *RemoveSchoolYearRequest) GetIdempotencyKey() string {
 func (x *RemoveSchoolYearRequest) GetYearId() string {
 	if x != nil {
 		return x.YearId
+	}
+	return ""
+}
+
+func (x *RemoveSchoolYearRequest) GetState() string {
+	if x != nil {
+		return x.State
 	}
 	return ""
 }
@@ -2635,7 +2689,7 @@ const file_schulkern_core_v1_school_year_proto_rawDesc = "" +
 	"\x06_gradeB\v\n" +
 	"\t_class_idB\v\n" +
 	"\t_level_idB\x10\n" +
-	"\x0e_coach_user_id\"\xeb\x05\n" +
+	"\x0e_coach_user_id\"\xb7\x06\n" +
 	"\vYearStudent\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1d\n" +
@@ -2660,7 +2714,9 @@ const file_schulkern_core_v1_school_year_proto_rawDesc = "" +
 	"incomplete\x18\x0f \x01(\bR\n" +
 	"incomplete\x12\x1e\n" +
 	"\vset_by_name\x18\x10 \x01(\tR\tsetByName\x121\n" +
-	"\x06set_at\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\x05setAt\"\x81\x01\n" +
+	"\x06set_at\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\x05setAt\x12#\n" +
+	"\rguardian_name\x18\x12 \x01(\tR\fguardianName\x12%\n" +
+	"\x0eguardian_email\x18\x13 \x01(\tR\rguardianEmail\"\x81\x01\n" +
 	"\x0fYearStudentSave\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x18\n" +
@@ -2724,20 +2780,24 @@ const file_schulkern_core_v1_school_year_proto_rawDesc = "" +
 	"\bclass_id\x18\x03 \x01(\tR\aclassId\"\x19\n" +
 	"\x17RemoveYearClassResponse\"2\n" +
 	"\x17PreviewYearResetRequest\x12\x17\n" +
-	"\ayear_id\x18\x01 \x01(\tR\x06yearId\"\x9c\x01\n" +
+	"\ayear_id\x18\x01 \x01(\tR\x06yearId\"\xce\x01\n" +
 	"\x18PreviewYearResetResponse\x12\x18\n" +
 	"\achoices\x18\x01 \x01(\x05R\achoices\x12\x14\n" +
 	"\x05moves\x18\x02 \x01(\x05R\x05moves\x12\x18\n" +
 	"\aclasses\x18\x03 \x01(\x05R\aclasses\x12\x18\n" +
 	"\aentries\x18\x04 \x01(\x05R\aentries\x12\x1c\n" +
-	"\tremovable\x18\x05 \x01(\bR\tremovable\"_\n" +
+	"\tremovable\x18\x05 \x01(\bR\tremovable\x12\x1a\n" +
+	"\bholidays\x18\x06 \x01(\x05R\bholidays\x12\x14\n" +
+	"\x05state\x18\a \x01(\tR\x05state\"u\n" +
 	"\x1bResetYearPreparationRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
-	"\ayear_id\x18\x02 \x01(\tR\x06yearId\"\x1e\n" +
-	"\x1cResetYearPreparationResponse\"[\n" +
+	"\ayear_id\x18\x02 \x01(\tR\x06yearId\x12\x14\n" +
+	"\x05state\x18\x03 \x01(\tR\x05state\"\x1e\n" +
+	"\x1cResetYearPreparationResponse\"q\n" +
 	"\x17RemoveSchoolYearRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
-	"\ayear_id\x18\x02 \x01(\tR\x06yearId\"\x1a\n" +
+	"\ayear_id\x18\x02 \x01(\tR\x06yearId\x12\x14\n" +
+	"\x05state\x18\x03 \x01(\tR\x05state\"\x1a\n" +
 	"\x18RemoveSchoolYearResponse\"\x18\n" +
 	"\x16YearPreparationChanged*\xb1\x01\n" +
 	"\x10YearStudentState\x12\"\n" +

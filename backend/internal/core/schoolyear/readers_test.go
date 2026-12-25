@@ -101,13 +101,14 @@ func TestNobodyElseReadsSchoolYears(t *testing.T) {
 // The same for the functions and views of the database.
 func TestNobodyElseReadsSchoolYears_sql(t *testing.T) {
 	why := map[string]string{
-		"year_released":    "the question itself",
-		"released_years":   "the answer for everybody else",
-		"logins_gone_from": "only the previous binary asks it (0472), and it looks for years with enrolments",
-		"bus_rides":        "how long an agreement holds; its days are school_days, which knows released years only",
-		"year_base_day":    "the year before the one that is prepared",
-		"year_enrolments":  "a year by its ID, released or prepared",
-		"prepare_year":     "writes the preparation",
+		"year_released":     "the question itself",
+		"released_years":    "the answer for everybody else",
+		"logins_gone_from":  "only the previous binary asks it (0472), and it looks for years with enrolments",
+		"bus_rides":         "how long an agreement holds; its days are school_days, which knows released years only",
+		"year_base_day":     "the year before the one that is prepared",
+		"year_enrolments":   "a year by its ID, released or prepared",
+		"prepare_year":      "writes the preparation",
+		"year_groups_arise": "writes the preparation",
 	}
 	rows, err := testfx.NewPool(t).Query(context.Background(), `
 		SELECT p.proname::text, p.prosrc FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.prosrc ~ '\macademic_years\M'
@@ -129,5 +130,35 @@ func TestNobodyElseReadsSchoolYears_sql(t *testing.T) {
 		if !got[name] {
 			t.Errorf("%s reads academic_years no more: take it off the list", name)
 		}
+	}
+}
+
+// Every table that hangs on a school year is named here with what happens to it when a year in preparation is removed, so a new one is decided on
+// and nothing somebody planned goes without a word.
+func TestWhatHangsOnAYear(t *testing.T) {
+	s := newSuite(t)
+	keeps := "keeps the year (schoolyear.Keeps)"
+	database := "keeps the year (the key of the database)"
+	goes := "part of the preparation: goes with it"
+	want := map[string]string{
+		"year_student_choices": goes, "year_class_moves": goes, "classes": goes,
+		"school_holidays": "goes with the year, and the question before the click names the number",
+		"epochs":          keeps, "epoch_year_settings": keeps, "year_summaries": keeps, "year_general_texts": keeps,
+		"school_dates": keeps, "date_letters": keeps,
+		"year_report_templates": keeps, "year_reports": keeps, "year_report_prints": keeps, "year_report_reminders": keeps,
+		"chores": database,
+	}
+	for _, name := range strings.Split(s.text(`SELECT string_agg(DISTINCT c.conrelid::regclass::text || ' ' || c.confdeltype::text, ',') FROM pg_constraint c WHERE c.confrelid = 'academic_years'::regclass AND c.contype = 'f'`), ",") {
+		table, onDelete, _ := strings.Cut(name, " ")
+		if want[table] == "" && onDelete == "c" {
+			t.Errorf("%s goes with the school year: say what happens to it when the year is removed", table)
+		}
+		if want[table] == database && onDelete == "c" {
+			t.Errorf("%s no longer keeps the year", table)
+		}
+		delete(want, table)
+	}
+	if len(want) != 0 {
+		t.Errorf("no table of a school year any more: %v", want)
 	}
 }

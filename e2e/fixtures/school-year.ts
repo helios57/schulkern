@@ -20,6 +20,11 @@ export async function inPreparation(page: Page, server: Server, mail: Mail, date
   await server.clock.set(`${date}T08:00:00+02:00`);
   storedFactor(server, 'karin', seed.people.karin.email);
   await signIn(page, server, mail, seed.people.karin.email);
+  await createYear(page, server);
+}
+
+/** Creates 2027/28 as the person signed in on the page, with its autumn holidays when asked for. */
+export async function createYear(page: Page, server: Server, autumn = false): Promise<void> {
   const rpc = await rawRpc(page.request, server.url);
   try {
     const settings = SettingsServiceDefinition;
@@ -34,7 +39,7 @@ export async function inPreparation(page: Page, server: Server, mail: Mail, date
             yearId: '',
             firstDay: day('2027-08-16'),
             lastDay: day('2028-07-07'),
-            holidays: [],
+            holidays: autumn ? [{ name: 'Herbstferien', firstDay: day('2027-10-11'), lastDay: day('2027-10-22') }] : [],
             released: false,
           },
         },

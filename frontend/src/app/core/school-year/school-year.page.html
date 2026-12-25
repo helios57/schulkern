@@ -122,6 +122,26 @@
           (submit)="$event.preventDefault(); saveClass()"
           data-e2e="schoolyear.class.form"
         >
+          @if (f.stale) {
+            <div class="sk-banner" role="alert" data-e2e="schoolyear.class.stale">
+              <sk-icon name="alert" />
+              <div class="sk-vstack sk-vstack--tight sk-grow">
+                <div>
+                  <span class="sk-strong">{{ i18n.t('schoolyear.stale', { child: f.opened!.name }) }}</span>
+                  {{ i18n.t('schoolyear.stale.typed') }}
+                </div>
+                <button
+                  skButton
+                  type="button"
+                  class="sk-self-start"
+                  (click)="reload()"
+                  data-e2e="schoolyear.class.reload"
+                >
+                  {{ i18n.t('schoolyear.stale.reload') }}
+                </button>
+              </div>
+            </div>
+          }
           <sk-field [label]="i18n.t('schoolyear.class.name')" [error]="nameError() ? i18n.t(nameError()!) : undefined">
             <input
               skInput
@@ -181,7 +201,13 @@
             <button skButton (click)="form.set(null)" data-e2e="schoolyear.class.cancel">
               {{ i18n.t('schoolyear.cancel') }}
             </button>
-            <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="schoolyear.class.save">
+            <button
+              skButton
+              variant="primary"
+              type="submit"
+              [disabled]="saving() || f.stale"
+              data-e2e="schoolyear.class.save"
+            >
               {{ i18n.t('schoolyear.save') }}
             </button>
           </div>

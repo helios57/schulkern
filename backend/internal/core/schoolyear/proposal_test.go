@@ -180,6 +180,12 @@ func TestProposal_followsTheCurrentYear(t *testing.T) {
 		"Nils Jost":     "",
 		"Alma Zimmerli": "STAYS 8 5./6. Klasse Primarschule Ryser",
 	})
+	// Lia's group arose just now. It stays where the rule sent it, also when the rule would say something else a moment later.
+	s.exec(`INSERT INTO classes (academic_year_id, name, copied_from) SELECT $1::uuid, 'Zweite', class_id FROM classes WHERE name = 'OS 8/9' AND academic_year_id <> $1::uuid`, y.ID)
+	s.exec(`UPDATE classes SET copied_from = NULL WHERE academic_year_id = $1::uuid AND name = '3./4. Klasse'`, y.ID)
+	s.want(y.ID, map[string]string{"Lia Bachmann": "STAYS 4 3./4. Klasse Primarschule Meier !"})
+	s.exec(`UPDATE classes SET copied_from = (SELECT class_id FROM classes WHERE name = '3./4. Klasse' AND academic_year_id <> $1::uuid) WHERE academic_year_id = $1::uuid AND name = '3./4. Klasse'`, y.ID)
+	s.exec(`DELETE FROM classes WHERE academic_year_id = $1::uuid AND name = 'Zweite'`, y.ID)
 	if got := s.student(y, "Mara"); !got.Changed || got.ClassName != "Basisstufe" || got.RuleClassName != "3./4. Klasse" {
 		t.Errorf("Mara, whose class stands by hand: %+v", got)
 	}

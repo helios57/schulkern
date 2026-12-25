@@ -215,8 +215,8 @@ func Again(ctx context.Context) (_ context.Context, ok bool) {
 	return context.WithValue(ctx, keptOutKey{}, k), true
 }
 
-// keptBack are the children kept from the caller of a command, for what it answers with from inside its transaction, such as the names in a warning.
-func keptBack(ctx context.Context) []string {
+// KeptBack are the children kept from the caller of a command, for what it answers with from inside its transaction, such as the names in a warning.
+func KeptBack(ctx context.Context) []string {
 	k, _ := ctx.Value(keptForKey{}).(keptOut)
 	return k.students
 }

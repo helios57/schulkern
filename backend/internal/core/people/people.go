@@ -108,6 +108,8 @@ var (
 	ErrEmailTaken = errors.New("people: the email address belongs to someone else")
 	// ErrNotFound: no person with that ID.
 	ErrNotFound = errors.New("people: not found")
+	// ErrWaits: the child waits for her enrolment, and nobody is her guardian before.
+	ErrWaits = errors.New("people: the student waits for her enrolment")
 	// ErrConflict: a concurrent command changed the same people; sending the command again succeeds.
 	ErrConflict = errors.New("people: a concurrent change; try again")
 )
@@ -255,16 +257,41 @@ func AddStudent(ctx context.Context, db DB, now time.Time, s NewStudent) (string
 	return id, nil
 }
 
+// GuardianToBe checks who will be linked as a guardian later and returns the normalized address; it changes nothing. ErrInvalid "guardian_name" or
+// "guardian_email", ErrEmailTaken for the account of a student.
+func GuardianToBe(ctx context.Context, db Querier, first, last, address string) (string, error) {
+	email, err := auth.NormalizeEmail(address)
+	if err != nil {
+		return "", invalid("guardian_email")
+	}
+	if strings.TrimSpace(first) == "" || strings.TrimSpace(last) == "" {
+		return "", invalid("guardian_name")
+	}
+	var student bool
+	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE email = $1::citext AND roles & $2 <> 0)`, email, int32(authz.RoleStudentOS)).Scan(&student); err != nil {
+		return "", fmt.Errorf("people: %w", err)
+	}
+	if student {
+		return "", ErrEmailTaken
+	}
+	return email, nil
+}
+
 // LinkGuardian links a guardian to a student for the days of g.Span (from today on without one) and returns the guardian's ID and
 // whether the guardian was created. A known account (by UserID or email) is linked, never
 // duplicated: it gains the guardian role if it lacks it. A link that exists already keeps its
 // rights and creates no second one (linked is false then). A new link is a row of the link's
-// history, by g.CreatedBy.
+// history, by g.CreatedBy. A child of the office who waits for her enrolment has no guardian yet (ErrWaits; schoolyear.Entry.Guardian).
 func LinkGuardian(ctx context.Context, db DB, now time.Time, today time.Time, studentID string, g NewGuardian) (guardianID string, created, linked bool, err error) {
 	// The student's row before any account's (the lock order, auth.lockAccount): the link below takes it
 	// through a foreign key anyway, and the roster commit and the invitation wave take students first.
-	if _, err := db.Exec(ctx, `SELECT 1 FROM students WHERE student_id = $1::uuid FOR NO KEY UPDATE`, studentID); err != nil {
+	var waits bool
+	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM student_entries n WHERE n.student_id = s.student_id AND n.source = 'OFFICE')
+		FROM students s WHERE s.student_id = $1::uuid FOR NO KEY UPDATE`, studentID).Scan(&waits); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return "", false, false, fmt.Errorf("people: locking a student: %w", err)
+	}
+	if waits {
+		return "", false, false, ErrWaits
 	}
 	userID := g.UserID
 	if userID == "" {

@@ -189,10 +189,11 @@ func (HalfDays) HalfDayEffects(ctx context.Context, db halfdays.Querier, _ time.
 		Text: i18n.T(c.Locale, line, map[string]string{"modules": strings.Join(outside, ", ")})}}, nil
 }
 
-// NextEpochStart is the first day on or after day on which an epoch starts.
+// NextEpochStart is the first day on or after day on which an epoch of a released year starts, for the staff also of the one in
+// preparation: families are told of the day.
 func (HalfDays) NextEpochStart(ctx context.Context, db halfdays.Querier, day time.Time) (time.Time, bool, error) {
 	var start time.Time
-	err := db.QueryRow(ctx, `SELECT lower(active_period) FROM epochs WHERE lower(active_period) >= $1::date ORDER BY 1 LIMIT 1`, day.Format(time.DateOnly)).Scan(&start)
+	err := db.QueryRow(ctx, `SELECT lower(active_period) FROM epochs WHERE lower(active_period) >= $1::date AND ($2 OR year_released(academic_year_id)) ORDER BY 1 LIMIT 1`, day.Format(time.DateOnly), catalog.StaffReads(ctx)).Scan(&start)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return time.Time{}, false, nil
 	}

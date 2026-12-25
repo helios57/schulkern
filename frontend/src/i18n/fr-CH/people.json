@@ -379,6 +379,7 @@
   "trail.change.familyCheckDone": "Contrat pour {child} vérifié après le changement des droits du {day}",
   "rights.linked": "Ce parent est déjà lié.",
   "rights.mailDomain": "Dans la démo, seules les adresses de la démo sont autorisées.",
+  "rights.waits": "Cet enfant n’arrive qu’avec la prochaine année scolaire. Tu pourras indiquer une personne de référence dès qu’il a une classe et que l’année est publiée.",
   "audit.fieldCorrected": "{name} : {field} corrigé ({before} → {after})",
   "audit.correctionRemoved": "{name} : correction de {field} annulée",
   "audit.personUpdated": "{name} : {field} modifié",

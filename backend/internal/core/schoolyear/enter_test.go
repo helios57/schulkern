@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/schoolyear"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 	"github.com/helios57/schulkern/backend/migrations"
@@ -374,4 +375,56 @@ func TestEnter_everyStatementFails(t *testing.T) {
 	if got := (schoolyear.ErrInvalid{Field: "grade"}).Error(); got != "schoolyear: invalid grade" {
 		t.Error(got)
 	}
+}
+
+// REQ-CUST-GOV-062: the guardian somebody names is words while the child waits, and becomes a guardian with the enrolment: her account opens again and gets
+// the role, and the link holds from that day.
+func TestEnter_theGuardianComesWithTheEnrolment(t *testing.T) {
+	s := newSuite(t)
+	year, class := s.year("2027/28", "2027-08-16", "2028-07-08", false)
+	left := s.text(`UPDATE users SET roles = 0, status = 'LOCKED', status_before_lock = 'ACTIVE' WHERE last_name = 'Brunner' RETURNING email::text`)
+	accounts := func() string {
+		return s.text(`SELECT concat_ws(' ', u.roles, u.status, u.last_name, sg.valid_period::text) FROM users u LEFT JOIN guardians g USING (user_id) LEFT JOIN student_guardians sg USING (guardian_id) WHERE u.email = $1`, left)
+	}
+	before := accounts()
+	e := schoolyear.Entry{StudentID: s.child("Noa"), FirstDay: date(2027, 8, 16), Grade: 1, ClassID: class, Source: schoolyear.Office, Guardian: &schoolyear.Guardian{FirstName: " Vera ", LastName: "Zimmerli", Email: " " + left}}
+	s.mustEnter(schoolyear.Waiting, e)
+	if got := accounts(); got != before {
+		t.Errorf("while she waits: %q, before %q", got, before)
+	}
+	link := func() error {
+		return s.tx(func(ctx context.Context, tx pgx.Tx) error {
+			_, _, _, err := people.LinkGuardian(ctx, tx, s.now, date(2027, 1, 11), e.StudentID, people.NewGuardian{FirstName: "Vera", LastName: "Zimmerli", Email: "vera@example.ch", Flags: people.DefaultFlags})
+			return err
+		})
+	}
+	if err := link(); !errors.Is(err, people.ErrWaits) {
+		t.Errorf("a link while she waits: %v", err)
+	}
+	guardian := e.Guardian
+	for _, g := range []schoolyear.Guardian{{FirstName: "Vera", LastName: "Zimmerli", Email: "vera"}, {LastName: "Zimmerli", Email: left}, {FirstName: "Vera", LastName: "Zimmerli", Email: s.text(`UPDATE users SET roles = roles | 2 WHERE last_name = 'Egli' RETURNING email::text`)}} {
+		e.Guardian = &g
+		if _, err := s.enter(e); err == nil {
+			t.Errorf("%+v is taken as a guardian", g)
+		}
+	}
+	// A later call without a guardian keeps the one who is named; so does a change of the grade.
+	e.Guardian, e.Grade = nil, 2
+	s.mustEnter(schoolyear.Waiting, e)
+	e.Guardian = guardian
+	e.Guardian.FirstName = "Verena"
+	s.mustEnter(schoolyear.Waiting, e)
+	if got := s.text(`SELECT concat_ws(' ', guardian_first_name, guardian_last_name, guardian_email, row_version) FROM student_entries`); got != "Verena Zimmerli "+left+" 3" {
+		t.Errorf("the entry: %q", got)
+	}
+	s.exec(`UPDATE academic_years SET released_at = $2 WHERE academic_year_id = $1::uuid`, year, s.now)
+	e.Guardian = nil
+	s.mustEnter(schoolyear.Enrolled, e)
+	if got := accounts(); got == before || !strings.HasSuffix(got, "[2027-01-11,)") || strings.HasPrefix(got, "0 ") {
+		t.Errorf("once she is enrolled: %q", got)
+	}
+	if n := s.text(`SELECT count(*)::text FROM users WHERE last_name = 'Zimmerli'`); n != "0" {
+		t.Errorf("%s new accounts, though the address has one", n)
+	}
+	s.must(link()) // from now on like for every child
 }

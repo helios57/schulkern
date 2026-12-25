@@ -29,10 +29,15 @@ CREATE TABLE student_entries (
     grade         smallint    NOT NULL CHECK (grade BETWEEN 0 AND 12),
     class_id      uuid        REFERENCES classes (class_id) ON DELETE SET NULL,
     coach_user_id uuid        REFERENCES users (user_id) ON DELETE SET NULL,
+    -- A guardian the office named with her: words, no account and no right. Only the enrolment makes somebody a guardian (people.LinkGuardian).
+    guardian_first_name text,
+    guardian_last_name  text,
+    guardian_email      text,
     source        text        NOT NULL CHECK (source IN ('OFFICE', 'ADMISSION', 'IMPORT')),
     entered_by    uuid        REFERENCES users (user_id) ON DELETE SET NULL,
     entered_at    timestamptz NOT NULL,
-    row_version   bigint      NOT NULL DEFAULT 1
+    row_version   bigint      NOT NULL DEFAULT 1,
+    CHECK (num_nulls(guardian_first_name, guardian_last_name, guardian_email) IN (0, 3))
 );
 CREATE INDEX student_entries_first_day_idx ON student_entries (first_day);
 CREATE INDEX student_entries_class_idx ON student_entries (class_id);

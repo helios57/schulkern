@@ -189,7 +189,7 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 		}
 		if in.TeacherID == "" && !in.ConfirmNoCoach {
 			// Whoever a pickup restriction names is asked about the others only.
-			kept := keptBack(ctx)
+			kept := KeptBack(ctx)
 			var names []string
 			for _, o := range orphans {
 				if !slices.Contains(kept, o.id) {

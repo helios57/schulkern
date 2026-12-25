@@ -781,6 +781,8 @@ func (s *Service) commandError(err error, what string) error {
 	case errors.As(err, &left):
 		// The form leads to her page, where she is hired again.
 		return status.Error(codes.AlreadyExists, "email_left:"+left.UserID)
+	case errors.Is(err, ErrWaits):
+		return status.Error(codes.FailedPrecondition, "student_waits")
 	case errors.Is(err, ErrEmailTaken):
 		return status.Error(codes.AlreadyExists, "email")
 	case errors.Is(err, ErrUndoOver):

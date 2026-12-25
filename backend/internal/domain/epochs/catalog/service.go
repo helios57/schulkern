@@ -99,7 +99,7 @@ func (s *Service) ListEpochs(ctx context.Context, req *epochsv1.ListEpochsReques
 	}
 	if next, released, found, err := NextYear(ctx, s.pool, cur); err != nil {
 		return nil, s.internal("reading the next school year", err)
-	} else if found && (released || staffReads(ctx)) {
+	} else if found && (released || StaffReads(ctx)) {
 		out.Years = append(out.Years, &epochsv1.EpochYear{Id: next.ID, FirstDay: dateProto(next.First), LastDay: dateProto(next.Last), Next: true})
 	}
 	out.YearId = year.ID

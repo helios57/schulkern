@@ -1,12 +1,13 @@
 // Package schoolyear answers which school year is today's and which years a person may see, and keeps what a school prepares for the next one
 // (REQ-CUST-ACAD-080 to -084, REQ-CUST-GOV-062; ADR-31; docs/architecture/SCHOOL-YEAR.md). Nothing prepared stands in a table of facts: a
-// child is enrolled in a released year or not at all. The package imports no other part of core but audit and authz, so all of them can ask it.
+// child is enrolled in a released year or not at all. core/people reads the table of the children who wait itself, because this package imports it.
 package schoolyear
 
 import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 	"uuid"
 
@@ -15,6 +16,8 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // Querier reads, in a transaction or from the pool.
@@ -39,8 +42,11 @@ const (
 	Import    Source = "IMPORT"
 )
 
-// Entry is a child who enters the school on a day. Her record exists; the links of her guardians are the caller's. ClassID and CoachUserID
-// may be empty: nobody has chosen them yet.
+// Guardian is somebody the office names as a guardian of a child who enters. She is words in the entry: her account, her role and her link come with the
+// enrolment, in the same transaction, and nothing of her account changes before (REQ-CUST-GOV-062).
+type Guardian struct{ FirstName, LastName, Email string }
+
+// Entry is a child who enters the school on a day. Her record exists. ClassID and CoachUserID may be empty: nobody has chosen them yet.
 type Entry struct {
 	StudentID string
 	FirstDay  time.Time
@@ -48,7 +54,9 @@ type Entry struct {
 	ClassID   string
 	// CoachUserID "" is the class teacher, as for every enrolment.
 	CoachUserID string
-	Source      Source
+	// Guardian is nil when nobody is named; an entry that has one keeps her then. After an accepted offer the guardians are linked by the caller.
+	Guardian *Guardian
+	Source   Source
 }
 
 // State says what became of an entry.
@@ -119,8 +127,12 @@ func Enter(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, e Entry) 
 	var yearID, from, to string
 	var released bool
 	err := tx.QueryRow(ctx, `
-		SELECT academic_year_id::text, greatest(lower(period), $1::date)::text, upper(period)::text, year_released(academic_year_id) FROM academic_years
-		WHERE upper(period) > $1::date ORDER BY lower(period) LIMIT 1 FOR SHARE`, day).Scan(&yearID, &from, &to, &released)
+		SELECT academic_year_id::text, greatest(lower(period), $1::date)::text, upper(period)::text FROM academic_years
+		WHERE upper(period) > $1::date ORDER BY lower(period) LIMIT 1 FOR SHARE`, day).Scan(&yearID, &from, &to)
+	if err == nil {
+		// Asked once the lock is held: a release that was under way is seen.
+		err = tx.QueryRow(ctx, `SELECT year_released($1::uuid)`, yearID).Scan(&released)
+	}
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return 0, fmt.Errorf("schoolyear: reading the year of an entry: %w", err)
 	}
@@ -134,6 +146,13 @@ func Enter(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, e Entry) 
 	}
 	if err := checkPlace(ctx, tx, yearID, e); err != nil {
 		return 0, err
+	}
+	var g Guardian
+	if e.Guardian != nil {
+		g = Guardian{FirstName: strings.TrimSpace(e.Guardian.FirstName), LastName: strings.TrimSpace(e.Guardian.LastName)}
+		if g.Email, err = people.GuardianToBe(ctx, tx, g.FirstName, g.LastName, e.Guardian.Email); err != nil {
+			return 0, err
+		}
 	}
 	var enrolled, same bool
 	if err := tx.QueryRow(ctx, `
@@ -158,21 +177,33 @@ func Enter(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, e Entry) 
 			e.StudentID, from, to, e.Grade, e.ClassID, e.CoachUserID); err != nil {
 			return 0, fmt.Errorf("schoolyear: enrolling: %w", err)
 		}
-		if _, err := tx.Exec(ctx, `DELETE FROM student_entries WHERE student_id = $1::uuid`, e.StudentID); err != nil {
+		var was Guardian
+		if err := tx.QueryRow(ctx, `DELETE FROM student_entries WHERE student_id = $1::uuid
+			RETURNING coalesce(guardian_first_name, ''), coalesce(guardian_last_name, ''), coalesce(guardian_email, '')`, e.StudentID).
+			Scan(&was.FirstName, &was.LastName, &was.Email); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return 0, fmt.Errorf("schoolyear: ending an entry: %w", err)
+		}
+		if g == (Guardian{}) {
+			g = was
+		}
+		if err := link(ctx, tx, now, actor, e.StudentID, g); err != nil {
+			return 0, err
 		}
 		return Enrolled, audit.Append(ctx, tx, now, entry)
 	}
 	entry.After = e.FirstDay.Format("02.01.2006")
 	// Nothing is written, and nothing audited, when she waits with the same values already.
 	tag, err := tx.Exec(ctx, `
-		INSERT INTO student_entries AS s (student_id, first_day, grade, class_id, coach_user_id, source, entered_by, entered_at)
-		VALUES ($1::uuid, $2::date, $3, nullif($4, '')::uuid, nullif($5, '')::uuid, $6, nullif($7, '')::uuid, $8)
+		INSERT INTO student_entries AS s (student_id, first_day, grade, class_id, coach_user_id, source, entered_by, entered_at, guardian_first_name, guardian_last_name, guardian_email)
+		VALUES ($1::uuid, $2::date, $3, nullif($4, '')::uuid, nullif($5, '')::uuid, $6, nullif($7, '')::uuid, $8, nullif($9, ''), nullif($10, ''), nullif($11, ''))
 		ON CONFLICT (student_id) DO UPDATE SET first_day = EXCLUDED.first_day, grade = EXCLUDED.grade, class_id = EXCLUDED.class_id,
 		       coach_user_id = EXCLUDED.coach_user_id, source = EXCLUDED.source, entered_by = EXCLUDED.entered_by, entered_at = EXCLUDED.entered_at,
-		       row_version = s.row_version + 1
-		WHERE (s.first_day, s.grade, s.class_id, s.coach_user_id) IS DISTINCT FROM (EXCLUDED.first_day, EXCLUDED.grade, EXCLUDED.class_id, EXCLUDED.coach_user_id)`,
-		e.StudentID, day, e.Grade, e.ClassID, e.CoachUserID, string(e.Source), actor.UserID, now)
+		       guardian_first_name = coalesce(EXCLUDED.guardian_first_name, s.guardian_first_name), guardian_last_name = coalesce(EXCLUDED.guardian_last_name, s.guardian_last_name),
+		       guardian_email = coalesce(EXCLUDED.guardian_email, s.guardian_email), row_version = s.row_version + 1
+		WHERE (s.first_day, s.grade, s.class_id, s.coach_user_id) IS DISTINCT FROM (EXCLUDED.first_day, EXCLUDED.grade, EXCLUDED.class_id, EXCLUDED.coach_user_id)
+		   OR EXCLUDED.guardian_email IS NOT NULL AND (s.guardian_first_name, s.guardian_last_name, s.guardian_email)
+		      IS DISTINCT FROM (EXCLUDED.guardian_first_name, EXCLUDED.guardian_last_name, EXCLUDED.guardian_email)`,
+		e.StudentID, day, e.Grade, e.ClassID, e.CoachUserID, string(e.Source), actor.UserID, now, g.FirstName, g.LastName, g.Email)
 	if err != nil {
 		return 0, fmt.Errorf("schoolyear: writing an entry: %w", err)
 	}
@@ -180,6 +211,30 @@ func Enter(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, e Entry) 
 		return Waiting, nil
 	}
 	return Waiting, audit.Append(ctx, tx, now, entry)
+}
+
+// link makes the person the office named with a child who is enrolled now her guardian: the one moment in which an account is made, gets the role or
+// opens again, and in which the link begins.
+func link(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, studentID string, g Guardian) error {
+	if g == (Guardian{}) {
+		return nil
+	}
+	var locale string
+	if err := tx.QueryRow(ctx, `SELECT preferred_locale FROM students WHERE student_id = $1::uuid`, studentID).Scan(&locale); err != nil {
+		return fmt.Errorf("schoolyear: reading the language of a family: %w", err)
+	}
+	id, created, _, err := people.LinkGuardian(ctx, tx, now, Day(now), studentID, people.NewGuardian{FirstName: g.FirstName, LastName: g.LastName, Email: g.Email,
+		Locale: i18n.Locale(locale), Flags: people.DefaultFlags, CreatedBy: actor.UserID})
+	if err != nil {
+		return err
+	}
+	if created {
+		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.PersonCreated, SubjectKind: audit.KindGuardian, SubjectID: id}); err != nil {
+			return err
+		}
+	}
+	return audit.Append(ctx, tx, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.GuardianLinked, SubjectKind: audit.KindGuardian, SubjectID: id,
+		RelatedID: studentID, Field: "flags", After: strings.Join(people.DefaultFlags.Names(), ",")})
 }
 
 // checkPlace refuses a class of another year, or an archived one, and whoever cannot be chosen as a coach (may_coach).

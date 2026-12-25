@@ -337,7 +337,7 @@ schulkern/
 | **3** | School fees and meals: tuition with QR-bills and bank reconciliation, the childcare cost certificate, lunch billed in advance, staff meals, kitchen view, so the school can retire its old databases |
 | **4** | Payroll: monthly salaries of the staff, payslips, salary payments, salary certificates and the AHV annual list, so the school can drop its old staff database too |
 | **5–10** | Theme studio, schedules & accounts · health, learning & daily operations · safety · communication · admissions · privacy & M365 |
-| **11** | Full import, rollover, incident response, benchmark → **v1.0** |
+| **11** | Full import, incident response, benchmark → **v1.0** |
 
 Milestones and exit checks: [`docs/PLAN.md`](docs/PLAN.md); the slices of the current milestone as stories: the [board](https://github.com/users/helios57/projects/2).
 

@@ -33,6 +33,7 @@ var rawRoleReads = map[string]struct {
 	"internal/core/people/deputies.go":                 {1, "who is chosen as a deputy; what she reads is asked at the door"},
 	"internal/core/people/invite.go":                   {1, "who can be invited"},
 	"internal/core/people/locks.go":                    {1, "who is chosen as a teacher; what she reads is asked at the door"},
+	"internal/core/people/people.go":                   {1, "whether an address is a student's account: she is no guardian"},
 	"internal/core/people/read.go":                     {5, "the list and the page of the staff (the page shows the roles of today)"},
 	"internal/core/people/recoveries.go":               {1, "recoveries that end with the bits of the people they stand on"},
 	"internal/core/people/similar.go":                  {1, "the roles shown beside an account with a similar name"},

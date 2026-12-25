@@ -28,6 +28,8 @@ interface ClassForm {
   fields: YearClassFields;
   opened: YearClassFields | undefined;
   children: number;
+  /** Somebody else changed the class meanwhile: what was typed stays, and nothing is saved until the new state is loaded. */
+  stale: boolean;
 }
 
 const CLASS_ERRORS: Readonly<Record<string, I18nKey>> = {
@@ -96,7 +98,7 @@ export class SchoolYearPage {
       {
         id: 'goUp',
         label: t('schoolyear.number.goUp'),
-        show: 'level',
+        show: 'goUp',
         value: y.goUp,
         note: t('schoolyear.number.level', { n: y.changeLevel }),
       },
@@ -175,7 +177,20 @@ export class SchoolYearPage {
     );
   }
 
-  protected open(c?: YearClass): void {
+  /** Opens the form of a class, or an empty one; asks first when the form that is open has something typed. */
+  protected async open(c?: YearClass): Promise<void> {
+    if (await this.leave.mayLeave()) this.show(c);
+  }
+
+  /** The class as it is now replaces what was typed; when it is gone the form goes too. */
+  protected async reload(): Promise<void> {
+    await this.load();
+    const c = this.year()?.classes.find((x) => x.id === this.form()?.id);
+    if (c) this.show(c);
+    else this.form.set(null);
+  }
+
+  private show(c?: YearClass): void {
     this.problem.set('');
     this.nameError.set(null);
     const fields = {
@@ -184,7 +199,7 @@ export class SchoolYearPage {
       classTeacherUserId: c?.classTeacherUserId ?? '',
       places: c?.places ?? 0,
     };
-    this.form.set({ id: c?.id ?? '', fields, opened: c && { ...fields }, children: c?.children ?? 0 });
+    this.form.set({ id: c?.id ?? '', fields, opened: c && { ...fields }, children: c?.children ?? 0, stale: false });
   }
 
   protected set(patch: Partial<YearClassFields>): void {
@@ -197,18 +212,24 @@ export class SchoolYearPage {
 
   protected async saveClass(): Promise<void> {
     const f = this.form();
-    if (!f) return;
+    if (!f || f.stale) return;
     if (!f.fields.name.trim()) {
       this.nameError.set('schoolyear.class.error.empty');
       return;
     }
     await this.run(async () => {
-      await this.api.saveClass({
-        yearId: this.year()!.yearId,
-        classId: f.id,
-        fields: { ...f.fields, name: f.fields.name.trim() },
-        opened: f.opened,
-      });
+      try {
+        await this.api.saveClass({
+          yearId: this.year()!.yearId,
+          classId: f.id,
+          fields: { ...f.fields, name: f.fields.name.trim() },
+          opened: f.opened,
+        });
+      } catch (error) {
+        if (!(error instanceof GrpcError && error.code === GrpcStatus.ABORTED)) throw error;
+        this.form.set({ ...f, stale: true });
+        return;
+      }
       this.form.set(null);
     });
   }
@@ -235,7 +256,7 @@ export class SchoolYearPage {
       if (name) this.nameError.set(name);
       else if (error instanceof GrpcError && error.code === GrpcStatus.ABORTED)
         this.problem.set(this.i18n.t('schoolyear.stale.page'));
-      else if (error instanceof GrpcError && error.message.startsWith('class_used:'))
+      else if (error instanceof GrpcError && error.message === 'class_used')
         this.problem.set(this.i18n.t('schoolyear.class.used'));
       else this.problem.set(this.i18n.t('schoolyear.notSaved'));
     } finally {

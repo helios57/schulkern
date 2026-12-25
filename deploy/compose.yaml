@@ -8,6 +8,8 @@ name: schulkern
 
 services:
   postgres:
+    # Half of the machine outside CI, set by ci/compose.sh; empty: every thread. The same for the other two.
+    cpuset: "${SCHULKERN_CPUSET:-}"
     # The same digest goes into the cluster manifests (deploy/k8s, slice K8).
     image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     # Test fixture only: no password, reachable only inside the compose network.
@@ -27,6 +29,7 @@ services:
       retries: 60
 
   mailpit:
+    cpuset: "${SCHULKERN_CPUSET:-}"
     image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
     environment:
       # Every message of a run stays until the service stops (AGENTS.md §6.8: shared by the tests of a run and never cleared). The default keeps
@@ -34,6 +37,7 @@ services:
       MP_MAX_MESSAGES: "0"
 
   dev:
+    cpuset: "${SCHULKERN_CPUSET:-}"
     build:
       context: ../ci/toolchain
     image: schulkern-toolchain:local

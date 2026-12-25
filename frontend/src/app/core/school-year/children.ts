@@ -13,13 +13,25 @@ export const NONE = 'none';
 export const KEEP = 'keep';
 
 /** What the list shows. */
-export const SHOWS = ['all', 'noClass', 'noCoach', 'hand', 'changed', 'enters', 'goes', 'repeats', 'level'] as const;
+export const SHOWS = [
+  'all',
+  'noClass',
+  'noCoach',
+  'hand',
+  'changed',
+  'enters',
+  'goes',
+  'repeats',
+  'goUp',
+  'level',
+] as const;
 export type Show = (typeof SHOWS)[number];
 
 export const inYear = (s: YearStudent): boolean =>
   s.state === YearStudentState.YEAR_STUDENT_STATE_STAYS || s.state === YearStudentState.YEAR_STUDENT_STATE_ENTERS;
 
 export const repeats = (s: YearStudent): boolean => !!s.today && inYear(s) && s.next?.grade === s.today.grade;
+export const goesUp = (s: YearStudent): boolean => !!s.today && inYear(s) && (s.next?.grade ?? 0) > s.today.grade;
 export const changesLevel = (s: YearStudent): boolean =>
   !!s.today && inYear(s) && !!s.next?.levelId && s.next.levelId !== s.today.levelId;
 
@@ -37,6 +49,7 @@ const SHOW: Record<Show, (s: YearStudent) => boolean> = {
   enters: (s) => s.state === YearStudentState.YEAR_STUDENT_STATE_ENTERS,
   goes: (s) => !inYear(s),
   repeats,
+  goUp: goesUp,
   level: changesLevel,
 };
 

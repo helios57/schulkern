@@ -169,7 +169,7 @@ func reflectionsView(ctx context.Context, db catalog.DB, today time.Time, studen
 		}
 		out.Weeks = append(out.Weeks, row)
 	}
-	rows, err := db.Query(ctx, `SELECT epoch_id::text, number FROM epochs WHERE lower(active_period) <= $1::date ORDER BY lower(active_period) DESC LIMIT 12`, dateText(today))
+	rows, err := db.Query(ctx, `SELECT epoch_id::text, number FROM epochs WHERE lower(active_period) <= $1::date AND year_released(academic_year_id) ORDER BY lower(active_period) DESC LIMIT 12`, dateText(today))
 	if err != nil {
 		return nil, err
 	}

@@ -3,7 +3,6 @@ package yearrpc
 import (
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -39,7 +38,7 @@ func answer(err error) error {
 	case errors.As(err, &invalid):
 		return command.Invalid(invalid.Field)
 	case errors.As(err, &used):
-		return command.Refused(fmt.Sprintf("class_used:%d", used.Children))
+		return command.Refused("class_used") // without a number: whom a restriction names reads none of a child kept from her
 	case errors.Is(err, schoolyear.ErrNotFound):
 		return command.Missing("year")
 	case errors.Is(err, schoolyear.ErrReleased):
@@ -142,7 +141,7 @@ func studentProto(c schoolyear.Student) *corev1.YearStudent {
 		Proposal: &corev1.YearPlace{Grade: int32(c.RuleGrade), ClassId: c.RuleClassID, ClassName: c.RuleClassName, LevelId: c.RuleLevelID, LevelName: c.RuleLevelName,
 			CoachUserId: c.RuleCoachID, CoachName: c.RuleCoachName},
 		ProposalFinishes: c.RuleGoes, Choice: &corev1.YearChoice{}, Version: c.Version, Changed: c.Changed, LevelKept: c.LevelByHand, CoachLost: lost[c.CoachLost],
-		FirstDay: command.WireDay(c.FirstDay), Incomplete: c.FromClassID == "" && (c.Guardians == 0 || c.BirthDate == nil), SetByName: c.SetByName,
+		FirstDay: command.WireDay(c.FirstDay), Incomplete: c.FromClassID == "" && (c.Guardians == 0 && c.GuardianEmail == "" || c.BirthDate == nil), GuardianName: c.GuardianName, GuardianEmail: c.GuardianEmail, SetByName: c.SetByName,
 	}
 	if c.FromClassID != "" {
 		out.Today = &corev1.YearPlace{Grade: int32(c.FromGrade), ClassId: c.FromClassID, ClassName: c.FromClassName, LevelId: c.FromLevelID, LevelName: c.FromLevelName, CoachName: c.FromCoachName}
@@ -212,8 +211,8 @@ func (s *Service) SetYearClassMove(ctx context.Context, req *corev1.SetYearClass
 	return out, nil
 }
 
-// AddYearStudent adds a child who enters with the new year. Her guardian's rights begin with her first day, so neither the child nor the account
-// is in a list, a number or an invitation of the current year.
+// AddYearStudent adds a child who enters with the new year. She and the guardian named with her are in no list, number or invitation of the current
+// year, and nobody is a guardian before she is enrolled.
 func (s *Service) AddYearStudent(ctx context.Context, req *corev1.AddYearStudentRequest) (*corev1.AddYearStudentResponse, error) {
 	birth, ok := command.Day(req.GetBirthDate())
 	if req.GetBirthDate() != nil && !ok {
@@ -248,24 +247,13 @@ func (s *Service) AddYearStudent(ctx context.Context, req *corev1.AddYearStudent
 		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.PersonCreated, SubjectKind: audit.KindStudent, SubjectID: out.StudentId}); err != nil {
 			return err
 		}
+		// Only words until she is enrolled: no account is made or changed, and nobody has a right (schoolyear.Guardian).
+		var guardian *schoolyear.Guardian
 		if req.GetGuardianEmail() != "" || req.GetGuardianFirstName() != "" || req.GetGuardianLastName() != "" {
-			guardian, created, _, err := people.LinkGuardian(ctx, tx, now, first, out.StudentId, people.NewGuardian{FirstName: req.GetGuardianFirstName(), LastName: req.GetGuardianLastName(),
-				Email: req.GetGuardianEmail(), Locale: i18n.Locale(req.GetLocale()), Flags: people.DefaultFlags, CreatedBy: actor.UserID})
-			if err != nil {
-				return err
-			}
-			if created {
-				if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.PersonCreated, SubjectKind: audit.KindGuardian, SubjectID: guardian}); err != nil {
-					return err
-				}
-			}
-			if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.GuardianLinked, SubjectKind: audit.KindGuardian, SubjectID: guardian,
-				RelatedID: out.StudentId, Field: "flags", After: strings.Join(people.DefaultFlags.Names(), ",")}); err != nil {
-				return err
-			}
+			guardian = &schoolyear.Guardian{FirstName: req.GetGuardianFirstName(), LastName: req.GetGuardianLastName(), Email: req.GetGuardianEmail()}
 		}
 		_, err = schoolyear.Enter(ctx, tx, now, actor, schoolyear.Entry{StudentID: out.StudentId, FirstDay: first, Grade: int(req.GetGrade()), ClassID: req.GetClassId(),
-			CoachUserID: req.GetCoachUserId(), Source: schoolyear.Office})
+			CoachUserID: req.GetCoachUserId(), Guardian: guardian, Source: schoolyear.Office})
 		return err
 	})
 	if err != nil {
@@ -323,6 +311,7 @@ func (s *Service) PreviewYearReset(ctx context.Context, req *corev1.PreviewYearR
 			return err
 		}
 		out.Choices, out.Moves, out.Classes, out.Entries, out.Removable = int32(c.Choices), int32(c.Moves), int32(c.Classes), int32(c.Entries), c.Entries == 0
+		out.Holidays, out.State = int32(c.Holidays), c.State
 		for _, k := range s.keeps {
 			kept, err := k(ctx, tx, y.ID)
 			if err != nil {
@@ -342,7 +331,7 @@ func (s *Service) PreviewYearReset(ctx context.Context, req *corev1.PreviewYearR
 func (s *Service) ResetYearPreparation(ctx context.Context, req *corev1.ResetYearPreparationRequest) (*corev1.ResetYearPreparationResponse, error) {
 	out := &corev1.ResetYearPreparationResponse{}
 	if err := s.change(ctx, req.GetIdempotencyKey(), "ResetYearPreparation", req.GetYearId(), out, func(tx pgx.Tx, now time.Time, actor schoolyear.Actor) error {
-		_, err := schoolyear.Reset(ctx, tx, now, actor, req.GetYearId())
+		_, err := schoolyear.Reset(ctx, tx, now, actor, req.GetYearId(), schoolyear.Seen{State: req.GetState(), Without: people.KeptBack(ctx)})
 		return err
 	}); err != nil {
 		return nil, err
@@ -354,7 +343,7 @@ func (s *Service) ResetYearPreparation(ctx context.Context, req *corev1.ResetYea
 func (s *Service) RemoveSchoolYear(ctx context.Context, req *corev1.RemoveSchoolYearRequest) (*corev1.RemoveSchoolYearResponse, error) {
 	out := &corev1.RemoveSchoolYearResponse{}
 	if err := s.change(ctx, req.GetIdempotencyKey(), "RemoveSchoolYear", req.GetYearId(), out, func(tx pgx.Tx, now time.Time, actor schoolyear.Actor) error {
-		return schoolyear.Remove(ctx, tx, now, actor, req.GetYearId(), s.keeps...)
+		return schoolyear.Remove(ctx, tx, now, actor, req.GetYearId(), schoolyear.Seen{State: req.GetState(), Without: people.KeptBack(ctx)}, s.keeps...)
 	}); err != nil {
 		return nil, err
 	}

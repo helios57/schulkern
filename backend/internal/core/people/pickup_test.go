@@ -967,3 +967,43 @@ func TestPickup_failures(t *testing.T) {
 		}
 	}
 }
+
+// REQ-CUST-GOV-062: a child of the office who waits for her enrolment has no guardian yet, neither by the page nor by the import; who will be one is only checked.
+func TestLinkGuardian_aChildWhoWaits(t *testing.T) {
+	s := newSite(t)
+	bg := context.Background()
+	var noa string
+	if err := s.pool.QueryRow(bg, `WITH n AS (INSERT INTO students (first_name, last_name, preferred_locale, created_at, updated_at) VALUES ('Noa', 'Zimmerli', 'de-CH', $1, $1) RETURNING student_id)
+		INSERT INTO student_entries (student_id, first_day, grade, source, entered_at) SELECT student_id, '2027-08-16', 1, 'OFFICE', $1 FROM n RETURNING student_id::text`,
+		time.Date(2027, 1, 11, 8, 0, 0, 0, time.UTC)).Scan(&noa); err != nil {
+		t.Fatal(err)
+	}
+	_, err := s.svc.LinkGuardian(s.as("UP-09"), &corev1.LinkGuardianRequest{IdempotencyKey: key(1), StudentId: noa, FirstName: "Vera", LastName: "Zimmerli", Email: "vera@example.ch",
+		Flags: &corev1.GuardianFlags{Custody: true}})
+	if status.Code(err) != codes.FailedPrecondition || status.Convert(err).Message() != "student_waits" {
+		t.Errorf("the link of a child who waits: %v", err)
+	}
+	if n := s.count(`SELECT count(*) FROM users WHERE email = 'vera@example.ch'`); n != 0 {
+		t.Error("she has an account")
+	}
+	if email, err := people.GuardianToBe(bg, s.pool, "Vera", "Zimmerli", " Vera@Example.ch "); err != nil || email != "vera@example.ch" {
+		t.Errorf("GuardianToBe: %q %v", email, err)
+	}
+	var student string
+	if err := s.pool.QueryRow(bg, `SELECT email::text FROM users WHERE roles & 2 <> 0 ORDER BY email LIMIT 1`).Scan(&student); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		first, last, email string
+		want               error
+	}{{"Vera", "Zimmerli", "vera", people.ErrInvalid}, {" ", "Zimmerli", "vera@example.ch", people.ErrInvalid}, {"Vera", "", "vera@example.ch", people.ErrInvalid}, {"Vera", "Zimmerli", student, people.ErrEmailTaken}} {
+		if _, err := people.GuardianToBe(bg, s.pool, c.first, c.last, c.email); !errors.Is(err, c.want) {
+			t.Errorf("GuardianToBe(%q, %q, %q): %v, want %v", c.first, c.last, c.email, err, c.want)
+		}
+	}
+	gone, cancel := context.WithCancel(bg)
+	cancel()
+	if _, err := people.GuardianToBe(gone, s.pool, "Vera", "Zimmerli", "vera@example.ch"); !errors.Is(err, context.Canceled) {
+		t.Errorf("a database that does not answer: %v", err)
+	}
+}

@@ -563,6 +563,12 @@ func TestAYearInPreparation(t *testing.T) {
 			t.Errorf("%s: %v", who, got)
 		}
 	}
+	// After the last school day too the page opens on the year that ended, never on the one that nobody has released.
+	s.clock.Set(time.Date(2027, 7, 20, 8, 0, 0, 0, time.UTC))
+	if got := s.list(karin, ""); got.GetYearId() != s.year {
+		t.Errorf("in the summer the page of the school admin opens on another year: %v", got.GetYears())
+	}
+	s.clock.Set(time.Date(2027, 1, 11, 8, 0, 0, 0, time.UTC))
 	for _, who := range []string{lukas, mirjam, nora} {
 		if got := s.list(who, ""); len(got.GetYears()) != 1 {
 			t.Errorf("%s reads that there is a next year: %v", who, got.GetYears())

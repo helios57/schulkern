@@ -51,10 +51,11 @@ func ReadCompletionReminders(ctx context.Context, db Reader) (CompletionReminder
 	return r, nil
 }
 
-// NextEpoch is the epoch that begins next after e, in any school year; ok is false while none is saved.
+// NextEpoch is the epoch that begins next after e, in any school year; ok is false while none is saved. For a student or a guardian an epoch of a year
+// nobody has released is none (as in Find).
 func NextEpoch(ctx context.Context, db DB, e Epoch) (next Epoch, ok bool, err error) {
-	next, err = scanEpoch(db.QueryRow(ctx, selectEpoch+` WHERE lower(active_period) > $1::date ORDER BY lower(active_period), number LIMIT 1`,
-		e.First.Format(time.DateOnly)))
+	next, err = scanEpoch(db.QueryRow(ctx, selectEpoch+` WHERE lower(active_period) > $1::date AND ($2 OR year_released(academic_year_id)) ORDER BY lower(active_period), number LIMIT 1`,
+		e.First.Format(time.DateOnly), StaffReads(ctx)))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Epoch{}, false, nil
 	}

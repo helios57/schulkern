@@ -47,7 +47,13 @@
     <section class="sk-card sk-vstack sk-sy-narrow" aria-labelledby="sy-remove">
       <h2 class="sk-h3 sk-m0" id="sy-remove">{{ i18n.t('schoolyear.remove.title') }}</h2>
       @if (c.removable) {
-        <p class="sk-sm sk-m0">{{ i18n.t('schoolyear.remove.text', { year: y.name }) }}</p>
+        <p class="sk-sm sk-m0" data-e2e="schoolyear.remove.text">
+          {{
+            c.holidays
+              ? i18n.t('schoolyear.remove.holidays', { year: y.name, n: c.holidays })
+              : i18n.t('schoolyear.remove.text', { year: y.name })
+          }}
+        </p>
         <button
           skButton
           variant="danger"

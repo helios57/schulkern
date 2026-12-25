@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 	"uuid"
 
 	"google.golang.org/protobuf/encoding/protojson"
@@ -146,13 +147,13 @@ func answers(t *testing.T, name string, rpc *testfx.RPC, v ids) map[string]strin
 	slices.Sort(methods)
 	for _, m := range methods {
 		d := methodDesc(t, m)
-		if !readers.MatchString(m) || d.IsStreamingServer() || d.IsStreamingClient() {
+		if !readers.MatchString(m) {
 			continue
 		}
 		for i, req := range v.requests(d) {
 			got := answerTo(rpc, d, m, req)
 			out[fmt.Sprintf("%s %s %d", name, m, i)] = got
-			if got == "7 permission denied" {
+			if strings.HasPrefix(got, "7 permission denied") {
 				break
 			}
 		}
@@ -163,13 +164,32 @@ func answers(t *testing.T, name string, rpc *testfx.RPC, v ids) map[string]strin
 // version is a number that only says that somebody saved the settings.
 var version = regexp.MustCompile(`"version":\s*"\d+"`)
 
+// answerTo is the whole answer of a call: every message of a stream (the phone list, the class list, the coaches, the plans, the diagnoses, the emergency
+// list) up to its end.
 func answerTo(rpc *testfx.RPC, d protoreflect.MethodDescriptor, method string, req proto.Message) string {
-	res := dynamicpb.NewMessage(d.Output())
-	code, msg := rpc.Unary(method, req, res)
-	if code != 0 {
-		return fmt.Sprintf("%d %s", code, msg)
+	var text string
+	if d.IsStreamingServer() {
+		for stream := rpc.Open(method, req); ; {
+			r := rpc.Next(stream)
+			if r.Done && (r.Code != 0 || r.Reset) {
+				return fmt.Sprintf("%d %s after %s", r.Code, r.Message, text)
+			}
+			if r.Done {
+				break
+			}
+			res := dynamicpb.NewMessage(d.Output())
+			if err := proto.Unmarshal(r.Data, res); err != nil {
+				return err.Error()
+			}
+			text += protojson.MarshalOptions{}.Format(res) + " "
+		}
+	} else {
+		res := dynamicpb.NewMessage(d.Output())
+		if code, msg := rpc.Unary(method, req, res); code != 0 {
+			return fmt.Sprintf("%d %s", code, msg)
+		}
+		text = protojson.MarshalOptions{}.Format(res)
 	}
-	text := protojson.MarshalOptions{}.Format(res)
 	text = strings.ReplaceAll(text, `":  `, `": `) // protojson spaces its output by chance, so nobody relies on it
 	if strings.HasSuffix(method, "/GetSchoolSettings") {
 		text = version.ReplaceAllString(text, `"version": "0"`)
@@ -204,25 +224,18 @@ func differ(t *testing.T, what string, before, after map[string]string) {
 	}
 }
 
-// @UJ-07.E21
-func TestSchoolYear_aPreparationIsNoAnswerToAnybodyElse(t *testing.T) {
+// leakTest is a school with everybody who reads something of it.
+type leakTest struct {
+	*harness
+	karin *testfx.RPC
+	// known fills the requests; year is the next one once it is planned.
+	known ids
+	year  string
+}
+
+func newLeakTest(t *testing.T) *leakTest {
 	h := apiHarness(t, walkFeatures)
 	h.exec(`UPDATE student_enrollments SET coach_user_id = (SELECT user_id FROM users WHERE email = $1) WHERE student_id IN (SELECT student_id FROM students WHERE last_name = 'Keller')`, seed.Lukas.Email)
-	karin := h.rpcAs(seed.Karin)
-	staff, others := map[string]*testfx.RPC{}, map[string]*testfx.RPC{}
-	for _, p := range seed.People() {
-		switch {
-		case p.Status != "ACTIVE" || p.Roles&authz.Office != 0:
-		case p.Roles&(authz.RoleTeacher|authz.RoleCareStaff) != 0:
-			staff[p.Persona] = h.rpcAs(p)
-		default:
-			others[p.Persona] = h.rpcAs(p)
-		}
-	}
-	others["student"] = h.rpcAs(osStudent(t))
-	if len(staff) < 2 || len(others) < 6 {
-		t.Fatalf("%d staff, %d others", len(staff), len(others))
-	}
 	one := func(sql string, args ...any) string { return h.text(sql, args...) }
 	known := ids{
 		"student_id":  strings.Split(one(`SELECT string_agg(student_id::text, ',' ORDER BY first_name) FROM students WHERE first_name IN ('Leo', 'Emma', 'Dario', 'Norah')`), ","),
@@ -237,6 +250,70 @@ func TestSchoolYear_aPreparationIsNoAnswerToAnybodyElse(t *testing.T) {
 		"site_id":     {one(`SELECT coalesce((SELECT site_id::text FROM sites ORDER BY name LIMIT 1), '')`)},
 	}
 	known["coach_user_id"], known["teacher_id"], known["person_id"] = known["user_id"], known["user_id"], known["student_id"][:1]
+	return &leakTest{harness: h, karin: h.rpcAs(seed.Karin), known: known}
+}
+
+// people signs everybody in but the office and the school admin: the staff, who read what is planned, and the others.
+func (l *leakTest) people() (staff, others map[string]*testfx.RPC) {
+	staff, others = map[string]*testfx.RPC{}, map[string]*testfx.RPC{}
+	for _, p := range seed.People() {
+		switch {
+		case p.Status != "ACTIVE" || p.Roles&authz.Office != 0:
+		case p.Roles&(authz.RoleTeacher|authz.RoleCareStaff) != 0:
+			staff[p.Persona] = l.rpcAs(p)
+		default:
+			others[p.Persona] = l.rpcAs(p)
+		}
+	}
+	others["student"] = l.rpcAs(osStudent(l.t))
+	if len(staff) < 2 || len(others) < 6 {
+		l.t.Fatalf("%d staff, %d others", len(staff), len(others))
+	}
+	return staff, others
+}
+
+func (l *leakTest) all(people map[string]*testfx.RPC) map[string]string {
+	out := map[string]string{}
+	for _, name := range slices.Sorted(maps.Keys(people)) {
+		maps.Copy(out, answers(l.t, name, people[name], l.known))
+	}
+	return out
+}
+
+// plan creates the next year with its epochs, but nothing for the children yet: what staff plan is there.
+func (l *leakTest) plan() {
+	l.year = prepareYear(l.t, l.harness, l.karin)
+	unary(l.t, l.karin, "/schulkern.epochs.v1.CatalogService/SaveEpoch", &epochsv1.SaveEpochRequest{IdempotencyKey: uuid.New().String(), YearId: l.year, Dates: &epochsv1.EpochDates{
+		FirstDay: &commonv1.LocalDate{Year: 2027, Month: 8, Day: 16}, LastDay: &commonv1.LocalDate{Year: 2027, Month: 10, Day: 8},
+		EnrolmentFirstDay: &commonv1.LocalDate{Year: 2027, Month: 7, Day: 5}, EnrolmentLastDay: &commonv1.LocalDate{Year: 2027, Month: 7, Day: 9}, EnrolmentClosesAt: "18:00",
+		ClosingFirstDay: &commonv1.LocalDate{Year: 2027, Month: 10, Day: 4}, ClosingLastDay: &commonv1.LocalDate{Year: 2027, Month: 10, Day: 8}}}, &epochsv1.SaveEpochResponse{})
+	unary(l.t, l.karin, "/schulkern.epochs.v1.CatalogService/SetYearPlanningDate", &epochsv1.SetYearPlanningDateRequest{IdempotencyKey: uuid.New().String(), YearId: l.year,
+		Date: &commonv1.LocalDate{Year: 2027, Month: 1, Day: 11}}, &epochsv1.SetYearPlanningDateResponse{})
+	l.quiesce()
+}
+
+// children prepares everything about the children: every group and every child to another class, grade, level and coach, other class teachers, and three who
+// enter, with a guardian nobody knows, a mother of today and a teacher.
+func (l *leakTest) children() {
+	l.exec(`UPDATE year_class_moves m SET to_class_id = (SELECT class_id FROM classes c WHERE c.academic_year_id = $1::uuid AND c.class_id IS DISTINCT FROM m.to_class_id ORDER BY name LIMIT 1)`, l.year)
+	l.exec(`UPDATE classes SET class_teacher_user_id = (SELECT user_id FROM users WHERE email = $2), name = name || ' neu' WHERE academic_year_id = $1::uuid`, l.year, seed.Lukas.Email)
+	l.exec(`INSERT INTO year_student_choices (academic_year_id, student_id, grade, class_set, class_id, level_id, coach_set, coach_user_id, seen, set_at)
+		SELECT $1::uuid, e.student_id, CASE WHEN e.grade > 5 THEN 5 ELSE 11 END, true, (SELECT class_id FROM classes WHERE academic_year_id = $1::uuid ORDER BY name DESC LIMIT 1),
+		       (SELECT level_id FROM school_levels ORDER BY name LIMIT 1), true, (SELECT user_id FROM users WHERE email = $2), '', '2027-01-11T08:00:00Z'
+		FROM student_enrollments e WHERE e.active_period @> '2027-07-02'::date`, l.year, seed.Lukas.Email)
+	for _, c := range [][2]string{{"Noa", "ruth.zimmerli@example.ch"}, {"Ilan", seed.Mirjam.Email}, {"Ava", seed.Lukas.Email}} {
+		unary(l.t, l.karin, "/schulkern.core.v1.SchoolYearService/AddYearStudent", &corev1.AddYearStudentRequest{IdempotencyKey: uuid.New().String(), YearId: l.year, FirstName: c[0], LastName: "Zimmerli",
+			BirthDate: &commonv1.LocalDate{Year: 2021, Month: 3, Day: 14}, Grade: 1, Locale: "de-CH", GuardianFirstName: "Ruth", GuardianLastName: "Zimmerli", GuardianEmail: c[1]}, &corev1.AddYearStudentResponse{})
+	}
+	l.quiesce()
+}
+
+// @UJ-07.E21
+func TestSchoolYear_aPreparationIsNoAnswerToAnybodyElse(t *testing.T) {
+	t.Parallel()
+	h := newLeakTest(t)
+	staff, others := h.people()
+	one, known := func(sql string, args ...any) string { return h.text(sql, args...) }, h.known
 
 	// The feed of a mother: the calendar of her family.
 	var feed accountv1.CreateCalendarFeedResponse
@@ -250,61 +327,21 @@ func TestSchoolYear_aPreparationIsNoAnswerToAnybodyElse(t *testing.T) {
 		b, _ := io.ReadAll(res.Body)
 		return fmt.Sprintf("%d %x %d", res.StatusCode, sha256.Sum256(b), len(b))
 	}
-	all := func(people map[string]*testfx.RPC) map[string]string {
-		out := map[string]string{}
-		for _, name := range slices.Sorted(maps.Keys(people)) {
-			maps.Copy(out, answers(t, name, people[name], known))
-		}
-		return out
-	}
-
 	// Without a next year.
 	h.quiesce()
-	first, feedBefore := all(others), calendar()
-	differ(t, "the same school asked twice", first, all(others))
+	first, feedBefore := h.all(others), calendar()
+	differ(t, "the same school asked twice", first, h.all(others))
 	outside := func() string {
 		return one(`SELECT (SELECT count(*) FROM notifications) || ' notices, ' || (SELECT count(*) FROM background_jobs WHERE kind LIKE '%email%') || ' emails'`)
 	}
 	told := outside()
 
-	// The next year with its epochs, but nothing for the children yet: what staff plan is there.
-	var current corev1.GetSchoolSettingsResponse
-	unary(t, karin, "/schulkern.core.v1.SettingsService/GetSchoolSettings", &corev1.GetSchoolSettingsRequest{}, &current)
-	unary(t, karin, "/schulkern.core.v1.SettingsService/SaveSchoolSettings", &corev1.SaveSchoolSettingsRequest{
-		IdempotencyKey: uuid.New().String(), ExpectedVersion: current.GetSettings().GetVersion(),
-		Section: &corev1.SaveSchoolSettingsRequest_Calendar{Calendar: &corev1.SchoolCalendar{
-			FirstDay: &commonv1.LocalDate{Year: 2027, Month: 8, Day: 16}, LastDay: &commonv1.LocalDate{Year: 2028, Month: 7, Day: 7},
-			Holidays: []*corev1.Holiday{{Name: "Herbstferien", FirstDay: &commonv1.LocalDate{Year: 2027, Month: 10, Day: 11}, LastDay: &commonv1.LocalDate{Year: 2027, Month: 10, Day: 22}}}}},
-	}, &corev1.SaveSchoolSettingsResponse{})
-	year := one(`SELECT academic_year_id::text FROM academic_years WHERE NOT year_released(academic_year_id)`)
-	unary(t, karin, "/schulkern.epochs.v1.CatalogService/SaveEpoch", &epochsv1.SaveEpochRequest{IdempotencyKey: uuid.New().String(), YearId: year, Dates: &epochsv1.EpochDates{
-		FirstDay: &commonv1.LocalDate{Year: 2027, Month: 8, Day: 16}, LastDay: &commonv1.LocalDate{Year: 2027, Month: 10, Day: 8},
-		EnrolmentFirstDay: &commonv1.LocalDate{Year: 2027, Month: 7, Day: 5}, EnrolmentLastDay: &commonv1.LocalDate{Year: 2027, Month: 7, Day: 9}, EnrolmentClosesAt: "18:00",
-		ClosingFirstDay: &commonv1.LocalDate{Year: 2027, Month: 10, Day: 4}, ClosingLastDay: &commonv1.LocalDate{Year: 2027, Month: 10, Day: 8}}}, &epochsv1.SaveEpochResponse{})
-	unary(t, karin, "/schulkern.epochs.v1.CatalogService/SetYearPlanningDate", &epochsv1.SetYearPlanningDateRequest{IdempotencyKey: uuid.New().String(), YearId: year,
-		Date: &commonv1.LocalDate{Year: 2027, Month: 1, Day: 11}}, &epochsv1.SetYearPlanningDateResponse{})
-	h.quiesce()
-	planned := all(staff)
+	h.plan()
+	planned := h.all(staff)
+	h.children()
 
-	// Everything about the children: every group and every child to another class, grade, level and coach, other class teachers, and Noa, who enters, with
-	// her mother's account; a mother of today is linked to her too.
-	h.exec(`UPDATE year_class_moves m SET to_class_id = (SELECT class_id FROM classes c WHERE c.academic_year_id = $1::uuid AND c.class_id IS DISTINCT FROM m.to_class_id ORDER BY name LIMIT 1)`, year)
-	h.exec(`UPDATE classes SET class_teacher_user_id = (SELECT user_id FROM users WHERE email = $2), name = name || ' neu' WHERE academic_year_id = $1::uuid`, year, seed.Lukas.Email)
-	h.exec(`INSERT INTO year_student_choices (academic_year_id, student_id, grade, class_set, class_id, level_id, coach_set, coach_user_id, seen, set_at)
-		SELECT $1::uuid, e.student_id, CASE WHEN e.grade > 5 THEN 5 ELSE 11 END, true, (SELECT class_id FROM classes WHERE academic_year_id = $1::uuid ORDER BY name DESC LIMIT 1),
-		       (SELECT level_id FROM school_levels ORDER BY name LIMIT 1), true, (SELECT user_id FROM users WHERE email = $2), '', '2027-01-11T08:00:00Z'
-		FROM student_enrollments e WHERE e.active_period @> '2027-07-02'::date`, year, seed.Lukas.Email)
-	h.exec(`WITH u AS (INSERT INTO users (email, first_name, last_name, roles, status, preferred_locale, created_at, updated_at) VALUES ('ruth.zimmerli@example.ch', 'Ruth', 'Zimmerli', $1, 'NOT_INVITED', 'de-CH', '2027-01-11T08:00:00Z', '2027-01-11T08:00:00Z') RETURNING user_id),
-		g AS (INSERT INTO guardians (user_id, created_at, updated_at) SELECT user_id, '2027-01-11T08:00:00Z', '2027-01-11T08:00:00Z' FROM u RETURNING guardian_id),
-		s AS (INSERT INTO students (first_name, last_name, birth_date, preferred_locale, created_at, updated_at) VALUES ('Noa', 'Zimmerli', '2021-03-14', 'de-CH', '2027-01-11T08:00:00Z', '2027-01-11T08:00:00Z') RETURNING student_id),
-		l AS (INSERT INTO student_guardians (student_id, guardian_id, custody, academic_view, billing, pickup, consent_authority, info_only, valid_period)
-			SELECT student_id, guardian_id, true, true, true, true, true, false, '[2027-08-16,)'::daterange FROM s, g
-			UNION ALL SELECT student_id, guardian_id, true, true, true, true, true, false, '[2027-08-16,)' FROM s, guardians JOIN users USING (user_id) WHERE email = $2)
-		INSERT INTO student_entries (student_id, first_day, grade, source, entered_at) SELECT student_id, '2027-08-16', 1, 'OFFICE', '2027-01-11T08:00:00Z' FROM s`, int32(authz.RoleGuardian), seed.Mirjam.Email)
-	h.quiesce()
-
-	differ(t, "with a preparation", first, all(others))
-	differ(t, "teachers and care staff, with the children prepared", planned, all(staff))
+	differ(t, "with a preparation", first, h.all(others))
+	differ(t, "teachers and care staff, with the children prepared", planned, h.all(staff))
 	if got := calendar(); got != feedBefore {
 		t.Errorf("the calendar of the family: %s, before %s", got, feedBefore)
 	}
@@ -314,15 +351,15 @@ func TestSchoolYear_aPreparationIsNoAnswerToAnybodyElse(t *testing.T) {
 
 	// Every ID of the next year is an ID that does not exist: word for word the same refusal.
 	next := ids{
-		"year_id": {year}, "epoch_id": {one(`SELECT epoch_id::text FROM epochs WHERE academic_year_id = $1::uuid`, year)},
-		"class_id": {one(`SELECT class_id::text FROM classes WHERE academic_year_id = $1::uuid ORDER BY name LIMIT 1`, year)}, "student_id": {one(`SELECT student_id::text FROM student_entries`)},
+		"year_id": {h.year}, "epoch_id": {one(`SELECT epoch_id::text FROM epochs WHERE academic_year_id = $1::uuid`, h.year)},
+		"class_id": {one(`SELECT class_id::text FROM classes WHERE academic_year_id = $1::uuid ORDER BY name LIMIT 1`, h.year)}, "student_id": {one(`SELECT student_id::text FROM student_entries JOIN students USING (student_id) WHERE first_name = 'Ilan'`)},
 	}
 	asked := 0
 	unknown := func(people map[string]*testfx.RPC, fields ...string) {
 		for _, name := range slices.Sorted(maps.Keys(people)) {
 			for _, m := range authz.RPCs() {
 				d := methodDesc(t, m)
-				if !readers.MatchString(m) || d.IsStreamingServer() || d.IsStreamingClient() {
+				if !readers.MatchString(m) {
 					continue
 				}
 				for _, field := range fields {
@@ -357,9 +394,47 @@ func TestSchoolYear_aPreparationIsNoAnswerToAnybodyElse(t *testing.T) {
 		t.Errorf("only %d calls with an ID of the next year", asked)
 	}
 	// The live events that name the year reach staff alone.
-	for _, id := range []string{year, next["epoch_id"][0], next["student_id"][0]} {
+	for _, id := range []string{h.year, next["epoch_id"][0], next["student_id"][0]} {
 		if n := h.count(`SELECT count(*) FROM domain_events WHERE (entity_id::text = $1 OR position(convert_to($1, 'UTF8') IN payload) > 0) AND NOT scopes <@ '{office,teachers}'::text[]`, id); n != 0 {
 			t.Errorf("%d live events name %s to others", n, id)
 		}
 	}
+}
+
+// anID is an ID: the schools of the next test create their rows themselves.
+var anID = regexp.MustCompile(`[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}`)
+
+// serverKey is the push key each server makes for itself.
+var serverKey = regexp.MustCompile(`"publicKey": *"[^"]*"`)
+
+// UJ-07.E21 as the days go by: in the last epoch, in the enrolment window of the next year's first epoch, and on the first school day, when still nobody has
+// released the year. Nobody reads anything of it. Three schools are compared, because the jobs of half a year run on the way: without a next year, with a
+// planned one, and with all its children.
+func TestSchoolYear_untilTheFirstDayWithoutARelease(t *testing.T) {
+	t.Parallel()
+	scene := func(prepare ...func(*leakTest)) (staff, others map[string]string) {
+		l := newLeakTest(t)
+		for _, p := range prepare {
+			p(l)
+		}
+		staff, others = map[string]string{}, map[string]string{}
+		for _, day := range []time.Time{zurich(2027, 6, 21, 9), zurich(2027, 7, 6, 9), zurich(2027, 8, 16, 9)} {
+			l.setClock(day)
+			l.quiesce()
+			l.exec(`DELETE FROM auth_totp`) // everybody signs in again on each day and sets up a second factor then
+			s, o := l.people()
+			for out, people := range map[*map[string]string]map[string]*testfx.RPC{&staff: s, &others: o} {
+				for k, v := range l.all(people) {
+					i := strings.LastIndex(k, " ")
+					(*out)[k[:i]+" "+day.Format("02.01.")+k[i+1:]] = serverKey.ReplaceAllString(anID.ReplaceAllString(v, "ID"), "")
+				}
+			}
+		}
+		return staff, others
+	}
+	_, others := scene()
+	staff, _ := scene((*leakTest).plan)
+	staffNow, othersNow := scene((*leakTest).plan, (*leakTest).children)
+	differ(t, "until the first day, with a preparation", others, othersNow)
+	differ(t, "until the first day, teachers and care staff", staff, staffNow)
 }

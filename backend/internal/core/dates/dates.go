@@ -27,6 +27,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/schoolyear"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
@@ -81,6 +82,8 @@ type Date struct {
 type Year struct {
 	ID, Name    string
 	First, Last time.Time
+	// Released: it is no preparation, which the office finds by its ID alone.
+	Released bool
 }
 
 // over reports whether the year has ended: its dates are history.
@@ -90,7 +93,7 @@ func (y Year) over(today time.Time) bool { return y.Last.Before(today) }
 // (REQ-CUST-GOV-062).
 func years(ctx context.Context, db command.Querier, roles authz.Role) ([]Year, error) {
 	rows, err := db.Query(ctx, `
-		SELECT academic_year_id::text, name, lower(period), upper(period) - 1 FROM academic_years WHERE $1 OR year_released(academic_year_id) ORDER BY lower(period) DESC`,
+		SELECT academic_year_id::text, name, lower(period), upper(period) - 1, year_released(academic_year_id) FROM academic_years WHERE $1 OR year_released(academic_year_id) ORDER BY lower(period) DESC`,
 		roles&authz.Office != 0)
 	if err != nil {
 		return nil, fmt.Errorf("dates: reading the school years: %w", err)
@@ -98,7 +101,8 @@ func years(ctx context.Context, db command.Querier, roles authz.Role) ([]Year, e
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[Year])
 }
 
-// yearOf picks the year with the ID; without one the running year, in the summer the next one, and when all are over the last one.
+// yearOf picks the year with the ID; without one the running year, in the summer the next one, and when all are over the last one. A
+// year that nobody has released is never picked without its ID.
 func yearOf(list []Year, id string, today time.Time) (Year, error) {
 	if id != "" {
 		if !command.IsUUID(id) {
@@ -111,12 +115,20 @@ func yearOf(list []Year, id string, today time.Time) (Year, error) {
 		return list[at], nil
 	}
 	var out Year
-	for i, y := range list { // the newest first: the last one that is not over wins
-		if i == 0 || !y.over(today) {
+	for _, y := range list { // the newest first: the last one that is not over wins
+		if y.Released && (out.ID == "" || !y.over(today)) {
 			out = y
 		}
 	}
 	return out, nil
+}
+
+// HasDates reports whether a school year has a date or a letter with the dates: then it is not removed with a click (schoolyear.Keeps).
+func HasDates(ctx context.Context, db schoolyear.Querier, yearID string) (has bool, err error) {
+	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM school_dates WHERE academic_year_id = $1::uuid UNION ALL SELECT 1 FROM date_letters WHERE academic_year_id = $1::uuid)`, yearID).Scan(&has); err != nil {
+		return false, fmt.Errorf("dates: looking for the dates of a year: %w", err)
+	}
+	return has, nil
 }
 
 // next returns the school year that follows y; ok is false without one.

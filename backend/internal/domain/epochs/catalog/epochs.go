@@ -255,7 +255,7 @@ func YearByID(ctx context.Context, db DB, id string) (y Year, ok bool, err error
 	var released bool
 	err = db.QueryRow(ctx, `SELECT academic_year_id::text, lower(period), upper(period) - 1, year_released(academic_year_id) FROM academic_years WHERE academic_year_id = $1::uuid`, id).
 		Scan(&y.ID, &y.First, &y.Last, &released)
-	if errors.Is(err, pgx.ErrNoRows) || err == nil && !released && !staffReads(ctx) {
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && !released && !StaffReads(ctx) {
 		return Year{}, false, nil
 	}
 	if err != nil {
@@ -291,7 +291,7 @@ func SchoolDay(ctx context.Context, db DB, day time.Time) (time.Time, error) {
 }
 
 // NextYear is the school year after cur (the first that begins after cur's last day); without a cur it is the one in preparation. ok is false
-// without one. released says whether it is in preparation no more: until then only staff may learn of it (staffReads).
+// without one. released says whether it is in preparation no more: until then only staff may learn of it (StaffReads).
 func NextYear(ctx context.Context, db DB, cur Year) (y Year, released, ok bool, err error) {
 	err = db.QueryRow(ctx, `
 		SELECT academic_year_id::text, lower(period), upper(period) - 1, year_released(academic_year_id) FROM academic_years
@@ -307,9 +307,9 @@ func NextYear(ctx context.Context, db DB, cur Year) (y Year, released, ok bool, 
 	return y, released, true, nil
 }
 
-// staffReads reports whether the caller may learn of a school year in preparation with its epochs: the teachers, the care staff and the office,
+// StaffReads reports whether the caller may learn of a school year in preparation with its epochs: the teachers, the care staff and the office,
 // who plan it, and a job, which has no caller. For everybody else the year does not exist (REQ-CUST-GOV-062).
-func staffReads(ctx context.Context) bool {
+func StaffReads(ctx context.Context) bool {
 	p, ok := session.PrincipalFrom(ctx)
 	return !ok || p.Roles&(authz.RoleTeacher|authz.RoleCareStaff|authz.Office) != 0
 }
@@ -380,7 +380,7 @@ func ChooseYear(ctx context.Context, db DB, today time.Time, id string) (y Year,
 	if err != nil {
 		return Year{}, false, err
 	}
-	found = found && (released || staffReads(ctx))
+	found = found && (released || StaffReads(ctx))
 	if found && (id == next.ID || id == "" && !ok) {
 		return next, true, nil
 	}
@@ -390,9 +390,10 @@ func ChooseYear(ctx context.Context, db DB, today time.Time, id string) (y Year,
 	return Year{}, false, errBadYear
 }
 
-// HasEpochs reports whether a school year has an epoch: then it is not removed with a click (schoolyear.Keeps, slice 11A.2b).
+// HasEpochs reports whether something of the epochs is planned in a school year: then it is not removed with a click (schoolyear.Keeps, slice 11A.2b).
 func HasEpochs(ctx context.Context, db schoolyear.Querier, yearID string) (has bool, err error) {
-	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM epochs WHERE academic_year_id = $1::uuid)`, yearID).Scan(&has); err != nil {
+	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM epochs WHERE academic_year_id = $1::uuid UNION ALL SELECT 1 FROM epoch_year_settings WHERE academic_year_id = $1::uuid
+		UNION ALL SELECT 1 FROM year_summaries WHERE academic_year_id = $1::uuid UNION ALL SELECT 1 FROM year_general_texts WHERE academic_year_id = $1::uuid)`, yearID).Scan(&has); err != nil {
 		return false, fmt.Errorf("epochs: looking for the epochs of a year: %w", err)
 	}
 	return has, nil
@@ -472,7 +473,7 @@ var ErrNotFound = errors.New("epochs: not found")
 // Get returns one epoch, locked for the rest of the transaction.
 func Get(ctx context.Context, tx DB, id string) (Epoch, error) {
 	e, err := scanEpoch(tx.QueryRow(ctx, selectEpoch+` WHERE epoch_id = $1::uuid FOR UPDATE OF epochs`, id))
-	if errors.Is(err, pgx.ErrNoRows) || err == nil && !e.YearReleased && !staffReads(ctx) {
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && !e.YearReleased && !StaffReads(ctx) {
 		return Epoch{}, ErrNotFound
 	}
 	if err != nil {
@@ -485,7 +486,7 @@ func Get(ctx context.Context, tx DB, id string) (Epoch, error) {
 // old self module).
 func Find(ctx context.Context, db DB, id string) (Epoch, error) {
 	e, err := scanEpoch(db.QueryRow(ctx, selectEpoch+` WHERE epoch_id = $1::uuid`, id))
-	if errors.Is(err, pgx.ErrNoRows) || err == nil && !e.YearReleased && !staffReads(ctx) {
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && !e.YearReleased && !StaffReads(ctx) {
 		return Epoch{}, ErrNotFound
 	}
 	if err != nil {

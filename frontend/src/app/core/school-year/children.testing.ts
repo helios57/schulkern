@@ -28,5 +28,7 @@ export const child = (patch: Partial<YearStudent> = {}): YearStudent => ({
   incomplete: false,
   setByName: '',
   setAt: undefined,
+  guardianName: '',
+  guardianEmail: '',
   ...patch,
 });

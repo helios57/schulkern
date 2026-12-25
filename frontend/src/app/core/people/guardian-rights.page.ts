@@ -256,6 +256,7 @@ function errorKey(error: unknown): I18nKey {
   }
   if (error instanceof GrpcError && error.code === GrpcStatus.INVALID_ARGUMENT && error.message === 'period')
     return 'people.rights.error.period';
+  if (error instanceof GrpcError && error.message === 'student_waits') return 'people.rights.waits';
   if (error instanceof GrpcError && error.code === GrpcStatus.FAILED_PRECONDITION) return 'people.rights.mailDomain';
   return 'people.error.save';
 }

@@ -379,6 +379,7 @@
   "trail.change.familyCheckDone": "Contract for {child} checked after the change of the rights on {day}",
   "rights.linked": "This guardian is linked already.",
   "rights.mailDomain": "On the demo only addresses of the demo are allowed.",
+  "rights.waits": "This child only enters with the next school year. You can add a guardian once she has a class and the school year is released.",
   "audit.fieldCorrected": "{name}: {field} corrected ({before} → {after})",
   "audit.correctionRemoved": "{name}: correction of {field} removed",
   "audit.personUpdated": "{name}: {field} changed",
