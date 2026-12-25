@@ -4,11 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/helios57/schulkern/backend/internal/core/attending"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/outbox"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
@@ -76,28 +77,6 @@ type row struct {
 	visitor                                     string
 }
 
-// schoolDaySQL is the day whose enrolments decide what staff may see: the day $2, or in the summer, when no school year holds it and nobody
-// is enrolled, the last day of the school year that ended last. A coach told in July of the completions of the last epoch finds the
-// notice (UJ-16.S55).
-const schoolDaySQL = `SELECT CASE WHEN EXISTS (SELECT 1 FROM academic_years y WHERE y.period @> $2::date) THEN $2::date
-	ELSE coalesce((SELECT max(upper(y.period)) - 1 FROM academic_years y WHERE upper(y.period) <= $2::date), $2::date) END`
-
-// EnrolledDay is that day for a list of the children of the school (REQ-CUST-GOV-049): today, or in the summer the last day of the school year
-// that ended last, so the telephone list still finds everybody in the holidays. A year whose enrolments end before its last day is asked for the last
-// day that has some.
-func EnrolledDay(ctx context.Context, db interface {
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}, today time.Time) (time.Time, error) {
-	var day time.Time
-	if err := db.QueryRow(ctx, `
-		SELECT least(d.day, (SELECT max(upper(e.active_period)) - 1 FROM student_enrollments e JOIN classes c USING (class_id) JOIN academic_years y USING (academic_year_id)
-		                     WHERE y.period @> d.day))
-		FROM (SELECT (`+strings.ReplaceAll(schoolDaySQL, "$2", "$1")+`) AS day) d`, today.Format(time.DateOnly)).Scan(&day); err != nil {
-		return time.Time{}, fmt.Errorf("notify: reading the school year: %w", err)
-	}
-	return day, nil
-}
-
 // load reads the reader's stored entries, newest first; with ids only those.
 func load(ctx context.Context, db DB, userID string, today time.Time, ids []string) ([]row, error) {
 	filter := ""
@@ -114,7 +93,6 @@ func load(ctx context.Context, db DB, userID string, today time.Time, ids []stri
 		       coalesce(st.user_id = n.user_id, false),
 		       EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g USING (guardian_id)
 		               WHERE sg.student_id = st.student_id AND g.user_id = n.user_id AND sg.valid_period @> $2::date),
-		       EXISTS (SELECT 1 FROM student_enrollments e WHERE e.student_id = st.student_id AND e.active_period @> (`+schoolDaySQL+`)),
 		       EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g USING (guardian_id)
 		               WHERE sg.student_id = st.student_id AND g.user_id = n.user_id AND sg.valid_period @> $2::date AND (sg.custody OR sg.academic_view) AND NOT sg.info_only),
 		       st.student_id IS NOT NULL AND pickup_restricted(st.student_id, n.user_id, daterange($2::date, NULL)),
@@ -132,12 +110,28 @@ func load(ctx context.Context, db DB, userID string, today time.Time, ids []stri
 	var r row
 	_, err = pgx.ForEachRow(rows, []any{&r.id, &r.kind, &r.subjectKind, &r.subjectID, &r.relatedID, &r.createdAt, &r.read, &r.payload,
 		&r.actorFirst, &r.actorLast, &r.actorRoles, &r.hasStudent, &r.student.ID, &r.student.FirstName, &r.student.LastName,
-		&r.student.Sight.Own, &r.student.Sight.Guardian, &r.student.Sight.Enrolled, &r.student.Keeps, &r.restricted, &r.named, &r.visitor}, func() error {
+		&r.student.Sight.Own, &r.student.Sight.Guardian, &r.student.Keeps, &r.restricted, &r.named, &r.visitor}, func() error {
 		out = append(out, r)
 		return nil
 	})
 	if err != nil {
 		return nil, fmt.Errorf("notify: reading the list: %w", err)
+	}
+	// Staff read about a child who is at the school (attending.At).
+	var students []string
+	for _, r := range out {
+		if r.hasStudent && !slices.Contains(students, r.student.ID) {
+			students = append(students, r.student.ID)
+		}
+	}
+	if len(students) > 0 {
+		here, _, err := attending.At(ctx, db, today, students...)
+		if err != nil {
+			return nil, err
+		}
+		for i := range out {
+			_, out[i].student.Sight.Enrolled = here[out[i].student.ID]
+		}
 	}
 	names, err := settings.ReadRoleNames(ctx, db)
 	if err != nil {

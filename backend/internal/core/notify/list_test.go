@@ -269,7 +269,7 @@ func canceled() context.Context {
 	return ctx
 }
 
-// In the summer nobody is enrolled: staff still find a notice about a student who was there at the end of the school year, but not one about a
+// In the summer and until the new school year is settled: staff still find a notice about a student who was there at the end of the school year, but not one about a
 // student who left in spring.
 func TestTheListInTheSummer(t *testing.T) {
 	pool := testfx.NewPool(t)
@@ -290,12 +290,6 @@ func TestTheListInTheSummer(t *testing.T) {
 	for _, student := range []string{stayed, left} {
 		write(t, pool, admin, july, notify.Notice{Kind: notify.KindCoachChanged, SubjectKind: notify.SubjectStudent, SubjectID: student}, teacher)
 	}
-	enrolled := func(day time.Time, want string) {
-		t.Helper()
-		if got, err := notify.EnrolledDay(ctx, pool, day); err != nil || got.Format(time.DateOnly) != want {
-			t.Errorf("the day of the lists on %s: %s, want %s, %v", day.Format(time.DateOnly), got.Format(time.DateOnly), want, err)
-		}
-	}
 	list := func(day time.Time) (n int) {
 		t.Helper()
 		entries, _, err := notify.NewReader(notify.NewRegistry()).List(ctx, pool, roles(t, pool, teacher), day, i18n.DeCH, 0)
@@ -304,20 +298,25 @@ func TestTheListInTheSummer(t *testing.T) {
 		}
 		return len(entries)
 	}
-	last := id(`SELECT (max(upper(active_period)) - 1)::text FROM student_enrollments`)
-	enrolled(time.Date(2027, 1, 11, 0, 0, 0, 0, time.UTC), "2027-01-11")
-	enrolled(july, last)
-	if _, err := notify.EnrolledDay(canceled(), pool, july); err == nil {
-		t.Error("a day without the database")
-	}
 	if n := list(july); n != 1 {
 		t.Errorf("in July: %d entries, want only the student who was there at the end", n)
 	}
 	if _, err := pool.Exec(ctx, `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`); err != nil {
 		t.Fatal(err)
 	}
-	if n := list(time.Date(2027, 8, 16, 0, 0, 0, 0, time.UTC)); n != 0 {
-		t.Errorf("in the new school year, where neither is enrolled: %d entries", n)
+	// The new school year has no classes yet, then the first of them: nobody has left, but for whoever had left before (#499).
+	if n := list(time.Date(2027, 8, 30, 0, 0, 0, 0, time.UTC)); n != 1 {
+		t.Errorf("in the new school year before the import: %d entries", n)
+	}
+	if _, err := pool.Exec(ctx, `WITH c AS (INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Neu' FROM academic_years WHERE name = '2027/28' RETURNING class_id)
+		INSERT INTO student_enrollments (student_id, active_period, grade, class_id) SELECT $1::uuid, '[2027-08-30,2028-07-08)', 5, class_id FROM c`, studentID(t, pool, "Leo", "Keller")); err != nil {
+		t.Fatal(err)
+	}
+	if n := list(time.Date(2027, 9, 10, 0, 0, 0, 0, time.UTC)); n != 1 {
+		t.Errorf("half imported: %d entries", n)
+	}
+	if n := list(time.Date(2027, 9, 29, 0, 0, 0, 0, time.UTC)); n != 0 {
+		t.Errorf("once the year is settled without them: %d entries", n)
 	}
 }
 

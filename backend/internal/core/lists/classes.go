@@ -15,7 +15,6 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
-	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -40,7 +39,7 @@ func (r Reader) Years(ctx context.Context, db people.Querier, v Viewer) ([]Year,
 	if !authz.Allow(authz.Subject{UserID: v.UserID, Roles: v.Roles}, authz.ActionCoachList) {
 		return nil, nil
 	}
-	now, err := notify.EnrolledDay(ctx, db, r.today())
+	now, err := yearDay(ctx, db, r.today())
 	if err != nil {
 		return nil, err
 	}
@@ -61,6 +60,19 @@ func (r Reader) Years(ctx context.Context, db people.Querier, v Viewer) ([]Year,
 		return nil, fmt.Errorf("lists: reading the school years: %w", err)
 	}
 	return out, nil
+}
+
+// yearDay is the day by which the running year is chosen and shown: today, or in the summer the last day of the school year that ended last. A year whose
+// enrolments end before its last day is asked for the last day that has some. Who is at the school is another question (people.WhoIsHere).
+func yearDay(ctx context.Context, db people.Querier, today time.Time) (day time.Time, err error) {
+	if err := db.QueryRow(ctx, `
+		SELECT least(d.day, (SELECT max(upper(e.active_period)) - 1 FROM student_enrollments e JOIN classes c USING (class_id) JOIN academic_years y USING (academic_year_id)
+		                     WHERE y.period @> d.day))
+		FROM (SELECT CASE WHEN EXISTS (SELECT 1 FROM academic_years y WHERE y.period @> $1::date) THEN $1::date
+		             ELSE coalesce((SELECT max(upper(y.period)) - 1 FROM academic_years y WHERE upper(y.period) <= $1::date), $1::date) END AS day) d`, today.Format(time.DateOnly)).Scan(&day); err != nil {
+		return time.Time{}, fmt.Errorf("lists: reading the school year: %w", err)
+	}
+	return day, nil
 }
 
 // yearOf picks the year with the ID; without one the running year, and before the first school year the one that comes first.
@@ -85,7 +97,7 @@ func (r Reader) Classes(ctx context.Context, db people.Querier, v Viewer, y Year
 	if y.ID == "" {
 		return Seen{}, nil
 	}
-	seen, err := r.students(ctx, db, y.Day, v, authz.ActionContactLists)
+	seen, err := r.ofYear(ctx, db, y, v, authz.ActionContactLists)
 	if err != nil {
 		return Seen{}, err
 	}

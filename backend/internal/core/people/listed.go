@@ -92,19 +92,23 @@ type ListedStudent struct {
 
 // EnrolledStudents returns the children enrolled on the day, by last name.
 func EnrolledStudents(ctx context.Context, db Querier, day time.Time) ([]ListedStudent, error) {
+	return listed(ctx, db, `students s JOIN student_enrollments e ON `+enrolledToday, `$1::date`, day.Format(time.DateOnly))
+}
+
+// listed reads the children of the students s with their enrolment e, each on the day that the expression names.
+func listed(ctx context.Context, db Querier, from, day string, args ...any) ([]ListedStudent, error) {
 	rows, err := db.Query(ctx, `
 		SELECT id, first_name, last_name, birth_date, class_id, class_name, site_id, level_id, mobile, email, account_email, coach_id, coach_name
 		FROM (SELECT s.student_id::text AS id, s.first_name, s.last_name, s.birth_date, c.class_id::text AS class_id, c.name AS class_name,
 		             coalesce(coalesce(c.site_id, `+firstSite+`)::text, '') AS site_id,
-		             coalesce(student_level_id(s.student_id, $1::date, $1::date)::text, '') AS level_id,
+		             coalesce(student_level_id(s.student_id, `+day+`, `+day+`)::text, '') AS level_id,
 		             coalesce(s.mobile, '') AS mobile, coalesce(s.email::text, '') AS email, coalesce(u.email::text, '') AS account_email,
 		             coalesce(co.user_id::text, '') AS coach_id, coalesce(co.first_name || ' ' || co.last_name, '') AS coach_name
-		      FROM students s
-		      JOIN student_enrollments e ON `+enrolledToday+`
+		      FROM `+from+`
 		      JOIN classes c ON c.class_id = e.class_id
 		      LEFT JOIN users u ON u.user_id = s.user_id
 		      `+coachJoin+`) r
-		ORDER BY `+byName, day.Format(time.DateOnly))
+		ORDER BY `+byName, args...)
 	if err != nil {
 		return nil, fmt.Errorf("people: listing the children: %w", err)
 	}

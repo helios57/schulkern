@@ -46,7 +46,7 @@ func (r Reader) Coaches(ctx context.Context, db people.Querier, v Viewer, y Year
 	if y.ID == "" {
 		return nil, nil, Seen{}, nil
 	}
-	seen, err := r.students(ctx, db, y.Day, v, authz.ActionCoachList)
+	seen, err := r.ofYear(ctx, db, y, v, authz.ActionCoachList)
 	if err != nil {
 		return nil, nil, seen, err
 	}

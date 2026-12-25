@@ -11,6 +11,7 @@ import (
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/lists"
@@ -892,5 +893,32 @@ func TestDigest_doesNotDependOnTheReader(t *testing.T) {
 	a.Version = 2
 	if two, _ = lists.Digest(lists.EmergencySheet{Rows: []lists.EmergencyRow{a, b}}); bytes.Equal(one, two) {
 		t.Error("another text does not count")
+	}
+}
+
+// The coach keeps the important information of a child until it is certain that she has left, also while the new school year has no classes yet (#499).
+func TestImportantInfo_coachBetweenTwoYears(t *testing.T) {
+	t.Parallel()
+	d := newDesk(t)
+	read := func(day string) codes.Code {
+		t.Helper()
+		on, err := time.Parse(time.DateOnly, day)
+		d.ok(err)
+		d.clock.Set(on.Add(9 * time.Hour))
+		clear(d.sessions)
+		_, err = d.site.svc.EmergencyList().GetImportantInfo(d.as("Lukas Meier"), &healthv1.GetImportantInfoRequest{StudentId: d.leo})
+		return status.Code(err)
+	}
+	d.exec(`WITH y AS (INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-31)') RETURNING academic_year_id)
+		INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Neue Klasse' FROM y`)
+	if got := read("2027-08-17"); got != codes.OK {
+		t.Errorf("without a class: %v", got)
+	}
+	d.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) SELECT $1::uuid, '[2027-08-17,2028-07-31)', 9, class_id FROM classes WHERE name = 'Neue Klasse'`, d.nora)
+	if got := read("2027-08-25"); got != codes.OK {
+		t.Errorf("half imported: %v", got)
+	}
+	if got := read("2027-09-16"); got != codes.PermissionDenied {
+		t.Errorf("once the year is settled: %v", got)
 	}
 }

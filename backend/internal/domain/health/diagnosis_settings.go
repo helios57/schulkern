@@ -13,6 +13,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/helios57/schulkern/backend/internal/core/accesslog"
+	"github.com/helios57/schulkern/backend/internal/core/attending"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/consent"
 	"github.com/helios57/schulkern/backend/internal/core/documents"
@@ -88,8 +89,8 @@ func DiagnosisRetention(ctx context.Context, pool *pgxpool.Pool, now time.Time) 
 	if years == 0 {
 		return nil
 	}
-	// Only who has left for certain (people.WhoIsHere): between two school years nothing runs out.
-	_, left, err := people.WhoIsHere(ctx, pool, duty.DayOf(now))
+	// Only who has left for certain (attending.At): between two school years nothing runs out.
+	_, left, err := attending.At(ctx, pool, duty.DayOf(now))
 	if err != nil {
 		return fail(err)
 	}

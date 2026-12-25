@@ -8,6 +8,10 @@ The office keeps one text about the diagnoses of a child and whether the documen
 
 The documents lie sealed in a store that later features use as well (migration 0470). Every look, change, upload, opening, deletion and print is in the access log.
 
+## 2026-12-25: nothing is lost between two school years (issue 499)
+
+Until the classes of a new school year are entered, every child counted as gone from its first day on: the morning run deleted the numbers of *Telefonnummern zum Abmachen* for good, nobody could enter one, and the telephone and emergency lists, the important information of the coach and the notices of the staff lost the children for a while. One rule in core (`attending.At`) now says who has left, and all of them ask it.
+
 ## 2026-12-24: who is there: the midday, the staff plan, the list and visits (issues 403 to 406, wishes 395 and 397)
 
 A school day has a morning, a midday and an afternoon. The school sets from when to when each lasts, or that it has no midday, and how long before and after a border a list also shows the people of the part next to it (migrations 0411 and 0414). In the week of a child, a midday on a day with one half-day is added with a tap (migration 0412).

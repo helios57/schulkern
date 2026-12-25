@@ -13,10 +13,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/helios57/schulkern/backend/internal/core/attending"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/contacts"
 	"github.com/helios57/schulkern/backend/internal/core/duty"
-	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 )
@@ -103,17 +103,41 @@ type Seen struct {
 	OwnSite, NoSite, Others bool
 }
 
-// students returns the children enrolled on the day that the viewer may see. The office and,
-// as the school has it from the start, every teacher see every child (head of the partner school, 2026-12-22). With the setting a teacher sees the
-// children of the sites where she has a class or coachees or stands in for somebody; a teacher without any of them sees nobody.
-func (r Reader) students(ctx context.Context, db people.Querier, day time.Time, v Viewer, action authz.Action) (Seen, error) {
+// ofYear returns the children of the day of the year that the viewer may see.
+func (r Reader) ofYear(ctx context.Context, db people.Querier, y Year, v Viewer, action authz.Action) (Seen, error) {
 	if !authz.Allow(authz.Subject{UserID: v.UserID, Roles: v.Roles}, action) {
 		return Seen{}, nil
 	}
-	list, err := people.EnrolledStudents(ctx, db, day)
+	list, err := people.EnrolledStudents(ctx, db, y.Day)
+	if err != nil {
+		return Seen{}, err
+	}
+	return r.seen(ctx, db, list, nil, v)
+}
+
+// Enrolled returns the children who are at the school (people.WhoIsHere) and whom the viewer finds on a list with the action.
+func (r Reader) Enrolled(ctx context.Context, db people.Querier, v Viewer, action authz.Action) (Seen, error) {
+	if !authz.Allow(authz.Subject{UserID: v.UserID, Roles: v.Roles}, action) {
+		return Seen{}, nil
+	}
+	here, _, err := people.WhoIsHere(ctx, db, r.today())
+	if err != nil {
+		return Seen{}, err
+	}
+	list := make([]people.ListedStudent, len(here))
+	for i, x := range here {
+		list[i] = x.ListedStudent
+	}
+	return r.seen(ctx, db, list, here, v)
+}
+
+// seen narrows a list to what the viewer may see; here are the children who are at the school, nil when they are not read yet. The office and,
+// as the school has it from the start, every teacher see every child (head of the partner school, 2026-12-22). With the setting a teacher sees the
+// children of the sites where she has a class or coachees or stands in for somebody; a teacher without any of them sees nobody.
+func (r Reader) seen(ctx context.Context, db people.Querier, list []people.ListedStudent, here []people.Pupil, v Viewer) (Seen, error) {
 	// The setting is about teachers: the office sees every child, and so do the care staff on the list they have.
-	if err != nil || v.Roles&authz.Office != 0 || v.Roles&authz.RoleTeacher == 0 {
-		return Seen{List: list}, err
+	if v.Roles&authz.Office != 0 || v.Roles&authz.RoleTeacher == 0 {
+		return Seen{List: list}, nil
 	}
 	s, err := ReadSettings(ctx, db, false)
 	if err != nil || !s.TeachersOwnSite {
@@ -124,11 +148,12 @@ func (r Reader) students(ctx context.Context, db people.Querier, day time.Time, 
 		return Seen{List: list}, err
 	}
 	// The sites of today's children, also when the list is of another school year.
-	now, err := notify.EnrolledDay(ctx, db, r.today())
-	if err != nil {
-		return Seen{}, err
+	if here == nil {
+		if here, _, err = people.WhoIsHere(ctx, db, r.today()); err != nil {
+			return Seen{}, err
+		}
 	}
-	mine, err := people.CoachRelationsAt(ctx, db, now, r.today(), v.UserID)
+	mine, err := people.RelationsHere(ctx, db, here, r.today(), v.UserID)
 	if err != nil {
 		return Seen{}, err
 	}
@@ -136,16 +161,10 @@ func (r Reader) students(ctx context.Context, db people.Querier, day time.Time, 
 	if err != nil {
 		return Seen{}, err
 	}
-	current := list
-	if !now.Equal(day) {
-		if current, err = people.EnrolledStudents(ctx, db, now); err != nil {
-			return Seen{}, err
-		}
-	}
 	own := map[string]bool{}
-	for _, st := range current {
-		if mine.Coachees[st.ID] || mine.ClassMembers[st.ID] || slices.Contains(stood, st.ID) {
-			own[st.SiteID] = true
+	for _, x := range here {
+		if mine.Coachees[x.ID] || mine.ClassMembers[x.ID] || slices.Contains(stood, x.ID) {
+			own[x.SiteID] = true
 		}
 	}
 	all := len(list)
@@ -153,13 +172,9 @@ func (r Reader) students(ctx context.Context, db people.Querier, day time.Time, 
 	return Seen{List: list, OwnSite: true, NoSite: len(own) == 0, Others: len(list) < all}, nil
 }
 
-// Phones is the telephone list the viewer reads: the children of the school today, in the summer those of the last day of the school year.
+// Phones is the telephone list the viewer reads: the children who are at the school (people.WhoIsHere).
 func (r Reader) Phones(ctx context.Context, db people.Querier, v Viewer) ([]Child, Seen, error) {
-	day, err := notify.EnrolledDay(ctx, db, r.today())
-	if err != nil {
-		return nil, Seen{}, err
-	}
-	seen, err := r.students(ctx, db, day, v, authz.ActionContactLists)
+	seen, err := r.Enrolled(ctx, db, v, authz.ActionContactLists)
 	if err != nil {
 		return nil, seen, err
 	}
@@ -395,18 +410,20 @@ func (r Reader) ScopeOf(ctx context.Context, db people.Querier, userID, list str
 // OwnPlace is the site and the level that follow from the children she is responsible for: those of the class she is class teacher of, and without
 // a class those she coaches. When they differ in the site or the level, all stands for that one, as for whoever has none.
 func (r Reader) OwnPlace(ctx context.Context, db people.Querier, userID string) (Scope, error) {
-	day, err := notify.EnrolledDay(ctx, db, r.today())
+	here, _, err := attending.At(ctx, db, r.today())
 	if err != nil {
 		return Scope{}, err
 	}
+	students, days := attending.Days(here)
 	rows, err := db.Query(ctx, `
 		WITH mine AS (
 			SELECT coalesce(coalesce(c.site_id, (SELECT site_id FROM sites ORDER BY site_id LIMIT 1))::text, '') AS site,
-			       coalesce(student_level_id(e.student_id, $2::date, $2::date)::text, '') AS level,
+			       coalesce(student_level_id(e.student_id, d.day, d.day)::text, '') AS level,
 			       coalesce(c.class_teacher_user_id = $1::uuid, false) AS own_class
-			FROM student_enrollments e JOIN classes c USING (class_id)
-			WHERE e.active_period @> $2::date AND (c.class_teacher_user_id = $1::uuid OR e.coach_user_id = $1::uuid))
-		SELECT DISTINCT site, level FROM mine WHERE own_class OR NOT EXISTS (SELECT 1 FROM mine WHERE own_class)`, userID, day.Format(time.DateOnly))
+			FROM unnest($2::uuid[], $3::date[]) AS d (student_id, day) JOIN student_enrollments e ON e.student_id = d.student_id AND e.active_period @> d.day
+			JOIN classes c ON c.class_id = e.class_id
+			WHERE (c.class_teacher_user_id = $1::uuid OR e.coach_user_id = $1::uuid))
+		SELECT DISTINCT site, level FROM mine WHERE own_class OR NOT EXISTS (SELECT 1 FROM mine WHERE own_class)`, userID, students, days)
 	if err != nil {
 		return Scope{}, fmt.Errorf("lists: reading her children: %w", err)
 	}

@@ -1,6 +1,7 @@
 package comm_test
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"strings"
@@ -9,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
@@ -446,6 +448,44 @@ func TestPhoneNumbers_followTheChild(t *testing.T) {
 	if err := comm.PhonesJob(s.pool, s.clock); err == nil {
 		t.Error("without a database the look runs again")
 	}
+}
+
+// Between the first day of a school year and the last import of its classes no entry is lost, and the parents and the office go on entering numbers (#499).
+// Whoever leaves within the year loses hers at once all the same.
+func TestPhoneNumbers_betweenTwoYears(t *testing.T) {
+	s := newSite(t)
+	leo, mael := s.student("Leo", "Keller"), s.student("Mael", "Wyss")
+	s.mustEnter(mirjam, leo, "Mami", mirjamCell)
+	s.mustEnter(sandra, mael, "Mami", sandraCell)
+	morning := func(year int, month time.Month, day int) {
+		t.Helper()
+		s.clock.Set(time.Date(year, month, day, 6, 0, 0, 0, clock.Zurich))
+		s.run()
+		// Every change of a link or an enrolment looks too.
+		if err := pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error { return s.hooks.PeopleChanged(context.Background(), tx, s.clock.Now(), leo) }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	entries := func() string {
+		return get[string](s, `SELECT coalesce(string_agg(s.first_name || ' ' || e.label, ', ' ORDER BY s.first_name, e.label), '') FROM phone_entries e JOIN students s USING (student_id)`)
+	}
+	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+	morning(2027, 8, 17)
+	s.eq("without a class", entries(), "Leo Mami, Mael Mami")
+	s.eq("the list of the office", s.schoolList(karin), "Leo Keller: Mami +41790001122 | Mael Wyss: Mami +41790002211")
+	s.mustEnter(mirjam, leo, "Festnetz", "+41440009998")
+	s.mustEnter(andrea, mael, "Büro", "+41440009999")
+	s.exec(`INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Neu' FROM academic_years WHERE name = '2027/28'`)
+	s.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) SELECT $1::uuid, '[2027-08-20,2028-07-08)', 6, class_id FROM classes WHERE name = 'Neu'`, leo)
+	morning(2027, 9, 18)
+	s.eq("half imported", entries(), "Leo Festnetz, Leo Mami, Mael Büro, Mael Mami")
+	s.mustEnter(sandra, mael, "Oma", "+41440009997")
+	morning(2027, 9, 19)
+	s.eq("once the year is settled", entries(), "Leo Festnetz, Leo Mami")
+	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-10-04') WHERE student_id = $1::uuid AND active_period @> DATE '2027-10-04'`, leo)
+	s.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) SELECT $1::uuid, '[2027-09-20,2028-07-08)', 6, class_id FROM classes WHERE name = 'Neu'`, mael)
+	morning(2027, 10, 4)
+	s.eq("he left within the year", entries(), "")
 }
 
 // Who agreed to the list of a class agreed to other readers: nothing of it is shown, and the look in the morning ends it.

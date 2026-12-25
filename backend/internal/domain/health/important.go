@@ -16,6 +16,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/helios57/schulkern/backend/internal/core/accesslog"
+	"github.com/helios57/schulkern/backend/internal/core/attending"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
@@ -76,7 +77,7 @@ func officeRole(p session.Principal) string {
 
 // standingOf decides once for every call about a child. Whoever is her guardian, or is kept from her by a restriction, is nothing more than that,
 // whatever she is at the school (people.OwnChildren); then the office; then the coach herself, never her deputy, whose rights end before the health tier
-// (PROFILES §3). In the summer the coach of the last school day counts.
+// (PROFILES §3). Between two school years the coach of her last day counts.
 func (s *Service) standingOf(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, studentID string) (standing, error) {
 	own, err := people.OwnChildren(ctx, tx, duty.DayOf(now), p.UserID)
 	if err != nil {
@@ -107,11 +108,15 @@ func (s *Service) standingOf(ctx context.Context, tx pgx.Tx, now time.Time, p se
 	return standing{role: asTeacher, change: true}, nil
 }
 
-// coachOf is the account of the child's coach, "" for none.
+// coachOf is the account of the child's coach, "" for none: that of the day whose class is hers (attending.At).
 func coachOf(ctx context.Context, tx pgx.Tx, now time.Time, studentID string) (string, error) {
-	day, err := notify.EnrolledDay(ctx, tx, duty.DayOf(now))
+	here, _, err := attending.At(ctx, tx, duty.DayOf(now), studentID)
 	if err != nil {
 		return "", err
+	}
+	day, ok := here[studentID]
+	if !ok {
+		return "", nil
 	}
 	r, err := people.ResponsibleFor(ctx, tx, day, studentID)
 	return r.Coach, err

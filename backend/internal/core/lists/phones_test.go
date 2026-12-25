@@ -210,19 +210,21 @@ func TestPhoneList_whoSeesWhom(t *testing.T) {
 	want(t, "nobody", s.svc.GetPhoneList(&corev1.GetPhoneListRequest{}, &sent[corev1.GetPhoneListResponse]{ctx: context.Background()}), codes.Unauthenticated, "no session")
 }
 
-// The list on the days when a school year ends and begins: in the summer everybody of the last day stands on it, on the first day of the new year
-// whoever is enrolled then, and a student who left before is gone.
+// The list on the days when a school year ends and begins: in the summer everybody of the last day stands on it, in the new year too while it
+// has no classes or not all of them (#499), a month after the first whoever is enrolled then; a student who left before is gone.
 func TestPhoneList_summer(t *testing.T) {
 	s := newSchool(t)
 	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-03-01') WHERE student_id = $1::uuid`, s.student("Leo Keller"))
 	year := s.text(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)') RETURNING academic_year_id::text`)
 	class := s.text(`INSERT INTO classes (academic_year_id, name) VALUES ($1::uuid, 'Neu') RETURNING class_id::text`, year)
-	s.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) VALUES ($1::uuid, '[2027-08-16,2028-07-08)', 7, $2::uuid)`, s.mael, class)
 	s.exec(`UPDATE contact_list_settings SET teachers_own_site = true`)
 	for _, c := range []struct {
 		day      string
 		all, own int // the children for the office and for Miriam Hofer, whose class is in Spielhausen
-	}{{"2027-02-28", 55, 19}, {"2027-03-01", 54, 18}, {"2027-07-02", 54, 18}, {"2027-07-05", 54, 18}, {"2027-08-15", 54, 18}, {"2027-08-16", 1, 0}} {
+	}{{"2027-02-28", 55, 19}, {"2027-03-01", 54, 18}, {"2027-07-02", 54, 18}, {"2027-07-05", 54, 18}, {"2027-08-15", 54, 18}, {"2027-08-30", 54, 18}, {"2027-08-31", 54, 17}, {"2027-09-29", 54, 17}, {"2027-09-30", 1, 0}} {
+		if c.day == "2027-08-31" { // the first class of the new year, at the other site
+			s.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) VALUES ($1::uuid, '[2027-08-31,2028-07-08)', 7, $2::uuid)`, s.mael, class)
+		}
 		at, err := time.Parse(time.DateOnly, c.day)
 		if err != nil {
 			t.Fatal(err)
@@ -230,6 +232,9 @@ func TestPhoneList_summer(t *testing.T) {
 		s.clock.Set(at.Add(10 * time.Hour))
 		_, all := s.phones(s.as("Karin Tobler"))
 		_, own := s.phones(s.as("Miriam Hofer"))
+		if head, _ := s.phones(s.as("Miriam Hofer")); (head.Scope.SiteId == s.spielhausen) != (c.own > 0) {
+			t.Errorf("%s: her own place is %v", c.day, head.Scope)
+		}
 		if len(all) != c.all || len(own) != c.own {
 			t.Errorf("%s: %d children, %d of her site; want %d and %d", c.day, len(all), len(own), c.all, c.own)
 		}

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"maps"
 	"slices"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/attending"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
@@ -187,15 +189,11 @@ func (s PhoneListService) holdPupil(ctx context.Context, tx pgx.Tx, p session.Pr
 	if err != nil {
 		return false, err
 	}
-	day, err := notify.EnrolledDay(ctx, tx, dayOf(now))
+	here, _, err := attending.At(ctx, tx, dayOf(now), student)
 	if err != nil {
 		return false, err
 	}
-	var here bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM student_enrollments WHERE student_id = $1::uuid AND active_period @> $2::date)`, student, iso(day)).Scan(&here); err != nil {
-		return false, err
-	}
-	if !may[student] || !here {
+	if _, there := here[student]; !there || !may[student] {
 		return false, denied("student")
 	}
 	return asOffice[student], nil
@@ -304,13 +302,9 @@ func stopPhones(ctx context.Context, tx pgx.Tx, now time.Time, by string) error 
 	return tellPhones(ctx, tx, now, by, entryStopped, students)
 }
 
-// Conditions on phone_entries with the day $4: leftSchool is a child who is not at the school on that day nor comes later; noCustody an entry of a
-// guardian who does not decide for the child any more.
-const (
-	leftSchool = `NOT EXISTS (SELECT 1 FROM student_enrollments x WHERE x.student_id = phone_entries.student_id AND upper(x.active_period) > $4::date)`
-	noCustody  = `number_by IS NOT NULL AND NOT EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g USING (guardian_id)
-		WHERE g.user_id = phone_entries.number_by AND sg.student_id = phone_entries.student_id AND sg.valid_period @> $4::date AND sg.custody AND NOT sg.info_only)`
-)
+// noCustody is the condition on phone_entries for one of a guardian who does not decide for the child any more on the day $4.
+const noCustody = `number_by IS NOT NULL AND NOT EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g USING (guardian_id)
+	WHERE g.user_id = phone_entries.number_by AND sg.student_id = phone_entries.student_id AND sg.valid_period @> $4::date AND sg.custody AND NOT sg.info_only)`
 
 // PhonesChanged does nothing: the numbers of the list are kept apart from the contact data (people.ContactObserver).
 func (s *Service) PhonesChanged(context.Context, pgx.Tx, time.Time, string) error { return nil }
@@ -336,13 +330,14 @@ func (s *Service) PeopleChanged(ctx context.Context, tx pgx.Tx, now time.Time, i
 	return phoneListLive(ctx, tx, now)
 }
 
-// endPhonesOfNobody deletes the entries of the children who left and of the guardians who do not decide any more. In the holidays nobody has left.
+// endPhonesOfNobody deletes the entries of the children who left and of the guardians who do not decide any more. Who has left is
+// for attending.At to say: what is deleted here cannot be brought back.
 func endPhonesOfNobody(ctx context.Context, tx pgx.Tx, now time.Time) error {
-	day, err := notify.EnrolledDay(ctx, tx, dayOf(now))
+	_, left, err := attending.At(ctx, tx, dayOf(now))
 	if err != nil {
 		return err
 	}
-	if _, err := endEntries(ctx, tx, now, "ENDED", "", leftSchool, iso(day)); err != nil {
+	if _, err := endEntries(ctx, tx, now, "ENDED", "", `student_id = ANY($4::uuid[])`, slices.Collect(maps.Keys(left))); err != nil {
 		return err
 	}
 	_, err = endEntries(ctx, tx, now, "ENDED", "", noCustody, iso(dayOf(now)))

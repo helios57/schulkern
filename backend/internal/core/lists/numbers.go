@@ -7,8 +7,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/helios57/schulkern/backend/internal/core/authz"
-	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -17,15 +15,6 @@ import (
 
 // What a feature with a list of the children of its own asks for (feature comm, *Telefonnummern zum Abmachen*, slice 9B.8): the children a viewer finds,
 // the filter by site and level with her kept choice (REQ-CUST-GOV-050), and the page with the numbers.
-
-// Enrolled returns the children of today whom the viewer finds on a list with the action, in the summer those of the year that ended last.
-func (r Reader) Enrolled(ctx context.Context, db people.Querier, v Viewer, action authz.Action) (Seen, error) {
-	day, err := notify.EnrolledDay(ctx, db, r.today())
-	if err != nil {
-		return Seen{}, err
-	}
-	return r.students(ctx, db, day, v, action)
-}
 
 // Head is the filter of a list with the choice the person keeps for it.
 func (r Reader) Head(ctx context.Context, db people.Querier, userID, list string, seen Seen) (*corev1.ListHead, error) {
