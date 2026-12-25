@@ -93,6 +93,13 @@ func Missing(what string) error { return status.Error(codes.NotFound, what) }
 // Stale is a form opened before somebody else saved.
 func Stale() error { return status.Error(codes.Aborted, "stale") }
 
+// Woken starts the job runner after a commit outside the runner.
+func (r *Runner) Woken() {
+	if r.Wake != nil {
+		r.Wake()
+	}
+}
+
 // Done maps the error of a transaction outside the runner to the answer.
 func (r *Runner) Done(what string, err error) error { return r.done(what, err) }
 
@@ -148,8 +155,8 @@ func (r *Runner) ChangeWith(ctx context.Context, p session.Principal, key, metho
 	if errors.Is(err, ErrNothing) {
 		return nil
 	}
-	if err == nil && r.Wake != nil {
-		r.Wake()
+	if err == nil {
+		r.Woken()
 	}
 	return r.done(method, err)
 }

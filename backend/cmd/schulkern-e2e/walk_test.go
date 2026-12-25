@@ -113,6 +113,7 @@ var noChild = map[string]string{
 	"core.staff_day":                   "the staff plan of an adult, no child",
 	"core.staff_plan":                  "the staff plan of an adult, no child",
 	"core.visit":                       "a visitor of the school, no child",
+	"safety.missing":                   "about a child it is hidden; without one it names none",
 	"safety.alarm":                     "an alarm at a site, how many are missing only for a reader who sees everybody",
 	"dates.cancelled":                  "a date of the school",
 	"dates.moved":                      "a date of the school",
@@ -477,6 +478,9 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 			FROM p JOIN evacuation_events e ON e.event_id = $1::uuid`, alarm[0], w.mael, leo, lukasID)
 		w.ids["evacuation_id"] = append(w.ids["evacuation_id"], alarm...)
 	}
+	// Her case is open, and the colleagues who were told of it are not the named person.
+	w.ids["case_id"] = one(`INSERT INTO missing_child_cases (student_id, source, event_id, drill, site_name, class_name, opened_at, opened_by, told, tells_office, parents_wait_since)
+		VALUES ($1::uuid, 'EVACUATION', $2::uuid, true, 'ZMARKCASE', '', '2026-11-13 09:20+01', $3::uuid, 'ZMARKTOLD', true, '2026-11-13 09:20+01') RETURNING case_id::text`, w.mael, w.ids["evacuation_id"][0], lukasID)
 	w.ids["before_id"], w.ids["missing_ids"], w.ids["unsettled_ids"] = []string{""}, student, student
 	// Nothing of these exists about the child here; the walk names nobody with them.
 	for _, name := range []string{"survey_id", "template_id", "self_module_id", "run_id", "recovery_id", "block_id", "sentence_id", "section_id", "key_id", "entry_id",
@@ -715,7 +719,7 @@ func (w *walkWorld) requests(input protoreflect.MessageType, roles authz.Role) (
 // hers are the IDs that are about the child or the other parent alone.
 func (w *walkWorld) hers() []string {
 	out := []string{w.mael, w.sandra, w.sandraUser}
-	for _, name := range []string{"enrolment_id", "appointment_id", "booking_id", "subscription_id", "request_id", "absence_id", "thread_id"} {
+	for _, name := range []string{"enrolment_id", "appointment_id", "booking_id", "subscription_id", "request_id", "absence_id", "thread_id", "case_id"} {
 		out = append(out, w.ids[name]...)
 	}
 	return append(out, w.ids["restriction_id"][0], w.ids["announcement_id"][0], w.ids["offering_id"][1])

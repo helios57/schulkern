@@ -72,9 +72,10 @@ test.describe('UJ-09 alarms at other times', () => {
     await shot('UJ-09.E87', 'AssemblyPoint', karin);
     await still.filter({ hasText: 'Kevin Imhof' }).getByTestId('alarm.found').click();
     await expect(still).toHaveCount(1);
-    await still.getByTestId('alarm.found').click();
+    await still.getByTestId('alarm.case').click();
     await expect(still).toHaveCount(0);
     await expect(bars).toHaveCount(1);
+    await expect(karin.getByTestId('missing.card.title')).toHaveText('Julia Widmer, 5./6. Klasse, fehlt');
     await karin.goto(`/attendance/alarms/${id}`);
     await expect(karin.getByTestId('alarm.log.ended')).toHaveText('nicht beendet');
     await expect(karin.getByTestId('alarm.log.missed')).toContainText('Kevin Imhof');

@@ -27,6 +27,8 @@
   "care.hint": "Gruppen mit Zeiten, Plätzen und Preisen",
   "broadcasts.title": "Vorlagen für Rundmeldungen",
   "broadcasts.hint": "Vorbereitete Texte, zum Beispiel für eine Schulschliessung",
+  "missing.title": "Ein Kind fehlt nach einem Alarm",
+  "missing.hint": "Wer es sofort erfährt, und wann die Eltern",
   "visits.title": "Besuche",
   "visits.hint": "Die Arten von Besuchen und wann das Team erinnert wird.",
   "theme.heading": "Erscheinungsbild der Schule",

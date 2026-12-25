@@ -27,6 +27,8 @@
   "care.hint": "Groupes avec horaires, places et prix",
   "broadcasts.title": "Modèles de messages urgents",
   "broadcasts.hint": "Textes préparés, par exemple pour une fermeture de l'école",
+  "missing.title": "Un enfant manque après une alarme",
+  "missing.hint": "Qui l'apprend tout de suite, et quand les parents",
   "visits.title": "Visites",
   "visits.hint": "Les types de visites et quand l'équipe est avertie.",
   "theme.heading": "Apparence de l’école",

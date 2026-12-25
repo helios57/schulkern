@@ -255,7 +255,7 @@ func TestEvacuation(t *testing.T) {
 	want(t, "an emergency after the end", turn(petra), codes.FailedPrecondition, "ended")
 	l = s.list(andrea, svc, id)
 	if e := l.Evacuation.End; e.GetClock() != "14:16" || e.By != "Karin Tobler" || e.Told != "Einsatzleitung" || e.Minutes != 16 || e.NotEnded || !proto.Equal(e.Missing, &safetyv1.EvacuationCount{Children: 1, Adults: 1, Visits: 1}) ||
-		l.Evacuation.Unanswered != 3 || !l.MayAnswer {
+		l.Evacuation.Unanswered != 2 || !l.MayAnswer {
 		t.Errorf("the end: %v", l.Evacuation)
 	}
 	if who := told(s.notices(), "ended EMERGENCY|14:00|12.01.2027|Lernwil 1|1|1"); !slices.Contains(who, "Petra") {
@@ -294,7 +294,7 @@ func TestEvacuation(t *testing.T) {
 	want(t, "Emma was there", s.found(lukas, svc, id, emma), codes.NotFound, "person")
 	want(t, "no answer", second(svc.AnswerOpenPerson(s.as(lukas), &safetyv1.AnswerOpenPersonRequest{IdempotencyKey: key(), EvacuationId: id, PersonId: mia,
 		Answer: safetyv1.EvacuationAnswer_EVACUATION_ANSWER_HOME})), codes.InvalidArgument, "answer")
-	if n := s.list(karin, svc, id).Evacuation.Unanswered; n != 2 {
+	if n := s.list(karin, svc, id).Evacuation.Unanswered; n != 1 {
 		t.Errorf("%d without an answer", n)
 	}
 	past, err := svc.ListEvacuations(s.as(karin), &safetyv1.ListEvacuationsRequest{})
@@ -878,6 +878,7 @@ func TestEvacuation_aLostDatabase(t *testing.T) {
 		return second(broken.AnswerOpenPerson(admin, &safetyv1.AnswerOpenPersonRequest{IdempotencyKey: key(), EvacuationId: id, PersonId: emma, Answer: safetyv1.EvacuationAnswer_EVACUATION_ANSWER_FOUND}))
 	})
 	id = s.text(`SELECT event_id::text FROM evacuation_events WHERE ended_at IS NULL`)
+	s.all(karin, svc, id, "Emma Vogel")
 	m, u := gone(s.list(karin, svc, id))
 	loses("the end", func() error {
 		return second(broken.EndEvacuation(admin, &safetyv1.EndEvacuationRequest{IdempotencyKey: key(), EvacuationId: id, Told: "x", MissingIds: m, UnsettledIds: u}))

@@ -35,16 +35,22 @@ const Name = "safety"
 func Feature() feature.Feature {
 	return feature.Feature{
 		Name:     Name,
-		Services: []*grpc.ServiceDesc{&safetyv1.BroadcastTemplateService_ServiceDesc, &safetyv1.AttendanceService_ServiceDesc},
+		Services: []*grpc.ServiceDesc{&safetyv1.BroadcastTemplateService_ServiceDesc, &safetyv1.AttendanceService_ServiceDesc, &safetyv1.MissingCaseService_ServiceDesc},
 		Register: func(r *feature.Registrar) error {
 			r.Service(&safetyv1.BroadcastTemplateService_ServiceDesc, NewTemplates(command.Runner{Feature: Name, Pool: r.Pool, Clock: r.Clock, Log: r.Log}))
 			attendance := NewAttendance(command.Runner{Feature: Name, Pool: r.Pool, Clock: r.Clock, Log: r.Log, Wake: r.WakeJobs}, r.Onsite, r.Duty)
 			r.Service(&safetyv1.AttendanceService_ServiceDesc, attendance)
 			r.Job(JobQuiet, attendance.Quiet)
+			missing := NewMissing(command.Runner{Feature: Name, Pool: r.Pool, Clock: r.Clock, Log: r.Log, Wake: r.WakeJobs})
+			r.Service(&safetyv1.MissingCaseService_ServiceDesc, missing)
+			r.Job(JobUndecided, missing.Undecided)
 			if r.Notices != nil {
 				r.Notices.Register(KindAlarm, notify.Renderer{Render: renderAlarm})
+				r.Notices.Register(KindMissing, notify.Renderer{MessageInText: true, Render: renderMissing})
 			}
 			// Nobody mutes an alarm.
+			notify.RegisterTopic(KindMissing, i18n.NoticeTopicMissing)
+			notify.RegisterCategory(KindMissing, notify.CategoryPeople)
 			notify.RegisterTopic(KindAlarm, i18n.NoticeTopicAlarm)
 			notify.RegisterCategory(KindAlarm, notify.CategoryPeople)
 			// An absence and changed half-days move somebody on the open lists.

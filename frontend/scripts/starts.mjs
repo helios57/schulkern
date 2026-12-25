@@ -53,11 +53,11 @@ export const STARTS = {
     texts: ['learning'],
     styles: [],
   },
-  // The red bar of a running alarm (feature safety, whoever counts at the assembly point).
+  // The red bar of a running alarm and of a missing child (feature safety, whoever counts at the assembly point, and the parents).
   alarmBar: {
-    on: ['overview', 'teacher', 'pickup', 'home'],
+    on: ['overview', 'teacher', 'pickup', 'home', 'week'],
     modules: ['features/safety/alarm-strip'],
-    texts: ['alarm', 'attendance'],
+    texts: ['alarm', 'attendance', 'missing'],
     styles: ['assembly'],
   },
   // What the office entered for the phone list, above the page of a guardian (feature comm).

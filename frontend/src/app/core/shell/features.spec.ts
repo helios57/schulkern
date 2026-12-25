@@ -104,6 +104,7 @@ describe('feature routes', () => {
       'kitchen',
       'absences',
       'attendance',
+      'missing',
       'bus',
     ]);
     expect(featureCatalog['half-days']?.feature).toBe('schedules');
@@ -131,6 +132,7 @@ describe('feature routes', () => {
       'kitchen',
       'absences',
       'attendance',
+      'missing',
       'bus',
     ]);
   });

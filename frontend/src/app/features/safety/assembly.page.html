@@ -56,6 +56,17 @@
             >
               {{ i18n.t('alarm.found') }}
             </button>
+            @if (p.child) {
+              <button
+                skButton
+                variant="danger"
+                [attr.aria-label]="i18n.t('alarm.case.label', { name: p.text })"
+                (click)="answer(p.id, Answer.EVACUATION_ANSWER_CASE)"
+                data-e2e="alarm.case"
+              >
+                {{ i18n.t('alarm.case') }}
+              </button>
+            }
           }
         </li>
       }
@@ -221,6 +232,9 @@
               }
             </ul>
             <p class="sk-m0">{{ i18n.t('alarm.end.report') }}</p>
+            @if (missing().children) {
+              <p class="sk-m0" data-e2e="alarm.end.cases">{{ i18n.t('alarm.end.cases') }}</p>
+            }
             <a skButton variant="danger" class="sk-self-start" [type]="null" href="tel:118"
               ><sk-icon name="phone" />{{ i18n.t('attendance.call.118') }}</a
             >

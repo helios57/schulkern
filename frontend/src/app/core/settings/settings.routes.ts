@@ -57,6 +57,11 @@ export const settingsRoutes: Routes = [
         canMatch: [featureOn('safety')],
         loadChildren: () => import('../../features/safety/safety.routes').then((m) => m.safetySettingsRoutes),
       },
+      {
+        path: 'missing',
+        canMatch: [featureOn('safety')],
+        loadChildren: () => import('../../features/safety/safety.routes').then((m) => m.missingSettingsRoutes),
+      },
       { path: 'time-windows', loadComponent: () => import('./time-windows.page').then((m) => m.TimeWindowsPage) },
     ],
   },

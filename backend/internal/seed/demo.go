@@ -245,6 +245,8 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		for _, sql := range []string{`DELETE FROM absences`, `DELETE FROM absence_categories WHERE builtin IS NULL`,
 			`UPDATE absence_categories SET label = NULL, archived_at = NULL, position = array_position(ARRAY['ILLNESS', 'APPOINTMENT', 'FAMILY'], builtin)`,
 			`DELETE FROM bus_subscriptions`, `DELETE FROM bus_riders`, `DELETE FROM bus_routes`, `DELETE FROM care_offers`,
+			`DELETE FROM missing_child_cases`, `DELETE FROM evacuation_events`,
+			`UPDATE safety_settings SET evacuation_tells_office = DEFAULT, evacuation_tells_coach = DEFAULT, evacuation_parents_wait = DEFAULT, take_over_minutes = DEFAULT, row_version = row_version + 1`,
 			`DELETE FROM broadcast_templates`, `SELECT broadcast_first_template()`} {
 			if _, err := tx.Exec(ctx, sql); err != nil {
 				return err

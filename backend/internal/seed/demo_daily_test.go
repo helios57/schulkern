@@ -61,7 +61,12 @@ func TestWriteDemoDaily(t *testing.T) {
 			if c.school && (planned != 9 || visits != 1 || n(`SELECT count(*) FROM staff_absences`) != 1) || !c.school && (planned != 8 || visits != 0) {
 				t.Errorf("%d people in the staff plan, %d visits", planned, visits)
 			}
-			if k := n(`SELECT (SELECT count(*) FROM notifications WHERE kind ~ '^(absences|bus|meals)\.|^core\.(staff_|visit)') + (SELECT count(*) FROM background_jobs WHERE encode(payload, 'escape') ~ '(absences|bus)\.|core\.(staff_|visit)')
+			drills, found := n(`SELECT count(*) FROM evacuation_events WHERE ended_at IS NOT NULL AND kind = 'DRILL' AND missing_children = 1 AND present > 5`),
+				n(`SELECT count(*) FROM missing_child_cases WHERE outcome = 'FOUND' AND parents_told_at IS NULL AND parents_wait_since IS NOT NULL`)
+			if rules := n(`SELECT count(*) FROM safety_settings WHERE evacuation_tells_coach AND evacuation_parents_wait AND NOT evacuation_tells_office`); rules != 1 || c.school && (drills != 1 || found != 1) {
+				t.Errorf("%d settings, %d drills, %d cases", rules, drills, found)
+			}
+			if k := n(`SELECT (SELECT count(*) FROM notifications WHERE kind ~ '^(absences|bus|meals|safety)\.|^core\.(staff_|visit)') + (SELECT count(*) FROM background_jobs WHERE encode(payload, 'escape') ~ '(absences|bus|safety)\.|core\.(staff_|visit)')
 				+ (SELECT count(*) FROM domain_events WHERE type ~ '\.(absences|bus|care|safety)\.')`); k != 0 {
 				t.Errorf("%d notices, emails and events", k)
 			}

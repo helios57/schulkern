@@ -135,6 +135,14 @@ const DAILY_LINKS: readonly {
     hint: 'settings.broadcasts.hint',
   },
   {
+    feature: 'safety',
+    id: 'settings.missing',
+    path: '/settings/missing',
+    icon: 'alert',
+    title: 'settings.missing.title',
+    hint: 'settings.missing.hint',
+  },
+  {
     feature: '',
     id: 'settings.visits',
     path: '/settings/visits',

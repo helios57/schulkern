@@ -46933,6 +46933,527 @@
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"template\":{\"id\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"texts\":[{\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\",\"title\":\"\u003ctitle\u003e\",\"body\":\"\u003cbody\u003e\"}],\"version\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.BroadcastTemplateService/SaveBroadcastTemplate"
   },
   {
+   "service": "MissingCaseService",
+   "package": "schulkern.safety.v1",
+   "name": "AnswerMissingCase",
+   "path": "/api/v1/schulkern.safety.v1.MissingCaseService/AnswerMissingCase",
+   "feature": "safety",
+   "summary": "The answer of a guardian who was told: the child is with her, which closes the case unless the police is informed, or not.",
+   "description": "The answer of a guardian who was told: the child is with her, which closes the case unless the police is informed, or not. FAILED_PRECONDITION \"closed\"; NOT_FOUND \"case\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "safety.missing.answer",
+    "row": "Roll call; missing-child case: take, call, close",
+    "roles": [
+     "GUARDIAN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "FAILED_PRECONDITION",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "closed",
+    "case"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "AnswerMissingCaseRequest",
+    "fullName": "schulkern.safety.v1.AnswerMissingCaseRequest",
+    "description": "The answer of a guardian.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "case_id",
+      "json": "caseId",
+      "type": "string",
+      "description": "The case."
+     },
+     {
+      "name": "with_me",
+      "json": "withMe",
+      "type": "bool",
+      "description": "The child is with her."
+     }
+    ]
+   },
+   "response": {
+    "name": "AnswerMissingCaseResponse",
+    "fullName": "schulkern.safety.v1.AnswerMissingCaseResponse",
+    "description": "It is stored.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "caseId": "\u003cid from a List... answer\u003e",
+    "withMe": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"caseId\":\"\u003cid from a List... answer\u003e\",\"withMe\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.MissingCaseService/AnswerMissingCase"
+  },
+  {
+   "service": "MissingCaseService",
+   "package": "schulkern.safety.v1",
+   "name": "CloseMissingCase",
+   "path": "/api/v1/schulkern.safety.v1.MissingCaseService/CloseMissingCase",
+   "feature": "safety",
+   "summary": "*Gefunden*.",
+   "description": "*Gefunden*. FAILED_PRECONDITION \"closed\", \"police\" (call her off first); NOT_FOUND \"case\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "safety.missing",
+    "row": "Case of a child missing after an alarm",
+    "roles": [
+     "GUARDIAN",
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "FAILED_PRECONDITION",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "closed",
+    "police",
+    "case"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "CloseMissingCaseRequest",
+    "fullName": "schulkern.safety.v1.CloseMissingCaseRequest",
+    "description": "The child is found.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "case_id",
+      "json": "caseId",
+      "type": "string",
+      "description": "The case."
+     }
+    ]
+   },
+   "response": {
+    "name": "CloseMissingCaseResponse",
+    "fullName": "schulkern.safety.v1.CloseMissingCaseResponse",
+    "description": "The case is closed.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "caseId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"caseId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.MissingCaseService/CloseMissingCase"
+  },
+  {
+   "service": "MissingCaseService",
+   "package": "schulkern.safety.v1",
+   "name": "GetMissingCase",
+   "path": "/api/v1/schulkern.safety.v1.MissingCaseService/GetMissingCase",
+   "feature": "safety",
+   "summary": "A case, also a closed one.",
+   "description": "A case, also a closed one. NOT_FOUND \"case\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "safety.missing",
+    "row": "Case of a child missing after an alarm",
+    "roles": [
+     "GUARDIAN",
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "case"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetMissingCaseRequest",
+    "fullName": "schulkern.safety.v1.GetMissingCaseRequest",
+    "description": "Which case.",
+    "fields": [
+     {
+      "name": "case_id",
+      "json": "caseId",
+      "type": "string",
+      "description": "Its ID."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetMissingCaseResponse",
+    "fullName": "schulkern.safety.v1.GetMissingCaseResponse",
+    "description": "The case.",
+    "fields": [
+     {
+      "name": "case",
+      "json": "case",
+      "type": "MissingCase",
+      "description": "The case."
+     }
+    ]
+   },
+   "example": {
+    "caseId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"caseId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.MissingCaseService/GetMissingCase"
+  },
+  {
+   "service": "MissingCaseService",
+   "package": "schulkern.safety.v1",
+   "name": "GetSafetySettings",
+   "path": "/api/v1/schulkern.safety.v1.MissingCaseService/GetSafetySettings",
+   "feature": "safety",
+   "summary": "Who is told of a child missing after an alarm.",
+   "description": "Who is told of a child missing after an alarm. PERMISSION_DENIED for everyone but the school admin.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "daily.settings",
+    "row": "Settings of absences, bus, care and roll call",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "GetSafetySettingsRequest",
+    "fullName": "schulkern.safety.v1.GetSafetySettingsRequest",
+    "description": "Asks for the settings.",
+    "fields": []
+   },
+   "response": {
+    "name": "GetSafetySettingsResponse",
+    "fullName": "schulkern.safety.v1.GetSafetySettingsResponse",
+    "description": "The settings.",
+    "fields": [
+     {
+      "name": "settings",
+      "json": "settings",
+      "type": "SafetySettings",
+      "description": "The settings."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.MissingCaseService/GetSafetySettings"
+  },
+  {
+   "service": "MissingCaseService",
+   "package": "schulkern.safety.v1",
+   "name": "ListOpenCases",
+   "path": "/api/v1/schulkern.safety.v1.MissingCaseService/ListOpenCases",
+   "feature": "safety",
+   "summary": "The open cases that concern the caller, the oldest first.",
+   "description": "The open cases that concern the caller, the oldest first. PERMISSION_DENIED for everyone who can have none.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "safety.missing",
+    "row": "Case of a child missing after an alarm",
+    "roles": [
+     "GUARDIAN",
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListOpenCasesRequest",
+    "fullName": "schulkern.safety.v1.ListOpenCasesRequest",
+    "description": "Which cases are open.",
+    "fields": []
+   },
+   "response": {
+    "name": "ListOpenCasesResponse",
+    "fullName": "schulkern.safety.v1.ListOpenCasesResponse",
+    "description": "The open cases.",
+    "fields": [
+     {
+      "name": "cases",
+      "json": "cases",
+      "type": "MissingCase[]",
+      "description": "The oldest first."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.MissingCaseService/ListOpenCases"
+  },
+  {
+   "service": "MissingCaseService",
+   "package": "schulkern.safety.v1",
+   "name": "SaveSafetySettings",
+   "path": "/api/v1/schulkern.safety.v1.MissingCaseService/SaveSafetySettings",
+   "feature": "safety",
+   "summary": "Saves it; one audit row.",
+   "description": "Saves it; one audit row. INVALID_ARGUMENT \"take_over_minutes\" (1 to 60); ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "daily.settings",
+    "row": "Settings of absences, bus, care and roll call",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "ABORTED"
+   ],
+   "reasons": [
+    "take_over_minutes",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveSafetySettingsRequest",
+    "fullName": "schulkern.safety.v1.SaveSafetySettingsRequest",
+    "description": "Saves the settings.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "settings",
+      "json": "settings",
+      "type": "SafetySettings",
+      "description": "The settings; \"version\" is the one the form was opened with."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveSafetySettingsResponse",
+    "fullName": "schulkern.safety.v1.SaveSafetySettingsResponse",
+    "description": "They are saved.",
+    "fields": [
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "The new version."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "settings": {
+     "tellsOffice": "\u003ctrue or false: ask the person\u003e",
+     "tellsCoach": "\u003ctrue or false: ask the person\u003e",
+     "parentsWait": "\u003ctrue or false: ask the person\u003e",
+     "takeOverMinutes": "\u003cnumber\u003e",
+     "version": "\u003cnumber\u003e"
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"settings\":{\"tellsOffice\":\"\u003ctrue or false: ask the person\u003e\",\"tellsCoach\":\"\u003ctrue or false: ask the person\u003e\",\"parentsWait\":\"\u003ctrue or false: ask the person\u003e\",\"takeOverMinutes\":\"\u003cnumber\u003e\",\"version\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.MissingCaseService/SaveSafetySettings"
+  },
+  {
+   "service": "MissingCaseService",
+   "package": "schulkern.safety.v1",
+   "name": "SetPoliceInformed",
+   "path": "/api/v1/schulkern.safety.v1.MissingCaseService/SetPoliceInformed",
+   "feature": "safety",
+   "summary": "*Polizei informiert*, or *Polizei abgesagt*.",
+   "description": "*Polizei informiert*, or *Polizei abgesagt*. FAILED_PRECONDITION \"closed\", \"police\" (nobody had informed her); NOT_FOUND \"case\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "safety.missing",
+    "row": "Case of a child missing after an alarm",
+    "roles": [
+     "GUARDIAN",
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "FAILED_PRECONDITION",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "closed",
+    "police",
+    "case"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SetPoliceInformedRequest",
+    "fullName": "schulkern.safety.v1.SetPoliceInformedRequest",
+    "description": "Says whether the police is informed.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "case_id",
+      "json": "caseId",
+      "type": "string",
+      "description": "The case."
+     },
+     {
+      "name": "informed",
+      "json": "informed",
+      "type": "bool",
+      "description": "She is; false when she was called off."
+     }
+    ]
+   },
+   "response": {
+    "name": "SetPoliceInformedResponse",
+    "fullName": "schulkern.safety.v1.SetPoliceInformedResponse",
+    "description": "It is stored.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "caseId": "\u003cid from a List... answer\u003e",
+    "informed": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"caseId\":\"\u003cid from a List... answer\u003e\",\"informed\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.MissingCaseService/SetPoliceInformed"
+  },
+  {
+   "service": "MissingCaseService",
+   "package": "schulkern.safety.v1",
+   "name": "TellParents",
+   "path": "/api/v1/schulkern.safety.v1.MissingCaseService/TellParents",
+   "feature": "safety",
+   "summary": "*Eltern jetzt informieren*: the guardians with custody are alerted, once.",
+   "description": "*Eltern jetzt informieren*: the guardians with custody are alerted, once. The school admin alone. FAILED_PRECONDITION \"closed\"; NOT_FOUND \"case\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "safety.missing.parents",
+    "row": "Case of a child missing after an alarm",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "FAILED_PRECONDITION",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "closed",
+    "case"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "TellParentsRequest",
+    "fullName": "schulkern.safety.v1.TellParentsRequest",
+    "description": "Tells the parents.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "case_id",
+      "json": "caseId",
+      "type": "string",
+      "description": "The case."
+     }
+    ]
+   },
+   "response": {
+    "name": "TellParentsResponse",
+    "fullName": "schulkern.safety.v1.TellParentsResponse",
+    "description": "They are told.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "caseId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"caseId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.MissingCaseService/TellParents"
+  },
+  {
    "service": "ScheduleService",
    "package": "schulkern.schedules.v1",
    "name": "ApproveScheduleChange",

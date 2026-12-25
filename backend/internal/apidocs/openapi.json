@@ -36885,6 +36885,29 @@
         },
         "type": "object"
       },
+      "schulkern.safety.v1.AnswerMissingCaseRequest": {
+        "description": "The answer of a guardian.",
+        "properties": {
+          "caseId": {
+            "description": "The case.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          },
+          "withMe": {
+            "description": "The child is with her.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.AnswerMissingCaseResponse": {
+        "description": "It is stored.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.safety.v1.AnswerOpenPersonRequest": {
         "description": "Answers for somebody who was open when an alarm ended.",
         "properties": {
@@ -37051,6 +37074,25 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "schulkern.safety.v1.CloseMissingCaseRequest": {
+        "description": "The child is found.",
+        "properties": {
+          "caseId": {
+            "description": "The case.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.CloseMissingCaseResponse": {
+        "description": "The case is closed.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.safety.v1.EndEvacuationRequest": {
@@ -37895,6 +37937,41 @@
         },
         "type": "object"
       },
+      "schulkern.safety.v1.GetMissingCaseRequest": {
+        "description": "Which case.",
+        "properties": {
+          "caseId": {
+            "description": "Its ID.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.GetMissingCaseResponse": {
+        "description": "The case.",
+        "properties": {
+          "case": {
+            "$ref": "#/components/schemas/schulkern.safety.v1.MissingCase",
+            "description": "The case."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.GetSafetySettingsRequest": {
+        "description": "Asks for the settings.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.safety.v1.GetSafetySettingsResponse": {
+        "description": "The settings.",
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/schulkern.safety.v1.SafetySettings",
+            "description": "The settings."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.safety.v1.ListBroadcastTemplatesRequest": {
         "description": "Asks for the templates.",
         "properties": {},
@@ -37947,6 +38024,24 @@
           "more": {
             "description": "There are older ones.",
             "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.ListOpenCasesRequest": {
+        "description": "Which cases are open.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.safety.v1.ListOpenCasesResponse": {
+        "description": "The open cases.",
+        "properties": {
+          "cases": {
+            "description": "The oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.MissingCase"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -38006,6 +38101,186 @@
         },
         "type": "object"
       },
+      "schulkern.safety.v1.MissingAnswer": {
+        "description": "The answer of a guardian.",
+        "properties": {
+          "clock": {
+            "description": "When, \"HH:MM\".",
+            "type": "string"
+          },
+          "name": {
+            "description": "Her name.",
+            "type": "string"
+          },
+          "withMe": {
+            "description": "The child is with her.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.MissingCase": {
+        "description": "A case as the reader sees it: a guardian reads the child, where and when, her own answer, the police and the end.",
+        "properties": {
+          "answers": {
+            "description": "What the guardians answered; for a guardian her own answer alone.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.MissingAnswer"
+            },
+            "type": "array"
+          },
+          "asParent": {
+            "description": "The reader is a guardian who was told.",
+            "type": "boolean"
+          },
+          "className": {
+            "description": "Her class.",
+            "type": "string"
+          },
+          "closed": {
+            "description": "When, \"HH:MM\".",
+            "type": "string"
+          },
+          "closedBy": {
+            "description": "Who closed it; for WITH_PARENT the guardian.",
+            "type": "string"
+          },
+          "coach": {
+            "description": "The child's coach, when she was told.",
+            "type": "string"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "drill": {
+            "description": "It was a drill.",
+            "type": "boolean"
+          },
+          "evacuationId": {
+            "description": "The alarm.",
+            "type": "string"
+          },
+          "firstName": {
+            "description": "Her first name.",
+            "type": "string"
+          },
+          "fullName": {
+            "description": "Her first and last name.",
+            "type": "string"
+          },
+          "id": {
+            "description": "Its ID.",
+            "type": "string"
+          },
+          "mayTell": {
+            "description": "The reader may tell them.",
+            "type": "boolean"
+          },
+          "notTo": {
+            "description": "Nobody hands her over to these people (a pickup restriction).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "numbers": {
+            "description": "The numbers of the parents, once the reader may call them: the office at once, the coach and whoever ended the alarm after the first take-over time. Never those of a guardian whom a pickup restriction names.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.MissingNumber"
+            },
+            "type": "array"
+          },
+          "numbersLater": {
+            "description": "The numbers come when nobody has decided within the take-over time, and not before.",
+            "type": "boolean"
+          },
+          "office": {
+            "description": "The secretary was told.",
+            "type": "boolean"
+          },
+          "openedBy": {
+            "description": "Who ended the alarm, or opened the case.",
+            "type": "string"
+          },
+          "outcome": {
+            "description": "How it ended.",
+            "enum": [
+              "MISSING_OUTCOME_UNSPECIFIED",
+              "MISSING_OUTCOME_FOUND",
+              "MISSING_OUTCOME_WITH_PARENT"
+            ],
+            "type": "string"
+          },
+          "parentsTold": {
+            "description": "When they were told, \"HH:MM\".",
+            "type": "string"
+          },
+          "parentsToldBy": {
+            "description": "Who decided it; empty when the setting told them at once.",
+            "type": "string"
+          },
+          "parentsWait": {
+            "description": "The parents do not know yet.",
+            "type": "boolean"
+          },
+          "police": {
+            "description": "When the police was informed, \"HH:MM\"; empty for not, or for called off.",
+            "type": "string"
+          },
+          "policeBy": {
+            "description": "Who informed her.",
+            "type": "string"
+          },
+          "schoolPhone": {
+            "description": "The number of the school.",
+            "type": "string"
+          },
+          "seen": {
+            "$ref": "#/components/schemas/schulkern.safety.v1.EvacuationTick",
+            "description": "A tick that arrived after the end of the alarm; its state is PRESENT or NOT_HERE."
+          },
+          "seenReceived": {
+            "description": "When it arrived, \"HH:MM\".",
+            "type": "string"
+          },
+          "since": {
+            "description": "Since when she is missing, \"HH:MM\".",
+            "type": "string"
+          },
+          "site": {
+            "description": "At which site; empty in a school without sites.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child (UUID).",
+            "type": "string"
+          },
+          "told": {
+            "description": "Whom whoever ended the alarm had told.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.MissingNumber": {
+        "description": "A number to call.",
+        "properties": {
+          "name": {
+            "description": "Whose it is.",
+            "type": "string"
+          },
+          "phone": {
+            "description": "The number, as stored.",
+            "type": "string"
+          },
+          "role": {
+            "description": "What she is to the child, as the school calls it.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.safety.v1.RemoveBroadcastTemplateRequest": {
         "description": "Removes a template.",
         "properties": {
@@ -38033,6 +38308,37 @@
         "properties": {},
         "type": "object"
       },
+      "schulkern.safety.v1.SafetySettings": {
+        "description": "Who is told of a child missing after an alarm, besides every school admin.",
+        "properties": {
+          "parentsWait": {
+            "description": "The parents wait until a school admin decides it.",
+            "type": "boolean"
+          },
+          "takeOverMinutes": {
+            "description": "After how many minutes without a decision every school admin hears again.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "tellsCoach": {
+            "description": "The child's coach.",
+            "type": "boolean"
+          },
+          "tellsOffice": {
+            "description": "The secretary.",
+            "type": "boolean"
+          },
+          "version": {
+            "description": "For expected_version.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "schulkern.safety.v1.SaveBroadcastTemplateRequest": {
         "description": "Saves a template.",
         "properties": {
@@ -38055,6 +38361,57 @@
             "description": "The template."
           }
         },
+        "type": "object"
+      },
+      "schulkern.safety.v1.SaveSafetySettingsRequest": {
+        "description": "Saves the settings.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/schulkern.safety.v1.SafetySettings",
+            "description": "The settings; \"version\" is the one the form was opened with."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.SaveSafetySettingsResponse": {
+        "description": "They are saved.",
+        "properties": {
+          "version": {
+            "description": "The new version.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.SetPoliceInformedRequest": {
+        "description": "Says whether the police is informed.",
+        "properties": {
+          "caseId": {
+            "description": "The case.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          },
+          "informed": {
+            "description": "She is; false when she was called off.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.SetPoliceInformedResponse": {
+        "description": "It is stored.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.safety.v1.StartEvacuationRequest": {
@@ -38104,6 +38461,25 @@
             "type": "boolean"
           }
         },
+        "type": "object"
+      },
+      "schulkern.safety.v1.TellParentsRequest": {
+        "description": "Tells the parents.",
+        "properties": {
+          "caseId": {
+            "description": "The case.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.TellParentsResponse": {
+        "description": "They are told.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.safety.v1.TurnIntoEmergencyRequest": {
@@ -80469,6 +80845,638 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.safety.v1.MissingCaseService/AnswerMissingCase": {
+      "post": {
+        "description": "The answer of a guardian who was told: the child is with her, which closes the case unless the police is informed, or not. FAILED_PRECONDITION \"closed\"; NOT_FOUND \"case\".\n\nRights: roles GUARDIAN (row \"Roll call; missing-child case: take, call, close\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MissingCaseService_AnswerMissingCase",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "caseId": "\u003cid from a List... answer\u003e",
+                "withMe": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.AnswerMissingCaseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.AnswerMissingCaseResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The answer of a guardian who was told: the child is with her, which closes the case unless the police is informed, or not.",
+        "tags": [
+          "MissingCaseService"
+        ],
+        "x-schulkern-action": "safety.missing.answer",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Roll call; missing-child case: take, call, close",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "closed",
+          "case"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.safety.v1.MissingCaseService/CloseMissingCase": {
+      "post": {
+        "description": "*Gefunden*. FAILED_PRECONDITION \"closed\", \"police\" (call her off first); NOT_FOUND \"case\".\n\nRights: roles GUARDIAN, TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Case of a child missing after an alarm\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MissingCaseService_CloseMissingCase",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "caseId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.CloseMissingCaseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.CloseMissingCaseResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "*Gefunden*.",
+        "tags": [
+          "MissingCaseService"
+        ],
+        "x-schulkern-action": "safety.missing",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Case of a child missing after an alarm",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "closed",
+          "police",
+          "case"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.safety.v1.MissingCaseService/GetMissingCase": {
+      "post": {
+        "description": "A case, also a closed one. NOT_FOUND \"case\".\n\nRights: roles GUARDIAN, TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Case of a child missing after an alarm\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MissingCaseService_GetMissingCase",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "caseId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.GetMissingCaseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.GetMissingCaseResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "A case, also a closed one.",
+        "tags": [
+          "MissingCaseService"
+        ],
+        "x-schulkern-action": "safety.missing",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Case of a child missing after an alarm",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "case"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.safety.v1.MissingCaseService/GetSafetySettings": {
+      "post": {
+        "description": "Who is told of a child missing after an alarm. PERMISSION_DENIED for everyone but the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"Settings of absences, bus, care and roll call\" of PROFILES §3); a read-only key may call it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MissingCaseService_GetSafetySettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.GetSafetySettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.GetSafetySettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Who is told of a child missing after an alarm.",
+        "tags": [
+          "MissingCaseService"
+        ],
+        "x-schulkern-action": "daily.settings",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Settings of absences, bus, care and roll call",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.safety.v1.MissingCaseService/ListOpenCases": {
+      "post": {
+        "description": "The open cases that concern the caller, the oldest first. PERMISSION_DENIED for everyone who can have none.\n\nRights: roles GUARDIAN, TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Case of a child missing after an alarm\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MissingCaseService_ListOpenCases",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.ListOpenCasesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.ListOpenCasesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The open cases that concern the caller, the oldest first.",
+        "tags": [
+          "MissingCaseService"
+        ],
+        "x-schulkern-action": "safety.missing",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Case of a child missing after an alarm",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.safety.v1.MissingCaseService/SaveSafetySettings": {
+      "post": {
+        "description": "Saves it; one audit row. INVALID_ARGUMENT \"take_over_minutes\" (1 to 60); ABORTED \"stale\".\n\nRights: roles SCHOOL_ADMIN (row \"Settings of absences, bus, care and roll call\" of PROFILES §3). Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MissingCaseService_SaveSafetySettings",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "settings": {
+                  "tellsOffice": "\u003ctrue or false: ask the person\u003e",
+                  "tellsCoach": "\u003ctrue or false: ask the person\u003e",
+                  "parentsWait": "\u003ctrue or false: ask the person\u003e",
+                  "takeOverMinutes": "\u003cnumber\u003e",
+                  "version": "\u003cnumber\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.SaveSafetySettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.SaveSafetySettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves it; one audit row.",
+        "tags": [
+          "MissingCaseService"
+        ],
+        "x-schulkern-action": "daily.settings",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Settings of absences, bus, care and roll call",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "take_over_minutes",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.safety.v1.MissingCaseService/SetPoliceInformed": {
+      "post": {
+        "description": "*Polizei informiert*, or *Polizei abgesagt*. FAILED_PRECONDITION \"closed\", \"police\" (nobody had informed her); NOT_FOUND \"case\".\n\nRights: roles GUARDIAN, TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Case of a child missing after an alarm\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MissingCaseService_SetPoliceInformed",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "caseId": "\u003cid from a List... answer\u003e",
+                "informed": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.SetPoliceInformedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.SetPoliceInformedResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "*Polizei informiert*, or *Polizei abgesagt*.",
+        "tags": [
+          "MissingCaseService"
+        ],
+        "x-schulkern-action": "safety.missing",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Case of a child missing after an alarm",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "closed",
+          "police",
+          "case"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.safety.v1.MissingCaseService/TellParents": {
+      "post": {
+        "description": "*Eltern jetzt informieren*: the guardians with custody are alerted, once. The school admin alone. FAILED_PRECONDITION \"closed\"; NOT_FOUND \"case\".\n\nRights: roles SCHOOL_ADMIN (row \"Case of a child missing after an alarm\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MissingCaseService_TellParents",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "caseId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.TellParentsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.TellParentsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "*Eltern jetzt informieren*: the guardians with custody are alerted, once.",
+        "tags": [
+          "MissingCaseService"
+        ],
+        "x-schulkern-action": "safety.missing.parents",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Case of a child missing after an alarm",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "closed",
+          "case"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.schedules.v1.ScheduleService/ApproveScheduleChange": {
       "post": {
         "description": "Approves a request: the timetable is split at the first day of the change, without a gap or an overlap, and the change holds to the end of the enrollment. The guardians with custody, the class teacher and the coach are told. INVALID_ARGUMENT \"request_id\" or \"idempotency_key\"; NOT_FOUND \"request\"; FAILED_PRECONDITION \"decided\" (someone decided or withdrew it), \"not_enrolled\" (the day lies outside the enrollment now), \"no_midday\" (it asks for middays alone, and the school has none any more) or \"reason_required\" (a rule warns and there is no override_reason); ABORTED \"schedule_changed\" when the student's timetable is no longer the one of the preview.\n\nRights: roles SCHOOL_ADMIN (row \"Request a schedule change\" of PROFILES §3). Only while the feature schedules is on; otherwise UNIMPLEMENTED.",
@@ -81393,6 +82401,10 @@
     {
       "description": "The RPCs of schulkern.comm.v1.MessageService.",
       "name": "MessageService"
+    },
+    {
+      "description": "The RPCs of schulkern.safety.v1.MissingCaseService.",
+      "name": "MissingCaseService"
     },
     {
       "description": "The RPCs of schulkern.epochs.v1.ModuleService.",

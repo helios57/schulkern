@@ -13,6 +13,8 @@ import { AlarmApi } from './alarm.api';
 import { alarmDictionary } from './alarm.i18n';
 import { AttendanceApi } from './attendance.api';
 import { attendanceDictionary } from './attendance.i18n';
+import { MissingApi } from './missing.api';
+import { missingDictionary } from './missing.i18n';
 import { safetyDictionary } from './safety.i18n';
 import { TemplatesApi } from './templates.api';
 
@@ -36,6 +38,29 @@ const attendanceTexts = () => {
   const i18n = inject(I18n);
   return Promise.all([i18n.register('attendance', attendanceDictionary), i18n.register('alarm', alarmDictionary)]);
 };
+
+const missingTexts = () => Promise.all([attendanceTexts(), inject(I18n).register('missing', missingDictionary)]);
+
+/** A child who is missing after an alarm, under /missing/<case> (slice 7B.5). */
+export const missingRoutes: Routes = [
+  {
+    path: ':id',
+    providers: [MissingApi],
+    resolve: { texts: missingTexts, styles: () => loadStyles(assemblyCss) },
+    loadComponent: () => import('./missing.page').then((m) => m.MissingPage),
+  },
+];
+
+/** Who is told of her, under /settings/missing. */
+export const missingSettingsRoutes: Routes = [
+  {
+    path: '',
+    providers: [MissingApi],
+    resolve: { texts: missingTexts, styles: () => loadStyles(dailyCss) },
+    canDeactivate: [mayLeave],
+    loadComponent: () => import('./missing-settings.page').then((m) => m.MissingSettingsPage),
+  },
+];
 
 /** *Wer ist da*, under /attendance (slice 7B.3). */
 export const attendanceRoutes: Routes = [

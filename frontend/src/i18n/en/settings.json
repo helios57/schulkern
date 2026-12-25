@@ -27,6 +27,8 @@
   "care.hint": "Groups with times, places and prices",
   "broadcasts.title": "Templates for urgent messages",
   "broadcasts.hint": "Prepared texts, for example for a school closure",
+  "missing.title": "A child is missing after an alarm",
+  "missing.hint": "Who is told at once, and when the parents are",
   "visits.title": "Visits",
   "visits.hint": "The kinds of visits and when the team is reminded.",
   "theme.heading": "The school’s appearance",

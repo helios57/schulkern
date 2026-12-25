@@ -83,8 +83,9 @@ interface NavEntry {
   readonly also?: readonly string[];
 }
 
-/** Who reads the attendance list and counts at the assembly point (authz.ActionEvacuation). */
-const COUNTERS: readonly Role[] = [
+/** Who counts at the assembly point, and the parents of a child who is missing (authz.ActionEvacuation, ActionMissingCase). */
+const ALARMED: readonly Role[] = [
+  Role.ROLE_GUARDIAN,
   Role.ROLE_TEACHER,
   Role.ROLE_CARE_STAFF,
   Role.ROLE_SECRETARY,
@@ -164,11 +165,11 @@ export class Shell {
       wanted();
       if (host) untracked(() => void this.showHint(host, wanted));
     });
-    // Whoever counts at the assembly point has the alarms on every page, in whatever view she is.
+    // An alarm and a missing child stand on every page of whoever has to act, in whatever view she is.
     effect(() => {
       const host = this.alarmHost();
       const wanted = () =>
-        this.session.features().includes('safety') && this.session.roles().some((r) => COUNTERS.includes(r));
+        this.session.features().includes('safety') && this.session.roles().some((r) => ALARMED.includes(r));
       wanted();
       if (host) untracked(() => void this.showAlarms(host, wanted));
     });

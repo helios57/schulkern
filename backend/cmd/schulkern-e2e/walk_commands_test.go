@@ -85,7 +85,7 @@ func (w *walkWorld) fill(m protoreflect.Message, version int64, depth int) {
 }
 
 // walkNumbers are the numbers of a full request that zero is wrong for.
-var walkNumbers = map[string]int32{"weekday": 4, "weekdays": 4, "first_window": 1, "last_window": 1, "count": 2, "minutes": 15, "grade": 5, "grade_from": 5, "grade_to": 6,
+var walkNumbers = map[string]int32{"weekday": 4, "weekdays": 4, "first_window": 1, "last_window": 1, "count": 2, "minutes": 15, "take_over_minutes": 5, "grade": 5, "grade_from": 5, "grade_to": 6,
 	"position": 1, "seats": 20, "places": 10, "workload_tenths": 10, "out_weekdays": 4, "home_weekdays": 4, "min_tenths": 100, "max_tenths": 200, "days": 5, "limit": 10}
 
 // word is what a full request says in a string field: the ID of a record that is not about the child alone, or a text.

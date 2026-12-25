@@ -585,6 +585,7 @@
   "audit.settings.bus_route": "Linea dello scuolabus",
   "audit.settings.care_offer": "Gruppo del doposcuola",
   "audit.settings.broadcast_template": "Modello per avvisi urgenti",
+  "audit.settings.missing_child": "Un bambino manca dopo un allarme",
   "audit.settings.new_guardian_flags": "Diritti delle nuove persone di riferimento",
   "audit.settings.time_windows": "Fasce orarie",
   "audit.settings.workload_bands": "Ore settimanali",

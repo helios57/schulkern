@@ -27,6 +27,8 @@
   "care.hint": "Gruppi con orari, posti e prezzi",
   "broadcasts.title": "Modelli per avvisi urgenti",
   "broadcasts.hint": "Testi pronti, per esempio per la chiusura della scuola",
+  "missing.title": "Un bambino manca dopo un allarme",
+  "missing.hint": "Chi lo sa subito, e quando i genitori",
   "visits.title": "Visite",
   "visits.hint": "I tipi di visite e quando il team viene avvisato.",
   "theme.heading": "Aspetto della scuola",

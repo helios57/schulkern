@@ -18,6 +18,7 @@ import {
   EvacuationKind,
   EvacuationPerson,
   EvacuationState,
+  EvacuationWho,
 } from '../../../gen/schulkern/safety/v1/evacuation';
 import { BackLink } from '../../core/back-link';
 import { I18n } from '../../core/i18n/i18n';
@@ -177,6 +178,7 @@ export class AssemblyPage {
     return {
       people: list.map((p) => ({ id: p.id, text: fullText(this.i18n, p) })),
       text: list.length > 0 ? missingText(this.i18n, countWho(list)) : '',
+      children: countWho(list).children > 0,
     };
   });
   protected readonly questions = computed(() => {
@@ -249,16 +251,18 @@ export class AssemblyPage {
         : still.map((p) => ({
             id: p.id,
             text: fullText(this.i18n, p),
+            child: p.who === EvacuationWho.EVACUATION_WHO_CHILD,
             late: p.late ? this.i18n.t('alarm.late', { time: p.late.clock, name: p.late.by }) : '',
           })),
       mayAnswer: view.answer.mayAnswer,
     };
   });
 
-  protected async answer(personId: string): Promise<void> {
+  protected readonly Answer = EvacuationAnswer;
+  protected async answer(personId: string, what = EvacuationAnswer.EVACUATION_ANSWER_FOUND): Promise<void> {
     this.wrong.set('');
     try {
-      await this.api.answer(this.id(), personId, EvacuationAnswer.EVACUATION_ANSWER_FOUND);
+      await this.api.answer(this.id(), personId, what);
       await this.desk.read(this.id());
     } catch (error) {
       console.warn('the answer was not stored', error);

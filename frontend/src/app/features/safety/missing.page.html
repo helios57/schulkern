@@ -1,0 +1,164 @@
+<header class="sk-pagehead">
+  <div>
+    <a sk-back skButton variant="ghost" class="sk-btn--flush" [type]="null" routerLink="/">{{
+      i18n.t('missing.back')
+    }}</a>
+    @if (case(); as c) {
+      <div class="sk-over" data-e2e="missing.over">{{ over() }}</div>
+      <h1 class="sk-h1" data-e2e="missing.name">
+        {{ c.asParent ? c.fullName : i18n.t('missing.name', { name: c.fullName, className: c.className }) }}
+      </h1>
+    } @else {
+      <h1 class="sk-h1">{{ i18n.t('missing.title') }}</h1>
+    }
+  </div>
+</header>
+@if (failed() === 'none') {
+  <div class="sk-card sk-empty" data-e2e="missing.none">{{ i18n.t('missing.none') }}</div>
+} @else if (failed()) {
+  <p class="sk-error" role="alert">{{ i18n.t('missing.failed') }}</p>
+}
+@if (case(); as c) {
+  @if (seen()) {
+    <section class="sk-card sk-vstack sk-as-case" role="alert" data-e2e="missing.seen">
+      <h2 class="sk-h2 sk-m0">{{ seen() }}</h2>
+      <p class="sk-m0">{{ i18n.t('missing.seen.told') }}</p>
+    </section>
+  }
+  @if (end()) {
+    <section class="sk-card sk-vstack" role="status" data-e2e="missing.end">
+      <h2 class="sk-h2 sk-m0">{{ end() }}</h2>
+      @if (!c.asParent && !c.parentsTold) {
+        <p class="sk-m0" data-e2e="missing.untold">{{ i18n.t('missing.untold') }}</p>
+      }
+    </section>
+  } @else if (c.asParent) {
+    <sk-case-card [case]="c" />
+  } @else if (c.parentsWait) {
+    <section class="sk-card sk-vstack sk-as-case" role="alert" data-e2e="missing.waits">
+      <h2 class="sk-h2 sk-m0">{{ i18n.t('missing.waits.title', { name: c.fullName }) }}</h2>
+      <p class="sk-m0">
+        @if (c.police) {
+          {{ i18n.t('missing.police.ask', { time: c.police, name: c.policeBy }) }}
+        } @else {
+          {{ i18n.t('missing.since.short', { time: c.since }) }}
+          {{ i18n.t('missing.informed', { who: told() }) }}
+        }
+        {{
+          c.mayTell
+            ? i18n.t('missing.waits.why', { name: c.firstName })
+            : i18n.t(c.numbers.length > 0 ? 'missing.waits.call' : 'missing.waits.admin')
+        }}
+      </p>
+      @if (c.mayTell) {
+        <button skButton variant="danger" block [disabled]="busy()" (click)="tell()" data-e2e="missing.tell">
+          {{ i18n.t('missing.tell') }}
+        </button>
+      } @else if (c.schoolPhone) {
+        <a skButton class="sk-self-start" [type]="null" [href]="`tel:${c.schoolPhone}`" data-e2e="missing.school"
+          ><sk-icon name="phone" />{{ i18n.t('missing.school', { phone: formatPhone(c.schoolPhone) }) }}</a
+        >
+      }
+    </section>
+  } @else {
+    <section class="sk-card sk-vstack" role="status" data-e2e="missing.parentsTold">
+      <h2 class="sk-h2 sk-m0">{{ i18n.t('missing.parents.know') }}</h2>
+      <p class="sk-m0">
+        {{
+          c.parentsToldBy
+            ? i18n.t('missing.parents.by', { time: c.parentsTold, name: c.parentsToldBy })
+            : i18n.t('missing.parentsTold', { time: c.parentsTold })
+        }}
+      </p>
+    </section>
+  }
+  @if (!c.asParent) {
+    @if (c.notTo.length > 0) {
+      <section class="sk-card sk-vstack sk-as-case" role="note" data-e2e="missing.notTo">
+        <strong>{{ i18n.t('missing.notTo', { names: c.notTo.join(', ') }) }}</strong>
+        <span>{{ i18n.t('missing.notTo.text') }}</span>
+      </section>
+    }
+    <dl class="sk-kv">
+      @for (a of c.answers; track a.name) {
+        <dt>{{ i18n.t('missing.answer') }}</dt>
+        <dd data-e2e="missing.answer">
+          <strong>{{ a.name }}, {{ a.clock }}:</strong>
+          {{ i18n.t(a.withMe ? 'missing.answer.with' : 'missing.notWithMe') }}
+        </dd>
+      }
+      @if (c.police && !c.parentsWait) {
+        <dt>{{ i18n.t('missing.police') }}</dt>
+        <dd data-e2e="missing.police.by">{{ i18n.t('missing.police.by', { time: c.police, name: c.policeBy }) }}</dd>
+      }
+      @if (c.told) {
+        <dt>{{ i18n.t('missing.reported') }}</dt>
+        <dd>{{ c.told }}</dd>
+      }
+      <dt>{{ i18n.t('missing.ended') }}</dt>
+      <dd>{{ c.openedBy }}, {{ c.since }}</dd>
+    </dl>
+    @if (c.numbers.length > 0) {
+      <section class="sk-vstack" aria-labelledby="mc-numbers">
+        <h2 class="sk-h3 sk-m0" id="mc-numbers">{{ i18n.t('missing.numbers') }}</h2>
+        <ul class="sk-list">
+          @for (n of c.numbers; track $index) {
+            <li data-e2e="missing.number">
+              <span class="sk-list-main">
+                <span class="sk-list-title">{{ n.name }}</span>
+                @if (n.role) {
+                  <span class="sk-list-meta">{{ n.role }}</span>
+                }
+              </span>
+              <a skButton [type]="null" [href]="`tel:${n.phone}`"><sk-icon name="phone" />{{ formatPhone(n.phone) }}</a>
+            </li>
+          }
+        </ul>
+      </section>
+    } @else if (c.numbersLater && !c.closed) {
+      <p class="sk-sm sk-muted sk-m0" data-e2e="missing.numbersLater">{{ i18n.t('missing.numbers.later') }}</p>
+    }
+    @if (wrong()) {
+      <p class="sk-error sk-m0" role="alert">{{ i18n.t('missing.error') }}</p>
+    }
+    @if (!c.closed) {
+      @if (closing()) {
+        <section class="sk-card sk-vstack" aria-labelledby="mc-close" data-e2e="missing.closing">
+          <h2 class="sk-h3 sk-m0" id="mc-close">{{ i18n.t('missing.close.question', { name: c.firstName }) }}</h2>
+          <p class="sk-m0">{{ i18n.t(c.parentsWait ? 'missing.close.untold' : 'missing.close.told') }}</p>
+          <div class="sk-actions">
+            <button skButton (click)="closing.set(false)">{{ i18n.t('missing.cancel') }}</button>
+            <button skButton variant="primary" [disabled]="busy()" (click)="close()" data-e2e="missing.close.yes">
+              {{ i18n.t('missing.close', { name: c.firstName }) }}
+            </button>
+          </div>
+        </section>
+      } @else {
+        <div class="sk-actions">
+          @if (c.police) {
+            <button skButton [disabled]="busy()" (click)="police(false)" data-e2e="missing.police.off">
+              {{ i18n.t('missing.police.off') }}
+            </button>
+          } @else {
+            <a skButton [type]="null" href="tel:117"><sk-icon name="phone" />{{ i18n.t('missing.call.117') }}</a>
+            <button skButton [disabled]="busy()" (click)="police(true)" data-e2e="missing.police.on">
+              {{ i18n.t('missing.police.on') }}
+            </button>
+          }
+          <button
+            skButton
+            variant="primary"
+            [disabled]="busy() || !!c.police"
+            (click)="closing.set(true)"
+            data-e2e="missing.close"
+          >
+            {{ i18n.t('missing.close', { name: c.firstName }) }}
+          </button>
+        </div>
+        @if (c.police) {
+          <p class="sk-sm sk-muted sk-m0">{{ i18n.t('missing.police.first') }}</p>
+        }
+      }
+    }
+  }
+}

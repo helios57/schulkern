@@ -64,6 +64,7 @@ var visitorSettings = [][2]string{
 	{"visit_settings", `UPDATE visit_settings SET remind_at = '07:00'`},
 	{"staff_members", `INSERT INTO staff_members (first_name, last_name, site_id, last_day, updated_at) SELECT 'Nina', 'Baumgartner', site_id, '2027-01-29', now() FROM sites LIMIT 1`},
 	{"care_offers", `INSERT INTO care_offers (name, kind, weekdays, starts_at, ends_at, places, price_rappen) VALUES ('Hort', 'TERM', 31, '15:30', '17:30', 12, 2800)`},
+	{"safety_settings", `UPDATE safety_settings SET evacuation_tells_office = false, evacuation_parents_wait = true, take_over_minutes = 60`},
 	{"broadcast_templates", `UPDATE broadcast_templates SET name = 'Von einem Besucher'`},
 	{"broadcast_template_texts", `UPDATE broadcast_template_texts SET title = 'Von einem Besucher'`},
 	{"bus_stops", `WITH r AS (INSERT INTO bus_routes (name) VALUES ('Linie') RETURNING route_id) INSERT INTO bus_stops (route_id, name) SELECT route_id, 'Halt' FROM r`},

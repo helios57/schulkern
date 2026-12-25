@@ -728,6 +728,17 @@
 - /api/v1/schulkern.safety.v1.BroadcastTemplateService/RemoveBroadcastTemplate  [roles SCHOOL_ADMIN]: Removes a template.
 - /api/v1/schulkern.safety.v1.BroadcastTemplateService/SaveBroadcastTemplate  [roles SCHOOL_ADMIN]: Creates a template (empty id) or saves it.
 
+### MissingCaseService
+
+- /api/v1/schulkern.safety.v1.MissingCaseService/AnswerMissingCase  [browser only]: The answer of a guardian who was told: the child is with her, which closes the case unless the police is informed, or not.
+- /api/v1/schulkern.safety.v1.MissingCaseService/CloseMissingCase  [browser only]: *Gefunden*.
+- /api/v1/schulkern.safety.v1.MissingCaseService/GetMissingCase  [browser only]: A case, also a closed one.
+- /api/v1/schulkern.safety.v1.MissingCaseService/GetSafetySettings  [read only; roles SCHOOL_ADMIN]: Who is told of a child missing after an alarm.
+- /api/v1/schulkern.safety.v1.MissingCaseService/ListOpenCases  [browser only]: The open cases that concern the caller, the oldest first.
+- /api/v1/schulkern.safety.v1.MissingCaseService/SaveSafetySettings  [roles SCHOOL_ADMIN]: Saves it; one audit row.
+- /api/v1/schulkern.safety.v1.MissingCaseService/SetPoliceInformed  [browser only]: *Polizei informiert*, or *Polizei abgesagt*.
+- /api/v1/schulkern.safety.v1.MissingCaseService/TellParents  [browser only]: *Eltern jetzt informieren*: the guardians with custody are alerted, once.
+
 ### ScheduleService
 
 - /api/v1/schulkern.schedules.v1.ScheduleService/ApproveScheduleChange  [roles SCHOOL_ADMIN]: Approves a request: the timetable is split at the first day of the change, without a gap or an overlap, and the change holds to the end of the enrollment.

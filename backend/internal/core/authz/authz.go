@@ -298,6 +298,16 @@ const (
 	ActionEvacuationLog Action = "safety.evacuation.log"
 )
 
+// ActionMissingCase is reading a case of a child missing after an alarm, saying that the police is informed and closing it (MissingCaseService, slice
+// 7B.5): the PROFILES §3 row "Case of a child missing after an alarm", ✓ secretary and school admin, ◐ teacher, care staff and guardian; whose case is
+// hers, and that a guardian only reads and answers, is a rule of the service. ActionTellParents is alerting the parents: the school admin alone.
+// ActionAnswerMissing is the answer of a guardian.
+const (
+	ActionMissingCase   Action = "safety.missing"
+	ActionTellParents   Action = "safety.missing.parents"
+	ActionAnswerMissing Action = "safety.missing.answer"
+)
+
 // ActionVisits are the announced visits (VisitService, slice 7B.8): the PROFILES §3 row "Announced visits", ✓ teacher, care staff, secretary and school
 // admin. ActionVisitSettings are their kinds and the time of the reminder: the row "School settings", ✓ school admin.
 const (
@@ -783,7 +793,11 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(Office|RoleCareStaff) != 0
 	case ActionFamilyChanges:
 		return s.Roles&(RoleFinanceAdmin|RoleSchoolAdmin) != 0
-	case ActionStaffAndLinks, ActionPickupRestrict, ActionSettings, ActionCatalogImport, ActionSurveys, ActionMealsSettings, ActionDevices, ActionYearReportTemplates, ActionLoginServices, ActionDatesWrite, ActionDailySettings:
+	case ActionMissingCase:
+		return s.Roles&(RoleGuardian|RoleTeacher|RoleCareStaff|Office) != 0
+	case ActionAnswerMissing:
+		return s.Roles.Has(RoleGuardian)
+	case ActionStaffAndLinks, ActionTellParents, ActionPickupRestrict, ActionSettings, ActionCatalogImport, ActionSurveys, ActionMealsSettings, ActionDevices, ActionYearReportTemplates, ActionLoginServices, ActionDatesWrite, ActionDailySettings:
 		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionChoresRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|RoleCareStaff|Office) != 0

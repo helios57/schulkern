@@ -95,6 +95,14 @@ func (s *Attendance) EndEvacuation(ctx context.Context, req *safetyv1.EndEvacuat
 		if err := finish(ctx, tx, now, a, list, p.UserID, told); err != nil {
 			return err
 		}
+		// Every missing child has a case, after a drill too; a missing adult or visitor has none (REQ-CUST-SAFE-015).
+		for _, x := range list {
+			if x.missing() && x.student != "" {
+				if err := toACase(ctx, tx, now, a, x, p.UserID, told); err != nil {
+					return err
+				}
+			}
+		}
 		if err := tellAlarm(ctx, tx, now, p.UserID, a, alarmEnded); err != nil {
 			return err
 		}
@@ -112,7 +120,8 @@ func (s *Attendance) AnswerOpenPerson(ctx context.Context, req *safetyv1.AnswerO
 	if err != nil {
 		return nil, err
 	}
-	if req.GetAnswer() != safetyv1.EvacuationAnswer_EVACUATION_ANSWER_FOUND {
+	what := map[safetyv1.EvacuationAnswer]string{safetyv1.EvacuationAnswer_EVACUATION_ANSWER_FOUND: found, safetyv1.EvacuationAnswer_EVACUATION_ANSWER_CASE: toCase}[req.GetAnswer()]
+	if what == "" {
 		return nil, command.Invalid("answer")
 	}
 	out := &safetyv1.AnswerOpenPersonResponse{}
@@ -144,7 +153,15 @@ func (s *Attendance) AnswerOpenPerson(ctx context.Context, req *safetyv1.AnswerO
 		if list[i].answer != "" {
 			return command.Refused("answered")
 		}
-		if err := answer(ctx, tx, now, a, list[i], p.UserID, found); err != nil {
+		if what == toCase {
+			if list[i].student == "" {
+				return command.Invalid("answer")
+			}
+			err = toACase(ctx, tx, now, a, list[i], p.UserID, "")
+		} else {
+			err = answer(ctx, tx, now, a, list[i], p.UserID, found)
+		}
+		if err != nil {
 			return err
 		}
 		return changedAlarm(ctx, tx, now, a)
@@ -153,6 +170,14 @@ func (s *Attendance) AnswerOpenPerson(ctx context.Context, req *safetyv1.AnswerO
 		return nil, err
 	}
 	return out, nil
+}
+
+// toACase opens the case of a child who is missing.
+func toACase(ctx context.Context, tx pgx.Tx, now time.Time, a *alarm, p *somebody, by, told string) error {
+	if err := answer(ctx, tx, now, a, p, by, toCase); err != nil {
+		return err
+	}
+	return openCase(ctx, tx, now, a, p, by, told)
 }
 
 // answer stores what was with somebody who was open.

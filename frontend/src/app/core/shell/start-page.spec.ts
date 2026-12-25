@@ -30,6 +30,7 @@ describe('startFiles', () => {
     expect(startFiles(Role.ROLE_KITCHEN_STAFF, all)).toBe('kitchen');
     for (const role of [Role.ROLE_SECRETARY, Role.ROLE_TEACHER, Role.ROLE_CARE_STAFF])
       expect(startFiles(role, ['safety'])).toMatch(/ alarmBar$/);
-    expect(startFiles(Role.ROLE_GUARDIAN, ['safety'])).toBe('home');
+    expect(startFiles(Role.ROLE_GUARDIAN, ['safety'])).toBe('home alarmBar');
+    expect(startFiles(Role.ROLE_STUDENT_OS, ['safety'])).toBe('home');
   });
 });

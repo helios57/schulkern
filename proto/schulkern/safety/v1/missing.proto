@@ -1,0 +1,240 @@
+// MissingCaseService: a child who is missing after an alarm (REQ-CUST-SAFE-002, -008, -015; slice 7B.5, UJ-09.S89, S91, E86, E91). The end of an alarm opens
+// the case; who is told at once, and whether the parents wait until a school admin decides it, is the school's setting. The parents read nothing of a
+// case of which they were not told. Cases from the roll call, the bus and the care come with slice 7A.1.
+syntax = "proto3";
+
+package schulkern.safety.v1;
+
+import "schulkern/common/v1/types.proto";
+import "schulkern/safety/v1/evacuation.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/safety/v1;safetyv1";
+
+// Authorization (PROFILES §3, "Case of a child missing after an alarm"): the school admin and the secretary for every case, the coach who was told of it and
+// whoever ended the alarm for theirs, a guardian for the case of which she was told; NOT_FOUND "case" for everybody else. Telling the parents is the
+// school admin's alone. The settings are the row "Settings of absences, bus, care and roll call", the school admin alone.
+service MissingCaseService {
+  // The open cases that concern the caller, the oldest first. PERMISSION_DENIED for everyone who can have none.
+  rpc ListOpenCases(ListOpenCasesRequest) returns (ListOpenCasesResponse);
+  // A case, also a closed one. NOT_FOUND "case".
+  rpc GetMissingCase(GetMissingCaseRequest) returns (GetMissingCaseResponse);
+  // *Eltern jetzt informieren*: the guardians with custody are alerted, once. The school admin alone. FAILED_PRECONDITION "closed"; NOT_FOUND "case".
+  rpc TellParents(TellParentsRequest) returns (TellParentsResponse);
+  // *Polizei informiert*, or *Polizei abgesagt*. FAILED_PRECONDITION "closed", "police" (nobody had informed her); NOT_FOUND "case".
+  rpc SetPoliceInformed(SetPoliceInformedRequest) returns (SetPoliceInformedResponse);
+  // The answer of a guardian who was told: the child is with her, which closes the case unless the police is informed, or not. FAILED_PRECONDITION
+  // "closed"; NOT_FOUND "case".
+  rpc AnswerMissingCase(AnswerMissingCaseRequest) returns (AnswerMissingCaseResponse);
+  // *Gefunden*. FAILED_PRECONDITION "closed", "police" (call her off first); NOT_FOUND "case".
+  rpc CloseMissingCase(CloseMissingCaseRequest) returns (CloseMissingCaseResponse);
+  // Who is told of a child missing after an alarm. PERMISSION_DENIED for everyone but the school admin.
+  rpc GetSafetySettings(GetSafetySettingsRequest) returns (GetSafetySettingsResponse);
+  // Saves it; one audit row. INVALID_ARGUMENT "take_over_minutes" (1 to 60); ABORTED "stale".
+  rpc SaveSafetySettings(SaveSafetySettingsRequest) returns (SaveSafetySettingsResponse);
+}
+
+// The answer of a guardian.
+message MissingAnswer {
+  // Her name.
+  string name = 1;
+  // When, "HH:MM".
+  string clock = 2;
+  // The child is with her.
+  bool with_me = 3;
+}
+
+// A number to call.
+message MissingNumber {
+  // Whose it is.
+  string name = 1;
+  // What she is to the child, as the school calls it.
+  string role = 2;
+  // The number, as stored.
+  string phone = 3;
+}
+
+// How a case ended.
+enum MissingOutcome {
+  // It is open.
+  MISSING_OUTCOME_UNSPECIFIED = 0;
+  // Found.
+  MISSING_OUTCOME_FOUND = 1;
+  // She is with a guardian.
+  MISSING_OUTCOME_WITH_PARENT = 2;
+}
+
+// A case as the reader sees it: a guardian reads the child, where and when, her own answer, the police and the end.
+message MissingCase {
+  // Its ID.
+  string id = 1;
+  // The child (UUID).
+  string student_id = 2;
+  // Her first name.
+  string first_name = 3;
+  // Her first and last name.
+  string full_name = 4;
+  // Her class.
+  string class_name = 5;
+  // It was a drill.
+  bool drill = 6;
+  // At which site; empty in a school without sites.
+  string site = 7;
+  // The day.
+  schulkern.common.v1.LocalDate day = 8;
+  // Since when she is missing, "HH:MM".
+  string since = 9;
+  // The alarm.
+  string evacuation_id = 10;
+  // The reader is a guardian who was told.
+  bool as_parent = 11;
+  // The parents do not know yet.
+  bool parents_wait = 12;
+  // When they were told, "HH:MM".
+  string parents_told = 13;
+  // Who decided it; empty when the setting told them at once.
+  string parents_told_by = 14;
+  // The reader may tell them.
+  bool may_tell = 15;
+  // The child's coach, when she was told.
+  string coach = 16;
+  // The secretary was told.
+  bool office = 17;
+  // What the guardians answered; for a guardian her own answer alone.
+  repeated MissingAnswer answers = 18;
+  // When the police was informed, "HH:MM"; empty for not, or for called off.
+  string police = 19;
+  // Who informed her.
+  string police_by = 20;
+  // A tick that arrived after the end of the alarm; its state is PRESENT or NOT_HERE.
+  EvacuationTick seen = 21;
+  // When it arrived, "HH:MM".
+  string seen_received = 22;
+  // Whom whoever ended the alarm had told.
+  string told = 23;
+  // Who ended the alarm, or opened the case.
+  string opened_by = 24;
+  // The numbers of the parents, once the reader may call them: the office at once, the coach and whoever ended the alarm after the first take-over
+  // time. Never those of a guardian whom a pickup restriction names.
+  repeated MissingNumber numbers = 25;
+  // The number of the school.
+  string school_phone = 26;
+  // Nobody hands her over to these people (a pickup restriction).
+  repeated string not_to = 27;
+  // How it ended.
+  MissingOutcome outcome = 28;
+  // When, "HH:MM".
+  string closed = 29;
+  // Who closed it; for WITH_PARENT the guardian.
+  string closed_by = 30;
+  // The numbers come when nobody has decided within the take-over time, and not before.
+  bool numbers_later = 31;
+}
+
+// Which cases are open.
+message ListOpenCasesRequest {}
+
+// The open cases.
+message ListOpenCasesResponse {
+  // The oldest first.
+  repeated MissingCase cases = 1;
+}
+
+// Which case.
+message GetMissingCaseRequest {
+  // Its ID.
+  string case_id = 1;
+}
+
+// The case.
+message GetMissingCaseResponse {
+  // The case.
+  MissingCase case = 1;
+}
+
+// Tells the parents.
+message TellParentsRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The case.
+  string case_id = 2;
+}
+
+// They are told.
+message TellParentsResponse {}
+
+// Says whether the police is informed.
+message SetPoliceInformedRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The case.
+  string case_id = 2;
+  // She is; false when she was called off.
+  bool informed = 3;
+}
+
+// It is stored.
+message SetPoliceInformedResponse {}
+
+// The answer of a guardian.
+message AnswerMissingCaseRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The case.
+  string case_id = 2;
+  // The child is with her.
+  bool with_me = 3;
+}
+
+// It is stored.
+message AnswerMissingCaseResponse {}
+
+// The child is found.
+message CloseMissingCaseRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The case.
+  string case_id = 2;
+}
+
+// The case is closed.
+message CloseMissingCaseResponse {}
+
+// Who is told of a child missing after an alarm, besides every school admin.
+message SafetySettings {
+  // The secretary.
+  bool tells_office = 1;
+  // The child's coach.
+  bool tells_coach = 2;
+  // The parents wait until a school admin decides it.
+  bool parents_wait = 3;
+  // After how many minutes without a decision every school admin hears again.
+  int32 take_over_minutes = 4;
+  // For expected_version.
+  int64 version = 5;
+}
+
+// Asks for the settings.
+message GetSafetySettingsRequest {}
+
+// The settings.
+message GetSafetySettingsResponse {
+  // The settings.
+  SafetySettings settings = 1;
+}
+
+// Saves the settings.
+message SaveSafetySettingsRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The settings; "version" is the one the form was opened with.
+  SafetySettings settings = 2;
+}
+
+// They are saved.
+message SaveSafetySettingsResponse {
+  // The new version.
+  int64 version = 1;
+}
+
+// The live event of a case, without anybody's name: the entity is the case.
+message MissingCaseChanged {}

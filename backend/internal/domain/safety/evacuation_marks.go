@@ -73,8 +73,8 @@ func (s *Attendance) MarkEvacuation(ctx context.Context, req *safetyv1.MarkEvacu
 				out.TooLate = append(out.TooLate, m.GetId())
 				continue
 			}
-			var entry string
-			err = tx.QueryRow(ctx, `SELECT entry_id::text FROM evacuation_people WHERE event_id = $1::uuid AND person_id = $2::uuid`, a.id, m.GetPersonId()).Scan(&entry)
+			var entry, student string
+			err = tx.QueryRow(ctx, `SELECT entry_id::text, coalesce(student_id::text, '') FROM evacuation_people WHERE event_id = $1::uuid AND person_id = $2::uuid`, a.id, m.GetPersonId()).Scan(&entry, &student)
 			if err == pgx.ErrNoRows {
 				if day == nil {
 					d, err := s.onsite.On(ctx, tx, now, a.day)
@@ -95,6 +95,10 @@ func (s *Attendance) MarkEvacuation(ctx context.Context, req *safetyv1.MarkEvacu
 			}
 			if a.ended == nil {
 				a.lastSign = later(a.lastSign, tapped)
+			} else if said := m.GetState(); said == statePresent || said == stateNotHere {
+				if err := seenLate(ctx, tx, now, a.id, student, p.UserID, storedState[said], tapped); err != nil {
+					return err
+				}
 			}
 			changed = true
 		}
@@ -109,6 +113,7 @@ func (s *Attendance) MarkEvacuation(ctx context.Context, req *safetyv1.MarkEvacu
 	if err != nil {
 		return nil, s.run.Done("ticking at the assembly point", err)
 	}
+	s.run.Woken()
 	return out, nil
 }
 

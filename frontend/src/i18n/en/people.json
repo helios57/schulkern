@@ -585,6 +585,7 @@
   "audit.settings.bus_route": "Line of the school bus",
   "audit.settings.care_offer": "Group of the after-school care",
   "audit.settings.broadcast_template": "Template for urgent messages",
+  "audit.settings.missing_child": "A child is missing after an alarm",
   "audit.settings.new_guardian_flags": "Rights of new guardians",
   "audit.settings.time_windows": "Time windows",
   "audit.settings.workload_bands": "Weekly hours",

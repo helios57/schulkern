@@ -26,6 +26,7 @@ import type reports from '../../../i18n/de-CH/reports.json';
 import type requests from '../../../i18n/de-CH/requests.json';
 import type schedules from '../../../i18n/de-CH/schedules.json';
 import type visits from '../../../i18n/de-CH/visits.json';
+import type missing from '../../../i18n/de-CH/missing.json';
 import type alarm from '../../../i18n/de-CH/alarm.json';
 import type attendance from '../../../i18n/de-CH/attendance.json';
 import type safety from '../../../i18n/de-CH/safety.json';
@@ -61,6 +62,7 @@ interface Dictionaries {
   schedules: typeof schedules;
   visits: typeof visits;
   alarm: typeof alarm;
+  missing: typeof missing;
   attendance: typeof attendance;
   safety: typeof safety;
   settings: typeof settings;

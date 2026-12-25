@@ -59,3 +59,9 @@
   font-weight: 600;
   text-decoration: none;
 }
+
+/* A child who is missing (slice 7B.5; boards MissingCase, Dashboard, Home): on every page of whoever has to act. */
+.sk-as-case {
+  border: 2px solid var(--sk-danger);
+  background: var(--sk-danger-soft);
+}
