@@ -7,6 +7,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 )
 
 // The HTTP side of the paired devices (slice 3A.5; REQ-CUST-GOV-020, AUTH-AND-SECURITY §2; UJ-11.S6, E26, E27). A tablet holds one cookie
@@ -22,7 +23,7 @@ const DeviceCookie = "__Host-device"
 func (a *authAPI) signInAs(w http.ResponseWriter, r *http.Request, id *auth.Identity, t auth.Tokens) bool {
 	if err := a.auth.OneSession(r.Context(), id, cookieValue(r, SessionCookie), cookieValue(r, RefreshCookie), ""); err != nil {
 		if err := a.auth.SignOut(r.Context(), t.Session, t.Refresh); err != nil {
-			a.log.Error("auth request failed", "what", "sign-in", "class", "internal")
+			dbfail.Log(a.log, "auth", "ending the sign-in", err)
 		}
 		a.internalError(w, r, "other-session")
 		return false
@@ -40,7 +41,7 @@ func (a *authAPI) setPerson(w http.ResponseWriter, r *http.Request, id *auth.Ide
 	if device := cookieValue(r, DeviceCookie); device != "" && id.IdleMinutes == 0 {
 		minutes, ok, err := a.auth.ShortenOnDevice(r.Context(), id.SessionID, device)
 		if err != nil {
-			a.log.Error("auth request failed", "what", "shared-device", "class", "internal")
+			dbfail.Log(a.log, "auth", "shortening the session on a shared device", err)
 			http.SetCookie(w, authCookie(SessionCookie, t.Session, seconds(t.SessionExpires.Sub(now))))
 			http.SetCookie(w, authCookie(RefreshCookie, "", -1))
 			return

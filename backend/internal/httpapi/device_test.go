@@ -1,8 +1,11 @@
 package httpapi
 
 import (
+	"bytes"
 	"context"
+	"log/slog"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -305,6 +308,33 @@ func TestDevice_everyRouteWithTheTabletsCookies(t *testing.T) {
 	for name := range rows {
 		if !found[name] {
 			t.Errorf("the row %s has no route any more", name)
+		}
+	}
+}
+
+// A sign-in that its person leaves while it is finished causes no error in the log (#105); one whose database is gone does.
+func TestDevice_aSignInThatIsLeftCausesNoError(t *testing.T) {
+	s := newSite(t)
+	var logs bytes.Buffer
+	a := &authAPI{auth: s.sessions, clock: s.clock, log: slog.New(slog.NewTextHandler(&logs, nil))}
+	signIn := func(ctx context.Context) string {
+		logs.Reset()
+		r := httptest.NewRequest(http.MethodPost, "/auth/x", nil).WithContext(ctx)
+		r.AddCookie(&http.Cookie{Name: DeviceCookie, Value: strings.Repeat("x", 43)})
+		a.signInAs(httptest.NewRecorder(), r, &auth.Identity{}, auth.Tokens{})
+		a.setPerson(httptest.NewRecorder(), r, &auth.Identity{}, auth.Tokens{}, true)
+		return logs.String()
+	}
+	left, leave := context.WithCancel(context.Background())
+	leave()
+	if got := signIn(left); got != "" {
+		t.Errorf("she left: %s", got)
+	}
+	s.pool.Close()
+	got := signIn(context.Background())
+	for _, want := range []string{"auth: ending the sign-in failed", "auth: shortening the session on a shared device failed"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("without a database: no %q in %s", want, got)
 		}
 	}
 }

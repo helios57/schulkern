@@ -18,6 +18,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
@@ -202,8 +203,14 @@ func problem(w http.ResponseWriter, code int, what string) {
 }
 
 // fail logs a failure without detail and answers 500.
-func (s *Service) fail(w http.ResponseWriter, what, class string) {
-	s.Log.Error("comm: "+what+" failed", "class", class)
+// fail answers a request whose query failed, or which its person has left meanwhile (dbfail); lost one whose file the store does not give.
+func (s *Service) fail(w http.ResponseWriter, what string, err error) {
+	dbfail.Log(s.Log, "comm", what, err)
+	problem(w, http.StatusInternalServerError, "internal")
+}
+
+func (s *Service) lost(w http.ResponseWriter, what string) {
+	s.Log.Error("comm: "+what+" failed", "class", "blob")
 	problem(w, http.StatusInternalServerError, "internal")
 }
 
@@ -227,7 +234,7 @@ func (s *Service) take(h shelf, w http.ResponseWriter, r *http.Request) {
 	ctx, now := r.Context(), s.Clock.Now()
 	limits, err := readRules(ctx, s.Pool, "")
 	if err != nil {
-		s.fail(w, "reading the settings", "database")
+		s.fail(w, "reading the settings", err)
 		return
 	}
 	// The name as the families read it: one line, no path. Its ending has to say what the file is.
@@ -250,7 +257,7 @@ func (s *Service) take(h shelf, w http.ResponseWriter, r *http.Request) {
 		}
 		return tx.QueryRow(ctx, `SELECT count(*) FROM `+h.table+` WHERE `+h.owner+` IS NULL AND uploaded_by = $1::uuid`, p.UserID).Scan(&waiting)
 	}); err != nil {
-		s.fail(w, "counting the files", "database")
+		s.fail(w, "counting the files", err)
 		return
 	}
 	if waiting >= maxPending {
@@ -277,7 +284,7 @@ func (s *Service) take(h shelf, w http.ResponseWriter, r *http.Request) {
 		return
 	case err != nil:
 		if ctx.Err() == nil {
-			s.fail(w, "storing a file", "blob")
+			s.lost(w, "storing a file")
 		}
 		return
 	}
@@ -297,7 +304,7 @@ func (s *Service) take(h shelf, w http.ResponseWriter, r *http.Request) {
 		}
 		return tx.QueryRow(ctx, add, name, want, received.Size, received.Key, p.UserID, now).Scan(&f.id)
 	}); err != nil {
-		s.fail(w, "storing a file", "database")
+		s.fail(w, "storing a file", err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -327,12 +334,12 @@ func (s *Service) serve(find finder, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		s.fail(w, "reading a file", "database")
+		s.fail(w, "reading a file", err)
 		return
 	}
 	data, err := s.Blobs.OpenChecked(f.sha)
 	if err != nil {
-		s.fail(w, "opening a file", "blob")
+		s.lost(w, "opening a file")
 		return
 	}
 	defer func() { _ = data.Close() }()

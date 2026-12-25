@@ -127,3 +127,24 @@ test.describe('the rows that features add to a start page load with it', () => {
     expect(late).toEqual([]);
   });
 });
+
+test.describe('the row of the year reports loads with the page', () => {
+  test.use({ features: 'epochs,learning' });
+
+  test('teacher: the open fields', async ({ page }) => {
+    await useSession(page, 'lukas');
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('sk.start'))).toBe('teacher openFields');
+    // No field waits for him: the row is there and says nothing.
+    expect(await foundLate(page, () => expect(page.locator('sk-yr-open-line')).toBeAttached())).toEqual([]);
+  });
+});
+
+test.describe('the hint of the phone list loads with the page', () => {
+  test.use({ features: 'epochs,comm' });
+
+  test('week: a guardian whose numbers the office has not touched', async ({ page, server, mail }) => {
+    await page.goto(await signInByLink(page, server, mail, seed.people.mirjam.email));
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('sk.start'))).toBe('week phoneHint');
+    expect(await foundLate(page, () => expect(page.locator('sk-phone-hint')).toBeAttached())).toEqual([]);
+  });
+});

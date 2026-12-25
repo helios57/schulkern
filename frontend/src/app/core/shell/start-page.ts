@@ -1,7 +1,11 @@
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import type { Start, StartFiles, StartPart } from '../start-files';
 
-/** The start page of a view with what the enabled features add to it, whose files are loaded with it; what is off is never loaded. */
+/**
+ * The start page of a view with what the enabled features add to it, whose files are loaded with it; what is off is not. The device knows this from its
+ * visit before: after a feature was switched off or a role has changed it loads the old files ahead once more (public code, no data) and then
+ * remembers the new ones.
+ */
 export function startFiles(view: Role, features: readonly string[]): StartFiles {
   const on = (feature: string) => features.includes(feature);
   const page = startPage(view, features);

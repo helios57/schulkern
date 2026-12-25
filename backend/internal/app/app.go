@@ -515,7 +515,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 		ConnState:         a.trackConn,
 	}
 	// What only the start needed (the texts of the migrations, the tables it built from) goes back to the system before the server says that it is
-	// ready: an idle server would keep it, because nothing makes the collector run (REQ-TECH-SYS-001).
+	// ready. Go would collect it by itself, but in an idle server only after about two minutes (REQ-TECH-SYS-001).
 	debug.FreeOSMemory()
 	// The runner looks for due jobs until Shutdown; what is due is decided by the clock.
 	var runJobs context.Context

@@ -1,5 +1,5 @@
 // A build of nothing but the start pages, for the planted violations of ci/start-files.mjs (ci/selftest.sh):
-//   node start-build.mjs <directory> [unlisted | part | bigpart | chain | many | large | nolists | gone]
+//   node start-build.mjs <directory> [unlisted | part | bigpart | manypart | chain | many | large | nolists | gone]
 import { randomBytes } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -40,6 +40,12 @@ if (planted === 'many')
   );
 if (planted === 'large')
   writeFileSync(join(browser, chunkOf('features/meals/kitchen.page.ts')), randomBytes(400 * 1024));
+
+if (planted === 'manypart')
+  more(
+    'features/learning/open-line.ts',
+    Array.from({ length: 21 }, (_, i) => `chunk-row${i}.js`),
+  );
 
 if (planted === 'bigpart')
   writeFileSync(join(browser, chunkOf('features/health/list-tasks.row.ts')), randomBytes(60 * 1024));

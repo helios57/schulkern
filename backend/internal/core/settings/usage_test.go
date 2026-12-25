@@ -82,31 +82,33 @@ func TestUsages_countAndFill(t *testing.T) {
 	}
 
 	// A site a feature uses is not taken off the list; one nobody uses is, and a new one comes.
-	// The first site of a school is the one of every class without a site, so it is in use whatever the features say: the order counts.
-	var used, free string
+	// The first site of a school is the one of every class without a site, so it is in use whatever the features say; the other two show what they say.
+	var first, used, free string
 	for _, site := range []struct {
 		name string
 		id   *string
-	}{{"Spielhausen", &used}, {"Lernwil", &free}} {
+	}{{"Lernwil", &first}, {"Spielhausen", &used}, {"Waldwil", &free}} {
 		if err := pool.QueryRow(ctx, `INSERT INTO sites (name) VALUES ($1) RETURNING site_id::text`, site.name).Scan(site.id); err != nil {
 			t.Fatal(err)
 		}
 	}
 	u.Add(bySite(used))
-	if err := u.KeepSites(ctx, pool, []settings.Site{{ID: used}, {Name: "Neu"}}, time.Time{}); err != nil {
+	if err := u.KeepSites(ctx, pool, []settings.Site{{ID: first}, {ID: used}, {Name: "Neu"}}, time.Time{}); err != nil {
 		t.Errorf("without the site nobody uses: %v", err)
 	}
-	if err := u.KeepSites(ctx, pool, []settings.Site{{ID: free}}, time.Time{}); err == nil || !strings.Contains(err.Error(), "site_in_use:Spielhausen") {
+	if err := u.KeepSites(ctx, pool, []settings.Site{{ID: first}, {ID: free}}, time.Time{}); err == nil || !strings.Contains(err.Error(), "site_in_use:Spielhausen") {
 		t.Errorf("without the site in use: %v", err)
 	}
 	a = read(t, pool)
 	if err := u.Fill(ctx, pool, &a, time.Time{}); err != nil {
 		t.Fatal(err)
 	}
+	inUse := map[string]bool{}
 	for _, x := range a.Sites {
-		if x.InUse != (x.ID == used) {
-			t.Errorf("site %+v", x)
-		}
+		inUse[x.Name] = x.InUse
+	}
+	if len(inUse) != 3 || !inUse["Lernwil"] || !inUse["Spielhausen"] || inUse["Waldwil"] {
+		t.Errorf("the sites in use: %v", inUse)
 	}
 
 	// A feature that cannot count: the error, nothing filled.
