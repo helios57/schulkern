@@ -7,11 +7,11 @@ func (y *year) lastYearsClasses() error {
 	if _, err := y.tx.Exec(y.ctx, `
 		INSERT INTO classes (academic_year_id, name, site_id, class_teacher_user_id, from_import)
 		SELECT b.academic_year_id, c.name, c.site_id, c.class_teacher_user_id, true
-		FROM (SELECT academic_year_id, period FROM academic_years ORDER BY period LIMIT 1) b, classes c WHERE c.academic_year_id <> b.academic_year_id`); err != nil {
+		FROM (SELECT academic_year_id, period FROM released_years ORDER BY period LIMIT 1) b, classes c WHERE c.academic_year_id <> b.academic_year_id`); err != nil {
 		return err
 	}
 	_, err := y.tx.Exec(y.ctx, `
-		WITH former AS (SELECT academic_year_id, period FROM academic_years ORDER BY period LIMIT 1),
+		WITH former AS (SELECT academic_year_id, period FROM released_years ORDER BY period LIMIT 1),
 		child AS (SELECT DISTINCT ON (e.student_id) e.student_id, e.grade, e.coach_user_id, c.name, c.site_id FROM student_enrollments e JOIN classes c USING (class_id) ORDER BY e.student_id, e.active_period),
 		numbered AS (SELECT child.*, row_number() OVER (ORDER BY s.last_name, s.first_name, s.student_id) AS n FROM child JOIN students s USING (student_id) WHERE child.grade > 0)
 		INSERT INTO student_enrollments (student_id, active_period, grade, class_id, coach_user_id)
