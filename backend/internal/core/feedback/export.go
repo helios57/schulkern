@@ -14,6 +14,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 )
 
 // Export renders the open items as Markdown for an AI session (CLAUDE.md rule 8). base is the
@@ -130,7 +131,7 @@ func (h *HTTP) guard(next http.HandlerFunc) http.Handler {
 func (h *HTTP) export(w http.ResponseWriter, r *http.Request) {
 	text, err := Export(r.Context(), h.Store, h.Base)
 	if err != nil {
-		h.Log.Error("feedback: export failed", "class", "database")
+		dbfail.Log(h.Log, "feedback", "export", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
@@ -158,7 +159,7 @@ func (h *HTTP) close(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	case err != nil:
-		h.Log.Error("feedback: closing failed", "class", "database")
+		dbfail.Log(h.Log, "feedback", "closing", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
@@ -182,7 +183,7 @@ func (h *HTTP) image(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		h.Log.Error("feedback: reading an item failed", "class", "database")
+		dbfail.Log(h.Log, "feedback", "reading an item", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}

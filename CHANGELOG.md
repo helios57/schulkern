@@ -6,7 +6,7 @@ The one document that keeps history besides the commit messages and the making-o
 
 The device remembers its last start page and loads everything it needs at once, instead of one part after the other; at 100 ms latency and 10 Mbit/s the start page stands after 0.8 to 1.0 instead of 1.9 to 2.4 seconds. The files travel with Brotli, about a tenth smaller than with gzip. CI runs have shorter jobs. On the demo every subject has a colour of its own.
 
-Whoever leaves a page while it loads causes no error in the server's log any more. On the evaluations of the coachees, a question about a typed remark goes when a newer answer has overtaken it, and the PDF is of the figures on the screen (issue 105).
+A call that its person leaves while its query runs causes no error in the server's log any more; a query that the database stops itself still does. On the evaluations of the coachees, a question about a typed remark goes when a newer answer has overtaken it, and the PDF is of the figures on the screen (issue 105).
 
 ## 2026-12-24: absences, the school bus, the care groups, urgent messages and the pickup restriction (issues 253, 265, 268 and 363)
 

@@ -386,6 +386,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 		}
 		return err
 	}).OnGridsChanged(func(ctx context.Context) {
+		// It runs to its end also when whoever saved has gone (context.WithoutCancel), so every failure is one.
 		rows, err := a.pool.Query(ctx, `
 			SELECT user_id::text FROM students WHERE user_id IS NOT NULL UNION SELECT user_id::text FROM guardians WHERE user_id IS NOT NULL`)
 		if err != nil {

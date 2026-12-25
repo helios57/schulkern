@@ -7,20 +7,13 @@ import (
 	"errors"
 	"log/slog"
 
-	"github.com/jackc/pgx/v5/pgconn"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
-// queryCanceled is the SQLSTATE of a statement that was stopped on request. The server has no time limit for statements, so the request is
-// always the end of the call.
-const queryCanceled = "57014"
-
-// Left reports whether err only says that the call was over before its query.
-func Left(err error) bool {
-	var pg *pgconn.PgError
-	return errors.Is(err, context.Canceled) || errors.As(err, &pg) && pg.Code == queryCanceled
-}
+// Left reports whether err only says that the call was over before its query: pgx answers with the end of the call's context then. A statement that
+// the database itself stopped (SQLSTATE 57014: a time limit, an administrator) has failed, and so has a call that ran out of its own time.
+func Left(err error) bool { return errors.Is(err, context.Canceled) }
 
 // Log writes that what failed in an area, unless the person has left.
 func Log(log *slog.Logger, area, what string, err error) {

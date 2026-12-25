@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 )
 
 // AccountHeader names the account a page belongs to. The cookies of a browser are the same in every tab, and they can change to another
@@ -59,7 +60,7 @@ func OwnPage(sessions *auth.Service, log *slog.Logger, pattern string, next http
 		}
 		holder, err := sessions.BrowserAccount(r.Context(), cookieValue(r, SessionCookie), cookieValue(r, RefreshCookie))
 		if err != nil {
-			log.Error("auth request failed", "what", "page-owner", "class", "internal")
+			dbfail.Log(log, "auth", "asking whose page it is", err)
 			writeJSON(w, http.StatusInternalServerError, problem{Error: "internal"})
 			return
 		}
