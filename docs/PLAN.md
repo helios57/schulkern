@@ -268,7 +268,8 @@ Related issues are built together ([WORKFLOW §1](WORKFLOW.md)). The rows stand 
 | C | Weekly plan, second step (being built) | #518 | the printout, pictures and tables, the PDF for the parents, the time after which plans go |
 | C | Conferences (being built) | #516 | rounds, slots, teams and notes on the booking that exists |
 | C | Letters and confirmations | #515 with #197, #198, #199, #296 | one way for every letter, to families and communes |
-| C | The next school year | #415 to #421 | a school year in preparation |
+| C | Parts of the new school year for the team | #526, #525 (dates), then #415 with #525 (coaches, classes) | one answer to who may read which part before the release |
+| C | The next school year | #416 to #421, #525 (epochs) with #420 | a school year in preparation |
 | C | Own roles | #438, #439 | `authz` and the settings of the roles; never beside another bundle that touches every package |
 | C | Tuition | #522 with #327 and #328, then #343 | one calculation of the amounts, on which the invoices build |
 | C | Invoices and payments | #326, #329 to #338 | the invoice run and the bank files |
