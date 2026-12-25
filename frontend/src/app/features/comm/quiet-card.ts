@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { GetQuietHoursResponse, QuietHours } from '../../../gen/schulkern/comm/v1/messages';
 import { I18n } from '../../core/i18n/i18n';
+import { cardTexts } from '../../core/lazy-card';
 import { checked, value } from '../../core/people/labels';
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
@@ -34,7 +35,7 @@ export class QuietCard {
   private readonly api = inject(MessagesApi);
   protected readonly value = value;
   protected readonly checked = checked;
-  protected readonly ready = signal(false);
+  protected readonly ready = cardTexts(['comm', commDictionary]);
   protected readonly data = signal<GetQuietHoursResponse | undefined>(undefined);
   protected readonly failed = signal(false);
   protected readonly draft = signal<Draft | undefined>(undefined);
@@ -51,7 +52,6 @@ export class QuietCard {
   });
 
   constructor() {
-    void this.i18n.register('comm', commDictionary).then(() => this.ready.set(true));
     effect(() => {
       this.api.changes();
       untracked(() => void this.load());

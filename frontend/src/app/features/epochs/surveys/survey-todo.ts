@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { SingleFlight } from '../../../core/rpc/single-flight';
 import { MySurvey } from '../../../../gen/schulkern/epochs/v1/surveys';
 import { I18n } from '../../../core/i18n/i18n';
+import { cardTexts } from '../../../core/lazy-card';
 import { SurveyList } from './survey-list';
 import { openOnes } from './surveys';
 import { SurveysApi } from './surveys.api';
@@ -29,11 +30,10 @@ export class SurveyTodo {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(SurveysApi);
   private readonly surveys = signal<readonly MySurvey[]>([]);
-  protected readonly ready = signal(false);
+  protected readonly ready = cardTexts(['survey', surveyDictionary]);
   protected readonly open = computed(() => openOnes(this.surveys()));
 
   constructor() {
-    void this.i18n.register('survey', surveyDictionary).then(() => this.ready.set(true));
     effect(() => {
       this.api.changes();
       untracked(() => void this.load());

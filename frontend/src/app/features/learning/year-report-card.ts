@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { RouterLink } from '@angular/router';
 import { ListYearReportTemplatesResponse } from '../../../gen/schulkern/learning/v1/year_report_template';
 import { I18n } from '../../core/i18n/i18n';
+import { cardTexts } from '../../core/lazy-card';
 import { Button } from '../../ui/button';
 import { LearningApi } from './learning.api';
 import { learningDictionary } from './learning.i18n';
@@ -30,7 +31,7 @@ import { learningDictionary } from './learning.i18n';
 export class YearReportCard {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(LearningApi);
-  protected readonly ready = signal(false);
+  protected readonly ready = cardTexts(['learning', learningDictionary]);
   private readonly data = signal<ListYearReportTemplatesResponse | undefined>(undefined);
   protected readonly text = computed(() => {
     const d = this.data();
@@ -41,7 +42,6 @@ export class YearReportCard {
   });
 
   constructor() {
-    void this.i18n.register('learning', learningDictionary).then(() => this.ready.set(true));
     effect(() => {
       this.api.changes();
       untracked(() =>

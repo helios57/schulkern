@@ -16,6 +16,7 @@ import { focusAfterRender } from '../../../core/focus';
 import { ReflectionCatalog, type ReflectionItem } from '../../../../gen/schulkern/epochs/v1/reflections';
 import { zurichTime } from '../../../core/format/zurich-time';
 import { I18n } from '../../../core/i18n/i18n';
+import { cardTexts } from '../../../core/lazy-card';
 import { value } from '../../../core/people/labels';
 import { SaveNote } from '../../../core/settings/save-note';
 import { Button } from '../../../ui/button';
@@ -52,7 +53,7 @@ export class ReflectionPanel {
 
   protected readonly value = value;
   protected readonly lists = LISTS;
-  protected readonly ready = signal(false);
+  protected readonly ready = cardTexts(['reflection', reflectionDictionary]);
   protected readonly failed = signal(false);
   protected readonly catalog = signal<ReflectionCatalog | undefined>(undefined);
   private readonly defaults = signal<ReflectionCatalog | undefined>(undefined);
@@ -96,7 +97,6 @@ export class ReflectionPanel {
   private nextId = 0;
 
   constructor() {
-    void this.i18n.register('reflection', reflectionDictionary).then(() => this.ready.set(true));
     effect(() => {
       this.api.changes();
       if (this.ready()) untracked(() => void this.load());

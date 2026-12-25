@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { SingleFlight } from '../../core/rpc/single-flight';
 import { AutoReply, CommSettings, PhotoAudience } from '../../../gen/schulkern/comm/v1/settings';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
+import { cardTexts } from '../../core/lazy-card';
 import { checked, value } from '../../core/people/labels';
 import { PhoneListPer } from '../../../gen/schulkern/comm/v1/phone_list';
 import { Button } from '../../ui/button';
@@ -57,7 +58,7 @@ export class CommSettingsCard {
   protected readonly value = value;
   protected readonly checked = checked;
 
-  protected readonly ready = signal(false);
+  protected readonly ready = cardTexts(['comm', commDictionary]);
   protected readonly failed = signal(false);
   protected readonly settings = signal<CommSettings | undefined>(undefined);
   protected readonly draft = signal<Draft | undefined>(undefined);
@@ -124,7 +125,6 @@ export class CommSettingsCard {
   protected readonly badSize = computed(() => this.tried() && this.megabytes() === undefined);
 
   constructor() {
-    void this.i18n.register('comm', commDictionary).then(() => this.ready.set(true));
     effect(() => {
       this.api.changes();
       untracked(() => void this.load());

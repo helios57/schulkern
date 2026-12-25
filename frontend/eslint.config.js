@@ -91,6 +91,15 @@ const NO_FETCH = [
   { selector: "CallExpression[callee.object.name='navigator'][callee.property.name='sendBeacon']", message: ONE_FETCH },
 ];
 
+// A card that loads its texts on its own waits for the network with cardTexts; a bare call stays without them for good when the network is away for a moment.
+const NO_LOST_TEXTS = [
+  {
+    selector:
+      "UnaryExpression[operator='void'] CallExpression[callee.property.name='register'][callee.object.property.name='i18n']",
+    message: 'A card brings its texts with cardTexts() of core/lazy-card.ts: they come with the connection.',
+  },
+];
+
 module.exports = tseslint.config(
   { ignores: ['dist/', '.angular/', 'src/gen/', 'node_modules/'] },
   {
@@ -109,14 +118,27 @@ module.exports = tseslint.config(
       '@angular-eslint/no-implicit-take-until-destroyed': 'error',
       '@angular-eslint/directive-selector': ['error', { type: 'attribute', prefix: 'sk', style: 'camelCase' }],
       '@angular-eslint/component-selector': ['error', { type: 'element', prefix: 'sk', style: 'kebab-case' }],
-      'no-restricted-syntax': ['error', NO_COMPONENT_STYLES, ...NO_I18N_KEY_CASTS, ...NO_BROWSER_CLOCK, ...NO_FETCH],
+      'no-restricted-syntax': [
+        'error',
+        NO_COMPONENT_STYLES,
+        ...NO_I18N_KEY_CASTS,
+        ...NO_BROWSER_CLOCK,
+        ...NO_FETCH,
+        ...NO_LOST_TEXTS,
+      ],
     },
   },
   {
     // The one fetch, and the school's public name and theme, which the page reads before anybody is known.
     files: ['src/app/core/page-owner.ts', 'src/app/core/school.ts'],
     rules: {
-      'no-restricted-syntax': ['error', NO_COMPONENT_STYLES, ...NO_I18N_KEY_CASTS, ...NO_BROWSER_CLOCK],
+      'no-restricted-syntax': [
+        'error',
+        NO_COMPONENT_STYLES,
+        ...NO_I18N_KEY_CASTS,
+        ...NO_BROWSER_CLOCK,
+        ...NO_LOST_TEXTS,
+      ],
     },
   },
   {
@@ -128,6 +150,7 @@ module.exports = tseslint.config(
         ...NO_I18N_KEY_CASTS,
         ...NO_BROWSER_CLOCK,
         ...NO_FETCH,
+        ...NO_LOST_TEXTS,
         ...NO_BARE_NAVIGATION,
       ],
     },
@@ -136,7 +159,7 @@ module.exports = tseslint.config(
     // An options list replaces the one above, it does not add to it.
     files: ['src/app/core/browser-clock.ts'],
     rules: {
-      'no-restricted-syntax': ['error', NO_COMPONENT_STYLES, ...NO_I18N_KEY_CASTS, ...NO_FETCH],
+      'no-restricted-syntax': ['error', NO_COMPONENT_STYLES, ...NO_I18N_KEY_CASTS, ...NO_FETCH, ...NO_LOST_TEXTS],
     },
   },
   {

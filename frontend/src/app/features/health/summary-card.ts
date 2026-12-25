@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { GrpcStatus } from 'nggorpc';
 import type { GetHealthSummaryResponse } from '../../../gen/schulkern/health/v1/health';
 import { I18n } from '../../core/i18n/i18n';
+import { cardTexts } from '../../core/lazy-card';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { EmergencyListApi } from './emergency-list.api';
@@ -80,7 +81,7 @@ export class HealthSummary {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(HealthApi);
   readonly studentId = input.required<string>();
-  protected readonly ready = signal(false);
+  protected readonly ready = cardTexts(['health', healthDictionary]);
   protected readonly data = signal<GetHealthSummaryResponse | null>(null);
   protected readonly tags = computed(() => {
     const d = this.data();
@@ -89,7 +90,6 @@ export class HealthSummary {
   });
 
   constructor() {
-    void this.i18n.register('health', healthDictionary).then(() => this.ready.set(true));
     // A report about the important information came or was decided: the mark on the closed card follows.
     const list = inject(EmergencyListApi);
     const reports = signal(0);

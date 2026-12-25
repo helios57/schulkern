@@ -11,6 +11,7 @@ import {
 import { RouterLink } from '@angular/router';
 import type { GetEmergencyListTasksResponse } from '../../../gen/schulkern/health/v1/emergency_list';
 import { I18n } from '../../core/i18n/i18n';
+import { cardTexts } from '../../core/lazy-card';
 import { zurichDay } from '../../core/people/labels';
 import { OfficeTodos } from '../../core/people/office-todos';
 import { Icon } from '../../ui/icon';
@@ -48,7 +49,7 @@ export class EmergencyListTasks {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(EmergencyListApi);
   private readonly todos = inject(OfficeTodos);
-  protected readonly ready = signal(false);
+  protected readonly ready = cardTexts(['health', healthDictionary]);
   private readonly tasks = signal<GetEmergencyListTasksResponse | null>(null);
   protected readonly rows = computed(() => [
     ...(this.tasks()?.reports ?? []).map((r) => ({
@@ -69,7 +70,6 @@ export class EmergencyListTasks {
   ]);
 
   constructor() {
-    void this.i18n.register('health', healthDictionary).then(() => this.ready.set(true));
     inject(DestroyRef).onDestroy(() => this.todos.set('emergencyList', 0));
     let latest = 0;
     effect(() => {

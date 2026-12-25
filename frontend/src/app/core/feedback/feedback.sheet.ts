@@ -20,6 +20,7 @@ import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { zurichTime } from '../format/zurich-time';
 import { I18n } from '../i18n/i18n';
+import { cardTexts } from '../lazy-card';
 import { SessionStore } from '../rpc/session.store';
 import { feedbackDictionary } from './feedback.i18n';
 import { FeedbackStore } from './feedback.store';
@@ -77,7 +78,7 @@ export class FeedbackSheet {
   protected readonly Closed = FeedbackStatus.FEEDBACK_STATUS_CLOSED;
 
   constructor() {
-    void this.i18n.register('feedback', feedbackDictionary);
+    cardTexts(['feedback', feedbackDictionary]);
     afterNextRender(() => this.note()?.nativeElement.focus());
   }
 

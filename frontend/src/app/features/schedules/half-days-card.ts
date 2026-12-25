@@ -4,6 +4,7 @@ import { SingleFlight } from '../../core/rpc/single-flight';
 import { LevelHalfDays, ScheduleSettings } from '../../../gen/schulkern/schedules/v1/schedules';
 import { zurichTime } from '../../core/format/zurich-time';
 import { I18n } from '../../core/i18n/i18n';
+import { cardTexts } from '../../core/lazy-card';
 import { checked, value } from '../../core/people/labels';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
@@ -34,7 +35,7 @@ export class HalfDaysCard {
   protected readonly value = value;
   protected readonly checked = checked;
 
-  protected readonly ready = signal(false);
+  protected readonly ready = cardTexts(['schedules', schedulesDictionary]);
   protected readonly failed = signal(false);
   protected readonly settings = signal<ScheduleSettings | undefined>(undefined);
   protected readonly editing = signal(false);
@@ -60,7 +61,6 @@ export class HalfDaysCard {
   );
 
   constructor() {
-    void this.i18n.register('schedules', schedulesDictionary).then(() => this.ready.set(true));
     effect(() => {
       this.api.changes();
       untracked(() => void this.load());

@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { GetPhoneEntriesResponse } from '../../../gen/schulkern/comm/v1/phone_list';
 import { I18n } from '../../core/i18n/i18n';
+import { cardTexts } from '../../core/lazy-card';
 import { formatPhone } from '../../core/people/contact';
 import { Button } from '../../ui/button';
 import { commDictionary } from './comm.i18n';
@@ -50,7 +51,7 @@ export class PhoneHint {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(PhoneApi);
   private readonly router = inject(Router);
-  protected readonly ready = signal(false);
+  protected readonly ready = cardTexts(['comm', commDictionary]);
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
   private readonly data = signal<GetPhoneEntriesResponse | undefined>(undefined);
@@ -78,7 +79,6 @@ export class PhoneHint {
   });
 
   constructor() {
-    void this.i18n.register('comm', commDictionary).then(() => this.ready.set(true));
     let latest = 0;
     effect(() => {
       this.api.changes();

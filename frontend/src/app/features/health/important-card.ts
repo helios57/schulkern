@@ -18,6 +18,7 @@ import type {
 import { StepUp, StepUpCancelled, needsStepUp } from '../../core/auth/step-up';
 import { focusAfterRender } from '../../core/focus';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
+import { cardTexts } from '../../core/lazy-card';
 import { zurichDay } from '../../core/people/labels';
 import { SaveNote } from '../../core/settings/save-note';
 import { settingsDictionary } from '../../core/settings/settings.i18n';
@@ -168,7 +169,7 @@ export class ImportantCard {
 
   constructor() {
     // The texts of a refused save.
-    void this.i18n.register('settings', settingsDictionary);
+    cardTexts(['settings', settingsDictionary]);
     effect(() => {
       this.studentId();
       untracked(() => {

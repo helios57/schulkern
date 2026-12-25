@@ -3,6 +3,7 @@ import { GrpcError, GrpcStatus } from 'nggorpc';
 import { GridGradeRule } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { zurichTime } from '../../../core/format/zurich-time';
 import { I18n } from '../../../core/i18n/i18n';
+import { cardTexts } from '../../../core/lazy-card';
 import { GRADES, gradePick, value } from '../../../core/people/labels';
 import { GridRuleNotes } from '../../../core/settings/grid-rule-notes';
 import { SaveNote } from '../../../core/settings/save-note';
@@ -40,7 +41,7 @@ export class GridRulesPanel {
 
   protected readonly value = value;
   protected readonly grades = GRADES;
-  protected readonly ready = signal(false);
+  protected readonly ready = cardTexts(['epochs', epochsDictionary]);
   protected readonly failed = signal(false);
   protected readonly saved = signal<readonly GridGradeRule[]>([]);
   protected readonly rows = signal<RuleRow[]>([]);
@@ -63,7 +64,6 @@ export class GridRulesPanel {
   protected readonly editable = computed(() => this.loadedGrid() === this.gridId());
 
   constructor() {
-    void this.i18n.register('epochs', epochsDictionary).then(() => this.ready.set(true));
     effect(() => {
       const grid = this.gridId();
       if (!this.ready() || this.isDefault()) return;

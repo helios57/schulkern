@@ -13,6 +13,7 @@ import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { Evacuation, ListRunningEvacuationsResponse } from '../../../gen/schulkern/safety/v1/evacuation';
 import { I18n } from '../../core/i18n/i18n';
+import { cardTexts } from '../../core/lazy-card';
 import { newestOf } from '../../core/rpc/live-api';
 import { Icon } from '../../ui/icon';
 import { Role } from '../../../gen/schulkern/core/v1/session';
@@ -66,7 +67,11 @@ export class AlarmStrip {
   private readonly api = inject(AlarmApi);
   private readonly desk = inject(AlarmDesk);
   private readonly router = inject(Router);
-  protected readonly ready = signal(false);
+  protected readonly ready = cardTexts(
+    ['alarm', alarmDictionary],
+    ['attendance', attendanceDictionary],
+    ['missing', missingDictionary],
+  );
   private readonly missing = inject(MissingApi);
   /** Whoever counts has the alarms; a guardian has only the case of her child. */
   private readonly counts = inject(SessionStore)
@@ -117,11 +122,6 @@ export class AlarmStrip {
       this.desk.use(undefined);
       clearTimeout(this.timer);
     });
-    void Promise.all([
-      this.i18n.register('alarm', alarmDictionary),
-      this.i18n.register('attendance', attendanceDictionary),
-      this.i18n.register('missing', missingDictionary),
-    ]).then(() => this.ready.set(true));
     const reads = newestOf();
     effect(() => {
       this.missing.changes();

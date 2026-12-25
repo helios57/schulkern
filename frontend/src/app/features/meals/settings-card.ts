@@ -10,6 +10,7 @@ import {
   MealWeekdaysBy,
 } from '../../../gen/schulkern/meals/v1/meals';
 import { I18n } from '../../core/i18n/i18n';
+import { cardTexts } from '../../core/lazy-card';
 import { zurichTime } from '../../core/format/zurich-time';
 import { numericDate, value } from '../../core/people/labels';
 import { SaveNote } from '../../core/settings/save-note';
@@ -74,7 +75,7 @@ export class MealSettingsCard {
     });
   });
 
-  protected readonly ready = signal(false);
+  protected readonly ready = cardTexts(['meals', mealsDictionary]);
   protected readonly failed = signal(false);
   protected readonly settings = signal<MealSettings | undefined>(undefined);
   protected readonly draft = signal<SettingsDraft | undefined>(undefined);
@@ -121,7 +122,6 @@ export class MealSettingsCard {
   });
 
   constructor() {
-    void this.i18n.register('meals', mealsDictionary).then(() => this.ready.set(true));
     effect(() => {
       this.api.changes();
       untracked(() => void this.load());

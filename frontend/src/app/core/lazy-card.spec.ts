@@ -2,7 +2,8 @@ import { Component, provideZonelessChangeDetection, signal } from '@angular/core
 import { TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { vi } from 'vitest';
-import { lazyCard } from './lazy-card';
+import { I18n } from './i18n/i18n';
+import { cardTexts, lazyCard } from './lazy-card';
 import { EventStream } from './rpc/events';
 
 @Component({ selector: 'sk-test-card', template: '' })
@@ -41,5 +42,33 @@ describe('a card that loads on its own', () => {
     on.set(false);
     await settle();
     expect(card()).toBeNull();
+  });
+
+  it('brings its texts with the connection when the network was away while they loaded', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    warn.mockClear();
+    const snapshots = new Subject<void>();
+    TestBed.configureTestingModule({
+      providers: [provideZonelessChangeDetection(), { provide: EventStream, useValue: { snapshots } }],
+    });
+    const there = vi.fn(() => Promise.resolve({ title: 'Angaben' }));
+    const away = vi.fn(() => Promise.resolve({ title: 'Organisatorisches' }));
+    away.mockImplementationOnce(() => Promise.reject(new TypeError('Failed to fetch dynamically imported module')));
+    const ready = TestBed.runInInjectionContext(() => cardTexts(['one', there], ['two', away]));
+    const settle = async () => {
+      for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+    };
+    await settle();
+    expect(ready()).toBe(false);
+    expect(warn).toHaveBeenCalledOnce();
+    snapshots.next();
+    await settle();
+    expect(ready()).toBe(true);
+    expect(TestBed.inject(I18n).t('two.title' as never)).toBe('Organisatorisches');
+    // Once they are there, nothing is asked for again.
+    window.dispatchEvent(new Event('online'));
+    snapshots.next();
+    await settle();
+    expect(away).toHaveBeenCalledTimes(2);
   });
 });

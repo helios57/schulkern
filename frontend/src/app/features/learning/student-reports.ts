@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, effect, inject, input, signal } fro
 import { RouterLink } from '@angular/router';
 import { StudentYearReport } from '../../../gen/schulkern/learning/v1/year_report';
 import { I18n } from '../../core/i18n/i18n';
+import { cardTexts } from '../../core/lazy-card';
 import { numericDate } from '../../core/people/labels';
 import { Icon } from '../../ui/icon';
 import { LearningApi } from './learning.api';
@@ -39,12 +40,11 @@ export class StudentReports {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(LearningApi);
   readonly studentId = input.required<string>();
-  protected readonly ready = signal(false);
+  protected readonly ready = cardTexts(['learning', learningDictionary]);
   protected readonly reports = signal<readonly StudentYearReport[]>([]);
   protected readonly date = numericDate;
 
   constructor() {
-    void this.i18n.register('learning', learningDictionary).then(() => this.ready.set(true));
     effect(() => {
       this.api.reports();
       const id = this.studentId();

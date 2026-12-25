@@ -3,6 +3,7 @@ import { SingleFlight } from '../../../core/rpc/single-flight';
 import { CompletionReminders } from '../../../../gen/schulkern/epochs/v1/evaluation';
 import { zurichTime } from '../../../core/format/zurich-time';
 import { I18n } from '../../../core/i18n/i18n';
+import { cardTexts } from '../../../core/lazy-card';
 import { value } from '../../../core/people/labels';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
@@ -32,7 +33,7 @@ export class CompletionRemindersPanel {
 
   protected readonly value = value;
   protected readonly counts = [0, 1, 2, 3] as const;
-  protected readonly ready = signal(false);
+  protected readonly ready = cardTexts(['epochs', epochsDictionary]);
   protected readonly failed = signal(false);
   protected readonly current = signal<CompletionReminders | undefined>(undefined);
   protected readonly editing = signal(false);
@@ -68,7 +69,6 @@ export class CompletionRemindersPanel {
   private key = crypto.randomUUID();
 
   constructor() {
-    void this.i18n.register('epochs', epochsDictionary).then(() => this.ready.set(true));
     effect(() => {
       this.api.changes();
       if (this.ready()) untracked(() => void this.load());

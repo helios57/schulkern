@@ -4,6 +4,7 @@ import { TimeWindow } from '../../../../gen/schulkern/core/v1/settings';
 import { CoachingSettings, OwnCoachingWindow } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { zurichTime } from '../../../core/format/zurich-time';
 import { I18n } from '../../../core/i18n/i18n';
+import { cardTexts } from '../../../core/lazy-card';
 import { value } from '../../../core/people/labels';
 import { CoachingNotes } from '../../../core/settings/coaching-notes';
 import { SaveNote } from '../../../core/settings/save-note';
@@ -53,7 +54,7 @@ export class CoachingPanel {
   readonly windows = input<readonly TimeWindow[]>([]);
 
   protected readonly value = value;
-  protected readonly ready = signal(false);
+  protected readonly ready = cardTexts(['epochs', epochsDictionary]);
   protected readonly failed = signal(false);
   protected readonly saved = signal<CoachingSettings | undefined>(undefined);
   protected readonly draft = signal<CoachingDraft>(draftOf(undefined));
@@ -88,7 +89,6 @@ export class CoachingPanel {
   protected readonly editable = computed(() => this.loadedGrid() === this.gridId());
 
   constructor() {
-    void this.i18n.register('epochs', epochsDictionary).then(() => this.ready.set(true));
     effect(() => {
       const grid = this.gridId();
       this.api.changes();

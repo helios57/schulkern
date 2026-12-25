@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { RouterLink } from '@angular/router';
 import { ListOpenFieldsResponse } from '../../../gen/schulkern/learning/v1/year_report';
 import { I18n } from '../../core/i18n/i18n';
+import { cardTexts } from '../../core/lazy-card';
 import { numericDate } from '../../core/people/labels';
 import { LearningApi } from './learning.api';
 import { learningDictionary } from './learning.i18n';
@@ -26,7 +27,7 @@ import { learningDictionary } from './learning.i18n';
 export class OpenLine {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(LearningApi);
-  protected readonly ready = signal(false);
+  protected readonly ready = cardTexts(['learning', learningDictionary]);
   protected readonly data = signal<ListOpenFieldsResponse | undefined>(undefined);
   protected readonly text = computed(() => {
     const d = this.data();
@@ -36,7 +37,6 @@ export class OpenLine {
   });
 
   constructor() {
-    void this.i18n.register('learning', learningDictionary).then(() => this.ready.set(true));
     effect(() => {
       this.api.changes();
       this.api.reports();

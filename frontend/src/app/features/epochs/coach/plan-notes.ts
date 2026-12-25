@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { MyGoal, PlanReflections } from '../../../../gen/schulkern/epochs/v1/completions';
 import { I18n } from '../../../core/i18n/i18n';
+import { cardTexts } from '../../../core/lazy-card';
 import type { LocalDate } from '../../../../gen/schulkern/common/v1/types';
 import { weekKey, weekRange } from '../plan/plan-notes';
 import { PlanNotesApi } from '../plan/plan-notes.api';
@@ -40,7 +41,7 @@ export class PlanNotes {
   protected readonly epochFilled = computed(() => this.epochTexts().some((a) => a !== ''));
 
   constructor() {
-    void this.i18n.register('reflection', reflectionDictionary);
+    cardTexts(['reflection', reflectionDictionary]);
     effect(() => {
       this.api.changes();
       this.studentId();

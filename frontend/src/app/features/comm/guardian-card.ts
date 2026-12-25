@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { I18n } from '../../core/i18n/i18n';
+import { cardTexts } from '../../core/lazy-card';
 import { Icon } from '../../ui/icon';
 import { commDictionary } from './comm.i18n';
 
@@ -28,13 +29,9 @@ import { commDictionary } from './comm.i18n';
 })
 export class CommGuardianCard {
   protected readonly i18n = inject(I18n);
-  protected readonly ready = signal(false);
+  protected readonly ready = cardTexts(['comm', commDictionary]);
   protected readonly links = [
     { id: 'consents', path: '/post/consents', title: 'comm.consents', text: 'comm.consents.card' },
     { id: 'phones', path: '/post/phones', title: 'comm.phones.title', text: 'comm.phones.card' },
   ] as const;
-
-  constructor() {
-    void this.i18n.register('comm', commDictionary).then(() => this.ready.set(true));
-  }
 }

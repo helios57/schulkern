@@ -13,6 +13,7 @@ import {
 import { GrpcError } from 'nggorpc';
 import { Absence, GetOutOfOfficeResponse } from '../../../gen/schulkern/comm/v1/messages';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
+import { cardTexts } from '../../core/lazy-card';
 import { numericDate, parseDate, value } from '../../core/people/labels';
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
@@ -61,7 +62,7 @@ export class AwayCard {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(MessagesApi);
   protected readonly value = value;
-  protected readonly ready = signal(false);
+  protected readonly ready = cardTexts(['comm', commDictionary]);
   protected readonly data = signal<GetOutOfOfficeResponse | undefined>(undefined);
   protected readonly failed = signal(false);
   protected readonly draft = signal<Draft | undefined>(undefined);
@@ -83,7 +84,6 @@ export class AwayCard {
   });
 
   constructor() {
-    void this.i18n.register('comm', commDictionary).then(() => this.ready.set(true));
     effect(() => {
       this.api.changes();
       untracked(() => void this.load());

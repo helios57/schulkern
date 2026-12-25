@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { GrpcStatus } from 'nggorpc';
 import { ChildDatum, ChildFieldKind } from '../../../gen/schulkern/core/v1/family_form';
 import { I18n } from '../i18n/i18n';
+import { cardTexts } from '../lazy-card';
 import { FormApi, refused } from './form.api';
 import { formDictionary } from './form.i18n';
 import { ValueView } from './value-view';
@@ -49,7 +50,7 @@ export class ChildDataCard {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(FormApi);
   readonly studentId = input.required<string>();
-  protected readonly ready = signal(false);
+  protected readonly ready = cardTexts(['form', formDictionary]);
   private readonly data = signal<readonly ChildDatum[]>([]);
   private latest = 0;
 
@@ -60,7 +61,6 @@ export class ChildDataCard {
   );
 
   constructor() {
-    void this.i18n.register('form', formDictionary).then(() => this.ready.set(true));
     let shown = '';
     effect(() => {
       const change = this.api.changed();

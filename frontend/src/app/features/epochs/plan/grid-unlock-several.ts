@@ -19,6 +19,7 @@ import {
   UnlockGridForStudentsResponse,
 } from '../../../../gen/schulkern/epochs/v1/plans';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { cardTexts } from '../../../core/lazy-card';
 import { Button } from '../../../ui/button';
 import { Icon } from '../../../ui/icon';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
@@ -221,7 +222,7 @@ export class GridUnlockSeveralPanel {
   /** Called after a save. */
   readonly saved = input<() => void>(() => undefined);
 
-  protected readonly ready = signal(false);
+  protected readonly ready = cardTexts(['epochs', epochsDictionary]);
   protected readonly choices = signal<readonly GridOption[]>([]);
   protected readonly choice = signal('');
   protected readonly year = signal('');
@@ -252,7 +253,6 @@ export class GridUnlockSeveralPanel {
   private latest = 0;
 
   constructor() {
-    void this.i18n.register('epochs', epochsDictionary).then(() => this.ready.set(true));
     effect(() => {
       const ids = this.ids();
       const grid = this.choice();

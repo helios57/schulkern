@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { LevelBand, LevelBands } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { zurichTime } from '../../../core/format/zurich-time';
 import { I18n } from '../../../core/i18n/i18n';
+import { cardTexts } from '../../../core/lazy-card';
 import { value } from '../../../core/people/labels';
 import { BandDraft, bandDrafts, checkBands, formatWs } from '../../../core/settings/bands';
 import { SaveNote } from '../../../core/settings/save-note';
@@ -44,7 +45,7 @@ export class LevelBandsPanel {
 
   protected readonly value = value;
   protected readonly maxBands = MAX_BANDS;
-  protected readonly ready = signal(false);
+  protected readonly ready = cardTexts(['epochs', epochsDictionary]);
   protected readonly failed = signal(false);
   protected readonly levels = signal<readonly LevelBands[]>([]);
   /** The level whose form is open ("" for none) and its bands as typed. */
@@ -80,7 +81,6 @@ export class LevelBandsPanel {
   private key = crypto.randomUUID();
 
   constructor() {
-    void this.i18n.register('epochs', epochsDictionary).then(() => this.ready.set(true));
     // The levels, their bands or their evaluation changed somewhere (another window, the levels card): the lists follow, first the
     // bands, then the evaluations of the two cards below.
     effect(() => {

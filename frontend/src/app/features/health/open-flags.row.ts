@@ -11,6 +11,7 @@ import {
 import { RouterLink } from '@angular/router';
 import type { SafetyFlag } from '../../../gen/schulkern/health/v1/health';
 import { I18n } from '../../core/i18n/i18n';
+import { cardTexts } from '../../core/lazy-card';
 import { zurichDay } from '../../core/people/labels';
 import { OfficeTodos } from '../../core/people/office-todos';
 import { Icon } from '../../ui/icon';
@@ -46,7 +47,7 @@ export class OpenSafetyFlags {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(HealthApi);
   private readonly todos = inject(OfficeTodos);
-  protected readonly ready = signal(false);
+  protected readonly ready = cardTexts(['health', healthDictionary]);
   protected readonly open = signal<readonly SafetyFlag[]>([]);
   protected readonly title = computed(() => {
     const n = this.open().length;
@@ -62,7 +63,6 @@ export class OpenSafetyFlags {
   );
 
   constructor() {
-    void this.i18n.register('health', healthDictionary).then(() => this.ready.set(true));
     inject(DestroyRef).onDestroy(() => this.todos.set('health', 0));
     let latest = 0;
     effect(() => {

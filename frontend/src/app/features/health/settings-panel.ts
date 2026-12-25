@@ -3,6 +3,7 @@ import { GrpcError, GrpcStatus } from 'nggorpc';
 import type { SchoolSettings } from '../../../gen/schulkern/core/v1/settings';
 import { zurichTime } from '../../core/format/zurich-time';
 import { I18n } from '../../core/i18n/i18n';
+import { cardTexts } from '../../core/lazy-card';
 import { gradeLabel, value } from '../../core/people/labels';
 import { SaveNote } from '../../core/settings/save-note';
 import { SettingsApi } from '../../core/settings/settings.api';
@@ -87,7 +88,7 @@ export class HealthSettingsPanel {
   protected readonly i18n = inject(I18n);
   private readonly settings = inject(SettingsApi);
   protected readonly grades = GRADES;
-  protected readonly ready = signal(false);
+  protected readonly ready = cardTexts(['health', healthDictionary]);
   protected readonly saved = computed(() => this.settings.settings()?.coDecideGrade || DEFAULT_GRADE);
   /** The grade of the open form; null while the card is read. A live change of the settings never resets it. */
   protected readonly draft = signal<number | null>(null);
@@ -97,10 +98,6 @@ export class HealthSettingsPanel {
   protected readonly stale = signal(false);
   private opened: SchoolSettings | null = null;
   private key = '';
-
-  constructor() {
-    void this.i18n.register('health', healthDictionary).then(() => this.ready.set(true));
-  }
 
   protected label(grade: number): string {
     return gradeLabel(this.i18n, grade);

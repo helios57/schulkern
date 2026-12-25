@@ -17,6 +17,7 @@ import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { OfferingType } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { zurichTime } from '../../../core/format/zurich-time';
 import { I18n } from '../../../core/i18n/i18n';
+import { cardTexts } from '../../../core/lazy-card';
 import { value } from '../../../core/people/labels';
 import { PALETTE, PALETTE_NAMES } from '../../../core/settings/palette';
 import { SaveNote } from '../../../core/settings/save-note';
@@ -72,7 +73,7 @@ export class KindsPanel {
   protected readonly palette = PALETTE;
   protected readonly kinds = KINDS;
   protected readonly order = KIND_ORDER;
-  protected readonly ready = signal(false);
+  protected readonly ready = cardTexts(['epochs', epochsDictionary], ['modules', modulesDictionary]);
   protected readonly failed = signal(false);
   protected readonly saved = signal<readonly OfferingType[]>([]);
   protected readonly rows = signal<KindRow[]>([]);
@@ -106,11 +107,6 @@ export class KindsPanel {
   protected readonly builtin = (kind: ModuleKind): string => kindName(this.i18n, kind);
 
   constructor() {
-    // The dictionaries of the feature: the settings page does not load them.
-    void Promise.all([
-      this.i18n.register('epochs', epochsDictionary),
-      this.i18n.register('modules', modulesDictionary),
-    ]).then(() => this.ready.set(true));
     effect(() => {
       const grid = this.gridId();
       const ready = this.ready();

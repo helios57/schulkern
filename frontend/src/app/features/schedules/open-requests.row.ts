@@ -11,6 +11,7 @@ import {
 import { RouterLink } from '@angular/router';
 import type { ScheduleRequest } from '../../../gen/schulkern/schedules/v1/schedules';
 import { I18n } from '../../core/i18n/i18n';
+import { cardTexts } from '../../core/lazy-card';
 import { numericDate } from '../../core/people/labels';
 import { OfficeTodos } from '../../core/people/office-todos';
 import { Icon } from '../../ui/icon';
@@ -45,7 +46,7 @@ export class OpenScheduleRequests {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(SchedulesApi);
   private readonly todos = inject(OfficeTodos);
-  protected readonly ready = signal(false);
+  protected readonly ready = cardTexts(['schedules', schedulesDictionary]);
   protected readonly open = signal<readonly ScheduleRequest[]>([]);
   protected readonly title = computed(() => {
     const n = this.open().length;
@@ -58,7 +59,6 @@ export class OpenScheduleRequests {
   });
 
   constructor() {
-    void this.i18n.register('schedules', schedulesDictionary).then(() => this.ready.set(true));
     inject(DestroyRef).onDestroy(() => this.todos.set('schedules', 0));
     let latest = 0;
     effect(() => {
