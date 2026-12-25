@@ -12797,7 +12797,7 @@
    "summary": "What a coach needs to enter her own deputy (*Coachees*): her coachees of today, the teachers who can stand in, and her deputies whose period has not ended.",
    "description": "What a coach needs to enter her own deputy (*Coachees*): her coachees of today, the teachers who can stand in, and her deputies whose period has not ended. PERMISSION_DENIED for everyone but a teacher.",
    "command": false,
-   "template": true,
+   "template": false,
    "notes": [],
    "overridable": false,
    "warnings": false,
@@ -12809,7 +12809,7 @@
      "SECRETARY",
      "SCHOOL_ADMIN"
     ],
-    "readOnly": false,
+    "readOnly": true,
     "browserOnly": false,
     "stepUp": false
    },

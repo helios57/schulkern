@@ -142,6 +142,7 @@ var reads = map[string]bool{
 	"/schulkern.core.v1.MasterDataService/GetPerson":                            true,
 	"/schulkern.core.v1.MasterDataService/ListClasses":                          true,
 	"/schulkern.core.v1.MasterDataService/GetCoaching":                          true,
+	"/schulkern.core.v1.MasterDataService/GetOwnDeputies":                       true,
 	"/schulkern.core.v1.MasterDataService/GetInvitations":                       true,
 	"/schulkern.core.v1.MasterDataService/GetGuardianDefaults":                  true,
 	"/schulkern.core.v1.PickupService/FindPickupPersons":                        true,

@@ -53303,7 +53303,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/GetOwnDeputies": {
       "post": {
-        "description": "What a coach needs to enter her own deputy (*Coachees*): her coachees of today, the teachers who can stand in, and her deputies whose period has not ended. PERMISSION_DENIED for everyone but a teacher.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Appoint a deputy for a coach for a date range\" of PROFILES §3).",
+        "description": "What a coach needs to enter her own deputy (*Coachees*): her coachees of today, the teachers who can stand in, and her deputies whose period has not ended. PERMISSION_DENIED for everyone but a teacher.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Appoint a deputy for a coach for a date range\" of PROFILES §3); a read-only key may call it.",
         "operationId": "MasterDataService_GetOwnDeputies",
         "requestBody": {
           "content": {
@@ -53354,7 +53354,7 @@
         ],
         "x-schulkern-command": false,
         "x-schulkern-profiles-row": "Appoint a deputy for a coach for a date range",
-        "x-schulkern-read-only": false,
+        "x-schulkern-read-only": true,
         "x-schulkern-reasons": [],
         "x-schulkern-roles": [
           "TEACHER",
