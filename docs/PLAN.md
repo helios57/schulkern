@@ -250,29 +250,30 @@ Related issues are built together ([WORKFLOW §1](WORKFLOW.md)). The rows stand 
 
 | Lane | Bundle | Issues | What they share |
 | :---: | :--- | :--- | :--- |
-| A | People and lists | #502, #503, #505 to #508, #512 | the lists of the children, their search and their PDFs |
-| A | Roll call and pickup | #297, #299, #304, #306, #309, #370, #371, #372, #313, #289 | presence of the day and who may fetch a child |
+| A | People and lists | #502, #503, #505 to #508, #512 | one search and one PDF frame for every list of people |
+| A | Check-in | #521 with #297, #299, #304, then #306, #370 | one roll call: per half-day on *Wer ist da*, per module on the *Tagblatt* |
+| A | Chores | #520 with #205 | the chore lists with settings per level, after the check-in |
+| A | Pickup and missing | #309, #371, #372, #313, #289 | who may fetch a child, and what follows when one is missing |
 | A | Bus and care in daily use | #272, #275, #279, #282, #286, #293, #367, #368, #369, #322 | trips, care groups and urgent alarms |
 | A | Accidents, medication, outings, closure | #312, #315, #317, #318, #373 | an incident, who is told and what is logged |
-| B | Notices, menu, who is free | #504, #509, #514 | the frame of every page, the notices and the timetable |
-| B | The form of the families | #491, #492 | one directory of a child's data, reports and confirmation |
+| B | Notices, menu, who is free, deputies, logins | #504, #509, #514, #519, additions of #398, the calendar of the date fields from #521 | small parts that every page uses |
+| B | The form of the families, second and third step | #491, #492 | one directory of a child's data, reports and confirmation |
 | B | List builder | #493, #494 | the same directory gives the columns |
 | B | Support plans | #255 | the document store |
-| B | Family changes | #249, #259, #263 | who belongs to a child, and what ends |
-| B | Lists of the office | #196, #202, #296 | the list builder, after which it comes |
-| B | Serial letters | #197, #198, #199 | recipients, letter text and dispatch |
-| B | Checks, chores and pass kinds | #203, #204, #205, #206 | rounds over a class |
-| B | Exit and data protection | #266, #270, #276, #280 | what ends, what is handed out and what is deleted |
-| B | Re-enrolment and repeating a year | #292 | who stays, who leaves and who repeats |
-| B | Admission | #301, #305, #308, #311, #314, #316 | the application of a child |
-| B | Release | #200, #201, #284, #300, #303 | accounts, full import and operations |
-| B | Volunteer shifts | #291 | what families take on |
-| C | Dates of the school year | #510, #511, #513, the additions of #447 | the page *Termine* |
+| B | Family changes | #249, #259, #263, #266, #270, #276, #280 | who belongs to a child, what ends, what is handed out and deleted |
+| B | Checks and pass kinds, lists of the office | #203, #204, #206, #196, #202 | rounds over a class and lists after the list builder |
+| B | Admission | #301, #305, #308, #311, #314, #316, #292 | the application of a child, and who stays |
+| B | Release, volunteer shifts | #200, #201, #284, #300, #303, #291 | accounts, full import and operations |
+| C | Dates of the school year | #510, #511, #513, additions of #447 | holidays, dates and the letter about them |
+| C | Weekly plan | #518 | the tasks of one child for one week |
+| C | Conferences | #516 | rounds, slots, teams and notes on the booking that exists |
+| C | Letters and confirmations | #515 with #197, #198, #199, #296 | one way for every letter, to families and communes |
 | C | The next school year | #415 to #421 | a school year in preparation |
-| C | Own roles | #438, #439 | `authz` and the settings of the roles |
+| C | Own roles | #438, #439 | `authz` and the settings of the roles; never beside another bundle that touches every package |
 | C | Invoices and payments | #326 to #338 | the invoice run and the bank files |
 | C | Financial reports and year end | #339 to #344 | closed periods |
 | C | Payroll | #252, #257, #262, #264, #269, #273, then #277, #281, #285, #290, #294, #298, #302, #307, #310 | the monthly run |
+| train | One wording | #517 | the last commit of the next train, when no lane has open texts |
 
 ## 2. Prerequisites
 
