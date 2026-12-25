@@ -75,7 +75,7 @@ func ReadersWithoutNumbers(ctx context.Context, db Querier, today time.Time, sit
 }
 
 // Everybody are the people who may turn up at an assembly point although nobody expects them: every adult of the school, also without a plan, and
-// every child, with the site and the level where she belongs; the list is as the reader may see it.
+// every child who is at the school, also before the classes of a new year are entered (attending.At), with the site and the level where she belongs; the list is as the reader may see it.
 func Everybody(ctx context.Context, db Querier, now time.Time, d Day) ([]Entry, error) {
 	var out []Entry
 	for _, s := range d.People {
@@ -85,7 +85,7 @@ func Everybody(ctx context.Context, db Querier, now time.Time, d Day) ([]Entry, 
 	for _, s := range d.People {
 		known[s.ID] = true
 	}
-	children, err := people.EnrolledStudents(ctx, db, d.Date)
+	children, _, err := people.WhoIsHere(ctx, db, d.Date)
 	if err != nil {
 		return nil, err
 	}

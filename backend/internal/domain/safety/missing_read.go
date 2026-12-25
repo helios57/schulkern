@@ -32,7 +32,8 @@ type missingCase struct {
 	closed                          *time.Time
 	closedBy, outcome, outcomeName  string
 	version                         int64
-	// coachID and coachName are the coach of the child on the day of the case.
+	// coachID and coachName are the coach of the child on the day of the case, by her last class up to it: whoever stands on the list of an alarm is at the
+	// school, also while the classes of a new year are not entered yet (attending.At).
 	coachID, coachName string
 	// unseen is the time of a sighting that was just taken back, for its notice.
 	unseen string
@@ -55,7 +56,8 @@ const cases = `
 	       coalesce(m.outcome, ''), coalesce(w.first_name || ' ' || w.last_name, ''), m.row_version, coalesce(h.user_id::text, ''), coalesce(h.first_name || ' ' || h.last_name, '')
 	FROM missing_child_cases m JOIN students s USING (student_id) LEFT JOIN users o ON o.user_id = m.opened_by LEFT JOIN users t ON t.user_id = m.parents_told_by
 	LEFT JOIN users p ON p.user_id = m.police_by LEFT JOIN users z ON z.user_id = m.seen_by LEFT JOIN users c ON c.user_id = m.closed_by LEFT JOIN users w ON w.user_id = m.outcome_user_id
-	LEFT JOIN student_enrollments e ON e.student_id = m.student_id AND e.active_period @> (m.opened_at AT TIME ZONE 'Europe/Zurich')::date LEFT JOIN classes k ON k.class_id = e.class_id
+	LEFT JOIN LATERAL (SELECT n.class_id, n.coach_user_id FROM student_enrollments n WHERE n.student_id = m.student_id AND lower(n.active_period) <= (m.opened_at AT TIME ZONE 'Europe/Zurich')::date
+		ORDER BY lower(n.active_period) DESC LIMIT 1) e ON true LEFT JOIN classes k ON k.class_id = e.class_id
 	LEFT JOIN users h ON h.user_id = coalesce(e.coach_user_id, k.class_teacher_user_id) `
 
 func readCases(ctx context.Context, db command.Querier, where string, args ...any) ([]*missingCase, error) {

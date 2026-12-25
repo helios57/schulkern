@@ -11,6 +11,7 @@ Every child missing at the end becomes a case. The school sets who is told at on
 Without a network the ticks wait on the phone and go out once it is back. When the phone has dropped the page meanwhile, the portal opens again without a network, only on the running alarm; what it keeps for that is shortened to first name and initial and goes with the end of the alarm, the sign-out and the sign-in of somebody else.
 
 The demo has a finished drill of the last school day.
+
 ## 2026-12-25: the diagnoses of the children, with a sealed store for their documents (issue 489, wish 449)
 
 The office keeps one text about the diagnoses of a child and whether the documents have been handed in (migration 0471). Guardians send a PDF or a photo, see that it arrived, and take it back until the office has checked it; the office is told. The coach reads the text and opens the documents; the teachers and the care staff of the level read the text once the parents agree, and no longer as soon as they take it back. Under *Personen* there is a list with filters and a search in the texts, which only the school admin prints. After a child has left, only the school admin finds anything; how long it stays is a setting, and without one nothing is deleted.

@@ -13,6 +13,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
@@ -347,6 +348,20 @@ func TestMissing_seenLate(t *testing.T) {
 	want(t, "the mother reads the case", second(s.read(katrin, c.Id)), codes.NotFound, "case")
 	if got, err := s.read(karin, c.Id); err != nil || got.ParentsTold != "" || got.Outcome != safetyv1.MissingOutcome_MISSING_OUTCOME_FOUND || got.ClosedBy != "Daniel Ryser" || len(got.Numbers) != 0 {
 		t.Errorf("the closed case: %v, %v", got, err)
+	}
+}
+
+// Between two school years, before the new classes are entered, a child is still at the school (attending.At): she can be named at the assembly point, and her
+// case goes to her coach.
+func TestMissing_betweenTwoSchoolYears(t *testing.T) {
+	s := newLost(t)
+	s.rules(false, true, true)
+	s.clock.Set(time.Date(2027, 8, 17, 10, 0, 0, 0, clock.Zurich))
+	id := s.starts(petra, s.svc, aDrill).EvacuationId
+	s.ticks(petra, s.svc, id, tick(s.julia, missing, 0))
+	s.must(s.end(petra, s.svc, id, "Karin Tobler"))
+	if c := s.open(daniel); c == nil || c.FullName != "Julia Widmer" || c.ClassName != "5./6. Klasse" || c.Coach != "Daniel Ryser" {
+		t.Errorf("her case: %v", c)
 	}
 }
 
