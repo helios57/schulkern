@@ -224,10 +224,29 @@ func differ(t *testing.T, what string, before, after map[string]string) {
 	}
 }
 
+// reader opens the socket of a signed-in person. Each time she asks she gets a new one: the server closes a socket that answers no ping for 40 seconds, and
+// the client of the tests answers one only while it reads, never while the others are being asked.
+type reader func() *testfx.RPC
+
+func (h *harness) reader(p seed.Person) reader {
+	h.t.Helper()
+	cookies := h.fullSession(p)
+	return func() *testfx.RPC {
+		h.t.Helper()
+		_, ticket := h.ticket(cookies)
+		socket := h.upgrade(h.ready.URL, ticket)
+		if socket.Status != http.StatusSwitchingProtocols {
+			h.t.Fatalf("upgrade: %d", socket.Status)
+		}
+		h.sockets = append(h.sockets, socket)
+		return testfx.NewRPC(h.t, socket)
+	}
+}
+
 // leakTest is a school with everybody who reads something of it.
 type leakTest struct {
 	*harness
-	karin *testfx.RPC
+	karin reader
 	// known fills the requests; year is the next one once it is planned.
 	known ids
 	year  string
@@ -250,44 +269,44 @@ func newLeakTest(t *testing.T) *leakTest {
 		"site_id":     {one(`SELECT coalesce((SELECT site_id::text FROM sites ORDER BY name LIMIT 1), '')`)},
 	}
 	known["coach_user_id"], known["teacher_id"], known["person_id"] = known["user_id"], known["user_id"], known["student_id"][:1]
-	return &leakTest{harness: h, karin: h.rpcAs(seed.Karin), known: known}
+	return &leakTest{harness: h, karin: h.reader(seed.Karin), known: known}
 }
 
 // people signs everybody in but the office and the school admin: the staff, who read what is planned, and the others.
-func (l *leakTest) people() (staff, others map[string]*testfx.RPC) {
-	staff, others = map[string]*testfx.RPC{}, map[string]*testfx.RPC{}
+func (l *leakTest) people() (staff, others map[string]reader) {
+	staff, others = map[string]reader{}, map[string]reader{}
 	for _, p := range seed.People() {
 		switch {
 		case p.Status != "ACTIVE" || p.Roles&authz.Office != 0:
 		case p.Roles&(authz.RoleTeacher|authz.RoleCareStaff) != 0:
-			staff[p.Persona] = l.rpcAs(p)
+			staff[p.Persona] = l.reader(p)
 		default:
-			others[p.Persona] = l.rpcAs(p)
+			others[p.Persona] = l.reader(p)
 		}
 	}
-	others["student"] = l.rpcAs(osStudent(l.t))
+	others["student"] = l.reader(osStudent(l.t))
 	if len(staff) < 2 || len(others) < 6 {
 		l.t.Fatalf("%d staff, %d others", len(staff), len(others))
 	}
 	return staff, others
 }
 
-func (l *leakTest) all(people map[string]*testfx.RPC) map[string]string {
+func (l *leakTest) all(people map[string]reader) map[string]string {
 	out := map[string]string{}
 	for _, name := range slices.Sorted(maps.Keys(people)) {
-		maps.Copy(out, answers(l.t, name, people[name], l.known))
+		maps.Copy(out, answers(l.t, name, people[name](), l.known))
 	}
 	return out
 }
 
 // plan creates the next year with its epochs, but nothing for the children yet: what staff plan is there.
 func (l *leakTest) plan() {
-	l.year = prepareYear(l.t, l.harness, l.karin)
-	unary(l.t, l.karin, "/schulkern.epochs.v1.CatalogService/SaveEpoch", &epochsv1.SaveEpochRequest{IdempotencyKey: uuid.New().String(), YearId: l.year, Dates: &epochsv1.EpochDates{
+	l.year = prepareYear(l.t, l.harness, l.karin())
+	unary(l.t, l.karin(), "/schulkern.epochs.v1.CatalogService/SaveEpoch", &epochsv1.SaveEpochRequest{IdempotencyKey: uuid.New().String(), YearId: l.year, Dates: &epochsv1.EpochDates{
 		FirstDay: &commonv1.LocalDate{Year: 2027, Month: 8, Day: 16}, LastDay: &commonv1.LocalDate{Year: 2027, Month: 10, Day: 8},
 		EnrolmentFirstDay: &commonv1.LocalDate{Year: 2027, Month: 7, Day: 5}, EnrolmentLastDay: &commonv1.LocalDate{Year: 2027, Month: 7, Day: 9}, EnrolmentClosesAt: "18:00",
 		ClosingFirstDay: &commonv1.LocalDate{Year: 2027, Month: 10, Day: 4}, ClosingLastDay: &commonv1.LocalDate{Year: 2027, Month: 10, Day: 8}}}, &epochsv1.SaveEpochResponse{})
-	unary(l.t, l.karin, "/schulkern.epochs.v1.CatalogService/SetYearPlanningDate", &epochsv1.SetYearPlanningDateRequest{IdempotencyKey: uuid.New().String(), YearId: l.year,
+	unary(l.t, l.karin(), "/schulkern.epochs.v1.CatalogService/SetYearPlanningDate", &epochsv1.SetYearPlanningDateRequest{IdempotencyKey: uuid.New().String(), YearId: l.year,
 		Date: &commonv1.LocalDate{Year: 2027, Month: 1, Day: 11}}, &epochsv1.SetYearPlanningDateResponse{})
 	l.quiesce()
 }
@@ -302,7 +321,7 @@ func (l *leakTest) children() {
 		       (SELECT level_id FROM school_levels ORDER BY name LIMIT 1), true, (SELECT user_id FROM users WHERE email = $2), '', '2027-01-11T08:00:00Z'
 		FROM student_enrollments e WHERE e.active_period @> '2027-07-02'::date`, l.year, seed.Lukas.Email)
 	for _, c := range [][2]string{{"Noa", "ruth.zimmerli@example.ch"}, {"Ilan", seed.Mirjam.Email}, {"Ava", seed.Lukas.Email}} {
-		unary(l.t, l.karin, "/schulkern.core.v1.SchoolYearService/AddYearStudent", &corev1.AddYearStudentRequest{IdempotencyKey: uuid.New().String(), YearId: l.year, FirstName: c[0], LastName: "Zimmerli",
+		unary(l.t, l.karin(), "/schulkern.core.v1.SchoolYearService/AddYearStudent", &corev1.AddYearStudentRequest{IdempotencyKey: uuid.New().String(), YearId: l.year, FirstName: c[0], LastName: "Zimmerli",
 			BirthDate: &commonv1.LocalDate{Year: 2021, Month: 3, Day: 14}, Grade: 1, Locale: "de-CH", GuardianFirstName: "Ruth", GuardianLastName: "Zimmerli", GuardianEmail: c[1]}, &corev1.AddYearStudentResponse{})
 	}
 	l.quiesce()
@@ -317,7 +336,7 @@ func TestSchoolYear_aPreparationIsNoAnswerToAnybodyElse(t *testing.T) {
 
 	// The feed of a mother: the calendar of her family.
 	var feed accountv1.CreateCalendarFeedResponse
-	unary(t, others[seed.Mirjam.Persona], calendarService+"CreateCalendarFeed", &accountv1.CreateCalendarFeedRequest{Kind: accountv1.CalendarKind_CALENDAR_KIND_FAMILY}, &feed)
+	unary(t, others[seed.Mirjam.Persona](), calendarService+"CreateCalendarFeed", &accountv1.CreateCalendarFeedRequest{Kind: accountv1.CalendarKind_CALENDAR_KIND_FAMILY}, &feed)
 	calendar := func() string {
 		res, err := http.Get(h.ready.URL + feed.GetPath())
 		if err != nil {
@@ -355,8 +374,9 @@ func TestSchoolYear_aPreparationIsNoAnswerToAnybodyElse(t *testing.T) {
 		"class_id": {one(`SELECT class_id::text FROM classes WHERE academic_year_id = $1::uuid ORDER BY name LIMIT 1`, h.year)}, "student_id": {one(`SELECT student_id::text FROM student_entries JOIN students USING (student_id) WHERE first_name = 'Ilan'`)},
 	}
 	asked := 0
-	unknown := func(people map[string]*testfx.RPC, fields ...string) {
+	unknown := func(people map[string]reader, fields ...string) {
 		for _, name := range slices.Sorted(maps.Keys(people)) {
+			rpc := people[name]()
 			for _, m := range authz.RPCs() {
 				d := methodDesc(t, m)
 				if !readers.MatchString(m) {
@@ -377,7 +397,7 @@ func TestSchoolYear_aPreparationIsNoAnswerToAnybodyElse(t *testing.T) {
 							} else {
 								req.Set(f, protoreflect.ValueOfString(value))
 							}
-							return strings.ReplaceAll(answerTo(people[name], d, m, req), value, "ID")
+							return strings.ReplaceAll(answerTo(rpc, d, m, req), value, "ID")
 						}
 						asked++
 						if got, want := ask2(id), ask2(none); got != want {
@@ -423,7 +443,7 @@ func TestSchoolYear_untilTheFirstDayWithoutARelease(t *testing.T) {
 			l.quiesce()
 			l.exec(`DELETE FROM auth_totp`) // everybody signs in again on each day and sets up a second factor then
 			s, o := l.people()
-			for out, people := range map[*map[string]string]map[string]*testfx.RPC{&staff: s, &others: o} {
+			for out, people := range map[*map[string]string]map[string]reader{&staff: s, &others: o} {
 				for k, v := range l.all(people) {
 					i := strings.LastIndex(k, " ")
 					(*out)[k[:i]+" "+day.Format("02.01.")+k[i+1:]] = serverKey.ReplaceAllString(anID.ReplaceAllString(v, "ID"), "")
