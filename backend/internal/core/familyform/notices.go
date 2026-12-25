@@ -7,6 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/helios57/schulkern/backend/internal/core/attending"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -31,12 +32,17 @@ const (
 	KindTaken = Category + ".taken"
 	// KindDeclined tells them that the office declined a change.
 	KindDeclined = Category + ".declined"
+	// KindClosed tells them that what still waited is not looked at any more, because the child has left.
+	KindClosed = Category + ".closed"
 )
+
+// hasLeft stands in Params.After of a notice about a child who had left when it was written: her form does not open any more, so it leads to the start page.
+const hasLeft = "left"
 
 // Register names the topic of the notices and registers their texts.
 func Register(notices *notify.Registry, topics *notify.Topics) {
 	topics.Register(Category, i18n.NoticeTopicFamilyForm)
-	for kind, key := range map[string]i18n.Key{KindAsked: i18n.NoticeFamilyFormAsked, KindPassedOn: i18n.NoticeFamilyFormPassedOn, KindOther: i18n.NoticeFamilyFormOther, KindTaken: i18n.NoticeFamilyFormTaken,
+	for kind, key := range map[string]i18n.Key{KindAsked: i18n.NoticeFamilyFormAsked, KindPassedOn: i18n.NoticeFamilyFormPassedOn, KindOther: i18n.NoticeFamilyFormOther, KindTaken: i18n.NoticeFamilyFormTaken, KindClosed: i18n.NoticeFamilyFormClosed,
 		KindDeclined: i18n.NoticeFamilyFormDeclined} {
 		notify.RegisterTopic(kind, i18n.NoticeTopicFamilyForm)
 		var view authz.Role
@@ -50,7 +56,10 @@ func Register(notices *notify.Registry, topics *notify.Topics) {
 				text += " " + i18n.T(l, i18n.NoticeFamilyFormReason, map[string]string{"reason": v.Params.Message})
 			}
 			link := "/family-form/" + v.SubjectID
-			if desk {
+			switch {
+			case v.Params.After == hasLeft:
+				link = "/"
+			case desk:
 				link = "/family-form/changes/" + v.SubjectID
 			}
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicFamilyForm, nil), What: text, Link: link}
@@ -153,11 +162,34 @@ func tellDecided(ctx context.Context, tx pgx.Tx, now time.Time, actor string, x 
 		}
 	}
 	kind, params := KindTaken, notify.Params{}
+	_, left, err := attending.At(ctx, tx, command.Today(now), x.student)
+	if err != nil {
+		return err
+	}
+	if _, gone := left[x.student]; gone {
+		params.After = hasLeft
+	}
 	if !accepted {
 		if kind = KindDeclined; x.field.Name == "" && x.field.Protection == corev1.ChildFieldProtection_CHILD_FIELD_PROTECTION_PLAIN {
 			params.Message = reason
 		}
 	}
 	_, err = tell(ctx, tx, now, actor, x.student, kind, params, who...)
+	return err
+}
+
+// tellClosed tells the guardians with custody, about a personal field only who asked, that what they sent is not looked at any more.
+func tellClosed(ctx context.Context, tx pgx.Tx, now time.Time, student string, askers []string, shared bool) error {
+	all, err := custodians(ctx, tx, now, student)
+	if err != nil {
+		return err
+	}
+	var who []string
+	for _, g := range all {
+		if shared || slices.Contains(askers, g.UserID) {
+			who = append(who, g.UserID)
+		}
+	}
+	_, err = tell(ctx, tx, now, "", student, KindClosed, notify.Params{After: hasLeft}, who...)
 	return err
 }

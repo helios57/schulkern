@@ -73,7 +73,7 @@ test.describe('UJ-07 the preparation is reset', () => {
       'Kinder, die neu kommen (1)',
     ]);
     await expect(page.getByTestId('schoolyear.remove')).toHaveCount(0);
-    await expect(page.getByTestId('schoolyear.remove.not')).toContainText('oder ein Kind neu kommt');
+    await expect(page.getByTestId('schoolyear.remove.not')).toContainText('weil darin schon etwas geplant ist');
     await shot('UJ-07.E27', 'Rollover');
 
     // Andrea changes a fourth child meanwhile: the page shows it before the click.

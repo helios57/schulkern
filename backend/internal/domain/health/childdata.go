@@ -9,10 +9,12 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/accesslog"
+	"github.com/helios57/schulkern/backend/internal/core/attending"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/childdata"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/importantinfo"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
@@ -106,6 +108,15 @@ func (s *Diagnoses) ChildData() childdata.Field {
 	f := healthField("health.diagnoses", "DIAGNOSES")
 	f.Seen, f.Check = ofForm(s.log, FieldDiagnosis), upTo(MaxDiagnosis)
 	f.ReadBy = func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string) (bool, error) {
+		if p.Roles&(authz.RoleTeacher|authz.RoleCareStaff) == 0 {
+			// Nobody whose team would count: whether the child has left is all that sightsOf needs, so a list of many children is cheap.
+			_, left, err := attending.At(ctx, tx, command.Today(now), student)
+			if err != nil {
+				return false, err
+			}
+			all, err := s.sightsOf(ctx, tx, now, p, school{pupils: map[string]pupil{student: {ListedStudent: people.ListedStudent{ID: student}, left: left[student].Last}}})
+			return all[student].role != "", err
+		}
 		_, _, err := s.sightOf(ctx, tx, now, p, student)
 		if errors.Is(err, errDenied) {
 			return false, nil

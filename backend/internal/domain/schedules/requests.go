@@ -57,6 +57,8 @@ type request struct {
 	rejectReason, overrideReason string
 	version                      int64
 	own                          bool
+	// through and keepMiddays are those of the proposal, for a request that is approved at once.
+	through, keepMiddays bool
 }
 
 // proto is the request as a reader gets it; the reason of an exception is for the school admin alone.
@@ -379,7 +381,7 @@ func parseNoted(s string) (w week, midday bool) {
 }
 
 func (r request) proposal() proposal {
-	return proposal{student: r.student, base: r.base, wished: r.wished, from: r.from, asked: dayOf(r.requestedAt)}
+	return proposal{student: r.student, base: r.base, wished: r.wished, from: r.from, asked: dayOf(r.requestedAt), through: r.through, keepMiddays: r.keepMiddays}
 }
 
 // lockOpen locks the student and then the request of a decision, and refuses one that is decided already: two decisions, or a

@@ -169,5 +169,5 @@
   "remove.text": "Nothing is planned in the school year {year} yet. You can remove it and create it again.",
   "remove.holidays": "The school year {year} has only holidays and days off so far ({n}). They go with it when you remove it.",
   "remove.do": "Remove the school year {year}",
-  "remove.not": "The school year cannot be removed, because something is planned in it already (for example epochs, dates or templates of the year reports) or a new child enters."
+  "remove.not": "The school year cannot be removed, because something is planned in it already (for example epochs, dates or templates of the year reports)."
 }

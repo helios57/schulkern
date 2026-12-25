@@ -373,3 +373,47 @@ func TestFlatRate_theFormNamesTheMonth(t *testing.T) {
 		}
 	}
 }
+
+// After the last day of a member of the staff nothing of her lunch goes on: her guest goes with the night, no guest and no weekdays begin after it.
+func TestStaffMeals_guestsAndWeekdaysAfterTheLastDay(t *testing.T) {
+	l := newLunch(t)
+	guest := func(d int) error {
+		_, err := l.staff().BookStaffMeals(l.as(lukas), &mealsv1.BookStaffMealsRequest{IdempotencyKey: key(), Day: day(2026, 11, d), GuestMenu: veg, Guest: "Gast"})
+		return err
+	}
+	l.must(guest(17))
+	l.must(guest(24))
+	l.exec(`INSERT INTO staff_exits (user_id, last_day, planned_at, row_version) VALUES ($1::uuid, '2026-11-20', '2026-11-02', 1)`, l.user(lukas))
+	want(t, "a guest after the last day", guest(26), codes.FailedPrecondition, "no_lunch_day")
+	want(t, "weekdays after the last day", l.weekly(andrea, l.user(lukas), day(2026, 11, 23), 2), codes.FailedPrecondition, "no_lunch_day")
+	l.must(l.weekly(andrea, l.user(lukas), day(2026, 11, 10), 4))
+	l.settle()
+	if got := l.guests(); strings.Contains(got, "2026-11-24") || l.one(`SELECT count(*)::text FROM staff_meals WHERE kind = 'GUEST'`) != "1" {
+		t.Errorf("the guests: %s", got)
+	}
+}
+
+// The page names what a guest meal costs in all: a line that was exported and taken back again costs nothing.
+func TestStaffMeals_theAmountOfAGuestIsTheSum(t *testing.T) {
+	l := newLunch(t)
+	if _, err := l.staff().BookStaffMeals(l.as(lukas), &mealsv1.BookStaffMealsRequest{IdempotencyKey: key(), Day: day(2026, 12, 10), GuestMenu: veg, Guest: "Gast"}); err != nil {
+		t.Fatal(err)
+	}
+	costs := func() int64 {
+		t.Helper()
+		out, err := l.staff().GetStaffMealOverview(l.as(thomas), &mealsv1.GetStaffMealOverviewRequest{Month: day(2026, 12, 1)})
+		if err != nil || len(out.Meals) != 1 {
+			t.Fatalf("%v, %v", out, err)
+		}
+		return out.Meals[0].AmountRappen
+	}
+	if got := costs(); got != 950 {
+		t.Errorf("a guest costs %d", got)
+	}
+	l.exec(`UPDATE billable_lines SET consumed_at = '2026-11-02T09:00:00Z' WHERE kind = 'meals.guest'`)
+	l.must(l.bills(flat(1200), 2026, 12))
+	l.settle()
+	if got := costs(); got != 1200 {
+		t.Errorf("after another price %d, lines %s", got, l.guests())
+	}
+}

@@ -169,5 +169,5 @@
   "remove.text": "Im Schuljahr {year} ist noch nichts geplant. Du kannst es entfernen und neu anlegen.",
   "remove.holidays": "Im Schuljahr {year} sind erst Ferien und freie Tage eingetragen ({n}). Sie gehen mit, wenn du es entfernst.",
   "remove.do": "Schuljahr {year} entfernen",
-  "remove.not": "Entfernen lässt sich das Schuljahr nicht, weil darin schon etwas geplant ist (zum Beispiel Epochen, Termine oder Vorlagen der Jahresberichte) oder ein Kind neu kommt."
+  "remove.not": "Entfernen lässt sich das Schuljahr nicht, weil darin schon etwas geplant ist (zum Beispiel Epochen, Termine oder Vorlagen der Jahresberichte)."
 }

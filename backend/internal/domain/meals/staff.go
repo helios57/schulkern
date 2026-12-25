@@ -49,7 +49,7 @@ func staffMeals(ctx context.Context, db querier, r rules, where string, args ...
 		       coalesce(m.site_id::text, ''), coalesce(l.amount, 0), coalesce(l.cost_centre, ''), m.cancelled_at IS NOT NULL
 		FROM staff_meals m LEFT JOIN users u USING (user_id) LEFT JOIN staff_members p ON p.member_id = m.member_id
 		LEFT JOIN LATERAL (SELECT sum(b.amount_rappen)::bigint AS amount, max(b.cost_centre) AS cost_centre FROM billable_lines b
-		    WHERE CASE WHEN m.kind = 'GUEST' THEN b.source_id = m.staff_meal_id AND b.kind = '`+LineGuest+`'
+		    WHERE CASE WHEN m.kind = 'GUEST' THEN b.source_id = m.staff_meal_id AND b.kind LIKE 'meals.%'
 		               ELSE b.account_key = 'DAY:' || to_char(m.meal_date, 'YYYY-MM-DD') AND b.kind LIKE 'meals.%' AND b.student_id IS NULL
 		                    AND (b.debtor_user_id = m.user_id OR b.source_id = m.member_id) END) l ON true
 		WHERE NOT m.weekly AND `+where+` ORDER BY m.meal_date, m.kind DESC, coalesce(u.last_name, p.last_name), coalesce(u.first_name, p.first_name), m.staff_meal_id`, args...)
@@ -193,10 +193,11 @@ func (s StaffMealService) BookStaffMeals(ctx context.Context, req *mealsv1.BookS
 		if err := lockStaff(ctx, tx, who.ID); err != nil {
 			return err
 		}
+		// After her last day nobody eats here on her account, neither she nor a guest of hers.
+		if there, err := worksOn(ctx, tx, who.ID, day); err != nil || !there {
+			return cmp.Or(err, refused("no_lunch_day"))
+		}
 		if eats {
-			if there, err := worksOn(ctx, tx, who.ID, day); err != nil || !there {
-				return cmp.Or(err, refused("no_lunch_day"))
-			}
 			st, err := readAdult(ctx, tx, who, r, dayOf(now))
 			if err != nil {
 				return err
@@ -494,7 +495,7 @@ func worksOn(ctx context.Context, db querier, personID string, day time.Time) (b
 }
 
 // settleBookings brings the coming single meals of a person whose lunch is locked, and those of her guests, to the settings as they are now, and reports
-// whether something changed: one on a day without lunch or after her last day goes with its line, and a guest costs what a single meal costs on the day. The
+// whether something changed: one on a day without lunch or after her last day goes with its line, also that of a guest, and a guest costs what a single meal costs on the day. The
 // lines of her own meals follow with settleAdult.
 func settleBookings(ctx context.Context, tx pgx.Tx, now time.Time, who onsite.Person, r rules, calendar Calendar) (bool, error) {
 	type booking struct {
@@ -514,7 +515,7 @@ func settleBookings(ctx context.Context, tx pgx.Tx, now time.Time, who onsite.Pe
 	moved := false
 	for _, b := range list {
 		stays := r.serves(calendar, r.place(b.Site), b.Day)
-		if stays && b.Kind == "STAFF" {
+		if stays {
 			if stays, err = worksOn(ctx, tx, who.ID, b.Day); err != nil {
 				return false, err
 			}

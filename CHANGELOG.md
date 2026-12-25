@@ -10,7 +10,7 @@ Under each block stands who reads it. A phone number is agreed to for the reader
 
 Every value stands once, where it always stood: a directory in core names what there is about a child, its kind and who reads it. The first language, the nationality and the answers to the school's own questions stand on the page of the child, each only for those who may read them.
 
-Half-days and lunch can begin with the next school year once it is released; while it is in preparation the office reads that the change can wait for that. In the summer the form shows the half-days and the lunch of the year that ended.
+Half-days and lunch can begin with the next school year once it is released; while it is in preparation the office reads that the change can wait for that. In the summer the form shows the half-days and the lunch of the year that ended. What the office takes over holds for every later day, also where another week, an end or a later school year was planned already. When a child leaves, what still waits is closed and the guardians are told.
 
 The demo has a form with a block of its own, one family that is half way and one whose changes wait.
 ## 2026-12-25: the next school year in preparation (issues 413 and 414, wish 401)
@@ -33,7 +33,7 @@ Announced visitors who eat along are now in the count of the kitchen too.
 
 The school sets who enters the weekdays of a lunch, the families and the office or the office alone; single days stay with the families until the cutoff. From the first day of a month on it bills per meal, a flat rate per month by the number of weekdays, or not at all. With the flat rate a month costs what the weekdays on its first lunch day cost, whatever happens in it, new weekdays count from the next month, and *Kulanz* takes back the whole month. A month that has begun keeps its way of billing.
 
-The staff eat by weekday too, also people of the staff plan without a login, whose meals go to the cost centre. An absence in the staff plan takes the lunch off its days by itself (migration 0418).
+The office signs a colleague in or off for a single day too. The staff eat by weekday too, also people of the staff plan without a login, whose meals go to the cost centre. An absence in the staff plan takes the lunch off its days by itself (migration 0418).
 
 The demo bills a flat rate since the beginning of the month, its office enters the weekdays, and a teacher eats every week.
 

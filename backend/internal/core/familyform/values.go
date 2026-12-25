@@ -49,6 +49,7 @@ func (s *Service) ownFields(ctx context.Context, tx pgx.Tx) ([]childdata.Field, 
 		f.Read = func(ctx context.Context, tx pgx.Tx, _ time.Time, _, student string) (*corev1.ChildValue, error) {
 			return s.value(ctx, tx, student, id)
 		}
+		f.Terms = readers // whoever answered for the office alone has not said yes to the teachers
 		key := f.Key
 		f.Take = func(ctx context.Context, tx pgx.Tx, t childdata.Taking) error { return s.keep(ctx, tx, t, id, key) }
 		return f, nil

@@ -161,15 +161,45 @@ func TestAt_aYearInPreparation(t *testing.T) {
 	want("2027-11-19", "", "2027-11-19", int(all.RowsAffected())-1)
 }
 
-// sameInSQL: SQL that joins the days of a child asks the same rule; a child who comes back later is at the school from then on, and nobody is after the last
-// school year that is released.
+// sameInSQL: SQL that joins the days of a child asks the same rule; nobody is at the school after the last school year that is released.
 func sameInSQL(ctx context.Context, t *testing.T, pool *pgxpool.Pool, day string, here map[string]time.Time) {
 	t.Helper()
 	var same bool
 	attended, _ := attending.Days(here)
 	if err := pool.QueryRow(ctx, `SELECT ARRAY(SELECT DISTINCT student_id FROM attending_stays($1::date) WHERE period @> $1::date ORDER BY 1)
-		= ARRAY(SELECT x FROM unnest($2::uuid[]) x WHERE $1::date < (SELECT max(upper(period)) FROM released_years) AND (NOT EXISTS (SELECT 1 FROM student_enrollments e WHERE e.student_id = x AND lower(e.active_period) > $1::date)
-			OR EXISTS (SELECT 1 FROM student_enrollments e WHERE e.student_id = x AND e.active_period @> $1::date)) ORDER BY 1)`, day, attended).Scan(&same); err != nil || !same {
+		= ARRAY(SELECT x FROM unnest($2::uuid[]) x WHERE $1::date < (SELECT max(upper(period)) FROM released_years) ORDER BY 1)`, day, attended).Scan(&same); err != nil || !same {
 		t.Errorf("%s: attending_stays names other children: %v", day, err)
+	}
+}
+
+// Whoever comes back never left: the classes are entered on the fourth school day, and on that day the three before it are asked about; and an entry for a
+// later day says already that she is a child of the school.
+func TestStays_untilTheNextEnrolment(t *testing.T) {
+	t.Parallel()
+	ctx, pool := context.Background(), testfx.NewPool(t)
+	one := func(sql string, args ...any) (out string) {
+		t.Helper()
+		if err := pool.QueryRow(ctx, sql, args...).Scan(&out); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	leo := one(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
+	class := one(`WITH y AS (INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-31)', '2026-08-17') RETURNING academic_year_id)
+		INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Neue Klasse' FROM y RETURNING class_id::text`)
+	one(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) VALUES ($1::uuid, '[2027-08-19,2028-07-31)', 6, $2::uuid) RETURNING student_id::text`, leo, class)
+	for _, known := range []string{"2027-06-01", "2027-08-10", "2027-08-19", "2027-12-01"} {
+		if got := one(`SELECT count(*)::text || ' ' || count(DISTINCT d) FROM generate_series('2027-07-01'::date, '2027-08-25', '1 day') d JOIN attending_stays($1::date) s ON s.student_id = $2::uuid AND s.period @> d::date`,
+			known, leo); got != "56 56" {
+			t.Errorf("as known on %s: %s of the 56 days", known, got)
+		}
+	}
+	for _, day := range []string{"2027-08-17", "2027-08-19"} {
+		at, _ := time.Parse(time.DateOnly, day)
+		here, _, err := attending.At(ctx, pool, at)
+		if err != nil || here[leo].IsZero() {
+			t.Errorf("%s: %v, %v", day, here[leo], err)
+		}
+		sameInSQL(ctx, t, pool, day, here)
 	}
 }

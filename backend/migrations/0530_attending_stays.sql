@@ -16,16 +16,21 @@ CREATE FUNCTION attending_years() RETURNS TABLE (year uuid, until date, settled 
     FROM released_years y JOIN starts s ON s.year = y.academic_year_id JOIN ends n ON n.year = y.academic_year_id
 $$;
 
--- attending_stays: the stretches of days on which a child is at the school, as it is known on p_day: her enrolments, and for a child whose last one ended with
--- its school year the rest of the released school years, until the next one is settled without her. class_id is then the class she comes from.
+-- attending_stays: the stretches of days on which a child is at the school, as it is known on p_day: her enrolments; the days between two of them, because
+-- whoever comes back never left (an import on the fourth school day, or an entry for a later one), with the class she goes to; and for a child whose last
+-- enrolment ended with its school year the rest of the released school years, until the next one is settled without her, with the class she comes from.
 CREATE FUNCTION attending_stays(p_day date) RETURNS TABLE (student_id uuid, class_id uuid, period daterange) LANGUAGE sql STABLE AS $$
-    SELECT e.student_id, e.class_id, e.active_period FROM student_enrollments e
+    WITH e AS MATERIALIZED (
+        SELECT x.student_id, x.class_id, x.active_period, lag(upper(x.active_period)) OVER w AS before, lead(x.student_id) OVER w IS NULL AS last
+        FROM student_enrollments x WINDOW w AS (PARTITION BY x.student_id ORDER BY lower(x.active_period)))
+    SELECT e.student_id, e.class_id, e.active_period FROM e
     UNION ALL
-    SELECT l.student_id, l.class_id, daterange(upper(l.active_period), e.until)
-    FROM (SELECT DISTINCT ON (e.student_id) e.student_id, e.class_id, e.active_period FROM student_enrollments e ORDER BY e.student_id, lower(e.active_period) DESC) l
-    JOIN classes c ON c.class_id = l.class_id JOIN attending_years() y ON y.year = c.academic_year_id
-    CROSS JOIN (SELECT max(upper(period)) AS until FROM released_years) e
-    WHERE NOT upper_inf(l.active_period) AND upper(l.active_period) >= y.until AND upper(l.active_period) < e.until AND coalesce(y.settled > p_day, true)
+    SELECT e.student_id, e.class_id, daterange(e.before, lower(e.active_period)) FROM e WHERE e.before < lower(e.active_period)
+    UNION ALL
+    SELECT e.student_id, e.class_id, daterange(upper(e.active_period), r.until)
+    FROM e JOIN classes c ON c.class_id = e.class_id JOIN attending_years() y ON y.year = c.academic_year_id
+    CROSS JOIN (SELECT max(upper(period)) AS until FROM released_years) r
+    WHERE e.last AND NOT upper_inf(e.active_period) AND upper(e.active_period) >= y.until AND upper(e.active_period) < r.until AND coalesce(y.settled > p_day, true)
 $$;
 
 -- bus_rides as in 0407, for the days on which a child is at the school as it is known on p_first.

@@ -255,11 +255,39 @@ func custodians(ctx context.Context, tx pgx.Tx, now time.Time, student string) (
 	return people.WithCustody(all), err
 }
 
-// Maintain deletes what is over (DATA-MODEL §5): an answer nobody touched for a year, a change a year after its decision, and everything about a child a year
-// after she left.
+// closeLeft closes the changes that still wait for a child who has left: nobody works on her data any more, and her family cannot open the form. The values go,
+// as with every decision.
+func closeLeft(ctx context.Context, tx pgx.Tx, now time.Time, student string) error {
+	var askers []string
+	var shared bool
+	if err := tx.QueryRow(ctx, `
+		WITH c AS (UPDATE family_form_changes SET state = 'CLOSED', payload_sealed = NULL, decided_at = $2 WHERE student_id = $1::uuid AND state = 'WAITING' RETURNING asked_by, owner)
+		SELECT coalesce(array_agg(DISTINCT asked_by::text), '{}'), coalesce(bool_or(owner IS NULL), false) FROM c`, student, now).Scan(&askers, &shared); err != nil || len(askers) == 0 {
+		return err
+	}
+	if err := tellClosed(ctx, tx, now, student, askers, shared); err != nil {
+		return err
+	}
+	return announce(ctx, tx, now, student)
+}
+
+// Maintain closes what waits for children who have left, and deletes what is over (DATA-MODEL §5): an answer nobody touched for a year, a change a year after its
+// decision, and everything about a child a year after she left.
 func Maintain(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		_, left, err := attending.At(ctx, tx, command.Today(now))
+		if err != nil {
+			return err
+		}
+		ids := make([]string, 0, len(left))
+		for id := range left {
+			ids = append(ids, id)
+		}
+		rows, err := tx.Query(ctx, `SELECT DISTINCT student_id::text FROM family_form_changes WHERE state = 'WAITING' AND student_id = ANY($1::uuid[])`, ids)
+		if err != nil {
+			return err
+		}
+		waiting, err := pgx.CollectRows(rows, pgx.RowTo[string])
 		if err != nil {
 			return err
 		}
@@ -269,9 +297,14 @@ func Maintain(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 				gone = append(gone, id)
 			}
 		}
-		slices.Sort(gone)
-		if err := people.LockStudents(ctx, tx, gone); err != nil {
+		if err := people.LockStudents(ctx, tx, slices.Concat(gone, waiting)); err != nil {
 			return err
+		}
+		slices.Sort(waiting)
+		for _, id := range waiting {
+			if err := closeLeft(ctx, tx, now, id); err != nil {
+				return err
+			}
 		}
 		for _, sql := range []string{
 			`DELETE FROM family_form_answers WHERE saved_at < $1 OR student_id = ANY($2::uuid[])`,

@@ -143,21 +143,24 @@ CREATE FUNCTION prepare_year(p_year uuid) RETURNS void LANGUAGE sql AS $$
     ON CONFLICT DO NOTHING;
 $$;
 
--- A group that comes up while the year is prepared gets its row at that moment, so it does not move silently either: whatever changes an enrolment of
--- the current year (a page, an import, a job) ends here. It costs nothing while no year is in preparation.
+-- A group that comes up while the year is prepared gets its row with the transaction that brought it, so it does not move silently either: whatever changes
+-- an enrolment of the current year (a page, an import, a job) ends here. It is worked out at the end, when every child of the import stands where she
+-- belongs, whatever the order in which they were written. It costs nothing while no year is in preparation.
 CREATE FUNCTION year_groups_arise() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     INSERT INTO year_class_moves (academic_year_id, from_class_id, new_grade, to_class_id, proposed_class_id, arose)
     SELECT g.year, g.class_id, g.grade, p.class_id, p.class_id, true
-    FROM (SELECT DISTINCT y.academic_year_id AS year, e.class_id, e.grade + 1 AS grade
-          FROM academic_years y CROSS JOIN school_settings s JOIN student_enrollments e ON e.active_period @> year_base_day(y.academic_year_id) AND e.grade < s.last_grade
+    FROM (SELECT y.academic_year_id AS year, e.class_id, e.grade + 1 AS grade
+          FROM academic_years y CROSS JOIN school_settings s
+          JOIN student_enrollments e ON e.student_id = NEW.student_id AND e.class_id = NEW.class_id AND e.active_period @> year_base_day(y.academic_year_id) AND e.grade < s.last_grade
           WHERE NOT year_released(y.academic_year_id)) g
     CROSS JOIN LATERAL (SELECT proposed_class(g.year, g.class_id, g.grade) AS class_id) p
     WHERE NOT EXISTS (SELECT 1 FROM year_class_moves m WHERE m.academic_year_id = g.year AND m.from_class_id = g.class_id AND m.new_grade = g.grade)
     ON CONFLICT DO NOTHING;
     RETURN NULL;
 END $$;
-CREATE TRIGGER student_enrollments_groups AFTER INSERT OR UPDATE ON student_enrollments FOR EACH STATEMENT EXECUTE FUNCTION year_groups_arise();
+CREATE CONSTRAINT TRIGGER student_enrollments_groups AFTER INSERT OR UPDATE ON student_enrollments DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION year_groups_arise();
 
 -- What an installation has prepared of its next year so far (slice 1D.19).
 SELECT prepare_year(academic_year_id) FROM academic_years WHERE NOT year_released(academic_year_id);

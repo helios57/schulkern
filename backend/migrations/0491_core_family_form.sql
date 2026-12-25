@@ -105,7 +105,7 @@ CREATE TABLE family_form_changes (
     payload_sealed bytea       CHECK (octet_length(payload_sealed) > 14),
     asked_by       uuid        NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
     asked_at       timestamptz NOT NULL,
-    state          text        NOT NULL DEFAULT 'WAITING' CHECK (state IN ('WAITING', 'ACCEPTED', 'DECLINED')),
+    state          text        NOT NULL DEFAULT 'WAITING' CHECK (state IN ('WAITING', 'ACCEPTED', 'DECLINED', 'CLOSED')), -- CLOSED: the child has left
     decided_by     uuid        REFERENCES users (user_id) ON DELETE SET NULL,
     decided_at     timestamptz,
     reason_sealed  bytea       CHECK (octet_length(reason_sealed) > 14),

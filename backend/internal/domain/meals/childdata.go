@@ -68,15 +68,21 @@ func (s *Service) takeLunch(ctx context.Context, tx pgx.Tx, t childdata.Taking) 
 	if err != nil {
 		return err
 	}
-	st, err := readState(ctx, tx, t.Student, r, dayOf(t.Now))
+	var st *state
+	// coming reads the subscription that holds on the day, and those that are planned after it.
+	coming := func() ([]subscription, error) {
+		if st, err = readState(ctx, tx, t.Student, r, dayOf(t.Now)); err != nil {
+			return nil, err
+		}
+		return slices.DeleteFunc(slices.Clone(st.subscriptions), func(x subscription) bool { return x.Last != nil && x.Last.Before(t.From) }), nil
+	}
+	list, err := coming()
 	if err != nil {
 		return err
 	}
-	// The subscription that holds on the day, and those that are planned after it.
-	coming := slices.DeleteFunc(slices.Clone(st.subscriptions), func(x subscription) bool { return x.Last != nil && x.Last.Before(t.From) })
 	key := func() string { return uuid.New().String() }
 	if childdata.Empty(t.After) {
-		for _, x := range coming {
+		for _, x := range list {
 			if x.First.Before(t.From) {
 				// The planned ones behind it go with its end.
 				_, err := on.EndMeals(ctx, &mealsv1.EndMealsRequest{IdempotencyKey: key(), StudentId: t.Student, LastDay: command.WireDay(t.From.AddDate(0, 0, -1))})
@@ -88,16 +94,45 @@ func (s *Service) takeLunch(ctx context.Context, tx pgx.Tx, t childdata.Taking) 
 		}
 		return nil
 	}
+	// The family saw no lunch where somebody had set an end, and wants one from the day on: the end holds no more. A subscription that ends by itself still does.
+	for {
+		i := slices.IndexFunc(list, func(x subscription) bool { return x.End != nil })
+		if i < 0 {
+			break
+		}
+		if _, err := on.EndMeals(ctx, &mealsv1.EndMealsRequest{IdempotencyKey: key(), StudentId: t.Student, ResumeSubscriptionId: list[i].ID}); err != nil {
+			return err
+		}
+		if list, err = coming(); err != nil {
+			return err
+		}
+	}
 	menu := mealsv1.MealMenu(index(menuNames, t.After.GetLunch().GetMenu()))
 	plan := func(first time.Time) *mealsv1.MealPlan {
 		return &mealsv1.MealPlan{Weekdays: t.After.GetLunch().GetWeekdays(), Menu: menu, FirstDay: command.WireDay(first)}
 	}
-	for _, old := range coming {
-		if slices.Equal(old.Weekdays.List(), t.After.GetLunch().GetWeekdays()) && old.Menu == t.After.GetLunch().GetMenu() {
+	subscribe := func(kind string) error {
+		p := plan(t.From)
+		p.Period = mealsv1.MealPeriod(index(periodNames, kind))
+		_, err := on.SubscribeMeals(ctx, &mealsv1.SubscribeMealsRequest{IdempotencyKey: key(), StudentId: t.Student, Plan: p})
+		return err
+	}
+	for i, old := range list {
+		early := i == 0 && old.First.After(t.From) // nothing holds on the day yet: the first planned one begins with it
+		if early {
+			if p, ok := st.calendar.Period(old.Kind, t.From); !ok || !Rolling(old.Kind) && !p.Holds(old.First) {
+				// It belongs to another school year: she gets one of this year in front of it.
+				if err := subscribe(old.Kind); err != nil {
+					return err
+				}
+				early = false
+			}
+		}
+		if !early && slices.Equal(old.Weekdays.List(), t.After.GetLunch().GetWeekdays()) && old.Menu == t.After.GetLunch().GetMenu() {
 			continue
 		}
 		p := plan(t.From)
-		if old.First.After(t.From) {
+		if !early && old.First.After(t.From) {
 			p.FirstDay = command.WireDay(old.First)
 		}
 		p.Period = mealsv1.MealPeriod(index(periodNames, old.Kind))
@@ -109,7 +144,7 @@ func (s *Service) takeLunch(ctx context.Context, tx pgx.Tx, t childdata.Taking) 
 			return err
 		}
 	}
-	if len(coming) > 0 {
+	if len(list) > 0 {
 		return nil
 	}
 	// As the last one was billed, else the first way the school offers.
@@ -119,8 +154,5 @@ func (s *Service) takeLunch(ctx context.Context, tx pgx.Tx, t childdata.Taking) 
 	} else if len(r.Periods) > 0 {
 		kind = r.Periods[0]
 	}
-	p := plan(t.From)
-	p.Period = mealsv1.MealPeriod(index(periodNames, kind))
-	_, err = on.SubscribeMeals(ctx, &mealsv1.SubscribeMealsRequest{IdempotencyKey: key(), StudentId: t.Student, Plan: p})
-	return err
+	return subscribe(kind)
 }

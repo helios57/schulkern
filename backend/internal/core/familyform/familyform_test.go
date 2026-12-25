@@ -49,11 +49,15 @@ const (
 type sick struct {
 	text, seen string
 	shut       bool
+	// kept: the school admin alone reads it, as the health tier says once the child has left.
+	kept bool
 }
 
 func (x *sick) field() childdata.Field {
 	return childdata.Field{Key: "test.sick", Block: "IMPORTANT", Kind: corev1.ChildFieldKind_CHILD_FIELD_KIND_TEXT, Protection: corev1.ChildFieldProtection_CHILD_FIELD_PROTECTION_HEALTH,
-		ReadBy: childdata.ByOffice,
+		ReadBy: func(_ context.Context, _ pgx.Tx, _ time.Time, p session.Principal, _ string) (bool, error) {
+			return p.Roles.Has(authz.RoleSchoolAdmin) || !x.kept && p.Roles&authz.Office != 0, nil
+		},
 		Read: func(context.Context, pgx.Tx, time.Time, string, string) (*corev1.ChildValue, error) {
 			if x.shut {
 				return nil, childdata.ErrUnreadable

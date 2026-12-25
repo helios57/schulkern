@@ -96,7 +96,19 @@ test('Lukas eats every Tuesday and Thursday, swaps one of them himself, and nobo
 
   // Away the week after: the kitchen counts him on Tuesday and Friday, not on Thursday, and in that week on no day.
   await awayFor(andrea, server, await ownId(lukas), day(2027, 1, 18), day(2027, 1, 22));
-  // The office takes a single day out for him, too: he is told of it below.
+  // The office signs him in and off for a single day on the page, and he is told; also somebody of the staff plan without a login.
+  await form.getByTestId('staff.weekly.single.date').fill('29.01.2027');
+  await form.getByTestId('staff.weekly.single.site').selectOption({ label: SITES.lernwil });
+  await form.getByTestId('staff.weekly.single.menu-2').click();
+  await form.getByTestId('staff.weekly.single.on').click();
+  const singles = form.getByTestId('staff.weekly.single');
+  await expect(singles).toContainText([/Fr 15\.01\.2027/, /Fr 29\.01\.2027 · Lernwil · Vegetarisch/]);
+  await expect(lukas.getByTestId('staff.meal')).toContainText([/Fr 15\.01\.2027/, /Fr 29\.01\.2027/]);
+  await shot('UJ-03.S90', 'StaffMeals', andrea);
+  await singles.filter({ hasText: '29.01.2027' }).getByTestId('staff.weekly.single.off').click();
+  await expect(singles).toHaveCount(1);
+  await expect(lukas.getByTestId('staff.meal')).toHaveCount(1);
+  // The office takes a day out of his weekdays, too: he is told of it below.
   await dayWithout(andrea, server, await ownId(lukas), day(2027, 1, 28));
   await expect(days.filter({ hasText: 'Di 19.01.2027' })).toContainText('Abwesend');
   await expect(days.filter({ hasText: 'Di 19.01.2027' }).getByTestId('staff.weekly.toggle')).toHaveCount(0);
@@ -112,6 +124,9 @@ test('Lukas eats every Tuesday and Thursday, swaps one of them himself, and nobo
   await lukas.goto('/notifications');
   await expect(lukas.getByTestId('notifications.entry.what').first()).toHaveText(
     'Das Schulbüro hat dein Mittagessen am Do 28.01.2027 abgemeldet.',
+  );
+  await expect(lukas.locator('main')).toContainText(
+    'Das Schulbüro hat dich für das Mittagessen am Fr 29.01.2027 angemeldet.',
   );
   await expect(lukas.locator('main')).toContainText(
     'Du bist ab Di 12.01.2027 jede Woche für das Mittagessen angemeldet: Dienstag, Donnerstag.',

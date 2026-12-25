@@ -278,3 +278,110 @@ func TestForm_theNextSchoolYear(t *testing.T) {
 	s.exec(`UPDATE academic_years SET released_at = '2027-01-11' WHERE name = '2027/28'`)
 	says("released", "2027-08-16", false)
 }
+
+// Who reads a value is asked of its field at every call (REQ-CUST-GOV-076, AUTH-AND-SECURITY *The form of the families*): the secretary neither finds nor counts
+// nor decides a change of a field that she does not read of the child, and the family hears that everything is checked only when it is.
+func TestForm_theFieldSaysWhoReads(t *testing.T) {
+	s := newSite(t)
+	s.mustAnswer(sandra, "test.sick", text("Heuschnupfen"))
+	s.mustAnswer(sandra, "form.skills", text("Backen"))
+	s.mustConfirm(sandra, 2)
+	s.sick.kept, s.sick.seen = true, ""
+	sees := func(who string) string {
+		t.Helper()
+		list, err := s.svc.ListFamilyFormChanges(s.as(who), &corev1.ListFamilyFormChangesRequest{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := ""
+		for _, c := range list.Children {
+			out += fmt.Sprint(c.Changes, " waiting:")
+		}
+		for _, c := range s.changes(who).Changes {
+			out += " " + c.Field.Key
+		}
+		return out
+	}
+	s.eq("the secretary", sees(andrea), "1 waiting: form.skills")
+	s.eq("nobody has seen the other one", s.sick.seen, "")
+	s.eq("the school admin", sees(karin), "2 waiting: test.sick form.skills")
+	var hidden *corev1.FamilyFormChange
+	for _, c := range s.changes(karin).Changes {
+		if c.Field.Key == "test.sick" {
+			hidden = c
+		}
+	}
+	for _, accept := range []bool{true, false} {
+		_, err := s.decide(andrea, hidden, accept, "So besprochen")
+		want(t, "the secretary decides about it", err, codes.NotFound, "change")
+	}
+	s.mustTake("form.skills")
+	s.eq("she has nothing left", sees(andrea), "")
+	s.eq("not everything is checked", s.told(familyform.KindTaken), "")
+	if _, err := s.decide(karin, hidden, true, ""); err != nil {
+		t.Fatal(err)
+	}
+	s.eq("everything is", s.told(familyform.KindTaken), "Reto,Sandra")
+}
+
+// Whoever answered a question for the office alone has not said yes to the teachers (REQ-CUST-GOV-075): the answer is marked, and the office cannot take it over.
+func TestForm_anOwnBlockGetsOtherReaders(t *testing.T) {
+	s := newSite(t)
+	s.exec(`UPDATE family_form_blocks SET readers = 'OFFICE' WHERE builtin = 'SKILLS'`)
+	s.mustAnswer(sandra, "form.skills", text("Backen"))
+	s.exec(`UPDATE family_form_blocks SET readers = 'TEACHERS' WHERE builtin = 'SKILLS'`)
+	if a := item(s.form(sandra, s.mael), "form.skills").Answer; !a.Outdated || !a.Lapsed {
+		t.Errorf("her answer: %v", a)
+	}
+	_, err := s.confirm(sandra)
+	want(t, "confirming it", err, codes.Aborted, "stale")
+	s.mustAnswer(sandra, "form.skills", text("Backen"))
+	s.mustConfirm(sandra, 1)
+	s.exec(`UPDATE family_form_blocks SET readers = 'OFFICE' WHERE builtin = 'SKILLS'`)
+	c := s.change("form.skills")
+	if !c.Lapsed {
+		t.Errorf("what waits: %v", c)
+	}
+	_, err = s.decide(andrea, c, true, "")
+	want(t, "taking it over", err, codes.Aborted, "stale")
+}
+
+// After the last day of a child her family cannot open the form any more (REQ-CUST-GOV-076): what the office still decides is told without the way there, and the
+// night closes the rest and says so.
+func TestForm_afterTheChildHasLeft(t *testing.T) {
+	s := newSite(t)
+	s.mustAnswer(sandra, "form.skills", text("Backen"))
+	s.mustAnswer(sandra, "form.travelcard", text(s.text(`SELECT option_id::text FROM family_form_options WHERE builtin = 'GA'`)))
+	s.mustConfirm(sandra, 2)
+	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2026-11-18') WHERE student_id = $1::uuid`, s.mael)
+	if _, err := s.decide(andrea, s.change("form.skills"), false, "Mael ist nicht mehr hier."); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := familyform.Maintain(context.Background(), s.pool, s.clock.Now()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.eq("nothing waits, and no value is left", s.text(`SELECT string_agg(state || ' ' || (payload_sealed IS NULL), ',' ORDER BY state) FROM family_form_changes`), "CLOSED true,DECLINED true")
+	s.eq("told once", s.told(familyform.KindClosed), "Reto,Sandra")
+	list, err := s.svc.ListFamilyFormChanges(s.as(andrea), &corev1.ListFamilyFormChangesRequest{})
+	if err != nil || len(list.Children) != 0 {
+		t.Errorf("the office: %v, %v", list, err)
+	}
+	reg := notify.NewRegistry()
+	familyform.Register(reg, notify.NewTopics())
+	out, _, err := notify.NewReader(reg).List(context.Background(), s.pool, authz.Subject{UserID: s.user(sandra), Roles: authz.RoleGuardian}, s.clock.Now(), i18n.DeCH, 50)
+	if err != nil || len(out) != 2 {
+		t.Fatalf("Sandra reads %v, %v", out, err)
+	}
+	for _, n := range out {
+		if n.Link != "/" {
+			t.Errorf("%q leads to %s, which she cannot open", n.What, n.Link)
+		}
+	}
+	// A year later nothing is left of it.
+	if err := familyform.Maintain(context.Background(), s.pool, s.clock.Now().AddDate(1, 0, 1)); err != nil {
+		t.Fatal(err)
+	}
+	s.eq("a year later", s.text(`SELECT count(*)::text FROM family_form_changes`), "0")
+}

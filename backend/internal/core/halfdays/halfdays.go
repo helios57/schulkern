@@ -159,7 +159,8 @@ type Week struct {
 // Change is a wished change of a student's half-days, for the preview.
 type Change struct {
 	StudentID string
-	// Weeks are the stretches from the first day of the change to the end of the enrolment, in order and without a gap, at least one:
+	// Weeks are the stretches from the first day of the change to the end of the enrolment, in order and without a gap, at least one. A change from the form of the
+	// families goes on into the enrolments after it, with the days between them left out:
 	// a timetable that is approved for later days is a stretch of its own, so what a feature says holds for all of them.
 	Weeks  []Week
 	Locale i18n.Locale

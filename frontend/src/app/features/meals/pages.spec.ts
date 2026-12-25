@@ -288,6 +288,48 @@ describe('the pages of the lunch', () => {
     expect(at('staff.weekly.form')).toBeNull();
   });
 
+  it('the office signs a colleague in and off for a single day', async () => {
+    const calls: unknown[] = [];
+    let refuse: Error | undefined = new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'no_lunch_day');
+    const meal = { staffMealId: 'm1', day: day(20), menu: 2, name: 'Mia Praktikum' };
+    const api = fakeMenu({
+      mine: (id = '') =>
+        GetMyStaffMealsResponse.fromPartial({
+          name: id,
+          rules: rules(),
+          mayWeekdays: true,
+          withoutLogin: true,
+          meals: [meal],
+        }),
+      book: (b: unknown) => {
+        calls.push(b);
+        return refuse ? Promise.reject(refuse) : Promise.resolve([]);
+      },
+      cancel: (...args: unknown[]) => {
+        calls.push(args);
+        return Promise.resolve([]);
+      },
+    });
+    const { at, press, type, fixture } = await render(StaffWeekly, MenuApi, api, { personId: 'mia' });
+    await press('staff.weekly.single.on');
+    expect(calls).toEqual([]);
+    await type('staff.weekly.single.date', '17.11.2026');
+    await press('staff.weekly.single.menu-2');
+    await press('staff.weekly.single.on');
+    expect(at('staff.weekly.error')!.textContent).toContain('An diesem Tag gibt es kein Mittagessen.');
+    expect((at('staff.weekly.single.date') as HTMLInputElement).value).toBe('17.11.2026');
+    refuse = undefined;
+    await press('staff.weekly.single.on');
+    expect(calls[1]).toMatchObject({ personId: 'mia', day: day(17), ownMenu: 2, guestMenu: 0, guest: '' });
+    expect((at('staff.weekly.single.date') as HTMLInputElement).value).toBe('');
+    await press('staff.weekly.single.off');
+    expect(calls[2]).toEqual(['m1', 'mia']);
+    // Her own page has the form of the staff for it.
+    fixture.componentRef.setInput('personId', '');
+    await fixture.whenStable();
+    expect(at('staff.weekly.single.form')).toBeNull();
+  });
+
   it('says under the day what came of its button, and keeps the menu of a single meal', async () => {
     let answer: Promise<StudentMeals> = Promise.resolve(leo(abo('one', [2, 4])));
     const api = { cancel: () => answer };

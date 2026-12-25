@@ -138,6 +138,74 @@
           }
         }
       }
+      @if (!own() && !draft()) {
+        @if (d.meals.length > 0) {
+          <ul class="sk-ml-list">
+            @for (m of d.meals; track m.staffMealId) {
+              <li data-e2e="staff.weekly.single">
+                <span class="sk-ml-main"
+                  ><span class="sk-sm sk-strong sk-num">{{ singleText(m) }}</span></span
+                >
+                <button
+                  skButton
+                  [disabled]="busy()"
+                  [attr.aria-label]="i18n.t('meals.days.cancel.label', { day: singleText(m) })"
+                  (click)="signOff(m)"
+                  data-e2e="staff.weekly.single.off"
+                >
+                  {{ i18n.t('meals.days.cancel') }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+        <form class="sk-form" (submit)="signIn($event)" data-e2e="staff.weekly.single.form">
+          <h3 class="sk-label sk-m0">{{ i18n.t('meals.weekly.single') }}</h3>
+          <div class="sk-fieldrow">
+            <sk-field [label]="i18n.t('meals.staff.date')" [error]="singleError()">
+              <input
+                skInput
+                class="sk-num"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [value]="single().date"
+                (input)="setSingle({ date: value($event) })"
+                data-e2e="staff.weekly.single.date"
+              />
+            </sk-field>
+            @if (sites().length > 0) {
+              <sk-field [label]="i18n.t('meals.site')">
+                <select skInput (change)="setSingle({ siteId: value($event) })" data-e2e="staff.weekly.single.site">
+                  @for (s of sites(); track s.siteId) {
+                    <option [value]="s.siteId" [selected]="s.siteId === singleSite()">{{ s.name }}</option>
+                  }
+                </select>
+              </sk-field>
+            }
+          </div>
+          <div class="sk-seg sk-ml-seg" role="group" [attr.aria-label]="i18n.t('meals.form.menu')">
+            @for (m of menus; track m) {
+              <button
+                type="button"
+                [attr.aria-pressed]="single().menu === m"
+                (click)="setSingle({ menu: m })"
+                [attr.data-e2e]="`staff.weekly.single.menu-${m}`"
+              >
+                {{ menuLabel(m) }}
+              </button>
+            }
+          </div>
+          @if (singleRefused()) {
+            <sk-not-served [rules]="d.rules!" [siteId]="singleSite()" />
+          }
+          <div class="sk-actions">
+            <button skButton type="submit" [disabled]="busy()" data-e2e="staff.weekly.single.on">
+              {{ i18n.t('meals.weekly.single.signIn') }}
+            </button>
+          </div>
+        </form>
+      }
       <sk-save-note okId="staff.weekly.note" badId="staff.weekly.error" [saved]="note()" [failed]="error()" />
     </section>
   }

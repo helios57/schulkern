@@ -133,3 +133,65 @@ func TestChildData_officeAndFlatRate(t *testing.T) {
 		t.Errorf("billed %s", l.billed(l.leo))
 	}
 }
+
+// What the family saw on the form and wants instead (REQ-CUST-GOV-076): an end that somebody had set does not swallow it, a lunch that is only planned begins on
+// the chosen day, and one of a later school year keeps its place behind it.
+func TestChildData_theWishHolds(t *testing.T) {
+	setup := func(t *testing.T) (*lunch, func(d time.Time, days ...int32), func() string) {
+		l := newLunch(t)
+		l.exec(`UPDATE meal_settings SET periods = ARRAY['YEAR', 'MONTH']`)
+		f, ctx := l.svc.ChildData(), l.as(andrea)
+		p, _ := session.PrincipalFrom(ctx)
+		take := func(from time.Time, days ...int32) {
+			t.Helper()
+			l.must(pgx.BeginFunc(context.Background(), l.pool, func(tx pgx.Tx) error {
+				return f.Take(ctx, tx, childdata.Taking{Now: l.clock.Now(), Actor: p, Asker: l.user(mirjam), Student: l.leo, From: from,
+					After: &corev1.ChildValue{Value: &corev1.ChildValue_Lunch{Lunch: &corev1.ChildLunch{Weekdays: days, Menu: "VEGETARIAN"}}}})
+			}))
+		}
+		list := func() string {
+			return l.one(`SELECT string_agg(concat_ws(' ', first_day, coalesce(last_day::text, 'open'), weekdays, ended_on), ', ' ORDER BY first_day) FROM meal_subscriptions`)
+		}
+		return l, take, list
+	}
+	on := func(y, m, d int) time.Time { return time.Date(y, time.Month(m), d, 0, 0, 0, 0, time.UTC) }
+	for _, c := range []struct {
+		name string
+		days []int32
+		want string
+	}{
+		{"the same days go on", []int32{2, 4}, "2026-11-10 open 10"},
+		{"other days follow", []int32{1}, "2026-11-10 2026-11-29 10, 2026-11-30 open 1"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			l, take, list := setup(t)
+			l.subscribe(l.as(andrea), l.leo, tueThu(month, day(2026, 11, 10)))
+			if _, err := l.end(andrea, l.leo, 2026, 12, 18); err != nil {
+				t.Fatal(err)
+			}
+			if take(on(2026, 11, 30), c.days...); list() != c.want {
+				t.Errorf("%s, want %s", list(), c.want)
+			}
+		})
+	}
+	t.Run("a planned one begins earlier", func(t *testing.T) {
+		l, take, list := setup(t)
+		l.subscribe(l.as(andrea), l.leo, tueThu(month, day(2027, 2, 1)))
+		if take(on(2026, 12, 1), 2, 4); list() != "2026-12-01 open 10" {
+			t.Errorf("the same days: %s", list())
+		}
+		if take(on(2026, 11, 16), 1); list() != "2026-11-16 open 1" {
+			t.Errorf("other days: %s", list())
+		}
+	})
+	t.Run("one of the next year stays behind it", func(t *testing.T) {
+		l, take, list := setup(t)
+		l.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-10-01')`)
+		l.exec(`WITH c AS (INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Neu' FROM academic_years WHERE name = '2027/28' RETURNING class_id)
+			INSERT INTO student_enrollments (student_id, class_id, grade, active_period) SELECT $1::uuid, class_id, 5, '[2027-08-16,2028-07-08)' FROM c`, l.leo)
+		l.subscribe(l.as(andrea), l.leo, tueThu(perYear, day(2027, 8, 16)))
+		if take(on(2027, 5, 3), 1); list() != "2027-05-03 2027-07-02 1, 2027-08-16 2028-07-07 1" {
+			t.Errorf("%s", list())
+		}
+	})
+}

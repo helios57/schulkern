@@ -313,3 +313,28 @@ func TestClasses(t *testing.T) {
 		}
 	}
 }
+
+// An import writes the children one after the other: where a new group goes is asked when all of them stand where they belong, whatever the order.
+func TestProposal_groupsOfAnImport(t *testing.T) {
+	for _, order := range [][]string{{"Lia", "Samuel"}, {"Samuel", "Lia"}} {
+		t.Run(strings.Join(order, " then "), func(t *testing.T) {
+			s := newSuite(t)
+			y := s.next()
+			// Both come into OS 8/9, Lia with a grade that nobody of it had: with Samuel, who will have a higher one, her group stays in the class.
+			grade := map[string]int{"Lia": 4, "Samuel": 5}
+			class := s.text(`SELECT class_id::text FROM classes c JOIN academic_years a USING (academic_year_id) WHERE c.name = 'OS 8/9' AND a.name = '2026/27'`)
+			s.exec(`DELETE FROM student_enrollments WHERE class_id = $1::uuid`, class)
+			s.must(s.tx(func(ctx context.Context, tx pgx.Tx) error {
+				for _, name := range order {
+					if err := people.SetEnrolment(ctx, tx, date(2027, 6, 7), s.text(`SELECT student_id::text FROM students WHERE first_name = $1`, name), grade[name], class); err != nil {
+						return err
+					}
+				}
+				return nil
+			}))
+			if got := s.children(y.ID)["Lia Bachmann"]; !strings.HasPrefix(got, "STAYS 5 OS 8/9 ") {
+				t.Errorf("Lia: %s", got)
+			}
+		})
+	}
+}

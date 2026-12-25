@@ -101,3 +101,33 @@ func TestChildData(t *testing.T) {
 		}
 	}
 }
+
+// After the last day the diagnoses are the school admin's alone, also in the form of the families, for its list and its page (childdata.Field.ReadBy).
+func TestChildData_afterTheLastDay(t *testing.T) {
+	s := newSite(t)
+	f := s.svc.Diagnoses(&people.Hooks{}, nil, nil).ChildData()
+	reads := func() string {
+		t.Helper()
+		out := ""
+		for _, who := range []string{"Andrea Brunner", "Karin Tobler"} {
+			p, _ := session.PrincipalFrom(s.as(who))
+			if err := pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error {
+				may, err := f.ReadBy(context.Background(), tx, s.clock.Now(), p, s.leo)
+				if may {
+					out += who + "."
+				}
+				return err
+			}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return out
+	}
+	if got := reads(); got != "Andrea Brunner.Karin Tobler." {
+		t.Errorf("while he is here: %s", got)
+	}
+	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2026-11-18') WHERE student_id = $1::uuid`, s.leo)
+	if got := reads(); got != "Karin Tobler." {
+		t.Errorf("after his last day: %s", got)
+	}
+}

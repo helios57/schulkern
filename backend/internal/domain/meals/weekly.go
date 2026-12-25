@@ -1,6 +1,7 @@
 package meals
 
 import (
+	"cmp"
 	"context"
 	"slices"
 	"time"
@@ -230,6 +231,11 @@ func (s StaffMealService) SaveStaffSubscription(ctx context.Context, req *mealsv
 			return refused("first_day_past")
 		case next.Weekdays&^r.served(next.Site, first) != 0:
 			return refused("weekday_not_served")
+		}
+		if next.Weekdays != 0 {
+			if there, err := worksOn(ctx, tx, who.ID, first); err != nil || !there {
+				return cmp.Or(err, refused("no_lunch_day"))
+			}
 		}
 		if err := lockStaff(ctx, tx, who.ID); err != nil {
 			return err

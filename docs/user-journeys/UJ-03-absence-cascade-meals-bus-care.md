@@ -168,8 +168,8 @@
 2. **Expected:** The total drops by two live and is the number of the kitchen view; Mia stands under *Eigenes Essen*, Jonas nowhere, *Sara W.* under *Besuch* and in the portions; a child with her own food who is reported absent goes from the list live, and an allergy her family enters appears there, for the kitchen and `UP-07` too; the *Wochenübersicht* stays as it was. `UP-05` reads *vegetarisch* and the consented allergy tag beside the names, `UP-04` the same names without them. Another date shows that day; one without lunch says *An diesem Tag ist niemand angemeldet*.
 
 ### `UJ-03.S90` — The Lunch of the Staff, by Weekday
-1. **Action:** Under *Mittagstisch → Personal und Gäste* `UP-12` enters for `UP-04` lunch on Tuesday and Thursday at *Lernwil*, vegetarian. He cancels Thursday himself and adds the Friday; for the week after he is entered as away in the staff plan (screens: `StaffMeals`, `Kitchen`).
-2. **Expected:** `UP-04` is told and reads his weekdays under *Mein Essen*, with the cutoff; the kitchen counts him on Tuesday and Friday, not on Thursday, and in the week after on no day. A single day that the office takes out is told to him too. He pays the staff price for the days on which he eats, or the staff flat rate of the month. The weekdays are the office's: his own call to change them is refused.
+1. **Action:** Under *Mittagstisch → Personal und Gäste* `UP-12` enters for `UP-04` lunch on Tuesday and Thursday at *Lernwil*, vegetarian. He cancels Thursday himself and adds the Friday; for the week after he is entered as away in the staff plan. `UP-12` signs him in for the single day `29.01.2027` and off again (screens: `StaffMeals`, `Kitchen`).
+2. **Expected:** `UP-04` is told and reads his weekdays under *Mein Essen*, with the cutoff; the kitchen counts him on Tuesday and Friday, not on Thursday, and in the week after on no day. A single day that the office signs him in for or off is told to him too, and stands on his page live. He pays the staff price for the days on which he eats, or the staff flat rate of the month. The weekdays are the office's: his own call to change them is refused.
 
 ## Edge Cases
 

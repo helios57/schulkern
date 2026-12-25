@@ -35,29 +35,71 @@ func (s *Service) keysOn(ctx context.Context, tx pgx.Tx) ([]string, error) {
 	return keys, nil
 }
 
-// waitingOf are the children with changes that the office can decide about now, the oldest change first: not those for a field whose feature is off, nor those of
-// a child in except.
-func (s *Service) waitingOf(ctx context.Context, tx pgx.Tx, now time.Time, student string, except map[string]bool) ([]*corev1.FamilyFormChangesOf, error) {
-	keys, err := s.keysOn(ctx, tx)
+// reads asks the field whether somebody of the office reads it of the child (childdata.Field.ReadBy), at the moment of the call. What a guardian asks about
+// herself is for the whole office, which keeps the addresses.
+func reads(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, f childdata.Field, student string) (bool, error) {
+	if f.Personal {
+		return true, nil
+	}
+	return f.ReadBy(ctx, tx, now, p, student)
+}
+
+// waitingOf are the children with changes that p decides about now, the oldest change first: not those for a field whose feature is off or that she does not
+// read of the child, nor those of a child in except.
+func (s *Service) waitingOf(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string, except map[string]bool) ([]*corev1.FamilyFormChangesOf, error) {
+	fields, err := s.data.Fields(ctx, tx)
 	if err != nil {
 		return nil, err
+	}
+	of := map[string]childdata.Field{}
+	for _, f := range fields {
+		of[f.Key] = f
 	}
 	rows, err := tx.Query(ctx, `
 		SELECT s.student_id::text, s.first_name || ' ' || s.last_name, coalesce((SELECT k.name FROM student_enrollments e JOIN classes k USING (class_id) WHERE e.student_id = s.student_id
-		       ORDER BY e.active_period @> $2::date DESC, lower(e.active_period) DESC LIMIT 1), ''), c.n, c.since
-		FROM (SELECT student_id, count(*)::int AS n, min(asked_at) AS since FROM family_form_changes WHERE state = 'WAITING' AND field_key = ANY($1::text[]) GROUP BY student_id) c
-		JOIN students s USING (student_id) WHERE $3 = '' OR s.student_id = NULLIF($3, '')::uuid ORDER BY c.since, s.student_id`, keys, command.ISO(command.Today(now)), student)
+		       ORDER BY e.active_period @> $1::date DESC, lower(e.active_period) DESC LIMIT 1), ''), c.field_key, c.asked_at
+		FROM family_form_changes c JOIN students s USING (student_id)
+		WHERE c.state = 'WAITING' AND ($2 = '' OR s.student_id = NULLIF($2, '')::uuid) ORDER BY c.asked_at, s.student_id, c.change_id`, command.ISO(command.Today(now)), student)
 	if err != nil {
 		return nil, err
 	}
-	all, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (*corev1.FamilyFormChangesOf, error) {
-		x := &corev1.FamilyFormChangesOf{}
-		var since time.Time
-		err := r.Scan(&x.StudentId, &x.Name, &x.ClassName, &x.Changes, &since)
-		x.Since = timestamppb.New(since)
-		return x, err
-	})
-	return slices.DeleteFunc(all, func(x *corev1.FamilyFormChangesOf) bool { return except[x.StudentId] }), err
+	type change struct {
+		Student, Name, Class, Key string
+		At                        time.Time
+	}
+	list, err := pgx.CollectRows(rows, pgx.RowToStructByPos[change])
+	if err != nil {
+		return nil, err
+	}
+	var out []*corev1.FamilyFormChangesOf
+	at := map[string]*corev1.FamilyFormChangesOf{}
+	for _, c := range list {
+		f, on := of[c.Key]
+		if !on || except[c.Student] {
+			continue
+		}
+		if may, err := reads(ctx, tx, now, p, f, c.Student); err != nil {
+			return nil, err
+		} else if !may {
+			continue
+		}
+		if at[c.Student] == nil {
+			at[c.Student] = &corev1.FamilyFormChangesOf{StudentId: c.Student, Name: c.Name, ClassName: c.Class, Since: timestamppb.New(c.At)}
+			out = append(out, at[c.Student])
+		}
+		at[c.Student].Changes++
+	}
+	return out, nil
+}
+
+// undecided is how many changes of a child wait in all, also those that whoever decides does not read.
+func (s *Service) undecided(ctx context.Context, tx pgx.Tx, student string) (n int, err error) {
+	keys, err := s.keysOn(ctx, tx)
+	if err != nil {
+		return 0, err
+	}
+	err = tx.QueryRow(ctx, `SELECT count(*)::int FROM family_form_changes WHERE student_id = $1::uuid AND state = 'WAITING' AND field_key = ANY($2::text[])`, student, keys).Scan(&n)
+	return n, err
 }
 
 // ListFamilyFormChanges lists the children with changes. See the contract in family_form.proto.
@@ -72,7 +114,7 @@ func (s *Service) ListFamilyFormChanges(ctx context.Context, _ *corev1.ListFamil
 		if err != nil {
 			return err
 		}
-		out.Children, err = s.waitingOf(ctx, tx, now, "", own)
+		out.Children, err = s.waitingOf(ctx, tx, now, p, "", own)
 		return err
 	})
 }
@@ -87,8 +129,8 @@ type pending struct {
 
 func (x pending) seen() string { return code([]byte(x.id), wire(x.now)) }
 
-// decidable are the changes of a child that wait, in the order of the blocks.
-func (s *Service) decidable(ctx context.Context, tx pgx.Tx, now time.Time, student string) ([]pending, error) {
+// decidable are the changes of a child that wait and that p reads, in the order of the blocks.
+func (s *Service) decidable(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string) ([]pending, error) {
 	blocks, err := s.blocks(ctx, tx)
 	if err != nil {
 		return nil, err
@@ -103,6 +145,11 @@ func (s *Service) decidable(ctx context.Context, tx pgx.Tx, now time.Time, stude
 			for _, w := range wait {
 				if w.key != f.Key {
 					continue
+				}
+				if may, err := reads(ctx, tx, now, p, f, student); err != nil {
+					return nil, err
+				} else if !may {
+					break
 				}
 				x := pending{row: w, section: b.block, field: f}
 				// A personal field is that of who asked.
@@ -136,7 +183,7 @@ func (s *Service) GetFamilyFormChanges(ctx context.Context, req *corev1.GetFamil
 		if err := fresh(ctx, tx, now, p); err != nil {
 			return err
 		}
-		list, err := s.decidable(ctx, tx, now, student)
+		list, err := s.decidable(ctx, tx, now, p, student)
 		if err != nil {
 			return err
 		}
@@ -145,7 +192,7 @@ func (s *Service) GetFamilyFormChanges(ctx context.Context, req *corev1.GetFamil
 				Unreadable: x.unreadable, ByName: x.askerName, At: timestamppb.New(x.at), Seen: x.seen(), BlockBuiltin: x.section.builtin, BlockTitle: x.section.title,
 				Lapsed: !x.unreadable && x.lapsed(x.field), PassedOn: x.passedOn})
 		}
-		all, err := s.waitingOf(ctx, tx, now, student, nil)
+		all, err := s.waitingOf(ctx, tx, now, p, student, nil)
 		if err != nil {
 			return err
 		}
@@ -210,7 +257,7 @@ func (s *Service) DecideFamilyFormChange(ctx context.Context, req *corev1.Decide
 		if err := people.LockStudents(ctx, tx, []string{student}); err != nil {
 			return err
 		}
-		x, err := s.held(ctx, tx, now, student, id)
+		x, err := s.held(ctx, tx, now, p, student, id)
 		if err != nil {
 			return err
 		}
@@ -236,7 +283,7 @@ func (s *Service) DecideFamilyFormChange(ctx context.Context, req *corev1.Decide
 			id, state, p.UserID, now, kept); err != nil {
 			return err
 		}
-		all, err := s.waitingOf(ctx, tx, now, student, nil)
+		all, err := s.waitingOf(ctx, tx, now, p, student, nil)
 		if err != nil {
 			return err
 		}
@@ -249,7 +296,11 @@ func (s *Service) DecideFamilyFormChange(ctx context.Context, req *corev1.Decide
 				return err
 			}
 		}
-		if err := tellDecided(ctx, tx, now, p.UserID, x, req.GetAccept(), reason, out.Waiting == 0); err != nil {
+		rest, err := s.undecided(ctx, tx, student)
+		if err != nil {
+			return err
+		}
+		if err := tellDecided(ctx, tx, now, p.UserID, x, req.GetAccept(), reason, rest == 0); err != nil {
 			return err
 		}
 		return announce(ctx, tx, now, student)
@@ -258,7 +309,7 @@ func (s *Service) DecideFamilyFormChange(ctx context.Context, req *corev1.Decide
 
 // passOn gives a change to the school admins, because only they leave the rule of the school aside that it breaks: it waits on, and they are told once.
 func (s *Service) passOn(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, x pending, out *corev1.DecideFamilyFormChangeResponse) error {
-	all, err := s.waitingOf(ctx, tx, now, x.student, nil)
+	all, err := s.waitingOf(ctx, tx, now, p, x.student, nil)
 	if err != nil {
 		return err
 	}
@@ -284,9 +335,9 @@ func (s *Service) passOn(ctx context.Context, tx pgx.Tx, now time.Time, p sessio
 	return announce(ctx, tx, now, x.student)
 }
 
-// held is a change that waits, under the lock of the child.
-func (s *Service) held(ctx context.Context, tx pgx.Tx, now time.Time, student, id string) (pending, error) {
-	list, err := s.decidable(ctx, tx, now, student)
+// held is a change that waits, under the lock of the child; one that p does not read is none for her.
+func (s *Service) held(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student, id string) (pending, error) {
+	list, err := s.decidable(ctx, tx, now, p, student)
 	if err != nil {
 		return pending{}, err
 	}

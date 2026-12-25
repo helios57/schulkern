@@ -116,3 +116,61 @@ func TestChildData(t *testing.T) {
 		t.Errorf("a school without a midday: %s", got)
 	}
 }
+
+// The family sees the week that is decided last and wants another one: every week from the day on follows, also a second one of this year and that of a
+// released next year (REQ-CUST-GOV-076). A part against the rules of the school is for a school admin, whichever part it is.
+func TestChildData_everyLaterWeekFollows(t *testing.T) {
+	s := newSite(t)
+	f, leo := s.svc.ChildData(&people.Hooks{}), s.student("Leo", "Keller")
+	take := func(who, halfDays string, from time.Time, reason string) error {
+		ctx := s.as(who)
+		p, _ := session.PrincipalFrom(ctx)
+		return pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error {
+			return f.Take(ctx, tx, childdata.Taking{Now: s.clock.Now(), Actor: p, Asker: s.user("Mirjam Keller"), AskedAt: s.clock.Now(), Student: leo, After: week(halfDays, ""), From: from, Reason: reason})
+		})
+	}
+	plan := func(from, to, halfDays string) {
+		s.exec(`DELETE FROM student_weekly_schedules WHERE student_id = $1::uuid AND lower(valid_period) = $2::date`, leo, from)
+		s.exec(`UPDATE student_weekly_schedules SET valid_period = daterange(lower(valid_period), $2::date) WHERE student_id = $1::uuid AND valid_period @> $2::date`, leo, from)
+		s.exec(`INSERT INTO student_weekly_schedules (student_id, valid_period, halfdays_mask, min_halfdays, decided_at) VALUES ($1::uuid, daterange($2::date, $3::date), $4::text::bit(10), 5, '2026-10-05')`, leo, from, to, halfDays)
+	}
+	day := func(y, m, d int) time.Time { return time.Date(y, time.Month(m), d, 0, 0, 0, 0, time.UTC) }
+	const other = "1111101011"
+	// A second week of this year.
+	plan("2027-02-01", "2027-07-03", other)
+	if err := take("Andrea Brunner", leoPlus, day(2026, 11, 2), ""); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := s.rows(leo), "2026-08-17..2026-11-02 "+leoWeek+"\n2026-11-02..2027-02-01 "+leoPlus+"\n2027-02-01..2027-07-03 "+leoPlus; got != want {
+		t.Errorf("a second week this year:\n%s\nwant\n%s", got, want)
+	}
+	// The next year is released with a week of its own; the wish holds from a day of this year on.
+	s.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-10-01')`)
+	s.exec(`WITH c AS (INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Neu' FROM academic_years WHERE name = '2027/28' RETURNING class_id)
+		INSERT INTO student_enrollments (student_id, class_id, grade, active_period) SELECT $1::uuid, class_id, 5, '[2027-08-16,2028-07-08)' FROM c`, leo)
+	plan("2027-08-16", "2028-07-08", other)
+	s.exec(`DELETE FROM notifications`)
+	if err := take("Andrea Brunner", leoWeek, day(2027, 5, 3), ""); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := s.rows(leo), "2026-08-17..2026-11-02 "+leoWeek+"\n2026-11-02..2027-02-01 "+leoPlus+"\n2027-02-01..2027-05-03 "+leoPlus+"\n2027-05-03..2027-07-03 "+leoWeek+"\n2027-08-16..2028-07-08 "+leoWeek; got != want {
+		t.Errorf("into the next year:\n%s\nwant\n%s", got, want)
+	}
+	if got := s.text(`SELECT max(n)::text FROM (SELECT count(*) AS n FROM notifications WHERE kind = $1 GROUP BY user_id) x`, schedules.KindApproved); got != "1" {
+		t.Errorf("%s notices for one decision", got)
+	}
+	// Only the week of the next year is another one, and there the wish breaks a rule: the secretary cannot, a school admin with a reason can.
+	plan("2027-08-16", "2028-07-08", other)
+	s.exec(`INSERT INTO schedule_level_halfdays (level_id, mandatory_mask) SELECT level_id, B'0000000001' FROM school_levels WHERE 5 BETWEEN grade_from AND grade_to`)
+	before := s.rows(leo)
+	want(t, take("Andrea Brunner", leoWeek, day(2027, 5, 3), "So besprochen"), codes.FailedPrecondition, "admin_only")
+	if got := s.rows(leo); got != before {
+		t.Errorf("a refused wish changed\n%s", got)
+	}
+	if err := take("Karin Tobler", leoWeek, day(2027, 5, 3), "So besprochen"); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.text(`SELECT halfdays_mask::text || ' ' || override_reason FROM student_weekly_schedules WHERE student_id = $1::uuid AND lower(valid_period) = '2027-08-16'`, leo); got != leoWeek+" So besprochen" {
+		t.Errorf("with a reason: %s", got)
+	}
+}

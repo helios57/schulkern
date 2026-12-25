@@ -169,5 +169,5 @@
   "remove.text": "Rien n’est encore planifié pour l’année {year}. Tu peux la supprimer et la recréer.",
   "remove.holidays": "L’année {year} ne contient que des vacances et des jours de congé ({n}). Ils disparaissent avec elle si tu la supprimes.",
   "remove.do": "Supprimer l’année {year}",
-  "remove.not": "L’année scolaire ne peut pas être supprimée, car quelque chose y est déjà planifié (par exemple des époques, des dates ou des modèles de rapports annuels) ou un enfant arrive."
+  "remove.not": "L’année scolaire ne peut pas être supprimée, car quelque chose y est déjà planifié (par exemple des époques, des dates ou des modèles de rapports annuels)."
 }

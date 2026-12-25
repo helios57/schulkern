@@ -36,6 +36,13 @@ import { toggled } from './settings-form';
 /** How many days the list shows before *Weitere Tage anzeigen*. */
 const SHORT_LIST = 6;
 
+/** A single day that the office signs a colleague in for. */
+interface Single {
+  date: string;
+  menu: MealMenu;
+  siteId: string;
+}
+
 interface Draft {
   weekdays: readonly number[];
   menu: MealMenu;
@@ -69,6 +76,10 @@ export class StaffWeekly {
   protected readonly data = signal<GetMyStaffMealsResponse | undefined>(undefined);
   protected readonly failed = signal(false);
   protected readonly draft = signal<Draft | undefined>(undefined);
+  protected readonly single = signal<Single>({ date: '', menu: MealMenu.MEAL_MENU_STANDARD, siteId: '' });
+  protected readonly singleError = signal('');
+  /** On that day the chosen site serves no lunch. */
+  protected readonly singleRefused = signal(false);
   protected readonly all = signal(false);
   protected readonly busy = signal(false);
   protected readonly refused = signal(false);
@@ -109,6 +120,7 @@ export class StaffWeekly {
       this.person = personId;
       this.data.set(undefined);
       this.draft.set(undefined);
+      this.single.set({ date: '', menu: MealMenu.MEAL_MENU_STANDARD, siteId: '' });
       this.clear();
     }
     const n = ++this.asked;
@@ -171,7 +183,47 @@ export class StaffWeekly {
     this.set({ weekdays: toggled(this.draft()!.weekdays, weekday) });
   }
 
+  protected setSingle(change: Partial<Single>): void {
+    this.clear();
+    this.single.update((s) => ({ ...s, ...change }));
+  }
+
+  /** The site of the single day: the chosen one, else the first. */
+  protected readonly singleSite = computed(() => this.single().siteId || (this.sitesOf()[0]?.siteId ?? ''));
+
+  protected async signIn(event: Event): Promise<void> {
+    event.preventDefault();
+    this.clear();
+    const { date, menu } = this.single();
+    const day = parseDate(date);
+    if (!day) return this.singleError.set(this.i18n.t('meals.error.day'));
+    const booking = {
+      personId: this.personId(),
+      day,
+      siteId: this.singleSite(),
+      ownMenu: menu,
+      guestMenu: MealMenu.MEAL_MENU_UNSPECIFIED,
+      guest: '',
+    };
+    if (await this.run(() => this.api.book(booking), 'meals.staff.booked', this.singleRefused))
+      this.single.update((s) => ({ ...s, date: '' }));
+  }
+
+  /** "Fr 15.01.2027 · Lernwil · Vegetarisch", of a guest with the name in front. */
+  protected singleText(m: StaffMeal): string {
+    return [m.guest ? m.name : '', this.title(m), siteName(this.sitesOf(), m.siteId), this.menuLabel(m.menu)]
+      .filter((part) => part !== '')
+      .join(' · ');
+  }
+
+  protected signOff(m: StaffMeal): Promise<boolean> {
+    this.clear();
+    return this.run(() => this.api.cancel(m.staffMealId, this.personId()), 'meals.weekly.without');
+  }
+
   private clear(): void {
+    this.singleError.set('');
+    this.singleRefused.set(false);
     this.refused.set(false);
     this.dateError.set('');
     this.error.set('');
@@ -212,7 +264,7 @@ export class StaffWeekly {
   }
 
   /** Sends a command and says what came of it; a person opened meanwhile hears nothing of it. */
-  private async run(act: () => Promise<unknown>, done: I18nKey): Promise<boolean> {
+  private async run(act: () => Promise<unknown>, done: I18nKey, refused = this.refused): Promise<boolean> {
     if (this.busy()) return false;
     this.busy.set(true);
     const person = this.personId();
@@ -224,7 +276,7 @@ export class StaffWeekly {
       return true;
     } catch (error) {
       if (person !== this.personId()) return false;
-      if (notServed(error)) this.refused.set(true);
+      if (notServed(error)) refused.set(true);
       else this.error.set(errorText(this.i18n, error));
       return false;
     } finally {

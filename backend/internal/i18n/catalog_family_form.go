@@ -8,6 +8,7 @@ const (
 	NoticeFamilyFormOther    Key = "notice.familyform.other"
 	NoticeFamilyFormTaken    Key = "notice.familyform.taken"
 	NoticeFamilyFormDeclined Key = "notice.familyform.declined"
+	NoticeFamilyFormClosed   Key = "notice.familyform.closed"
 	NoticeFamilyFormReason   Key = "notice.familyform.reason"
 )
 
@@ -28,6 +29,7 @@ var familyFormCatalogs = map[Locale]map[Key]string{
 		NoticeFamilyFormOther:    "Im Formular von {student} wurden Angaben geändert. Das Sekretariat prüft sie.",
 		NoticeFamilyFormTaken:    "Das Sekretariat hat die Änderungen im Formular von {student} geprüft.",
 		NoticeFamilyFormDeclined: "Das Sekretariat hat eine Änderung im Formular von {student} nicht übernommen. Die bisherige Angabe gilt weiter.",
+		NoticeFamilyFormClosed:   "Die Angaben im Formular von {student}, die noch auf das Sekretariat warteten, wurden nicht übernommen, weil das Kind nicht mehr an der Schule ist.",
 		NoticeFamilyFormReason:   "Begründung: {reason}",
 	},
 	FrCH: {
@@ -37,6 +39,7 @@ var familyFormCatalogs = map[Locale]map[Key]string{
 		NoticeFamilyFormOther:    "Des données ont été modifiées dans le formulaire de {student}. Le secrétariat les vérifie.",
 		NoticeFamilyFormTaken:    "Le secrétariat a vérifié les modifications dans le formulaire de {student}.",
 		NoticeFamilyFormDeclined: "Le secrétariat n'a pas repris une modification dans le formulaire de {student}. La donnée précédente reste valable.",
+		NoticeFamilyFormClosed:   "Les données du formulaire de {student} qui attendaient encore le secrétariat n'ont pas été reprises, car l'enfant n'est plus à l'école.",
 		NoticeFamilyFormReason:   "Motif: {reason}",
 	},
 	ItCH: {
@@ -46,6 +49,7 @@ var familyFormCatalogs = map[Locale]map[Key]string{
 		NoticeFamilyFormOther:    "Nel modulo di {student} sono stati modificati dei dati. Il segretariato li verifica.",
 		NoticeFamilyFormTaken:    "Il segretariato ha verificato le modifiche nel modulo di {student}.",
 		NoticeFamilyFormDeclined: "Il segretariato non ha ripreso una modifica nel modulo di {student}. Vale ancora il dato precedente.",
+		NoticeFamilyFormClosed:   "I dati del modulo di {student} che aspettavano ancora il segretariato non sono stati ripresi, perché il bambino non è più a scuola.",
 		NoticeFamilyFormReason:   "Motivo: {reason}",
 	},
 	En: {
@@ -55,6 +59,7 @@ var familyFormCatalogs = map[Locale]map[Key]string{
 		NoticeFamilyFormOther:    "Some details were changed in the form of {student}. The office is checking them.",
 		NoticeFamilyFormTaken:    "The office has checked the changes in the form of {student}.",
 		NoticeFamilyFormDeclined: "The office did not take over a change in the form of {student}. What was there before still holds.",
+		NoticeFamilyFormClosed:   "The details in the form of {student} that were still waiting for the office were not taken over, because the child is no longer at the school.",
 		NoticeFamilyFormReason:   "Reason: {reason}",
 	},
 }

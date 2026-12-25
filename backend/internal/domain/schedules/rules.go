@@ -66,6 +66,33 @@ type proposal struct {
 	from    time.Time
 	// asked is the day the change was or is asked for: the notice period counts from it.
 	asked time.Time
+	// through: every week from the first day on becomes the wished one, also those decided for later and those of later enrolments (the form of the
+	// families). keepMiddays: the wish says nothing about the middays, so each week keeps its own.
+	through, keepMiddays bool
+}
+
+// weeks are the stretches of the timetable that the proposal touches.
+func (p proposal) weeks(t timetable) []span {
+	out := t.from(p.from)
+	if p.through && len(out) > 0 {
+		for _, e := range t.enrolments {
+			if !e.from.Before(out[len(out)-1].to) {
+				out = append(out, t.from(e.from)...)
+			}
+		}
+	}
+	return out
+}
+
+// over is what the proposal makes of a week.
+func (p proposal) over(w week) week {
+	switch {
+	case !p.through:
+		return delta(p.base, p.wished, w)
+	case p.keepMiddays:
+		return week{p.wished.mask, p.wished.mask.Keep(w.added)}
+	}
+	return p.wished
 }
 
 // judge computes what a proposal does: the pieces of the timetable under it and the preview with every rule it does not
@@ -89,8 +116,8 @@ func (s *Service) judge(ctx context.Context, db Querier, set rules, t timetable,
 	low := -1
 	var missing halfdays.Mask
 	levelName := ""
-	for _, sp := range t.from(p.from) {
-		pc := piece{span: sp, after: delta(p.base, p.wished, sp.week)}
+	for _, sp := range p.weeks(t) {
+		pc := piece{span: sp, after: p.over(sp.week)}
 		if len(set.mandatory) > 0 {
 			level, err := people.ReadStudentLevel(ctx, db, sp.from, p.student)
 			if err != nil {

@@ -115,13 +115,14 @@ export class MenuApi {
     return answer.meals;
   }
 
-  async cancel(staffMealId: string): Promise<StaffMeal[]> {
-    const answer = await this.keys.send('cancelStaffMeal', { staffMealId }, (idempotencyKey) =>
+  /** Takes a single meal back; personId is somebody else, by the office. */
+  async cancel(staffMealId: string, personId = ''): Promise<StaffMeal[]> {
+    const answer = await this.keys.send('cancelStaffMeal', { staffMealId, personId }, (idempotencyKey) =>
       firstValueFrom(
         this.transport.request(this.staff, this.staff.methods.cancelStaffMeal, {
           idempotencyKey,
           staffMealId,
-          personId: '',
+          personId,
           day: undefined,
         }),
       ),
