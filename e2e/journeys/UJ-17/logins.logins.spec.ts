@@ -15,7 +15,7 @@ import {
   row,
   serviceIds,
 } from '../../fixtures/logins';
-import { signIn, storedFactor, useSession } from '../../fixtures/login';
+import { signIn, useSession } from '../../fixtures/login';
 import { createNextYear, importRoster } from '../../fixtures/next-school-year';
 import { noraAccepts } from '../../fixtures/planner';
 import { PETRA } from '../../fixtures/deputy';
