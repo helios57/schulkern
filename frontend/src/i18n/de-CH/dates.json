@@ -34,6 +34,7 @@
   "told.many": "{n} Personen erhalten eine Mitteilung.",
   "remove.ask": "«{title}» absagen? Der Termin verschwindet, und alle, für die er gilt, erhalten eine Mitteilung.",
   "remove.draft": "Den Entwurf «{title}» löschen?",
+  "remove.quiet": "«{title}» löschen? Das Schuljahr ist in Vorbereitung: Niemand erhält eine Mitteilung.",
   "remove.go": "Absagen und löschen",
   "dayOff": "Schulfrei",
   "from": "ab {time}",

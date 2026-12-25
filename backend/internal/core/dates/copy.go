@@ -109,7 +109,7 @@ func (s *Service) ReleaseSchoolDates(ctx context.Context, req *corev1.ReleaseSch
 		if err != nil {
 			return err
 		}
-		_, news, err := telling(ctx, tx, y, today)
+		_, news, common, err := telling(ctx, tx, y, today)
 		if err != nil {
 			return err
 		}
@@ -118,7 +118,7 @@ func (s *Service) ReleaseSchoolDates(ctx context.Context, req *corev1.ReleaseSch
 			return err
 		}
 		var plain, off []Date
-		together := false // the drafts of a copy or a file are among them: this is the common release, and it tells nobody
+		together := false // the drafts of a copy are among them and the year had no common release yet: this is it, and it tells nobody
 		ids := []string{}
 		for _, d := range all {
 			switch {
@@ -126,9 +126,9 @@ func (s *Service) ReleaseSchoolDates(ctx context.Context, req *corev1.ReleaseSch
 			case d.Outdated && !slices.ContainsFunc(req.GetOverwriteIds(), func(id string) bool { return strings.EqualFold(id, d.ID) }):
 				return command.Stale() // the holiday it changes was changed since: somebody chooses which one holds
 			case d.DayOff:
-				off, together = append(off, d), together || d.Together
+				off = append(off, d) // from a file or not, it makes no other date quiet
 			default:
-				plain, ids, together = append(plain, d), append(ids, d.ID), together || d.Together
+				plain, ids, together = append(plain, d), append(ids, d.ID), together || d.Together && !common
 			}
 		}
 		if out.Released = int32(len(plain) + len(off)); out.Released == 0 {

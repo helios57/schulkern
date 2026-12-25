@@ -34,6 +34,7 @@
   "told.many": "{n} personnes reçoivent un message.",
   "remove.ask": "«{title}»: annuler? La date disparaît, et toutes les personnes concernées reçoivent un message.",
   "remove.draft": "Supprimer le brouillon «{title}»?",
+  "remove.quiet": "«{title}»: supprimer? L'année scolaire est en préparation: personne ne reçoit de message.",
   "remove.go": "Annuler et supprimer",
   "dayOff": "Pas d'école",
   "from": "dès {time}",

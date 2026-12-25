@@ -20,7 +20,7 @@ import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { CalendarExport } from '../account/calendar-export';
-import { I18n } from '../i18n/i18n';
+import { I18n, I18nKey } from '../i18n/i18n';
 import { PlaceChoice, PlaceFilter } from '../lists/place-filter';
 import { monthYear, value } from '../people/labels';
 import { officeView } from '../people/office';
@@ -240,6 +240,12 @@ export class DatesPage {
   /** "3 Personen haben eine Mitteilung erhalten." after a move or a removal; nothing when nobody had to be told. */
   protected told(n: number): string {
     return n === 0 ? '' : ' ' + this.i18n.t(n === 1 ? 'dates.told.one' : 'dates.told.many', { n });
+  }
+
+  /** What the question before a removal says: of a draft and of a school year in preparation nobody hears. */
+  protected askKey(d: SchoolDate): I18nKey {
+    if (d.draft) return 'dates.remove.draft';
+    return this.year()?.inPreparation ? 'dates.remove.quiet' : 'dates.remove.ask';
   }
 
   protected remove(d: SchoolDate): Promise<void> {

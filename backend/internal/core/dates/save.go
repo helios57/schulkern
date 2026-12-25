@@ -216,7 +216,7 @@ func (s *Service) SaveSchoolDate(ctx context.Context, req *corev1.SaveSchoolDate
 		if err := allowed(old, d, k, y); err != nil {
 			return err
 		}
-		fresh, release, err := telling(ctx, tx, y, today)
+		fresh, release, common, err := telling(ctx, tx, y, today)
 		if err != nil {
 			return err
 		}
@@ -227,7 +227,7 @@ func (s *Service) SaveSchoolDate(ctx context.Context, req *corev1.SaveSchoolDate
 				d.Draft = true
 			}
 			if old.Draft {
-				news = release && !old.Together
+				news = release && (common || !old.Together)
 			}
 			if req.GetCorrection() {
 				old = corrected(*old, &d)
@@ -389,7 +389,7 @@ func (s *Service) DaysOffChanged(ctx context.Context, tx pgx.Tx, now time.Time, 
 	if err != nil {
 		return err
 	}
-	fresh, _, err := telling(ctx, tx, y, command.Today(now))
+	fresh, _, _, err := telling(ctx, tx, y, command.Today(now))
 	if err != nil {
 		return err
 	}

@@ -210,7 +210,7 @@
                     <sk-icon name="alert" />
                     <div class="sk-grow sk-min0 sk-vstack sk-vstack--tight">
                       <p class="sk-m0" [id]="`dt-r-${d.id}`">
-                        {{ i18n.t(d.draft ? 'dates.remove.draft' : 'dates.remove.ask', { title: d.title }) }}
+                        {{ i18n.t(askKey(d), { title: d.title }) }}
                       </p>
                       <div class="sk-actions">
                         <button

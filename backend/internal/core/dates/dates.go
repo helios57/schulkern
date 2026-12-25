@@ -81,7 +81,7 @@ type Date struct {
 	// Replaces is the released holiday that this draft changes, and Outdated says that somebody has changed that one since the draft was made.
 	Replaces string
 	Outdated bool
-	// Together: the draft came with others, by a copy or from a file, for the common release.
+	// Together: the draft came with others, by a copy or from a file, for the common release; it means nothing any more after that (telling).
 	Together bool
 }
 
@@ -155,19 +155,20 @@ func yearProto(y Year, today time.Time) *corev1.DatesYear {
 
 // telling reports whether a new date of the year and whether a draft that is released now tells everyone it is for (REQ-CUST-COMM-021). The dates with which a
 // year begins do not, each for itself: until its drafts were released together, and before its first school day, nobody hears of a new one. In a year that
-// has begun a new one tells, and so does a draft once other dates stand there. What came by a copy or from a file is silent whatever this says (Date.Together).
-func telling(ctx context.Context, tx pgx.Tx, y Year, today time.Time) (fresh, release bool, err error) {
+// has begun a new one tells, and so does a draft once other dates stand there. What came by a copy or from a file (Date.Together) waits for the common release
+// and tells nobody with it; common says that this has been, and from then on such a draft tells like any other.
+func telling(ctx context.Context, tx pgx.Tx, y Year, today time.Time) (fresh, release, common bool, err error) {
 	if !y.Released || y.over(today) {
-		return false, false, nil
+		return false, false, false, nil
 	}
-	var together, any bool
+	var any bool
 	if err := tx.QueryRow(ctx, `
 		SELECT coalesce((SELECT dates_released FROM school_date_years WHERE academic_year_id = $1::uuid), false), EXISTS (SELECT 1 FROM school_dates WHERE academic_year_id = $1::uuid AND NOT draft)`,
-		y.ID).Scan(&together, &any); err != nil {
-		return false, false, fmt.Errorf("dates: reading whether the dates are released: %w", err)
+		y.ID).Scan(&common, &any); err != nil {
+		return false, false, false, fmt.Errorf("dates: reading whether the dates are released: %w", err)
 	}
 	begun := !today.Before(y.First)
-	return together || begun, together || begun && any, nil
+	return common || begun, common || begun && any, common, nil
 }
 
 // placesOf is the SQL of the places of a date or a member of the staff (who has none that is gone: NULL), as parsePlaces reads them.
@@ -438,10 +439,11 @@ func (s *Service) ListSchoolDates(ctx context.Context, req *corev1.ListSchoolDat
 			return nil
 		}
 		out.YearId = y.ID
+		common := false
 		if p.Roles.Has(authz.RoleSchoolAdmin) {
 			to, ok := next(list, y)
 			out.HasNextYear = ok && !to.over(today)
-			if out.NewTells, out.ReleaseTells, err = telling(ctx, tx, y, today); err != nil {
+			if out.NewTells, out.ReleaseTells, common, err = telling(ctx, tx, y, today); err != nil {
 				return err
 			}
 		}
@@ -454,6 +456,7 @@ func (s *Service) ListSchoolDates(ctx context.Context, req *corev1.ListSchoolDat
 			return err
 		}
 		for _, d := range seen {
+			d.Together = d.Together && !common
 			x := dateProto(d)
 			x.Children = names[d.ID]
 			out.Dates = append(out.Dates, x)

@@ -17,6 +17,7 @@
   "nav.settings": "Impostazioni",
   "nav.settings.short": "Scuola",
   "feedback.open": "Feedback",
+  "feedback.waits": "Feedback: caricamento …",
   "account.label": "Account di {name}",
   "account.view": "Vista",
   "account.meal": "Il mio pasto",

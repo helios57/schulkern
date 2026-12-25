@@ -117,8 +117,10 @@ export class DateForm {
   private readonly hidden = computed(
     () => this.state().years.find((y) => y.id === this.state().yearId)?.inPreparation === true,
   );
-  /** A released date that is stored: whoever it concerns is told when it moves. */
-  protected readonly tells = computed(() => this.date().id !== '' && !this.date().draft);
+  /** A released date that is stored: it is no draft again. */
+  protected readonly released = computed(() => this.date().id !== '' && !this.date().draft);
+  /** Whoever it concerns is told when it moves; of a school year in preparation nobody hears. */
+  protected readonly tells = computed(() => this.released() && !this.hidden());
   /** The box *Termin verschieben* stands there: the day is another one. */
   protected readonly moves = computed(() => {
     const d = this.draft();

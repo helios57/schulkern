@@ -513,6 +513,8 @@ export class Shell {
 
   private readonly feedbackRoute = inject(FeedbackRoute);
   private readonly sheetHost = viewChild('sheetHost', { read: ViewContainerRef });
+  /** The sheet stands there: only then the page behind it is out of reach. Until its code has come, the page and the bar of an alarm stay usable. */
+  protected readonly sheetOpen = signal(false);
   private sheetRef: ComponentRef<unknown> | null = null;
 
   /**
@@ -549,6 +551,7 @@ export class Shell {
   );
 
   protected openFeedback(): void {
+    // The page of now, also when the sheet comes only with the connection.
     this.sheet.set(this.feedbackRoute.current() ?? this.router.url);
   }
 
@@ -558,11 +561,13 @@ export class Shell {
     ref.setInput('route', this.sheet());
     ref.instance.closed.subscribe(() => this.closeFeedback());
     this.sheetRef = ref;
+    this.sheetOpen.set(true);
   }
 
   protected closeFeedback(): void {
     this.sheetRef?.destroy();
     this.sheetRef = null;
+    this.sheetOpen.set(false);
     this.sheet.set(null);
   }
 

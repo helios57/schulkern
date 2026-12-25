@@ -34,6 +34,7 @@
   "told.many": "{n} people get a notice.",
   "remove.ask": "Cancel “{title}”? The date goes, and everyone it is for gets a notice.",
   "remove.draft": "Delete the draft “{title}”?",
+  "remove.quiet": "Delete “{title}”? The school year is in preparation: nobody gets a notice.",
   "remove.go": "Cancel and delete",
   "dayOff": "No school",
   "from": "from {time}",

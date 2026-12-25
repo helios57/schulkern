@@ -12,7 +12,7 @@
     </main>
   </div>
 } @else {
-  <div class="sk-app" data-e2e="shell.app" [attr.inert]="sheet() !== null || stepUp.prompt() !== null ? '' : null">
+  <div class="sk-app" data-e2e="shell.app" [attr.inert]="sheetOpen() || stepUp.prompt() !== null ? '' : null">
     <header class="sk-brand">
       <sk-school-logo />
       <span class="sk-brand-name" [class.sk-brand-name--view]="session.roles().length > 1"
@@ -208,9 +208,15 @@
     </main>
   </div>
   <ng-container #sheetHost />
-  @if (feedback() && sheet() === null) {
-    <button skButton class="sk-fb-open" (click)="openFeedback()" data-e2e="shell.feedback.open">
-      <sk-icon name="message" />{{ i18n.t('shell.feedback.open') }}
+  @if (feedback() && !sheetOpen()) {
+    <button
+      skButton
+      class="sk-fb-open"
+      [attr.aria-busy]="sheet() !== null"
+      (click)="openFeedback()"
+      data-e2e="shell.feedback.open"
+    >
+      <sk-icon name="message" />{{ i18n.t(sheet() === null ? 'shell.feedback.open' : 'shell.feedback.waits') }}
     </button>
   }
   @if (stepUp.prompt(); as prompt) {

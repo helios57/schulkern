@@ -296,6 +296,14 @@ describe('Shell', () => {
     expect(at('shell.feedback.open')).toBeNull();
   });
 
+  it('leaves the page usable until the sheet of the feedback is there', async () => {
+    const { at, fixture } = await render([Role.ROLE_GUARDIAN]);
+    at('shell.feedback.open')!.click();
+    fixture.detectChanges();
+    expect(at('shell.app')!.hasAttribute('inert')).toBe(false);
+    expect(at('shell.feedback.open')!.textContent!.trim()).toBe('Feedback lädt …');
+  });
+
   it('lets a person with several roles switch the view', async () => {
     const { at, fixture, store, i18n } = await render([Role.ROLE_TEACHER, Role.ROLE_SCHOOL_ADMIN]);
     expect(at('shell.account.view')!.textContent).toBe('Ansicht');

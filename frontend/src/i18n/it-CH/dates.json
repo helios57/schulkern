@@ -34,6 +34,7 @@
   "told.many": "{n} persone ricevono un avviso.",
   "remove.ask": "«{title}»: annullare? La data sparisce e tutte le persone interessate ricevono un avviso.",
   "remove.draft": "Eliminare la bozza «{title}»?",
+  "remove.quiet": "«{title}»: eliminare? L'anno scolastico è in preparazione: nessuno riceve un avviso.",
   "remove.go": "Annulla ed elimina",
   "dayOff": "Senza scuola",
   "from": "dalle {time}",

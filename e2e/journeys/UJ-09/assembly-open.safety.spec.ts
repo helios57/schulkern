@@ -58,6 +58,18 @@ test.describe('UJ-09 alarms at other times', () => {
     await hers.breakSocket();
     await expect(claudia.getByTestId('alarm.bar')).toHaveText('Übung in Lernwil ist nicht beendet');
 
+    // Nor does a sheet that cannot come take the bar away: the page stays in reach until the feedback is there.
+    await claudia.route('**/*.js', (route) => route.abort());
+    await claudia.getByTestId('shell.feedback.open').click();
+    await expect(claudia.getByTestId('shell.feedback.open')).toContainText('Feedback lädt');
+    await expect(claudia.getByRole('link', { name: /Übung in Lernwil/ })).toBeVisible(); // not inert
+    await claudia.unroute('**/*.js');
+    await hers.breakSocket();
+    await expect(claudia.getByTestId('feedback.note')).toBeVisible();
+    await expect(claudia.getByTestId('shell.app')).toHaveAttribute('inert', '');
+    await claudia.keyboard.press('Escape');
+    await expect(claudia.getByTestId('shell.app')).not.toHaveAttribute('inert');
+
     // The start page and the notices say so, with the way to end it.
     for (const p of [claudia, karin]) {
       await p.goto('/');

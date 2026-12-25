@@ -63,14 +63,38 @@ func TestCommonRelease_afterASingleOne(t *testing.T) {
 		t.Error("a draft that was held back tells nobody")
 	}
 
-	// The running year, whose holidays come from a file while an evening waits as a draft.
+	// After the common release nothing is quiet because it was copied or stands beside a holiday from a file: every date tells whom it is for.
+	s.forget()
+	save(s.year, "Später dazu", "2027-02-05", false)
+	s.forget()
+	if out, err := s.svc.CopySchoolDates(s.as(karin), &corev1.CopySchoolDatesRequest{IdempotencyKey: key(), YearId: s.year}); err != nil || out.Copied != 1 {
+		t.Fatal(out, err)
+	}
+	for _, d := range s.list(karin, next).GetDates() {
+		if d.Together {
+			t.Errorf("%s waits for a common release that has been", d.Title)
+		}
+	}
+	if told := release(next, drafts(next)...); told == 0 {
+		t.Errorf("a copy after the common release tells %d", told)
+	}
+	s.forget()
+	save(next, "Vortrag im Herbst", "2027-10-05", true)
+	if _, err := s.take(next, icsFile("n Brückentag 2027-11-12 2027-11-12"), "Brückentag"); err != nil {
+		t.Fatal(err)
+	}
+	if told := release(next, drafts(next)...); told == 0 {
+		t.Errorf("a draft beside a holiday from a file tells %d", told)
+	}
+
+	// The running year, whose holidays come from a file while an evening waits as a draft: the holiday has no notice of its own and makes no other date quiet.
 	s.forget()
 	save(s.year, "Vortrag", "2027-04-01", true)
 	if _, err := s.take(s.year, icsFile("k Klausurtag 2027-06-15 2027-06-15"), "Klausurtag"); err != nil {
 		t.Fatal(err)
 	}
-	if told := release(s.year, drafts(s.year)...); told != 0 || s.told(dates.KindNew) != "" {
-		t.Errorf("the common release after a file tells %d", told)
+	if told := release(s.year, drafts(s.year)...); told == 0 || s.text(`SELECT count(DISTINCT payload)::text FROM notifications`) != "1" || s.told(dates.KindNew) == "" {
+		t.Errorf("an evening released with a holiday from a file tells %d", told)
 	}
 
 	// In preparation: the release of two drafts is no release for anybody, so what comes after it waits for the release of the year too.
