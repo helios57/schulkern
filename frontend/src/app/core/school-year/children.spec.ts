@@ -1,6 +1,10 @@
+import { TestBed } from '@angular/core/testing';
 import { YearCoachLost, YearStudent, YearStudentState } from '../../../gen/schulkern/core/v1/school_year';
-import { KEEP, NONE, choiceOf, draftOf, filtered, gradesFor, marks, stepped } from './children';
+import { KEEP, NONE, choiceOf, draftOf, filtered, gradesFor, kids, marks, searched, stepped } from './children';
+import { I18n } from '../i18n/i18n';
+import { ListSearch } from '../lists/search';
 import { child, place } from './children.testing';
+import { schoolYearDictionary } from './school-year.i18n';
 
 const goes = YearStudentState.YEAR_STUDENT_STATE_GOES;
 const finishes = YearStudentState.YEAR_STUDENT_STATE_FINISHES;
@@ -51,8 +55,11 @@ describe('the children of a school year in preparation', () => {
       }),
       child({ studentId: 'moved', firstName: 'Leo', changed: true }),
     ];
-    const ids = (...args: [string, string, Parameters<typeof filtered>[3]]) =>
-      filtered(list, ...args).map((s) => s.studentId);
+    const search = new ListSearch();
+    const ids = (text: string, ...args: [string, Parameters<typeof filtered>[2]]) => {
+      search.text.set(text);
+      return search.find(filtered(list, ...args), searched).map((s) => s.studentId);
+    };
     expect(ids('kalin', '', 'all')).toEqual(['ida']);
     expect(ids('hofer basis', '', 'all')).toEqual(['mara', 'ida', 'moved']);
     expect(ids('', 'Basisstufe', 'all')).toEqual(['mara', 'ida', 'rep', 'moved']);
@@ -65,6 +72,12 @@ describe('the children of a school year in preparation', () => {
     expect(ids('', '', 'goes')).toEqual(['ida']);
     expect(ids('', '', 'repeats')).toEqual(['rep']);
     expect(ids('', '', 'level')).toEqual(['mara', 'moved']);
+  });
+
+  it('counts one child as one', async () => {
+    const i18n = TestBed.inject(I18n);
+    await i18n.register('schoolyear', schoolYearDictionary);
+    expect([kids(i18n, 1), kids(i18n, 0), kids(i18n, 6)]).toEqual(['1 Kind', '0 Kinder', '6 Kinder']);
   });
 
   it('marks what the office should see', () => {

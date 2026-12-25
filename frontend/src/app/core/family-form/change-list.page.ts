@@ -3,14 +3,16 @@ import { RouterLink } from '@angular/router';
 import type { FamilyFormChangesOf } from '../../../gen/schulkern/core/v1/family_form';
 import { Icon } from '../../ui/icon';
 import { I18n } from '../i18n/i18n';
+import { PeopleSearch } from '../lists/people-search';
 import { PeopleTabs } from '../lists/people-tabs';
+import { ListSearch } from '../lists/search';
 import { zurichDay } from '../people/labels';
 import { FormApi } from './form.api';
 
 /** *Formulare* of the office (board FormChanges; slice 9B.18; UJ-17.S162): the children whose families asked for changes, the oldest first. Never what they say. Live. */
 @Component({
   selector: 'sk-form-change-list',
-  imports: [Icon, PeopleTabs, RouterLink],
+  imports: [Icon, PeopleSearch, PeopleTabs, RouterLink],
   template: `
     <header class="sk-pagehead">
       <h1 class="sk-h1">{{ i18n.t('form.office.title') }}</h1>
@@ -20,9 +22,12 @@ import { FormApi } from './form.api';
     @if (failed()) {
       <p class="sk-error sk-m0" role="alert" data-e2e="changes.failed">{{ i18n.t('form.failed') }}</p>
     }
-    @if (rows(); as list) {
+    @if (children(); as all) {
+      @if (all.length > 0) {
+        <sk-people-search [search]="search" [shown]="rows().length" [of]="all.length" />
+      }
       <ul class="sk-ff-list" data-e2e="changes">
-        @for (r of list; track r.id) {
+        @for (r of rows(); track r.id) {
           <li>
             <a class="sk-row" [routerLink]="['/family-form/changes', r.id]" data-e2e="changes.child">
               <span class="sk-grow sk-min0">
@@ -32,7 +37,8 @@ import { FormApi } from './form.api';
               <sk-icon name="chevron" />
             </a>
           </li>
-        } @empty {
+        }
+        @if (all.length === 0) {
           <li class="sk-empty" data-e2e="changes.none">{{ i18n.t('form.office.none') }}</li>
         }
       </ul>
@@ -44,22 +50,25 @@ import { FormApi } from './form.api';
 export class FormChangeListPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(FormApi);
-  private readonly children = signal<readonly FamilyFormChangesOf[] | undefined>(undefined);
+  protected readonly search = new ListSearch();
+  protected readonly children = signal<readonly FamilyFormChangesOf[] | undefined>(undefined);
   protected readonly failed = signal(false);
   private latest = 0;
 
   protected readonly rows = computed(() =>
-    this.children()?.map((c) => ({
-      id: c.studentId,
-      name: c.name,
-      meta: [
-        c.className,
-        this.i18n.t(c.changes === 1 ? 'form.office.one' : 'form.office.many', { count: c.changes }),
-        this.i18n.t('form.office.since', { date: zurichDay(c.since) }),
-      ]
-        .filter(Boolean)
-        .join(' · '),
-    })),
+    this.search
+      .find(this.children() ?? [], (c) => [c.name, c.className])
+      .map((c) => ({
+        id: c.studentId,
+        name: c.name,
+        meta: [
+          c.className,
+          this.i18n.t(c.changes === 1 ? 'form.office.one' : 'form.office.many', { count: c.changes }),
+          this.i18n.t('form.office.since', { date: zurichDay(c.since) }),
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      })),
   );
 
   constructor() {

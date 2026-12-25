@@ -64,6 +64,7 @@
   "reflection.hidden": "Diesen Rückblick sehen nur Kind, Coach und Schulleitung.",
   "reflection.unreadable": "Der Rückblick lässt sich im Moment nicht öffnen. Er ist noch gespeichert.",
   "filter": "Auswahl",
+  "search": "Name, Klasse oder Coach",
   "coach": "Coach",
   "coach.all": "Alle Coaches",
   "notKept": "Die Auswahl gilt nur auf dieser Seite. Sie konnte nicht gespeichert werden.",

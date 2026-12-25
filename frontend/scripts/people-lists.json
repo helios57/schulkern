@@ -4,6 +4,9 @@
       "path": "/dates/letters",
       "as": "andrea"
     },
+    "core/family-form/change-list.page": {
+      "path": "/family-form/changes"
+    },
     "core/family/family-changes.page": {
       "path": "/family-changes"
     },
@@ -41,6 +44,9 @@
     },
     "core/requests/requests.page": {
       "path": "/requests"
+    },
+    "core/school-year/children.page": {
+      "path": "/school-year/children"
     },
     "core/staff/staff-plan.page": {
       "path": "/people/staff-plan",
@@ -147,6 +153,9 @@
     },
     "features/schedules/decision.page": {
       "path": "/half-days/requests"
+    },
+    "features/weekplans/overview.page": {
+      "path": "/week-plans"
     }
   },
   "without": {
@@ -185,7 +194,12 @@
       "features/health/diagnosis.page",
       "features/health/profile.page",
       "features/learning/report.page",
-      "features/safety/missing.page"
+      "features/safety/missing.page",
+      "core/family-form/changes.page",
+      "core/school-year/child-new.page",
+      "core/school-year/child.page",
+      "features/weekplans/child.page",
+      "features/weekplans/form.page"
     ],
     "a family, a student or a member of the staff sees only what is her own": [
       "core/staff/my-week.page",
@@ -210,7 +224,9 @@
       "features/schedules/schedule.page",
       "core/family/child-standing",
       "core/shell/my-children",
-      "features/epochs/surveys/survey-list"
+      "features/epochs/surveys/survey-list",
+      "core/family-form/form.page",
+      "core/family-form/forms.page"
     ],
     "settings, dates, modules, messages: its rows are no people": [
       "core/dates/dates.page",
@@ -239,7 +255,13 @@
       "features/meals/import.page",
       "features/meals/menu.page",
       "features/safety/missing-settings.page",
-      "features/safety/templates.page"
+      "features/safety/templates.page",
+      "core/dates/import.page",
+      "core/dates/letter.page",
+      "core/family-form/form-settings.page",
+      "core/school-year/reset.page",
+      "core/school-year/school-year.page",
+      "features/weekplans/levels.page"
     ],
     "results of a survey never name who answered; a coach or an offering is no row to look for": [
       "features/epochs/surveys/results-list.page",
@@ -294,7 +316,8 @@
     "a choice of people in a form, with a field of its own where it is long": [
       "features/comm/conference-form",
       "features/epochs/office/several-panel",
-      "features/epochs/plan/grid-unlock-several"
+      "features/epochs/plan/grid-unlock-several",
+      "core/people/coach-deputies"
     ]
   }
 }

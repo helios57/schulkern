@@ -242,6 +242,28 @@ describe('the overview of the week plans', () => {
     expect((page.all('weekplans.many.text')[0] as HTMLInputElement).value).toBe('Gedicht');
   });
 
+  it('gives a task only to whom the search leaves, and keeps the ticks and the words of it', async () => {
+    const rows = [
+      { studentId: 'a', name: 'Leo K.', canEdit: true, plan: { id: 'pa' } },
+      { studentId: 'b', name: 'Mael W.', className: '3./4. Klasse', canEdit: true, plan: { id: 'pb' } },
+    ];
+    const two = Promise.resolve(ListWeekPlansResponse.fromPartial({ ...list, rows }));
+    const addToMany = vi.fn(() => Promise.resolve(1));
+    const page = await render(WeekPlansPage, { list: () => two, addToMany });
+    await page.click('weekplans.many.all');
+    await page.click('weekplans.many.open');
+    await page.type('weekplans.many.area', 'Lesen');
+    await page.type('weekplans.many.text', 'Gedicht');
+    await page.type('search', 'niemand');
+    expect(page.all('search.none')).toHaveLength(1);
+    expect((page.all('weekplans.many.text')[0] as HTMLInputElement).value).toBe('Gedicht');
+    expect((page.all('weekplans.many.save')[0] as HTMLButtonElement).disabled).toBe(true);
+    await page.type('search', 'mael 3./4.');
+    expect(page.text('search.found')).toBe('1 von 2');
+    await page.click('weekplans.many.save');
+    expect(addToMany).toHaveBeenCalledWith(['pb'], 'Lesen', expect.objectContaining({ text: 'Gedicht' }));
+  });
+
   it('a new plan is for the week she looks at', async () => {
     const rows = [{ studentId: 'a', name: 'Leo K.', canEdit: true }];
     const missing = Promise.resolve(ListWeekPlansResponse.fromPartial({ ...list, rows }));

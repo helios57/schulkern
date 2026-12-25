@@ -10,7 +10,9 @@ import type {
 } from '../../../gen/schulkern/weekplans/v1/weekplans';
 import { I18n } from '../../core/i18n/i18n';
 import { Leave, LeaveQuestion } from '../../core/leave';
+import { PeopleSearch } from '../../core/lists/people-search';
 import { PlaceChoice, PlaceFilter } from '../../core/lists/place-filter';
+import { ListSearch } from '../../core/lists/search';
 import { checked, numericDate, value } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
 import { Button } from '../../ui/button';
@@ -26,7 +28,7 @@ import { WeekPlansApi, dayOf, isoOf, reasonOf } from './weekplans.api';
  */
 @Component({
   selector: 'sk-week-plans-page',
-  imports: [Button, Chip, Field, Icon, Input, LeaveQuestion, PlaceFilter, RouterLink],
+  imports: [Button, Chip, Field, Icon, Input, LeaveQuestion, PeopleSearch, PlaceFilter, RouterLink],
   templateUrl: './overview.page.html',
   providers: [Leave],
   host: { class: 'sk-page', '[attr.data-kept]': 'kept()' },
@@ -60,14 +62,19 @@ export class WeekPlansPage {
   protected readonly pairs = computed<PlaceChoice[]>(() =>
     (this.data()?.levels ?? []).map((l) => ({ siteId: this.choice().siteId, levelId: l.id })),
   );
-  protected readonly missing = computed(() => (this.data()?.rows ?? []).filter((r) => r.missing).length);
-
-  /** The children who get a task together, by plan. */
-  private readonly ticked = signal<ReadonlySet<string>>(new Set());
-  protected readonly chosen = computed(() =>
-    (this.data()?.rows ?? []).filter((r) => r.canEdit && r.plan && this.ticked().has(r.plan.id)),
+  protected readonly search = new ListSearch();
+  /** The rows that the search leaves; the numbers and the task for several children follow them. */
+  protected readonly rows = computed(() =>
+    this.search.find(this.data()?.rows ?? [], (r) => [r.name, r.className, r.coachName]),
   );
-  protected readonly choosable = computed(() => (this.data()?.rows ?? []).filter((r) => r.canEdit && r.plan));
+  protected readonly missing = computed(() => this.rows().filter((r) => r.missing).length);
+
+  /** The children who get a task together, by plan: only those on the screen. Who is ticked and hidden by the search stays ticked and gets nothing. */
+  private readonly ticked = signal<ReadonlySet<string>>(new Set());
+  protected readonly chosen = computed(() => this.choosable().filter((r) => this.ticked().has(r.plan!.id)));
+  protected readonly choosable = computed(() => this.rows().filter((r) => r.canEdit && r.plan));
+  /** The card stays while the search hides everybody: a task that is being typed is not lost. */
+  protected readonly many = computed(() => (this.data()?.rows ?? []).some((r) => r.canEdit && r.plan));
   protected readonly task = signal<{ area: string; text: string; important: boolean } | undefined>(undefined);
   protected readonly tried = signal(false);
   protected readonly busy = signal(false);
@@ -152,8 +159,12 @@ export class WeekPlansPage {
   }
 
   protected toggleAll(): void {
-    const all = this.choosable().map((r) => r.plan!.id);
-    this.ticked.set(new Set(this.chosen().length === all.length ? [] : all));
+    const off = this.chosen().length === this.choosable().length;
+    const next = new Set(this.ticked());
+    for (const r of this.choosable())
+      if (off) next.delete(r.plan!.id);
+      else next.add(r.plan!.id);
+    this.ticked.set(next);
   }
 
   protected openTask(): void {

@@ -173,6 +173,10 @@ test('the office takes one answer over and declines another with a reason @UJ-17
   await page.getByTestId('people.tab.forms').click();
   await expect(page.getByTestId('changes.child')).toContainText('Mael Wyss');
   await expect(page.getByTestId('changes.child')).toContainText('2 Änderungen');
+  await page.getByTestId('search').fill('hofer');
+  await expect(page.getByTestId('search.none')).toContainText('Niemand gefunden.');
+  await page.getByTestId('search').fill('wyss');
+  await expect(page.getByTestId('search.found')).toHaveText('1 von 1');
   await shot('UJ-17.S162', 'FormChanges');
   // The values open with her second factor alone, and it has become too old.
   await server.clock.advance('11m');

@@ -33,6 +33,10 @@ test.describe('UJ-07 many children in one step', () => {
     await page.getByTestId('schoolyear.tab.children').click();
     await page.getByTestId('schoolyear.filter.show').selectOption('Ohne Coach');
     await expect(page.getByTestId('schoolyear.child.name')).toHaveCount(5);
+    await page.getByTestId('schoolyear.filter.search').fill(five[0]!);
+    await expect(page.getByTestId('schoolyear.child.name')).toHaveText([five[0]!]);
+    await expect(page.getByTestId('search.found')).toHaveText('1 von 5');
+    await page.getByTestId('schoolyear.filter.search').fill('');
     await page.getByTestId('schoolyear.children.all').check();
     await page.getByTestId('schoolyear.children.edit').click();
     for (const name of five) await expect(page.getByTestId('schoolyear.step.names')).toContainText(name);

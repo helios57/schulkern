@@ -245,6 +245,12 @@ test.describe('UJ-16 the week plans', () => {
     await page.goto('/week-plans');
     await expect(page.getByTestId('weekplans.many.open')).toBeDisabled();
     for (const child of ['Leo K.', 'Mael W.']) await row(page, child).getByTestId('weekplans.row.pick').check();
+    // Whom the search hides stays ticked and is not counted.
+    await page.getByTestId('search').fill('mael');
+    await expect(page.getByTestId('weekplans.row')).toHaveCount(1);
+    await expect(page.getByTestId('weekplans.many.open')).toContainText('(1)');
+    await page.getByTestId('search').fill('');
+    await expect(page.getByTestId('weekplans.many.open')).toContainText('(2)');
     await page.getByTestId('weekplans.many.open').click();
     await page.getByTestId('weekplans.many.save').click();
     await expect(page.getByTestId('weekplans.many.form')).toContainText('Gib dem Bereich einen Namen.');

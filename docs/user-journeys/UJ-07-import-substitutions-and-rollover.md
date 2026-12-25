@@ -43,8 +43,8 @@
 2. **Expected:** Ida stands under *Geht*: she is not in the new year, and nothing about her changes today, neither contract nor account. The class *Basisstufe* has 6 children in the new year. Mara's row reads *1. Klasse*, *Stufe: Kindergarten → Primarschule*, *Coach: Petra Lang* with *von Hand*, the other fields *Vorschlag*. Today both are still in *Basisstufe* with Miriam Hofer. Nobody is notified, also not Petra Lang.
 
 ### `UJ-07.S21` — Many Children in One Step, and Back
-1. **Action:** On `2027-05-24` `UP-09` removes the class teacher of the new *Basisstufe*. In *Kinder* she shows *Ohne Coach*, ticks *Alle auswählen* and sets the coach *Ruth Ammann*; she clicks *Rückgängig* and sets *Petra Lang* instead (screens: `Rollover`, `YearStudents`).
-2. **Expected:** *Ohne Coach* counts 5 (Ben, Ella, Jan, Lia, Nils; Mara has Petra by hand, Ida goes). Before saving the panel names the 5 and says *Niemand wird benachrichtigt*. After *Rückgängig* all 5 are open again as before, after the second save *Ohne Coach* is gone. One transaction and one audit row per child each time.
+1. **Action:** On `2027-05-24` `UP-09` removes the class teacher of the new *Basisstufe*. In *Kinder* she shows *Ohne Coach*, searches *Ben Aeschlimann*, empties the search, ticks *Alle auswählen* and sets the coach *Ruth Ammann*; she clicks *Rückgängig* and sets *Petra Lang* instead (screens: `Rollover`, `YearStudents`).
+2. **Expected:** *Ohne Coach* counts 5 (Ben, Ella, Jan, Lia, Nils; Mara has Petra by hand, Ida goes); with the search one of the 5 is left (*1 von 5*). Before saving the panel names the 5 and says *Niemand wird benachrichtigt*. After *Rückgängig* all 5 are open again as before, after the second save *Ohne Coach* is gone. One transaction and one audit row per child each time.
 
 ### `UJ-07.S22` — Classes of the New Year and Where a Group Goes
 1. **Action:** `UP-09` adds the class *OS 9* with the class teacher Simon Hunziker and 12 *Plätze*, and in *Wohin kommen die Kinder?* sends *OS 7/8 → OS 9, 5 Kinder* and *OS 8/9 → OS 9, 4 Kinder* there; she removes the class *OS 8/9* and gives *OS 7/8* 12 *Plätze* (screens: `Rollover`).

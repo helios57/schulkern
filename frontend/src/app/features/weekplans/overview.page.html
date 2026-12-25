@@ -54,6 +54,14 @@
     <button skButton variant="ghost" class="sk-self-start" (click)="toWeek(undefined)" data-e2e="weekplans.today">
       {{ i18n.t('weekplans.today') }}
     </button>
+    @if (d.rows.length > 0) {
+      <sk-people-search
+        [search]="search"
+        [hint]="i18n.t('weekplans.search')"
+        [shown]="rows().length"
+        [of]="d.rows.length"
+      />
+    }
     <div role="status">
       @if (d.noSchool) {
         <p class="sk-row sk-row--info sk-m0" data-e2e="weekplans.noSchool">{{ i18n.t('weekplans.noSchool') }}</p>
@@ -69,13 +77,19 @@
         <p class="sk-card sk-empty sk-m0" data-e2e="weekplans.nobody">{{ i18n.t('weekplans.nobody') }}</p>
       }
     </div>
-    @if (choosable().length > 0) {
+    @if (many()) {
       <section class="sk-card sk-vstack" aria-labelledby="wp-t-many" data-e2e="weekplans.many">
         <h2 class="sk-h3 sk-m0" id="wp-t-many">{{ i18n.t('weekplans.many') }}</h2>
         <p class="sk-help sk-m0">{{ i18n.t('weekplans.many.help') }}</p>
         <div class="sk-actions">
           <button skButton variant="ghost" (click)="toggleAll()" data-e2e="weekplans.many.all">
-            {{ i18n.t(chosen().length === choosable().length ? 'weekplans.many.none' : 'weekplans.many.all') }}
+            {{
+              i18n.t(
+                chosen().length > 0 && chosen().length === choosable().length
+                  ? 'weekplans.many.none'
+                  : 'weekplans.many.all'
+              )
+            }}
           </button>
           @if (!task()) {
             <button skButton [disabled]="chosen().length === 0" (click)="openTask()" data-e2e="weekplans.many.open">
@@ -138,7 +152,7 @@
       </section>
     }
     <ul class="sk-wp-list" data-e2e="weekplans.list">
-      @for (r of d.rows; track r.studentId) {
+      @for (r of rows(); track r.studentId) {
         <li class="sk-card sk-wp-row" data-e2e="weekplans.row">
           @if (r.canEdit && r.plan) {
             <label class="sk-wp-pick"

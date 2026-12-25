@@ -20,6 +20,7 @@ import { I18n, I18nKey } from '../i18n/i18n';
 import { Leave, LeaveQuestion } from '../leave';
 import { gradeText, numericDate, value } from '../people/labels';
 import { SessionStore } from '../rpc/session.store';
+import { kids } from './children';
 import { SchoolYearApi } from './school-year.api';
 
 /** The form of a class: a new one (id '') or the one being changed, with what it was opened with. */
@@ -143,7 +144,10 @@ export class SchoolYearPage {
 
   protected grade(group: YearGroup): string {
     const text = gradeText(group.grade);
-    return this.i18n.t('schoolyear.group.meta', { grade: this.i18n.t(text.key, text.params), n: group.children });
+    return this.i18n.t('schoolyear.group.meta', {
+      grade: this.i18n.t(text.key, text.params),
+      children: kids(this.i18n, group.children),
+    });
   }
 
   protected tooMany(c: YearClass): boolean {
@@ -152,8 +156,8 @@ export class SchoolYearPage {
 
   protected size(c: YearClass): string {
     return c.places
-      ? this.i18n.t('schoolyear.class.places', { n: c.children, places: c.places })
-      : this.i18n.t('schoolyear.class.children', { n: c.children });
+      ? this.i18n.t('schoolyear.class.places', { children: kids(this.i18n, c.children), places: c.places })
+      : kids(this.i18n, c.children);
   }
 
   /** The select of a group: when nothing was saved, it shows again where the group goes. */

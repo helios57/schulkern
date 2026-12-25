@@ -58,12 +58,8 @@
   }
 
   @if (editing() && chosen().length) {
-    <section
-      class="sk-sheet sk-vstack sk-sy-step"
-      [attr.aria-label]="i18n.t('schoolyear.step.title', { n: chosen().length })"
-      data-e2e="schoolyear.step"
-    >
-      <h2 class="sk-h3 sk-m0">{{ i18n.t('schoolyear.step.title', { n: chosen().length }) }}</h2>
+    <section class="sk-sheet sk-vstack sk-sy-step" [attr.aria-label]="stepTitle()" data-e2e="schoolyear.step">
+      <h2 class="sk-h3 sk-m0">{{ stepTitle() }}</h2>
       <p class="sk-sm sk-m0" data-e2e="schoolyear.step.names">{{ names() }}</p>
       <div class="sk-fieldrow">
         <sk-field [label]="i18n.t('people.field.class')">
@@ -109,24 +105,20 @@
           (click)="apply()"
           data-e2e="schoolyear.step.save"
         >
-          {{ i18n.t('schoolyear.step.title', { n: chosen().length }) }}
+          {{ stepTitle() }}
         </button>
       </div>
     </section>
   }
 
   <div role="search" class="sk-sy-filters" [attr.aria-label]="i18n.t('schoolyear.filter')">
-    <sk-field [label]="i18n.t('schoolyear.filter.search')">
-      <input
-        skInput
-        type="search"
-        autocomplete="off"
-        [placeholder]="i18n.t('schoolyear.filter.hint')"
-        [value]="query()"
-        (input)="query.set(value($event))"
-        data-e2e="schoolyear.filter.search"
-      />
-    </sk-field>
+    <sk-people-search
+      [search]="search"
+      [hint]="i18n.t('schoolyear.filter.hint')"
+      [shown]="list().length"
+      [of]="filtered().length"
+      name="schoolyear.filter.search"
+    />
     <sk-field [label]="i18n.t('people.field.class')">
       <select skInput (change)="className.set(value($event))" data-e2e="schoolyear.filter.class">
         <option value="" [selected]="className() === ''">{{ i18n.t('schoolyear.filter.allClasses') }}</option>
@@ -150,7 +142,7 @@
       <h2 class="sk-h3 sk-m0 sk-grow" id="sy-list" data-e2e="schoolyear.children.count">{{ count() }}</h2>
       @if (chosen().length && !editing()) {
         <button skButton variant="primary" (click)="edit()" data-e2e="schoolyear.children.edit">
-          {{ i18n.t('schoolyear.step.title', { n: chosen().length }) }}
+          {{ stepTitle() }}
         </button>
       }
       @if (list().length) {
@@ -164,7 +156,7 @@
         >
       }
     </div>
-    @if (list().length === 0) {
+    @if (filtered().length === 0) {
       <p class="sk-sm sk-muted sk-m0" data-e2e="schoolyear.children.empty">{{ i18n.t('schoolyear.children.empty') }}</p>
     } @else {
       <ul class="sk-list">

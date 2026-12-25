@@ -51,7 +51,7 @@ test.describe('UJ-07 the children of the next school year', () => {
     await expect(ida.getByTestId('schoolyear.child.meta')).toHaveText('Heute: 1. Klasse, Basisstufe');
     await expect(ida.getByTestId('schoolyear.child.mark')).toHaveText('Geht');
     await page.getByTestId('schoolyear.filter.class').selectOption('Basisstufe');
-    await expect(page.getByTestId('schoolyear.children.count')).toHaveText('6 Kinder, 1 gehen');
+    await expect(page.getByTestId('schoolyear.children.count')).toHaveText('6 Kinder, 1 geht');
     // The other fields follow the proposal.
     await openChild(page, 'Mara Egli');
     await expect(page.getByTestId('schoolyear.child.class').locator('option:checked')).toHaveText(

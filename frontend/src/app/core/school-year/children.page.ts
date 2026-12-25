@@ -7,8 +7,24 @@ import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
+import { PeopleSearch } from '../lists/people-search';
+import { ListSearch } from '../lists/search';
 import { checked, gradeLabel, value } from '../people/labels';
-import { KEEP, NONE, SHOWS, Show, Step, choiceOf, draftOf, filtered, inYear, marks, stepped } from './children';
+import {
+  KEEP,
+  NONE,
+  SHOWS,
+  Show,
+  Step,
+  choiceOf,
+  draftOf,
+  filtered,
+  inYear,
+  kids,
+  marks,
+  searched,
+  stepped,
+} from './children';
 import { SchoolYearApi } from './school-year.api';
 
 const SHOW_KEYS: Record<Show, I18nKey> = {
@@ -32,7 +48,7 @@ const untouched = (): Step => ({ classId: KEEP, coach: KEEP, stays: 'keep' });
  */
 @Component({
   selector: 'sk-year-children-page',
-  imports: [RouterLink, Button, Chip, Field, Input, Icon],
+  imports: [RouterLink, Button, Chip, Field, Input, Icon, PeopleSearch],
   templateUrl: './children.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,7 +68,7 @@ export class YearChildrenPage {
   /** No year is in preparation. */
   protected readonly gone = signal(false);
 
-  protected readonly query = signal('');
+  protected readonly search = new ListSearch();
   protected readonly className = signal('');
   protected readonly show = signal<Show>('all');
   protected readonly picked = signal<ReadonlySet<string>>(new Set());
@@ -61,9 +77,9 @@ export class YearChildrenPage {
   protected readonly saving = signal(false);
   protected readonly problem = signal('');
 
-  protected readonly list = computed(() =>
-    filtered(this.data()?.students ?? [], this.query(), this.className(), this.show()),
-  );
+  /** Whom the two choices leave, and of them whom the search finds. */
+  protected readonly filtered = computed(() => filtered(this.data()?.students ?? [], this.className(), this.show()));
+  protected readonly list = computed(() => this.search.find(this.filtered(), searched));
   /** Only what the list shows can be ticked, so a step never changes a child nobody sees. */
   protected readonly chosen = computed(() => this.list().filter((s) => this.picked().has(s.studentId)));
   protected readonly allPicked = computed(() => this.list().length > 0 && this.chosen().length === this.list().length);
@@ -80,8 +96,15 @@ export class YearChildrenPage {
     const here = this.list().filter(inYear).length;
     const goes = this.list().length - here;
     return goes
-      ? this.i18n.t('schoolyear.children.countGoes', { n: here, goes })
-      : this.i18n.t('schoolyear.children.count', { n: here });
+      ? this.i18n.t(goes === 1 ? 'schoolyear.children.countGoes.one' : 'schoolyear.children.countGoes', {
+          children: kids(this.i18n, here),
+          goes,
+        })
+      : kids(this.i18n, here);
+  });
+  protected readonly stepTitle = computed(() => {
+    const n = this.chosen().length;
+    return this.i18n.t(n === 1 ? 'schoolyear.step.title.one' : 'schoolyear.step.title', { n });
   });
 
   constructor() {
@@ -121,7 +144,7 @@ export class YearChildrenPage {
   }
 
   protected toggleAll(on: boolean): void {
-    this.picked.set(new Set(on ? this.list().map((s) => s.studentId) : []));
+    for (const s of this.list()) this.toggle(s.studentId, on);
   }
 
   protected edit(): void {
@@ -144,7 +167,9 @@ export class YearChildrenPage {
     await this.save(
       children.map((s) => ({ studentId: s.studentId, version: s.version, choice: stepped(s, step) })),
       children,
-      this.i18n.t('schoolyear.children.saved', { n: children.length }),
+      this.i18n.t(children.length === 1 ? 'schoolyear.children.saved.one' : 'schoolyear.children.saved', {
+        n: children.length,
+      }),
     );
   }
 

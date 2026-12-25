@@ -355,8 +355,8 @@
 2. **Expected:** With the tick the look back is gone from the page of Mirjam Keller, live, and nothing there says that there was one or that there is something hidden. Nora and `UP-04` still read it, with *"Diesen Rückblick sehen nur Kind, Coach und Schulleitung."*. Without the tick it is back on the page of Mirjam Keller.
 
 ### `UJ-16.S104` — One Task for Several Children
-1. **Action:** Leo and Mael have plans of this week, Leo's with the area *Lesen*, Mael's without it. `UP-04` ticks both in *Wochenplan*, clicks *Aufgabe hinzufügen (2)*, writes *Lesen* and *Gedicht auswendig lernen* and saves (screens: `WeekTasks`).
-2. **Expected:** Without an area or a task the form says what is missing. Afterwards the page says *Bei 2 Kindern hinzugefügt*, both plans count one task more, and in Mael's plan the area *Lesen* stands last with the task.
+1. **Action:** Leo and Mael have plans of this week, Leo's with the area *Lesen*, Mael's without it. `UP-04` ticks both in *Wochenplan*, searches *mael*, empties the search, clicks *Aufgabe hinzufügen (2)*, writes *Lesen* and *Gedicht auswendig lernen* and saves (screens: `WeekTasks`).
+2. **Expected:** With the search only Mael's row stands there and the button counts *(1)*; whom it hides stays ticked. Without an area or a task the form says what is missing. Afterwards the page says *Bei 2 Kindern hinzugefügt*, both plans count one task more, and in Mael's plan the area *Lesen* stands last with the task.
 
 ### `UJ-16.S105` — A Child Without a Login
 1. **Action:** Leo has no login and a released plan. In the coaching `UP-04` ticks off *Einmaleins 6er-Reihe* and writes the look back with him (*Herausforderungen*: *"Gut, aber etwas viel aufs Mal"*); Mirjam Keller has Leo's plan open (screens: `WeekTaskPlan`).

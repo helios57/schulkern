@@ -150,7 +150,7 @@ describe('the children of the year in preparation', () => {
     );
     expect(all('schoolyear.child')).toHaveLength(1);
     await press('schoolyear.children.all');
-    expect(texts('schoolyear.children.edit')).toEqual(['1 Kinder ändern']);
+    expect(texts('schoolyear.children.edit')).toEqual(['1 Kind ändern']);
   });
 });
 

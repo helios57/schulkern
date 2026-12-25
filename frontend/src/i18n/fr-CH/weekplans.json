@@ -64,6 +64,7 @@
   "reflection.hidden": "Seuls l’enfant, le coach et la direction voient ce retour.",
   "reflection.unreadable": "Le retour ne peut pas être ouvert pour le moment. Il est toujours enregistré.",
   "filter": "Sélection",
+  "search": "Nom, classe ou coach",
   "coach": "Coach",
   "coach.all": "Tous les coachs",
   "notKept": "La sélection ne vaut que sur cette page. Elle n’a pas pu être enregistrée.",

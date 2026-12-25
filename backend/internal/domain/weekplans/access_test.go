@@ -102,6 +102,23 @@ func TestRights_theTableOfTheProfiles(t *testing.T) {
 	same(t, "the deputy after her days", s.may("Petra Lang", s.leo)+" / "+s.may("Petra Lang", s.norah), "read / read sees:viel") // she coaches somebody at the level of Leo too
 }
 
+// A deputy for single coachees makes the plans of these and reads no others: not of the other coachees, not of the rest of their level (issue 519).
+func TestRights_aDeputyForSingleCoachees(t *testing.T) {
+	s := newSite(t)
+	lukas, jonas := s.as("Lukas Meier"), s.student("Jonas Flury")
+	for _, student := range []string{s.norah, jonas} {
+		_, err := s.write(lukas, student, "2027-01-11", "2027-01-15", false, area("Lesen", "Buch"))
+		s.ok(err)
+	}
+	s.deputy("Lukas Meier", "Miriam Hofer", "[2027-01-10,2027-01-13)")
+	same(t, "for all of them", s.may("Miriam Hofer", s.norah)+" / "+s.may("Miriam Hofer", jonas), "read draft edit tick / read draft edit tick")
+	s.exec(`UPDATE coach_deputies SET selected = true`)
+	s.exec(`INSERT INTO coach_deputy_students (deputy_id, student_id) SELECT deputy_id, $1::uuid FROM coach_deputies`, s.norah)
+	same(t, "for Norah alone", s.may("Miriam Hofer", s.norah)+" / "+s.may("Miriam Hofer", jonas), "read draft edit tick / -")
+	s.clock.Set(time.Date(2027, 1, 13, 8, 0, 0, 0, clock.Zurich))
+	same(t, "after her days", s.may("Miriam Hofer", s.norah)+" / "+s.may("Miriam Hofer", jonas), "- / -")
+}
+
 // Whoever may not know of a draft gets the answer of a plan that is not there, and nobody does more than she may.
 func TestRights_commands(t *testing.T) {
 	s := newSite(t)

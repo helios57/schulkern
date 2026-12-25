@@ -64,6 +64,7 @@
   "reflection.hidden": "Only the child, the coach and the head of school see this look back.",
   "reflection.unreadable": "The look back cannot be opened right now. It is still stored.",
   "filter": "Selection",
+  "search": "Name, class or coach",
   "coach": "Coach",
   "coach.all": "All coaches",
   "notKept": "The selection holds on this page only. It could not be saved.",

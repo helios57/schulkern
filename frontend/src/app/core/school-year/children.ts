@@ -1,9 +1,13 @@
 import type { YearChoice, YearStudent } from '../../../gen/schulkern/core/v1/school_year';
 import { YearCoachLost, YearStudentState } from '../../../gen/schulkern/core/v1/school_year';
 import type { ChipTone } from '../../ui/chip';
-import type { I18nKey } from '../i18n/i18n';
+import type { I18n, I18nKey } from '../i18n/i18n';
 
 // The children of a school year in preparation (slice 11A.2b, UJ-07.S6, S20, S21): what stands by hand, what a list shows and what a step changes.
+
+/** "1 Kind", "6 Kinder". */
+export const kids = (i18n: I18n, n: number): string =>
+  i18n.t(n === 1 ? 'schoolyear.kids.one' : 'schoolyear.kids', { n });
 
 /** The value of a select that follows the proposal. */
 export const PROPOSAL = '';
@@ -53,25 +57,24 @@ const SHOW: Record<Show, (s: YearStudent) => boolean> = {
   level: changesLevel,
 };
 
-const plain = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+/** Her class in the new year; who goes stands with her class of today. */
+const classOf = (s: YearStudent): string => (inYear(s) ? s.next?.className : s.today?.className) ?? '';
+
+/** What the search looks at: the name, the class and the coach. */
+export const searched = (s: YearStudent): readonly (string | undefined)[] => [
+  s.firstName,
+  s.lastName,
+  classOf(s),
+  s.next?.coachName,
+];
 
 /** The children a list shows: classId is a class of the new year, NONE for those without one and '' for every class. Who goes stands with her class of today. */
-export function filtered(
-  list: readonly YearStudent[],
-  query: string,
-  className: string,
-  show: Show,
-): readonly YearStudent[] {
-  const words = plain(query).split(/\s+/).filter(Boolean);
-  return list.filter((s) => {
-    const name = inYear(s) ? (s.next?.className ?? '') : (s.today?.className ?? '');
-    const text = plain([s.firstName, s.lastName, name, s.next?.coachName].join(' '));
-    return (
+export function filtered(list: readonly YearStudent[], className: string, show: Show): readonly YearStudent[] {
+  return list.filter(
+    (s) =>
       SHOW[show](s) &&
-      (className === '' || (className === NONE ? inYear(s) && !s.next?.classId : name === className)) &&
-      words.every((w) => text.includes(w))
-    );
-  });
+      (className === '' || (className === NONE ? inYear(s) && !s.next?.classId : classOf(s) === className)),
+  );
 }
 
 /** A mark beside a child. */
