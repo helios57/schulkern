@@ -59,25 +59,27 @@ test.describe('UJ-09 drills and emergencies', () => {
 
     // With everybody there the end asks nothing.
     await tickTheRest(petra, server, id);
-    await expect(petra.getByTestId('alarm.allThere')).toHaveText('Alle sind da');
+    await expect(petra.getByTestId('alarm.allThere')).toHaveText('Auf deiner Liste sind alle da');
     await shot('UJ-09.S86', 'AssemblyPoint', petra);
     await server.clock.set(tapsAt('14:12'));
     await petra.getByTestId('alarm.end').click();
     await expect(petra.getByTestId('alarm.end.told')).toHaveCount(0);
     await petra.getByTestId('alarm.end.yes').click();
-    await expect(petra.getByTestId('alarm.ended.allThere')).toHaveText('Alle sind da');
+    await expect(petra.getByTestId('alarm.ended.allThere')).toHaveText('Auf deiner Liste sind alle da');
     await expect(petra.getByTestId('alarm.toLog')).toHaveCount(0);
 
     // The log is the office's.
     await karin.goto('/attendance');
     await karin.getByTestId('attendance.alarms').click();
-    await expect(karin.getByTestId('alarm.logs.row')).toHaveText(/Ernstfall in Lernwil.*14:05 bis 14:12.*Alle sind da/);
+    await expect(karin.getByTestId('alarm.logs.row')).toHaveText(
+      /Ernstfall in Lernwil.*14:05 bis 14:12.*Auf deiner Liste sind alle da/,
+    );
     await shot('UJ-09.S86', 'AssemblyPoint', karin);
     await karin.getByTestId('alarm.logs.open').click();
     await expect(karin.getByTestId('alarm.log.over')).toHaveText('12.01.2027, 14:05 bis 14:12, 7 Minuten');
     await expect(karin.getByTestId('alarm.log.started')).toContainText('Petra Lang, 14:05, als Übung');
     await expect(karin.getByTestId('alarm.log.started')).toContainText('Lukas Meier, 14:08, es ist ein Ernstfall');
-    await expect(karin.getByTestId('alarm.log.missed')).toHaveText('Alle sind da');
+    await expect(karin.getByTestId('alarm.log.missed')).toHaveText('Auf deiner Liste sind alle da');
     await shot('UJ-09.S86', 'AssemblyPoint', karin);
     await petra.goto(`/attendance/alarms/${id}`);
     await expect(petra).toHaveURL('/');

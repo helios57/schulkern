@@ -259,7 +259,7 @@ type MissingCase struct {
 	// Who ended the alarm, or opened the case.
 	OpenedBy string `protobuf:"bytes,24,opt,name=opened_by,json=openedBy,proto3" json:"opened_by,omitempty"`
 	// The numbers of the parents, once the reader may call them: the office at once, the coach and whoever ended the alarm after the first take-over
-	// time. Never those of a guardian whom a pickup restriction names.
+	// time, or at once when nobody of the parents could be reached. Never those of a guardian whom a pickup restriction names.
 	Numbers []*MissingNumber `protobuf:"bytes,25,rep,name=numbers,proto3" json:"numbers,omitempty"`
 	// The number of the school.
 	SchoolPhone string `protobuf:"bytes,26,opt,name=school_phone,json=schoolPhone,proto3" json:"school_phone,omitempty"`
@@ -271,7 +271,7 @@ type MissingCase struct {
 	Closed string `protobuf:"bytes,29,opt,name=closed,proto3" json:"closed,omitempty"`
 	// Who closed it; for WITH_PARENT the guardian.
 	ClosedBy string `protobuf:"bytes,30,opt,name=closed_by,json=closedBy,proto3" json:"closed_by,omitempty"`
-	// The numbers come when nobody has decided within the take-over time, and not before.
+	// The numbers come when nobody has decided within the take-over time, and not before; false when nobody could be reached, because they are there then.
 	NumbersLater bool `protobuf:"varint,31,opt,name=numbers_later,json=numbersLater,proto3" json:"numbers_later,omitempty"`
 	// The parents should have been told, and nobody could be reached: somebody has to call.
 	NobodyReached bool `protobuf:"varint,32,opt,name=nobody_reached,json=nobodyReached,proto3" json:"nobody_reached,omitempty"`

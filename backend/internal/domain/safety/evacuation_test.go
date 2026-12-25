@@ -406,7 +406,9 @@ func TestEvacuation_emergencyAfterADrill(t *testing.T) {
 	sara.FirstName, sara.LastName = "Sara", "Wenger"
 	s.exec(`UPDATE evacuation_people SET standing = 'AWAY' WHERE student_id = $1::uuid`, emma)
 	s.exec(`UPDATE evacuation_people SET standing = 'JUST_LEFT' WHERE student_id = $1::uuid`, mia)
-	s.ticks(lukas, svc, id, sara, tick(emma, there, 0), tick(mia, there, 0))
+	kevin := s.id("Kevin Imhof")
+	s.exec(`UPDATE evacuation_people SET standing = 'AWAY' WHERE student_id = $1::uuid`, kevin)
+	s.ticks(lukas, svc, id, sara, tick(emma, there, 0), tick(mia, there, 0), tick(kevin, missing, 0))
 	s.at(12, "14:11")
 	s.starts(petra, svc, anAlarm)
 	s.all(petra, svc, id)
@@ -416,11 +418,15 @@ func TestEvacuation_emergencyAfterADrill(t *testing.T) {
 			t.Errorf("%s in the emergency: %v", name, p)
 		}
 	}
+	// Somebody had said in the drill that Kevin is missing, and nobody has said anything since.
+	if p := of(l, "Kevin Imhof"); p.State != open || p.Hint != "" || !p.Missed {
+		t.Errorf("Kevin in the emergency: %v", p)
+	}
 	want(t, "the end without them", second(svc.EndEvacuation(s.as(petra), &safetyv1.EndEvacuationRequest{IdempotencyKey: key(), EvacuationId: id, Told: "x"})), codes.Aborted, "stale")
-	if err := second(svc.EndEvacuation(s.as(petra), &safetyv1.EndEvacuationRequest{IdempotencyKey: key(), EvacuationId: id, Told: "x", MissingIds: []string{sara.PersonId, emma, mia}})); err != nil {
+	if err := second(svc.EndEvacuation(s.as(petra), &safetyv1.EndEvacuationRequest{IdempotencyKey: key(), EvacuationId: id, Told: "x", MissingIds: []string{sara.PersonId, emma, mia, kevin}})); err != nil {
 		t.Fatal(err)
 	}
-	if n := s.list(petra, svc, id).Evacuation.End.Missing; n.Children != 2 || n.Visits != 1 {
+	if n := s.list(petra, svc, id).Evacuation.End.Missing; n.Children != 3 || n.Visits != 1 {
 		t.Errorf("missing at the end: %v", n)
 	}
 

@@ -37399,7 +37399,7 @@
           },
           "late": {
             "$ref": "#/components/schemas/schulkern.safety.v1.EvacuationTick",
-            "description": "A tick that arrived after the end, the last one."
+            "description": "What the ticks say together that arrived after the end."
           },
           "level": {
             "description": "Its name.",
@@ -37408,6 +37408,10 @@
           "levelId": {
             "description": "The level she stands with; empty for none.",
             "type": "string"
+          },
+          "missed": {
+            "description": "Somebody said in the drill before the emergency that she is missing: she is, until somebody says something else.",
+            "type": "boolean"
           },
           "name": {
             "description": "First name and initial, or the whole name where two would read alike.",
@@ -38200,14 +38204,14 @@
             "type": "array"
           },
           "numbers": {
-            "description": "The numbers of the parents, once the reader may call them: the office at once, the coach and whoever ended the alarm after the first take-over time. Never those of a guardian whom a pickup restriction names.",
+            "description": "The numbers of the parents, once the reader may call them: the office at once, the coach and whoever ended the alarm after the first take-over time, or at once when nobody of the parents could be reached. Never those of a guardian whom a pickup restriction names.",
             "items": {
               "$ref": "#/components/schemas/schulkern.safety.v1.MissingNumber"
             },
             "type": "array"
           },
           "numbersLater": {
-            "description": "The numbers come when nobody has decided within the take-over time, and not before.",
+            "description": "The numbers come when nobody has decided within the take-over time, and not before; false when nobody could be reached, because they are there then.",
             "type": "boolean"
           },
           "office": {

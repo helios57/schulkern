@@ -84,20 +84,21 @@ function added(mark: EvacuationMark, everybody: readonly EvacuationPerson[]): Ev
 }
 
 /**
- * Somebody says that she is missing, or nobody has ticked her although she was expected, or was there in the drill before the emergency (hint): she can be
- * back in the house, wherever she stands on the list.
+ * Somebody says that she is missing, or nobody has ticked her although she was expected, was there in the drill before the emergency (hint: she can be back
+ * in the house) or was said to be missing in it, wherever she stands on the list.
  */
 export const missing = (p: EvacuationPerson): boolean =>
   p.state === EvacuationState.EVACUATION_STATE_MISSING ||
   (p.state === EvacuationState.EVACUATION_STATE_OPEN &&
-    (p.group === EvacuationGroup.EVACUATION_GROUP_EXPECTED || p.hint !== ''));
+    (p.group === EvacuationGroup.EVACUATION_GROUP_EXPECTED || p.hint !== '' || p.missed));
 
 /** She had just left or was about to come, and nobody has said anything about her. */
 export const unsettled = (p: EvacuationPerson): boolean =>
   (p.group === EvacuationGroup.EVACUATION_GROUP_JUST_LEFT ||
     p.group === EvacuationGroup.EVACUATION_GROUP_ABOUT_TO_COME) &&
   p.state === EvacuationState.EVACUATION_STATE_OPEN &&
-  p.hint === '';
+  p.hint === '' &&
+  !p.missed;
 
 /** How many children, adults and visitors. */
 export function countWho(people: readonly EvacuationPerson[]): { children: number; adults: number; visits: number } {

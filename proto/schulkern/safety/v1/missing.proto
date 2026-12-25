@@ -114,7 +114,7 @@ message MissingCase {
   // Who ended the alarm, or opened the case.
   string opened_by = 24;
   // The numbers of the parents, once the reader may call them: the office at once, the coach and whoever ended the alarm after the first take-over
-  // time. Never those of a guardian whom a pickup restriction names.
+  // time, or at once when nobody of the parents could be reached. Never those of a guardian whom a pickup restriction names.
   repeated MissingNumber numbers = 25;
   // The number of the school.
   string school_phone = 26;
@@ -126,7 +126,7 @@ message MissingCase {
   string closed = 29;
   // Who closed it; for WITH_PARENT the guardian.
   string closed_by = 30;
-  // The numbers come when nobody has decided within the take-over time, and not before.
+  // The numbers come when nobody has decided within the take-over time, and not before; false when nobody could be reached, because they are there then.
   bool numbers_later = 31;
   // The parents should have been told, and nobody could be reached: somebody has to call.
   bool nobody_reached = 32;

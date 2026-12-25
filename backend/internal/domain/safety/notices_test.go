@@ -18,7 +18,7 @@ func TestRenderAlarm(t *testing.T) {
 	}{
 		{notify.Params{Subject: alarmStarted, Before: "EMERGENCY|14:05|12.01.2027|Lernwil"}, authz.RoleTeacher, "Ernstfall in Lernwil seit 14:05. Geh zum Sammelplatz und hilf beim Zählen.", alarmPath("x")},
 		{notify.Params{Subject: alarmStarted, Before: "DRILL|14:05|12.01.2027|"}, authz.RoleKitchenStaff, "Übung seit 14:05. Geh zum Sammelplatz und hilf beim Zählen.", notify.NotificationsPath},
-		{notify.Params{Subject: alarmEnded, Before: "DRILL|14:05|12.01.2027|Lernwil", After: "0|0|0"}, authz.RoleTeacher, "Übung in Lernwil beendet: Alle sind da.", alarmPath("x")},
+		{notify.Params{Subject: alarmEnded, Before: "DRILL|14:05|12.01.2027|Lernwil", After: "0|0|0"}, authz.RoleTeacher, "Übung in Lernwil beendet: Auf deiner Liste sind alle da.", alarmPath("x")},
 		{notify.Params{Subject: alarmEnded, Before: "DRILL|14:05|12.01.2027|Lernwil", After: "0|1|1"}, authz.RoleTeacher, "Übung in Lernwil beendet: 1 erwachsene Person und 1 Besuch fehlen.", alarmPath("x")},
 		{notify.Params{Subject: alarmEnded, Before: "DRILL|14:05|12.01.2027|Lernwil"}, authz.RoleTeacher, "Übung in Lernwil beendet.", alarmPath("x")},
 		{notify.Params{Subject: alarmEnded, Before: "DRILL|14:05|12.01.2027|Lernwil", After: "?"}, authz.RoleTeacher, "Übung in Lernwil beendet.", alarmPath("x")},

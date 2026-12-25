@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, inject } from
 import { alarmOwner } from '../../core/alarm-mark';
 import { AuthService } from '../../core/auth/auth.service';
 import { I18n } from '../../core/i18n/i18n';
-import { PageOwner, SERVER_WAIT_MS } from '../../core/page-owner';
+import { PageOwner } from '../../core/page-owner';
 import { AlarmDesk } from './alarm-desk';
 import { AssemblyList } from './assembly-list';
 
@@ -11,6 +11,8 @@ import { AssemblyList } from './assembly-list';
  * somebody waits to send her ticks.
  */
 const ASK_MS = 1000;
+/** How long one question may take: the network of a schoolyard is slow, and an answer that comes late is one. */
+const ANSWER_MS = 10_000;
 
 /**
  * The running alarm on a phone that has dropped the page while there is no network (board AssemblyPoint; UJ-09.S90): the list that this device keeps, and
@@ -60,7 +62,7 @@ export class StandbyPage {
     if (this.asking) return;
     this.asking = true;
     try {
-      await this.auth.session(SERVER_WAIT_MS);
+      await this.auth.session(ANSWER_MS);
     } catch {
       this.asking = false; // still nobody there
       return;

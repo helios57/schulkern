@@ -49,7 +49,7 @@
         @for (m of missing(l); track $index) {
           <div>{{ m }}</div>
         } @empty {
-          {{ allThere(l) ? i18n.t('alarm.allThere') : i18n.t('attendance.nobody') }}
+          {{ allThere(l) ? i18n.t('alarm.allThere') : i18n.t('alarm.open.nobody') }}
         }
       </dd>
       @if (l.asked.length > 0) {

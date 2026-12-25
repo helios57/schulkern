@@ -370,4 +370,61 @@ describe('AlarmDesk', () => {
     await settle();
     expect([desk.all().length, below.lists.size]).toEqual([0, 0]);
   });
+
+  const kept = () =>
+    GetEvacuationListsResponse.fromPartial({
+      clock: '14:00',
+      leftSeconds: 3600,
+      me: 'Lukas Meier',
+      people: [{ id: 'mia', name: 'mia' }],
+      moments: [{ from: '13:00', seats: [{ person: 0, group: EvacuationGroup.EVACUATION_GROUP_EXPECTED }] }],
+    });
+
+  it('goes on under the alarm of the school once its own start has arrived, and forgets it with the end', async () => {
+    const { desk, port, connected, sent } = setUp();
+    await desk.keepLists(kept());
+    vi.advanceTimersByTime(120_000);
+    connected.set(false);
+    const { id } = (await desk.start(DRILL, ''))!;
+    expect(desk.view(id)!.answer.clock).toBe('14:00');
+    expect(desk.view(id)!.alarm.since).toBe('14:02');
+    await desk.tick(id, 'mia', THERE);
+    // The start arrives, and the list of the school does not come yet: his own goes on, and the running alarms were asked for before.
+    port.get = () => new Promise(() => undefined);
+    connected.set(true);
+    const asked = performance.now();
+    await settle();
+    expect([sent.start.length, sent.mark.length]).toEqual([1, 1]);
+    desk.runs([], asked);
+    expect(desk.all().map((v) => [v.alarm.id, v.local, v.current])).toEqual([['a', false, false]]);
+    expect(open(desk, 'a')).toEqual([]);
+    expect([...below.lists.keys()]).toEqual(['a']);
+    // The network goes again: ticking goes on under the same alarm, also after a reload.
+    connected.set(false);
+    await desk.tick('a', 'mia', OPEN);
+    expect(open(desk, 'a')).toEqual(['mia']);
+    await desk.forget('a');
+    expect([desk.all().length, below.lists.size]).toEqual([0, 0]);
+  });
+
+  it('takes no list from before a gap in the connection for one of now', async () => {
+    const { desk, port, connected } = setUp();
+    await desk.read('a');
+    connected.set(false);
+    await settle();
+    await desk.tick('a', 'mia', THERE);
+    port.get = () => new Promise(() => undefined);
+    connected.set(true);
+    await settle();
+    expect([desk.waiting(), desk.view('a')!.current]).toEqual([0, false]);
+  });
+
+  it('drops the list of an alarm that the school does not give any more', async () => {
+    const { desk, port } = setUp();
+    await desk.read('a');
+    port.get = () => Promise.reject(new GrpcError(GrpcStatus.NOT_FOUND, 'evacuation'));
+    await expect(desk.read('a')).rejects.toThrow();
+    await settle();
+    expect(desk.all()).toHaveLength(0);
+  });
 });

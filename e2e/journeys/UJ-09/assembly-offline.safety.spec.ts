@@ -1,5 +1,15 @@
 import { expect, test } from '../../fixtures';
-import { isMissing, isThere, openAlarm, plannedAtLernwil, startByRpc, tick, tapsAt } from '../../fixtures/alarm';
+import {
+  endByRpc,
+  isMissing,
+  isThere,
+  openAlarm,
+  plannedAtLernwil,
+  startByRpc,
+  tick,
+  tickTheRest,
+  tapsAt,
+} from '../../fixtures/alarm';
 import { simonEmail, signIn, storedFactor, useSession } from '../../fixtures/login';
 import { PETRA } from '../../fixtures/lists';
 import { losesNetwork } from '../../fixtures/offline';
@@ -118,6 +128,7 @@ test.describe('UJ-09 the assembly point without a network', () => {
     await expect(lukas.getByTestId('alarm.start.offline')).toContainText('Kein Netz: Niemand wird informiert');
     await lukas.getByTestId('alarm.start.emergency').click();
     await expect(lukas.getByTestId('alarm.nobodyTold')).toContainText('Niemand ist informiert.');
+    await expect(lukas.getByTestId('alarm.head')).toContainText('Stand 14:00.');
     await expect(lukas.getByTestId('alarm.call.118')).toBeVisible();
     await expect(lukas.getByTestId('alarm.open')).toHaveText(String(expected));
     await tick(lukas, 'Mia R.');
@@ -145,5 +156,11 @@ test.describe('UJ-09 the assembly point without a network', () => {
     await expect(karin.getByTestId('alarm.log.started')).toContainText('Lukas Meier, 14:00, als Ernstfall');
     await expect(karin.getByTestId('alarm.log.started')).toContainText('Karin Tobler, 14:03, als Übung');
     await expect(karin.getByTestId('alarm.log.line')).toHaveCount(2);
+    // It ends while he looks at something else: nothing of the start on his device keeps the red bar there.
+    await lukas.getByTestId('shell.nav.daily').click();
+    await expect(lukas.getByTestId('alarm.bar')).toHaveCount(1);
+    await tickTheRest(karin, server, id);
+    await endByRpc(karin, server, id);
+    await expect(lukas.getByTestId('alarm.bar')).toHaveCount(0);
   });
 });

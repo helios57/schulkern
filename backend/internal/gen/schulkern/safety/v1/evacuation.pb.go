@@ -437,8 +437,10 @@ type EvacuationPerson struct {
 	Hint string `protobuf:"bytes,17,opt,name=hint,proto3" json:"hint,omitempty"`
 	// What was answered about her after the end.
 	Answer EvacuationAnswer `protobuf:"varint,18,opt,name=answer,proto3,enum=schulkern.safety.v1.EvacuationAnswer" json:"answer,omitempty"`
-	// A tick that arrived after the end, the last one.
-	Late          *EvacuationTick `protobuf:"bytes,19,opt,name=late,proto3" json:"late,omitempty"`
+	// What the ticks say together that arrived after the end.
+	Late *EvacuationTick `protobuf:"bytes,19,opt,name=late,proto3" json:"late,omitempty"`
+	// Somebody said in the drill before the emergency that she is missing: she is, until somebody says something else.
+	Missed        bool `protobuf:"varint,20,opt,name=missed,proto3" json:"missed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -604,6 +606,13 @@ func (x *EvacuationPerson) GetLate() *EvacuationTick {
 		return x.Late
 	}
 	return nil
+}
+
+func (x *EvacuationPerson) GetMissed() bool {
+	if x != nil {
+		return x.Missed
+	}
+	return false
 }
 
 // How many children, adults and visitors.
@@ -2687,7 +2696,7 @@ const file_schulkern_safety_v1_evacuation_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12:\n" +
 	"\x05state\x18\x02 \x01(\x0e2$.schulkern.safety.v1.EvacuationStateR\x05state\x12\x0e\n" +
 	"\x02by\x18\x03 \x01(\tR\x02by\x12\x14\n" +
-	"\x05clock\x18\x04 \x01(\tR\x05clock\"\xc3\x05\n" +
+	"\x05clock\x18\x04 \x01(\tR\x05clock\"\xdb\x05\n" +
 	"\x10EvacuationPerson\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1b\n" +
@@ -2709,7 +2718,8 @@ const file_schulkern_safety_v1_evacuation_proto_rawDesc = "" +
 	"\x05ticks\x18\x10 \x03(\v2#.schulkern.safety.v1.EvacuationTickR\x05ticks\x12\x12\n" +
 	"\x04hint\x18\x11 \x01(\tR\x04hint\x12=\n" +
 	"\x06answer\x18\x12 \x01(\x0e2%.schulkern.safety.v1.EvacuationAnswerR\x06answer\x127\n" +
-	"\x04late\x18\x13 \x01(\v2#.schulkern.safety.v1.EvacuationTickR\x04late\"]\n" +
+	"\x04late\x18\x13 \x01(\v2#.schulkern.safety.v1.EvacuationTickR\x04late\x12\x16\n" +
+	"\x06missed\x18\x14 \x01(\bR\x06missed\"]\n" +
 	"\x0fEvacuationCount\x12\x1a\n" +
 	"\bchildren\x18\x01 \x01(\x05R\bchildren\x12\x16\n" +
 	"\x06adults\x18\x02 \x01(\x05R\x06adults\x12\x16\n" +

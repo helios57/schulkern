@@ -155,10 +155,12 @@ describe('AssemblyList', () => {
       person('Sara', { group: EvacuationGroup.EVACUATION_GROUP_ADDED, hint }),
       person('Levin', { group: EvacuationGroup.EVACUATION_GROUP_AWAY, hint }),
       person('Leo', { group: EvacuationGroup.EVACUATION_GROUP_AWAY }),
+      person('Lea', { group: EvacuationGroup.EVACUATION_GROUP_AWAY, missed: true }),
     ]);
     await show();
-    expect(rows('missing')).toEqual(['Sara', 'Levin']);
+    expect(rows('missing')).toEqual(['Sara', 'Levin', 'Lea']);
     expect(rows('beside')).toEqual(['Leo']);
-    expect(at('alarm.open')!.textContent!.trim()).toBe('2');
+    expect(at('alarm.open')!.textContent!.trim()).toBe('3');
+    expect(at('alarm.missing')!.textContent).toContain('in der Übung als fehlend gemeldet');
   });
 });

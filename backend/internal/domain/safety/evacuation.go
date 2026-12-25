@@ -139,6 +139,8 @@ type somebody struct {
 	state                  state
 	heads                  []tick
 	hint                   *time.Time
+	// missed: somebody said in the drill before the emergency that she is missing.
+	missed bool
 	// sight is what the ticks that arrived after the end say of her.
 	sight    *tick
 	reported bool
@@ -156,15 +158,15 @@ func (p *somebody) full() string {
 	return strings.TrimSpace(p.first + " " + p.last)
 }
 
-// missing: somebody says that she is missing, or nobody has ticked her although she was expected, or was there in the drill before the emergency: whoever stood
-// at the assembly point then can be back in the house, whatever her standing.
+// missing: somebody says that she is missing, or nobody has ticked her although she was expected, was there in the drill before the emergency, or was said to
+// be missing in it: whoever stood at the assembly point then can be back in the house, and whoever was missed was not found, whatever her standing.
 func (p *somebody) missing() bool {
-	return p.state == stateMissing || p.state == stateOpen && (p.standing == expected || p.hint != nil)
+	return p.state == stateMissing || p.state == stateOpen && (p.standing == expected || p.hint != nil || p.missed)
 }
 
 // unsettled: she had just left or was about to come, and nobody has said anything about her.
 func (p *somebody) unsettled() bool {
-	return (p.standing == justLeft || p.standing == aboutToCome) && p.state == stateOpen && p.hint == nil
+	return (p.standing == justLeft || p.standing == aboutToCome) && p.state == stateOpen && p.hint == nil && !p.missed
 }
 
 // shown: whoever was added and taken back stands on no list, unless somebody saw her after the end.
@@ -224,8 +226,11 @@ func readPeople(ctx context.Context, db command.Querier, a *alarm) ([]*somebody,
 		p.name = names[p.id]
 		counting, before := since(p.ticks, from)
 		p.state, p.heads = stand(counting)
-		if was, heads := stand(before); was == statePresent {
+		switch was, heads := stand(before); was {
+		case statePresent:
 			p.hint = &heads[0].tapped
+		case stateMissing:
+			p.missed = true
 		}
 		p.sight = sight(p.ticks, from)
 	}
@@ -307,7 +312,7 @@ var wireAnswer = map[string]safetyv1.EvacuationAnswer{wentHome: safetyv1.Evacuat
 
 func (p *somebody) wire() *safetyv1.EvacuationPerson {
 	out := &safetyv1.EvacuationPerson{Id: p.id, Name: p.name, FullName: p.full(), ClassName: p.class, Who: wireWho[p.who], LevelId: p.levelID, Level: p.level,
-		Group: wireStanding[p.standing], Note: safetyv1.AttendanceNote(p.why), Site: p.otherSite, From: p.from, Until: p.until, Remark: p.remark, Reported: p.reported,
+		Group: wireStanding[p.standing], Note: safetyv1.AttendanceNote(p.why), Site: p.otherSite, From: p.from, Until: p.until, Remark: p.remark, Reported: p.reported, Missed: p.missed,
 		State: p.state, Answer: wireAnswer[p.answer]}
 	for _, t := range p.heads {
 		out.Ticks = append(out.Ticks, t.wire())

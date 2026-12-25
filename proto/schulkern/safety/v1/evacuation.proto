@@ -128,8 +128,10 @@ message EvacuationPerson {
   string hint = 17;
   // What was answered about her after the end.
   EvacuationAnswer answer = 18;
-  // A tick that arrived after the end, the last one.
+  // What the ticks say together that arrived after the end.
   EvacuationTick late = 19;
+  // Somebody said in the drill before the emergency that she is missing: she is, until somebody says something else.
+  bool missed = 20;
 }
 
 // How many children, adults and visitors.

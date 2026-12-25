@@ -138,7 +138,7 @@ export interface MissingCase {
   openedBy: string;
   /**
    * The numbers of the parents, once the reader may call them: the office at once, the coach and whoever ended the alarm after the first take-over
-   * time. Never those of a guardian whom a pickup restriction names.
+   * time, or at once when nobody of the parents could be reached. Never those of a guardian whom a pickup restriction names.
    */
   numbers: MissingNumber[];
   /** The number of the school. */
@@ -151,7 +151,7 @@ export interface MissingCase {
   closed: string;
   /** Who closed it; for WITH_PARENT the guardian. */
   closedBy: string;
-  /** The numbers come when nobody has decided within the take-over time, and not before. */
+  /** The numbers come when nobody has decided within the take-over time, and not before; false when nobody could be reached, because they are there then. */
   numbersLater: boolean;
   /** The parents should have been told, and nobody could be reached: somebody has to call. */
   nobodyReached: boolean;

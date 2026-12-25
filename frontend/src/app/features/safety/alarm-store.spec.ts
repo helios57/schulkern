@@ -153,6 +153,16 @@ describe('the store of a running alarm below the vault', () => {
     expect(await lists(store)).toEqual([]);
     expect((await store.read()).steps).toHaveLength(1);
 
+    // A tick that is written while the last list goes is not lost with it.
+    await store.removeSteps(['s']);
+    await store.putList('a', bytes('list'));
+    void store.dropList('a');
+    await store.addStep('w', bytes('tick'));
+    store = as('lukas');
+    expect((await store.read()).steps.map((s) => s.id)).toEqual(['w']);
+    await store.removeSteps(['w']);
+    expect([alarmOwner(), await raw()]).toEqual(['', []]);
+
     // What was asked before she signed out and waited its turn is not written after it.
     void store.putList('a', bytes('one'));
     const late = store.addStep('t', bytes('two'));

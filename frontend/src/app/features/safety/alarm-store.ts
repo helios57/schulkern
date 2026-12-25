@@ -40,6 +40,8 @@ export class AlarmStore {
   private open: Promise<IDBDatabase> | undefined;
   private last: Promise<unknown> = Promise.resolve();
   private readonly written = signal(true);
+  /** How many writes wait their turn: while one does, nothing of the store goes. */
+  private writes = 0;
   /** The page was opened from the kept files (public/kept.js), or has kept them. */
   private readonly app = signal(document.documentElement.hasAttribute('data-kept'));
 
@@ -95,6 +97,8 @@ export class AlarmStore {
     if (alarmOwner() !== account) this.last = this.last.then(() => this.close());
     dropAlarm(account);
     markAlarm(account);
+    this.writes++;
+    this.last = this.last.then(() => void this.writes--);
     this.written.set(
       await this.queued(async (db) => {
         const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -137,7 +141,7 @@ export class AlarmStore {
   private async tidy(db: IDBDatabase): Promise<void> {
     const t = db.transaction(['lists', 'steps']);
     const left = await Promise.all([ask(t.objectStore('lists').count()), ask(t.objectStore('steps').count())]);
-    if (left[0] + left[1] === 0) dropAlarm();
+    if (left[0] + left[1] === 0 && this.writes === 0) dropAlarm();
   }
 
   private bound(): Uint8Array<ArrayBuffer> {

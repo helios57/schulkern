@@ -82,6 +82,6 @@ test.describe('UJ-09 counting without numbers', () => {
     const notices = claudia.getByTestId('shell.main');
     await expect(notices).toContainText('Übung in Lernwil beendet.');
     await expect(notices).not.toContainText('fehlt');
-    await expect(notices).not.toContainText('Alle sind da');
+    await expect(notices).not.toContainText('sind alle da');
   });
 });

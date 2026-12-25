@@ -344,8 +344,12 @@ export interface EvacuationPerson {
   hint: string;
   /** What was answered about her after the end. */
   answer: EvacuationAnswer;
-  /** A tick that arrived after the end, the last one. */
-  late: EvacuationTick | undefined;
+  /** What the ticks say together that arrived after the end. */
+  late:
+    | EvacuationTick
+    | undefined;
+  /** Somebody said in the drill before the emergency that she is missing: she is, until somebody says something else. */
+  missed: boolean;
 }
 
 /** How many children, adults and visitors. */
@@ -838,6 +842,7 @@ function createBaseEvacuationPerson(): EvacuationPerson {
     hint: "",
     answer: 0,
     late: undefined,
+    missed: false,
   };
 }
 
@@ -899,6 +904,9 @@ export const EvacuationPerson: MessageFns<EvacuationPerson> = {
     }
     if (message.late !== undefined) {
       EvacuationTick.encode(message.late, writer.uint32(154).fork()).join();
+    }
+    if (message.missed !== false) {
+      writer.uint32(160).bool(message.missed);
     }
     return writer;
   },
@@ -1068,6 +1076,14 @@ export const EvacuationPerson: MessageFns<EvacuationPerson> = {
             message.late = EvacuationTick.decode(reader, reader.uint32());
             continue;
           }
+          case 20: {
+            if (tag !== 160) {
+              break;
+            }
+
+            message.missed = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1115,6 +1131,7 @@ export const EvacuationPerson: MessageFns<EvacuationPerson> = {
       hint: isSet(object.hint) ? globalThis.String(object.hint) : "",
       answer: isSet(object.answer) ? evacuationAnswerFromJSON(object.answer) : 0,
       late: isSet(object.late) ? EvacuationTick.fromJSON(object.late) : undefined,
+      missed: isSet(object.missed) ? globalThis.Boolean(object.missed) : false,
     };
   },
 
@@ -1177,6 +1194,9 @@ export const EvacuationPerson: MessageFns<EvacuationPerson> = {
     if (message.late !== undefined) {
       obj.late = EvacuationTick.toJSON(message.late);
     }
+    if (message.missed !== false) {
+      obj.missed = message.missed;
+    }
     return obj;
   },
 
@@ -1206,6 +1226,7 @@ export const EvacuationPerson: MessageFns<EvacuationPerson> = {
     message.late = (object.late !== undefined && object.late !== null)
       ? EvacuationTick.fromPartial(object.late)
       : undefined;
+    message.missed = object.missed ?? false;
     return message;
   },
 };

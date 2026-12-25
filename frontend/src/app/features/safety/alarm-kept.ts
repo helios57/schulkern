@@ -48,6 +48,7 @@ export function toKeep(answer: GetEvacuationResponse): GetEvacuationResponse {
         state: p.state,
         ticks: p.ticks.map((t) => ({ ...t, by: short(t.by) })),
         hint: p.hint,
+        missed: p.missed,
       });
     }),
     levels: answer.levels,

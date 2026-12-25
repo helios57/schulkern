@@ -74,6 +74,7 @@ export function metaText(i18n: Texts, p: EvacuationPerson): string {
     noteText(i18n, p, true),
     p.reported && i18n.t('alarm.reported'),
     p.hint && i18n.t('alarm.hint', { time: p.hint }),
+    p.missed && p.state === EvacuationState.EVACUATION_STATE_OPEN && i18n.t('alarm.missed.drill'),
     counts.length > 0 && tickedText(i18n, counts),
   ]
     .filter(Boolean)

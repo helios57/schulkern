@@ -113,6 +113,8 @@ interface Held {
   answer: GetEvacuationResponse;
   /** When it was read, by the time the page has run. */
   ran: number;
+  /** When the school said last that this alarm is there; it is no part of what an earlier answer could deny. */
+  known: number;
   local: boolean;
 }
 
@@ -172,6 +174,13 @@ export class AlarmDesk {
     // A call that is on its way when the network goes is waited for in vain.
     effect(() => {
       if (!this.connected()) this.cut.forEach((end) => end());
+    });
+    // Whatever happened at the school in the gap is on no list of before it: each has to be read again.
+    effect(() => {
+      if (this.connected()) return;
+      untracked(() => {
+        for (const [id, held] of this.held()) if (!held.local && !held.answer.evacuation!.end) this.mark(id, true);
+      });
     });
     // Signed out, or the time of the lists is over: nothing of them stays. What waits goes when the vault gives it up.
     effect(() => {
@@ -252,7 +261,13 @@ export class AlarmDesk {
       if (this.held().has(id)) continue;
       const at = new DataView(value.buffer, value.byteOffset).getFloat64(0);
       const local = steps.some((s) => s.kind === 'start' && s.id === id);
-      this.setHeld(id, { answer: GetEvacuationResponse.decode(value.subarray(8)), ran: ran(at), local });
+      this.setHeld(id, {
+        answer: GetEvacuationResponse.decode(value.subarray(8)),
+        ran: ran(at),
+        known: ran(at),
+        local,
+      });
+      if (!local) this.mark(id, true);
     }
     this.safe.set(safe);
     this.over();
@@ -268,7 +283,7 @@ export class AlarmDesk {
     if (!this.running) return;
     const { ids, asked } = this.running;
     for (const [id, held] of untracked(this.held)) {
-      if (held.local || held.ran >= asked || held.answer.evacuation!.end || ids.has(this.idOf(id))) continue;
+      if (held.local || held.known >= asked || held.answer.evacuation!.end || ids.has(this.idOf(id))) continue;
       // The page that shows it says how it ended; the list goes from the store all the same.
       if (this.idOf(untracked(this.shown)) !== this.idOf(id)) void this.forget(id);
       else void this.read(id).catch(() => undefined);
@@ -283,10 +298,11 @@ export class AlarmDesk {
     }),
   );
 
-  private keepBelow(id: string, answer: GetEvacuationResponse): void {
+  /** ran: when the list was read, by the time the page has run. */
+  private keepBelow(id: string, answer: GetEvacuationResponse, ran = performance.now()): void {
     const body = GetEvacuationResponse.encode(toKeep(answer)).finish();
     const value = new Uint8Array(body.length + 8);
-    new DataView(value.buffer).setFloat64(0, deviceNow().getTime());
+    new DataView(value.buffer).setFloat64(0, deviceNow().getTime() - (performance.now() - ran));
     value.set(body, 8);
     void this.store.putList(id, value);
   }
@@ -390,12 +406,12 @@ export class AlarmDesk {
           // The answer was made after these had arrived; they go from the store only now that the list with them is in it.
           this.steps.update((list) => list.filter((s) => !there.has(s.id)));
           if (there.size > 0) void this.store.removeSteps([...there]);
-          for (const [local, known] of this.became())
-            if (known === answer.evacuation!.id) void this.store.dropList(local);
           this.mark(this.idOf(id), false);
         } while (mine.again);
       } catch (error) {
         if (lost(error)) this.mark(this.idOf(id), true);
+        // The school gives this alarm no more, or not to her: its list has no place here.
+        else void this.forget(id);
         throw error;
       } finally {
         this.reads.delete(id);
@@ -422,7 +438,7 @@ export class AlarmDesk {
       void this.store.dropList(id);
       await this.safe()?.put(`list ${id}`, new Uint8Array());
     }
-    this.setHeld(id, { answer, ran: performance.now(), local: false });
+    this.setHeld(id, { answer, ran: performance.now(), known: performance.now(), local: false });
   }
 
   /**
@@ -455,7 +471,8 @@ export class AlarmDesk {
 
   /** The list of this moment, from what was kept. */
   private begin(step: Step & { kind: 'start' }, siteId: string): boolean {
-    const ready = this.ready()?.lists;
+    const kept = this.ready();
+    const ready = kept?.lists;
     if (!ready || (ready.site?.id ?? '') !== siteId) return false;
     const clock = this.schoolClock();
     const now = ready.moments.filter((m) => m.from <= clock).at(-1) ?? ready.moments[0];
@@ -472,7 +489,8 @@ export class AlarmDesk {
       day: ready.day,
       since: clock,
       startedBy: ready.me,
-      quietInSeconds: QUIET_MS / 1000,
+      // Counted from when the list was read, like everything of a list.
+      quietInSeconds: Math.ceil((performance.now() - kept.ran + QUIET_MS) / 1000),
       lastSign: clock,
       mine: true,
     });
@@ -484,9 +502,10 @@ export class AlarmDesk {
       noNumbers: ready.noNumbers,
       askName: ready.askName,
       me: ready.me,
+      clock: ready.clock,
     });
-    this.setHeld(step.id, { answer, ran: performance.now(), local: true });
-    this.keepBelow(step.id, answer);
+    this.setHeld(step.id, { answer, ran: kept.ran, known: kept.ran, local: true });
+    this.keepBelow(step.id, answer, kept.ran);
     return true;
   }
 
@@ -535,14 +554,46 @@ export class AlarmDesk {
     });
   }
 
-  private async add(step: Step): Promise<void> {
-    this.steps.update((list) => [...list, step]);
+  /**
+   * A start of this device has reached the school: its list and what waits in it go on under the ID of the alarm there, until the list of the school comes.
+   * Nothing is left under the old one, so the end finds everything.
+   */
+  private arrived(id: string, alarm: string): void {
+    this.became.update((m) => new Map([...m, [id, alarm]]));
+    const held = this.held().get(id);
+    if (held) {
+      const { answer, ran } = held;
+      this.held.update((m) => new Map([...m].filter(([k]) => k !== id)));
+      if (!this.held().has(alarm)) {
+        const theirs = { ...answer, evacuation: { ...answer.evacuation!, id: alarm } };
+        this.setHeld(alarm, { answer: theirs, ran, known: performance.now(), local: false });
+        this.keepBelow(alarm, theirs, ran);
+      }
+      this.mark(alarm, true);
+      void this.store.dropList(id);
+    }
+    const under = (s: Step): Step =>
+      s.kind === 'mark' && s.alarm === id
+        ? { ...s, alarm }
+        : s.kind === 'turn' && s.request.evacuationId === id
+          ? { ...s, request: { ...s.request, evacuationId: alarm } }
+          : s;
+    this.steps.update((list) => list.map(under));
+    for (const s of this.steps()) if (s.kind !== 'start' && !s.sent && alarmOf(s) === alarm) this.keepStep(s);
+  }
+
+  private keepStep(step: Step): void {
     const kept = step.kind === 'mark' ? { ...step, mark: markToKeep(step.mark) } : step;
     const body = encodeStep(kept);
     const value = new Uint8Array(body.length + CLOCK);
     value.set(new TextEncoder().encode(step.clock));
     value.set(body, CLOCK);
     void this.store.addStep(step.id, value);
+  }
+
+  private async add(step: Step): Promise<void> {
+    this.steps.update((list) => [...list, step]);
+    this.keepStep(step);
     const safe = this.safe() ?? (await this.open(LIST_MS));
     await safe.add({ id: step.id, value: encodeStep(step) });
   }
@@ -608,7 +659,7 @@ export class AlarmDesk {
   private async send(port: AlarmPort, next: Step, group: readonly Step[]): Promise<readonly Step[]> {
     if (next.kind === 'start') {
       const got = await port.start({ ...next.request, agoMs: this.ago(next) });
-      this.became.update((m) => new Map([...m, [next.id, got.evacuationId]]));
+      this.arrived(next.id, got.evacuationId);
       return [];
     }
     if (next.kind === 'turn') {
