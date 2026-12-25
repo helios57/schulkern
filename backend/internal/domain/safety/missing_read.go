@@ -79,7 +79,7 @@ func caseByID(ctx context.Context, tx pgx.Tx, id string) (*missingCase, error) {
 }
 
 // relation is what somebody is to a case. staff: she reads it as the office, because she was told of it, or because she ended the alarm; parent: she was
-// told of it as a guardian, and reads what a guardian reads.
+// told of it as a guardian, and reads what a guardian reads, also when she works at the school: the question to her is whether the child is with her.
 type relation struct{ staff, admin, office, parent bool }
 
 func relationTo(ctx context.Context, tx pgx.Tx, p session.Principal, c *missingCase) (relation, error) {
@@ -192,6 +192,7 @@ func (s *Missing) ListOpenCases(ctx context.Context, _ *safetyv1.ListOpenCasesRe
 			if !who.staff && !who.parent {
 				continue
 			}
+			who.staff = who.staff && !who.parent
 			w, err := c.wire(ctx, tx, now, p, who)
 			if err != nil {
 				return err
@@ -225,6 +226,7 @@ func (s *Missing) GetMissingCase(ctx context.Context, req *safetyv1.GetMissingCa
 		if !who.staff && !who.parent {
 			return command.Missing("case")
 		}
+		who.staff = who.staff && !who.parent
 		out.Case, err = c.wire(ctx, tx, now, p, who)
 		return err
 	})

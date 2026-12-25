@@ -30,6 +30,8 @@ var oneCapacity = map[string]string{
 	"schulkern.epochs.v1.EvaluationService/GetCompletionReminders": "settings everyone reads",
 	"schulkern.epochs.v1.EvaluationService/GetMyEvaluation":        "how her own level or her children's are evaluated",
 	"schulkern.comm.v1.AnnouncementService/MarkAnnouncementRead":   "her own receipt",
+	"schulkern.safety.v1.MissingCaseService/ListOpenCases":         "an alert finds her in whatever view she is; a parent who was told reads as a parent",
+	"schulkern.safety.v1.MissingCaseService/GetMissingCase":        "an alert finds her in whatever view she is; a parent who was told reads as a parent",
 }
 
 // UJ-11.S5: a call that one person could make in two capacities, as a guardian (or a student) and as staff, names the view: its request

@@ -298,12 +298,13 @@ const (
 	ActionEvacuationLog Action = "safety.evacuation.log"
 )
 
-// ActionMissingCase is reading a case of a child missing after an alarm, saying that the police is informed and closing it (MissingCaseService, slice
-// 7B.5): the PROFILES §3 row "Case of a child missing after an alarm", ✓ secretary and school admin, ◐ teacher, care staff and guardian; whose case is
-// hers, and that a guardian only reads and answers, is a rule of the service. ActionTellParents is alerting the parents: the school admin alone.
-// ActionAnswerMissing is the answer of a guardian.
+// ActionMissingCase is reading a case of a child missing after an alarm (MissingCaseService, slice 7B.5): the PROFILES §3 row "Case of a child missing after
+// an alarm", ✓ secretary and school admin, ◐ teacher, care staff and guardian; whose case is hers is a rule of the service. ActionActOnMissing is saying
+// that the police is informed and closing it: the staff alone. ActionTellParents is alerting the parents: the school admin alone. ActionAnswerMissing is the
+// answer of a guardian.
 const (
 	ActionMissingCase   Action = "safety.missing"
+	ActionActOnMissing  Action = "safety.missing.act"
 	ActionTellParents   Action = "safety.missing.parents"
 	ActionAnswerMissing Action = "safety.missing.answer"
 )
@@ -783,7 +784,7 @@ func Allow(s Subject, action Action) bool {
 		return true // every signed-in person, whatever the role; the data is the caller's own
 	case ActionVisitSettings:
 		return s.Roles.Has(RoleSchoolAdmin)
-	case ActionAttendance, ActionVisits, ActionEvacuation:
+	case ActionAttendance, ActionVisits, ActionEvacuation, ActionActOnMissing:
 		return s.Roles&(RoleTeacher|RoleCareStaff|RoleSecretary|RoleSchoolAdmin) != 0
 	case ActionStaffOwn:
 		return s.Roles&(staffRoles&^RoleDPOAuditor) != 0

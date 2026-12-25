@@ -47016,10 +47016,9 @@
    "overridable": false,
    "warnings": false,
    "rights": {
-    "action": "safety.missing",
+    "action": "safety.missing.act",
     "row": "Case of a child missing after an alarm",
     "roles": [
-     "GUARDIAN",
      "TEACHER",
      "SECRETARY",
      "CARE_STAFF",
@@ -47329,10 +47328,9 @@
    "overridable": false,
    "warnings": false,
    "rights": {
-    "action": "safety.missing",
+    "action": "safety.missing.act",
     "row": "Case of a child missing after an alarm",
     "roles": [
-     "GUARDIAN",
      "TEACHER",
      "SECRETARY",
      "CARE_STAFF",

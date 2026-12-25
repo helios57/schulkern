@@ -164,7 +164,7 @@ func (s *Missing) TellParents(ctx context.Context, req *safetyv1.TellParentsRequ
 
 // SetPoliceInformed says that the police is informed, or was called off.
 func (s *Missing) SetPoliceInformed(ctx context.Context, req *safetyv1.SetPoliceInformedRequest) (*safetyv1.SetPoliceInformedResponse, error) {
-	p, err := missingReader(ctx, authz.ActionMissingCase)
+	p, err := missingReader(ctx, authz.ActionActOnMissing)
 	if err != nil {
 		return nil, err
 	}
@@ -235,7 +235,7 @@ func closeCase(ctx context.Context, tx pgx.Tx, now time.Time, c *missingCase, by
 
 // CloseMissingCase closes a case: the child is found.
 func (s *Missing) CloseMissingCase(ctx context.Context, req *safetyv1.CloseMissingCaseRequest) (*safetyv1.CloseMissingCaseResponse, error) {
-	p, err := missingReader(ctx, authz.ActionMissingCase)
+	p, err := missingReader(ctx, authz.ActionActOnMissing)
 	if err != nil {
 		return nil, err
 	}

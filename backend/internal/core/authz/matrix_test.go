@@ -326,9 +326,9 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.safety.v1.MissingCaseService/ListOpenCases":      missingReaders,
 	"/schulkern.safety.v1.MissingCaseService/GetMissingCase":     missingReaders,
 	"/schulkern.safety.v1.MissingCaseService/TellParents":        schoolAdmin,
-	"/schulkern.safety.v1.MissingCaseService/SetPoliceInformed":  missingReaders,
+	"/schulkern.safety.v1.MissingCaseService/SetPoliceInformed":  missingStaff,
 	"/schulkern.safety.v1.MissingCaseService/AnswerMissingCase":  missingParents,
-	"/schulkern.safety.v1.MissingCaseService/CloseMissingCase":   missingReaders,
+	"/schulkern.safety.v1.MissingCaseService/CloseMissingCase":   missingStaff,
 	"/schulkern.safety.v1.MissingCaseService/GetSafetySettings":  schoolAdmin,
 	"/schulkern.safety.v1.MissingCaseService/SaveSafetySettings": schoolAdmin,
 	// The assembly point (slice 7B.4): ✓ teacher, care staff, secretary and school admin; its log R secretary and school admin.
@@ -755,9 +755,14 @@ var conferenceCancellers = map[string]bool{
 }
 
 // missingReaders is the row "Case of a child missing after an alarm": the parents (UP-01) of a child of whom they were told, the coach and whoever ended the
-// alarm (UP-04, UP-07), UP-12 (secretary) and UP-09 (school admin); missingParents are who answers an alert.
+// alarm (UP-04, UP-07), UP-12 (secretary) and UP-09 (school admin); missingStaff are who informs the police and closes it, missingParents who answers an alert.
 var missingReaders = map[string]bool{
 	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
+}
+
+var missingStaff = map[string]bool{
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
 	"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 

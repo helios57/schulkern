@@ -350,6 +350,27 @@ func TestMissing_seenLate(t *testing.T) {
 	}
 }
 
+// The coach is the child's father too: as long as nobody told the parents he reads the case as the coach, then as the father who is asked, whatever view he is in.
+func TestMissing_theCoachIsHerFather(t *testing.T) {
+	s := newLost(t)
+	s.exec(`UPDATE users SET roles = roles | $1 WHERE email = $2`, int32(authz.RoleGuardian), daniel)
+	s.exec(`UPDATE guardians SET user_id = (SELECT user_id FROM users WHERE email = $1) WHERE user_id = (SELECT user_id FROM users WHERE email = $2)`, daniel, urs)
+	s.rules(false, true, true)
+	c := s.ends()
+	if got := s.open(daniel); got.AsParent || !got.ParentsWait {
+		t.Errorf("before: %v", got)
+	}
+	s.must(s.tell(karin, c.Id))
+	if got := s.open(daniel); !got.AsParent || len(got.Numbers) != 0 || got.Told != "" {
+		t.Errorf("as the father: %v", got)
+	}
+	if got, err := s.read(daniel, c.Id); err != nil || !got.AsParent {
+		t.Errorf("the page of the case: %v, %v", got, err)
+	}
+	s.must(s.says(daniel, c.Id, true))
+	want(t, "the mother informs the police", s.police(katrin, c.Id, true), codes.PermissionDenied, "case")
+}
+
 // On a list that nobody ended the school admin opens the case of a child, never of an adult (UJ-09.E87).
 func TestMissing_fromAListNobodyEnded(t *testing.T) {
 	s := newLost(t)

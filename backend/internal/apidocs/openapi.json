@@ -80930,7 +80930,7 @@
     },
     "/api/v1/schulkern.safety.v1.MissingCaseService/CloseMissingCase": {
       "post": {
-        "description": "*Gefunden*. FAILED_PRECONDITION \"closed\", \"police\" (call her off first); NOT_FOUND \"case\".\n\nRights: roles GUARDIAN, TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Case of a child missing after an alarm\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "description": "*Gefunden*. FAILED_PRECONDITION \"closed\", \"police\" (call her off first); NOT_FOUND \"case\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Case of a child missing after an alarm\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
         "operationId": "MissingCaseService_CloseMissingCase",
         "parameters": [
           {
@@ -80988,7 +80988,7 @@
         "tags": [
           "MissingCaseService"
         ],
-        "x-schulkern-action": "safety.missing",
+        "x-schulkern-action": "safety.missing.act",
         "x-schulkern-browser-only": true,
         "x-schulkern-codes": [
           "FAILED_PRECONDITION",
@@ -81004,7 +81004,6 @@
           "case"
         ],
         "x-schulkern-roles": [
-          "GUARDIAN",
           "TEACHER",
           "SECRETARY",
           "CARE_STAFF",
@@ -81309,7 +81308,7 @@
     },
     "/api/v1/schulkern.safety.v1.MissingCaseService/SetPoliceInformed": {
       "post": {
-        "description": "*Polizei informiert*, or *Polizei abgesagt*. FAILED_PRECONDITION \"closed\", \"police\" (nobody had informed her); NOT_FOUND \"case\".\n\nRights: roles GUARDIAN, TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Case of a child missing after an alarm\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "description": "*Polizei informiert*, or *Polizei abgesagt*. FAILED_PRECONDITION \"closed\", \"police\" (nobody had informed her); NOT_FOUND \"case\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Case of a child missing after an alarm\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
         "operationId": "MissingCaseService_SetPoliceInformed",
         "parameters": [
           {
@@ -81368,7 +81367,7 @@
         "tags": [
           "MissingCaseService"
         ],
-        "x-schulkern-action": "safety.missing",
+        "x-schulkern-action": "safety.missing.act",
         "x-schulkern-browser-only": true,
         "x-schulkern-codes": [
           "FAILED_PRECONDITION",
@@ -81384,7 +81383,6 @@
           "case"
         ],
         "x-schulkern-roles": [
-          "GUARDIAN",
           "TEACHER",
           "SECRETARY",
           "CARE_STAFF",
