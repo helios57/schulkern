@@ -86,6 +86,7 @@ describe('the absences of a day', () => {
       gradeLabels: [],
       roleNames: [],
       yearReports: false,
+      weekPlans: false,
     });
     const harness = await RouterTestingHarness.create(url);
     const el = harness.routeNativeElement!;

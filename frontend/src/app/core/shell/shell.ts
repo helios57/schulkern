@@ -333,6 +333,10 @@ export class Shell {
     () =>
       this.session.features().includes('logins') && (this.planner() || this.teacher() || this.office() || this.dpo()),
   );
+  /** *Wochenplan* (issue 518): the server says who makes, reads or has one; the secretary, finance, the kitchen and the bus never do. */
+  protected readonly weekTasks = computed(
+    () => this.session.weekPlans() && (this.planner() || this.teacher() || this.admin() || this.care()),
+  );
   /** What the view can open, in the order of the menu (design/AUTHORING §4); a feature adds its entry here. */
   private readonly menuEntries = computed<NavEntry[]>(() => {
     const daily = this.daily();
@@ -422,6 +426,7 @@ export class Shell {
         },
       this.reports() && { id: 'reports', link: '/year-reports', icon: 'edit', label: 'shell.nav.reports' },
       this.planner() && this.modules() && { id: 'plan', link: '/plan', icon: 'calendar', label: 'shell.nav.modules' },
+      this.weekTasks() && { id: 'weekTasks', link: '/week-plans', icon: 'check', label: 'shell.nav.weekTasks' },
       this.documents() && { id: 'documents', link: '/documents', icon: 'file', label: 'shell.nav.documents' },
       this.post() && { id: 'post', link: '/post', icon: 'mail', label: 'shell.nav.post' },
       this.familyChanges() && {

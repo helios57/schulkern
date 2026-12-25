@@ -74,6 +74,11 @@ export const featureCatalog: Readonly<Record<string, FeatureEntry>> = {
     feature: 'logins',
     loadChildren: () => import('../../features/logins/logins.routes').then((m) => m.loginsRoutes),
   },
+  // The week plans of the children (issue 518): the team's overview, a family's own.
+  'week-plans': {
+    feature: 'weekplans',
+    loadChildren: () => import('../../features/weekplans/weekplans.routes').then((m) => m.weekplansRoutes),
+  },
   // The office's exports of the epochs feature (slice 2E.1): the enrolments CSV, the participant lists and the history.
   exports: {
     feature: 'epochs',

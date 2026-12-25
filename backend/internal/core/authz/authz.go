@@ -805,6 +805,25 @@ const ActionLoginServices Action = "logins.services"
 // ActionLoginLog is reading who saw, changed or printed which login: the row "Logins: the log", R the school admin and the DPO.
 const ActionLoginLog Action = "logins.log"
 
+// ActionWeekPlansRead is reading the week plans of the children (feature weekplans, WeekPlanService): the PROFILES §3 row "Week plan", ◐ own children for a
+// guardian, ◐ own for a student, ◐ the children of her sites and levels for a teacher and the care staff, ✓ school admin; the service decides about each child.
+const ActionWeekPlansRead Action = "weekplans.read"
+
+// ActionWeekPlansList is the overview of the staff: the same row without the families.
+const ActionWeekPlansList Action = "weekplans.list"
+
+// ActionWeekPlansWrite is making the plans: the same row, ◐ own coachees for a teacher (also as the deputy of today), ✓ school admin.
+const ActionWeekPlansWrite Action = "weekplans.write"
+
+// ActionWeekPlansTick is ticking off and writing the look back: the same row, ◐ own for a student too.
+const ActionWeekPlansTick Action = "weekplans.tick"
+
+// ActionWeekPlansOwn is adding a task of her own: the same row, the student alone.
+const ActionWeekPlansOwn Action = "weekplans.own"
+
+// ActionWeekPlanLevels is which levels work with week plans, and their template: the row "Week plan: levels and template", the school admin alone.
+const ActionWeekPlanLevels Action = "weekplans.levels"
+
 // Office is the roles of the office: they work with the people of the school.
 const Office = RoleSecretary | RoleSchoolAdmin
 
@@ -833,7 +852,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleGuardian|RoleTeacher|RoleCareStaff|Office) != 0
 	case ActionAnswerMissing:
 		return s.Roles.Has(RoleGuardian)
-	case ActionYearDecide, ActionStaffAndLinks, ActionTellParents, ActionPickupRestrict, ActionSettings, ActionCatalogImport, ActionSurveys, ActionMealsSettings, ActionDevices, ActionYearReportTemplates, ActionLoginServices, ActionDatesWrite, ActionDailySettings:
+	case ActionYearDecide, ActionStaffAndLinks, ActionTellParents, ActionPickupRestrict, ActionSettings, ActionCatalogImport, ActionSurveys, ActionMealsSettings, ActionDevices, ActionYearReportTemplates, ActionLoginServices, ActionWeekPlanLevels, ActionDatesWrite, ActionDailySettings:
 		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionChoresRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|RoleCareStaff|Office) != 0
@@ -975,6 +994,16 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
 	case ActionLoginsWrite, ActionCoachDeputy:
 		return s.Roles&(RoleTeacher|Office) != 0
+	case ActionWeekPlansRead:
+		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|RoleCareStaff|RoleSchoolAdmin) != 0
+	case ActionWeekPlansList:
+		return s.Roles&(RoleTeacher|RoleCareStaff|RoleSchoolAdmin) != 0
+	case ActionWeekPlansWrite:
+		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
+	case ActionWeekPlansTick:
+		return s.Roles&(RoleStudentOS|RoleTeacher|RoleSchoolAdmin) != 0
+	case ActionWeekPlansOwn:
+		return s.Roles.Has(RoleStudentOS)
 	case ActionLoginLog:
 		return s.Roles&(RoleSchoolAdmin|RoleDPOAuditor) != 0
 	case ActionBusRoutesRead, ActionBusRides:

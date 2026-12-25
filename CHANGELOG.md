@@ -27,6 +27,16 @@ Every value stands once, where it always stood: a directory in core names what t
 Half-days and lunch can begin with the next school year once it is released; while it is in preparation the office reads that the change can wait for that. In the summer the form shows the half-days and the lunch of the year that ended. What the office takes over holds for every later day, also where another week, an end or a later school year was planned already. When a child leaves, what still waits is closed and the guardians are told.
 
 The demo has a form with a block of its own, one family that is half way and one whose changes wait.
+## 2026-12-25: the week plan of a child, first part (wish 518)
+
+A new feature `weekplans` (migration 0560): the coach makes the personal tasks of a child from one coaching to the next, and the child ticks them off online. The school admin switches it on for each level and gives each level the areas a new plan begins with; until then no level has it.
+
+A new plan begins with the template or like the last one. What is not done is proposed, and the coach decides about every task. A task can have steps, a learning goal, material and a link, and one task can go to several children in one step. A plan is a draft until it is released; nobody else knows of a draft, and nobody gets a notice about a plan. The child adds tasks of her own and looks back on her week; the coach can hide a look back that is too personal, then only the child, the coach and the school admin know of it. It is stored encrypted.
+
+The team sees the released plans of the site and the level where it works or coaches, by site, level and coach, and the coach sees whose plan is missing this week. The menu entry of the office for the weeks of the epoch plans is called *Epochenpläne*, so the two do not have the same name.
+
+Paper, pictures, tables, the PDF for the family and the deletion one year after a child has left come with the second part.
+
 ## 2026-12-25: holidays from a calendar file, the letter with the dates, and new and moved dates (issues 510, 511 and 513, additions to 447)
 
 School admin and secretary read the holidays of the canton from an .ics file (migration 0514). The preview says what is new, changed, unchanged or edited by the school; what is taken over is a draft that changes nothing until the school admin releases it. The same file twice adds nothing.

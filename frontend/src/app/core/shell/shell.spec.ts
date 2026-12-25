@@ -36,6 +36,7 @@ const mirjam: WhoAmIResponse = {
   device: '',
   gradeLabels: [],
   yearReports: true,
+  weekPlans: false,
   roleNames: [],
 };
 
@@ -207,12 +208,12 @@ describe('Shell', () => {
       );
     const features = [...new Set(Object.values(featureCatalog).map((entry) => entry.feature))];
     const views: [Role, string[], string[]][] = [
-      [Role.ROLE_GUARDIAN, ['start', 'daily', 'plan', 'documents'], ['post', 'dates', 'logins']],
-      [Role.ROLE_STUDENT_OS, ['start', 'plan', 'documents', 'post'], ['dates', 'logins']],
+      [Role.ROLE_GUARDIAN, ['start', 'daily', 'plan', 'weekTasks'], ['documents', 'post', 'dates', 'logins']],
+      [Role.ROLE_STUDENT_OS, ['start', 'plan', 'weekTasks', 'documents'], ['post', 'dates', 'logins']],
       [
         Role.ROLE_TEACHER,
         ['start', 'emergency', 'modules', 'meals'],
-        ['daily', 'coachees', 'lists', 'enrolments', 'reports', 'post', 'dates', 'logins'],
+        ['daily', 'coachees', 'lists', 'enrolments', 'reports', 'weekTasks', 'post', 'dates', 'logins'],
       ],
       [
         Role.ROLE_SECRETARY,
@@ -222,15 +223,15 @@ describe('Shell', () => {
       [
         Role.ROLE_SCHOOL_ADMIN,
         ['overview', 'people', 'modules', 'meals'],
-        ['exports', 'daily', 'weekPlans', 'post', 'dates', 'logins', 'settings'],
+        ['exports', 'daily', 'weekPlans', 'weekTasks', 'post', 'dates', 'logins', 'settings'],
       ],
       [Role.ROLE_KITCHEN_STAFF, ['kitchen', 'menu', 'lunch', 'dates'], []],
-      [Role.ROLE_CARE_STAFF, ['pickup', 'daily', 'lists', 'reports', 'dates'], []],
+      [Role.ROLE_CARE_STAFF, ['pickup', 'daily', 'lists', 'reports'], ['weekTasks', 'dates']],
       [Role.ROLE_FINANCE_ADMIN, ['start', 'meals', 'exports', 'post', 'dates'], []],
       [Role.ROLE_DPO_AUDITOR, ['start', 'dates', 'logins', 'access', 'audit'], []],
     ];
     for (const [role, bar, more] of views) {
-      store.me.set({ ...mirjam, roles: [role], features });
+      store.me.set({ ...mirjam, roles: [role], features, weekPlans: true });
       await fixture.whenStable();
       expect(ids(el.querySelector('nav')), Role[role]).toEqual(bar);
       expect(ids(el.querySelector('[data-e2e="shell.more.list"]')), Role[role]).toEqual(more);

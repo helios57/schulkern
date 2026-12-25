@@ -1,0 +1,197 @@
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1">{{ i18n.t('weekplans.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0 sk-wp-lead">{{ i18n.t('weekplans.lead') }}</p>
+  </div>
+  @if (admin()) {
+    <div class="sk-actions">
+      <a skButton routerLink="/week-plans/levels" data-e2e="weekplans.levels"
+        ><sk-icon name="settings" />{{ i18n.t('weekplans.levels') }}</a
+      >
+    </div>
+  }
+</header>
+<sk-leave />
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="weekplans.failed">{{ i18n.t('weekplans.failed') }}</p>
+}
+@if (data(); as d) {
+  @if (d.off) {
+    <p class="sk-card sk-empty" data-e2e="weekplans.off">
+      {{ i18n.t(admin() ? 'weekplans.off.admin' : 'weekplans.off') }}
+    </p>
+  } @else {
+    <section class="sk-card" role="search" [attr.aria-label]="i18n.t('weekplans.filter')">
+      <sk-place-filter
+        [sites]="d.sites"
+        [levels]="d.levels"
+        [pairs]="pairs()"
+        [choice]="choice()"
+        (picked)="pick({ siteId: $event.siteId, levelId: $event.levelId })"
+      >
+        <sk-field class="sk-place-pick" [label]="i18n.t('weekplans.coach')">
+          <select skInput (change)="pick({ coachUserId: value($event) })" data-e2e="weekplans.coach">
+            <option value="" [selected]="choice().coachUserId === ''">{{ i18n.t('weekplans.coach.all') }}</option>
+            @for (c of d.coaches; track c.id) {
+              <option [value]="c.id" [selected]="choice().coachUserId === c.id">{{ c.name }}</option>
+            }
+          </select>
+        </sk-field>
+      </sk-place-filter>
+      @if (notKept()) {
+        <p class="sk-xs sk-m0" role="status" data-e2e="weekplans.notKept">{{ i18n.t('weekplans.notKept') }}</p>
+      }
+    </section>
+    <div class="sk-wp-leaf">
+      <button skButton variant="ghost" (click)="toWeek(-7)" data-e2e="weekplans.before">
+        <sk-icon name="back" />{{ i18n.t('weekplans.before') }}
+      </button>
+      <h2 class="sk-h3 sk-m0 sk-num" data-e2e="weekplans.week">{{ title(d) }}</h2>
+      <button skButton variant="ghost" (click)="toWeek(7)" data-e2e="weekplans.after">
+        {{ i18n.t('weekplans.after') }}<sk-icon name="chevron" />
+      </button>
+    </div>
+    <button skButton variant="ghost" class="sk-self-start" (click)="toWeek(undefined)" data-e2e="weekplans.today">
+      {{ i18n.t('weekplans.today') }}
+    </button>
+    <div role="status">
+      @if (d.noSchool) {
+        <p class="sk-row sk-row--info sk-m0" data-e2e="weekplans.noSchool">{{ i18n.t('weekplans.noSchool') }}</p>
+      } @else if (missing() > 0) {
+        <p class="sk-banner sk-m0" data-e2e="weekplans.missing">
+          {{ i18n.t(missing() === 1 ? 'weekplans.missing.one' : 'weekplans.missing.many', { n: missing() }) }}
+        </p>
+      }
+      @if (added()) {
+        <p class="sk-row sk-row--info sk-m0" data-e2e="weekplans.added"><sk-icon name="check" />{{ added() }}</p>
+      }
+      @if (d.rows.length === 0) {
+        <p class="sk-card sk-empty sk-m0" data-e2e="weekplans.nobody">{{ i18n.t('weekplans.nobody') }}</p>
+      }
+    </div>
+    @if (choosable().length > 0) {
+      <section class="sk-card sk-vstack" aria-labelledby="wp-t-many" data-e2e="weekplans.many">
+        <h2 class="sk-h3 sk-m0" id="wp-t-many">{{ i18n.t('weekplans.many') }}</h2>
+        <p class="sk-help sk-m0">{{ i18n.t('weekplans.many.help') }}</p>
+        <div class="sk-actions">
+          <button skButton variant="ghost" (click)="toggleAll()" data-e2e="weekplans.many.all">
+            {{ i18n.t(chosen().length === choosable().length ? 'weekplans.many.none' : 'weekplans.many.all') }}
+          </button>
+          @if (!task()) {
+            <button skButton [disabled]="chosen().length === 0" (click)="openTask()" data-e2e="weekplans.many.open">
+              <sk-icon name="plus" />{{ i18n.t('weekplans.many.open', { n: chosen().length }) }}
+            </button>
+          }
+        </div>
+        @if (task(); as t) {
+          <form class="sk-form" novalidate (submit)="addTask($event)" data-e2e="weekplans.many.form">
+            <sk-field
+              [label]="i18n.t('weekplans.area')"
+              [help]="i18n.t('weekplans.many.area.help')"
+              [error]="tried() && !t.area.trim() ? i18n.t('weekplans.error.areaName') : undefined"
+            >
+              <input
+                skInput
+                type="text"
+                autocomplete="off"
+                maxlength="60"
+                [value]="t.area"
+                (input)="set({ area: value($event) })"
+                data-e2e="weekplans.many.area"
+              />
+            </sk-field>
+            <sk-field
+              [label]="i18n.t('weekplans.task')"
+              [error]="tried() && !t.text.trim() ? i18n.t('weekplans.error.text') : undefined"
+            >
+              <input
+                skInput
+                type="text"
+                autocomplete="off"
+                [maxLength]="maxText"
+                [value]="t.text"
+                (input)="set({ text: value($event) })"
+                data-e2e="weekplans.many.text"
+              />
+            </sk-field>
+            <label class="sk-check">
+              <input type="checkbox" [checked]="t.important" (change)="set({ important: checked($event) })" />
+              {{ i18n.t('weekplans.important') }}
+            </label>
+            <div class="sk-actions">
+              <button
+                skButton
+                variant="primary"
+                type="submit"
+                [disabled]="busy() || chosen().length === 0"
+                data-e2e="weekplans.many.save"
+              >
+                {{ i18n.t('weekplans.many.save', { n: chosen().length }) }}
+              </button>
+              <button skButton (click)="task.set(undefined)">{{ i18n.t('weekplans.cancel') }}</button>
+            </div>
+          </form>
+        }
+        @if (problem()) {
+          <p class="sk-error sk-m0" role="alert" data-e2e="weekplans.many.failed">{{ problem() }}</p>
+        }
+      </section>
+    }
+    <ul class="sk-wp-list" data-e2e="weekplans.list">
+      @for (r of d.rows; track r.studentId) {
+        <li class="sk-card sk-wp-row" data-e2e="weekplans.row">
+          @if (r.canEdit && r.plan) {
+            <label class="sk-wp-pick"
+              ><input
+                type="checkbox"
+                [checked]="isChosen(r)"
+                [attr.aria-label]="i18n.t('weekplans.many.child', { name: r.name })"
+                (change)="toggle(r.plan.id)"
+                data-e2e="weekplans.row.pick"
+            /></label>
+          }
+          <div class="sk-list-main">
+            <span class="sk-list-title" data-e2e="weekplans.row.name">{{ r.name }}</span>
+            <span class="sk-list-meta">{{ whoOf(r) }}</span>
+            <span class="sk-list-meta sk-num" data-e2e="weekplans.row.days">
+              @if (r.plan; as p) {
+                {{ days(p) }} · {{ i18n.t('weekplans.progress', { done: p.done, n: p.tasks }) }}
+              } @else if (r.lastUntil) {
+                {{ until(r) }}
+              }
+            </span>
+          </div>
+          @if (r.plan; as p) {
+            <span skChip [tone]="p.released ? 'ok' : 'warn'" data-e2e="weekplans.row.state">{{
+              i18n.t(p.released ? 'weekplans.state.released' : 'weekplans.state.draft')
+            }}</span>
+          } @else {
+            <span skChip [tone]="r.missing ? 'danger' : 'neutral'" data-e2e="weekplans.row.state">{{
+              i18n.t(r.missing ? 'weekplans.state.missing' : 'weekplans.state.none')
+            }}</span>
+          }
+          <div class="sk-actions">
+            @if (r.plan || r.lastUntil) {
+              <a
+                skButton
+                [routerLink]="['/week-plans/child', r.studentId]"
+                [queryParams]="{ plan: r.plan?.id }"
+                data-e2e="weekplans.row.open"
+                >{{ i18n.t('weekplans.open') }}<span class="sk-vh">: {{ r.name }}</span></a
+              >
+            }
+            @if (r.canEdit && !r.plan) {
+              <a
+                skButton
+                variant="soft"
+                [routerLink]="['/week-plans/child', r.studentId, 'form']"
+                data-e2e="weekplans.row.new"
+                ><sk-icon name="plus" />{{ i18n.t('weekplans.create') }}<span class="sk-vh">: {{ r.name }}</span></a
+              >
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+}

@@ -45,6 +45,8 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Wer schreibt ein* | `level_enrolment_rules` | Per level: whether the student enrols herself, and whether her parents may; the coach and the office always do (`REQ-CUST-ACAD-085`). |
 | *Frei* | `ListFreeStudents` | A student who holds nothing at the time of a window: no enrolment, trial, study time, self module or repeated coaching appointment, and who is at the school in that half-day (`REQ-CUST-ACAD-089`). |
 | *Wochenpläne* (*Übersicht*) | `PlanOverviewService` | The week plans of many children below each other, a line per day, on the levels where the school switched it on; all of them print in one file (`REQ-CUST-ACAD-091`). |
+| *Wochenplan* | week plan (`week_plans`, feature `weekplans`) | The personal tasks of a child for a week, usually from one coaching to the next, made by her coach (`REQ-CUST-ACAD-096`). Not the plan of an epoch (*Epochenplan*), which holds the modules she chose. |
+| *Rückblick* | look back (`week_plan_reflections`) | What a child writes about a week in her week plan: insights, progress, challenges (`REQ-CUST-ACAD-097`). The reflection of an epoch is another one (`plan_reflections`). |
 | *Vortritt für Klassenstufen* | `priority_grades` | The grades that get the places of a limited offering first, before the lot decides among the others (`REQ-CUST-ACAD-090`). |
 | *Zusätzliches Zeitfenster* | `extra_windows` | A window of one student's week with the real time of what overlaps no window of her time grid, or of the part that begins well before the first one it reaches; derived, never stored, no window of the grid (`REQ-CUST-ACAD-064`). |
 | *Förderplan* | `support_plan` | Individual special-needs support plan (sensitive data). |

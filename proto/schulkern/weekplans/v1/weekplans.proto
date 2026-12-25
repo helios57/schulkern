@@ -1,0 +1,588 @@
+// WeekPlanService and WeekPlanSettingsService: the week plan of a child, *Wochenplan* (feature weekplans; issue #518; REQ-CUST-ACAD-095 to -098;
+// UJ-16.S100 to S106, UJ-15.S90, S91): her personal tasks from one coaching to the next. It is another thing than the plan of an epoch. The look back of a
+// week is stored sealed; no answer of a command, event, log line or error holds a word of a plan or of a look back.
+syntax = "proto3";
+
+package schulkern.weekplans.v1;
+
+import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/session.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/weekplans/v1;weekplansv1";
+
+// Authorization (PROFILES §3, "Week plan"): the child's coach, the coach's deputy of today and the school admin make the plans and alone know of a
+// draft; teachers and care staff who work at her site and level, or coach somebody there, read the released ones; the child reads, ticks off and adds tasks of
+// her own; her guardians with custody or the academic view read. Whoever works at the school reads about her own child only as its guardian. A hidden look back
+// is known to the child, the coach herself and the school admin; for everybody else, the deputy too, it is not there and nothing says so.
+service WeekPlanService {
+  // Lists the children of the staff with the plan of one week, narrowed as the caller chose last. For whoever makes the plan of a child a missing one is
+  // marked, except in a week without school. INVALID_ARGUMENT "choice"; PERMISSION_DENIED for everyone but teachers, care staff and the school admin.
+  rpc ListWeekPlans(ListWeekPlansRequest) returns (ListWeekPlansResponse);
+  // Keeps the site, the level and the coach the caller narrowed the list to. INVALID_ARGUMENT "idempotency_key" or "choice"; NOT_FOUND "choice".
+  rpc SaveWeekPlanChoice(SaveWeekPlanChoiceRequest) returns (SaveWeekPlanChoiceResponse);
+  // Reads one child: her plans to leaf through and one of them, without plan_id the one of today, else the latest. Without student_id the caller's own
+  // child, the first of them, and the others to choose from; empty for whoever has none. INVALID_ARGUMENT "student_id" or "plan_id"; PERMISSION_DENIED
+  // "student" for a child whose plans the caller may not read; NOT_FOUND "plan" for one that is not there or, for whoever may not know of it, a draft.
+  rpc GetWeekPlans(GetWeekPlansRequest) returns (GetWeekPlansResponse);
+  // Reads what the form of a plan offers: the areas of the level, the plan before with its look back, its open tasks nobody decided about yet, the next days
+  // and the goal of the epoch. INVALID_ARGUMENT "student_id" or "plan_id"; PERMISSION_DENIED "student" for whoever does not make the plans of the child;
+  // NOT_FOUND "plan".
+  rpc GetWeekPlanStart(GetWeekPlanStartRequest) returns (GetWeekPlanStartResponse);
+  // Saves a plan as a whole, a new one without plan_id, and releases it with release. The tasks of the child stay as they are, and so do the ticks.
+  // INVALID_ARGUMENT "idempotency_key", "student_id", "plan_id", "days" (none, the last before the first, or more than 31 between them), "areas" (none, more
+  // than 12, or a name twice), "name", "tasks" (more than 40 in an area), "text", "steps" (more than 20), "goal", "material", "link" (no http or https
+  // address), "taken_from" or "left_out"; PERMISSION_DENIED "student"; NOT_FOUND "plan"; FAILED_PRECONDITION "level_off" while the level of the child
+  // works without week plans, "days_taken" when another plan of the child begins on that day; ABORTED "stale" when somebody else saved meanwhile.
+  rpc SaveWeekPlan(SaveWeekPlanRequest) returns (SaveWeekPlanResponse);
+  // Releases a draft: from now on the child, her guardians and the team read it. Nobody gets a notice. Releasing it twice is no error. INVALID_ARGUMENT
+  // "idempotency_key" or "plan_id"; PERMISSION_DENIED "student"; NOT_FOUND "plan"; FAILED_PRECONDITION "level_off"; ABORTED "stale".
+  rpc ReleaseWeekPlan(ReleaseWeekPlanRequest) returns (ReleaseWeekPlanResponse);
+  // Removes a draft. INVALID_ARGUMENT "idempotency_key" or "plan_id"; PERMISSION_DENIED "student"; NOT_FOUND "plan"; FAILED_PRECONDITION "released" for a
+  // plan that was released; ABORTED "stale".
+  rpc DeleteWeekPlan(DeleteWeekPlanRequest) returns (DeleteWeekPlanResponse);
+  // Adds one task to the plans of several children, to all or to none: to the area of that name, or to a new one at the end. INVALID_ARGUMENT
+  // "idempotency_key", "plan_ids" (none, more than 100, or one twice), "area" and the fields of the task as in SaveWeekPlan; PERMISSION_DENIED "student";
+  // NOT_FOUND "plan"; FAILED_PRECONDITION "level_off", or "full" when a plan has no room for another area or task.
+  rpc AddTaskToWeekPlans(AddTaskToWeekPlansRequest) returns (AddTaskToWeekPlansResponse);
+  // Ticks off a task or one of its steps, or takes the tick back: the child, and whoever makes her plans. INVALID_ARGUMENT "idempotency_key", "task_id" or
+  // "step_id"; PERMISSION_DENIED "student"; NOT_FOUND "task" for one that is not there any more; FAILED_PRECONDITION "level_off".
+  rpc TickWeekPlanTask(TickWeekPlanTaskRequest) returns (TickWeekPlanTaskResponse);
+  // Saves a task of the child's own, *von mir*, without task_id a new one: the child alone. INVALID_ARGUMENT "idempotency_key", "plan_id", "task_id",
+  // "area_id" or "text"; PERMISSION_DENIED "student", also for a task of the coach; NOT_FOUND "plan" or "task"; FAILED_PRECONDITION "level_off", or "full"
+  // from 40 on.
+  rpc SaveOwnWeekPlanTask(SaveOwnWeekPlanTaskRequest) returns (SaveOwnWeekPlanTaskResponse);
+  // Removes a task of the child's own: the child, and whoever makes her plans. INVALID_ARGUMENT "idempotency_key" or "task_id"; PERMISSION_DENIED "student",
+  // also for a task of the coach; NOT_FOUND "task"; FAILED_PRECONDITION "level_off".
+  rpc RemoveOwnWeekPlanTask(RemoveOwnWeekPlanTaskRequest) returns (RemoveOwnWeekPlanTaskResponse);
+  // Saves the look back of a released plan: the child, her coach and the school admin. INVALID_ARGUMENT "idempotency_key", "plan_id" or "text" (more than 2000
+  // characters); PERMISSION_DENIED "student"; NOT_FOUND "plan"; FAILED_PRECONDITION "level_off", "draft" before the release, or "unreadable" when the
+  // stored one cannot be opened; ABORTED "stale" when somebody else saved meanwhile.
+  rpc SaveWeekPlanReflection(SaveWeekPlanReflectionRequest) returns (SaveWeekPlanReflectionResponse);
+  // Hides the look back of a plan or shows it again: her coach and the school admin. INVALID_ARGUMENT "idempotency_key" or "plan_id"; PERMISSION_DENIED
+  // "student"; NOT_FOUND "plan"; FAILED_PRECONDITION "level_off".
+  rpc HideWeekPlanReflection(HideWeekPlanReflectionRequest) returns (HideWeekPlanReflectionResponse);
+}
+
+// Authorization (PROFILES §3, "Week plan: levels and template"): the school admin alone.
+service WeekPlanSettingsService {
+  // Lists every level with whether it works with week plans and the areas a new plan begins with.
+  // PERMISSION_DENIED for everyone but a school admin.
+  rpc ListWeekPlanLevels(ListWeekPlanLevelsRequest) returns (ListWeekPlanLevelsResponse);
+  // Changes a level. Plans that exist keep their areas; while a level is off they are read and not changed. INVALID_ARGUMENT "idempotency_key", "level_id"
+  // or "areas" (more than 12, an empty or too long name, one twice, or none for a level that is on); NOT_FOUND "level"; ABORTED "stale".
+  rpc SaveWeekPlanLevel(SaveWeekPlanLevelRequest) returns (SaveWeekPlanLevelResponse);
+}
+
+// Something to choose in a filter.
+message WeekPlanOption {
+  // The id.
+  string id = 1;
+  // The name.
+  string name = 2;
+}
+
+// What a list is narrowed to; an empty id is all.
+message WeekPlanChoice {
+  // The site.
+  string site_id = 1;
+  // The level.
+  string level_id = 2;
+  // The coach.
+  string coach_user_id = 3;
+}
+
+// The request of ListWeekPlans.
+message ListWeekPlansRequest {
+  // A day of the week; unset for the week of today.
+  schulkern.common.v1.LocalDate day = 1;
+  // What to narrow to; unset for what the caller chose last, and before her first choice for her own coachees.
+  WeekPlanChoice choice = 2;
+}
+
+// The answer of ListWeekPlans.
+message ListWeekPlansResponse {
+  // The Monday of the week.
+  schulkern.common.v1.LocalDate first_day = 1;
+  // The Sunday of the week.
+  schulkern.common.v1.LocalDate last_day = 2;
+  // The week has no school day, so no plan is missing.
+  bool no_school = 3;
+  // What the list is narrowed to; a part that fits nobody is all.
+  WeekPlanChoice choice = 4;
+  // The sites to choose from.
+  repeated WeekPlanOption sites = 5;
+  // The levels to choose from, after the site.
+  repeated WeekPlanOption levels = 6;
+  // The coaches to choose from, after the site and the level.
+  repeated WeekPlanOption coaches = 7;
+  // The children by last name.
+  repeated WeekPlanRow rows = 8;
+  // No level of the school works with week plans.
+  bool off = 9;
+}
+
+// A child of the list.
+message WeekPlanRow {
+  // The child.
+  string student_id = 1;
+  // Her first name with the initial of her last name.
+  string name = 2;
+  // Her class.
+  string class_name = 3;
+  // Her coach.
+  string coach_name = 4;
+  // The plan of the week, unset for none, or for one the caller does not know of.
+  WeekPlanSummary plan = 5;
+  // The caller makes the plans of the child.
+  bool can_edit = 6;
+  // The caller makes the plans of the child and the week has none.
+  bool missing = 7;
+  // The last day of her latest plan before the week that the caller may read; unset for none.
+  schulkern.common.v1.LocalDate last_until = 8;
+}
+
+// A plan in a list.
+message WeekPlanSummary {
+  // The plan.
+  string id = 1;
+  // Its first day.
+  schulkern.common.v1.LocalDate first_day = 2;
+  // Its last day.
+  schulkern.common.v1.LocalDate last_day = 3;
+  // It is released.
+  bool released = 4;
+  // How many tasks it has.
+  int32 tasks = 5;
+  // How many of them are done.
+  int32 done = 6;
+}
+
+// The request of SaveWeekPlanChoice.
+message SaveWeekPlanChoiceRequest {
+  // Once per command.
+  string idempotency_key = 1;
+  // The choice.
+  WeekPlanChoice choice = 2;
+}
+
+// The answer of SaveWeekPlanChoice.
+message SaveWeekPlanChoiceResponse {}
+
+// The request of GetWeekPlans.
+message GetWeekPlansRequest {
+  // The child; empty for the caller's own.
+  string student_id = 1;
+  // The plan; empty for the one of today, else the latest.
+  string plan_id = 2;
+  // The view of a person with several roles; it narrows her rights to it and never gives one.
+  schulkern.core.v1.Role view = 3;
+}
+
+// The answer of GetWeekPlans.
+message GetWeekPlansResponse {
+  // The caller's own children to choose from, one or more; empty for a child of the staff.
+  repeated WeekPlanOption children = 1;
+  // The child; empty when the caller has none.
+  string student_id = 2;
+  // Her first name with the initial of her last name.
+  string name = 3;
+  // Her plans the caller may read, the newest first.
+  repeated WeekPlanSummary plans = 4;
+  // The chosen plan; unset when there is none.
+  WeekPlan plan = 5;
+  // The caller makes the plans of the child.
+  bool can_edit = 6;
+  // The caller ticks off.
+  bool can_tick = 7;
+  // The caller is the child and adds tasks of her own.
+  bool can_add = 8;
+  // The caller writes the look back.
+  bool can_reflect = 9;
+  // The caller hides the look back and shows it again.
+  bool can_hide = 10;
+}
+
+// A plan.
+message WeekPlan {
+  // The plan.
+  string id = 1;
+  // Its first day.
+  schulkern.common.v1.LocalDate first_day = 2;
+  // Its last day.
+  schulkern.common.v1.LocalDate last_day = 3;
+  // It is released.
+  bool released = 4;
+  // The class of the child on the first day.
+  string class_name = 5;
+  // Her coach.
+  string coach_name = 6;
+  // The areas in their order.
+  repeated WeekPlanArea areas = 7;
+  // Tasks of the child whose area was removed.
+  repeated WeekPlanTask loose = 8;
+  // The look back; for whoever writes it always there, for everybody else unset when there is none she may know of.
+  WeekPlanReflection reflection = 9;
+  // The version of what the coach writes.
+  int64 row_version = 10;
+}
+
+// An area of a plan.
+message WeekPlanArea {
+  // The area.
+  string id = 1;
+  // Its name.
+  string name = 2;
+  // Its tasks: those of the coach in their order, then those of the child.
+  repeated WeekPlanTask tasks = 3;
+}
+
+// A task.
+message WeekPlanTask {
+  // The task.
+  string id = 1;
+  // What to do.
+  string text = 2;
+  // It stands out.
+  bool important = 3;
+  // What it is for.
+  string goal = 4;
+  // What it needs.
+  string material = 5;
+  // An http or https address, or empty.
+  string link = 6;
+  // The child wrote it.
+  bool own = 7;
+  // It is done.
+  bool done = 8;
+  // Its steps.
+  repeated WeekPlanStep steps = 9;
+}
+
+// A step of a task.
+message WeekPlanStep {
+  // The step.
+  string id = 1;
+  // What to do.
+  string text = 2;
+  // It is done.
+  bool done = 3;
+}
+
+// The look back on a week.
+message WeekPlanReflection {
+  // What she found out.
+  string insights = 1;
+  // What went well.
+  string progress = 2;
+  // What was hard.
+  string challenges = 3;
+  // The version; 0 before the first save.
+  int64 row_version = 4;
+  // It is hidden: only the child, her coach and the school admin know of it.
+  bool hidden = 5;
+  // It is stored and cannot be opened.
+  bool unreadable = 6;
+}
+
+// What is stored of a look back, sealed.
+message StoredReflection {
+  // What she found out.
+  string insights = 1;
+  // What went well.
+  string progress = 2;
+  // What was hard.
+  string challenges = 3;
+}
+
+// The request of GetWeekPlanStart.
+message GetWeekPlanStartRequest {
+  // The child.
+  string student_id = 1;
+  // The plan that is changed; empty for a new one.
+  string plan_id = 2;
+}
+
+// The answer of GetWeekPlanStart.
+message GetWeekPlanStartResponse {
+  // Her first name with the initial of her last name.
+  string name = 1;
+  // Her level works with week plans.
+  bool level_on = 2;
+  // The areas of the level's template.
+  repeated string areas = 3;
+  // The plan before; unset for none.
+  WeekPlan previous = 4;
+  // The open tasks of the plan before that nobody decided about yet.
+  repeated OpenWeekPlanTask open = 5;
+  // The first day to propose for a new plan.
+  schulkern.common.v1.LocalDate first_day = 6;
+  // The last day to propose for a new plan.
+  schulkern.common.v1.LocalDate last_day = 7;
+  // The goal the child set for the epoch in her coaching; empty for none.
+  string goal = 8;
+  // The plan that is changed.
+  WeekPlan plan = 9;
+  // The open tasks of the plan before that the coach left out of this one.
+  repeated string left_out = 10;
+}
+
+// A task of the plan before that is not done.
+message OpenWeekPlanTask {
+  // The name of its area.
+  string area = 1;
+  // The task.
+  WeekPlanTask task = 2;
+}
+
+// The request of SaveWeekPlan.
+message SaveWeekPlanRequest {
+  // Once per command.
+  string idempotency_key = 1;
+  // The child.
+  string student_id = 2;
+  // The plan; empty for a new one.
+  string plan_id = 3;
+  // The version the form was opened with; 0 for a new one.
+  int64 row_version = 4;
+  // The first day.
+  schulkern.common.v1.LocalDate first_day = 5;
+  // The last day.
+  schulkern.common.v1.LocalDate last_day = 6;
+  // The areas in their order, with the tasks of the coach.
+  repeated NewWeekPlanArea areas = 7;
+  // The open tasks of the plan before that are not taken over.
+  repeated string left_out = 8;
+  // Releases the plan too.
+  bool release = 9;
+}
+
+// An area to save.
+message NewWeekPlanArea {
+  // The area; empty for a new one.
+  string id = 1;
+  // Its name.
+  string name = 2;
+  // Its tasks in their order, without those of the child.
+  repeated NewWeekPlanTask tasks = 3;
+}
+
+// A task to save.
+message NewWeekPlanTask {
+  // The task; empty for a new one.
+  string id = 1;
+  // What to do, at most 300 characters.
+  string text = 2;
+  // It stands out.
+  bool important = 3;
+  // What it is for, at most 500 characters.
+  string goal = 4;
+  // What it needs, at most 500 characters.
+  string material = 5;
+  // An http or https address of at most 500 characters, or empty.
+  string link = 6;
+  // Its steps in their order.
+  repeated NewWeekPlanStep steps = 7;
+  // For a new task: the open task of the plan before it comes from. A task of the child stays one of hers.
+  string taken_from = 8;
+}
+
+// A step to save.
+message NewWeekPlanStep {
+  // The step; empty for a new one.
+  string id = 1;
+  // What to do, at most 300 characters.
+  string text = 2;
+  // For a new step: it is done already, in the plan before.
+  bool done = 3;
+}
+
+// The answer of SaveWeekPlan.
+message SaveWeekPlanResponse {
+  // The plan.
+  string plan_id = 1;
+  // Its new version.
+  int64 row_version = 2;
+}
+
+// The request of ReleaseWeekPlan.
+message ReleaseWeekPlanRequest {
+  // Once per command.
+  string idempotency_key = 1;
+  // The plan.
+  string plan_id = 2;
+  // The version the caller saw.
+  int64 row_version = 3;
+}
+
+// The answer of ReleaseWeekPlan.
+message ReleaseWeekPlanResponse {}
+
+// The request of DeleteWeekPlan.
+message DeleteWeekPlanRequest {
+  // Once per command.
+  string idempotency_key = 1;
+  // The plan.
+  string plan_id = 2;
+  // The version the caller saw.
+  int64 row_version = 3;
+}
+
+// The answer of DeleteWeekPlan.
+message DeleteWeekPlanResponse {}
+
+// The request of AddTaskToWeekPlans.
+message AddTaskToWeekPlansRequest {
+  // Once per command.
+  string idempotency_key = 1;
+  // The plans, one of each child.
+  repeated string plan_ids = 2;
+  // The name of the area.
+  string area = 3;
+  // The task; its id and those of its steps stay empty.
+  NewWeekPlanTask task = 4;
+}
+
+// The answer of AddTaskToWeekPlans.
+message AddTaskToWeekPlansResponse {
+  // How many plans have it now.
+  int32 plans = 1;
+}
+
+// The request of TickWeekPlanTask.
+message TickWeekPlanTaskRequest {
+  // Once per command.
+  string idempotency_key = 1;
+  // The task.
+  string task_id = 2;
+  // A step of it; empty for the task itself.
+  string step_id = 3;
+  // Done, or not any more.
+  bool done = 4;
+  // The view of a person with several roles; it narrows her rights to it and never gives one.
+  schulkern.core.v1.Role view = 5;
+}
+
+// The answer of TickWeekPlanTask.
+message TickWeekPlanTaskResponse {}
+
+// The request of SaveOwnWeekPlanTask.
+message SaveOwnWeekPlanTaskRequest {
+  // Once per command.
+  string idempotency_key = 1;
+  // The plan.
+  string plan_id = 2;
+  // The task; empty for a new one.
+  string task_id = 3;
+  // The area of a new one.
+  string area_id = 4;
+  // What to do, at most 300 characters.
+  string text = 5;
+}
+
+// The answer of SaveOwnWeekPlanTask.
+message SaveOwnWeekPlanTaskResponse {
+  // The task.
+  string task_id = 1;
+}
+
+// The request of RemoveOwnWeekPlanTask.
+message RemoveOwnWeekPlanTaskRequest {
+  // Once per command.
+  string idempotency_key = 1;
+  // The task.
+  string task_id = 2;
+  // The view of a person with several roles; it narrows her rights to it and never gives one.
+  schulkern.core.v1.Role view = 3;
+}
+
+// The answer of RemoveOwnWeekPlanTask.
+message RemoveOwnWeekPlanTaskResponse {}
+
+// The request of SaveWeekPlanReflection.
+message SaveWeekPlanReflectionRequest {
+  // Once per command.
+  string idempotency_key = 1;
+  // The plan.
+  string plan_id = 2;
+  // The version the form was opened with; 0 for the first.
+  int64 row_version = 3;
+  // What she found out.
+  string insights = 4;
+  // What went well.
+  string progress = 5;
+  // What was hard.
+  string challenges = 6;
+  // The view of a person with several roles; it narrows her rights to it and never gives one.
+  schulkern.core.v1.Role view = 7;
+}
+
+// The answer of SaveWeekPlanReflection.
+message SaveWeekPlanReflectionResponse {
+  // Its new version.
+  int64 row_version = 1;
+}
+
+// The request of HideWeekPlanReflection.
+message HideWeekPlanReflectionRequest {
+  // Once per command.
+  string idempotency_key = 1;
+  // The plan.
+  string plan_id = 2;
+  // Hidden, or shown again.
+  bool hidden = 3;
+}
+
+// The answer of HideWeekPlanReflection.
+message HideWeekPlanReflectionResponse {}
+
+// A level with its template.
+message WeekPlanLevel {
+  // The level.
+  string level_id = 1;
+  // Its name.
+  string name = 2;
+  // It works with week plans.
+  bool enabled = 3;
+  // The areas a new plan begins with.
+  repeated string areas = 4;
+  // The version; 0 while nothing was saved.
+  int64 row_version = 5;
+}
+
+// The request of ListWeekPlanLevels.
+message ListWeekPlanLevelsRequest {}
+
+// The answer of ListWeekPlanLevels.
+message ListWeekPlanLevelsResponse {
+  // The levels in the order of their grades.
+  repeated WeekPlanLevel levels = 1;
+}
+
+// The request of SaveWeekPlanLevel.
+message SaveWeekPlanLevelRequest {
+  // Once per command.
+  string idempotency_key = 1;
+  // The level.
+  string level_id = 2;
+  // It works with week plans.
+  bool enabled = 3;
+  // The areas a new plan begins with, at most 12 of at most 60 characters.
+  repeated string areas = 4;
+  // The version the form was opened with; 0 while nothing was saved.
+  int64 row_version = 5;
+}
+
+// The answer of SaveWeekPlanLevel.
+message SaveWeekPlanLevelResponse {
+  // Its new version.
+  int64 row_version = 1;
+}
+
+// The live event of changed plans (scopes: the child, her guardians who read them, teachers and care staff; of a draft or a hidden look back only those who
+// know of it) or of a changed level (scope school, without ids). It holds ids only; the open pages load again.
+message WeekPlansChanged {
+  // The child; empty for a changed level.
+  string student_id = 1;
+  // The plan.
+  string plan_id = 2;
+}

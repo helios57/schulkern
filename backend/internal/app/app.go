@@ -318,6 +318,8 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 			return false, nil
 		}
 		return peopleHooks.WritesReports(ctx, a.pool, a.clock.Now(), userID, roles.Has(authz.RoleTeacher))
+	}).WithWeekPlans(func(ctx context.Context, userID string, roles authz.Role) (bool, error) {
+		return peopleHooks.ShowsWeekPlans(ctx, a.pool, a.clock.Now(), userID, roles)
 	}))
 	// Signing out closes the session's sockets with 1008; its tickets go with the session row.
 	sessions.OnSessionEnd(func(id string) { httpapi.CloseSession(a.rpc, id) })

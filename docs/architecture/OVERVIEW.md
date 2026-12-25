@@ -10,7 +10,7 @@ Schulkern is a self-hosted school operating system for **one Swiss private schoo
 | Layer | Go packages | Contents |
 | :--- | :--- | :--- |
 | Core (always on) | `internal/core/...` | Auth, `authz`, people, classes, enrollments, rooms, diet/allergen tags, settings and school theme, notifications (the list, email, preferences, push), iCal feeds, consents, documents, audit, retention/DSAR, outbox, jobs, PDF, i18n, adapters, override requests, billable lines, the preparation and release of the next school year ([SCHOOL-YEAR](SCHOOL-YEAR.md)) |
-| Features (switchable) | `internal/domain/<feature>` | `epochs` (first) · `schedules` · `learning` · `health` · `logins` (the children's logins for external services) · `absences` · `meals` · `bus` · `care` · `safety` · `comm` (announcements, threads, conferences) · `finance` · `payroll` · `admissions` · `m365` |
+| Features (switchable) | `internal/domain/<feature>` | `epochs` (first) · `schedules` · `learning` · `health` · `logins` (the children's logins for external services) · `weekplans` (the personal tasks of a child for a week) · `absences` · `meals` · `bus` · `care` · `safety` · `comm` (announcements, threads, conferences) · `finance` · `payroll` · `admissions` · `m365` |
 | Adapters | `internal/core/adapters/<system>` | `RosterSource`, `ExportSink`, `BillingSink`; v1: CSV (upload, later a scheduled HTTPS fetch) + iCal |
 
 ```mermaid

@@ -268,7 +268,7 @@ When it refuses, it changed nothing and says why ([OPERATIONS §5.5](docs/archit
 
 **7. Updates**
 
-Back up first, then put the new image reference into the env file and start again; bootstrap runs before the app, and the app migrates the database on start. Every migration stays compatible with the previous release, so a rollback is the previous image reference. An older image does not start with a feature it does not know: before going back, take the names it does not know (`learning`, `health`, `logins`) out of `SCHULKERN_FEATURES`, and add a new name only together with the new image.
+Back up first, then put the new image reference into the env file and start again; bootstrap runs before the app, and the app migrates the database on start. Every migration stays compatible with the previous release, so a rollback is the previous image reference. An older image does not start with a feature it does not know: before going back, take the names it does not know (`learning`, `health`, `logins`, `weekplans`) out of `SCHULKERN_FEATURES`, and add a new name only together with the new image.
 
 ```sh
 $compose exec backup /work/schulkern backup --tag pre-upgrade
@@ -314,7 +314,7 @@ schulkern/
 │   ├── cmd/schulkern/      entrypoint + operator CLI (init, backup, restore, demo-seed, feedback)
 │   └── internal/
 │       ├── core/           auth · authz · people · theme · notifications · outbox & jobs · audit · adapters
-│       ├── domain/         epochs · schedules · learning · health · logins · absences · meals · bus · care ·
+│       ├── domain/         epochs · schedules · learning · health · logins · weekplans · absences · meals · bus · care ·
 │       │                   safety · comm · finance · payroll · admissions · m365  (each switchable)
 │       └── httpapi/ clock/ crypto/ pdf/ qrbill/ iso20022/ testfx/   shared libraries
 ├── frontend/           Angular 22 Zoneless, pure Signals, PWA

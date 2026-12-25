@@ -790,3 +790,24 @@
 - /api/v1/schulkern.schedules.v1.ScheduleService/SaveScheduleSettings  [roles SCHOOL_ADMIN]: Saves the rules (one audit row; nobody is told).
 - /api/v1/schulkern.schedules.v1.ScheduleService/WithdrawScheduleChange  [roles GUARDIAN]: Withdraws an open request; the timetable stays and nobody gets a notice (the open pages follow live).
 
+### WeekPlanService
+
+- /api/v1/schulkern.weekplans.v1.WeekPlanService/AddTaskToWeekPlans  [browser only]: Adds one task to the plans of several children, to all or to none: to the area of that name, or to a new one at the end.
+- /api/v1/schulkern.weekplans.v1.WeekPlanService/DeleteWeekPlan  [browser only]: Removes a draft.
+- /api/v1/schulkern.weekplans.v1.WeekPlanService/GetWeekPlanStart  [browser only]: Reads what the form of a plan offers: the areas of the level, the plan before with its look back, its open tasks nobody decided about yet, the next days and the goal of the epoch.
+- /api/v1/schulkern.weekplans.v1.WeekPlanService/GetWeekPlans  [browser only]: Reads one child: her plans to leaf through and one of them, without plan_id the one of today, else the latest.
+- /api/v1/schulkern.weekplans.v1.WeekPlanService/HideWeekPlanReflection  [browser only]: Hides the look back of a plan or shows it again: her coach and the school admin.
+- /api/v1/schulkern.weekplans.v1.WeekPlanService/ListWeekPlans  [browser only]: Lists the children of the staff with the plan of one week, narrowed as the caller chose last.
+- /api/v1/schulkern.weekplans.v1.WeekPlanService/ReleaseWeekPlan  [browser only]: Releases a draft: from now on the child, her guardians and the team read it.
+- /api/v1/schulkern.weekplans.v1.WeekPlanService/RemoveOwnWeekPlanTask  [browser only]: Removes a task of the child's own: the child, and whoever makes her plans.
+- /api/v1/schulkern.weekplans.v1.WeekPlanService/SaveOwnWeekPlanTask  [browser only]: Saves a task of the child's own, *von mir*, without task_id a new one: the child alone.
+- /api/v1/schulkern.weekplans.v1.WeekPlanService/SaveWeekPlan  [browser only]: Saves a plan as a whole, a new one without plan_id, and releases it with release.
+- /api/v1/schulkern.weekplans.v1.WeekPlanService/SaveWeekPlanChoice  [browser only]: Keeps the site, the level and the coach the caller narrowed the list to.
+- /api/v1/schulkern.weekplans.v1.WeekPlanService/SaveWeekPlanReflection  [browser only]: Saves the look back of a released plan: the child, her coach and the school admin.
+- /api/v1/schulkern.weekplans.v1.WeekPlanService/TickWeekPlanTask  [browser only]: Ticks off a task or one of its steps, or takes the tick back: the child, and whoever makes her plans.
+
+### WeekPlanSettingsService
+
+- /api/v1/schulkern.weekplans.v1.WeekPlanSettingsService/ListWeekPlanLevels  [browser only]: Lists every level with whether it works with week plans and the areas a new plan begins with.
+- /api/v1/schulkern.weekplans.v1.WeekPlanSettingsService/SaveWeekPlanLevel  [browser only]: Changes a level.
+

@@ -1,0 +1,254 @@
+import { Type, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { GrpcError, GrpcStatus } from 'nggorpc';
+import { BehaviorSubject } from 'rxjs';
+import { vi } from 'vitest';
+import { Role } from '../../../gen/schulkern/core/v1/session';
+import {
+  GetWeekPlanStartResponse,
+  GetWeekPlansResponse,
+  ListWeekPlansResponse,
+  WeekPlanLevel,
+} from '../../../gen/schulkern/weekplans/v1/weekplans';
+import { I18n } from '../../core/i18n/i18n';
+import { listsDictionary } from '../../core/lists/lists.i18n';
+import { SessionStore } from '../../core/rpc/session.store';
+import { settingsDictionary } from '../../core/settings/settings.i18n';
+import { shellDictionary } from '../../core/shell/shell.i18n';
+import { WeekPlanChildPage } from './child.page';
+import { WeekPlanFormPage } from './form.page';
+import { WeekPlanLevelsPage, wrongLevel } from './levels.page';
+import { WeekPlansPage, dayOf, isoOf } from './overview.page';
+import { WeekPlansApi } from './weekplans.api';
+import { weekplansDictionary } from './weekplans.i18n';
+
+const refused = (code: GrpcStatus, message: string) => Promise.reject(new GrpcError(code, message));
+const day = (d: number) => ({ year: 2027, month: 1, day: d });
+
+/** Renders a page of the feature against the answers in api, at an address with these parameters. */
+async function render<T>(
+  component: Type<T>,
+  api: Record<string, unknown>,
+  { student = '', query = {} as Record<string, string>, view = Role.ROLE_TEACHER } = {},
+) {
+  const changes = signal(0);
+  const [params, queries] = [convertToParamMap(student ? { student } : {}), convertToParamMap(query)];
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      { provide: WeekPlansApi, useValue: { changes, choose: () => Promise.resolve(), ...api } },
+      { provide: SessionStore, useValue: { view: () => view } },
+      {
+        provide: ActivatedRoute,
+        useValue: {
+          snapshot: { paramMap: params, queryParamMap: queries },
+          queryParamMap: new BehaviorSubject(queries),
+        },
+      },
+    ],
+  });
+  const i18n = TestBed.inject(I18n);
+  await i18n.use('de-CH');
+  await i18n.register('shell', shellDictionary);
+  await i18n.register('weekplans', weekplansDictionary);
+  await i18n.register('lists', listsDictionary);
+  await i18n.register('settings', settingsDictionary);
+  const fixture = TestBed.createComponent(component);
+  const el: HTMLElement = fixture.nativeElement;
+  const all = (id: string) => [...el.querySelectorAll<HTMLElement>(`[data-e2e="${id}"]`)];
+  const settle = async () => {
+    for (let turn = 0; turn < 10; turn++) await fixture.whenStable();
+  };
+  await settle();
+  return {
+    all,
+    settle,
+    change: async () => {
+      changes.update((n) => n + 1);
+      await settle();
+    },
+    text: (id: string) => (all(id)[0]?.textContent ?? '').replace(/\s+/g, ' ').trim(),
+    click: async (id: string, nth = 0) => {
+      all(id)[nth]!.click();
+      await settle();
+    },
+    type: async (id: string, text: string, nth = 0) => {
+      const input = all(id)[nth] as HTMLInputElement;
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      await settle();
+    },
+  };
+}
+
+const child = (change: Parameters<typeof GetWeekPlansResponse.fromPartial>[0] = {}) =>
+  GetWeekPlansResponse.fromPartial({
+    studentId: 'nora',
+    name: 'Nora K.',
+    plans: [{ id: 'p', firstDay: day(11), lastDay: day(15), released: true }],
+    plan: {
+      id: 'p',
+      firstDay: day(11),
+      lastDay: day(15),
+      released: true,
+      rowVersion: 3n,
+      areas: [{ id: 'l', name: 'Lesen', tasks: [{ id: 'a', text: 'Buch' }] }],
+      reflection: { rowVersion: 2n, challenges: 'viel' },
+    },
+    canTick: true,
+    canAdd: true,
+    canReflect: true,
+    ...change,
+  });
+
+// The pages of the week plans (issue 518; UJ-16.S100 to S105, UJ-15.S90, S91) where a test in the browser would not see the moment.
+describe('the week plan of a child', () => {
+  it('keeps a tick on the screen while it is saved, and takes it back when it is refused', async () => {
+    let answer!: (ok: boolean) => void;
+    const tick = vi.fn(
+      () => new Promise((resolve, reject) => (answer = (ok) => (ok ? resolve({}) : reject(new Error('lost'))))),
+    );
+    const page = await render(WeekPlanChildPage, { child: () => Promise.resolve(child()), tick });
+    const box = () => page.all('weekplan.tick')[0] as HTMLInputElement;
+    await page.click('weekplan.tick');
+    expect(tick).toHaveBeenCalledWith('a', '', true);
+    await page.change(); // an older answer arrives meanwhile
+    expect(box().checked).toBe(true);
+    expect(page.text('weekplan.progress')).toBe('1 von 1 erledigt');
+    answer(false);
+    await page.settle();
+    expect(box().checked).toBe(false);
+    expect(page.text('weekplan.problem')).toBe('Nicht gespeichert. Versuche es nochmals.');
+  });
+
+  it('a live change does not touch the look back she is writing, and it is saved over the version she opened', async () => {
+    const answers = [child(), child({ plan: { ...child().plan, reflection: { rowVersion: 5n, challenges: 'neu' } } })];
+    const reflect = vi.fn(() => refused(GrpcStatus.ABORTED, 'stale'));
+    const page = await render(WeekPlanChildPage, { child: () => Promise.resolve(answers.shift() ?? child()), reflect });
+    await page.click('weekplan.reflection.edit');
+    await page.type('weekplan.reflection.progress', 'schneller');
+    await page.change();
+    expect((page.all('weekplan.reflection.progress')[0] as HTMLTextAreaElement).value).toBe('schneller');
+    await page.click('weekplan.reflection.save');
+    expect(reflect).toHaveBeenCalledWith('p', 2n, { insights: '', progress: 'schneller', challenges: 'viel' });
+    expect(page.all('weekplan.reflection.failed.reload')).toHaveLength(1);
+    expect((page.all('weekplan.reflection.progress')[0] as HTMLTextAreaElement).value).toBe('schneller');
+  });
+
+  it('closes when she may not read the plan any more', async () => {
+    const answers = [Promise.resolve(child())];
+    const page = await render(
+      WeekPlanChildPage,
+      { child: () => answers.shift() ?? refused(GrpcStatus.PERMISSION_DENIED, 'student') },
+      { student: 'nora' },
+    );
+    expect(page.all('weekplan.task')).toHaveLength(1);
+    await page.change();
+    expect(page.all('weekplan.task')).toHaveLength(0);
+    expect(page.all('weekplan.denied')).toHaveLength(1);
+  });
+
+  it('a look back that cannot be opened is not shown as empty and has no form', async () => {
+    const plan = { ...child().plan, reflection: { rowVersion: 1n, unreadable: true } };
+    const page = await render(WeekPlanChildPage, { child: () => Promise.resolve(child({ plan })) });
+    expect(page.all('weekplan.reflection.unreadable')).toHaveLength(1);
+    expect(page.all('weekplan.reflection.edit')).toHaveLength(0);
+  });
+});
+
+describe('the form of a week plan', () => {
+  const start = GetWeekPlanStartResponse.fromPartial({
+    name: 'Nora K.',
+    levelOn: true,
+    areas: ['Lesen'],
+    firstDay: day(12),
+    lastDay: day(19),
+    previous: { id: 'old', firstDay: day(5), lastDay: day(12), areas: [{ id: 'l', name: 'Lesen' }] },
+    open: [{ area: 'Lesen', task: { id: 'a', text: 'Buch' } }],
+  });
+
+  it('asks about an open task again once it is taken out of the plan, and sends what was left out', async () => {
+    const save = vi.fn(() => refused(GrpcStatus.FAILED_PRECONDITION, 'days_taken'));
+    const page = await render(WeekPlanFormPage, { start: () => Promise.resolve(start), save }, { student: 'nora' });
+    await page.click('planform.start.template');
+    await page.click('planform.open.take');
+    expect(page.all('planform.open.task')).toHaveLength(0);
+    await page.click('planform.task.remove');
+    expect(page.all('planform.open.task')).toHaveLength(1);
+    await page.click('planform.open.leave');
+    expect(page.all('planform.undecided')).toHaveLength(0);
+    await page.click('planform.release');
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ leftOut: ['a'], release: true, planId: '' }));
+    expect(page.text('planform.refused')).toContain('An diesem Tag beginnt schon ein anderer Plan');
+    await page.click('planform.open.again');
+    expect(page.all('planform.open.task')).toHaveLength(1);
+  });
+
+  it('does not open for a level without week plans', async () => {
+    const off = Promise.resolve({ ...start, levelOn: false });
+    const page = await render(WeekPlanFormPage, { start: () => off }, { student: 'nora' });
+    expect(page.all('planform.off')).toHaveLength(1);
+    expect(page.all('planform')).toHaveLength(0);
+  });
+});
+
+describe('the overview of the week plans', () => {
+  const list = ListWeekPlansResponse.fromPartial({
+    firstDay: day(11),
+    lastDay: day(17),
+    choice: {},
+    rows: [
+      { studentId: 'a', name: 'Leo K.', canEdit: true, plan: { id: 'pa', firstDay: day(11), lastDay: day(15) } },
+      { studentId: 'b', name: 'Nina S.', plan: { id: 'pb', firstDay: day(11), lastDay: day(15), released: true } },
+    ],
+  });
+
+  it('gives a task only to children whose plans she makes, and keeps the words when it is refused', async () => {
+    const addToMany = vi.fn(() => refused(GrpcStatus.FAILED_PRECONDITION, 'full'));
+    const page = await render(WeekPlansPage, { list: () => Promise.resolve(list), addToMany });
+    expect(page.all('weekplans.row.pick')).toHaveLength(1);
+    await page.click('weekplans.many.all');
+    await page.click('weekplans.many.open');
+    await page.type('weekplans.many.area', 'Lesen');
+    await page.type('weekplans.many.text', 'Gedicht');
+    await page.click('weekplans.many.save');
+    expect(addToMany).toHaveBeenCalledWith(['pa'], 'Lesen', expect.objectContaining({ text: 'Gedicht' }));
+    expect(page.text('weekplans.many.failed')).toContain('kein Platz mehr');
+    expect((page.all('weekplans.many.text')[0] as HTMLInputElement).value).toBe('Gedicht');
+  });
+
+  it('reads the week of the address', () => {
+    expect(dayOf('2027-01-04')).toEqual({ year: 2027, month: 1, day: 4 });
+    expect(dayOf('gestern')).toBeUndefined();
+    expect(isoOf({ year: 2026, month: 12, day: 28 }, 7)).toBe('2027-01-04');
+  });
+});
+
+describe('the levels with week plans', () => {
+  it('begins with an example, refuses an area twice and keeps the form over somebody else’s save', async () => {
+    const level = WeekPlanLevel.fromPartial({ levelId: 'm', name: 'Mittelstufe' });
+    const saveLevel = vi.fn(() => refused(GrpcStatus.ABORTED, 'stale'));
+    const page = await render(WeekPlanLevelsPage, { levels: () => Promise.resolve([level]), saveLevel });
+    await page.click('level.edit');
+    expect(page.all('level.area.name').map((i) => (i as HTMLInputElement).value)).toEqual([
+      'Lesen',
+      'Schreiben',
+      'Rechnen',
+      'Franz/Sonstiges',
+    ]);
+    await page.click('level.enabled');
+    await page.type('level.area.name', 'lesen', 1);
+    await page.click('level.save');
+    expect(page.text('level.refused')).toBe('Diesen Bereich gibt es schon.');
+    expect(saveLevel).not.toHaveBeenCalled();
+    await page.click('level.area.remove', 1);
+    await page.click('level.save');
+    expect(saveLevel).toHaveBeenCalledWith(
+      expect.objectContaining({ enabled: true, areas: ['Lesen', 'Rechnen', 'Franz/Sonstiges'] }),
+    );
+    expect(page.all('level.refused.reload')).toHaveLength(1);
+    expect(page.all('level.area.name')).toHaveLength(3);
+    expect(wrongLevel({ enabled: true, areas: [' '] })).toBe('weekplans.error.noArea');
+  });
+});

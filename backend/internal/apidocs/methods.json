@@ -18623,6 +18623,12 @@
       "json": "yearReports",
       "type": "bool",
       "description": "The person writes in year reports: every teacher, and care staff whom a template of the school year names; never while the reports are switched off."
+     },
+     {
+      "name": "week_plans",
+      "json": "weekPlans",
+      "type": "bool",
+      "description": "The person has the week plans in her menu (feature weekplans): a level of the school works with them, and she makes, reads or has one."
      }
     ]
    },
@@ -51268,6 +51274,1567 @@
     "requestId": "\u003cid from a List... answer\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"requestId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.schedules.v1.ScheduleService/WithdrawScheduleChange"
+  },
+  {
+   "service": "WeekPlanService",
+   "package": "schulkern.weekplans.v1",
+   "name": "AddTaskToWeekPlans",
+   "path": "/api/v1/schulkern.weekplans.v1.WeekPlanService/AddTaskToWeekPlans",
+   "feature": "weekplans",
+   "summary": "Adds one task to the plans of several children, to all or to none: to the area of that name, or to a new one at the end.",
+   "description": "Adds one task to the plans of several children, to all or to none: to the area of that name, or to a new one at the end. INVALID_ARGUMENT \"idempotency_key\", \"plan_ids\" (none, more than 100, or one twice), \"area\" and the fields of the task as in SaveWeekPlan; PERMISSION_DENIED \"student\"; NOT_FOUND \"plan\"; FAILED_PRECONDITION \"level_off\", or \"full\" when a plan has no room for another area or task.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "weekplans.write",
+    "row": "Week plan",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "plan_ids",
+    "area",
+    "student",
+    "plan",
+    "level_off",
+    "full"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "AddTaskToWeekPlansRequest",
+    "fullName": "schulkern.weekplans.v1.AddTaskToWeekPlansRequest",
+    "description": "The request of AddTaskToWeekPlans.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "Once per command."
+     },
+     {
+      "name": "plan_ids",
+      "json": "planIds",
+      "type": "string[]",
+      "description": "The plans, one of each child."
+     },
+     {
+      "name": "area",
+      "json": "area",
+      "type": "string",
+      "description": "The name of the area."
+     },
+     {
+      "name": "task",
+      "json": "task",
+      "type": "NewWeekPlanTask",
+      "description": "The task; its id and those of its steps stay empty."
+     }
+    ]
+   },
+   "response": {
+    "name": "AddTaskToWeekPlansResponse",
+    "fullName": "schulkern.weekplans.v1.AddTaskToWeekPlansResponse",
+    "description": "The answer of AddTaskToWeekPlans.",
+    "fields": [
+     {
+      "name": "plans",
+      "json": "plans",
+      "type": "int32",
+      "description": "How many plans have it now."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "planIds": [
+     "\u003cid from a List... answer\u003e"
+    ],
+    "area": "\u003carea\u003e",
+    "task": {
+     "id": "\u003cid from a List... answer\u003e",
+     "text": "\u003ctext\u003e",
+     "important": "\u003ctrue or false: ask the person\u003e",
+     "goal": "\u003cgoal\u003e",
+     "material": "\u003cmaterial\u003e",
+     "link": "\u003clink\u003e",
+     "steps": [
+      {
+       "id": "\u003cid from a List... answer\u003e",
+       "text": "\u003ctext\u003e",
+       "done": "\u003ctrue or false: ask the person\u003e"
+      }
+     ],
+     "takenFrom": "\u003ctaken from\u003e"
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"planIds\":[\"\u003cid from a List... answer\u003e\"],\"area\":\"\u003carea\u003e\",\"task\":{\"id\":\"\u003cid from a List... answer\u003e\",\"text\":\"\u003ctext\u003e\",\"important\":\"\u003ctrue or false: ask the person\u003e\",\"goal\":\"\u003cgoal\u003e\",\"material\":\"\u003cmaterial\u003e\",\"link\":\"\u003clink\u003e\",\"steps\":[{\"id\":\"\u003cid from a List... answer\u003e\",\"text\":\"\u003ctext\u003e\",\"done\":\"\u003ctrue or false: ask the person\u003e\"}],\"takenFrom\":\"\u003ctaken from\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.weekplans.v1.WeekPlanService/AddTaskToWeekPlans"
+  },
+  {
+   "service": "WeekPlanService",
+   "package": "schulkern.weekplans.v1",
+   "name": "DeleteWeekPlan",
+   "path": "/api/v1/schulkern.weekplans.v1.WeekPlanService/DeleteWeekPlan",
+   "feature": "weekplans",
+   "summary": "Removes a draft.",
+   "description": "Removes a draft. INVALID_ARGUMENT \"idempotency_key\" or \"plan_id\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"plan\"; FAILED_PRECONDITION \"released\" for a plan that was released; ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "weekplans.write",
+    "row": "Week plan",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "ABORTED"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "plan_id",
+    "student",
+    "plan",
+    "released",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "DeleteWeekPlanRequest",
+    "fullName": "schulkern.weekplans.v1.DeleteWeekPlanRequest",
+    "description": "The request of DeleteWeekPlan.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "Once per command."
+     },
+     {
+      "name": "plan_id",
+      "json": "planId",
+      "type": "string",
+      "description": "The plan."
+     },
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "The version the caller saw."
+     }
+    ]
+   },
+   "response": {
+    "name": "DeleteWeekPlanResponse",
+    "fullName": "schulkern.weekplans.v1.DeleteWeekPlanResponse",
+    "description": "The answer of DeleteWeekPlan.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "planId": "\u003cid from a List... answer\u003e",
+    "rowVersion": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"planId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.weekplans.v1.WeekPlanService/DeleteWeekPlan"
+  },
+  {
+   "service": "WeekPlanService",
+   "package": "schulkern.weekplans.v1",
+   "name": "GetWeekPlanStart",
+   "path": "/api/v1/schulkern.weekplans.v1.WeekPlanService/GetWeekPlanStart",
+   "feature": "weekplans",
+   "summary": "Reads what the form of a plan offers: the areas of the level, the plan before with its look back, its open tasks nobody decided about yet, the next days and the goal of the epoch.",
+   "description": "Reads what the form of a plan offers: the areas of the level, the plan before with its look back, its open tasks nobody decided about yet, the next days and the goal of the epoch. INVALID_ARGUMENT \"student_id\" or \"plan_id\"; PERMISSION_DENIED \"student\" for whoever does not make the plans of the child; NOT_FOUND \"plan\".",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "weekplans.write",
+    "row": "Week plan",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "student_id",
+    "plan_id",
+    "student",
+    "plan"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetWeekPlanStartRequest",
+    "fullName": "schulkern.weekplans.v1.GetWeekPlanStartRequest",
+    "description": "The request of GetWeekPlanStart.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child."
+     },
+     {
+      "name": "plan_id",
+      "json": "planId",
+      "type": "string",
+      "description": "The plan that is changed; empty for a new one."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetWeekPlanStartResponse",
+    "fullName": "schulkern.weekplans.v1.GetWeekPlanStartResponse",
+    "description": "The answer of GetWeekPlanStart.",
+    "fields": [
+     {
+      "name": "name",
+      "json": "name",
+      "type": "string",
+      "description": "Her first name with the initial of her last name."
+     },
+     {
+      "name": "level_on",
+      "json": "levelOn",
+      "type": "bool",
+      "description": "Her level works with week plans."
+     },
+     {
+      "name": "areas",
+      "json": "areas",
+      "type": "string[]",
+      "description": "The areas of the level's template."
+     },
+     {
+      "name": "previous",
+      "json": "previous",
+      "type": "WeekPlan",
+      "description": "The plan before; unset for none."
+     },
+     {
+      "name": "open",
+      "json": "open",
+      "type": "OpenWeekPlanTask[]",
+      "description": "The open tasks of the plan before that nobody decided about yet."
+     },
+     {
+      "name": "first_day",
+      "json": "firstDay",
+      "type": "LocalDate",
+      "description": "The first day to propose for a new plan."
+     },
+     {
+      "name": "last_day",
+      "json": "lastDay",
+      "type": "LocalDate",
+      "description": "The last day to propose for a new plan."
+     },
+     {
+      "name": "goal",
+      "json": "goal",
+      "type": "string",
+      "description": "The goal the child set for the epoch in her coaching; empty for none."
+     },
+     {
+      "name": "plan",
+      "json": "plan",
+      "type": "WeekPlan",
+      "description": "The plan that is changed."
+     },
+     {
+      "name": "left_out",
+      "json": "leftOut",
+      "type": "string[]",
+      "description": "The open tasks of the plan before that the coach left out of this one."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "\u003cid from a List... answer\u003e",
+    "planId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"planId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.weekplans.v1.WeekPlanService/GetWeekPlanStart"
+  },
+  {
+   "service": "WeekPlanService",
+   "package": "schulkern.weekplans.v1",
+   "name": "GetWeekPlans",
+   "path": "/api/v1/schulkern.weekplans.v1.WeekPlanService/GetWeekPlans",
+   "feature": "weekplans",
+   "summary": "Reads one child: her plans to leaf through and one of them, without plan_id the one of today, else the latest.",
+   "description": "Reads one child: her plans to leaf through and one of them, without plan_id the one of today, else the latest. Without student_id the caller's own child, the first of them, and the others to choose from; empty for whoever has none. INVALID_ARGUMENT \"student_id\" or \"plan_id\"; PERMISSION_DENIED \"student\" for a child whose plans the caller may not read; NOT_FOUND \"plan\" for one that is not there or, for whoever may not know of it, a draft.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "weekplans.read",
+    "row": "Week plan",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "TEACHER",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "student_id",
+    "plan_id",
+    "student",
+    "plan"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetWeekPlansRequest",
+    "fullName": "schulkern.weekplans.v1.GetWeekPlansRequest",
+    "description": "The request of GetWeekPlans.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child; empty for the caller's own."
+     },
+     {
+      "name": "plan_id",
+      "json": "planId",
+      "type": "string",
+      "description": "The plan; empty for the one of today, else the latest."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view of a person with several roles; it narrows her rights to it and never gives one.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
+     }
+    ]
+   },
+   "response": {
+    "name": "GetWeekPlansResponse",
+    "fullName": "schulkern.weekplans.v1.GetWeekPlansResponse",
+    "description": "The answer of GetWeekPlans.",
+    "fields": [
+     {
+      "name": "children",
+      "json": "children",
+      "type": "WeekPlanOption[]",
+      "description": "The caller's own children to choose from, one or more; empty for a child of the staff."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child; empty when the caller has none."
+     },
+     {
+      "name": "name",
+      "json": "name",
+      "type": "string",
+      "description": "Her first name with the initial of her last name."
+     },
+     {
+      "name": "plans",
+      "json": "plans",
+      "type": "WeekPlanSummary[]",
+      "description": "Her plans the caller may read, the newest first."
+     },
+     {
+      "name": "plan",
+      "json": "plan",
+      "type": "WeekPlan",
+      "description": "The chosen plan; unset when there is none."
+     },
+     {
+      "name": "can_edit",
+      "json": "canEdit",
+      "type": "bool",
+      "description": "The caller makes the plans of the child."
+     },
+     {
+      "name": "can_tick",
+      "json": "canTick",
+      "type": "bool",
+      "description": "The caller ticks off."
+     },
+     {
+      "name": "can_add",
+      "json": "canAdd",
+      "type": "bool",
+      "description": "The caller is the child and adds tasks of her own."
+     },
+     {
+      "name": "can_reflect",
+      "json": "canReflect",
+      "type": "bool",
+      "description": "The caller writes the look back."
+     },
+     {
+      "name": "can_hide",
+      "json": "canHide",
+      "type": "bool",
+      "description": "The caller hides the look back and shows it again."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "\u003cid from a List... answer\u003e",
+    "planId": "\u003cid from a List... answer\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"planId\":\"\u003cid from a List... answer\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.weekplans.v1.WeekPlanService/GetWeekPlans"
+  },
+  {
+   "service": "WeekPlanService",
+   "package": "schulkern.weekplans.v1",
+   "name": "HideWeekPlanReflection",
+   "path": "/api/v1/schulkern.weekplans.v1.WeekPlanService/HideWeekPlanReflection",
+   "feature": "weekplans",
+   "summary": "Hides the look back of a plan or shows it again: her coach and the school admin.",
+   "description": "Hides the look back of a plan or shows it again: her coach and the school admin. INVALID_ARGUMENT \"idempotency_key\" or \"plan_id\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"plan\"; FAILED_PRECONDITION \"level_off\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "weekplans.write",
+    "row": "Week plan",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "plan_id",
+    "student",
+    "plan",
+    "level_off"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "HideWeekPlanReflectionRequest",
+    "fullName": "schulkern.weekplans.v1.HideWeekPlanReflectionRequest",
+    "description": "The request of HideWeekPlanReflection.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "Once per command."
+     },
+     {
+      "name": "plan_id",
+      "json": "planId",
+      "type": "string",
+      "description": "The plan."
+     },
+     {
+      "name": "hidden",
+      "json": "hidden",
+      "type": "bool",
+      "description": "Hidden, or shown again."
+     }
+    ]
+   },
+   "response": {
+    "name": "HideWeekPlanReflectionResponse",
+    "fullName": "schulkern.weekplans.v1.HideWeekPlanReflectionResponse",
+    "description": "The answer of HideWeekPlanReflection.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "planId": "\u003cid from a List... answer\u003e",
+    "hidden": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"planId\":\"\u003cid from a List... answer\u003e\",\"hidden\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.weekplans.v1.WeekPlanService/HideWeekPlanReflection"
+  },
+  {
+   "service": "WeekPlanService",
+   "package": "schulkern.weekplans.v1",
+   "name": "ListWeekPlans",
+   "path": "/api/v1/schulkern.weekplans.v1.WeekPlanService/ListWeekPlans",
+   "feature": "weekplans",
+   "summary": "Lists the children of the staff with the plan of one week, narrowed as the caller chose last.",
+   "description": "Lists the children of the staff with the plan of one week, narrowed as the caller chose last. For whoever makes the plan of a child a missing one is marked, except in a week without school. INVALID_ARGUMENT \"choice\"; PERMISSION_DENIED for everyone but teachers, care staff and the school admin.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "weekplans.list",
+    "row": "Week plan",
+    "roles": [
+     "TEACHER",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "choice"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ListWeekPlansRequest",
+    "fullName": "schulkern.weekplans.v1.ListWeekPlansRequest",
+    "description": "The request of ListWeekPlans.",
+    "fields": [
+     {
+      "name": "day",
+      "json": "day",
+      "type": "LocalDate",
+      "description": "A day of the week; unset for the week of today."
+     },
+     {
+      "name": "choice",
+      "json": "choice",
+      "type": "WeekPlanChoice",
+      "description": "What to narrow to; unset for what the caller chose last, and before her first choice for her own coachees."
+     }
+    ]
+   },
+   "response": {
+    "name": "ListWeekPlansResponse",
+    "fullName": "schulkern.weekplans.v1.ListWeekPlansResponse",
+    "description": "The answer of ListWeekPlans.",
+    "fields": [
+     {
+      "name": "first_day",
+      "json": "firstDay",
+      "type": "LocalDate",
+      "description": "The Monday of the week."
+     },
+     {
+      "name": "last_day",
+      "json": "lastDay",
+      "type": "LocalDate",
+      "description": "The Sunday of the week."
+     },
+     {
+      "name": "no_school",
+      "json": "noSchool",
+      "type": "bool",
+      "description": "The week has no school day, so no plan is missing."
+     },
+     {
+      "name": "choice",
+      "json": "choice",
+      "type": "WeekPlanChoice",
+      "description": "What the list is narrowed to; a part that fits nobody is all."
+     },
+     {
+      "name": "sites",
+      "json": "sites",
+      "type": "WeekPlanOption[]",
+      "description": "The sites to choose from."
+     },
+     {
+      "name": "levels",
+      "json": "levels",
+      "type": "WeekPlanOption[]",
+      "description": "The levels to choose from, after the site."
+     },
+     {
+      "name": "coaches",
+      "json": "coaches",
+      "type": "WeekPlanOption[]",
+      "description": "The coaches to choose from, after the site and the level."
+     },
+     {
+      "name": "rows",
+      "json": "rows",
+      "type": "WeekPlanRow[]",
+      "description": "The children by last name."
+     },
+     {
+      "name": "off",
+      "json": "off",
+      "type": "bool",
+      "description": "No level of the school works with week plans."
+     }
+    ]
+   },
+   "example": {
+    "day": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "choice": {
+     "siteId": "\u003cid from a List... answer\u003e",
+     "levelId": "\u003cid from a List... answer\u003e",
+     "coachUserId": "\u003cid from a List... answer\u003e"
+    }
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"day\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"choice\":{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"coachUserId\":\"\u003cid from a List... answer\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.weekplans.v1.WeekPlanService/ListWeekPlans"
+  },
+  {
+   "service": "WeekPlanService",
+   "package": "schulkern.weekplans.v1",
+   "name": "ReleaseWeekPlan",
+   "path": "/api/v1/schulkern.weekplans.v1.WeekPlanService/ReleaseWeekPlan",
+   "feature": "weekplans",
+   "summary": "Releases a draft: from now on the child, her guardians and the team read it.",
+   "description": "Releases a draft: from now on the child, her guardians and the team read it. Nobody gets a notice. Releasing it twice is no error. INVALID_ARGUMENT \"idempotency_key\" or \"plan_id\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"plan\"; FAILED_PRECONDITION \"level_off\"; ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "weekplans.write",
+    "row": "Week plan",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "ABORTED"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "plan_id",
+    "student",
+    "plan",
+    "level_off",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ReleaseWeekPlanRequest",
+    "fullName": "schulkern.weekplans.v1.ReleaseWeekPlanRequest",
+    "description": "The request of ReleaseWeekPlan.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "Once per command."
+     },
+     {
+      "name": "plan_id",
+      "json": "planId",
+      "type": "string",
+      "description": "The plan."
+     },
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "The version the caller saw."
+     }
+    ]
+   },
+   "response": {
+    "name": "ReleaseWeekPlanResponse",
+    "fullName": "schulkern.weekplans.v1.ReleaseWeekPlanResponse",
+    "description": "The answer of ReleaseWeekPlan.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "planId": "\u003cid from a List... answer\u003e",
+    "rowVersion": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"planId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.weekplans.v1.WeekPlanService/ReleaseWeekPlan"
+  },
+  {
+   "service": "WeekPlanService",
+   "package": "schulkern.weekplans.v1",
+   "name": "RemoveOwnWeekPlanTask",
+   "path": "/api/v1/schulkern.weekplans.v1.WeekPlanService/RemoveOwnWeekPlanTask",
+   "feature": "weekplans",
+   "summary": "Removes a task of the child's own: the child, and whoever makes her plans.",
+   "description": "Removes a task of the child's own: the child, and whoever makes her plans. INVALID_ARGUMENT \"idempotency_key\" or \"task_id\"; PERMISSION_DENIED \"student\", also for a task of the coach; NOT_FOUND \"task\"; FAILED_PRECONDITION \"level_off\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "weekplans.tick",
+    "row": "Week plan",
+    "roles": [
+     "STUDENT_OS",
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "task_id",
+    "student",
+    "task",
+    "level_off"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "RemoveOwnWeekPlanTaskRequest",
+    "fullName": "schulkern.weekplans.v1.RemoveOwnWeekPlanTaskRequest",
+    "description": "The request of RemoveOwnWeekPlanTask.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "Once per command."
+     },
+     {
+      "name": "task_id",
+      "json": "taskId",
+      "type": "string",
+      "description": "The task."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view of a person with several roles; it narrows her rights to it and never gives one.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
+     }
+    ]
+   },
+   "response": {
+    "name": "RemoveOwnWeekPlanTaskResponse",
+    "fullName": "schulkern.weekplans.v1.RemoveOwnWeekPlanTaskResponse",
+    "description": "The answer of RemoveOwnWeekPlanTask.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "taskId": "\u003cid from a List... answer\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"taskId\":\"\u003cid from a List... answer\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.weekplans.v1.WeekPlanService/RemoveOwnWeekPlanTask"
+  },
+  {
+   "service": "WeekPlanService",
+   "package": "schulkern.weekplans.v1",
+   "name": "SaveOwnWeekPlanTask",
+   "path": "/api/v1/schulkern.weekplans.v1.WeekPlanService/SaveOwnWeekPlanTask",
+   "feature": "weekplans",
+   "summary": "Saves a task of the child's own, *von mir*, without task_id a new one: the child alone.",
+   "description": "Saves a task of the child's own, *von mir*, without task_id a new one: the child alone. INVALID_ARGUMENT \"idempotency_key\", \"plan_id\", \"task_id\", \"area_id\" or \"text\"; PERMISSION_DENIED \"student\", also for a task of the coach; NOT_FOUND \"plan\" or \"task\"; FAILED_PRECONDITION \"level_off\", or \"full\" from 40 on.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "weekplans.own",
+    "row": "Week plan",
+    "roles": [
+     "STUDENT_OS"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "plan_id",
+    "task_id",
+    "area_id",
+    "text",
+    "student",
+    "plan",
+    "task",
+    "level_off",
+    "full"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveOwnWeekPlanTaskRequest",
+    "fullName": "schulkern.weekplans.v1.SaveOwnWeekPlanTaskRequest",
+    "description": "The request of SaveOwnWeekPlanTask.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "Once per command."
+     },
+     {
+      "name": "plan_id",
+      "json": "planId",
+      "type": "string",
+      "description": "The plan."
+     },
+     {
+      "name": "task_id",
+      "json": "taskId",
+      "type": "string",
+      "description": "The task; empty for a new one."
+     },
+     {
+      "name": "area_id",
+      "json": "areaId",
+      "type": "string",
+      "description": "The area of a new one."
+     },
+     {
+      "name": "text",
+      "json": "text",
+      "type": "string",
+      "description": "What to do, at most 300 characters."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveOwnWeekPlanTaskResponse",
+    "fullName": "schulkern.weekplans.v1.SaveOwnWeekPlanTaskResponse",
+    "description": "The answer of SaveOwnWeekPlanTask.",
+    "fields": [
+     {
+      "name": "task_id",
+      "json": "taskId",
+      "type": "string",
+      "description": "The task."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "planId": "\u003cid from a List... answer\u003e",
+    "taskId": "\u003cid from a List... answer\u003e",
+    "areaId": "\u003cid from a List... answer\u003e",
+    "text": "\u003ctext\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"planId\":\"\u003cid from a List... answer\u003e\",\"taskId\":\"\u003cid from a List... answer\u003e\",\"areaId\":\"\u003cid from a List... answer\u003e\",\"text\":\"\u003ctext\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.weekplans.v1.WeekPlanService/SaveOwnWeekPlanTask"
+  },
+  {
+   "service": "WeekPlanService",
+   "package": "schulkern.weekplans.v1",
+   "name": "SaveWeekPlan",
+   "path": "/api/v1/schulkern.weekplans.v1.WeekPlanService/SaveWeekPlan",
+   "feature": "weekplans",
+   "summary": "Saves a plan as a whole, a new one without plan_id, and releases it with release.",
+   "description": "Saves a plan as a whole, a new one without plan_id, and releases it with release. The tasks of the child stay as they are, and so do the ticks. INVALID_ARGUMENT \"idempotency_key\", \"student_id\", \"plan_id\", \"days\" (none, the last before the first, or more than 31 between them), \"areas\" (none, more than 12, or a name twice), \"name\", \"tasks\" (more than 40 in an area), \"text\", \"steps\" (more than 20), \"goal\", \"material\", \"link\" (no http or https address), \"taken_from\" or \"left_out\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"plan\"; FAILED_PRECONDITION \"level_off\" while the level of the child works without week plans, \"days_taken\" when another plan of the child begins on that day; ABORTED \"stale\" when somebody else saved meanwhile.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "weekplans.write",
+    "row": "Week plan",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "ABORTED"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "student_id",
+    "plan_id",
+    "days",
+    "areas",
+    "name",
+    "tasks",
+    "text",
+    "steps",
+    "goal",
+    "material",
+    "link",
+    "taken_from",
+    "left_out",
+    "student",
+    "plan",
+    "level_off",
+    "days_taken",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveWeekPlanRequest",
+    "fullName": "schulkern.weekplans.v1.SaveWeekPlanRequest",
+    "description": "The request of SaveWeekPlan.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "Once per command."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child."
+     },
+     {
+      "name": "plan_id",
+      "json": "planId",
+      "type": "string",
+      "description": "The plan; empty for a new one."
+     },
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "The version the form was opened with; 0 for a new one."
+     },
+     {
+      "name": "first_day",
+      "json": "firstDay",
+      "type": "LocalDate",
+      "description": "The first day."
+     },
+     {
+      "name": "last_day",
+      "json": "lastDay",
+      "type": "LocalDate",
+      "description": "The last day."
+     },
+     {
+      "name": "areas",
+      "json": "areas",
+      "type": "NewWeekPlanArea[]",
+      "description": "The areas in their order, with the tasks of the coach."
+     },
+     {
+      "name": "left_out",
+      "json": "leftOut",
+      "type": "string[]",
+      "description": "The open tasks of the plan before that are not taken over."
+     },
+     {
+      "name": "release",
+      "json": "release",
+      "type": "bool",
+      "description": "Releases the plan too."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveWeekPlanResponse",
+    "fullName": "schulkern.weekplans.v1.SaveWeekPlanResponse",
+    "description": "The answer of SaveWeekPlan.",
+    "fields": [
+     {
+      "name": "plan_id",
+      "json": "planId",
+      "type": "string",
+      "description": "The plan."
+     },
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "Its new version."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "planId": "\u003cid from a List... answer\u003e",
+    "rowVersion": "\u003cnumber\u003e",
+    "firstDay": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "lastDay": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "areas": [
+     {
+      "id": "\u003cid from a List... answer\u003e",
+      "name": "\u003cname\u003e",
+      "tasks": [
+       {
+        "id": "\u003cid from a List... answer\u003e",
+        "text": "\u003ctext\u003e",
+        "important": "\u003ctrue or false: ask the person\u003e",
+        "goal": "\u003cgoal\u003e",
+        "material": "\u003cmaterial\u003e",
+        "link": "\u003clink\u003e",
+        "takenFrom": "\u003ctaken from\u003e"
+       }
+      ]
+     }
+    ],
+    "leftOut": [
+     "\u003cleft out\u003e"
+    ],
+    "release": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"planId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"firstDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"areas\":[{\"id\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"tasks\":[{\"id\":\"\u003cid from a List... answer\u003e\",\"text\":\"\u003ctext\u003e\",\"important\":\"\u003ctrue or false: ask the person\u003e\",\"goal\":\"\u003cgoal\u003e\",\"material\":\"\u003cmaterial\u003e\",\"link\":\"\u003clink\u003e\",\"takenFrom\":\"\u003ctaken from\u003e\"}]}],\"leftOut\":[\"\u003cleft out\u003e\"],\"release\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.weekplans.v1.WeekPlanService/SaveWeekPlan"
+  },
+  {
+   "service": "WeekPlanService",
+   "package": "schulkern.weekplans.v1",
+   "name": "SaveWeekPlanChoice",
+   "path": "/api/v1/schulkern.weekplans.v1.WeekPlanService/SaveWeekPlanChoice",
+   "feature": "weekplans",
+   "summary": "Keeps the site, the level and the coach the caller narrowed the list to.",
+   "description": "Keeps the site, the level and the coach the caller narrowed the list to. INVALID_ARGUMENT \"idempotency_key\" or \"choice\"; NOT_FOUND \"choice\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "weekplans.list",
+    "row": "Week plan",
+    "roles": [
+     "TEACHER",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "choice"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveWeekPlanChoiceRequest",
+    "fullName": "schulkern.weekplans.v1.SaveWeekPlanChoiceRequest",
+    "description": "The request of SaveWeekPlanChoice.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "Once per command."
+     },
+     {
+      "name": "choice",
+      "json": "choice",
+      "type": "WeekPlanChoice",
+      "description": "The choice."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveWeekPlanChoiceResponse",
+    "fullName": "schulkern.weekplans.v1.SaveWeekPlanChoiceResponse",
+    "description": "The answer of SaveWeekPlanChoice.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "choice": {
+     "siteId": "\u003cid from a List... answer\u003e",
+     "levelId": "\u003cid from a List... answer\u003e",
+     "coachUserId": "\u003cid from a List... answer\u003e"
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"choice\":{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"coachUserId\":\"\u003cid from a List... answer\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.weekplans.v1.WeekPlanService/SaveWeekPlanChoice"
+  },
+  {
+   "service": "WeekPlanService",
+   "package": "schulkern.weekplans.v1",
+   "name": "SaveWeekPlanReflection",
+   "path": "/api/v1/schulkern.weekplans.v1.WeekPlanService/SaveWeekPlanReflection",
+   "feature": "weekplans",
+   "summary": "Saves the look back of a released plan: the child, her coach and the school admin.",
+   "description": "Saves the look back of a released plan: the child, her coach and the school admin. INVALID_ARGUMENT \"idempotency_key\", \"plan_id\" or \"text\" (more than 2000 characters); PERMISSION_DENIED \"student\"; NOT_FOUND \"plan\"; FAILED_PRECONDITION \"level_off\", \"draft\" before the release, or \"unreadable\" when the stored one cannot be opened; ABORTED \"stale\" when somebody else saved meanwhile.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "weekplans.tick",
+    "row": "Week plan",
+    "roles": [
+     "STUDENT_OS",
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "ABORTED"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "plan_id",
+    "text",
+    "student",
+    "plan",
+    "level_off",
+    "draft",
+    "unreadable",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveWeekPlanReflectionRequest",
+    "fullName": "schulkern.weekplans.v1.SaveWeekPlanReflectionRequest",
+    "description": "The request of SaveWeekPlanReflection.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "Once per command."
+     },
+     {
+      "name": "plan_id",
+      "json": "planId",
+      "type": "string",
+      "description": "The plan."
+     },
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "The version the form was opened with; 0 for the first."
+     },
+     {
+      "name": "insights",
+      "json": "insights",
+      "type": "string",
+      "description": "What she found out."
+     },
+     {
+      "name": "progress",
+      "json": "progress",
+      "type": "string",
+      "description": "What went well."
+     },
+     {
+      "name": "challenges",
+      "json": "challenges",
+      "type": "string",
+      "description": "What was hard."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view of a person with several roles; it narrows her rights to it and never gives one.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveWeekPlanReflectionResponse",
+    "fullName": "schulkern.weekplans.v1.SaveWeekPlanReflectionResponse",
+    "description": "The answer of SaveWeekPlanReflection.",
+    "fields": [
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "Its new version."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "planId": "\u003cid from a List... answer\u003e",
+    "rowVersion": "\u003cnumber\u003e",
+    "insights": "\u003cinsights\u003e",
+    "progress": "\u003cprogress\u003e",
+    "challenges": "\u003cchallenges\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"planId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"insights\":\"\u003cinsights\u003e\",\"progress\":\"\u003cprogress\u003e\",\"challenges\":\"\u003cchallenges\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.weekplans.v1.WeekPlanService/SaveWeekPlanReflection"
+  },
+  {
+   "service": "WeekPlanService",
+   "package": "schulkern.weekplans.v1",
+   "name": "TickWeekPlanTask",
+   "path": "/api/v1/schulkern.weekplans.v1.WeekPlanService/TickWeekPlanTask",
+   "feature": "weekplans",
+   "summary": "Ticks off a task or one of its steps, or takes the tick back: the child, and whoever makes her plans.",
+   "description": "Ticks off a task or one of its steps, or takes the tick back: the child, and whoever makes her plans. INVALID_ARGUMENT \"idempotency_key\", \"task_id\" or \"step_id\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"task\" for one that is not there any more; FAILED_PRECONDITION \"level_off\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "weekplans.tick",
+    "row": "Week plan",
+    "roles": [
+     "STUDENT_OS",
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "task_id",
+    "step_id",
+    "student",
+    "task",
+    "level_off"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "TickWeekPlanTaskRequest",
+    "fullName": "schulkern.weekplans.v1.TickWeekPlanTaskRequest",
+    "description": "The request of TickWeekPlanTask.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "Once per command."
+     },
+     {
+      "name": "task_id",
+      "json": "taskId",
+      "type": "string",
+      "description": "The task."
+     },
+     {
+      "name": "step_id",
+      "json": "stepId",
+      "type": "string",
+      "description": "A step of it; empty for the task itself."
+     },
+     {
+      "name": "done",
+      "json": "done",
+      "type": "bool",
+      "description": "Done, or not any more."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view of a person with several roles; it narrows her rights to it and never gives one.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
+     }
+    ]
+   },
+   "response": {
+    "name": "TickWeekPlanTaskResponse",
+    "fullName": "schulkern.weekplans.v1.TickWeekPlanTaskResponse",
+    "description": "The answer of TickWeekPlanTask.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "taskId": "\u003cid from a List... answer\u003e",
+    "stepId": "\u003cid from a List... answer\u003e",
+    "done": "\u003ctrue or false: ask the person\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"taskId\":\"\u003cid from a List... answer\u003e\",\"stepId\":\"\u003cid from a List... answer\u003e\",\"done\":\"\u003ctrue or false: ask the person\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.weekplans.v1.WeekPlanService/TickWeekPlanTask"
+  },
+  {
+   "service": "WeekPlanSettingsService",
+   "package": "schulkern.weekplans.v1",
+   "name": "ListWeekPlanLevels",
+   "path": "/api/v1/schulkern.weekplans.v1.WeekPlanSettingsService/ListWeekPlanLevels",
+   "feature": "weekplans",
+   "summary": "Lists every level with whether it works with week plans and the areas a new plan begins with.",
+   "description": "Lists every level with whether it works with week plans and the areas a new plan begins with. PERMISSION_DENIED for everyone but a school admin.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "weekplans.levels",
+    "row": "Week plan: levels and template",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListWeekPlanLevelsRequest",
+    "fullName": "schulkern.weekplans.v1.ListWeekPlanLevelsRequest",
+    "description": "The request of ListWeekPlanLevels.",
+    "fields": []
+   },
+   "response": {
+    "name": "ListWeekPlanLevelsResponse",
+    "fullName": "schulkern.weekplans.v1.ListWeekPlanLevelsResponse",
+    "description": "The answer of ListWeekPlanLevels.",
+    "fields": [
+     {
+      "name": "levels",
+      "json": "levels",
+      "type": "WeekPlanLevel[]",
+      "description": "The levels in the order of their grades."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.weekplans.v1.WeekPlanSettingsService/ListWeekPlanLevels"
+  },
+  {
+   "service": "WeekPlanSettingsService",
+   "package": "schulkern.weekplans.v1",
+   "name": "SaveWeekPlanLevel",
+   "path": "/api/v1/schulkern.weekplans.v1.WeekPlanSettingsService/SaveWeekPlanLevel",
+   "feature": "weekplans",
+   "summary": "Changes a level.",
+   "description": "Changes a level. Plans that exist keep their areas; while a level is off they are read and not changed. INVALID_ARGUMENT \"idempotency_key\", \"level_id\" or \"areas\" (more than 12, an empty or too long name, one twice, or none for a level that is on); NOT_FOUND \"level\"; ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "weekplans.levels",
+    "row": "Week plan: levels and template",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "ABORTED"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "level_id",
+    "areas",
+    "level",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveWeekPlanLevelRequest",
+    "fullName": "schulkern.weekplans.v1.SaveWeekPlanLevelRequest",
+    "description": "The request of SaveWeekPlanLevel.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "Once per command."
+     },
+     {
+      "name": "level_id",
+      "json": "levelId",
+      "type": "string",
+      "description": "The level."
+     },
+     {
+      "name": "enabled",
+      "json": "enabled",
+      "type": "bool",
+      "description": "It works with week plans."
+     },
+     {
+      "name": "areas",
+      "json": "areas",
+      "type": "string[]",
+      "description": "The areas a new plan begins with, at most 12 of at most 60 characters."
+     },
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "The version the form was opened with; 0 while nothing was saved."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveWeekPlanLevelResponse",
+    "fullName": "schulkern.weekplans.v1.SaveWeekPlanLevelResponse",
+    "description": "The answer of SaveWeekPlanLevel.",
+    "fields": [
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "Its new version."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "levelId": "\u003cid from a List... answer\u003e",
+    "enabled": "\u003ctrue or false: ask the person\u003e",
+    "areas": [
+     "\u003careas\u003e"
+    ],
+    "rowVersion": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"levelId\":\"\u003cid from a List... answer\u003e\",\"enabled\":\"\u003ctrue or false: ask the person\u003e\",\"areas\":[\"\u003careas\u003e\"],\"rowVersion\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.weekplans.v1.WeekPlanSettingsService/SaveWeekPlanLevel"
   }
  ],
  "version": 1

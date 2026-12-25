@@ -19,6 +19,7 @@ import (
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	healthv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/health/v1"
+	weekplansv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/weekplans/v1"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
@@ -342,6 +343,16 @@ var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Messag
 		}
 		return []proto.Message{&healthv1.DecideImportantInfoReportRequest{IdempotencyKey: uuid.New().String(), StudentId: leo, Confirm: true,
 			RowVersion: version("student_important_infos"), ReportVersion: version("student_important_info_reports")}}
+	},
+	weekPlanService + "AddTaskToWeekPlans": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
+		return []proto.Message{&weekplansv1.AddTaskToWeekPlansRequest{IdempotencyKey: uuid.New().String(), PlanIds: []string{w.neutral["plan_id"]}, Area: "Lesen", Task: &weekplansv1.NewWeekPlanTask{Text: "Rundgang"}}}
+	},
+	weekPlanService + "SaveWeekPlan": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
+		return []proto.Message{&weekplansv1.SaveWeekPlanRequest{IdempotencyKey: uuid.New().String(), StudentId: w.neutral["student_id"], FirstDay: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 7},
+			LastDay: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 11}, Areas: []*weekplansv1.NewWeekPlanArea{{Name: "Lesen"}}}}
+	},
+	weekPlanService + "DeleteWeekPlan": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
+		return []proto.Message{&weekplansv1.DeleteWeekPlanRequest{IdempotencyKey: uuid.New().String(), PlanId: w.leosDraft, RowVersion: 1}}
 	},
 	"/schulkern.core.v1.PickupService/SavePickupRestriction": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
 		return []proto.Message{&corev1.SavePickupRestrictionRequest{IdempotencyKey: uuid.New().String(), StudentId: w.neutral["student_id"], PersonName: "Karl Rundgang", Reference: "KESB 2026-115"}}

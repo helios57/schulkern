@@ -295,7 +295,9 @@ type WhoAmIResponse struct {
 	RoleNames []*RoleName `protobuf:"bytes,15,rep,name=role_names,json=roleNames,proto3" json:"role_names,omitempty"`
 	// The person writes in year reports: every teacher, and care staff whom a template of the school year names; never while the reports are switched
 	// off.
-	YearReports   bool `protobuf:"varint,16,opt,name=year_reports,json=yearReports,proto3" json:"year_reports,omitempty"`
+	YearReports bool `protobuf:"varint,16,opt,name=year_reports,json=yearReports,proto3" json:"year_reports,omitempty"`
+	// The person has the week plans in her menu (feature weekplans): a level of the school works with them, and she makes, reads or has one.
+	WeekPlans     bool `protobuf:"varint,17,opt,name=week_plans,json=weekPlans,proto3" json:"week_plans,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -442,6 +444,13 @@ func (x *WhoAmIResponse) GetYearReports() bool {
 	return false
 }
 
+func (x *WhoAmIResponse) GetWeekPlans() bool {
+	if x != nil {
+		return x.WeekPlans
+	}
+	return false
+}
+
 // Personal appearance (REQ-CUST-GOV-023): data-scheme, data-contrast and data-text on the root.
 // Stored per person (users.appearance, slice 1C.2); a person who never chose has the defaults:
 // device, normal, 100.
@@ -513,7 +522,7 @@ var File_schulkern_core_v1_session_proto protoreflect.FileDescriptor
 const file_schulkern_core_v1_session_proto_rawDesc = "" +
 	"\n" +
 	"\x1fschulkern/core/v1/session.proto\x12\x11schulkern.core.v1\x1a\x1fschulkern/common/v1/types.proto\x1a schulkern/core/v1/settings.proto\"\x0f\n" +
-	"\rWhoAmIRequest\"\xe3\x04\n" +
+	"\rWhoAmIRequest\"\x82\x05\n" +
 	"\x0eWhoAmIResponse\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1d\n" +
 	"\n" +
@@ -535,7 +544,9 @@ const file_schulkern_core_v1_session_proto_rawDesc = "" +
 	"\x06device\x18\x0e \x01(\tR\x06device\x12:\n" +
 	"\n" +
 	"role_names\x18\x0f \x03(\v2\x1b.schulkern.core.v1.RoleNameR\troleNames\x12!\n" +
-	"\fyear_reports\x18\x10 \x01(\bR\vyearReports\"\x95\x01\n" +
+	"\fyear_reports\x18\x10 \x01(\bR\vyearReports\x12\x1d\n" +
+	"\n" +
+	"week_plans\x18\x11 \x01(\bR\tweekPlans\"\x95\x01\n" +
 	"\n" +
 	"Appearance\x121\n" +
 	"\x06scheme\x18\x01 \x01(\x0e2\x19.schulkern.core.v1.SchemeR\x06scheme\x127\n" +

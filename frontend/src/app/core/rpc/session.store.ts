@@ -82,6 +82,8 @@ export class SessionStore {
   readonly features = computed(() => this.me()?.features ?? []);
   /** She writes in year reports (slice 6B.7): a teacher, or care staff whom a template names. */
   readonly yearReports = computed(() => this.me()?.yearReports === true);
+  /** She makes, reads or has week plans (issue 518). */
+  readonly weekPlans = computed(() => this.me()?.weekPlans === true);
   readonly view = computed(() => {
     const chosen = this.chosen();
     return chosen !== null && this.roles().includes(chosen) ? chosen : firstView(this.roles());

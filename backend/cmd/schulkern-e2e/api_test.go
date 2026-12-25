@@ -265,7 +265,7 @@ func toStrings(v any) []string {
 func TestAPI_everyRPCTimesEveryPersonaAsOverTheSocket(t *testing.T) {
 	t.Parallel()
 	// Every feature is on: one that is off answers UNIMPLEMENTED both ways, which compares nothing.
-	h := apiHarness(t, "epochs,schedules,comm,meals,learning,health,logins,absences,bus,care,safety")
+	h := apiHarness(t, "epochs,schedules,comm,meals,learning,health,logins,absences,bus,care,safety,weekplans")
 	karin := h.rpcAs(seed.Karin)
 	h.setAccess(karin, corev1.ApiAccess_API_ACCESS_ALL)
 	// Karin first, whose socket is open; everybody else signs in when her turn comes. A socket on which nobody reads does not answer the server's PING, and

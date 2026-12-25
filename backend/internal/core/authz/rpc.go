@@ -666,6 +666,23 @@ var rpcRules = map[string]Action{
 	"/schulkern.logins.v1.LoginServicesService/DeleteLoginService": ActionLoginServices,
 	"/schulkern.logins.v1.LoginServicesService/SaveLoginSettings":  ActionLoginServices,
 	"/schulkern.logins.v1.LoginServicesService/ListLoginLog":       ActionLoginLog,
+
+	// The week plans of the children (feature weekplans; issue #518).
+	"/schulkern.weekplans.v1.WeekPlanService/ListWeekPlans":              ActionWeekPlansList,
+	"/schulkern.weekplans.v1.WeekPlanService/SaveWeekPlanChoice":         ActionWeekPlansList,
+	"/schulkern.weekplans.v1.WeekPlanService/GetWeekPlans":               ActionWeekPlansRead,
+	"/schulkern.weekplans.v1.WeekPlanService/GetWeekPlanStart":           ActionWeekPlansWrite,
+	"/schulkern.weekplans.v1.WeekPlanService/SaveWeekPlan":               ActionWeekPlansWrite,
+	"/schulkern.weekplans.v1.WeekPlanService/ReleaseWeekPlan":            ActionWeekPlansWrite,
+	"/schulkern.weekplans.v1.WeekPlanService/DeleteWeekPlan":             ActionWeekPlansWrite,
+	"/schulkern.weekplans.v1.WeekPlanService/AddTaskToWeekPlans":         ActionWeekPlansWrite,
+	"/schulkern.weekplans.v1.WeekPlanService/TickWeekPlanTask":           ActionWeekPlansTick,
+	"/schulkern.weekplans.v1.WeekPlanService/SaveOwnWeekPlanTask":        ActionWeekPlansOwn,
+	"/schulkern.weekplans.v1.WeekPlanService/RemoveOwnWeekPlanTask":      ActionWeekPlansTick,
+	"/schulkern.weekplans.v1.WeekPlanService/SaveWeekPlanReflection":     ActionWeekPlansTick,
+	"/schulkern.weekplans.v1.WeekPlanService/HideWeekPlanReflection":     ActionWeekPlansWrite,
+	"/schulkern.weekplans.v1.WeekPlanSettingsService/ListWeekPlanLevels": ActionWeekPlanLevels,
+	"/schulkern.weekplans.v1.WeekPlanSettingsService/SaveWeekPlanLevel":  ActionWeekPlanLevels,
 	// The absences (slices 6C.1, 6C.2): a guardian reports for her own children, every teacher and the office read, the family and the office
 	// change; the service decides on the child.
 	"/schulkern.absences.v1.AbsenceService/GetFamilyAbsences": ActionAbsencesFamily,

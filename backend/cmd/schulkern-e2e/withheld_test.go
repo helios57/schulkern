@@ -30,6 +30,7 @@ import (
 
 const (
 	emergencyService = "/schulkern.health.v1.EmergencyListService/"
+	weekPlanService  = "/schulkern.weekplans.v1.WeekPlanService/"
 	pickupService    = "/schulkern.core.v1.PickupService/"
 	scheduleService  = "/schulkern.schedules.v1.ScheduleService/"
 	postService      = "/schulkern.comm.v1.AnnouncementService/"

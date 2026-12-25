@@ -1,0 +1,207 @@
+/* The week plans of the children (issue #518, feature weekplans): boards WeekTasks, WeekTaskPlan, WeekTaskForm and WeekTaskLevels. Semantic tokens only, no
+   colour literals. Phone first: one column, targets of 44 px. */
+
+.sk-wp-lead {
+  width: 100%;
+  max-width: 720px;
+}
+
+.sk-wp-children {
+  flex-wrap: wrap;
+}
+
+.sk-wp-leaf {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.sk-wp-leaf > :nth-child(2) {
+  grid-row: 1;
+  grid-column: 1 / -1;
+}
+
+.sk-wp-leaf > :first-child {
+  justify-self: start;
+}
+
+.sk-wp-leaf > :last-child {
+  justify-self: end;
+}
+
+.sk-wp-draft {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.sk-wp-areas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  align-items: start;
+  gap: 12px;
+}
+
+.sk-wp-tasks,
+.sk-wp-steps,
+.sk-wp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-wp-steps {
+  gap: 0;
+  margin-left: 30px;
+}
+
+.sk-wp-task {
+  min-width: 0;
+}
+
+.sk-wp-task--important {
+  padding-left: 10px;
+  border-left: 4px solid var(--sk-warn);
+}
+
+.sk-wp-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
+
+.sk-wp-check {
+  flex: 1 1 200px;
+  min-width: 0;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+
+.sk-wp-done {
+  color: var(--sk-muted);
+  text-decoration: line-through;
+}
+
+.sk-wp-more {
+  margin: 0 0 6px 30px;
+}
+
+.sk-wp-own {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sk-wp-reflection {
+  margin: 0;
+}
+
+.sk-wp-reflection dt {
+  font-weight: 600;
+}
+
+.sk-wp-reflection dd {
+  margin: 0 0 10px;
+}
+
+.sk-wp-text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.sk-wp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.sk-wp-row > .sk-list-main {
+  flex: 1 1 160px;
+}
+
+.sk-wp-pick {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -6px 0 -6px -10px;
+  cursor: pointer;
+}
+
+.sk-wp-pick input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--sk-primary);
+}
+
+.sk-wp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.sk-wp-set {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sk-wp-area {
+  padding-top: 14px;
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-wp-edit {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sk-wp-edit > .sk-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.sk-wp-taskform,
+.sk-wp-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sk-wp-details {
+  padding: 4px 0 8px 12px;
+  border-left: 2px solid var(--sk-border);
+}
+
+.sk-wp-open {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.sk-wp-open > .sk-list-main {
+  flex: 1 1 200px;
+  overflow-wrap: anywhere;
+}
+
+.sk-wp-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+  max-width: 420px;
+}

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Wochenplan: Übersicht</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" lang="de-CH" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{ini}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <sc-for list="{{menu}}" as="x" hint-placeholder-count="4"><a href="{{x.href}}" aria-current="{{x.cur}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{x.icon}}"/></svg><span class="sk-only-desk">{{x.label}}</span><span class="sk-only-phone">{{x.short}}</span></a></sc-for>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{ini}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></span></div>
+
+  <main class="sk-main">
+<header class="sk-pagehead"><div style="display: flex; flex-direction: column; gap: 6px"><h1 class="sk-h1" style="margin: 0">Wochenplan</h1><p class="sk-sm sk-muted" style="margin: 0; max-width: 720px">Die persönlichen Aufgaben der Kinder für eine Woche.</p></div><div class="sk-actions"><sc-if value="{{admin}}" hint-placeholder-val="{{ false }}"><a href="WeekTaskLevels.dc.html" class="sk-btn">Stufen und Vorlage</a></sc-if></div></header><sc-if value="{{off}}" hint-placeholder-val="{{ false }}"><p class="sk-card sk-empty">Noch keine Stufe arbeitet mit Wochenplänen. Schalte sie unter «Stufen und Vorlage» ein.</p></sc-if><sc-if value="{{on}}" hint-placeholder-val="{{ false }}"><section class="sk-card" role="search" aria-label="Auswahl" style="display: flex; flex-wrap: wrap; gap: 12px"><div class="sk-field" style="flex: 1 1 160px"><label class="sk-label" for="w-s">Standort</label><select class="sk-input" id="w-s"><option>Spielhausen</option></select></div><div class="sk-field" style="flex: 1 1 160px"><label class="sk-label" for="w-l">Stufe</label><select class="sk-input" id="w-l"><option>Mittelstufe</option></select></div><div class="sk-field" style="flex: 1 1 160px"><label class="sk-label" for="w-c">Coach</label><select class="sk-input" id="w-c"><option>Lukas Meier</option></select></div></section><div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px"><button type="button" class="sk-btn sk-btn--ghost" style="align-self: flex-start">Woche davor</button><h2 class="sk-h3 sk-num" style="margin: 0">Woche vom 11.01.2027 bis 17.01.2027</h2><button type="button" class="sk-btn sk-btn--ghost" style="align-self: flex-start">Woche danach</button></div><button type="button" class="sk-btn sk-btn--ghost" style="align-self: flex-start">Diese Woche</button></sc-if><sc-if value="{{miss}}" hint-placeholder-val="{{ false }}"><p class="sk-banner" role="status" style="margin: 0">Für 1 Kind fehlt der Plan dieser Woche noch.</p></sc-if><sc-if value="{{hol}}" hint-placeholder-val="{{ false }}"><p class="sk-row sk-row--info" role="status" style="margin: 0">In dieser Woche ist keine Schule.</p></sc-if><sc-if value="{{added}}" hint-placeholder-val="{{ false }}"><p class="sk-row sk-row--info" role="status" style="margin: 0">Bei 2 Kindern hinzugefügt</p></sc-if><sc-if value="{{on}}" hint-placeholder-val="{{ false }}"><section class="sk-card" style="display: flex; flex-direction: column; gap: 10px; "><h2 class="sk-h3" style="margin: 0">Eine Aufgabe für mehrere Kinder</h2><p class="sk-help" style="margin: 0">Hake die Kinder an, die dieselbe Aufgabe bekommen. Es geht bei Kindern, die für diese Woche schon einen Plan haben.</p><div class="sk-actions"><button type="button" class="sk-btn sk-btn--ghost" style="align-self: flex-start">Alle auswählen</button></div><sc-if value="{{open}}" hint-placeholder-val="{{ false }}"><div class="sk-field"><label class="sk-label" for="w-a">Bereich</label><input class="sk-input" id="w-a" value="Lesen"></div><div class="sk-field"><label class="sk-label" for="w-t">Aufgabe</label><input class="sk-input" id="w-t" value="Gedicht auswendig lernen"></div><label class="sk-check"><input type="checkbox">Wichtig</label><div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" style="align-self: flex-start">Bei 2 Kindern hinzufügen</button><button type="button" class="sk-btn" style="align-self: flex-start">Abbrechen</button></div></sc-if><sc-if value="{{week}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn" style="align-self: flex-start">Aufgabe hinzufügen (2)</button></sc-if></section><ul style="display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none"><li class="sk-card" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px"><label style="width: 44px; height: 44px; display: grid; place-items: center"><input type="checkbox" checked aria-label="Aufgabe auch für Leo K."></label><div class="sk-list-main" style="flex: 1 1 160px"><span class="sk-list-title">Leo K.</span><span class="sk-list-meta">3./4. Klasse · Lukas Meier</span><span class="sk-list-meta sk-num">11.01.2027 bis 15.01.2027 · 1 von 4 erledigt</span></div><span class="sk-chip sk-chip--ok">freigegeben</span><div class="sk-actions"><a href="WeekTaskPlan.dc.html" class="sk-btn">Öffnen</a></div></li><li class="sk-card" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px"><label style="width: 44px; height: 44px; display: grid; place-items: center"><input type="checkbox" checked aria-label="Aufgabe auch für Mael W."></label><div class="sk-list-main" style="flex: 1 1 160px"><span class="sk-list-title">Mael W.</span><span class="sk-list-meta">3./4. Klasse · Lukas Meier</span><span class="sk-list-meta sk-num">11.01.2027 bis 15.01.2027 · 0 von 3 erledigt</span></div><span class="sk-chip sk-chip--warn">Entwurf</span><div class="sk-actions"><a href="WeekTaskPlan.dc.html" class="sk-btn">Öffnen</a></div></li><li class="sk-card" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px"><div class="sk-list-main" style="flex: 1 1 160px"><span class="sk-list-title">Emma V.</span><span class="sk-list-meta">5./6. Klasse · Lukas Meier</span><span class="sk-list-meta sk-num">Letzter Plan bis 08.01.2027</span></div><span class="sk-chip sk-chip--danger">Plan fehlt noch</span><div class="sk-actions"><a href="WeekTaskPlan.dc.html" class="sk-btn">Öffnen</a><a href="WeekTaskForm.dc.html" class="sk-btn sk-btn--soft">Plan erstellen</a></div></li></ul></sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Coach","options":["Coach", "Aufgabe für mehrere", "Hinzugefügt", "Keine Schule", "Noch keine Stufe"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {};
+  }
+  renderVals() {
+    const stand = this.props.stand ?? "Coach";
+    // the board state is a tweak; the buttons of the board move on from it
+    if (this._p !== stand) { this._p = stand; for (const k of Object.keys(this.state)) delete this.state[k]; }
+    const is = (...a) => a.indexOf(stand) >= 0;
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const PEOPLE = {"lm": {"who": "Lukas Meier", "ini": "LM", "roleName": "Lehrperson", "menu": [{"href": "Home.dc.html", "icon": "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", "label": "Start", "short": "Start"}, {"href": "ClassList.dc.html", "icon": "M9 5a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM2.500 20c.800-3.500 3.300-5 6.500-5s5.700 1.500 6.500 5", "label": "Personen", "short": "Personen"}, {"href": "WeekTasks.dc.html", "icon": "M5 12.500l4.500 4.500L19 7.500", "label": "Wochenplan", "short": "Wochenplan"}, {"href": "Dates.dc.html", "icon": "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4", "label": "Termine", "short": "Termine"}]}, "kt": {"who": "Karin Tobler", "ini": "KT", "roleName": "Schulleitung", "menu": [{"href": "Dashboard.dc.html", "icon": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "label": "Übersicht", "short": "Übersicht"}, {"href": "People.dc.html", "icon": "M9 5a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM2.500 20c.800-3.500 3.300-5 6.500-5s5.700 1.500 6.500 5", "label": "Personen", "short": "Personen"}, {"href": "WeekTasks.dc.html", "icon": "M5 12.500l4.500 4.500L19 7.500", "label": "Wochenplan", "short": "Wochenplan"}, {"href": "Dates.dc.html", "icon": "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4", "label": "Termine", "short": "Termine"}, {"href": "SettingsSchool.dc.html", "icon": "M4 7h10M18 7h2M4 17h2M10 17h10", "label": "Einstellungen", "short": "Einstellungen"}]}, "nk": {"who": "Nora Keller", "ini": "NK", "roleName": "Schülerin", "menu": [{"href": "Home.dc.html", "icon": "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", "label": "Start", "short": "Start"}, {"href": "WeekTaskPlan.dc.html", "icon": "M5 12.500l4.500 4.500L19 7.500", "label": "Wochenplan", "short": "Wochenplan"}, {"href": "Dates.dc.html", "icon": "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4", "label": "Termine", "short": "Termine"}]}, "mk": {"who": "Mirjam Keller", "ini": "MK", "roleName": "Erziehungsberechtigte", "menu": [{"href": "Home.dc.html", "icon": "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", "label": "Start", "short": "Start"}, {"href": "WeekTaskPlan.dc.html", "icon": "M5 12.500l4.500 4.500L19 7.500", "label": "Wochenplan", "short": "Wochenplan"}, {"href": "Dates.dc.html", "icon": "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4", "label": "Termine", "short": "Termine"}]}};
+    const me = PEOPLE[is('Noch keine Stufe') ? 'kt' : 'lm'];
+    const base = {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1100px',
+      who: me.who, ini: me.ini, roleName: me.roleName,
+      menu: me.menu.map((x) => Object.assign({ cur: x.label === 'Wochenplan' ? 'page' : 'false' }, x))
+    };
+    return Object.assign(base, { on: is('Coach', 'Aufgabe für mehrere', 'Hinzugefügt', 'Keine Schule'), week: is('Coach', 'Hinzugefügt', 'Keine Schule'), open: is('Aufgabe für mehrere'), miss: is('Coach', 'Aufgabe für mehrere', 'Hinzugefügt'), hol: is('Keine Schule'), added: is('Hinzugefügt'), off: is('Noch keine Stufe'), admin: is('Noch keine Stufe') });
+  }
+}
+</script>
+</body>
+</html>

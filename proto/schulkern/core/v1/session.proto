@@ -59,6 +59,8 @@ message WhoAmIResponse {
   // The person writes in year reports: every teacher, and care staff whom a template of the school year names; never while the reports are switched
   // off.
   bool year_reports = 16;
+  // The person has the week plans in her menu (feature weekplans): a level of the school works with them, and she makes, reads or has one.
+  bool week_plans = 17;
 }
 
 // The roles of AUTH-AND-SECURITY §3 (internal/core/authz).

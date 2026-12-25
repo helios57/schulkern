@@ -40,6 +40,7 @@ import (
 	loginsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/logins/v1"
 	mealsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 	schedulesv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/schedules/v1"
+	weekplansv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/weekplans/v1"
 	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -215,6 +216,8 @@ type walkWorld struct {
 	feeds                                        map[string]string // the paths of his calendar links from before
 	ids                                          map[string][]string
 	neutral                                      map[string]string // IDs of records that are not about the child alone (walkWorld.full)
+	// leosDraft is a draft of a week plan of Leo.
+	leosDraft string
 }
 
 // ban is what is recorded about Reto in a school of the walk.
@@ -234,7 +237,7 @@ type walkSchools struct {
 	built     map[ban]*walkWorld
 }
 
-const walkFeatures = "epochs,schedules,comm,meals,learning,health,logins,absences,bus,care,safety"
+const walkFeatures = "epochs,schedules,comm,meals,learning,health,logins,absences,bus,care,safety,weekplans"
 
 // server starts one at the instant, on a clone of a template ("" for the fixture template), and saves the clone at its end when save is given.
 func (s *walkSchools) server(t *testing.T, at time.Time, template, save string) *harness {
@@ -413,6 +416,23 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 	service, field := w.text(`SELECT service_id::text FROM login_services WHERE name = 'Leseclub'`), w.text(`SELECT field_id::text FROM login_fields f JOIN login_services s USING (service_id) WHERE s.name = 'Leseclub'`)
 	unary(t, karin, "/schulkern.logins.v1.LoginsService/SaveLogins", &loginsv1.SaveLoginsRequest{IdempotencyKey: key(), ServiceId: service,
 		Rows: []*loginsv1.NewLogin{{StudentId: w.mael, Values: []*loginsv1.NewLoginValue{{FieldId: field, Text: "ZMARKLOGIN"}}}}}, &loginsv1.SaveLoginsResponse{})
+	// Her week plan with a look back, and one of Leo's.
+	unary(t, karin, "/schulkern.weekplans.v1.WeekPlanSettingsService/SaveWeekPlanLevel", &weekplansv1.SaveWeekPlanLevelRequest{IdempotencyKey: key(), Enabled: true, Areas: []string{"Lesen"},
+		LevelId: w.text(`SELECT student_level_id($1::uuid, '2026-10-06', '2026-10-06')::text`, w.mael)}, &weekplansv1.SaveWeekPlanLevelResponse{})
+	weekPlan := func(student, text string) string {
+		var plan weekplansv1.SaveWeekPlanResponse
+		unary(t, karin, weekPlanService+"SaveWeekPlan", &weekplansv1.SaveWeekPlanRequest{IdempotencyKey: key(), StudentId: student, Release: true,
+			FirstDay: &commonv1.LocalDate{Year: 2026, Month: 10, Day: 5}, LastDay: &commonv1.LocalDate{Year: 2026, Month: 10, Day: 9},
+			Areas: []*weekplansv1.NewWeekPlanArea{{Name: "Lesen", Tasks: []*weekplansv1.NewWeekPlanTask{{Text: text, Steps: []*weekplansv1.NewWeekPlanStep{{Text: text}}}}}}}, &plan)
+		unary(t, karin, weekPlanService+"SaveWeekPlanReflection", &weekplansv1.SaveWeekPlanReflectionRequest{IdempotencyKey: key(), PlanId: plan.PlanId, Insights: text},
+			&weekplansv1.SaveWeekPlanReflectionResponse{})
+		return plan.PlanId
+	}
+	herPlan, leosPlan := weekPlan(w.mael, "ZMARKTASK"), weekPlan(leo, "Buch weiterlesen")
+	var draft weekplansv1.SaveWeekPlanResponse
+	unary(t, karin, weekPlanService+"SaveWeekPlan", &weekplansv1.SaveWeekPlanRequest{IdempotencyKey: key(), StudentId: leo, FirstDay: &commonv1.LocalDate{Year: 2026, Month: 10, Day: 12},
+		LastDay: &commonv1.LocalDate{Year: 2026, Month: 10, Day: 16}, Areas: []*weekplansv1.NewWeekPlanArea{{Name: "Lesen"}}}, &draft)
+	w.leosDraft = draft.PlanId
 	// What is important about her, what Sandra reports and agrees to, and the emergency list that hangs.
 	unary(t, karin, emergencyService+"SaveImportantInfo", &healthv1.SaveImportantInfoRequest{IdempotencyKey: key(), StudentId: w.mael, Text: markInfo}, &healthv1.SaveImportantInfoResponse{})
 	unary(t, sandra, emergencyService+"ReportImportantInfo", &healthv1.ReportImportantInfoRequest{IdempotencyKey: key(), StudentId: w.mael, RowVersion: 1, Text: markInfo + ", Spray"},
@@ -522,6 +542,10 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 	// Her case is open, and the colleagues who were told of it are not the named person.
 	w.ids["case_id"] = one(`INSERT INTO missing_child_cases (student_id, source, event_id, drill, site_name, class_name, opened_at, opened_by, told, tells_office, parents_wait_since)
 		VALUES ($1::uuid, 'EVACUATION', $2::uuid, true, 'ZMARKCASE', '', '2026-11-13 09:20+01', $3::uuid, 'ZMARKTOLD', true, '2026-11-13 09:20+01') RETURNING case_id::text`, w.mael, w.ids["evacuation_id"][0], lukasID)
+	w.ids["plan_id"], w.ids["plan_ids"] = []string{herPlan}, []string{herPlan}
+	w.ids["area_id"] = one(`SELECT area_id::text FROM week_plan_areas WHERE plan_id = $1::uuid`, herPlan)
+	w.ids["task_id"] = one(`SELECT task_id::text FROM week_plan_tasks WHERE plan_id = $1::uuid`, herPlan)
+	w.ids["step_id"] = one(`SELECT step_id::text FROM week_plan_steps WHERE task_id = $1::uuid`, w.ids["task_id"][0])
 	w.ids["before_id"], w.ids["missing_ids"], w.ids["unsettled_ids"] = []string{""}, student, student
 	// Nothing of these exists about the child here; the walk names nobody with them.
 	for _, name := range []string{"survey_id", "template_id", "self_module_id", "run_id", "recovery_id", "block_id", "sentence_id", "section_id", "key_id", "entry_id",
@@ -535,7 +559,7 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		"service_id": service, "field_id": field, "route_id": line.Route.Id, "grid_id": w.text(`SELECT time_grid_id::text FROM time_grids WHERE is_default`), "level_id": w.ids["level_ids"][0], "level_ids": w.ids["level_ids"][0],
 		"kind_id": w.text(`SELECT kind_id::text FROM date_kinds WHERE NOT day_off LIMIT 1`), "date_id": w.ids["date_id"][0], "academic_year_id": w.ids["academic_year_id"][0], "delegate_id": w.userID(seed.Lukas),
 		"visit_id": w.ids["visit_id"][0], "category_id": w.ids["category_id"][0], "deputy_user_id": w.userID(seed.TeacherNamed("Lang").Person()), "year_id": w.ids["academic_year_id"][0],
-		"evacuation_id": w.ids["evacuation_id"][1], "missing_ids": leo}
+		"evacuation_id": w.ids["evacuation_id"][1], "missing_ids": leo, "plan_id": leosPlan, "plan_ids": leosPlan}
 	return w
 }
 
@@ -763,7 +787,7 @@ func (w *walkWorld) hers() []string {
 	for _, name := range []string{"enrolment_id", "appointment_id", "booking_id", "subscription_id", "request_id", "absence_id", "thread_id", "case_id"} {
 		out = append(out, w.ids[name]...)
 	}
-	return append(out, w.ids["restriction_id"][0], w.ids["announcement_id"][0], w.ids["offering_id"][1])
+	return append(out, w.ids["restriction_id"][0], w.ids["announcement_id"][0], w.ids["offering_id"][1], w.ids["plan_id"][0], w.ids["task_id"][0])
 }
 
 // again signs a person in once more, later on the same or another day.

@@ -115,6 +115,7 @@ func Feature() feature.Feature {
 			// What the year report reads of the modules, and the way back for a summary written there (slice 6B.4).
 			if r.People != nil {
 				r.People.SetOfferingTexts(evaluation.OfferingTexts{Table: reports.Overview})
+				r.People.SetGoals(completions.Goals{}) // her week plan can take the goal over as a task
 			}
 			for kind, handler := range evaluationSvc.Jobs() {
 				r.Job(kind, handler)

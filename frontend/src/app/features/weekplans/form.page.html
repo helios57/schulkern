@@ -1,0 +1,370 @@
+<header class="sk-pagehead">
+  <div class="sk-vstack sk-vstack--tight">
+    <a
+      skButton
+      variant="ghost"
+      class="sk-btn--flush sk-self-start"
+      sk-back
+      [routerLink]="['/week-plans/child', student]"
+      >{{ i18n.t('weekplans.title') }}</a
+    >
+    <h1 class="sk-h1 sk-m0" data-e2e="planform.title">
+      {{
+        start()
+          ? i18n.t(start()!.plan ? 'weekplans.form.edit' : 'weekplans.form.new', { name: start()!.name })
+          : i18n.t('weekplans.title')
+      }}
+    </h1>
+  </div>
+</header>
+<sk-leave />
+@if (failed(); as key) {
+  <p class="sk-error" role="alert" data-e2e="planform.failed">{{ i18n.t(key) }}</p>
+}
+@if (start(); as s) {
+  @if (!s.levelOn) {
+    <p class="sk-card sk-empty" data-e2e="planform.off">{{ i18n.t('weekplans.error.off') }}</p>
+  } @else {
+    @if (lookBack(); as r) {
+      <section class="sk-card sk-vstack sk-wp-lead" aria-labelledby="wp-t-back" data-e2e="planform.reflection">
+        <h2 class="sk-h3 sk-m0" id="wp-t-back">
+          {{ i18n.t('weekplans.reflection.before', { days: previousDays() }) }}
+        </h2>
+        <dl class="sk-wp-reflection">
+          @if (r.insights) {
+            <dt>{{ i18n.t('weekplans.reflection.insights') }}</dt>
+            <dd class="sk-wp-text">{{ r.insights }}</dd>
+          }
+          @if (r.progress) {
+            <dt>{{ i18n.t('weekplans.reflection.progress') }}</dt>
+            <dd class="sk-wp-text">{{ r.progress }}</dd>
+          }
+          @if (r.challenges) {
+            <dt>{{ i18n.t('weekplans.reflection.challenges') }}</dt>
+            <dd class="sk-wp-text">{{ r.challenges }}</dd>
+          }
+        </dl>
+      </section>
+    }
+    @if (!draft() && s.previous) {
+      <section class="sk-card sk-vstack sk-wp-lead" aria-labelledby="wp-t-start" data-e2e="planform.start">
+        <h2 class="sk-h3 sk-m0" id="wp-t-start">{{ i18n.t('weekplans.start') }}</h2>
+        <p class="sk-m0">{{ i18n.t('weekplans.start.help', { days: previousDays() }) }}</p>
+        <div class="sk-actions">
+          <button skButton variant="primary" (click)="usePrevious()" data-e2e="planform.start.previous">
+            <sk-icon name="copy" />{{ i18n.t('weekplans.start.previous') }}
+          </button>
+          <button skButton (click)="useTemplate()" data-e2e="planform.start.template">
+            <sk-icon name="file" />{{ i18n.t('weekplans.start.template') }}
+          </button>
+        </div>
+      </section>
+    }
+    @if (draft(); as d) {
+      @if (open().length > 0 || left() > 0) {
+        <section class="sk-card sk-vstack sk-wp-lead" aria-labelledby="wp-t-open" data-e2e="planform.open">
+          <h2 class="sk-h3 sk-m0" id="wp-t-open">{{ i18n.t('weekplans.open.title') }}</h2>
+          @if (open().length > 0) {
+            <p class="sk-help sk-m0">{{ i18n.t('weekplans.open.help') }}</p>
+          }
+          <ul class="sk-wp-tasks">
+            @for (o of open(); track o.task!.id) {
+              <li class="sk-wp-open" data-e2e="planform.open.task">
+                <span class="sk-list-main">
+                  <span>{{ o.task!.text }}</span>
+                  <span class="sk-list-meta">{{ whereOf(o) }}</span>
+                </span>
+                <span class="sk-actions">
+                  <button skButton variant="soft" (click)="take(o)" data-e2e="planform.open.take">
+                    {{ i18n.t('weekplans.open.take') }}<span class="sk-vh">: {{ o.task!.text }}</span>
+                  </button>
+                  <button skButton variant="ghost" (click)="leaveOut(o)" data-e2e="planform.open.leave">
+                    {{ i18n.t('weekplans.open.leave') }}<span class="sk-vh">: {{ o.task!.text }}</span>
+                  </button>
+                </span>
+              </li>
+            }
+          </ul>
+          @if (left() > 0) {
+            <button skButton variant="ghost" class="sk-self-start" (click)="askAgain()" data-e2e="planform.open.again">
+              {{ i18n.t('weekplans.open.again', { n: left() }) }}
+            </button>
+          }
+        </section>
+      }
+      <form
+        class="sk-card sk-form sk-wp-lead"
+        novalidate
+        (submit)="save($event, !!s.plan?.released)"
+        data-e2e="planform"
+      >
+        <div class="sk-wp-days">
+          <sk-field [label]="i18n.t('weekplans.first')" [error]="wrong()?.days ? i18n.t(wrong()!.days!) : undefined">
+            <input
+              skInput
+              skDate
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              [value]="d.first"
+              (input)="set({ first: value($event) })"
+              data-e2e="planform.first"
+            />
+          </sk-field>
+          <sk-field [label]="i18n.t('weekplans.last')">
+            <input
+              skInput
+              skDate
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              [value]="d.last"
+              (input)="set({ last: value($event) })"
+              data-e2e="planform.last"
+            />
+          </sk-field>
+        </div>
+        @if (s.goal && !goalTaken(s.goal)) {
+          <div class="sk-row sk-row--info sk-wp-open" data-e2e="planform.goal">
+            <span class="sk-list-main">{{ i18n.t('weekplans.coachingGoal', { goal: s.goal }) }}</span>
+            <button skButton (click)="takeGoal(s.goal)" data-e2e="planform.goal.take">
+              {{ i18n.t('weekplans.coachingGoal.take') }}
+            </button>
+          </div>
+        }
+        @for (a of d.areas; track a.key) {
+          <fieldset class="sk-wp-set sk-wp-area" data-e2e="planform.area">
+            <legend class="sk-vh">{{ i18n.t('weekplans.area.n', { n: $index + 1 }) }}</legend>
+            <div class="sk-wp-edit">
+              <input
+                class="sk-input sk-strong"
+                type="text"
+                autocomplete="off"
+                maxlength="60"
+                [attr.aria-label]="i18n.t('weekplans.area.n', { n: $index + 1 })"
+                [attr.aria-invalid]="wrong()?.at?.has(a.key) ? 'true' : null"
+                [value]="a.name"
+                (input)="setArea(a.key, { name: value($event) })"
+                data-e2e="planform.area.name"
+              />
+              <button
+                skButton
+                variant="ghost"
+                class="sk-btn--icon"
+                [disabled]="$first"
+                [attr.aria-label]="i18n.t('weekplans.up', { name: a.name })"
+                (click)="areaUp($index)"
+                data-e2e="planform.area.up"
+              >
+                <sk-icon name="up" />
+              </button>
+              <button
+                skButton
+                variant="ghost"
+                class="sk-btn--icon"
+                [attr.aria-label]="i18n.t('weekplans.drop', { name: a.name })"
+                (click)="removeArea(a.key)"
+                data-e2e="planform.area.remove"
+              >
+                <sk-icon name="trash" />
+              </button>
+            </div>
+            @if (wrong()?.at?.get(a.key); as key) {
+              <p class="sk-error sk-m0" role="alert">{{ i18n.t(key) }}</p>
+            }
+            @for (t of a.tasks; track t.key) {
+              <div class="sk-wp-taskform" data-e2e="planform.task">
+                <div class="sk-wp-edit">
+                  <input
+                    class="sk-input"
+                    type="text"
+                    autocomplete="off"
+                    [maxLength]="max.text"
+                    [attr.aria-label]="i18n.t('weekplans.task.n', { n: $index + 1, area: a.name })"
+                    [attr.aria-invalid]="wrong()?.at?.has(t.key) ? 'true' : null"
+                    [value]="t.text"
+                    (input)="setTask(a, t.key, { text: value($event) })"
+                    data-e2e="planform.task.text"
+                  />
+                  <button
+                    skButton
+                    variant="ghost"
+                    class="sk-btn--icon"
+                    [attr.aria-expanded]="details().has(t.key)"
+                    [attr.aria-label]="i18n.t('weekplans.details', { name: t.text })"
+                    (click)="toggle(t.key)"
+                    data-e2e="planform.task.details"
+                  >
+                    <sk-icon name="more" />
+                  </button>
+                  <button
+                    skButton
+                    variant="ghost"
+                    class="sk-btn--icon"
+                    [attr.aria-label]="i18n.t('weekplans.drop', { name: t.text })"
+                    (click)="removeTask(a, t.key)"
+                    data-e2e="planform.task.remove"
+                  >
+                    <sk-icon name="trash" />
+                  </button>
+                </div>
+                @if (wrong()?.at?.get(t.key); as key) {
+                  <p class="sk-error sk-m0" role="alert" data-e2e="planform.task.wrong">{{ i18n.t(key) }}</p>
+                }
+                @if (details().has(t.key)) {
+                  <div class="sk-wp-details">
+                    <label class="sk-check">
+                      <input
+                        type="checkbox"
+                        [checked]="t.important"
+                        (change)="setTask(a, t.key, { important: checked($event) })"
+                        data-e2e="planform.task.important"
+                      />
+                      {{ i18n.t('weekplans.important') }}
+                    </label>
+                    <button
+                      skButton
+                      variant="ghost"
+                      class="sk-self-start"
+                      [disabled]="$first"
+                      (click)="taskUp(a, $index)"
+                      data-e2e="planform.task.up"
+                    >
+                      <sk-icon name="up" />{{ i18n.t('weekplans.task.up') }}
+                    </button>
+                    @for (x of t.steps; track x.key) {
+                      <div class="sk-wp-edit" data-e2e="planform.step">
+                        <input
+                          class="sk-input"
+                          type="text"
+                          autocomplete="off"
+                          [maxLength]="max.text"
+                          [attr.aria-label]="i18n.t('weekplans.step.n', { n: $index + 1 })"
+                          [value]="x.text"
+                          (input)="setStep(a, t, x.key, value($event))"
+                          data-e2e="planform.step.text"
+                        />
+                        <button
+                          skButton
+                          variant="ghost"
+                          class="sk-btn--icon"
+                          [attr.aria-label]="i18n.t('weekplans.drop', { name: x.text })"
+                          (click)="removeStep(a, t, x.key)"
+                        >
+                          <sk-icon name="trash" />
+                        </button>
+                      </div>
+                    }
+                    <button
+                      skButton
+                      variant="ghost"
+                      class="sk-self-start"
+                      [disabled]="t.steps.length >= max.steps"
+                      (click)="addStep(a, t)"
+                      data-e2e="planform.step.add"
+                    >
+                      <sk-icon name="plus" />{{ i18n.t('weekplans.step.add') }}
+                    </button>
+                    <sk-field [label]="i18n.t('weekplans.goal')">
+                      <input
+                        skInput
+                        type="text"
+                        autocomplete="off"
+                        maxlength="500"
+                        [value]="t.goal"
+                        (input)="setTask(a, t.key, { goal: value($event) })"
+                        data-e2e="planform.task.goal"
+                      />
+                    </sk-field>
+                    <sk-field [label]="i18n.t('weekplans.material')">
+                      <input
+                        skInput
+                        type="text"
+                        autocomplete="off"
+                        maxlength="500"
+                        [value]="t.material"
+                        (input)="setTask(a, t.key, { material: value($event) })"
+                        data-e2e="planform.task.material"
+                      />
+                    </sk-field>
+                    <sk-field [label]="i18n.t('weekplans.link')" [help]="i18n.t('weekplans.link.help')">
+                      <input
+                        skInput
+                        type="text"
+                        inputmode="url"
+                        autocomplete="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                        maxlength="500"
+                        [value]="t.link"
+                        (input)="setTask(a, t.key, { link: value($event) })"
+                        data-e2e="planform.task.link"
+                      />
+                    </sk-field>
+                  </div>
+                } @else if (more(t); as text) {
+                  <p class="sk-xs sk-muted sk-m0" data-e2e="planform.task.more">{{ text }}</p>
+                }
+              </div>
+            }
+            <button
+              skButton
+              variant="ghost"
+              class="sk-self-start"
+              [disabled]="a.tasks.length >= max.tasks"
+              (click)="addTask(a)"
+              data-e2e="planform.task.add"
+            >
+              <sk-icon name="plus" />{{ i18n.t('weekplans.task.add') }}<span class="sk-vh">: {{ a.name }}</span>
+            </button>
+          </fieldset>
+        }
+        @if (wrong()?.areas; as key) {
+          <p class="sk-error sk-m0" role="alert">{{ i18n.t(key) }}</p>
+        }
+        <button
+          skButton
+          class="sk-self-start"
+          [disabled]="d.areas.length >= max.areas"
+          (click)="addArea()"
+          data-e2e="planform.area.add"
+        >
+          <sk-icon name="plus" />{{ i18n.t('weekplans.area.add') }}
+        </button>
+        @if (s.plan) {
+          <p class="sk-help sk-m0">{{ i18n.t('weekplans.form.own') }}</p>
+        }
+        @if (open().length > 0) {
+          <p class="sk-help sk-m0" data-e2e="planform.undecided">{{ i18n.t('weekplans.open.undecided') }}</p>
+        }
+        <div class="sk-actions">
+          @if (s.plan?.released) {
+            <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="planform.save">
+              {{ i18n.t('weekplans.save') }}
+            </button>
+          } @else {
+            <button
+              skButton
+              variant="primary"
+              [disabled]="saving()"
+              (click)="save($event, true)"
+              data-e2e="planform.release"
+            >
+              <sk-icon name="send" />{{ i18n.t('weekplans.form.release') }}
+            </button>
+            <button skButton type="submit" [disabled]="saving()" data-e2e="planform.draft">
+              {{ i18n.t('weekplans.form.draft') }}
+            </button>
+          }
+        </div>
+        <sk-save-note
+          okId="planform.none"
+          badId="planform.refused"
+          [failed]="refusal()"
+          [stale]="stale.is()"
+          (reload)="renew()"
+        />
+      </form>
+    }
+  }
+}

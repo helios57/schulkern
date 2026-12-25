@@ -188,6 +188,14 @@ Unter *Brief mit den Terminen* zeigt *Brief ansehen* den Brief für eine Familie
 
 Beim Kind sieht die Schulleitung neben der Klasse der Schule die offizielle Klasse laut Kanton, zum Beispiel «5H (offiziell 6H)». Niemand sonst sieht sie. Die tatsächliche Klasse ändern Schulleitung und Sekretariat mit *Klasse ändern*; Familie, Coach und Klassenlehrpersonen erhalten eine Mitteilung, und der nächste Import lässt sie stehen. Stichtag und Alter stehen in den Einstellungen unter *Einschulung laut Kanton*.
 
+## Wochenplan
+
+Der Wochenplan zeigt die persönlichen Aufgaben eines Kindes, meistens von einem Coaching zum nächsten. Er ist nicht der Epochenplan mit den gewählten Modulen. Die Schulleitung schaltet ihn unter *Wochenplan*, *Stufen und Vorlage* für jede Stufe ein und legt fest, mit welchen Bereichen ein neuer Plan beginnt.
+
+Der Coach beginnt mit der Vorlage oder übernimmt den letzten Plan. Was nicht erledigt ist, schlägt Schulkern vor, und der Coach entscheidet bei jeder Aufgabe. Eine Aufgabe kann Schritte, ein Lernziel, Material und einen Link haben und mehreren Kindern auf einmal gegeben werden. Kind, Eltern und Team sehen den Plan erst nach *Freigeben*; eine Mitteilung gibt es nicht. Das Kind hakt ab, fügt eigene Aufgaben hinzu und schreibt einen Rückblick. Ist er sehr persönlich, blendet der Coach ihn aus: Dann sehen ihn nur Kind, Coach und Schulleitung. Bei Kindern ohne eigenen Zugang hakt der Coach ab.
+
+In der Übersicht sieht der Coach, für welche Coachees der Plan dieser Woche noch fehlt. Lehrpersonen und Betreuung sehen die freigegebenen Pläne der Standorte und Stufen, an denen sie arbeiten (bei der Person unter *Arbeitet an*). Auf der Demo ist der Wochenplan für die Mittelstufe eingeschaltet. Der Ausdruck, Bilder, Tabellen und das PDF für die Eltern folgen als Nächstes.
+
 ## Was als Nächstes kommt
 
 Die erste Testversion mit den Epochen ist damit vollständig, und die Demo hat die Grösse einer echten Schule: Vergangene Epochen haben bestätigte Pläne, Abschlüsse und Rückmeldungen. Als Nächstes kommen die Lernberichte und Förderangaben, danach die Fahrten mit dem Bus und das Buchen im Hort, die Löhne und die Rechnungen.

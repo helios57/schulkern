@@ -28,6 +28,7 @@ import (
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/safety/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/schedules/v1"
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/weekplans/v1"
 	"github.com/helios57/schulkern/backend/internal/seed"
 )
 
@@ -57,6 +58,15 @@ var everyone = map[string]bool{
 	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": true, "UP-06": true,
 	"UP-07": true, "UP-08": true, "UP-09": true, "UP-10": true, "UP-12": true,
 }
+
+// Who reads, lists, makes and ticks off week plans, and who adds a task of her own.
+var (
+	weekPlanRead  = map[string]bool{"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false, "UP-06": false, "UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false}
+	weekPlanList  = map[string]bool{"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false, "UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false}
+	weekPlanWrite = map[string]bool{"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false, "UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false}
+	weekPlanTick  = map[string]bool{"nobody": false, "UP-01": false, "UP-03": true, "UP-04": true, "UP-05": false, "UP-06": false, "UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false}
+	weekPlanOwn   = map[string]bool{"nobody": false, "UP-01": false, "UP-03": true, "UP-04": false, "UP-05": false, "UP-06": false, "UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false}
+)
 
 // The authorization matrix (REQ-TECH-QA-008, AGENTS.md §6.7): every RPC × persona, with the
 // expected decision, from PROFILES §3 by way of PROTO-CONTRACTS §5. An RPC of the generated code
@@ -258,6 +268,22 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.logins.v1.LoginServicesService/DeleteLoginService": schoolAdmin,
 	"/schulkern.logins.v1.LoginServicesService/SaveLoginSettings":  schoolAdmin,
 	"/schulkern.logins.v1.LoginServicesService/ListLoginLog":       auditReaders,
+	// The week plans (issue #518; UJ-16.E100).
+	"/schulkern.weekplans.v1.WeekPlanService/ListWeekPlans":              weekPlanList,
+	"/schulkern.weekplans.v1.WeekPlanService/SaveWeekPlanChoice":         weekPlanList,
+	"/schulkern.weekplans.v1.WeekPlanService/GetWeekPlans":               weekPlanRead,
+	"/schulkern.weekplans.v1.WeekPlanService/GetWeekPlanStart":           weekPlanWrite,
+	"/schulkern.weekplans.v1.WeekPlanService/SaveWeekPlan":               weekPlanWrite,
+	"/schulkern.weekplans.v1.WeekPlanService/ReleaseWeekPlan":            weekPlanWrite,
+	"/schulkern.weekplans.v1.WeekPlanService/DeleteWeekPlan":             weekPlanWrite,
+	"/schulkern.weekplans.v1.WeekPlanService/AddTaskToWeekPlans":         weekPlanWrite,
+	"/schulkern.weekplans.v1.WeekPlanService/TickWeekPlanTask":           weekPlanTick,
+	"/schulkern.weekplans.v1.WeekPlanService/SaveOwnWeekPlanTask":        weekPlanOwn,
+	"/schulkern.weekplans.v1.WeekPlanService/RemoveOwnWeekPlanTask":      weekPlanTick,
+	"/schulkern.weekplans.v1.WeekPlanService/SaveWeekPlanReflection":     weekPlanTick,
+	"/schulkern.weekplans.v1.WeekPlanService/HideWeekPlanReflection":     weekPlanWrite,
+	"/schulkern.weekplans.v1.WeekPlanSettingsService/ListWeekPlanLevels": schoolAdmin,
+	"/schulkern.weekplans.v1.WeekPlanSettingsService/SaveWeekPlanLevel":  schoolAdmin,
 	// Own account: the own appearance and language, for every signed-in person.
 	"/schulkern.account.v1.DeviceService/ListDevices":    deviceAdmins,
 	"/schulkern.account.v1.DeviceService/PairDevice":     deviceAdmins,

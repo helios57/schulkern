@@ -35,4 +35,4 @@ configMapGenerator:
     behavior: merge
     literals:
       - SCHULKERN_DEMO=1
-      - SCHULKERN_FEATURES=epochs,schedules,comm,meals,learning,health,logins,absences,bus,care,safety
+      - SCHULKERN_FEATURES=epochs,schedules,comm,meals,learning,health,logins,absences,bus,care,safety,weekplans

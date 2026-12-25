@@ -271,7 +271,7 @@ func TestRun_refusesAnUnknownFeature(t *testing.T) {
 	err := run(context.Background(), func(k string) string {
 		return map[string]string{"SCHULKERN_ENV": "development", "SCHULKERN_FEATURES": "buses"}[k]
 	}, io.Discard)
-	if err == nil || !strings.Contains(err.Error(), `SCHULKERN_FEATURES names the unknown feature "buses" (known: epochs, schedules, comm, meals, learning, health, logins, absences, bus, care, safety)`) {
+	if err == nil || !strings.Contains(err.Error(), `SCHULKERN_FEATURES names the unknown feature "buses" (known: epochs, schedules, comm, meals, learning, health, logins, absences, bus, care, safety, weekplans)`) {
 		t.Fatalf("SCHULKERN_FEATURES=buses: %v", err)
 	}
 }

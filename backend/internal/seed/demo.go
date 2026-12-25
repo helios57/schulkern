@@ -200,6 +200,9 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 			UPDATE meal_settings SET cutoff = '08:00', periods = ARRAY['YEAR', 'UNTIL_CHRISTMAS', 'UNTIL_EASTER'], cost_centre = 'Verpflegung', weekdays_by = 'FAMILY', row_version = row_version + 1`); err != nil {
 			return err
 		}
+		if err := clearWeekPlans(ctx, tx); err != nil {
+			return err
+		}
 		if err := clearLogins(ctx, tx); err != nil {
 			return err
 		}

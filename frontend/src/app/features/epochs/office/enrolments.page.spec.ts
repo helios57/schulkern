@@ -47,6 +47,7 @@ describe('the enrolments page (slice 2D.12)', () => {
       device: '',
       gradeLabels: [],
       yearReports: false,
+      weekPlans: false,
       roleNames: [],
     });
     const fixture = TestBed.createComponent(EnrolmentsPage);

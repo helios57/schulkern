@@ -91,6 +91,8 @@ type Service struct {
 	labels   GradeLabels
 	names    RoleNames
 	reports  func(ctx context.Context, userID string, roles authz.Role) (bool, error)
+	// weekPlans is reports for the week plans.
+	weekPlans func(ctx context.Context, userID string, roles authz.Role) (bool, error)
 }
 
 // Preferences reads a session's personal appearance, locale and their version (internal/core/account).
@@ -124,6 +126,12 @@ func (s *Service) WithRoleNames(n RoleNames) *Service {
 // WithYearReports sets where WhoAmI asks whether a person writes in year reports (slice 6B.7).
 func (s *Service) WithYearReports(w func(ctx context.Context, userID string, roles authz.Role) (bool, error)) *Service {
 	s.reports = w
+	return s
+}
+
+// WithWeekPlans sets where WhoAmI asks whether a person has the week plans in her menu (issue #518).
+func (s *Service) WithWeekPlans(w func(ctx context.Context, userID string, roles authz.Role) (bool, error)) *Service {
+	s.weekPlans = w
 	return s
 }
 
@@ -193,7 +201,14 @@ func (s *Service) WhoAmI(ctx context.Context, _ *corev1.WhoAmIRequest) (*corev1.
 			return nil, status.Error(codes.Internal, "internal")
 		}
 	}
+	weekPlans := false
+	if s.weekPlans != nil && id.UserID != "" {
+		if weekPlans, err = s.weekPlans(ctx, id.UserID, id.Roles); err != nil {
+			return nil, status.Error(codes.Internal, "internal")
+		}
+	}
 	return &corev1.WhoAmIResponse{
+		WeekPlans:         weekPlans,
 		YearReports:       reports,
 		RoleNames:         names,
 		GradeLabels:       labels,

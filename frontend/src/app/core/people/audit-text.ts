@@ -940,6 +940,17 @@ export class AuditText {
         { level: level ?? '' },
       );
     }
+    // Issue 518: whether a level works with week plans, and the areas of its template, as "<level>: true · <areas>".
+    if (entry.field === 'week_plan_level') {
+      const [level = ''] = entry.after.split(/: (?:true|false) · /);
+      const shown = (text: string) => {
+        const [, on, areas] = /: (true|false) · (.*)$/s.exec(text) ?? [];
+        return [this.i18n.t(on === 'true' ? 'people.audit.weekPlan.on' : 'people.audit.weekPlan.off'), areas]
+          .filter(Boolean)
+          .join(' · ');
+      };
+      return this.i18n.t('people.audit.weekPlan', { level, before: shown(entry.before), after: shown(entry.after) });
+    }
     // Issue 457: whether a level has the overview of the week plans, as "<level>: true" or "<level>: false".
     if (entry.field === 'epoch_plan_overview')
       return this.i18n.t(

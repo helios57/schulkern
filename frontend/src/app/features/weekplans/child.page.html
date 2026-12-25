@@ -1,0 +1,283 @@
+<header class="sk-pagehead">
+  <div class="sk-vstack sk-vstack--tight">
+    @if (student) {
+      <a skButton variant="ghost" class="sk-btn--flush sk-self-start" sk-back routerLink="/week-plans">{{
+        i18n.t('weekplans.title')
+      }}</a>
+    }
+    <h1 class="sk-h1 sk-m0" data-e2e="weekplan.title">
+      {{ data()?.name ? i18n.t('weekplans.of', { name: data()!.name }) : i18n.t('weekplans.title') }}
+    </h1>
+    @if (plan(); as p) {
+      <p class="sk-sm sk-muted sk-m0" data-e2e="weekplan.head">
+        {{ i18n.t('weekplans.head', { class: p.className, coach: p.coachName }) }}
+      </p>
+    }
+  </div>
+  @if (data()?.canEdit) {
+    <div class="sk-actions">
+      <a
+        skButton
+        [routerLink]="['/week-plans/child', data()!.studentId, 'form']"
+        [variant]="plan() ? 'default' : 'primary'"
+        data-e2e="weekplan.new"
+        ><sk-icon name="plus" />{{ i18n.t('weekplans.new') }}</a
+      >
+      @if (plan(); as p) {
+        <a
+          skButton
+          [routerLink]="['/week-plans/child', data()!.studentId, 'form']"
+          [queryParams]="{ plan: p.id }"
+          data-e2e="weekplan.edit"
+          ><sk-icon name="edit" />{{ i18n.t('weekplans.edit') }}</a
+        >
+      }
+    </div>
+  }
+</header>
+<sk-leave />
+@if ((data()?.children?.length ?? 0) > 1) {
+  <nav class="sk-seg sk-wp-children" [attr.aria-label]="i18n.t('weekplans.children')">
+    @for (c of data()!.children; track c.id) {
+      <button
+        type="button"
+        [attr.aria-pressed]="c.id === data()!.studentId"
+        (click)="choose({ child: c.id })"
+        data-e2e="weekplan.child"
+      >
+        {{ c.name }}
+      </button>
+    }
+  </nav>
+}
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="weekplan.failed">{{ i18n.t('weekplans.failed') }}</p>
+}
+@if (denied()) {
+  <p class="sk-card sk-empty" role="alert" data-e2e="weekplan.denied">{{ i18n.t('weekplans.denied') }}</p>
+}
+<div role="status">
+  @if (note()) {
+    <p class="sk-row sk-row--info sk-m0" data-e2e="weekplan.note"><sk-icon name="check" />{{ note() }}</p>
+  }
+</div>
+@if (problem()) {
+  <p class="sk-error" role="alert" data-e2e="weekplan.problem">{{ problem() }}</p>
+}
+@if (data() && !plan()) {
+  <p class="sk-card sk-empty" data-e2e="weekplan.none">{{ i18n.t('weekplans.none') }}</p>
+}
+@if (plan(); as p) {
+  <div class="sk-wp-leaf">
+    <button
+      skButton
+      variant="ghost"
+      [disabled]="!older()"
+      (click)="choose({ child: student ? undefined : data()!.studentId, plan: older()!.id })"
+      data-e2e="weekplan.older"
+    >
+      <sk-icon name="back" />{{ i18n.t('weekplans.older') }}
+    </button>
+    <h2 class="sk-h3 sk-m0 sk-num" data-e2e="weekplan.days">{{ days(p) }}</h2>
+    <button
+      skButton
+      variant="ghost"
+      [disabled]="!newer()"
+      (click)="choose({ child: student ? undefined : data()!.studentId, plan: newer()!.id })"
+      data-e2e="weekplan.newer"
+    >
+      {{ i18n.t('weekplans.newer') }}<sk-icon name="chevron" />
+    </button>
+  </div>
+  @if (!p.released) {
+    <section class="sk-card sk-wp-draft" data-e2e="weekplan.draft">
+      <p class="sk-m0">{{ i18n.t('weekplans.draft.note') }}</p>
+      @if (removing()) {
+        <p class="sk-m0 sk-strong">{{ i18n.t('weekplans.draft.remove.ask') }}</p>
+        <div class="sk-actions">
+          <button skButton variant="danger" [disabled]="busy()" (click)="remove(p)" data-e2e="weekplan.remove.go">
+            {{ i18n.t('weekplans.draft.remove') }}
+          </button>
+          <button skButton (click)="removing.set(false)">{{ i18n.t('weekplans.cancel') }}</button>
+        </div>
+      } @else {
+        <div class="sk-actions">
+          <button skButton variant="primary" [disabled]="busy()" (click)="release(p)" data-e2e="weekplan.release">
+            <sk-icon name="send" />{{ i18n.t('weekplans.release') }}
+          </button>
+          <button skButton variant="ghost" (click)="removing.set(true)" data-e2e="weekplan.remove">
+            <sk-icon name="trash" />{{ i18n.t('weekplans.draft.remove') }}
+          </button>
+        </div>
+      }
+    </section>
+  }
+  <p class="sk-sm sk-m0 sk-num" role="status" data-e2e="weekplan.progress">
+    {{ i18n.t('weekplans.progress', progress()) }}
+  </p>
+  <div class="sk-wp-areas">
+    @for (a of areas(); track a.id) {
+      <section class="sk-card sk-vstack" [attr.aria-labelledby]="`wp-a-${a.id}`" data-e2e="weekplan.area">
+        <h3 class="sk-h3 sk-m0" [id]="`wp-a-${a.id}`" data-e2e="weekplan.area.name">
+          {{ a.id ? a.name : i18n.t('weekplans.loose') }}
+        </h3>
+        @if (a.tasks.length > 0) {
+          <ul class="sk-wp-tasks">
+            @for (t of a.tasks; track t.id) {
+              <li class="sk-wp-task" [class.sk-wp-task--important]="t.important" data-e2e="weekplan.task">
+                @if (editing() === t.id) {
+                  <form class="sk-wp-own" (submit)="saveOwn($event)">
+                    <sk-field [label]="i18n.t('weekplans.own.text')">
+                      <input
+                        skInput
+                        type="text"
+                        autocomplete="off"
+                        [maxLength]="maxText"
+                        [value]="text()"
+                        (input)="text.set(value($event))"
+                        data-e2e="weekplan.own.text"
+                      />
+                    </sk-field>
+                    <div class="sk-actions">
+                      <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="weekplan.own.save">
+                        {{ i18n.t('weekplans.save') }}
+                      </button>
+                      <button skButton (click)="stop()">{{ i18n.t('weekplans.cancel') }}</button>
+                    </div>
+                  </form>
+                } @else {
+                  <div class="sk-wp-line">
+                    <label class="sk-check sk-wp-check">
+                      <input
+                        type="checkbox"
+                        [checked]="t.done"
+                        [disabled]="!data()!.canTick"
+                        (change)="tick(t.id, '', $event)"
+                        data-e2e="weekplan.tick"
+                      />
+                      <span [class.sk-wp-done]="t.done" data-e2e="weekplan.task.text">{{ t.text }}</span>
+                    </label>
+                    @if (t.important) {
+                      <span skChip tone="warn" data-e2e="weekplan.important">{{ i18n.t('weekplans.important') }}</span>
+                    }
+                    @if (t.own) {
+                      <span skChip tone="accent" data-e2e="weekplan.own">{{
+                        i18n.t(data()!.canAdd ? 'weekplans.own' : 'weekplans.own.child')
+                      }}</span>
+                      @if (data()!.canAdd) {
+                        <button
+                          skButton
+                          variant="ghost"
+                          class="sk-btn--icon"
+                          [attr.aria-label]="i18n.t('weekplans.own.edit', { task: t.text })"
+                          (click)="open('', t)"
+                          data-e2e="weekplan.own.edit"
+                        >
+                          <sk-icon name="edit" />
+                        </button>
+                      }
+                      @if (data()!.canTick) {
+                        <button
+                          skButton
+                          variant="ghost"
+                          class="sk-btn--icon"
+                          [disabled]="busy()"
+                          [attr.aria-label]="i18n.t('weekplans.own.remove', { task: t.text })"
+                          (click)="removeOwn(t)"
+                          data-e2e="weekplan.own.remove"
+                        >
+                          <sk-icon name="trash" />
+                        </button>
+                      }
+                    }
+                  </div>
+                  @if (t.steps.length > 0) {
+                    <ul class="sk-wp-steps">
+                      @for (s of t.steps; track s.id) {
+                        <li>
+                          <label class="sk-check sk-wp-check">
+                            <input
+                              type="checkbox"
+                              [checked]="s.done"
+                              [disabled]="!data()!.canTick"
+                              (change)="tick(t.id, s.id, $event)"
+                              data-e2e="weekplan.step"
+                            />
+                            <span [class.sk-wp-done]="s.done">{{ s.text }}</span>
+                          </label>
+                        </li>
+                      }
+                    </ul>
+                  }
+                  @if (t.goal || t.material || t.link) {
+                    <dl class="sk-kv sk-wp-more" data-e2e="weekplan.more">
+                      @if (t.goal) {
+                        <dt>{{ i18n.t('weekplans.goal') }}</dt>
+                        <dd>{{ t.goal }}</dd>
+                      }
+                      @if (t.material) {
+                        <dt>{{ i18n.t('weekplans.material') }}</dt>
+                        <dd>{{ t.material }}</dd>
+                      }
+                      @if (t.link) {
+                        <dt>{{ i18n.t('weekplans.link') }}</dt>
+                        <dd class="sk-wrap-anywhere">
+                          <a
+                            [href]="t.link"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            referrerpolicy="no-referrer"
+                            data-e2e="weekplan.link"
+                            >{{ t.link }}<span class="sk-vh"> {{ i18n.t('weekplans.newTab') }}</span></a
+                          >
+                        </dd>
+                      }
+                    </dl>
+                  }
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="sk-sm sk-muted sk-m0">{{ i18n.t('weekplans.area.empty') }}</p>
+        }
+        @if (data()!.canAdd && a.id) {
+          @if (adding() === a.id) {
+            <form class="sk-wp-own" (submit)="saveOwn($event)">
+              <sk-field [label]="i18n.t('weekplans.own.text')">
+                <input
+                  skInput
+                  type="text"
+                  autocomplete="off"
+                  [maxLength]="maxText"
+                  [value]="text()"
+                  (input)="text.set(value($event))"
+                  data-e2e="weekplan.own.text"
+                />
+              </sk-field>
+              <div class="sk-actions">
+                <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="weekplan.own.save">
+                  {{ i18n.t('weekplans.save') }}
+                </button>
+                <button skButton (click)="stop()">{{ i18n.t('weekplans.cancel') }}</button>
+              </div>
+            </form>
+          } @else {
+            <button skButton variant="ghost" class="sk-self-start" (click)="open(a.id)" data-e2e="weekplan.own.add">
+              <sk-icon name="plus" />{{ i18n.t('weekplans.own.add') }}<span class="sk-vh">: {{ a.name }}</span>
+            </button>
+          }
+        }
+      </section>
+    }
+  </div>
+  @if (p.released && p.reflection; as r) {
+    <sk-week-reflection
+      [planId]="p.id"
+      [reflection]="r"
+      [canWrite]="data()!.canReflect"
+      [canHide]="data()!.canHide"
+      (saved)="load()"
+    />
+  }
+}

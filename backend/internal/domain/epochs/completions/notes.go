@@ -14,6 +14,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
@@ -126,6 +127,22 @@ func goalView(ctx context.Context, db catalog.DB, today time.Time, student strin
 	}
 	over := today.After(e.last)
 	return &epochsv1.MyGoal{StudentId: student, EpochId: e.id, Goal: goal, CanEdit: can && !over, Over: over}, nil
+}
+
+// Goals answers core and the other features what a child set herself (people.Goals): *Mein Ziel* of the epoch that runs, else of the latest one that began.
+type Goals struct{}
+
+// GoalOf implements people.Goals.
+func (Goals) GoalOf(ctx context.Context, db people.Querier, now time.Time, studentID string) (string, error) {
+	rows, err := db.Query(ctx, `
+		SELECT coalesce((SELECT p.my_goal FROM epoch_plans p WHERE p.epoch_id = e.epoch_id AND p.student_id = $1::uuid), '')
+		FROM epochs e WHERE lower(e.active_period) <= $2::date AND year_released(e.academic_year_id) ORDER BY lower(e.active_period) DESC LIMIT 1`,
+		studentID, dateText(catalog.Day(now)))
+	if err != nil {
+		return "", err
+	}
+	goals, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	return strings.Join(goals, ""), err
 }
 
 // GetMyGoal reads the goal of an epoch. See the contract in completions.proto.

@@ -259,6 +259,13 @@ func TestMyGoal(t *testing.T) {
 	if _, err := s.pool.Exec(context.Background(), `UPDATE epoch_plans SET state = 'CONFIRMED' WHERE student_id = $1::uuid`, tim); err != nil {
 		t.Fatal(err)
 	}
+	// The week plan asks for it through core (issue #518): the goal of the epoch that runs, else none.
+	if goal, err := (completions.Goals{}).GoalOf(context.Background(), s.pool, s.clock.Now(), tim); err != nil || goal != "Mein Werkstück fertig bauen." {
+		t.Fatalf("the goal for the other features: %q %v", goal, err)
+	}
+	if goal, err := (completions.Goals{}).GoalOf(context.Background(), s.pool, s.clock.Now(), lara); err != nil || goal != "" {
+		t.Fatalf("a child without a goal: %q %v", goal, err)
+	}
 	if got, err := save(me, "", "Ein neues Ziel."); err != nil || got.Goal != "Ein neues Ziel." {
 		t.Fatalf("a confirmed plan: %v %v", got, err)
 	}

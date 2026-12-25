@@ -90,9 +90,9 @@ var browserOnly = map[string]bool{
 	"/schulkern.epochs.v1.CatalogImportService/GetCatalogImportRun": true,
 }
 
-// browserOnlyPackages are the proto packages whose every RPC stays in the browser: the health tier, payroll and the children's logins for
+// browserOnlyPackages are the proto packages whose every RPC stays in the browser: the health tier, payroll, the week plans with their look back and the children's logins for
 // external services, whose sealed fields never leave the school through a key (ADR-29), and the pairing of the shared devices.
-var browserOnlyPackages = []string{"/schulkern.health.", "/schulkern.payroll.", "/schulkern.logins.", "/schulkern.account.v1.DeviceService/",
+var browserOnlyPackages = []string{"/schulkern.health.", "/schulkern.payroll.", "/schulkern.logins.", "/schulkern.weekplans.", "/schulkern.account.v1.DeviceService/",
 	// The form of the families holds all of it: health data, the AHV number, what the school asks.
 	"/schulkern.core.v1.FamilyFormService/"}
 

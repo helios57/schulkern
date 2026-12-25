@@ -25,6 +25,7 @@ const whoAmI = (features: string[], role = Role.ROLE_GUARDIAN): WhoAmIResponse =
   device: '',
   gradeLabels: [],
   yearReports: false,
+  weekPlans: false,
   roleNames: [],
 });
 
@@ -85,7 +86,7 @@ describe('feature routes', () => {
     return { harness, store, loads: () => loads, asked: () => asked };
   }
 
-  it('knows the epochs feature under /modules, /plan, /coachees, /reports and /surveys, the half-days under /half-days, the communication under /post, the lunch under /meals, /kitchen and /lunch, the year reports under /year-reports and /documents, the health data under /health, the logins under /logins, who is there under /attendance', () => {
+  it('knows the epochs feature under /modules, /plan, /coachees, /reports and /surveys, the half-days under /half-days, the communication under /post, the lunch under /meals, /kitchen and /lunch, the year reports under /year-reports and /documents, the health data under /health, the logins under /logins, the week plans under /week-plans, who is there under /attendance', () => {
     expect(Object.keys(featureCatalog)).toEqual([
       'modules',
       'plan',
@@ -96,6 +97,7 @@ describe('feature routes', () => {
       'surveys',
       'health',
       'logins',
+      'week-plans',
       'exports',
       'post',
       'documents',
@@ -125,6 +127,7 @@ describe('feature routes', () => {
       'surveys',
       'health',
       'logins',
+      'week-plans',
       'exports',
       'post',
       'documents',

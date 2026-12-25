@@ -264,6 +264,8 @@ export interface WhoAmIResponse {
    * off.
    */
   yearReports: boolean;
+  /** The person has the week plans in her menu (feature weekplans): a level of the school works with them, and she makes, reads or has one. */
+  weekPlans: boolean;
 }
 
 /**
@@ -350,6 +352,7 @@ function createBaseWhoAmIResponse(): WhoAmIResponse {
     device: "",
     roleNames: [],
     yearReports: false,
+    weekPlans: false,
   };
 }
 
@@ -409,6 +412,9 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
     }
     if (message.yearReports !== false) {
       writer.uint32(128).bool(message.yearReports);
+    }
+    if (message.weekPlans !== false) {
+      writer.uint32(136).bool(message.weekPlans);
     }
     return writer;
   },
@@ -564,6 +570,14 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
             message.yearReports = reader.bool();
             continue;
           }
+          case 17: {
+            if (tag !== 136) {
+              break;
+            }
+
+            message.weekPlans = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -622,6 +636,11 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
         : isSet(object.year_reports)
         ? globalThis.Boolean(object.year_reports)
         : false,
+      weekPlans: isSet(object.weekPlans)
+        ? globalThis.Boolean(object.weekPlans)
+        : isSet(object.week_plans)
+        ? globalThis.Boolean(object.week_plans)
+        : false,
     };
   },
 
@@ -675,6 +694,9 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
     if (message.yearReports !== false) {
       obj.yearReports = message.yearReports;
     }
+    if (message.weekPlans !== false) {
+      obj.weekPlans = message.weekPlans;
+    }
     return obj;
   },
 
@@ -705,6 +727,7 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
     message.device = object.device ?? "";
     message.roleNames = object.roleNames?.map((e) => RoleName.fromPartial(e)) || [];
     message.yearReports = object.yearReports ?? false;
+    message.weekPlans = object.weekPlans ?? false;
     return message;
   },
 };

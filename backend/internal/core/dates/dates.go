@@ -342,6 +342,17 @@ func visible(ctx context.Context, tx pgx.Tx, p session.Principal, today time.Tim
 	}), names, nil
 }
 
+// WorksAt is where the school admin entered that a member of the staff works: for a feature that shows the children of her sites and levels. Without an entry
+// she sees every date, but nothing says which children are hers.
+func WorksAt(ctx context.Context, db command.Querier, userID string) ([]Place, error) {
+	return worksAt(ctx, db, userID)
+}
+
+// At reports whether the place holds a child of the site and the level.
+func (p Place) At(site, level string) bool {
+	return p.Gone == "" && (p.Site == "" || p.Site == site) && (p.Level == "" || p.Level == level)
+}
+
 // worksAt is where a member of the staff works; none is everywhere.
 func worksAt(ctx context.Context, db command.Querier, userID string) ([]Place, error) {
 	var list []string

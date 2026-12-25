@@ -53,6 +53,8 @@ type Hooks struct {
 	duties     []Duties
 	texts      OfferingTexts
 	fields     YearReportFields
+	weekPlans  WeekPlans
+	goals      Goals
 	hidden     []Hidden
 }
 
