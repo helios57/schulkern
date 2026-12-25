@@ -13,7 +13,9 @@ import { STARTS, filesOf, initialFiles } from '../frontend/scripts/starts.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const build = process.argv[2] ?? join(root, 'frontend', 'dist', 'schulkern');
 const browser = join(build, 'browser');
-const { startWaves, startFiles, startBrotliBytes } = JSON.parse(readFileSync(join(root, 'ci', 'budgets.json'), 'utf8'));
+const { startWaves, startFiles, startBrotliBytes, startPartFiles, startPartBrotliBytes } = JSON.parse(
+  readFileSync(join(root, 'ci', 'budgets.json'), 'utf8'),
+);
 const { outputs } = JSON.parse(readFileSync(join(build, 'browser-stats.json'), 'utf8'));
 const lists = readFileSync(join(browser, 'boot.js'), 'utf8').match(/var lists = (\{"files".*\});/)?.[1];
 if (!lists) {
@@ -36,40 +38,53 @@ const fail = (message) => {
   console.error(`start: ${message}`);
   bad = true;
 };
-for (const start of Object.keys(STARTS)) {
-  // Before the sign-in there is no shell; every other page stands in it.
-  const parts = start === 'login' || start === 'shell' ? [start] : ['shell', start];
+/** The files of some lists together, in the language that needs most, and the waves they come in. */
+function measure(name, parts) {
   let most = { files: 0, bytes: 0, waves: 0 };
   for (const locale of ['de-CH', 'fr-CH', 'it-CH', 'en']) {
     const needed = new Set(parts.flatMap((p) => filesOf(outputs, initial, p, locale)));
     const known = new Set([...initial, ...parts.flatMap((p) => listed(p, locale))]);
-    const late = [...needed].filter((name) => !known.has(name));
+    const late = [...needed].filter((file) => !known.has(file));
     // Three waves with nothing late. A late file waits at least for the file that imports it, so the longest chain of late files counts.
-    const depth = (name) =>
+    const depth = (file) =>
       1 +
       Math.max(
         0,
-        ...importedBy(name)
+        ...importedBy(file)
           .filter((i) => late.includes(i))
           .map(depth),
       );
     const waves = 3 + Math.max(0, ...late.map(depth));
-    const all = [...new Set([...needed, ...known])].filter((name) => name !== 'theme.css');
+    const all = [...new Set([...needed, ...known])].filter((file) => file !== 'theme.css');
     if (waves > startWaves)
       fail(
-        `${start} (${locale}) needs ${waves} waves, at most ${startWaves}: no list names ${late.join(', ')} (frontend/scripts/starts.mjs)`,
+        `${name} (${locale}) needs ${waves} waves, at most ${startWaves}: no list names ${late.join(', ')} (frontend/scripts/starts.mjs)`,
       );
+    const bytes = all.reduce((sum, file) => sum + size(file), 0);
     most = {
       files: Math.max(most.files, all.length),
-      bytes: Math.max(
-        most.bytes,
-        all.reduce((sum, name) => sum + size(name), 0),
-      ),
+      bytes: Math.max(most.bytes, bytes),
       waves: Math.max(most.waves, waves),
     };
   }
-  console.log(`start: ${start}: ${most.files} files, ${(most.bytes / 1024).toFixed(0)} KB, ${most.waves} waves`);
-  if (most.files > startFiles) fail(`${start} loads ${most.files} files, at most ${startFiles}`);
-  if (most.bytes > startBrotliBytes) fail(`${start} loads ${most.bytes} bytes, at most ${startBrotliBytes}`);
+  return most;
+}
+const kb = (bytes) => `${(bytes / 1024).toFixed(0)} KB`;
+for (const start of Object.keys(STARTS).filter((s) => !STARTS[s].on)) {
+  // Before the sign-in there is no shell; every other page stands in it.
+  const page = start === 'login' || start === 'shell' ? [start] : ['shell', start];
+  const own = measure(start, page);
+  console.log(`start: ${start}: ${own.files} files, ${kb(own.bytes)}, ${own.waves} waves`);
+  if (own.files > startFiles) fail(`${start} loads ${own.files} files, at most ${startFiles}`);
+  if (own.bytes > startBrotliBytes) fail(`${start} loads ${own.bytes} bytes, at most ${startBrotliBytes}`);
+  // What an enabled feature adds comes in the same wave and has a limit of its own.
+  for (const part of Object.keys(STARTS).filter((s) => STARTS[s].on?.includes(start))) {
+    const name = `${start} + ${part}`;
+    const both = measure(name, [...page, part]);
+    const [files, bytes] = [both.files - own.files, both.bytes - own.bytes];
+    console.log(`start: ${name}: ${files} files and ${kb(bytes)} more, ${both.waves} waves`);
+    if (files > startPartFiles) fail(`${name}: the part adds ${files} files, at most ${startPartFiles}`);
+    if (bytes > startPartBrotliBytes) fail(`${name}: the part adds ${bytes} bytes, at most ${startPartBrotliBytes}`);
+  }
 }
 if (bad) process.exit(1);

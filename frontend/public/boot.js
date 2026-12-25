@@ -26,8 +26,13 @@
   // a list every page loads its files as it finds them. They are the public code of the app, the same for everyone.
   var lists = /* the lists of the build */ {};
   var asked = {};
-  // Called by the app too (core/start-files.ts), once it knows who is signed in.
-  window.skLoadStart = function (start, locale) {
+  // Called by the app too (core/start-files.ts), once it knows who is signed in. A page and what the features add to it stand in one text.
+  window.skLoadStart = function (names, locale) {
+    names.split(' ').forEach(function (name) {
+      load(name, locale);
+    });
+  };
+  function load(start, locale) {
     var list = (lists.starts || {})[start];
     if (!list) return;
     list.all.concat(list[locale] || []).forEach(function (number) {
@@ -42,7 +47,7 @@
       link.href = file;
       document.head.appendChild(link);
     });
-  };
+  }
   var start = null;
   try {
     start = localStorage.getItem('sk.start');

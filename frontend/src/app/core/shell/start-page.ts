@@ -1,11 +1,26 @@
 import { Role } from '../../../gen/schulkern/core/v1/session';
-import type { Start } from '../start-files';
+import type { Start, StartFiles, StartPart } from '../start-files';
+
+/** The start page of a view with what the enabled features add to it, whose files are loaded with it; what is off is never loaded. */
+export function startFiles(view: Role, features: readonly string[]): StartFiles {
+  const on = (feature: string) => features.includes(feature);
+  const page = startPage(view, features);
+  const admin = view === Role.ROLE_SCHOOL_ADMIN;
+  const parts: readonly (readonly [StartPart, boolean])[] = [
+    ['halfDays', admin && on('schedules')],
+    ['safetyFlags', admin && on('health')],
+    ['emergencyTasks', page === 'overview' && on('health')],
+    ['openFields', (admin || view === Role.ROLE_TEACHER || view === Role.ROLE_CARE_STAFF) && on('learning')],
+    ['phoneHint', view === Role.ROLE_GUARDIAN && on('comm')],
+  ];
+  return [page, ...parts.filter(([, wanted]) => wanted).map(([part]) => part)].join(' ') as StartFiles;
+}
 
 /**
  * Which start page a view has, in the order of the routes (shell.routes.ts, features.ts): its files are loaded side by side while the routes
  * are still being matched. Which page opens is decided by the routes alone.
  */
-export function startPage(view: Role, features: readonly string[]): Start {
+function startPage(view: Role, features: readonly string[]): Start {
   const epochs = features.includes('epochs');
   if (view === Role.ROLE_SECRETARY || view === Role.ROLE_SCHOOL_ADMIN) return 'overview';
   if (epochs && view === Role.ROLE_TEACHER) return 'teacher';

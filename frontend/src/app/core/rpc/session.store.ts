@@ -13,7 +13,7 @@ import { Role, SessionServiceDefinition, WhoAmIResponse } from '../../../gen/sch
 import { Appearance } from '../appearance/appearance';
 import { fromWire } from '../appearance/wire';
 import { School, setOwnGradeLabels } from '../school';
-import { startPage } from '../shell/start-page';
+import { startFiles } from '../shell/start-page';
 import { keepStart, loadStart } from '../start-files';
 import { EventStream } from './events';
 import { socketUrl } from './rpc';
@@ -228,7 +228,7 @@ export class SessionStore {
   choose(role: Role): void {
     this.chosen.set(role);
     keepView(this.me()?.userId ?? '', role);
-    keepStart(startPage(role, this.features()));
+    keepStart(startFiles(role, this.features()));
   }
 
   /** Asks WhoAmI again: who she is now, with the appearance it reports, if newer than the one held. */
@@ -318,7 +318,7 @@ export class SessionStore {
     const navigation = this.router.currentNavigation();
     this.asked = navigation?.id;
     // The next page load begins with the files of her start page; this one asks for them now.
-    const start = me.device ? null : startPage(this.view(), me.features);
+    const start = me.device ? null : startFiles(this.view(), me.features);
     keepStart(start);
     if (start && navigation?.extractedUrl.toString() === '/') loadStart(start, this.i18n.locale());
     return true;

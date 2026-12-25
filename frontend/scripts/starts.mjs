@@ -30,15 +30,31 @@ export const STARTS = {
   // *Meine Woche* of a teacher (board TeacherWeek).
   teacher: {
     modules: ['features/epochs/teacher/start.routes', 'features/epochs/teacher/week.page'],
-    texts: ['epochs', 'plan', 'modules', 'people'],
+    texts: ['epochs', 'plan', 'modules', 'people', 'account'],
     styles: ['person-calendars', 'subject-colours', 'plan', 'teacher'],
   },
   // *Meine Woche* of a student or a guardian (board MyWeek).
   week: {
     modules: ['features/epochs/plan/week.routes', 'features/epochs/plan/week.page'],
-    texts: ['plan', 'modules', 'people', 'family', 'survey'],
+    texts: ['plan', 'modules', 'people', 'family', 'survey', 'account'],
     styles: ['person-calendars', 'subject-colours', 'plan', 'family'],
   },
+  // What an enabled feature adds to a start page: loaded with the page in whose `on` it stands, only while the feature is on
+  // (core/shell/start-page.ts).
+  // The open requests for other half-days on *Übersicht* (feature schedules, the school admin's).
+  halfDays: { on: ['overview'], modules: ['features/schedules/open-requests.row'], texts: ['schedules'], styles: [] },
+  // The to-dos after a revoked consent (feature health, the school admin's), and the tasks of the emergency list (the office's).
+  safetyFlags: { on: ['overview'], modules: ['features/health/open-flags.row'], texts: ['health'], styles: [] },
+  emergencyTasks: { on: ['overview'], modules: ['features/health/list-tasks.row'], texts: ['health'], styles: [] },
+  // The open fields of the year reports (feature learning, whoever writes in them).
+  openFields: {
+    on: ['overview', 'teacher', 'pickup', 'home'],
+    modules: ['features/learning/open-line'],
+    texts: ['learning'],
+    styles: [],
+  },
+  // What the office entered for the phone list, above the page of a guardian (feature comm).
+  phoneHint: { on: ['week', 'home'], modules: ['features/comm/phone-hint'], texts: ['comm'], styles: [] },
   // The list of the kitchen (board Kitchen).
   kitchen: {
     modules: ['features/meals/meals.routes', 'features/meals/kitchen.page'],
@@ -107,5 +123,7 @@ export function writeLists(browser, outputs) {
   const path = join(browser, 'boot.js');
   const boot = readFileSync(path, 'utf8');
   if (boot.split(PLACE).length !== 2) throw new Error(`starts: public/boot.js has no place for the lists (${PLACE})`);
-  return boot.replace(PLACE, () => JSON.stringify({ files: names, starts }));
+  // The comments are for whoever reads the source: they would travel with the first load of everyone.
+  const short = boot.replace(/^ *\/\/.*\n/gm, '');
+  return short.replace(PLACE, () => JSON.stringify({ files: names, starts }));
 }

@@ -580,6 +580,10 @@ start_build
 must_pass "start pages that load in one wave" start_gate
 start_build unlisted
 must_fail "a file of a start page that no list names" 'start: teacher \(de-CH\) needs 4 waves, at most 3: no list names chunk-.*week-page' start_gate
+start_build part
+must_fail "a row of a feature that no list names" 'start: week \+ phoneHint \(de-CH\) needs 4 waves, at most 3: no list names chunk-.*phone-hint' start_gate
+start_build bigpart
+must_fail "a row of a feature that is too large" 'start: overview \+ emergencyTasks: the part adds [0-9]+ bytes, at most [0-9]+' start_gate
 start_build chain
 must_fail "files of a start page that are found one after the other" 'start: week \(en\) needs 5 waves, at most 3' start_gate
 start_build many

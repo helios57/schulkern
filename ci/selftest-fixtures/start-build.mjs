@@ -1,5 +1,5 @@
 // A build of nothing but the start pages, for the planted violations of ci/start-files.mjs (ci/selftest.sh):
-//   node start-build.mjs <directory> [unlisted | chain | many | large | nolists | gone]
+//   node start-build.mjs <directory> [unlisted | part | bigpart | chain | many | large | nolists | gone]
 import { randomBytes } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -41,6 +41,9 @@ if (planted === 'many')
 if (planted === 'large')
   writeFileSync(join(browser, chunkOf('features/meals/kitchen.page.ts')), randomBytes(400 * 1024));
 
+if (planted === 'bigpart')
+  writeFileSync(join(browser, chunkOf('features/health/list-tasks.row.ts')), randomBytes(60 * 1024));
+
 writeFileSync(
   join(browser, 'index.html'),
   '<script src="boot.js"></script><script src="main.js" type="module"></script>',
@@ -49,12 +52,10 @@ cpSync(join(root, 'frontend', 'public', 'boot.js'), join(browser, 'boot.js'));
 if (planted !== 'nolists') writeFileSync(join(browser, 'boot.js'), writeLists(browser, outputs));
 
 // What is planted after the lists were written: a page that has grown while its list has not.
-if (planted === 'unlisted') {
+if (planted === 'unlisted' || planted === 'part') {
+  const gone = planted === 'part' ? 'features/comm/phone-hint.ts' : 'features/epochs/teacher/week.page.ts';
   const boot = readFileSync(join(browser, 'boot.js'), 'utf8');
-  writeFileSync(
-    join(browser, 'boot.js'),
-    boot.replace(chunkOf('features/epochs/teacher/week.page.ts'), 'chunk-old.js'),
-  );
+  writeFileSync(join(browser, 'boot.js'), boot.replace(chunkOf(gone), 'chunk-old.js'));
   writeFileSync(join(browser, 'chunk-old.js'), '//');
 }
 if (planted === 'chain') {
