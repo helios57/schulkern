@@ -163,6 +163,7 @@ test.describe('UJ-04 conferences with parents', () => {
     const mails = (await mail.to(mirjam.email)).filter((m) => m.text.includes('Elterngespräch'));
     expect(mails).toHaveLength(1);
     await guardian.getByTestId('notifications.entry').first().getByRole('link').click();
+    await guardian.getByTestId('notice.go').click();
     await guardian.getByTestId('conferences.slot').filter({ hasText: '16:00' }).click();
     await guardian.getByTestId('conferences.book').click();
     await expect(page.getByTestId('conferences.count')).toHaveText('1 / 6 gebucht');

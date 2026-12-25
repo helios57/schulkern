@@ -137,6 +137,8 @@ test.describe('UJ-02 who enrols', () => {
     await server.quiesce();
     expect(await mine()).toEqual([`Plan bestätigt: ${LEO.firstName}, Epoche 2.`]);
     await w.mirjam.getByTestId('notifications.entry.open').first().click();
+    await expect(w.mirjam.getByTestId('notice.go')).toHaveText(`Zur Woche von ${LEO.firstName}`);
+    await w.mirjam.getByTestId('notice.go').click();
     await expect(w.mirjam.getByTestId('week.title')).toContainText(LEO.firstName);
     await expect(w.mirjam.getByTestId('week.over')).toContainText('Epoche 2');
     await expect(w.mirjam.locator('[data-e2e="week.cell"][data-day="2"]').first()).toContainText('Werken');

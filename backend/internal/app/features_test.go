@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/url"
@@ -20,6 +21,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -456,5 +458,50 @@ func TestCatalog_everyFeatureSaysWhatItDoesWithTheNextSchoolYear(t *testing.T) {
 	}
 	if reg, err = feature.New(Catalog(), []string{"epochs"}); err != nil || len(reg.Unready()) != 0 {
 		t.Errorf("a feature that is off keeps no year from being released: %v %v", reg.Unready(), err)
+	}
+}
+
+// UJ-11.S70, issue #509: the page of a notice has one button that says where it leads, for every kind, every role it is read in and every language. A kind that
+// leads to a page without a text of its own (notify leads.go) fails here.
+func TestNotices_everyKindSaysWhereItLeads(t *testing.T) {
+	var names []string
+	for _, f := range Catalog() {
+		names = append(names, f.Name)
+	}
+	x := startInstallation(t, testfx.NewPool(t), names, nil)
+	id := "01a29e53-d6f6-7d80-b6c7-47448ca07b82"
+	readers := map[string]struct {
+		roles authz.Role
+		sight authz.StudentSight
+	}{
+		"the student": {authz.RoleStudentOS, authz.StudentSight{Own: true}}, "a guardian": {authz.RoleGuardian, authz.StudentSight{Guardian: true}},
+		"a teacher": {authz.RoleTeacher, authz.StudentSight{}}, "a secretary": {authz.RoleSecretary, authz.StudentSight{}}, "a school admin": {authz.RoleSchoolAdmin, authz.StudentSight{}},
+		"the care staff": {authz.RoleCareStaff, authz.StudentSight{}}, "the kitchen": {authz.RoleKitchenStaff, authz.StudentSight{}},
+	}
+	seen := map[string]bool{}
+	for kind, renderer := range x.app.notices.Kinds() {
+		for who, r := range readers {
+			for _, p := range []notify.Params{{}, {Before: "1", After: "2", Subject: "3", Message: "x"}, {Before: "2026-11-02|2026-11-13", After: "2026-11-02|2026-11-13", Subject: "OPENED"}, {After: "left"}} {
+				for _, student := range []*notify.Student{{ID: id, FirstName: "Leo", LastName: "Keller", Sight: r.sight}, nil} {
+					if student == nil && renderer.AboutStudent {
+						continue // such an entry without its student is not listed
+					}
+					for _, l := range i18n.Locales {
+						text, ok := x.app.notices.Render(l, notify.View{Kind: kind, SubjectKind: notify.SubjectStudent, SubjectID: id, RelatedID: id, Params: p, Student: student,
+							Reader: authz.Subject{UserID: id, Roles: r.roles}})
+						if !ok || text.Link == notify.NotificationsPath {
+							continue
+						}
+						seen[text.Link] = true
+						if text.Button == "" || text.Button == i18n.T(l, i18n.NoticeToPage, nil) || strings.ContainsAny(text.Button, "{}") {
+							t.Errorf("%s for %s in %s leads to %s: %q", kind, who, l, text.Link, text.Button)
+						}
+					}
+				}
+			}
+		}
+	}
+	if len(seen) < 30 || !seen["/?student="+id] {
+		t.Errorf("only %d pages: %v", len(seen), slices.Sorted(maps.Keys(seen)))
 	}
 }

@@ -55,7 +55,7 @@ func toWire(entries []notify.Entry) []*accountv1.Notification {
 	for _, e := range entries {
 		out = append(out, &accountv1.Notification{
 			Id: e.ID, CreatedAt: timestamppb.New(e.CreatedAt), Topic: e.Topic, What: e.What, By: e.By,
-			Message: e.Message, Link: e.Link, Read: e.Read, View: viewProto(e.View),
+			Message: e.Message, Link: e.Link, Button: e.Button, Read: e.Read, View: viewProto(e.View),
 		})
 	}
 	return out

@@ -315,6 +315,8 @@ message Notification {
   // The view the link belongs to, for a caller with several roles: opening it switches to that view (UJ-11.E50). UNSPECIFIED when it
   // opens in any of them; a page of one view alone switches by itself.
   schulkern.core.v1.Role view = 9;
+  // The text of the button that leads to link: "Zur Woche von Leo" (issue #509; UJ-11.S70). Empty when the entry leads nowhere.
+  string button = 10;
 }
 
 // Asks to mark some or all of the caller's notifications read.

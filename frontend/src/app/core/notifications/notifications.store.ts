@@ -135,3 +135,11 @@ export function when(at: Date, today: LocalDate | undefined): When {
   const diff = Math.round((Date.UTC(today.year, today.month - 1, today.day) - day) / 86_400_000);
   return { day: diff === 0 ? 'today' : diff === 1 ? 'yesterday' : 'other', date, time };
 }
+
+/** The time of an entry in the reader's language: "Heute, 14:05". */
+export function whenText(i18n: I18n, n: Notification, today: LocalDate | undefined): string {
+  const w = when(n.createdAt ?? new Date(0), today);
+  if (w.day === 'today') return i18n.t('notifications.today', { time: w.time });
+  if (w.day === 'yesterday') return i18n.t('notifications.yesterday', { time: w.time });
+  return i18n.t('notifications.at', { date: w.date, time: w.time });
+}

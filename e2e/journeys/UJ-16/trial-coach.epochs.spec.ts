@@ -290,6 +290,7 @@ test.describe('UJ-16 the trial and the removal after the confirmation', () => {
     // He follows the notice to Jonas' plan; the deadline has passed, yet Ausschreiben works without a warning or a reason.
     await w.lukas.goto('/notifications');
     await w.lukas.getByTestId('notifications.entry.open').filter({ hasText: 'ohne Entscheid' }).click();
+    await w.lukas.getByTestId('notice.go').click();
     await expect(w.lukas).toHaveURL(new RegExp(`student=${w.studentIds.jonas}`));
     const cell = slot(w.lukas, 'Handarbeit');
     await shot('UJ-16.S47', 'CoachPlans', w.lukas);

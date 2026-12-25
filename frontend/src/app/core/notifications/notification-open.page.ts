@@ -1,19 +1,24 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import type { Notification } from '../../../gen/schulkern/account/v1/account';
+import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
+import { BackLink } from '../back-link';
 import { I18n } from '../i18n/i18n';
 import { NavigationNote } from '../navigation-note';
 import { SessionStore } from '../rpc/session.store';
-import { NotificationStore } from './notifications.store';
+import { WayBack } from '../way-back';
+import { NotificationStore, whenText } from './notifications.store';
 
 /**
- * The address of one entry (/notifications/<id>): opening it marks it read and goes on to its
- * subject. An entry of another person, one that does not exist or one about a subject the person may
- * no longer see (a removed guardian link, UJ-11.E14) answers as not found.
+ * One entry (/notifications/<id>, board Notifications, issue 509; UJ-11.S70, E70): the whole text with who did it and when, and one button that says
+ * where it leads. Opening it marks it read. An entry of another person, one that does not exist or one about a subject the person may no longer see
+ * (a removed guardian link, UJ-11.E14) answers as not found, also when that happens while it is open: nothing of its text stays.
  */
 @Component({
   selector: 'sk-notification-open-page',
-  imports: [RouterLink, Icon],
+  imports: [BackLink, Button, Icon, RouterLink],
   template: `
     @if (missing()) {
       <div class="sk-empty sk-card sk-measure" data-e2e="notifications.notFound">
@@ -24,14 +29,48 @@ import { NotificationStore } from './notifications.store';
         <div>{{ i18n.t('notifications.notFound.text') }}</div>
         <a routerLink="/notifications" data-e2e="notifications.notFound.back">{{ i18n.t('notifications.back') }}</a>
       </div>
-    } @else if (closed()) {
-      <a routerLink="/notifications" data-e2e="notifications.closed.back">{{ i18n.t('notifications.back') }}</a>
     } @else {
-      <p class="sk-sm sk-muted" role="status" data-e2e="notifications.opening">
-        {{ i18n.t('notifications.opening') }}
-      </p>
+      <a
+        sk-back
+        skButton
+        variant="ghost"
+        class="sk-btn--flush sk-self-start"
+        routerLink="/notifications"
+        data-e2e="notice.back"
+        >{{ i18n.t('notifications.title') }}</a
+      >
+      @if (entry(); as n) {
+        <article class="sk-card sk-vstack sk-measure" data-e2e="notice">
+          <span class="sk-list-meta" data-e2e="notice.topic">{{ n.topic }}</span>
+          <h1 class="sk-h2 sk-m0 sk-wrap-anywhere" data-e2e="notice.what">{{ n.what }}</h1>
+          @if (n.message) {
+            <p class="sk-m0 sk-wrap-anywhere" data-e2e="notice.message">
+              {{ i18n.t('notifications.message', { message: n.message }) }}
+            </p>
+          }
+          <span class="sk-list-meta sk-num"
+            ><span data-e2e="notice.by">{{ n.by }}</span> · <span data-e2e="notice.when">{{ time() }}</span></span
+          >
+          @if (n.button) {
+            <a
+              skButton
+              variant="primary"
+              class="sk-self-start"
+              [href]="n.link"
+              (click)="go($event, n)"
+              data-e2e="notice.go"
+              >{{ n.button }}<sk-icon name="chevron"
+            /></a>
+          }
+        </article>
+      } @else {
+        <p class="sk-sm sk-muted" role="status" data-e2e="notifications.opening">
+          {{ i18n.t('notifications.opening') }}
+        </p>
+      }
     }
   `,
+  host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NotificationOpenPage {
@@ -39,26 +78,55 @@ export class NotificationOpenPage {
   private readonly store = inject(NotificationStore);
   private readonly navigation = inject(NavigationNote);
   private readonly session = inject(SessionStore);
+  private readonly wayBack = inject(WayBack);
+  private readonly params = toSignal(inject(ActivatedRoute).paramMap);
+  private readonly id = computed(() => this.params()?.get('id') ?? '');
+  protected readonly entry = signal<Notification | null>(null);
   protected readonly missing = signal(false);
-  /** Its page did not open; the frame says why. */
-  protected readonly closed = signal(false);
+  protected readonly time = computed(() => {
+    const n = this.entry();
+    return n ? whenText(this.i18n, n, this.session.me()?.today) : '';
+  });
 
   constructor() {
-    const params = inject(ActivatedRoute).paramMap.subscribe((p) => void this.open(p.get('id') ?? ''));
-    inject(DestroyRef).onDestroy(() => params.unsubscribe());
+    // The entry, and again in another language.
+    effect(() => {
+      const id = this.id();
+      this.i18n.locale();
+      untracked(() => void this.open(id));
+    });
+    // An entry that leaves the list while it is open may be one she may not see any more: the server decides.
+    let listed = '';
+    effect(() => {
+      const id = this.id();
+      const there = this.store.items().some((n) => n.id === id);
+      if (!there && listed === id) untracked(() => void this.open(id));
+      listed = there ? id : '';
+    });
   }
 
+  private latest = 0;
   private async open(id: string): Promise<void> {
+    const call = ++this.latest;
+    if (this.entry()?.id !== id) this.entry.set(null);
     this.missing.set(false);
-    this.closed.set(false);
     try {
       const entry = await this.store.open(id);
-      // The entry belongs to one of her views: the page it leads to opens there (UJ-11.E50).
-      if (this.session.roles().includes(entry.view)) this.session.choose(entry.view);
-      this.closed.set(!(await this.navigation.goTo(entry.link || '/', { replaceUrl: true })));
+      if (call === this.latest) this.entry.set(entry);
     } catch (error) {
+      if (call !== this.latest) return;
       console.warn('the notification did not open', error);
+      this.entry.set(null);
       this.missing.set(true);
     }
+  }
+
+  /** The entry belongs to one of her views: the page it leads to opens there (UJ-11.E50), and its arrow leads back to the list. */
+  protected go(event: MouseEvent, entry: Notification): void {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    this.wayBack.pass('/notifications', this.i18n.t('shell.back.notices'));
+    if (this.session.roles().includes(entry.view)) this.session.choose(entry.view);
+    void this.navigation.goTo(entry.link || '/');
   }
 }

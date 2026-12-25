@@ -1369,7 +1369,9 @@ type Notification struct {
 	Read bool `protobuf:"varint,8,opt,name=read,proto3" json:"read,omitempty"`
 	// The view the link belongs to, for a caller with several roles: opening it switches to that view (UJ-11.E50). UNSPECIFIED when it
 	// opens in any of them; a page of one view alone switches by itself.
-	View          v1.Role `protobuf:"varint,9,opt,name=view,proto3,enum=schulkern.core.v1.Role" json:"view,omitempty"`
+	View v1.Role `protobuf:"varint,9,opt,name=view,proto3,enum=schulkern.core.v1.Role" json:"view,omitempty"`
+	// The text of the button that leads to link: "Zur Woche von Leo" (issue #509; UJ-11.S70). Empty when the entry leads nowhere.
+	Button        string `protobuf:"bytes,10,opt,name=button,proto3" json:"button,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1465,6 +1467,13 @@ func (x *Notification) GetView() v1.Role {
 		return x.View
 	}
 	return v1.Role(0)
+}
+
+func (x *Notification) GetButton() string {
+	if x != nil {
+		return x.Button
+	}
+	return ""
 }
 
 // Asks to mark some or all of the caller's notifications read.
@@ -2346,7 +2355,7 @@ const file_schulkern_account_v1_account_proto_rawDesc = "" +
 	"\x06locale\x18\x02 \x01(\tR\x06locale\"}\n" +
 	"\x19ListNotificationsResponse\x12H\n" +
 	"\rnotifications\x18\x01 \x03(\v2\".schulkern.account.v1.NotificationR\rnotifications\x12\x16\n" +
-	"\x06unread\x18\x02 \x01(\x05R\x06unread\"\x82\x02\n" +
+	"\x06unread\x18\x02 \x01(\x05R\x06unread\"\x9a\x02\n" +
 	"\fNotification\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x129\n" +
 	"\n" +
@@ -2357,7 +2366,9 @@ const file_schulkern_account_v1_account_proto_rawDesc = "" +
 	"\amessage\x18\x06 \x01(\tR\amessage\x12\x12\n" +
 	"\x04link\x18\a \x01(\tR\x04link\x12\x12\n" +
 	"\x04read\x18\b \x01(\bR\x04read\x12+\n" +
-	"\x04view\x18\t \x01(\x0e2\x17.schulkern.core.v1.RoleR\x04view\"Z\n" +
+	"\x04view\x18\t \x01(\x0e2\x17.schulkern.core.v1.RoleR\x04view\x12\x16\n" +
+	"\x06button\x18\n" +
+	" \x01(\tR\x06button\"Z\n" +
 	"\x1cMarkNotificationsReadRequest\x12\x10\n" +
 	"\x03ids\x18\x01 \x03(\tR\x03ids\x12\x10\n" +
 	"\x03all\x18\x02 \x01(\bR\x03all\x12\x16\n" +

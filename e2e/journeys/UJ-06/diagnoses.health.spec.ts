@@ -134,6 +134,7 @@ test('the office writes the text, the parents decide whether the team reads it @
     'Bei Leo wurde eine Angabe geändert. Bitte hier ansehen',
   );
   await parent.getByTestId('notifications.entry.open').click();
+  await parent.getByTestId('notice.go').click();
   await expect(parent.getByTestId('diagnosis.shown')).toHaveText(DYSLEXIA);
   await expect(parent.getByTestId('diagnosis.edit')).toHaveCount(0);
   await expect(parent.getByTestId('diagnosis.agree.meta')).toContainText('Ohne deine Zustimmung');

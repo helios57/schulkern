@@ -6,13 +6,14 @@ import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { I18n } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
-import { NotificationStore, when } from './notifications.store';
+import { WayBack } from '../way-back';
+import { NotificationStore, whenText } from './notifications.store';
 
 /**
  * Mitteilungen (board Notifications; UJ-11.S17, E13, E14, E18): what others changed or decided
  * about the person's things, newest first, read entries kept. Each entry names what changed (before
  * → after), who did it, the optional message and the time; opening it (its address
- * /notifications/<id>) marks it read and goes on to its subject. The list follows live.
+ * /notifications/<id>) shows it whole and marks it read; unread ones stand in bold. The list follows live.
  */
 @Component({
   selector: 'sk-notifications-page',
@@ -27,6 +28,11 @@ export class NotificationsPage {
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
 
+  constructor() {
+    // The arrow of a page that a notice led to: *Zurück zu den Mitteilungen* (UJ-11.S70).
+    inject(WayBack).call(() => this.i18n.t('shell.back.notices'));
+  }
+
   protected readonly unreadLabel = computed(() => {
     const n = this.store.unread();
     if (n === 0) return this.i18n.t('notifications.allRead');
@@ -34,10 +40,7 @@ export class NotificationsPage {
   });
 
   protected time(n: Notification): string {
-    const w = when(n.createdAt ?? new Date(0), this.session.me()?.today);
-    if (w.day === 'today') return this.i18n.t('notifications.today', { time: w.time });
-    if (w.day === 'yesterday') return this.i18n.t('notifications.yesterday', { time: w.time });
-    return this.i18n.t('notifications.at', { date: w.date, time: w.time });
+    return whenText(this.i18n, n, this.session.me()?.today);
   }
 
   protected async readAll(): Promise<void> {

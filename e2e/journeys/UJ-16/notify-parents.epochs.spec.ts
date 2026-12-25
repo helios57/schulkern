@@ -83,6 +83,7 @@ test.describe('UJ-16 Eltern benachrichtigen', () => {
     const [letter] = await mail.to(seed.people.mirjam.email);
     for (const word of [first, 'Epoche 2', 'eingetragen']) expect(letter!.text).not.toContain(word);
     await mirjam.getByTestId('notifications.entry').filter({ hasText: TOLD }).click();
+    await mirjam.getByTestId('notice.go').click();
     await expect(mirjam.getByTestId('cp.title')).toHaveText(`Modulabschlüsse von ${first}`);
     await expect(mirjam.getByTestId('cp.standing')).toHaveText(
       `Alle Abschlüsse von ${first} in der Epoche 2 sind eingetragen.`,

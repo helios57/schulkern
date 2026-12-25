@@ -309,6 +309,8 @@ export interface Notification {
    * opens in any of them; a page of one view alone switches by itself.
    */
   view: Role;
+  /** The text of the button that leads to link: "Zur Woche von Leo" (issue #509; UJ-11.S70). Empty when the entry leads nowhere. */
+  button: string;
 }
 
 /** Asks to mark some or all of the caller's notifications read. */
@@ -2464,7 +2466,18 @@ export const ListNotificationsResponse: MessageFns<ListNotificationsResponse> = 
 };
 
 function createBaseNotification(): Notification {
-  return { id: "", createdAt: undefined, topic: "", what: "", by: "", message: "", link: "", read: false, view: 0 };
+  return {
+    id: "",
+    createdAt: undefined,
+    topic: "",
+    what: "",
+    by: "",
+    message: "",
+    link: "",
+    read: false,
+    view: 0,
+    button: "",
+  };
 }
 
 export const Notification: MessageFns<Notification> = {
@@ -2495,6 +2508,9 @@ export const Notification: MessageFns<Notification> = {
     }
     if (message.view !== 0) {
       writer.uint32(72).int32(message.view);
+    }
+    if (message.button !== "") {
+      writer.uint32(82).string(message.button);
     }
     return writer;
   },
@@ -2584,6 +2600,14 @@ export const Notification: MessageFns<Notification> = {
             message.view = reader.int32() as any;
             continue;
           }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.button = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2611,6 +2635,7 @@ export const Notification: MessageFns<Notification> = {
       link: isSet(object.link) ? globalThis.String(object.link) : "",
       read: isSet(object.read) ? globalThis.Boolean(object.read) : false,
       view: isSet(object.view) ? roleFromJSON(object.view) : 0,
+      button: isSet(object.button) ? globalThis.String(object.button) : "",
     };
   },
 
@@ -2643,6 +2668,9 @@ export const Notification: MessageFns<Notification> = {
     if (message.view !== 0) {
       obj.view = roleToJSON(message.view);
     }
+    if (message.button !== "") {
+      obj.button = message.button;
+    }
     return obj;
   },
 
@@ -2660,6 +2688,7 @@ export const Notification: MessageFns<Notification> = {
     message.link = object.link ?? "";
     message.read = object.read ?? false;
     message.view = object.view ?? 0;
+    message.button = object.button ?? "";
     return message;
   },
 };

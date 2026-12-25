@@ -58,7 +58,9 @@ test.describe('UJ-11 a link and the view it belongs to', () => {
       .getByTestId('notifications.entry.open')
       .filter({ hasText: `Coach von Mia: Miriam Hofer → ${PETRA.name}` })
       .click();
-    await expect(page).toHaveURL('/');
+    await expect(page.getByTestId('notice.go')).toHaveText('Zur Woche von Mia');
+    await page.getByTestId('notice.go').click();
+    await expect(page).toHaveURL(/\/\?student=/);
     await expect(view).toHaveText('Ansicht: Elternteil');
     await expect(page.getByTestId('shell.viewNote')).toHaveText('Ansicht Elternteil');
     await expect(page.getByTestId('week.kid')).toContainText('Mia Meier');

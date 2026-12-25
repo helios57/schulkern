@@ -54,6 +54,7 @@ test.describe('UJ-16 reminders of open completions', () => {
     for (const word of ['Holzwerkstatt', 'Finn', 'Tim', 'Epoche 2']) expect(written).not.toContain(word);
     // The entry leads to *Abschluss*, where the two are open; the start page keeps the to-do, without Lernzeit and Klassenrat.
     await lukas.getByTestId('notifications.entry').filter({ hasText: '2 Abschlüsse offen' }).click();
+    await lukas.getByTestId('notice.go').click();
     await expect(lukas.getByTestId('cmp.progress')).toHaveText('0 von 2 eingetragen');
     await lukas.goto('/');
     const todo = lukas.getByTestId('week.todo.completions');

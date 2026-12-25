@@ -11,6 +11,7 @@ const entry = (id: string, read: boolean): Notification => ({
   message: '',
   link: '/',
   read,
+  button: '',
   view: Role.ROLE_UNSPECIFIED,
 });
 

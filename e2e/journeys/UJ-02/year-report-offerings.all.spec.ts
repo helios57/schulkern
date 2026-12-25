@@ -96,6 +96,7 @@ test.describe('UJ-02 the offerings in the year report', () => {
     );
     await shot('UJ-02.S85', 'Notifications', ruth);
     await ruth.getByTestId('notifications.entry').first().getByRole('link').first().click();
+    await ruth.getByTestId('notice.go').click();
     await ruth.getByTestId('fb.row').filter({ hasText: JULIA }).getByTestId('fb.summary').click();
     await expect(ruth.getByTestId('ys.read')).toHaveText(
       'In Epoche 2 spielte sie sehr mutig. In Epoche 4 spielte sie mutig.',

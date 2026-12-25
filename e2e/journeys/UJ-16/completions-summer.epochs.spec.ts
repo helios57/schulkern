@@ -49,6 +49,7 @@ test.describe('UJ-16 the last epoch in the summer', () => {
     const lukas = await signedIn(newPage, server, mail, seed.people.lukas.email);
     expect(await noticeList(lukas)).toContain(ALL);
     await lukas.getByTestId('notifications.entry').filter({ hasText: ALL }).click();
+    await lukas.getByTestId('notice.go').click();
     const card = lukas.getByTestId('coach.done');
     await expect(card.getByTestId('coach.done.line')).toHaveText(
       'Abschlüsse eingetragen · Eltern noch nicht benachrichtigt',
@@ -64,6 +65,7 @@ test.describe('UJ-16 the last epoch in the summer', () => {
     const martin = await signedIn(newPage, server, mail, MARTIN.email);
     expect(await noticeList(martin)).toContain(TOLD);
     await martin.getByTestId('notifications.entry').filter({ hasText: TOLD }).click();
+    await martin.getByTestId('notice.go').click();
     await expect(martin.getByTestId('cp.title')).toHaveText(`Modulabschlüsse von ${first}`);
     await expect(martin.getByTestId('cp.list.title')).toContainText('Epoche 5');
     await expect(martin.getByTestId('cp.standing')).toHaveText(

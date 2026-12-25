@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { Icon } from '../ui/icon';
 import { WayBack } from './way-back';
 
@@ -17,9 +17,12 @@ import { WayBack } from './way-back';
     } @else {
       <ng-content />
     }`,
-  host: { class: 'sk-back' },
+  // Where the frame has the arrow to the notices, that of the page is the same once more.
+  host: { class: 'sk-back', '[hidden]': 'wayBack.toNotices() && !frame()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BackLink {
   protected readonly wayBack = inject(WayBack);
+  /** The arrow of the frame (shell.html). */
+  readonly frame = input(false);
 }

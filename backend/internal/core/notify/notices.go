@@ -66,9 +66,11 @@ const (
 	// REQ-CUST-GOV-030). KindCoachDeputy goes to the deputy and the coach and is about the reader's own account;
 	// KindCoachDeputyFamily goes to the family of each coachee, subject the student. Params.Subject is the deputy's name,
 	// Params.Message the coach's, Params.After the new first and last day ("2026-11-02|2026-11-13", empty once removed),
-	// Params.Before the old ones after a change (empty when appointed).
+	// Params.Before the old ones after a change (empty when appointed), Params.From the number of coachees it holds for (empty: all).
 	KindCoachDeputy       = "core.coach_deputy"
 	KindCoachDeputyFamily = "core.coach_deputy_family"
+	// KindCoachDeputyOffice is KindCoachDeputy for the school admins, when the coach entered, changed or ended her deputy herself (issue #519).
+	KindCoachDeputyOffice = "core.coach_deputy_office"
 	// KindLanguageOff: the school no longer offers the reader's language, so she has its default one now (slice 5A.3; the
 	// reader's own account; Before and After are the locales).
 	KindLanguageOff = "core.language_off"
@@ -215,7 +217,15 @@ type Batch struct {
 	pushed []pushTo
 }
 
-type mailTo struct{ userID, kind string }
+type mailTo struct{ userID, kind, id string }
+
+// page is the end of the address the email leads to: the page of the notice, or the list when it is about several.
+func (m mailTo) page() string {
+	if m.id == "" {
+		return ""
+	}
+	return "/" + m.id
+}
 
 // NewBatch starts the notices of a change made by actorUserID ("" for the school: an import, a job)
 // at now (the injected clock).
@@ -300,8 +310,11 @@ func (b *Batch) Add(ctx context.Context, db DB, n Notice, recipients ...string) 
 			if !slices.Contains(b.daily, w.user) {
 				b.daily = append(b.daily, w.user)
 			}
-		case !slices.ContainsFunc(b.mailed, func(m mailTo) bool { return m.userID == w.user }):
-			b.mailed = append(b.mailed, mailTo{userID: w.user, kind: n.Kind})
+		case slices.ContainsFunc(b.mailed, func(m mailTo) bool { return m.userID == w.user }):
+			// One email for all she is told: it leads to the list.
+			b.mailed[slices.IndexFunc(b.mailed, func(m mailTo) bool { return m.userID == w.user })].id = ""
+		default:
+			b.mailed = append(b.mailed, mailTo{userID: w.user, kind: n.Kind, id: w.id})
 			for _, d := range w.devices {
 				b.pushed = append(b.pushed, pushTo{subscription: d, notice: w.id})
 			}
@@ -316,6 +329,9 @@ func (b *Batch) Close(ctx context.Context, db jobs.DB) error {
 	for _, m := range b.mailed {
 		payload := protowire.AppendString(protowire.AppendTag(nil, mailUser, protowire.BytesType), m.userID)
 		payload = protowire.AppendString(protowire.AppendTag(payload, mailKind, protowire.BytesType), m.kind)
+		if m.id != "" {
+			payload = protowire.AppendString(protowire.AppendTag(payload, mailID, protowire.BytesType), m.id)
+		}
 		if err := jobs.Enqueue(ctx, db, b.now, jobs.New{Feature: jobs.FeatureCore, Kind: JobNoticeEmail, Payload: payload}); err != nil {
 			return err
 		}
@@ -341,10 +357,11 @@ func (b *Batch) Close(ctx context.Context, db jobs.DB) error {
 	return nil
 }
 
-// The payload of JobNoticeEmail: message NoticeEmailJob { string user_id = 1; string kind = 2; }.
+// The payload of JobNoticeEmail: message NoticeEmailJob { string user_id = 1; string kind = 2; string notice_id = 3; }, the notice when the email is about one.
 const (
 	mailUser protowire.Number = 1
 	mailKind protowire.Number = 2
+	mailID   protowire.Number = 3
 )
 
 func decodeMail(b []byte) (mailTo, error) {
@@ -355,15 +372,18 @@ func decodeMail(b []byte) (mailTo, error) {
 			return m, protowire.ParseError(n)
 		}
 		b = b[n:]
-		if kind == protowire.BytesType && (number == mailUser || number == mailKind) {
+		if kind == protowire.BytesType && (number == mailUser || number == mailKind || number == mailID) {
 			v, n := protowire.ConsumeString(b)
 			if n < 0 {
 				return m, protowire.ParseError(n)
 			}
-			if number == mailUser {
+			switch number {
+			case mailUser:
 				m.userID = v
-			} else {
+			case mailKind:
 				m.kind = v
+			case mailID:
+				m.id = v
 			}
 			b = b[n:]
 			continue
@@ -400,6 +420,7 @@ var topics = map[string]i18n.Key{
 	KindProviderOff:            i18n.NoticeTopicOther,
 	KindCoachDeputy:            i18n.NoticeTopicDeputy,
 	KindCoachDeputyFamily:      i18n.NoticeTopicDeputy,
+	KindCoachDeputyOffice:      i18n.NoticeTopicDeputy,
 	KindRecoveryOpened:         i18n.NoticeTopicRecovery,
 	KindRecoveryDecided:        i18n.NoticeTopicRecovery,
 	KindLanguageOff:            i18n.NoticeTopicLanguage,
@@ -460,7 +481,7 @@ func (s *Sender) send(ctx context.Context, job jobs.Job) error {
 	l := i18n.Parse(locale)
 	topic, _ := NeutralTopic(l, m.kind)
 	params := map[string]string{"first_name": firstName, "school": school.Name, "topic": topic,
-		"link": s.baseURL + NotificationsPath}
+		"link": s.baseURL + NotificationsPath + m.page()}
 	return s.mailer.Send(ctx, Message{To: []string{email}, Subject: i18n.T(l, i18n.MailNoticeSubject, params),
 		Text: i18n.T(l, i18n.MailNoticeBody, params)})
 }

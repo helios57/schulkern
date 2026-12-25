@@ -65,6 +65,7 @@ test.describe('UJ-04 whom an announcement concerns', () => {
     const news = `Neuer Anlass am 06.10.2026: «${EXCURSION}». Anmelden bis 02.10.2026.`;
     expect(await noticeList(page)).toContain(news);
     await page.getByTestId('notifications.entry').filter({ hasText: EXCURSION }).getByRole('link').click();
+    await page.getByTestId('notice.go').click();
     await expect(page.getByTestId('comm.register.send')).toBeVisible();
 
     // Mael's mother still reads it, and the page says why she cannot answer.

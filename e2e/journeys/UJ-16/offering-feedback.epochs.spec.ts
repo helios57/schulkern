@@ -97,6 +97,7 @@ test.describe('UJ-16 the feedback of an offering', () => {
     ]);
     await shot('UJ-16.S53', 'Notifications', later);
     await later.getByTestId('notifications.entry').filter({ hasText: 'Rückmeldungen offen' }).click();
+    await later.getByTestId('notice.go').click();
     await expect(later.getByTestId('fb.panel')).toBeVisible();
   });
 

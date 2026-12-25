@@ -79,6 +79,7 @@ test.describe('UJ-04 after an announcement is published', () => {
 
     // Reto opens it from the notice.
     await reto.getByTestId('notifications.entry').first().getByRole('link').click();
+    await reto.getByTestId('notice.go').click();
     await expect(reto.getByTestId('comm.item.title')).toHaveText(TITLE);
     await expect(count).toHaveText('2 / 3 Haushalten gelesen');
     await page.goto('/post');

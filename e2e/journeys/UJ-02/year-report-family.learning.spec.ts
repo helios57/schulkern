@@ -82,6 +82,7 @@ test.describe('UJ-02 the family reads the year report', () => {
     expect(await noticeWhat(page)).toEqual(['Der Jahresbericht von Julia ist da.']);
     await shot('UJ-02.S94', 'Notifications');
     await page.getByTestId('notifications.entry').first().getByRole('link').first().click();
+    await page.getByTestId('notice.go').click();
     await expect(page.getByTestId('yf.title')).toHaveText('Jahresbericht Julia Widmer');
     const article = page.getByTestId('yr.article');
     await expect(article).toHaveAttribute('lang', 'de-CH');

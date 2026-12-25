@@ -44,6 +44,7 @@ test('Karin sets the grade to OS 9: Nora reads her details and changes nothing a
   await student.goto('/notifications');
   await expect(student.getByTestId('notifications.entry.what')).toHaveText(PARENTS);
   await student.getByTestId('notifications.entry.open').click();
+  await student.getByTestId('notice.go').click();
   await expect(student.getByTestId('health.consent.decides')).toHaveText(
     'Du kannst die Angaben lesen. Ab OS 9 darfst du die Einwilligung auch selbst geben und zurückziehen; bis dahin tun es deine Eltern.',
   );
@@ -110,6 +111,7 @@ test('what Nora withdrew herself only Nora gives again: Mirjam asks her, and Nor
     'Bitte gib die Einwilligung für deine Gesundheitsangaben wieder',
   );
   await student.getByTestId('notifications.entry.open').click();
+  await student.getByTestId('notice.go').click();
   await student.getByTestId('health.consent.give').click();
   await expect(student.getByTestId('health.consent.state')).toHaveText('Erteilt');
   await expect(page.getByTestId('health.consent.state')).toHaveText('Erteilt');

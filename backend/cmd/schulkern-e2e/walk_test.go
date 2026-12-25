@@ -105,6 +105,7 @@ var noChild = map[string]string{
 	"core.calendar_renewed":            "accounts, roles and classes of the school, no child",
 	"core.class_teacher_changed":       "accounts, roles and classes of the school, no child",
 	"core.coach_deputy":                "accounts, roles and classes of the school, no child",
+	"core.coach_deputy_office":         "accounts, roles and classes of the school, no child",
 	"core.language_off":                "accounts, roles and classes of the school, no child",
 	"core.provider_off":                "accounts, roles and classes of the school, no child",
 	"core.recovery_decided":            "accounts, roles and classes of the school, no child",

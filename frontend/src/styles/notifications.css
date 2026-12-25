@@ -35,3 +35,8 @@
   margin-top: 2px;
   color: var(--sk-muted);
 }
+
+/* Only what she has not opened yet stands in bold. */
+.sk-notice-read {
+  font-weight: 400;
+}

@@ -59,6 +59,7 @@ test('Andrea writes it down once, Lukas goes on, and the parents hear that it ch
   await expect(parent.getByRole('main')).not.toContainText('Diabetes');
   await shot('UJ-06.S80', 'Notifications', parent);
   await parent.getByTestId('notifications.entry.open').first().click();
+  await parent.getByTestId('notice.go').click();
   await expect(parent.getByTestId('important.shown')).toHaveText(`${DIABETES}, Test im Etui`);
 });
 

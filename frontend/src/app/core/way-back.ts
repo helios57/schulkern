@@ -18,6 +18,9 @@ interface Visit {
 
 const pathOf = (url: string): string => url.split(/[?#]/)[0]!;
 
+/** The list of the notices (core/notifications). */
+const NOTICES = '/notifications';
+
 /** What a person does herself ends the return to the old place. */
 const BY_HAND = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 
@@ -53,6 +56,11 @@ export class WayBack {
   private returned = false;
   /** The running navigation puts the new page in the place of the open one. */
   private replaces = false;
+  /** The page the next one goes back to instead of the open one (`pass`). */
+  private passed: Visit | undefined;
+  private readonly noticed = signal(false);
+  /** She came to the open page by the button of a notice: the frame shows the arrow, because many of these pages have none (UJ-11.S70). */
+  readonly toNotices = this.noticed.asReadonly();
   private view: unknown;
   private main: () => HTMLElement | undefined = () => undefined;
   private stop: () => void = () => undefined;
@@ -64,7 +72,8 @@ export class WayBack {
     const followed = this.router.events.subscribe((event) => {
       if (event instanceof NavigationStart) this.start(event);
       else if (event instanceof NavigationEnd) this.end(event, view());
-      else if (event instanceof NavigationCancel || event instanceof NavigationError) this.going = undefined;
+      else if (event instanceof NavigationCancel || event instanceof NavigationError)
+        this.going = this.passed = undefined;
     });
     // Before the link itself: it would open the page above as a new one.
     const clicked = (event: MouseEvent) => this.clicked(event);
@@ -109,6 +118,12 @@ export class WayBack {
     return true;
   }
 
+  /** The open page only leads on: the next one goes back to the page at `path`, as she left it when she came from there, else under this name. */
+  pass(path: string, name: string): void {
+    const from = this.current?.from;
+    this.passed = from?.path === path ? from : { path, url: path, name, from: undefined, scroll: 0, kept: new Map() };
+  }
+
   /** A new page starts at its top; one she came back to at the place she left, as soon as its content is there. */
   land(main: HTMLElement): void {
     this.stop();
@@ -143,7 +158,8 @@ export class WayBack {
     const url = event.urlAfterRedirects;
     const path = pathOf(url);
     const going = this.going?.path === path ? this.going : undefined;
-    this.going = undefined;
+    const passed = this.passed;
+    this.going = this.passed = undefined;
     // The pages of another view are other pages, also at the same address.
     if (view !== this.view) {
       this.forget();
@@ -151,8 +167,16 @@ export class WayBack {
     }
     if (this.current?.path !== path) {
       this.returned = going !== undefined;
-      this.current = going ?? { path, url, name: '', from: this.openedFrom(path), scroll: 0, kept: new Map() };
+      this.current = going ?? {
+        path,
+        url,
+        name: '',
+        from: passed ?? this.openedFrom(path),
+        scroll: 0,
+        kept: new Map(),
+      };
       this.origin.set(this.current.from ? this.current.from.name || this.i18n.t('shell.back') : '');
+      this.noticed.set(this.current.from?.path === NOTICES && !path.startsWith(NOTICES));
     }
     this.current.url = url;
     this.visits.set(event.id, this.current);
@@ -165,6 +189,7 @@ export class WayBack {
     this.asked = undefined;
     this.returned = false;
     this.origin.set('');
+    this.noticed.set(false);
   }
 
   /** The heading, or what the page calls itself; the greeting of the start page is no name. */

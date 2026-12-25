@@ -145,6 +145,7 @@ test('a week against the rules of the school is for a school admin: the secretar
   const notice = admin.getByTestId('notifications.entry').filter({ hasText: 'weicht von einer Regel der Schule ab' });
   await expect(notice).toHaveCount(1);
   await notice.getByTestId('notifications.entry.open').click();
+  await admin.getByTestId('notice.go').click();
   const hers = change(admin, 'Belegung');
   await hers.getByTestId('changes.take').click();
   await hers.getByTestId('changes.day').fill('01.02.2027');

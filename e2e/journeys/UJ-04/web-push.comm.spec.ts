@@ -82,6 +82,8 @@ test.describe('UJ-04 push', () => {
     await expect(page.getByTestId('messages.text')).toHaveValue('Wir ziehen im');
     await shot('UJ-04.S11', 'Messages');
     await page.getByTestId('shell.push.open').click();
+    await expect(page.getByTestId('notice.what')).toBeVisible();
+    await page.getByTestId('notice.go').click();
     await expect(page).toHaveURL(`/post/messages/${threadId}`);
     await expect(page.getByTestId('shell.push')).toHaveCount(0);
     await expect(page.getByTestId('thread.message')).toContainText('sehr schön vorgelesen');
@@ -108,6 +110,8 @@ test.describe('UJ-04 push', () => {
     // After the sign-in she is where the push wanted to lead her.
     await signInByLink(page, server, mail, mirjam.email);
     await page.goto('/');
+    await expect(page).toHaveURL(/\/notifications\/[0-9a-f-]+$/);
+    await page.getByTestId('notice.go').click();
     await expect(page).toHaveURL(`/post/messages/${threadId}`);
 
     // Off again: the next message comes by email alone.

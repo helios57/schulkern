@@ -31,7 +31,9 @@
                   n.read ? i18n.t('notifications.read') : i18n.t('notifications.new')
                 }}</span></span
               >
-              <span class="sk-list-title" data-e2e="notifications.entry.what">{{ n.what }}</span>
+              <span class="sk-list-title" [class.sk-notice-read]="n.read" data-e2e="notifications.entry.what">{{
+                n.what
+              }}</span>
               <span class="sk-list-meta sk-num"
                 ><span data-e2e="notifications.entry.by">{{ n.by }}</span> ·
                 <span data-e2e="notifications.entry.when">{{ time(n) }}</span></span

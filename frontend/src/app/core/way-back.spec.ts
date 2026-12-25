@@ -179,6 +179,31 @@ describe('WayBack', () => {
     expect(main.scrollTop).toBe(0);
   });
 
+  // UJ-11.S70, issue 509: the page of a notice only leads on.
+  it('leads past a page that only led on, to its list as she left it, also into another view', async () => {
+    await go('/notifications');
+    main.scrollTo(0, 120);
+    await go('/notifications/1');
+    expect(wayBack.toNotices()).toBe(false);
+    wayBack.pass('/notifications', 'Back to the notices');
+    view = 'guardian';
+    await go('/detail/1');
+    expect(wayBack.toNotices()).toBe(true);
+    // The frame has the arrow; that of the page would be the same once more.
+    expect(main.querySelector<HTMLElement>('#back')!.hidden).toBe(true);
+    await click('back');
+    expect([router().url, main.scrollTop, wayBack.toNotices()]).toEqual(['/notifications', 120, false]);
+  });
+
+  it('has a list to go back to for a notice that was opened by its address', async () => {
+    await go('/notifications/1');
+    wayBack.pass('/notifications', 'Back to the notices');
+    await go('/detail/1');
+    expect([wayBack.from(), wayBack.toNotices()]).toEqual(['Back to the notices', true]);
+    await go('/list');
+    expect(wayBack.toNotices()).toBe(false);
+  });
+
   it('forgets the pages of another view, and everything at the end', async () => {
     await leftList();
     view = 'guardian';

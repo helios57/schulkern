@@ -47,9 +47,10 @@ type View struct {
 	RoleNames i18n.RoleNames
 }
 
-// Text is an entry as the list shows it: the topic, what changed and the app's path of its subject.
+// Text is an entry as its page shows it: the topic, what changed, the app's path of its subject, and the text of the button that leads there. A renderer leaves
+// Button empty: the list fills it (leads.go).
 type Text struct {
-	Topic, What, Link string
+	Topic, What, Link, Button string
 }
 
 // Renderer renders the entries of one kind.
@@ -80,7 +81,12 @@ type Renderer struct {
 // Registry holds the renderer of every kind. It is filled at start, before the server serves.
 type Registry struct {
 	renderers map[string]Renderer
+	// week: the start page of a family shows the week of a child.
+	week bool
 }
+
+// FamilyWeek is called by the feature that puts the week of a child on the start page of the family, so its notices say so.
+func (r *Registry) FamilyWeek() { r.week = true }
 
 // NewRegistry returns the registry with the core's kinds.
 func NewRegistry() *Registry {
@@ -98,6 +104,7 @@ func NewRegistry() *Registry {
 	r.Register(KindAPIKeyRevoked, Renderer{Render: renderAPIKeyRevoked})
 	r.Register(KindAPIAccessNarrowed, Renderer{Render: renderAPIAccess})
 	r.Register(KindCoachDeputy, Renderer{Render: renderDeputy, View: authz.RoleTeacher})
+	r.Register(KindCoachDeputyOffice, Renderer{Render: renderDeputy, View: authz.RoleSchoolAdmin})
 	r.Register(KindCoachDeputyFamily, Renderer{AboutStudent: true, Render: renderDeputy})
 	r.Register(KindLanguageOff, Renderer{Render: renderLanguageOff})
 	r.Register(KindProviderOff, Renderer{Render: renderProviderOff})
@@ -155,8 +162,11 @@ func renderRecovery(l i18n.Locale, v View) Text {
 func renderDeputy(l i18n.Locale, v View) Text {
 	p := v.Params
 	t := Text{Topic: i18n.T(l, i18n.NoticeTopicDeputy, nil), Link: "/"}
-	if v.Kind == KindCoachDeputyFamily {
+	switch v.Kind {
+	case KindCoachDeputyFamily:
 		t.Link = v.studentLink()
+	case KindCoachDeputyOffice:
+		t.Link = "/people/classes"
 	}
 	from, to := DeputyDays(p.After)
 	args := map[string]string{"deputy": p.Subject, "coach": p.Message, "from": from, "to": to}
@@ -177,6 +187,13 @@ func renderDeputy(l i18n.Locale, v View) Text {
 		was := deputyWas(l, p.Before, p.After)
 		args["before"] = was
 		t.What = i18n.T(l, changed, args)
+	}
+	if n := p.From; n != "" {
+		key := i18n.NoticeDeputySome
+		if n == "1" {
+			key = i18n.NoticeDeputyOne
+		}
+		t.What += " " + i18n.T(l, key, map[string]string{"n": n})
 	}
 	return t
 }

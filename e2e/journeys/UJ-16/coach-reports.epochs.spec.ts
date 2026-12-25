@@ -119,6 +119,7 @@ test.describe('UJ-16 the statistics of a coach', () => {
       .filter({ hasText: TOLD_MIRJAM })
       .getByTestId('notifications.entry.open')
       .click();
+    await mirjam.getByTestId('notice.go').click();
     await expect(mirjam.getByTestId('rp.remark')).toHaveText(REMARK);
 
     // A remark he types is asked for before it goes; he keeps it, and lets it go then.

@@ -8,6 +8,7 @@ import {
   PersonStatus,
 } from '../../../frontend/src/gen/schulkern/core/v1/people';
 import { expect, test } from '../../fixtures';
+import { moveCoach } from '../../fixtures/deputy';
 import type { Server } from '../../fixtures/harness';
 import { acceptInvitation, invite } from '../../fixtures/invitation';
 import { signIn, useSession } from '../../fixtures/login';
@@ -63,21 +64,6 @@ async function studentId(rpc: RawRpc, firstName: string, lastName: string): Prom
     }),
   );
   return list.rows.find((r) => r.firstName === firstName && r.lastName === lastName)!.id;
-}
-
-/** Moves students to another coach by raw RPC, as the office's page does (UJ-17.S18). */
-async function moveCoach(rpc: RawRpc, studentIds: string[], coachName: string, message = ''): Promise<void> {
-  const coaching = await firstValueFrom(rpc.transport.request(people, people.methods.getCoaching, { siteId: '' }));
-  const coach = coaching.coaches.find((c) => c.name === coachName)!;
-  await firstValueFrom(
-    rpc.transport.request(people, people.methods.moveCoachees, {
-      idempotencyKey: crypto.randomUUID(),
-      studentIds,
-      coachUserId: coach.userId,
-      message,
-      undoable: false,
-    }),
-  );
 }
 
 /** Opens the notification list with the bell. */
@@ -155,6 +141,11 @@ test.describe('UJ-11 the notification list', () => {
 
       // Opening it leads to the child's overview and marks it read: the count drops.
       await entry.getByTestId('notifications.entry.open').click();
+      await expect(mirjamPage.getByTestId('notice.what')).toHaveText(
+        `Coach von ${nora.firstName}: ${lukas.name} → ${petra.name}`,
+      );
+      await expect(mirjamPage.getByTestId('shell.bell.count')).toHaveCount(0);
+      await mirjamPage.getByTestId('notice.go').click();
       await expect(mirjamPage).toHaveURL('/');
       await expect(mirjamPage.getByTestId('shell.child.name')).toContainText([nora.name]);
       await expect(mirjamPage.getByTestId('shell.bell.count')).toHaveCount(0);
@@ -345,6 +336,9 @@ test.describe('UJ-11 the notification list', () => {
       .evaluateAll((links) => links.map((a) => a.getAttribute('href')!));
     expect(addresses).toHaveLength(2);
     await shot('UJ-11.E14', 'Notifications', mirjamPage);
+    // She has the page of one of them open.
+    await mirjamPage.goto(addresses[0]!);
+    await expect(mirjamPage.getByTestId('notice.what')).toContainText(elin.firstName);
 
     // The school admin removes the link on Elin's page.
     await page.goto(`/people/${elinId}`);
@@ -352,7 +346,10 @@ test.describe('UJ-11 the notification list', () => {
     await box.getByTestId('people.person.guardian.unlink').click();
     await expect(box).toHaveCount(0);
 
-    // Live: only the entry about the removed link is left.
+    // Live: the page empties itself, and only the entry about the removed link is left.
+    await expect(mirjamPage.getByTestId('notifications.notFound.title')).toBeVisible();
+    await expect(mirjamPage.getByRole('main')).not.toContainText(elin.firstName);
+    await openList(mirjamPage);
     await expect(what).toHaveText([`${elin.name} ist nicht mehr mit deinem Konto verknüpft.`]);
     await expect(mirjamPage.getByTestId('notifications.entry.by')).toHaveText([by]);
     await expect(mirjamPage.getByTestId('shell.bell.count')).toHaveText('1');
@@ -417,6 +414,7 @@ test.describe('UJ-11 the notification list', () => {
     await shot('UJ-11.E18', 'Notifications', mirjamPage);
     // Her start page lists Milan too.
     await mirjamPage.getByTestId('notifications.entry.open').click();
+    await mirjamPage.getByTestId('notice.go').click();
     await expect(mirjamPage).toHaveURL('/');
     await expect(mirjamPage.getByTestId('shell.child.name')).toContainText([milan.name]);
 
