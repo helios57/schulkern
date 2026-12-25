@@ -52,7 +52,7 @@ func TestUnlock_endsWithTheSchoolYear(t *testing.T) {
 	unary(t, karin, planService+"Enrol", &epochsv1.EnrolRequest{IdempotencyKey: uuid.New().String(), OfferingId: photo, StudentId: nora}, &epochsv1.EnrolResponse{})
 
 	// The school year 2027/28 with its Epoch 1, her enrolment in it (the same site) and an offering on the same grid.
-	h.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', daterange('2027-08-16', '2028-07-14'))`)
+	h.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', daterange('2027-08-16', '2028-07-14'), '2026-08-17')`)
 	epoch1 := h.text(`INSERT INTO epochs (academic_year_id, number, active_period, enrolment_window, closing_week, draw_seed)
 		SELECT academic_year_id, 1, daterange('2027-08-16', '2027-10-09'), tstzrange('2027-06-14', '2027-06-25'), daterange('2027-10-04', '2027-10-09'), 1
 		FROM academic_years WHERE name = '2027/28' RETURNING epoch_id::text`)

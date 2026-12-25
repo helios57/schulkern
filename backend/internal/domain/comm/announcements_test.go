@@ -633,7 +633,7 @@ func TestAudience_inTheSummer(t *testing.T) {
 	if err != nil || len(form.Classes) != 1 || form.Classes[0].Id != s.class("3./4. Klasse") {
 		t.Fatalf("the form without a new year: %v %v", form, err)
 	}
-	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-01)')`)
+	s.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-01)', '2026-08-17')`)
 	next := get[string](s, `INSERT INTO classes (academic_year_id, name, class_teacher_user_id) SELECT academic_year_id, '5./6. Klasse', $1::uuid FROM academic_years WHERE name = '2027/28' RETURNING class_id::text`, s.user(lukas))
 	leo := s.student("Leo", "Keller")
 	s.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) VALUES ($1::uuid, '[2027-08-16,2028-07-01)', 6, $2::uuid)`, leo, next)

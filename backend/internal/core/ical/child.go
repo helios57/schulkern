@@ -66,7 +66,7 @@ type Holidays struct{}
 
 // StudentEvents are the holidays of every school year that are not over: the same entries for every student.
 func (Holidays) StudentEvents(ctx context.Context, db DB, q Asked, _ string) ([]Event, error) {
-	rows, err := db.Query(ctx, `SELECT DISTINCT name, first_day, last_day FROM school_holidays WHERE last_day >= $1::date ORDER BY first_day, last_day, name`, q.From.Format(time.DateOnly))
+	rows, err := db.Query(ctx, `SELECT DISTINCT name, first_day, last_day FROM school_holidays WHERE year_released(academic_year_id) AND last_day >= $1::date ORDER BY first_day, last_day, name`, q.From.Format(time.DateOnly))
 	if err != nil {
 		return nil, err
 	}

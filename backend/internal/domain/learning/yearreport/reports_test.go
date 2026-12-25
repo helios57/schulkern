@@ -455,7 +455,7 @@ func TestReport_templateAndDays(t *testing.T) {
 	_, err = s.report("Ruth Ammann", s.levin)
 	want(t, err, codes.PermissionDenied, "year_report")
 	// The next year: the report of the last one is asked for by its year; the new one has no template.
-	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+	s.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17')`)
 	s.clock.Set(at(2027, time.August, 16))
 	_, err = s.report("Daniel Ryser", s.levin)
 	want(t, err, codes.PermissionDenied, "year_report")

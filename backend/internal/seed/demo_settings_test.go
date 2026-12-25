@@ -70,7 +70,7 @@ func checkDemoSettings(t *testing.T, pool *pgxpool.Pool) {
 		t.Errorf("Arten with a label %q, want%s on %s", got, own, seed.OffersGrid)
 	}
 	for _, o := range seed.DemoOffers {
-		if n := scalar[int](t, pool, `SELECT count(*) FROM epochs e WHERE 1 <> (SELECT count(*) FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
+		if n := scalar[int](t, pool, `SELECT count(*) FROM epochs e WHERE year_released(e.academic_year_id) AND 1 <> (SELECT count(*) FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
 			JOIN time_grids g ON g.time_grid_id = o.grid_id
 			WHERE o.epoch_id = e.epoch_id AND o.status = 'RELEASED' AND o.weekday IS NOT NULL AND m.kind = 'OFFER' AND m.workload_ws IS NULL AND m.title = $1 AND g.name = $2
 			  AND (o.starts_at IS NOT NULL) = ($3 <> '') AND EXISTS (SELECT 1 FROM offering_types t WHERE t.grid_id = o.grid_id AND t.kind = m.kind

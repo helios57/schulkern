@@ -69,7 +69,7 @@ func SchoolDays(ctx context.Context, db Querier, from, until time.Time) ([]time.
 		last = until.Format(time.DateOnly)
 	}
 	rows, err := db.Query(ctx, `
-		SELECT d::date FROM academic_years y, generate_series(greatest(lower(y.period), $1::date), least(upper(y.period) - 1, $2::date), interval '1 day') d
+		SELECT d::date FROM released_years y, generate_series(greatest(lower(y.period), $1::date), least(upper(y.period) - 1, $2::date), interval '1 day') d
 		WHERE extract(isodow FROM d) < 6 AND NOT EXISTS (SELECT 1 FROM school_holidays h WHERE d::date BETWEEN h.first_day AND h.last_day) ORDER BY 1`,
 		from.Format(time.DateOnly), last)
 	if err != nil {

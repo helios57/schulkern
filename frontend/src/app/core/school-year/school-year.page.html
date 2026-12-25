@@ -1,0 +1,251 @@
+@if (failed()) {
+  <p class="sk-error" role="alert">{{ i18n.t('schoolyear.loadFailed') }}</p>
+}
+
+<sk-leave />
+@if (year(); as y) {
+  <header class="sk-pagehead">
+    <div>
+      <div class="sk-over sk-num" data-e2e="schoolyear.days">{{ days() }}</div>
+      <h1 class="sk-h1" data-e2e="schoolyear.title">{{ i18n.t('schoolyear.title', { year: y.name }) }}</h1>
+      <div class="sk-cluster">
+        <span skChip tone="warn" data-e2e="schoolyear.state"
+          ><sk-icon name="clock" />{{ i18n.t('schoolyear.state.preparing') }}</span
+        >
+      </div>
+    </div>
+  </header>
+
+  <nav class="sk-tabs" [attr.aria-label]="i18n.t('schoolyear.tabs')">
+    <a skButton variant="soft" routerLink="/school-year" aria-current="page" data-e2e="schoolyear.tab.overview">{{
+      i18n.t('schoolyear.tab.overview')
+    }}</a>
+    <a skButton variant="ghost" routerLink="/school-year/children" data-e2e="schoolyear.tab.children">{{
+      i18n.t('schoolyear.tab.children')
+    }}</a>
+  </nav>
+
+  <div class="sk-row sk-row--info sk-sy-note" role="note" data-e2e="schoolyear.quiet">
+    <sk-icon name="lock" /><span class="sk-grow">{{ quiet() }}</span>
+  </div>
+  <div class="sk-row sk-row--info sk-sy-note" role="note">
+    <sk-icon name="info" /><span class="sk-grow">{{ i18n.t('schoolyear.proposal') }}</span>
+  </div>
+
+  @if (problem()) {
+    <p class="sk-error" role="alert" data-e2e="schoolyear.problem">{{ problem() }}</p>
+  }
+
+  <ul class="sk-sy-numbers" [attr.aria-label]="i18n.t('schoolyear.numbers')">
+    @for (n of numbers(); track n.id) {
+      <li class="sk-card sk-stat" [attr.data-e2e]="`schoolyear.number.${n.id}`">
+        <span class="sk-over">{{ n.label }}</span>
+        <a
+          class="sk-stat-value sk-num sk-sy-stat"
+          routerLink="/school-year/children"
+          [queryParams]="{ show: n.show }"
+          [attr.aria-label]="n.spoken"
+          >{{ n.value }}</a
+        >
+        <span class="sk-xs sk-muted">{{ n.note }}</span>
+      </li>
+    }
+  </ul>
+
+  <div class="sk-cols">
+    <section class="sk-vstack sk-sy-groups" aria-labelledby="sy-groups">
+      <h2 class="sk-h2 sk-m0" id="sy-groups">{{ i18n.t('schoolyear.groups') }}</h2>
+      <ul class="sk-list">
+        @for (g of y.groups; track g.fromClassId + g.grade) {
+          <li class="sk-sy-group" data-e2e="schoolyear.group">
+            <span class="sk-list-main">
+              <span class="sk-list-title" data-e2e="schoolyear.group.from">{{ g.fromClassName }}</span>
+              <span class="sk-list-meta">{{ grade(g) }}</span>
+              @if (g.newGroup) {
+                <span class="sk-cluster"
+                  ><span skChip tone="warn">{{ i18n.t('schoolyear.group.new') }}</span></span
+                >
+              }
+              @if (g.ruleDiffers) {
+                <span class="sk-cluster"
+                  ><span skChip tone="warn">{{
+                    g.ruleClassName
+                      ? i18n.t('schoolyear.group.differs', { class: g.ruleClassName })
+                      : i18n.t('schoolyear.group.differs.open')
+                  }}</span></span
+                >
+              }
+            </span>
+            <select
+              class="sk-input sk-sy-to"
+              [attr.aria-label]="i18n.t('schoolyear.group.choose', { group: `${g.fromClassName}, ${grade(g)}` })"
+              [disabled]="saving()"
+              (change)="moveTo(g, $event)"
+              data-e2e="schoolyear.group.to"
+            >
+              @for (c of y.classes; track c.id) {
+                <option [value]="c.id" [selected]="g.toClassId === c.id">{{ c.name }}</option>
+              }
+              <option value="" [selected]="!g.toClassId">{{ i18n.t('schoolyear.group.single') }}</option>
+            </select>
+            @if (g.newGroup || g.ruleDiffers) {
+              <button skButton [disabled]="saving()" (click)="move(g, g.toClassId)" data-e2e="schoolyear.group.keep">
+                {{ i18n.t('schoolyear.group.keep') }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+      <p class="sk-xs sk-muted sk-m0">{{ i18n.t('schoolyear.groups.help') }}</p>
+    </section>
+
+    <section class="sk-vstack sk-sy-classes" aria-labelledby="sy-classes">
+      <div class="sk-cluster">
+        <h2 class="sk-h2 sk-m0 sk-grow" id="sy-classes">{{ i18n.t('schoolyear.classes') }}</h2>
+        @if (!form()) {
+          <button
+            skButton
+            [attr.aria-label]="i18n.t('schoolyear.class.add')"
+            (click)="open()"
+            data-e2e="schoolyear.class.add"
+          >
+            <sk-icon name="plus" />{{ i18n.t('people.field.class') }}
+          </button>
+        }
+      </div>
+      @if (form(); as f) {
+        <form
+          class="sk-sheet sk-vstack"
+          [attr.inert]="saving() ? '' : null"
+          novalidate
+          [attr.aria-label]="f.opened ? f.opened.name : i18n.t('schoolyear.class.add')"
+          (submit)="$event.preventDefault(); saveClass()"
+          data-e2e="schoolyear.class.form"
+        >
+          <sk-field [label]="i18n.t('schoolyear.class.name')" [error]="nameError() ? i18n.t(nameError()!) : undefined">
+            <input
+              skInput
+              type="text"
+              maxlength="40"
+              autocomplete="off"
+              [value]="f.fields.name"
+              (input)="set({ name: value($event) })"
+              data-e2e="schoolyear.class.name"
+            />
+          </sk-field>
+          <sk-field [label]="i18n.t('schoolyear.class.teacher')">
+            <select skInput (change)="set({ classTeacherUserId: value($event) })" data-e2e="schoolyear.class.teacher">
+              <option value="" [selected]="!f.fields.classTeacherUserId">{{ i18n.t('schoolyear.class.none') }}</option>
+              @for (t of y.teachers; track t.id) {
+                <option [value]="t.id" [selected]="f.fields.classTeacherUserId === t.id">{{ t.name }}</option>
+              }
+            </select>
+          </sk-field>
+          @if (y.sites.length > 1) {
+            <sk-field [label]="i18n.t('people.filter.site')">
+              <select skInput (change)="set({ siteId: value($event) })" data-e2e="schoolyear.class.site">
+                @if (!f.fields.siteId) {
+                  <option value="" selected>{{ i18n.t('people.new.choose') }}</option>
+                }
+                @for (t of y.sites; track t.id) {
+                  <option [value]="t.id" [selected]="f.fields.siteId === t.id">{{ t.name }}</option>
+                }
+              </select>
+            </sk-field>
+          }
+          <sk-field [label]="i18n.t('schoolyear.class.places.label')" [help]="i18n.t('schoolyear.class.places.help')">
+            <input
+              skInput
+              type="number"
+              inputmode="numeric"
+              min="0"
+              max="1000"
+              [value]="f.fields.places || ''"
+              (input)="setPlaces(value($event))"
+              data-e2e="schoolyear.class.places"
+            />
+          </sk-field>
+          <p class="sk-help sk-m0">{{ i18n.t('schoolyear.class.help') }}</p>
+          <div class="sk-actions sk-sy-end">
+            @if (f.id) {
+              <button
+                skButton
+                variant="danger"
+                [disabled]="saving() || f.children > 0"
+                (click)="removeClass()"
+                data-e2e="schoolyear.class.remove"
+              >
+                {{ i18n.t('schoolyear.class.remove') }}
+              </button>
+            }
+            <button skButton (click)="form.set(null)" data-e2e="schoolyear.class.cancel">
+              {{ i18n.t('schoolyear.cancel') }}
+            </button>
+            <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="schoolyear.class.save">
+              {{ i18n.t('schoolyear.save') }}
+            </button>
+          </div>
+          @if (f.id && f.children > 0) {
+            <p class="sk-help sk-m0">{{ i18n.t('schoolyear.class.used') }}</p>
+          }
+        </form>
+      }
+      <ul class="sk-list">
+        @for (c of y.classes; track c.id) {
+          <li data-e2e="schoolyear.class">
+            <span class="sk-list-main">
+              <span class="sk-list-title" data-e2e="schoolyear.class.title">{{ c.name }}</span>
+              <span class="sk-list-meta">{{ c.classTeacherName || i18n.t('schoolyear.class.noTeacher') }}</span>
+              @if (tooMany(c)) {
+                <span class="sk-cluster"
+                  ><span skChip tone="warn" data-e2e="schoolyear.class.full"
+                    ><sk-icon name="alert" />{{ i18n.t('schoolyear.class.full') }}</span
+                  ></span
+                >
+              }
+            </span>
+            <span class="sk-num" data-e2e="schoolyear.class.children">{{ size(c) }}</span>
+            <button
+              skButton
+              variant="ghost"
+              class="sk-btn--icon"
+              [attr.aria-label]="i18n.t('schoolyear.class.edit', { name: c.name })"
+              (click)="open(c)"
+              data-e2e="schoolyear.class.edit"
+            >
+              <sk-icon name="edit" />
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  </div>
+
+  @if (admin()) {
+    <section class="sk-card sk-vstack" aria-labelledby="sy-again">
+      <h2 class="sk-h3 sk-m0" id="sy-again">{{ i18n.t('schoolyear.again') }}</h2>
+      <p class="sk-sm sk-m0">{{ i18n.t('schoolyear.again.text') }}</p>
+      <a skButton class="sk-self-start" routerLink="/school-year/reset" data-e2e="schoolyear.reset">{{
+        i18n.t('schoolyear.reset.open')
+      }}</a>
+    </section>
+  }
+} @else if (year() === null) {
+  <header class="sk-pagehead">
+    <div>
+      <h1 class="sk-h1">{{ i18n.t('schoolyear.none.title') }}</h1>
+    </div>
+  </header>
+  <div class="sk-card sk-empty" data-e2e="schoolyear.none">
+    <sk-icon name="clock" />
+    <div class="sk-strong">{{ i18n.t('schoolyear.none') }}</div>
+    @if (admin()) {
+      <div>{{ i18n.t('schoolyear.none.admin') }}</div>
+      <a skButton variant="primary" routerLink="/settings" data-e2e="schoolyear.none.create">{{
+        i18n.t('schoolyear.none.create')
+      }}</a>
+    } @else {
+      <div>{{ i18n.t('schoolyear.none.office') }}</div>
+    }
+  </div>
+}

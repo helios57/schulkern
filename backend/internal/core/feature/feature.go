@@ -60,6 +60,30 @@ type Feature struct {
 	YearMoved func(ctx context.Context, tx pgx.Tx, m people.YearMove, on bool) error
 	// Sealed are the feature's columns of values sealed by internal/crypto: `schulkern rotate-keys` rotates them whether the feature is on or off.
 	Sealed []sealed.Column
+	// SchoolYear says what the feature does when the next school year begins (slice 11A.2a; REQ-CUST-GOV-064).
+	SchoolYear SchoolYear
+}
+
+// SchoolYear is what a feature says about the change of the school year: exactly one of the two. Everything that hangs on an enrolment ends with
+// the last school day, so a feature that keeps something per year would lose it without a word.
+type SchoolYear struct {
+	// Nothing is the reason why nothing of the feature ends with a school year.
+	Nothing string
+	// Owed names the slice that carries over what the feature keeps per school year. No year is released while a feature that is on owes it.
+	Owed string
+}
+
+// Unready are the enabled features that would lose something with the change of the school year, by name: those that owe their part, and those
+// that say nothing.
+func (reg *Registry) Unready() []string {
+	var out []string
+	for _, f := range reg.catalog {
+		if reg.enabled[f.Name] && f.SchoolYear.Nothing == "" {
+			out = append(out, f.Name)
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 // Deps are the parts of core a feature receives.

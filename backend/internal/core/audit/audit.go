@@ -90,6 +90,19 @@ const (
 	// and after the level names as they were then).
 	StudentLevelSet Action = "STUDENT_LEVEL_SET"
 
+	// StudentEnters: a child enters the school (slice 11A.2a; field "first_day", after the day): enrolled at once, or waiting for a school
+	// year that is in preparation or not created yet.
+	StudentEnters Action = "STUDENT_ENTERS"
+
+	// What the office sets in a school year in preparation (slice 11A.2b; related the year). YearStudentSet: for a child, field "year_choice" with
+	// what stands by hand ("grade:4|class:3./4. Klasse", empty: the proposal). YearGroupMoved: where the children of a class who reach a grade go
+	// ("OS 7/8|11|OS 9"). YearClassSet: a class of the year ("OS 9|Schulhaus|Simon Hunziker|12", empty before it was added and after it was
+	// removed). YearReset: everything by hand taken back, field "year_reset", or the empty year removed, field "year_removed".
+	YearStudentSet Action = "YEAR_STUDENT_SET"
+	YearGroupMoved Action = "YEAR_GROUP_MOVED"
+	YearClassSet   Action = "YEAR_CLASS_SET"
+	YearReset      Action = "YEAR_RESET"
+
 	// CoachDeputySet: a coach's deputy appointed, changed or removed (slice 2D.19; subject the coach (KindStaff), related
 	// the deputy, field "deputy", before and after "Petra Lang · 2026-11-02|2026-11-13", empty for none).
 	CoachDeputySet Action = "COACH_DEPUTY_SET"

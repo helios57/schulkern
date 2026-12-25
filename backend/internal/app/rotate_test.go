@@ -264,7 +264,7 @@ func TestSealedColumns_noneIsForgotten(t *testing.T) {
 		// hashes
 		`access_log_checks.last_hash api_keys.key_hash auth_email_tokens.token_hash auth_oauth_states.browser_hash auth_oauth_states.state_hash auth_passkey_ceremonies.token_hash auth_sessions.refresh_hash
 		 auth_sessions.session_hash auth_ws_tickets.ticket_hash backup_runs.log_hash device_codes.code_hash device_codes.refresh_hash
-		 device_pairings.refresh_hash device_pairings.session_hash device_tickets.ticket_hash emergency_list_prints.content ical_feeds.token_hash invitations.token_hash`,
+		 device_pairings.refresh_hash device_pairings.session_hash device_tickets.ticket_hash emergency_list_prints.content ical_feeds.token_hash invitations.token_hash year_student_choices.seen`,
 		// passkeys: the public half, which opens nothing, and the challenge of a ceremony, which lives for minutes
 		`auth_passkey_ceremonies.session_data auth_passkeys.credential_id auth_passkeys.public_key`,
 		// pushes: the public half of the signing key, and what the browser of a device hands out, which only encrypts to it

@@ -83,7 +83,7 @@ func classScope(ctx context.Context, db Reader, userID string, today time.Time) 
 		SELECT c.class_id::text, coalesce(coalesce(c.site_id, (SELECT site_id FROM sites ORDER BY site_id LIMIT 1))::text, ''),
 		       coalesce((SELECT array_agg(DISTINCT e.grade::int ORDER BY e.grade::int) FROM student_enrollments e
 		                 WHERE e.class_id = c.class_id AND e.active_period @> $2::date), '{}')
-		FROM classes c JOIN academic_years y USING (academic_year_id)
+		FROM classes c JOIN released_years y USING (academic_year_id)
 		WHERE c.class_teacher_user_id = $1::uuid AND y.period @> $2::date AND c.archived_at IS NULL
 		ORDER BY c.class_id`, userID, today.Format(time.DateOnly))
 	if err != nil {

@@ -349,7 +349,7 @@ func TestSaveCalendar_sortedSingleDaysAndIncompleteEntries(t *testing.T) {
 	}
 
 	// A year into the next one (reported on its last day), a year of one day and an impossible holiday are refused.
-	if _, err := s.pool.Exec(context.Background(), `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-01)')`); err != nil {
+	if _, err := s.pool.Exec(context.Background(), `INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-01)', '2026-08-17')`); err != nil {
 		t.Fatal(err)
 	}
 	for what, req := range map[string]*corev1.SaveSchoolSettingsRequest{
@@ -477,8 +477,9 @@ func TestSaveCalendar_afterTheLastSchoolDayCreatesTheNextYear(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	next := out.GetSettings().GetCalendar()
-	if next.GetYearId() == "" || next.GetYearId() == ended || !proto.Equal(next.GetFirstDay(), d(2027, 8, 16)) || len(next.GetHolidays()) != 1 {
+	// It is in preparation (slice 11A.2a), so the page has no current year and shows it as the next one.
+	next := out.GetSettings().GetNextCalendar()
+	if out.GetSettings().GetCalendar().GetYearId() != "" || next.GetReleased() || next.GetYearId() == "" || next.GetYearId() == ended || !proto.Equal(next.GetFirstDay(), d(2027, 8, 16)) || len(next.GetHolidays()) != 1 {
 		t.Fatalf("the next year: %v", next)
 	}
 	var name, period string
@@ -631,7 +632,7 @@ func TestSaveCalendar_theNextYearWhileTheCurrentOneRuns(t *testing.T) {
 }
 
 // The next year acts only from its first day: before it every reader keeps the year that holds today,
-// from it the new year is the one that holds today (UJ-17.S84).
+// from it the new year is the one that holds today (UJ-17.S84), once it is released (slice 11A.2a).
 func TestRead_theNextYearActsFromItsFirstDay(t *testing.T) {
 	s := newSite(t, "")
 	ctx := s.as(seed.Karin.Persona)
@@ -640,6 +641,21 @@ func TestRead_theNextYearActsFromItsFirstDay(t *testing.T) {
 		t.Fatal(err)
 	}
 	next, current := out.GetSettings().GetNextCalendar().GetYearId(), out.GetSettings().GetCalendar().GetYearId()
+	// Until the release only the office reads that there is one; a teacher and everybody else read the year of today.
+	if got, err := s.svc.GetSchoolSettings(s.as(seed.Lukas.Persona), &corev1.GetSchoolSettingsRequest{}); err != nil || got.GetSettings().GetNextCalendar() != nil ||
+		got.GetSettings().GetCanCreateNextYear() || got.GetSettings().GetCalendar().GetYearId() != current {
+		t.Fatalf("a teacher reads %v %v", got.GetSettings().GetNextCalendar(), err)
+	}
+	if got, err := s.svc.GetSchoolSettings(s.as(seed.Andrea.Persona), &corev1.GetSchoolSettingsRequest{}); err != nil || got.GetSettings().GetNextCalendar().GetYearId() != next ||
+		got.GetSettings().GetNextCalendar().GetReleased() {
+		t.Fatalf("the secretary reads %v %v", got.GetSettings().GetNextCalendar(), err)
+	}
+	if _, err := s.pool.Exec(context.Background(), `UPDATE academic_years SET released_at = '2027-01-11' WHERE released_at IS NULL`); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.svc.GetSchoolSettings(s.as(seed.Lukas.Persona), &corev1.GetSchoolSettingsRequest{}); err != nil || got.GetSettings().GetNextCalendar().GetYearId() != next {
+		t.Fatalf("released, a teacher reads %v %v", got.GetSettings().GetNextCalendar(), err)
+	}
 	for _, c := range []struct {
 		now          time.Time
 		shown, ahead string

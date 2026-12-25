@@ -315,7 +315,7 @@ func TestYearReads_failWithTheDatabase(t *testing.T) {
 	if _, err := catalog.Years(ctx, s.pool); err == nil {
 		t.Fatal("Years answered")
 	}
-	if _, _, err := catalog.NextYear(ctx, s.pool, catalog.Year{}); err == nil {
+	if _, _, _, err := catalog.NextYear(ctx, s.pool, catalog.Year{}); err == nil {
 		t.Fatal("NextYear answered")
 	}
 	payload := yearJobPayload(t, s)
@@ -493,7 +493,7 @@ func TestSetYearPlanningDate_nextYearNotice(t *testing.T) {
 	ctx := context.Background()
 	s.clock.Set(at(2027, time.January, 11, 8, 0))
 	var next string
-	if err := s.pool.QueryRow(ctx, `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)') RETURNING academic_year_id::text`).Scan(&next); err != nil {
+	if err := s.pool.QueryRow(ctx, `INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-08-01)', '2026-08-17') RETURNING academic_year_id::text`).Scan(&next); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.svc.SaveEpoch(s.admin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), YearId: next, Dates: nextYearDates(16, 1)}); err != nil {

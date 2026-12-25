@@ -131,7 +131,7 @@ func (s *Service) ownStudents(ctx context.Context, db querier, day time.Time, us
 func (a audience) known(ctx context.Context, db querier) error {
 	tables := map[commv1.AudienceKind]string{
 		toLevels:  `SELECT count(*) FROM school_levels WHERE level_id = ANY($1::uuid[])`,
-		toClasses: `SELECT count(*) FROM classes WHERE class_id = ANY($1::uuid[])`,
+		toClasses: `SELECT count(*) FROM classes WHERE class_id = ANY($1::uuid[]) AND year_released(academic_year_id)`,
 		toGroup:   `SELECT count(*) FROM students WHERE student_id = ANY($1::uuid[])`,
 	}
 	sql, named := tables[a.kind]

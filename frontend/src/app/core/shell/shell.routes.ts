@@ -108,6 +108,12 @@ export const shellRoutes: Routes = [
         canMatch: [familyChangesOnly],
         loadChildren: () => import('../family/family.routes').then((m) => m.familyChangeRoutes),
       },
+      // The next school year in preparation (slice 11A.2a): only for the office's view.
+      {
+        path: 'school-year',
+        canMatch: [officeOnly],
+        loadChildren: () => import('../school-year/school-year.routes').then((m) => withEnd(m.schoolYearRoutes)),
+      },
       // A student's page for a teacher, read-only (slice 2D.16, board PersonDetail): only for the teacher's view.
       {
         path: 'student',

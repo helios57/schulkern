@@ -210,7 +210,9 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 			return err
 		}
 		// A tablet paired by a visitor is paired no more.
-		for _, sql := range []string{`DELETE FROM device_codes`, `DELETE FROM device_pairings`, `UPDATE school_settings SET device_days = 90, device_person_minutes = 15, new_guardian_flags = 0`} {
+		for _, sql := range []string{`DELETE FROM device_codes`, `DELETE FROM device_pairings`, `UPDATE school_settings SET device_days = 90, device_person_minutes = 15, new_guardian_flags = 0`,
+			// The rules of the next school year (slice 11A.2a); its preparation goes with the classes and the students, and writeNextYear makes it anew.
+			`UPDATE school_settings SET last_grade = DEFAULT, coach_on_level_change = DEFAULT, preparation_readers = DEFAULT, check_weeks = DEFAULT, release_wait_minutes = DEFAULT`} {
 			if _, err := tx.Exec(ctx, sql); err != nil {
 				return err
 			}
@@ -377,6 +379,9 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		}
 		if err := writeDemoDates(ctx, tx, now); err != nil {
 			return fmt.Errorf("dates: %w", err)
+		}
+		if err := writeNextYear(ctx, tx, now, accounts); err != nil {
+			return fmt.Errorf("the next school year: %w", err)
 		}
 		// The trail was emptied above, so every row now is the seed's own.
 		if _, err := tx.Exec(ctx, `TRUNCATE admin_audit_log`); err != nil {

@@ -109,7 +109,7 @@ func readable(ctx context.Context, db catalog.DB, now time.Time, p session.Princ
 	if err := db.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM students WHERE student_id = $1::uuid),
 		       EXISTS (SELECT 1 FROM student_enrollments se WHERE se.student_id = $1::uuid AND (se.active_period @> $2::date OR se.active_period &&
-		               (SELECT y.period FROM academic_years y WHERE lower(y.period) <= $2::date ORDER BY lower(y.period) DESC LIMIT 1)))`,
+		               (SELECT y.period FROM released_years y WHERE lower(y.period) <= $2::date ORDER BY lower(y.period) DESC LIMIT 1)))`,
 		requested, dayText(catalog.Day(now))).Scan(&known, &current); err != nil {
 		return "", false, err
 	}

@@ -16,8 +16,13 @@ import (
 var visitorSettings = [][2]string{
 	{"school_settings", `UPDATE school_settings SET name = 'Schule der Besucher', short_name = 'Besucher', login_grade = 12, sign_in_google = true, sign_in_microsoft = true,
 		privacy_url = 'https://example.ch', phone = '+41440123456', noon = '11:30', midday_from = NULL, midday_until = NULL, day_from = '08:00', day_until = '15:00', overlap_minutes = 10, co_decide_grade = 11, start_cutoff_month = 4, start_cutoff_day = 30, start_age = 5, device_days = 7, device_person_minutes = 60, new_guardian_flags = 4, workload_bands = '{1,2,3,4,5,6}',
-		theme = '\x0801', logo = '\x89', languages = '{fr-CH}', default_language = 'fr-CH'`},
+		theme = '\x0801', logo = '\x89', languages = '{fr-CH}', default_language = 'fr-CH',
+		last_grade = 8, coach_on_level_change = 'KEEP', preparation_readers = 'STAFF', check_weeks = false, release_wait_minutes = 0`},
 	{"academic_years", `UPDATE academic_years SET name = name || ' neu'`},
+	{"year_class_moves", `UPDATE year_class_moves SET to_class_id = NULL, set_at = now()`},
+	{"year_student_choices", `INSERT INTO year_student_choices (academic_year_id, student_id, goes, seen, set_at)
+		SELECT y.academic_year_id, e.student_id, true, '', now() FROM academic_years y, student_enrollments e WHERE NOT year_released(y.academic_year_id) AND e.active_period @> year_base_day(y.academic_year_id)
+		ON CONFLICT (academic_year_id, student_id) DO UPDATE SET goes = true, class_set = false, class_id = NULL`},
 	{"school_holidays", `UPDATE school_holidays SET name = 'Freier Tag'`},
 	{"date_kinds", `INSERT INTO date_kinds (name) VALUES ('Neue Terminart')`},
 	{"school_dates", `INSERT INTO school_dates (academic_year_id, kind_id, title, first_day, last_day) SELECT academic_year_id, kind_id, 'Termin der Besucher', '2026-11-02', '2026-11-02'
@@ -56,7 +61,7 @@ var visitorSettings = [][2]string{
 	{"coach_deputies", `INSERT INTO coach_deputies (coach_user_id, deputy_user_id, period, set_at) SELECT min(user_id::text)::uuid, max(user_id::text)::uuid, '[2026-10-01,2026-11-01)', now()
 		FROM demo_personas`},
 	{"survey_settings", `INSERT INTO survey_settings (payload, row_version, updated_at) VALUES ('\x00', 1, now())`},
-	{"surveys", `INSERT INTO surveys (kind, epoch_id, opens_on, closes_on, created_at) SELECT 'OFFERING', epoch_id, '2026-12-14', '2026-12-18', now() FROM epochs WHERE number = 2`},
+	{"surveys", `INSERT INTO surveys (kind, epoch_id, opens_on, closes_on, created_at) SELECT 'OFFERING', epoch_id, '2026-12-14', '2026-12-18', now() FROM epochs WHERE year_released(academic_year_id) AND number = 2`},
 	{"survey_offerings", `INSERT INTO survey_offerings (survey_id, offering_id) SELECT s.survey_id, o.offering_id FROM surveys s JOIN module_offerings o ON o.epoch_id = s.epoch_id LIMIT 1`},
 	{"absence_categories", `INSERT INTO absence_categories (label, position) VALUES ('Zahnarzt', 9)`},
 	{"visits", `INSERT INTO visits (day, parts, first_name, last_name, eats, updated_at) VALUES ('2027-01-14', B'100', 'Sara', 'Wenger', false, '2027-01-11')`},
@@ -215,9 +220,9 @@ func unchanged(t *testing.T, before, after string) (same []string) {
 	return same
 }
 
-// content is what a table says: its rows without the IDs, the counters of the saves (settings, theme) and the API access (keptSettings).
+// content is what a table says: its rows without the IDs, the counters of the saves (settings, theme), the fingerprints made of IDs and the API access (keptSettings).
 func content(t *testing.T, pool *pgxpool.Pool, table string) string {
 	t.Helper()
 	return scalar[string](t, pool, `SELECT coalesce(string_agg(x.r, E'\n' ORDER BY x.r), '') FROM (
-		SELECT regexp_replace((to_jsonb(t) - 'version' - 'row_version' - 'theme_version' - 'api_access')::text, '"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f-]{22}"', '"ID"', 'g') AS r FROM `+pgx.Identifier{table}.Sanitize()+` t) x`)
+		SELECT regexp_replace((to_jsonb(t) - 'version' - 'row_version' - 'theme_version' - 'api_access' - 'seen')::text, '"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f-]{22}"', '"ID"', 'g') AS r FROM `+pgx.Identifier{table}.Sanitize()+` t) x`)
 }

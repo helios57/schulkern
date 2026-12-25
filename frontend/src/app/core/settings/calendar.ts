@@ -97,5 +97,6 @@ export function checkCalendar(draft: CalendarDraft): { errors: CalendarErrors; c
   }
   if (errors.from || errors.to || Object.keys(errors.holidays).length > 0) return { errors };
   holidays.sort((a, b) => order(a.firstDay!) - order(b.firstDay!) || order(a.lastDay!) - order(b.lastDay!));
-  return { errors, calendar: { yearId: draft.yearId, firstDay, lastDay, holidays } };
+  // Whether the year is released is the server's answer; what a save sends there does not count.
+  return { errors, calendar: { yearId: draft.yearId, firstDay, lastDay, holidays, released: false } };
 }

@@ -46,7 +46,7 @@ async function saveYear(
         expectedVersion: current.settings!.version,
         section: {
           $case: 'calendar',
-          calendar: { yearId, firstDay: day(first), lastDay: day(last), holidays: [] },
+          calendar: { yearId, firstDay: day(first), lastDay: day(last), holidays: [], released: false },
         },
       }),
     ).then(

@@ -258,7 +258,7 @@ func childrenOf(ctx context.Context, db Querier, today time.Time, guardianIDs []
 var staffColumns = `u.roles,
 	(SELECT count(*) FROM student_enrollments e JOIN classes c ON c.class_id = e.class_id
 	 WHERE e.active_period @> $1::date AND coalesce(e.coach_user_id, c.class_teacher_user_id) = u.user_id),
-	coalesce((SELECT array_agg(c.name ORDER BY c.name) FROM classes c JOIN academic_years y USING (academic_year_id)
+	coalesce((SELECT array_agg(c.name ORDER BY c.name) FROM classes c JOIN released_years y USING (academic_year_id)
 	          WHERE c.class_teacher_user_id = u.user_id AND c.archived_at IS NULL AND y.period @> $1::date), '{}'),
 	` + auth.HasFactorSQL
 
@@ -591,7 +591,7 @@ func Classes(ctx context.Context, db Querier, today time.Time) (active, archived
 		       coalesce((SELECT array_agg(DISTINCT e.grade::int ORDER BY e.grade::int) FROM student_enrollments e
 		                 WHERE e.class_id = c.class_id AND e.active_period @> $1::date), '{}'),
 		       '{}'::text[], c.archived_at IS NOT NULL
-		FROM classes c JOIN academic_years y USING (academic_year_id)
+		FROM classes c JOIN released_years y USING (academic_year_id)
 		LEFT JOIN users t ON t.user_id = c.class_teacher_user_id
 		LEFT JOIN field_overrides o ON o.entity = 'CLASS' AND o.entity_id = c.class_id AND o.field = 'name'
 		WHERE y.period @> $1::date
@@ -645,8 +645,7 @@ func Classes(ctx context.Context, db Querier, today time.Time) (active, archived
 type Attention struct {
 	// InvitationsOpen: accounts invited that have not signed in yet.
 	InvitationsOpen int
-	// NotInvited: people who will get a login and have no invitation yet: accounts in NOT_INVITED and
-	// students from the login grade on without an account.
+	// NotInvited: people who will get a login and have no invitation yet, each once (waitingSQL).
 	NotInvited int
 	// Undeliverable: invited accounts whose address the mail server refused (slice 1A.7, UJ-17.S16).
 	Undeliverable int
@@ -657,12 +656,10 @@ func CountAttention(ctx context.Context, db Querier, today time.Time) (Attention
 	var a Attention
 	err := db.QueryRow(ctx, `
 		SELECT (SELECT count(*) FROM users WHERE status = 'INVITED'),
-		       (SELECT count(*) FROM users WHERE status = 'NOT_INVITED')
-		     + (SELECT count(*) FROM students s JOIN student_enrollments e ON `+enrolledToday+`
-		        WHERE s.user_id IS NULL AND e.grade >= `+loginGrade+`),
+		       (SELECT count(DISTINCT coalesce(w.account::text, w.id)) FROM (`+waitingSQL+`) w),
 		       (SELECT count(*) FROM users u JOIN email_delivery_status d ON d.user_id = u.user_id AND d.status = 'REJECTED'
 		        WHERE u.status = 'INVITED')`,
-		today.Format(time.DateOnly), LoginGrade).Scan(&a.InvitationsOpen, &a.NotInvited, &a.Undeliverable)
+		today.Format(time.DateOnly), LoginGrade, int32(authz.RoleTeacher), int32(staffMask)).Scan(&a.InvitationsOpen, &a.NotInvited, &a.Undeliverable)
 	if err != nil {
 		return Attention{}, fmt.Errorf("people: counting the dashboard: %w", err)
 	}

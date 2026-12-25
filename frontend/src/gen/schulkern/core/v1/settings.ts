@@ -165,6 +165,8 @@ export interface SchoolCalendar {
   holidays: Holiday[];
   /** The academic year shown and saved; empty for none, and a save without one creates the year. */
   yearId: string;
+  /** False for a next school year in preparation (slice 11A.2a): only the office gets it. */
+  released: boolean;
 }
 
 /** The sign-in methods besides the sign-in link, which is always on, and the login grade. */
@@ -1059,7 +1061,7 @@ export const Holiday: MessageFns<Holiday> = {
 };
 
 function createBaseSchoolCalendar(): SchoolCalendar {
-  return { firstDay: undefined, lastDay: undefined, holidays: [], yearId: "" };
+  return { firstDay: undefined, lastDay: undefined, holidays: [], yearId: "", released: false };
 }
 
 export const SchoolCalendar: MessageFns<SchoolCalendar> = {
@@ -1075,6 +1077,9 @@ export const SchoolCalendar: MessageFns<SchoolCalendar> = {
     }
     if (message.yearId !== "") {
       writer.uint32(34).string(message.yearId);
+    }
+    if (message.released !== false) {
+      writer.uint32(40).bool(message.released);
     }
     return writer;
   },
@@ -1124,6 +1129,14 @@ export const SchoolCalendar: MessageFns<SchoolCalendar> = {
             message.yearId = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.released = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1154,6 +1167,7 @@ export const SchoolCalendar: MessageFns<SchoolCalendar> = {
         : isSet(object.year_id)
         ? globalThis.String(object.year_id)
         : "",
+      released: isSet(object.released) ? globalThis.Boolean(object.released) : false,
     };
   },
 
@@ -1171,6 +1185,9 @@ export const SchoolCalendar: MessageFns<SchoolCalendar> = {
     if (message.yearId !== "") {
       obj.yearId = message.yearId;
     }
+    if (message.released !== false) {
+      obj.released = message.released;
+    }
     return obj;
   },
 
@@ -1187,6 +1204,7 @@ export const SchoolCalendar: MessageFns<SchoolCalendar> = {
       : undefined;
     message.holidays = object.holidays?.map((e) => Holiday.fromPartial(e)) || [];
     message.yearId = object.yearId ?? "";
+    message.released = object.released ?? false;
     return message;
   },
 };

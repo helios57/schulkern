@@ -238,7 +238,7 @@ func TestOfferingSeries_otherYearCancelledPersonal(t *testing.T) {
 	e2, e3 := s.offer("Holzwerkstatt I", 2, 4, "", true), s.offer("Holzwerkstatt I", 3, 4, "", true)
 
 	var next string
-	if err := s.pool.QueryRow(t.Context(), `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)') RETURNING academic_year_id::text`).Scan(&next); err != nil {
+	if err := s.pool.QueryRow(t.Context(), `INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-08-01)', '2026-08-17') RETURNING academic_year_id::text`).Scan(&next); err != nil {
 		t.Fatal(err)
 	}
 	saved, err := catalog.NewServiceOn(s.pool, s.clk, slog.New(slog.NewTextHandler(io.Discard, nil))).SaveEpoch(s.karin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), YearId: next, Dates: nextYear()})
@@ -338,7 +338,7 @@ func TestOfferingSeries_memberStaysPut(t *testing.T) {
 	var nextYearEpoch string
 	{
 		var next string
-		if err := s.pool.QueryRow(t.Context(), `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)') RETURNING academic_year_id::text`).Scan(&next); err != nil {
+		if err := s.pool.QueryRow(t.Context(), `INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-08-01)', '2026-08-17') RETURNING academic_year_id::text`).Scan(&next); err != nil {
 			t.Fatal(err)
 		}
 		saved, err := catalog.NewServiceOn(s.pool, s.clk, slog.New(slog.NewTextHandler(io.Discard, nil))).SaveEpoch(s.karin, &epochsv1.SaveEpochRequest{IdempotencyKey: key(), YearId: next, Dates: nextYear()})

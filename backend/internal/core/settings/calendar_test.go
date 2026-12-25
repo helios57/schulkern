@@ -7,6 +7,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
@@ -31,7 +34,7 @@ func TestRead_theSeed(t *testing.T) {
 func TestCalendar_whichYear(t *testing.T) {
 	ctx := context.Background()
 	pool := testfx.NewPool(t)
-	if _, err := pool.Exec(ctx, `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-01)')`); err != nil {
+	if _, err := pool.Exec(ctx, `INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-01)', '2026-08-17')`); err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range []struct {
@@ -233,7 +236,66 @@ func TestSaveCalendar_nextYearWhileTheCurrentRuns(t *testing.T) {
 		t.Fatalf("on its first day: %v", err)
 	}
 	a, err = settings.Read(ctx, pool, day(2027, 8, 16))
+	if err != nil || a.Calendar.YearID != "" || a.NextCalendar.YearID != next.YearID || a.CanCreateNext {
+		t.Fatalf("on the first day, not released: %+v %v", a, err)
+	}
+	release(t, pool)
+	a, err = settings.Read(ctx, pool, day(2027, 8, 16))
 	if err != nil || a.Calendar.YearID != next.YearID || a.NextCalendar.YearID != "" || !a.CanCreateNext {
 		t.Fatalf("on the first day: %+v %v", a, err)
+	}
+}
+
+// release releases the year in preparation (what the button *Schuljahr freigeben* does is slice 11A.2d).
+func release(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
+	if _, err := pool.Exec(context.Background(), `UPDATE academic_years SET released_at = '2027-07-01' WHERE released_at IS NULL`); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// REQ-CUST-GOV-062 (docs/architecture/SCHOOL-YEAR.md §2): a year in preparation is never the year of today, not in the summer and not after its
+// first day; released, it is the next one from the summer on.
+func TestRead_theYearOfToday(t *testing.T) {
+	ctx := context.Background()
+	const now, next, none = "2026/27", "2027/28", ""
+	for _, c := range []struct {
+		day              time.Time
+		current, ahead   string // not released
+		current2, ahead2 string // released
+	}{
+		{day(2027, 1, 11), now, next, now, next},
+		{day(2027, 7, 2), now, next, now, next}, // the last school day
+		{day(2027, 7, 3), none, next, next, none},
+		{day(2027, 7, 20), none, next, next, none},
+		{day(2027, 8, 15), none, next, next, none},
+		{day(2027, 8, 16), none, next, next, none}, // the first school day
+		{day(2027, 8, 25), none, next, next, none},
+		{day(2028, 7, 8), none, none, none, none},
+	} {
+		t.Run(c.day.Format(time.DateOnly), func(t *testing.T) {
+			pool := testfx.NewPool(t)
+			if err := settings.SaveCalendar(ctx, pool, day(2027, 1, 11), settings.Calendar{First: day(2027, 8, 16), Last: day(2028, 7, 7)}); err != nil {
+				t.Fatal(err)
+			}
+			names := map[string]string{}
+			rows, err := pool.Query(ctx, `SELECT academic_year_id::text, name FROM academic_years`)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var id, name string
+			if _, err := pgx.ForEachRow(rows, []any{&id, &name}, func() error { names[id] = name; return nil }); err != nil {
+				t.Fatal(err)
+			}
+			check := func(current, ahead string) {
+				a, err := settings.Read(ctx, pool, c.day)
+				if err != nil || names[a.Calendar.YearID] != current || names[a.NextCalendar.YearID] != ahead {
+					t.Errorf("the year of today %q and the next %q, want %q and %q; %v", names[a.Calendar.YearID], names[a.NextCalendar.YearID], current, ahead, err)
+				}
+			}
+			check(c.current, c.ahead)
+			release(t, pool)
+			check(c.current2, c.ahead2)
+		})
 	}
 }

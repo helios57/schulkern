@@ -182,11 +182,13 @@ test.describe('UJ-17 the calendars of other people', () => {
               firstDay: { year: 2027, month: 8, day: 16 },
               lastDay: { year: 2028, month: 7, day: 31 },
               holidays: [],
+              released: false,
             },
           },
         }),
       );
     });
+    await server.releaseYear();
     await page.goto('/exports');
     const ruth = await rowOf(page, 'ruth', 'Ruth Ammann');
     await expect(ruth.getByTestId('calendars.meta')).toHaveText('Konto gesperrt, darum kein Abo-Link');

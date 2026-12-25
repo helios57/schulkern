@@ -169,8 +169,17 @@ func (s *Service) SetYearPlanningDate(ctx context.Context, req *epochsv1.SetYear
 			}
 			// A message of one string always marshals.
 			payload, _ := proto.Marshal(&epochsv1.YearPlanningChanged{YearId: year.ID})
+			// Of a year in preparation only staff hears (REQ-CUST-GOV-062, slice 11A.2a).
+			scopes := []string{events.ScopeSchool}
+			var released bool
+			if err := tx.QueryRow(ctx, `SELECT year_released($1::uuid)`, year.ID).Scan(&released); err != nil {
+				return err
+			}
+			if !released {
+				scopes = []string{events.ScopeOffice, events.ScopeTeachers}
+			}
 			if err := events.Append(ctx, tx, now, events.New{
-				Scopes: []string{events.ScopeSchool}, Type: YearEventType, EntityID: year.ID, RowVersion: now.UnixMicro(), Payload: payload,
+				Scopes: scopes, Type: YearEventType, EntityID: year.ID, RowVersion: now.UnixMicro(), Payload: payload,
 			}); err != nil {
 				return err
 			}

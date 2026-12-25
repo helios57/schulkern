@@ -44,8 +44,9 @@ const Name = "absences"
 // Feature is the absences feature for the catalog of the composition root (internal/app).
 func Feature() feature.Feature {
 	return feature.Feature{
-		Name:     Name,
-		Services: []*grpc.ServiceDesc{&absencesv1.AbsenceService_ServiceDesc},
+		Name:       Name,
+		Services:   []*grpc.ServiceDesc{&absencesv1.AbsenceService_ServiceDesc},
+		SchoolYear: feature.SchoolYear{Nothing: "an absence belongs to its days, and nobody reports one before she is enrolled"},
 		Register: func(r *feature.Registrar) error {
 			// Without them a report would be saved and nothing would follow from it: nobody is away and nobody in the office asks.
 			if r.Presence == nil || r.Overrides == nil {

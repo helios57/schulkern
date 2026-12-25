@@ -88,7 +88,7 @@ func TestFollow_betweenTwoYears(t *testing.T) {
 			s.clock.Set(time.Date(2026, 9, 23, 6, 0, 0, 0, clock.Zurich))
 			s.run()
 			s.eq("who left the class", left(class), "Mael")
-			s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+			s.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17')`)
 			next := get[string](s, `INSERT INTO classes (academic_year_id, name, class_teacher_user_id) SELECT academic_year_id, 'Mittelstufe', $1::uuid FROM academic_years WHERE name = '2027/28' RETURNING class_id::text`, s.user(lukas))
 			if imported {
 				s.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) VALUES ($1::uuid, '[2027-08-16,2028-07-08)', 6, $2::uuid)`, ben, next)

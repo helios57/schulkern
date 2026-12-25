@@ -48,7 +48,7 @@ func (r Reader) Years(ctx context.Context, db people.Querier, v Viewer) ([]Year,
 		       -- Within the days that have enrolments: a year may begin before the first or end after the last of them.
 		       least(greatest(CASE WHEN y.period @> $1::date THEN $1::date WHEN lower(y.period) > $1::date THEN lower(y.period) ELSE upper(y.period) - 1 END, e.first), e.last),
 		       y.period @> $1::date
-		FROM academic_years y CROSS JOIN LATERAL (
+		FROM released_years y CROSS JOIN LATERAL (
 			SELECT min(lower(e.active_period)) AS first, max(upper(e.active_period)) - 1 AS last
 			FROM student_enrollments e JOIN classes c USING (class_id) WHERE c.academic_year_id = y.academic_year_id) e
 		ORDER BY lower(y.period) DESC`, now.Format(time.DateOnly))
@@ -66,10 +66,10 @@ func (r Reader) Years(ctx context.Context, db people.Querier, v Viewer) ([]Year,
 // enrolments end before its last day is asked for the last day that has some. Who is at the school is another question (people.WhoIsHere).
 func yearDay(ctx context.Context, db people.Querier, today time.Time) (day time.Time, err error) {
 	if err := db.QueryRow(ctx, `
-		SELECT least(d.day, (SELECT max(upper(e.active_period)) - 1 FROM student_enrollments e JOIN classes c USING (class_id) JOIN academic_years y USING (academic_year_id)
+		SELECT least(d.day, (SELECT max(upper(e.active_period)) - 1 FROM student_enrollments e JOIN classes c USING (class_id) JOIN released_years y USING (academic_year_id)
 		                     WHERE y.period @> d.day))
-		FROM (SELECT CASE WHEN EXISTS (SELECT 1 FROM academic_years y WHERE y.period @> $1::date) THEN $1::date
-		             ELSE coalesce((SELECT max(upper(y.period)) - 1 FROM academic_years y WHERE upper(y.period) <= $1::date), $1::date) END AS day) d`, today.Format(time.DateOnly)).Scan(&day); err != nil {
+		FROM (SELECT CASE WHEN EXISTS (SELECT 1 FROM released_years y WHERE y.period @> $1::date) THEN $1::date
+		             ELSE coalesce((SELECT max(upper(y.period)) - 1 FROM released_years y WHERE upper(y.period) <= $1::date), $1::date) END AS day) d`, today.Format(time.DateOnly)).Scan(&day); err != nil {
 		return time.Time{}, fmt.Errorf("lists: reading the school year: %w", err)
 	}
 	return day, nil

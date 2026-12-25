@@ -1387,7 +1387,7 @@ func TestPlan_againstTheOracle(t *testing.T) {
 			t.Run(fmt.Sprint(world), func(t *testing.T) {
 				t.Parallel()
 				d := newDepot(t)
-				d.exec(`INSERT INTO academic_years (name, period) SELECT '2027/28', '[2027-08-16,2028-07-08)' WHERE NOT EXISTS (SELECT 1 FROM academic_years WHERE lower(period) > '2027-07-31')`)
+				d.exec(`INSERT INTO academic_years (name, period, released_at) SELECT '2027/28', '[2027-08-16,2028-07-08)', '2026-08-17' WHERE NOT EXISTS (SELECT 1 FROM academic_years WHERE lower(period) > '2027-07-31')`)
 				mine := map[string]int{}
 				for i := range uint64(*sequences) {
 					o := newOracle(t, d, world*1_000_000+i, mine)

@@ -160,8 +160,8 @@ func TestWeekPlans_otherSchoolYears(t *testing.T) {
 	nora := s.id(`SELECT student_id::text FROM students WHERE user_id IS NOT NULL AND last_name = 'Keller'`)
 	// The school year 2025/26 with one epoch and Nora's confirmed plan in it, in the class 5./6. Klasse of that
 	// year; and 2027/28 with one epoch.
-	old := s.id(`INSERT INTO academic_years (name, period) VALUES ('2025/26', '[2025-08-18,2026-07-04)') RETURNING academic_year_id::text`)
-	later := s.id(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-01)') RETURNING academic_year_id::text`)
+	old := s.id(`INSERT INTO academic_years (name, period, released_at) VALUES ('2025/26', '[2025-08-18,2026-07-04)', '2026-08-17') RETURNING academic_year_id::text`)
+	later := s.id(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-01)', '2026-08-17') RETURNING academic_year_id::text`)
 	epoch := func(year, from, to string) string {
 		return s.id(`INSERT INTO epochs (academic_year_id, number, active_period, enrolment_window, closing_week, draw_seed)
 			VALUES ($1::uuid, 1, daterange($2::date, $3::date), tstzrange($2::date - 20, $2::date - 10), daterange($3::date - 5, $3::date), 1)

@@ -37,7 +37,7 @@ func readAgreements(ctx context.Context, db command.Querier, today time.Time, st
 		SELECT b.student_id::text, b.subscription_id::text, b.stop_id::text, s.name, s.route_id::text, r.name, b.direction, b.weekday, lower(b.valid_period), upper(b.valid_period),
 		       coalesce(b.override_reason, ''), coalesce(b.override_by::text, ''), b.override_at, y.ends
 		FROM bus_subscriptions b JOIN bus_stops s USING (stop_id) JOIN bus_routes r USING (route_id)
-		LEFT JOIN LATERAL (SELECT min(upper(y.period)) AS ends FROM academic_years y WHERE upper(y.period) > lower(b.valid_period)) y ON true
+		LEFT JOIN LATERAL (SELECT min(upper(y.period)) AS ends FROM released_years y WHERE upper(y.period) > lower(b.valid_period)) y ON true
 		WHERE (cardinality($1::uuid[]) = 0 OR b.student_id = ANY($1::uuid[])) AND (upper_inf(b.valid_period) OR upper(b.valid_period) > $2::date) AND (y.ends IS NULL OR y.ends > $2::date)
 		ORDER BY lower(b.valid_period), b.subscription_id`, append([]string{}, students...), command.ISO(today))
 	if err != nil {
@@ -165,7 +165,7 @@ func (w agreedWeek) wire() *busv1.RideWeek {
 
 // schoolYears are the school years that are not over, in order.
 func schoolYears(ctx context.Context, db command.Querier, today time.Time) ([]period, error) {
-	rows, err := db.Query(ctx, `SELECT lower(period), upper(period) FROM academic_years WHERE upper(period) > $1::date ORDER BY period`, command.ISO(today))
+	rows, err := db.Query(ctx, `SELECT lower(period), upper(period) FROM released_years WHERE upper(period) > $1::date ORDER BY period`, command.ISO(today))
 	if err != nil {
 		return nil, err
 	}
@@ -180,8 +180,8 @@ func schoolYears(ctx context.Context, db command.Querier, today time.Time) ([]pe
 func lastYear(ctx context.Context, db command.Querier, today time.Time, year period) (map[string]*busv1.RideWeek, error) {
 	rows, err := db.Query(ctx, `
 		SELECT b.student_id::text, b.weekday, b.direction, b.stop_id::text, s.name, s.route_id::text, r.name
-		FROM (SELECT max(upper(period)) AS ends FROM academic_years WHERE upper(period) <= $2::date) y
-		JOIN bus_subscriptions b ON b.valid_period @> (y.ends - 1) AND (SELECT min(upper(x.period)) FROM academic_years x WHERE upper(x.period) > lower(b.valid_period)) = y.ends
+		FROM (SELECT max(upper(period)) AS ends FROM released_years WHERE upper(period) <= $2::date) y
+		JOIN bus_subscriptions b ON b.valid_period @> (y.ends - 1) AND (SELECT min(upper(x.period)) FROM released_years x WHERE upper(x.period) > lower(b.valid_period)) = y.ends
 		JOIN bus_stops s USING (stop_id) JOIN bus_routes r USING (route_id)
 		WHERE EXISTS (SELECT 1 FROM student_enrollments e WHERE e.student_id = b.student_id AND e.active_period && daterange(greatest($1::date, $2::date), $3::date))
 		  AND NOT EXISTS (SELECT 1 FROM bus_riders n WHERE n.student_id = b.student_id AND n.last_entry >= y.ends)

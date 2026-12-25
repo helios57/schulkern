@@ -10,7 +10,7 @@ import (
 )
 
 // SettledDays is how long the children who are not in the new school year yet still count as at the school, from the later one of its
-// first day and its first enrolment on: the school enters or imports its classes one after the other meanwhile, and what it enters in the holidays, which
+// first day, its first enrolment and its release on (a year in preparation says nothing about anybody, REQ-CUST-GOV-062): the school enters or imports its classes one after the other meanwhile, and what it enters in the holidays, which
 // may begin at once, says nothing about the others before school begins.
 const SettledDays = 30
 
@@ -41,8 +41,8 @@ func At(ctx context.Context, db Querier, today time.Time, students ...string) (h
 			GROUP BY x.year, x.until ORDER BY x.year, count(*) DESC, x.until DESC),
 		starts AS (SELECT year, min(since) AS since FROM enrolled GROUP BY year),
 		years AS (SELECT y.academic_year_id AS year, least(n.until, upper(y.period)) AS until,
-				min(greatest(s.since, lower(y.period))) OVER (ORDER BY lower(y.period) ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING) + $2::int AS settled
-			FROM academic_years y JOIN starts s ON s.year = y.academic_year_id JOIN ends n ON n.year = y.academic_year_id),
+				min(greatest(s.since, lower(y.period), y.released_on)) OVER (ORDER BY lower(y.period) ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING) + $2::int AS settled
+			FROM released_years y JOIN starts s ON s.year = y.academic_year_id JOIN ends n ON n.year = y.academic_year_id),
 		coming AS (SELECT DISTINCT student_id FROM enrolled WHERE since > $1::date),
 		latest AS (SELECT DISTINCT ON (student_id) student_id, year, until FROM enrolled
 			WHERE since <= $1::date AND ($3::uuid[] IS NULL OR student_id = ANY($3::uuid[])) ORDER BY student_id, since DESC)

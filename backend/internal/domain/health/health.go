@@ -43,6 +43,7 @@ func Feature() feature.Feature {
 			{Table: "student_important_info_reports", ID: "student_id", Column: "text_sealed", Field: importantinfo.ReportField, Health: true},
 			{Table: "student_diagnoses", ID: "student_id", Column: "text_sealed", Field: FieldDiagnosis, Health: true},
 		},
+		SchoolYear: feature.SchoolYear{Nothing: "health data and consents belong to a child until somebody changes them"},
 		Register: func(r *feature.Registrar) error {
 			// Without a key nothing could be sealed, without the access log nothing logged: the installation does not start.
 			if r.FieldKeys == nil || r.FieldKeys.Version() == 0 {

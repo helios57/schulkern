@@ -156,7 +156,7 @@ func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock boo
 	}
 	// The school year of today, else the next one (a day-1 import in the summer holidays).
 	err := db.QueryRow(ctx, `
-		SELECT academic_year_id::text, lower(period), upper(period) FROM academic_years
+		SELECT academic_year_id::text, lower(period), upper(period) FROM released_years
 		WHERE upper(period) > $1::date ORDER BY lower(period) LIMIT 1`, day).Scan(&s.yearID, &s.yearFrom, &s.yearTo)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, fmt.Errorf("adapters: reading the school year: %w", err)

@@ -177,7 +177,7 @@ func TestOpen_whoAnswers(t *testing.T) {
 	s.clock.Set(at(2027, time.August, 20))
 	s.exec(`UPDATE year_report_templates SET opens_on = '2027-05-03' WHERE template_id = $1::uuid`, id)
 	if s.number(`SELECT count(*) FROM academic_years WHERE lower(period) > '2027-07-01'`) == 0 {
-		s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-01,2028-08-01)')`)
+		s.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-01,2028-08-01)', '2026-08-17')`)
 	}
 	late := s.open("Petra Lang")
 	if len(late.Earlier) != 1 || late.Earlier[0].Name != "Emma Vogel" || late.Earlier[0].YearName != "2026/27" || slices.ContainsFunc(late.Earlier[0].Missing, func(m *learningv1.YearReportMissingPart) bool { return !m.Mine }) {

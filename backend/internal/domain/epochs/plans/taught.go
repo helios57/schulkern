@@ -19,7 +19,7 @@ func (Facts) TaughtGroups(ctx context.Context, db people.Querier, day time.Time,
 	rows, err := db.Query(ctx, `
 		SELECT o.offering_id::text, m.title || coalesce(' (' || o.topic || ')', '') || ', ' || 'E' || e.number, array_agg(DISTINCT p.student_id::text ORDER BY p.student_id::text)
 		FROM module_offerings o JOIN modules m USING (module_id) JOIN epochs e USING (epoch_id)
-		JOIN academic_years y USING (academic_year_id) JOIN enrolments en ON en.offering_id = o.offering_id AND en.status = 'CONFIRMED'
+		JOIN released_years y USING (academic_year_id) JOIN enrolments en ON en.offering_id = o.offering_id AND en.status = 'CONFIRMED'
 		JOIN epoch_plans p ON p.plan_id = en.plan_id
 		WHERE ($1 = '' OR EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.user_id = NULLIF($1, '')::uuid))
 		  AND EXISTS (SELECT 1 FROM student_enrollments s WHERE s.student_id = p.student_id AND s.active_period @> $2::date)
@@ -39,7 +39,7 @@ func (Facts) TaughtGroups(ctx context.Context, db people.Querier, day time.Time,
 func (Facts) Teaching(ctx context.Context, db people.Querier, day time.Time, teacher, student string) ([]people.Teaches, error) {
 	rows, err := db.Query(ctx, `
 		SELECT DISTINCT t.user_id::text, p.student_id::text
-		FROM module_offerings o JOIN module_offering_teachers t USING (offering_id) JOIN epochs e USING (epoch_id) JOIN academic_years y USING (academic_year_id)
+		FROM module_offerings o JOIN module_offering_teachers t USING (offering_id) JOIN epochs e USING (epoch_id) JOIN released_years y USING (academic_year_id)
 		JOIN enrolments en ON en.offering_id = o.offering_id AND en.status = 'CONFIRMED' JOIN epoch_plans p ON p.plan_id = en.plan_id
 		WHERE y.period @> $1::date AND o.status = 'RELEASED' AND EXISTS (SELECT 1 FROM student_enrollments s WHERE s.student_id = p.student_id AND s.active_period @> $1::date)
 		  AND ($2 = '' OR t.user_id = NULLIF($2, '')::uuid) AND ($3 = '' OR p.student_id = NULLIF($3, '')::uuid)

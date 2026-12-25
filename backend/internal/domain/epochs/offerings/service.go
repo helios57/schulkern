@@ -1302,8 +1302,8 @@ func tellCircle(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Ti
 	if o.PersonalStudentId == "" {
 		return nil
 	}
-	circle, err := CircleOf(ctx, tx, catalog.Day(now), o.PersonalStudentId)
-	if err != nil {
+	circle, err := catalog.OfferingCircle(ctx, tx, catalog.Day(now), o.Id, o.PersonalStudentId)
+	if err != nil || len(circle) == 0 {
 		return err
 	}
 	b := notify.NewBatch(p.UserID, now)

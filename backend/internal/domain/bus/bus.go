@@ -22,8 +22,9 @@ const Name = "bus"
 // Feature is the bus feature for the catalog of the composition root (internal/app).
 func Feature() feature.Feature {
 	return feature.Feature{
-		Name:     Name,
-		Services: []*grpc.ServiceDesc{&busv1.BusRouteService_ServiceDesc},
+		Name:       Name,
+		Services:   []*grpc.ServiceDesc{&busv1.BusRouteService_ServiceDesc},
+		SchoolYear: feature.SchoolYear{Nothing: "the rides end with the school year in which they begin, and the page of the riders offers those of the year before for the office to settle"},
 		Register: func(r *feature.Registrar) error {
 			r.Service(&busv1.BusRouteService_ServiceDesc, NewService(command.Runner{Feature: Name, Pool: r.Pool, Clock: r.Clock, Log: r.Log, Wake: r.Wake}))
 			if r.Usages != nil {

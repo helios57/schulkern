@@ -349,10 +349,31 @@ var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Messag
 		return []proto.Message{&corev1.SaveVisitRequest{IdempotencyKey: uuid.New().String(), Visit: &corev1.Visit{Day: &commonv1.LocalDate{Year: 2026, Month: 11, Day: 17}, Parts: []corev1.DayPart{corev1.DayPart_DAY_PART_MORNING},
 			FirstName: "Karl", LastName: "Rundgang", Remark: "Rundgang"}}}
 	},
+	yearService + "SaveYearStudents": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
+		version, _ := strconv.ParseInt(w.text(`SELECT coalesce((SELECT row_version FROM year_student_choices WHERE student_id = $1::uuid), 0)::text`, w.neutral["student_id"]), 10, 64)
+		grade := int32(5)
+		return []proto.Message{&corev1.SaveYearStudentsRequest{IdempotencyKey: uuid.New().String(), YearId: w.prepared(), Students: []*corev1.YearStudentSave{
+			{StudentId: w.neutral["student_id"], Version: version, Choice: &corev1.YearChoice{Grade: &grade}}}}}
+	},
+	yearService + "SetYearClassMove": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
+		grade, _ := strconv.Atoi(w.text(`SELECT max(new_grade)::text FROM year_class_moves WHERE from_class_id = $1::uuid`, w.neutral["class_id"]))
+		version, _ := strconv.ParseInt(w.text(`SELECT row_version::text FROM year_class_moves WHERE from_class_id = $1::uuid AND new_grade = $2`, w.neutral["class_id"], grade), 10, 64)
+		return []proto.Message{&corev1.SetYearClassMoveRequest{IdempotencyKey: uuid.New().String(), YearId: w.prepared(), FromClassId: w.neutral["class_id"], Grade: int32(grade), Version: version}}
+	},
+	yearService + "SaveYearClass": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
+		return []proto.Message{&corev1.SaveYearClassRequest{IdempotencyKey: uuid.New().String(), YearId: w.prepared(), Fields: &corev1.YearClassFields{Name: "Rundgang"}}}
+	},
 	"/schulkern.core.v1.SchoolDatesService/SaveSchoolDate": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
 		return []proto.Message{&corev1.SaveSchoolDateRequest{IdempotencyKey: uuid.New().String(), YearId: w.neutral["year_id"], Date: &corev1.SchoolDate{KindId: w.neutral["kind_id"], Title: "Rundgang",
 			FirstDay: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 3}, LastDay: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 3}}}}
 	},
+}
+
+const yearService = "/schulkern.core.v1.SchoolYearService/"
+
+// prepared is the school year in preparation, "" once the walk has removed it.
+func (w *walkWorld) prepared() string {
+	return w.text(`SELECT coalesce((SELECT academic_year_id::text FROM academic_years WHERE NOT year_released(academic_year_id)), '')`)
 }
 
 // letterToTheClass is a letter to the class she is in.

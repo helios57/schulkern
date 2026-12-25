@@ -19,7 +19,10 @@ import (
 	"google.golang.org/protobuf/encoding/protowire"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/schoolyear"
+	"github.com/helios57/schulkern/backend/internal/core/session"
 )
 
 // DB is what the package needs from a pool or a transaction.
@@ -55,6 +58,8 @@ type Epoch struct {
 	// YearPlanningFrom is the date of the year planning of the epoch's school year (slice 2D.21; REQ-CUST-ACAD-045): from that
 	// day the epoch takes enrolments before its window opens; the zero time without one.
 	YearPlanningFrom time.Time
+	// YearReleased: the school year is in preparation no more (slice 11A.2a); until then only staff find the epoch (Find, Get).
+	YearReleased bool
 }
 
 // State is the state of an epoch, from its dates and the clock alone.
@@ -228,10 +233,11 @@ type Year struct {
 	First, Last time.Time
 }
 
-// YearOf finds the school year that holds today (a day), else the next one; ok is false without one.
+// YearOf finds the school year that holds today (a day), else the next one; ok is false without one. A year in preparation is neither
+// (docs/architecture/SCHOOL-YEAR.md §2).
 func YearOf(ctx context.Context, db DB, today time.Time) (y Year, ok bool, err error) {
 	err = db.QueryRow(ctx, `
-		SELECT academic_year_id::text, lower(period), upper(period) - 1 FROM academic_years
+		SELECT academic_year_id::text, lower(period), upper(period) - 1 FROM released_years
 		WHERE upper(period) > $1::date
 		ORDER BY lower(period)
 		LIMIT 1`, today.Format(time.DateOnly)).Scan(&y.ID, &y.First, &y.Last)
@@ -244,11 +250,12 @@ func YearOf(ctx context.Context, db DB, today time.Time) (y Year, ok bool, err e
 	return y, true, nil
 }
 
-// YearByID reads one school year; ok is false when none has the ID.
+// YearByID reads one school year; ok is false when none has the ID, or when it is in preparation and the caller may not learn of it.
 func YearByID(ctx context.Context, db DB, id string) (y Year, ok bool, err error) {
-	err = db.QueryRow(ctx, `SELECT academic_year_id::text, lower(period), upper(period) - 1 FROM academic_years WHERE academic_year_id = $1::uuid`, id).
-		Scan(&y.ID, &y.First, &y.Last)
-	if errors.Is(err, pgx.ErrNoRows) {
+	var released bool
+	err = db.QueryRow(ctx, `SELECT academic_year_id::text, lower(period), upper(period) - 1, year_released(academic_year_id) FROM academic_years WHERE academic_year_id = $1::uuid`, id).
+		Scan(&y.ID, &y.First, &y.Last, &released)
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && !released && !staffReads(ctx) {
 		return Year{}, false, nil
 	}
 	if err != nil {
@@ -261,7 +268,7 @@ func YearByID(ctx context.Context, db DB, id string) (y Year, ok bool, err error
 // when no year does, the one that ended last, else the next one; ok is false without any.
 func SchoolYearOf(ctx context.Context, db DB, day time.Time) (y Year, ok bool, err error) {
 	err = db.QueryRow(ctx, `
-		SELECT academic_year_id::text, lower(period), upper(period) - 1 FROM academic_years
+		SELECT academic_year_id::text, lower(period), upper(period) - 1 FROM released_years
 		ORDER BY period @> $1::date DESC, lower(period) <= $1::date DESC, CASE WHEN lower(period) <= $1::date THEN lower(period) END DESC, lower(period)
 		LIMIT 1`, day.Format(time.DateOnly)).Scan(&y.ID, &y.First, &y.Last)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -283,23 +290,31 @@ func SchoolDay(ctx context.Context, db DB, day time.Time) (time.Time, error) {
 	return day, err
 }
 
-// NextYear is the school year after cur (the first that begins after cur's last day); ok is false without one.
-func NextYear(ctx context.Context, db DB, cur Year) (y Year, ok bool, err error) {
+// NextYear is the school year after cur (the first that begins after cur's last day); without a cur it is the one in preparation. ok is false
+// without one. released says whether it is in preparation no more: until then only staff may learn of it (staffReads).
+func NextYear(ctx context.Context, db DB, cur Year) (y Year, released, ok bool, err error) {
 	err = db.QueryRow(ctx, `
-		SELECT academic_year_id::text, lower(period), upper(period) - 1 FROM academic_years
-		WHERE lower(period) > $1::date
+		SELECT academic_year_id::text, lower(period), upper(period) - 1, year_released(academic_year_id) FROM academic_years
+		WHERE CASE WHEN $1 = '' THEN NOT year_released(academic_year_id) ELSE lower(period) > $2::date END
 		ORDER BY lower(period)
-		LIMIT 1`, cur.Last.Format(time.DateOnly)).Scan(&y.ID, &y.First, &y.Last)
+		LIMIT 1`, cur.ID, cur.Last.Format(time.DateOnly)).Scan(&y.ID, &y.First, &y.Last, &released)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Year{}, false, nil
+		return Year{}, false, false, nil
 	}
 	if err != nil {
-		return Year{}, false, fmt.Errorf("epochs: reading the next school year: %w", err)
+		return Year{}, false, false, fmt.Errorf("epochs: reading the next school year: %w", err)
 	}
-	return y, true, nil
+	return y, released, true, nil
 }
 
-// YearAhead reports whether the school year lies ahead of the one that holds today: it has not begun and
+// staffReads reports whether the caller may learn of a school year in preparation with its epochs: the teachers, the care staff and the office,
+// who plan it, and a job, which has no caller. For everybody else the year does not exist (REQ-CUST-GOV-062).
+func staffReads(ctx context.Context) bool {
+	p, ok := session.PrincipalFrom(ctx)
+	return !ok || p.Roles&(authz.RoleTeacher|authz.RoleCareStaff|authz.Office) != 0
+}
+
+// YearAhead reports whether the school year lies ahead of the one that holds today: it is in preparation, or it has not begun and
 // another year still holds today. In the gap between two years the next one is the year of today (YearOf), so
 // it is not ahead. The epochs of a year ahead take no enrolments, so the jobs of their windows do nothing
 // (slice 2D.26).
@@ -314,8 +329,14 @@ func YearAhead(ctx context.Context, db DB, yearID string, now time.Time) (bool, 
 func YearAheadUntil(ctx context.Context, db DB, yearID string, now time.Time) (ahead bool, again time.Time, err error) {
 	today := Day(now)
 	var begins time.Time
-	if err := db.QueryRow(ctx, `SELECT lower(period) FROM academic_years WHERE academic_year_id = $1::uuid`, yearID).Scan(&begins); err != nil {
+	var released bool
+	if err := db.QueryRow(ctx, `SELECT lower(period), year_released(academic_year_id) FROM academic_years WHERE academic_year_id = $1::uuid`, yearID).
+		Scan(&begins, &released); err != nil {
 		return false, time.Time{}, fmt.Errorf("epochs: reading the school year: %w", err)
+	}
+	if !released {
+		// Nobody knows when the school releases it: the window looks again when the next day begins.
+		return true, time.Date(today.Year(), today.Month(), today.Day()+1, 0, 0, 0, 0, clock.Zurich), nil
 	}
 	if !begins.After(today) {
 		return false, time.Time{}, nil
@@ -344,24 +365,37 @@ var errWindowBefore = fmt.Errorf("%w: window_before_year", ErrInvalid)
 // errBadYear is a year_id that is neither the school year of today nor the one after it.
 var errBadYear = fmt.Errorf("%w: year_id", ErrInvalid)
 
-// ChooseYear resolves the year of a request (slice 2D.26): an empty ID is the school year that holds today;
-// otherwise the ID must name that year or the one after it. found is false without any school year.
+// ChooseYear resolves the year of a request (slice 2D.26): an empty ID is the school year that holds today (for staff, without one, the year in
+// preparation); otherwise the ID must name that year or the one after it. found is false without any school year. A year in preparation is an
+// unknown ID for whoever may not learn of it.
 func ChooseYear(ctx context.Context, db DB, today time.Time, id string) (y Year, found bool, err error) {
 	cur, ok, err := YearOf(ctx, db, today)
-	if err != nil || !ok {
-		return Year{}, false, err
-	}
-	if id == "" || id == cur.ID {
-		return cur, true, nil
-	}
-	next, ok, err := NextYear(ctx, db, cur)
 	if err != nil {
 		return Year{}, false, err
 	}
-	if !ok || next.ID != id {
-		return Year{}, false, errBadYear
+	if ok && (id == "" || id == cur.ID) {
+		return cur, true, nil
 	}
-	return next, true, nil
+	next, released, found, err := NextYear(ctx, db, cur)
+	if err != nil {
+		return Year{}, false, err
+	}
+	found = found && (released || staffReads(ctx))
+	if found && (id == next.ID || id == "" && !ok) {
+		return next, true, nil
+	}
+	if !ok && !found {
+		return Year{}, false, nil
+	}
+	return Year{}, false, errBadYear
+}
+
+// HasEpochs reports whether a school year has an epoch: then it is not removed with a click (schoolyear.Keeps, slice 11A.2b).
+func HasEpochs(ctx context.Context, db schoolyear.Querier, yearID string) (has bool, err error) {
+	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM epochs WHERE academic_year_id = $1::uuid)`, yearID).Scan(&has); err != nil {
+		return false, fmt.Errorf("epochs: looking for the epochs of a year: %w", err)
+	}
+	return has, nil
 }
 
 // Years lists every school year by its first day (the epoch choice of the coach, slice 2D.9).
@@ -384,7 +418,7 @@ const selectEpoch = `
 	SELECT epoch_id::text, academic_year_id::text, number, lower(active_period), upper(active_period) - 1,
 	       lower(enrolment_window), upper(enrolment_window), lower(closing_week), upper(closing_week) - 1,
 	       draw_seed, override_reason IS NOT NULL, counted.offerings, counted.released,
-	       (SELECT y.year_planning_from FROM epoch_year_settings y WHERE y.academic_year_id = epochs.academic_year_id)
+	       (SELECT y.year_planning_from FROM epoch_year_settings y WHERE y.academic_year_id = epochs.academic_year_id), year_released(academic_year_id)
 	FROM epochs CROSS JOIN LATERAL (
 	    SELECT (count(*) FILTER (WHERE o.status <> 'CANCELLED'))::integer AS offerings, (count(*) FILTER (WHERE o.status = 'RELEASED'))::integer AS released
 	    FROM module_offerings o WHERE o.epoch_id = epochs.epoch_id) counted`
@@ -394,7 +428,7 @@ func scanEpoch(row pgx.Row) (Epoch, error) {
 	var opens, closes time.Time
 	var planning *time.Time
 	err := row.Scan(&e.ID, &e.YearID, &e.Number, &e.First, &e.Last, &opens, &closes, &e.ClosingFirst, &e.ClosingLast,
-		&e.DrawSeed, &e.Overridden, &e.Offerings, &e.Released, &planning)
+		&e.DrawSeed, &e.Overridden, &e.Offerings, &e.Released, &planning, &e.YearReleased)
 	if err != nil {
 		return Epoch{}, err
 	}
@@ -438,7 +472,7 @@ var ErrNotFound = errors.New("epochs: not found")
 // Get returns one epoch, locked for the rest of the transaction.
 func Get(ctx context.Context, tx DB, id string) (Epoch, error) {
 	e, err := scanEpoch(tx.QueryRow(ctx, selectEpoch+` WHERE epoch_id = $1::uuid FOR UPDATE OF epochs`, id))
-	if errors.Is(err, pgx.ErrNoRows) {
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && !e.YearReleased && !staffReads(ctx) {
 		return Epoch{}, ErrNotFound
 	}
 	if err != nil {
@@ -451,7 +485,7 @@ func Get(ctx context.Context, tx DB, id string) (Epoch, error) {
 // old self module).
 func Find(ctx context.Context, db DB, id string) (Epoch, error) {
 	e, err := scanEpoch(db.QueryRow(ctx, selectEpoch+` WHERE epoch_id = $1::uuid`, id))
-	if errors.Is(err, pgx.ErrNoRows) {
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && !e.YearReleased && !staffReads(ctx) {
 		return Epoch{}, ErrNotFound
 	}
 	if err != nil {

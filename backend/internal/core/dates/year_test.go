@@ -12,6 +12,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/dates"
+	"github.com/helios57/schulkern/backend/internal/core/ical"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
@@ -163,7 +164,7 @@ func TestKinds(t *testing.T) {
 }
 
 func (s *site) nextYear() string {
-	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+	s.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17')`)
 	return s.text(`SELECT academic_year_id::text FROM academic_years WHERE name = '2027/28'`)
 }
 
@@ -543,5 +544,63 @@ func TestPlaces_ofAYearThatIsOver(t *testing.T) {
 		if d.Title != "Lager" || len(d.Places) != 1 || d.Places[0].SiteId != s.lernwil {
 			t.Errorf("the copy: %v", d)
 		}
+	}
+}
+
+// REQ-CUST-GOV-062: a school year in preparation and its dates are the office's. Nobody else finds the year, no calendar has its dates or holidays, and
+// nobody hears that one moved.
+func TestAYearInPreparation(t *testing.T) {
+	s := newSite(t)
+	next := s.nextYear()
+	s.exec(`UPDATE academic_years SET released_at = NULL WHERE academic_year_id = $1::uuid`, next)
+	s.exec(`INSERT INTO school_holidays (academic_year_id, name, first_day, last_day, kind_id) VALUES ($1::uuid, 'Herbstferien', '2027-10-11', '2027-10-22', $2::uuid)`, next, s.holidays)
+	saved, err := s.svc.SaveSchoolDate(s.as(karin), &corev1.SaveSchoolDateRequest{IdempotencyKey: key(), YearId: next, Date: &corev1.SchoolDate{Title: "Startfest", KindId: s.evening, FirstDay: day("2027-08-20")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, who := range []string{karin, office} {
+		if got := s.list(who, next); len(got.GetDates()) != 2 || len(got.GetYears()) != 2 {
+			t.Errorf("%s: %v", who, got)
+		}
+	}
+	for _, who := range []string{lukas, mirjam, nora} {
+		if got := s.list(who, ""); len(got.GetYears()) != 1 {
+			t.Errorf("%s reads that there is a next year: %v", who, got.GetYears())
+		}
+		_, err := s.svc.ListSchoolDates(s.as(who), &corev1.ListSchoolDatesRequest{YearId: next})
+		s.refused(who, err, codes.NotFound, "year")
+	}
+	q := ical.Asked{From: time.Date(2027, 8, 1, 0, 0, 0, 0, time.UTC)}
+	calendars := func() (out string) {
+		family, err := ical.Holidays{}.StudentEvents(context.Background(), s.pool, q, s.student("Leo Keller"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		staff, err := dates.CalendarSource{Clock: s.clock}.TeacherEvents(context.Background(), s.pool, q, s.user(karin))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range append(family, staff...) {
+			if !e.Start.Before(time.Date(2027, 8, 16, 0, 0, 0, 0, time.UTC)) { // the summer holidays are those of the year that is over
+				out += " " + e.Summary
+			}
+		}
+		return out
+	}
+	if got := calendars(); got != "" {
+		t.Errorf("a calendar has%s of the year in preparation", got)
+	}
+	d := s.list(karin, next).GetDates()
+	d = slices.DeleteFunc(d, func(x *corev1.SchoolDate) bool { return x.Id != saved.GetId() })
+	d[0].FirstDay, d[0].LastDay = day("2027-08-27"), day("2027-08-27")
+	if out, err := s.svc.SaveSchoolDate(s.as(karin), &corev1.SaveSchoolDateRequest{IdempotencyKey: key(), YearId: next, Date: d[0]}); err != nil || out.GetTold() != 0 {
+		t.Errorf("moving it tells %d: %v", out.GetTold(), err)
+	}
+	s.exec(`UPDATE academic_years SET released_at = '2027-06-14' WHERE academic_year_id = $1::uuid`, next)
+	if got := calendars(); got != " Herbstferien Startfest" {
+		t.Errorf("released, a calendar has%s", got)
+	}
+	if got := s.list(lukas, next); len(got.GetDates()) != 2 {
+		t.Errorf("released, a teacher reads %v", got.GetDates())
 	}
 }

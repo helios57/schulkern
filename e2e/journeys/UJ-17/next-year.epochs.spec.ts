@@ -35,7 +35,13 @@ async function createNextYear(page: Page, server: Server): Promise<void> {
         expectedVersion: current.settings!.version,
         section: {
           $case: 'calendar',
-          calendar: { yearId: '', firstDay: day('2027-08-16'), lastDay: day('2028-07-31'), holidays: [] },
+          calendar: {
+            yearId: '',
+            firstDay: day('2027-08-16'),
+            lastDay: day('2028-07-31'),
+            holidays: [],
+            released: false,
+          },
         },
       }),
     );

@@ -161,6 +161,13 @@ func startControl(a *app.App, fake *clocktest.FakeClock, mailer taggedMailer, id
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
+	mux.HandleFunc("POST /school-year/release", func(w http.ResponseWriter, r *http.Request) {
+		if err := releaseYear(r.Context(), db); err != nil {
+			http.Error(w, err.Error(), http.StatusConflict)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
 	// Profiling exists only here, in the test build (AGENTS.md §10): the standard pprof endpoints.
 	mux.HandleFunc("GET /debug/pprof/", httppprof.Index)
 	mux.HandleFunc("GET /debug/pprof/profile", httppprof.Profile)

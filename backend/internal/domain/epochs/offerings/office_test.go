@@ -373,7 +373,7 @@ func TestListEpochOfferings_ignoresTheNextYear(t *testing.T) {
 	s := newSite(t)
 	ctx := context.Background()
 	var next string
-	if err := s.pool.QueryRow(ctx, `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)') RETURNING academic_year_id::text`).Scan(&next); err != nil {
+	if err := s.pool.QueryRow(ctx, `INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-08-01)', '2026-08-17') RETURNING academic_year_id::text`).Scan(&next); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.pool.Exec(ctx, `INSERT INTO epochs (academic_year_id, number, active_period, enrolment_window, closing_week, draw_seed)

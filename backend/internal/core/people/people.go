@@ -140,7 +140,9 @@ type NewStudent struct {
 	// UserID links an existing account (the seed's personas); "" for none.
 	UserID    string
 	Enrolment Enrolment
-	External  *External // nil for a record added by hand
+	// Waits: she enters later, so nothing is enrolled here; schoolyear.Enter follows in the same transaction (slice 11A.2b).
+	Waits    bool
+	External *External // nil for a record added by hand
 	// CreatedBy is who added the record by hand ("" for an import and the seed).
 	CreatedBy string
 }
@@ -200,9 +202,9 @@ func AddStudent(ctx context.Context, db DB, now time.Time, s NewStudent) (string
 		return "", invalid("first_name")
 	case s.LastName == "":
 		return "", invalid("last_name")
-	case s.Enrolment.Grade < MinGrade || s.Enrolment.Grade > MaxGrade:
+	case !s.Waits && (s.Enrolment.Grade < MinGrade || s.Enrolment.Grade > MaxGrade):
 		return "", invalid("grade")
-	case s.Enrolment.ClassID == "":
+	case !s.Waits && s.Enrolment.ClassID == "":
 		return "", invalid("class_id")
 	case s.Locale != "" && i18n.Parse(string(s.Locale)) != s.Locale:
 		return "", invalid("locale")
@@ -238,6 +240,9 @@ func AddStudent(ctx context.Context, db DB, now time.Time, s NewStudent) (string
 		s.FirstName, s.LastName, birth, optional(email), s.UserID, string(s.Locale), source, extID, synced, s.CreatedBy, now).Scan(&id)
 	if err != nil {
 		return "", fmt.Errorf("people: adding a student: %w", err)
+	}
+	if s.Waits {
+		return id, nil
 	}
 	e := s.Enrolment
 	_, err = db.Exec(ctx, `
@@ -410,11 +415,13 @@ func MarkImported(ctx context.Context, db DB, userID string, e External) error {
 	return nil
 }
 
-// AddYear stores a school year [from, to) and returns its ID.
+// AddYear stores a school year [from, to) and returns its ID. It counts as released since its first day: whoever writes a year this way writes
+// its enrolments as facts (a next year of the settings is in preparation, settings.SaveCalendar).
 func AddYear(ctx context.Context, db DB, name string, from, to time.Time) (string, error) {
 	var id string
 	err := db.QueryRow(ctx, `
-		INSERT INTO academic_years (name, period) VALUES ($1, daterange($2::date, $3::date)) RETURNING academic_year_id::text`,
+		INSERT INTO academic_years (name, period, released_at) VALUES ($1, daterange($2::date, $3::date), $2::date::timestamp AT TIME ZONE 'Europe/Zurich')
+		RETURNING academic_year_id::text`,
 		name, from.Format(time.DateOnly), to.Format(time.DateOnly)).Scan(&id)
 	if err != nil {
 		return "", fmt.Errorf("people: adding a school year: %w", err)

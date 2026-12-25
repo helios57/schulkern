@@ -376,7 +376,7 @@ func TestExit_inTheSummer(t *testing.T) {
 	karin, _, _ := f.signIn(t, seed.Karin.Email)
 	lukas, petra := f.id(t, seed.Lukas.Email), f.id(t, petraEmail)
 	nora := f.text(t, `SELECT student_id::text FROM students WHERE external_id = 'S-1042'`)
-	f.exec(t, `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+	f.exec(t, `INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17')`)
 	f.exec(t, `INSERT INTO classes (academic_year_id, name, class_teacher_user_id) SELECT academic_year_id, '4./5. Klasse', $1::uuid FROM academic_years WHERE name = '2027/28'`, lukas)
 	f.exec(t, `INSERT INTO student_enrollments (student_id, class_id, grade, active_period, coach_user_id)
 		SELECT $1::uuid, class_id, 11, '[2027-08-16,2028-07-08)', NULL FROM classes WHERE name = '4./5. Klasse'`, nora)

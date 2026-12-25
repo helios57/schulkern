@@ -14,6 +14,7 @@ import { emergencyListChange } from './emergency-list-audit';
 import { loginServiceChange } from './login-audit';
 import { familyChange, linkExtras } from './family-audit';
 import { mealChange } from './meal-audit';
+import { yearChange } from './year-audit';
 
 /** The fields of a student's statistics as the audit row names them (slice 1A.10). */
 const STAT_FIELDS: Readonly<Record<string, I18nKey>> = {
@@ -146,6 +147,11 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   ROLES_CHANGED: 'people.trail.action.ROLES_CHANGED',
   COACH_CHANGED: 'people.trail.action.COACH_CHANGED',
   STUDENT_LEVEL_SET: 'people.trail.action.STUDENT_LEVEL_SET',
+  STUDENT_ENTERS: 'people.trail.action.STUDENT_ENTERS',
+  YEAR_STUDENT_SET: 'people.trail.action.YEAR_STUDENT_SET',
+  YEAR_GROUP_MOVED: 'people.trail.action.YEAR_GROUP_MOVED',
+  YEAR_CLASS_SET: 'people.trail.action.YEAR_CLASS_SET',
+  YEAR_RESET: 'people.trail.action.YEAR_RESET',
   STUDENT_GRID_UNLOCKED: 'people.trail.action.STUDENT_GRID_UNLOCKED',
   STUDENT_GRID_UNLOCK_REMOVED: 'people.trail.action.STUDENT_GRID_UNLOCK_REMOVED',
   COACH_DEPUTY_SET: 'people.trail.action.COACH_DEPUTY_SET',
@@ -239,7 +245,7 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
     actions: ['FIELD_CORRECTED', 'CORRECTION_REMOVED', 'PERSON_UPDATED', 'STATISTICS_CHANGED', 'CONTACT_CHANGED'],
     overrides: false,
   },
-  { id: 'created', key: 'people.trail.group.created', actions: ['PERSON_CREATED'], overrides: false },
+  { id: 'created', key: 'people.trail.group.created', actions: ['PERSON_CREATED', 'STUDENT_ENTERS'], overrides: false },
   {
     id: 'guardians',
     key: 'people.trail.group.guardians',
@@ -315,6 +321,10 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
       'DEVICE_REVOKED',
       'DEVICE_EXPIRED',
       'DEVICE_DAYS_CHANGED',
+      'YEAR_STUDENT_SET',
+      'YEAR_GROUP_MOVED',
+      'YEAR_CLASS_SET',
+      'YEAR_RESET',
     ],
     overrides: false,
   },
@@ -1228,6 +1238,8 @@ export class AuditText {
         return this.i18n.t(entry.after ? 'people.trail.change.coachRole' : 'people.trail.change.coachRoleGone');
       case 'STUDENT_LEVEL_SET':
         return this.i18n.t('people.trail.change.level', { before: entry.before, after: entry.after });
+      case 'STUDENT_ENTERS':
+        return this.i18n.t('people.trail.change.enters', { day: entry.after });
       case 'STUDENT_GRID_UNLOCKED':
         return this.i18n.t('people.trail.change.gridUnlocked', { grid: entry.after });
       case 'STUDENT_GRID_UNLOCK_REMOVED':
@@ -1365,6 +1377,7 @@ export class AuditText {
       emergencyListChange(this.i18n, entry) ??
       dateChange(this.i18n, entry) ??
       familyChange(this.i18n, entry) ??
+      yearChange(this.i18n, entry) ??
       entry.action
     );
   }

@@ -131,7 +131,7 @@ func (s *Service) access(ctx context.Context, db Querier, p session.Principal, c
 	c := class{id: classID}
 	err := db.QueryRow(ctx, `
 		SELECT c.name, coalesce(c.class_teacher_user_id::text, ''), y.academic_year_id::text, lower(y.period), upper(y.period)
-		FROM classes c JOIN academic_years y USING (academic_year_id)
+		FROM classes c JOIN released_years y USING (academic_year_id)
 		WHERE c.class_id = $1::uuid AND y.period @> $2::date`, classID, s.today().Format(time.DateOnly)).
 		Scan(&c.name, &c.teacher, &c.yearID, &c.from, &c.to)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -157,7 +157,7 @@ func (s *Service) ListChoreClasses(ctx context.Context, _ *corev1.ListChoreClass
 	all := p.Roles&(authz.Office|authz.RoleTeacher|authz.RoleCareStaff) != 0
 	rows, err := s.pool.Query(ctx, `
 		SELECT c.class_id::text, c.name, coalesce(c.class_teacher_user_id = $1::uuid, false)
-		FROM classes c JOIN academic_years y USING (academic_year_id)
+		FROM classes c JOIN released_years y USING (academic_year_id)
 		WHERE y.period @> $2::date AND c.archived_at IS NULL AND ($3 OR c.class_teacher_user_id = $1::uuid)
 		ORDER BY c.name`, p.UserID, s.today().Format(time.DateOnly), all)
 	if err != nil {
@@ -305,7 +305,7 @@ func (s *Service) ListFamilyChores(ctx context.Context, _ *corev1.ListFamilyChor
 			return err
 		}
 		return assignments(ctx, tx, out.Students,
-			`ch.academic_year_id = (SELECT academic_year_id FROM academic_years WHERE period @> $2::date)`, today)
+			`ch.academic_year_id = (SELECT academic_year_id FROM released_years WHERE period @> $2::date)`, today)
 	})
 	if err != nil {
 		return nil, s.done("reading the family's chores", err)

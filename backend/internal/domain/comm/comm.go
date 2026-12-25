@@ -19,8 +19,9 @@ const Name = "comm"
 // Feature is the comm feature for the catalog of the composition root (internal/app).
 func Feature() feature.Feature {
 	return feature.Feature{
-		Name:     Name,
-		Services: []*grpc.ServiceDesc{&commv1.AnnouncementService_ServiceDesc, &commv1.ConferenceService_ServiceDesc, &commv1.ConsentService_ServiceDesc, &commv1.MessageService_ServiceDesc, &commv1.ChildCalendarService_ServiceDesc, &commv1.PhoneListService_ServiceDesc, &commv1.CommSettingsService_ServiceDesc},
+		Name:       Name,
+		SchoolYear: feature.SchoolYear{Nothing: "announcements, conferences and consents belong to a day or to a child, not to a school year"},
+		Services:   []*grpc.ServiceDesc{&commv1.AnnouncementService_ServiceDesc, &commv1.ConferenceService_ServiceDesc, &commv1.ConsentService_ServiceDesc, &commv1.MessageService_ServiceDesc, &commv1.ChildCalendarService_ServiceDesc, &commv1.PhoneListService_ServiceDesc, &commv1.CommSettingsService_ServiceDesc},
 		Register: func(r *feature.Registrar) error {
 			s := NewService(r.Deps)
 			r.Service(&commv1.AnnouncementService_ServiceDesc, AnnouncementService{Service: s})

@@ -77,7 +77,7 @@ const apptSelect = `
 	SELECT a.appointment_id::text, a.coach_user_id::text, u.first_name || ' ' || u.last_name, a.grid_id::text, a.weekday,
 	       coalesce(a.window_id::text, ''), coalesce(to_char(coalesce(a.starts_at, w.starts_at), 'HH24:MI'), ''),
 	       coalesce(to_char(coalesce(a.ends_at, w.ends_at), 'HH24:MI'), ''), a.repeat, a.first_day, a.last_day,
-	       coalesce(a.last_day, (SELECT upper(y.period) - 1 FROM academic_years y WHERE y.period @> a.first_day), a.first_day),
+	       coalesce(a.last_day, (SELECT upper(y.period) - 1 FROM released_years y WHERE y.period @> a.first_day), a.first_day),
 	       a.note, coalesce(a.override_reason, ''), a.row_version,
 	       coalesce((SELECT g.colour FROM coaching_grid_settings g WHERE g.grid_id = a.grid_id), 0)::integer
 	FROM coaching_appointments a JOIN users u ON u.user_id = a.coach_user_id
@@ -303,7 +303,7 @@ func (c *CoachingService) ListCoachingAppointments(ctx context.Context, req *epo
 	if err != nil {
 		return nil, s.done("finding the epoch", err)
 	}
-	where := `a.first_day <= $1::date AND coalesce(a.last_day, (SELECT upper(y.period) - 1 FROM academic_years y WHERE y.period @> a.first_day), a.first_day) >= $2::date
+	where := `a.first_day <= $1::date AND coalesce(a.last_day, (SELECT upper(y.period) - 1 FROM released_years y WHERE y.period @> a.first_day), a.first_day) >= $2::date
 		AND coalesce((SELECT g.enabled FROM coaching_grid_settings g WHERE g.grid_id = a.grid_id), false)`
 	args := []any{e.Last.Format(time.DateOnly), e.First.Format(time.DateOnly)}
 	out := &epochsv1.ListCoachingAppointmentsResponse{}
@@ -420,7 +420,7 @@ func coachsOwn(ctx context.Context, db querier, e catalog.Epoch, coach string) (
 // shownIn reads the appointments that match the condition (SQL over a, with $3) and that a week of the epoch shows: their grid has
 // Coaching-Termine on and they take place on a day of the epoch that is no school holiday.
 func shownIn(ctx context.Context, db querier, e catalog.Epoch, where string, arg any) ([]*appt, error) {
-	list, err := loadAppts(ctx, db, `a.first_day <= $1::date AND coalesce(a.last_day, (SELECT upper(y.period) - 1 FROM academic_years y WHERE y.period @> a.first_day), a.first_day) >= $2::date
+	list, err := loadAppts(ctx, db, `a.first_day <= $1::date AND coalesce(a.last_day, (SELECT upper(y.period) - 1 FROM released_years y WHERE y.period @> a.first_day), a.first_day) >= $2::date
 		AND coalesce((SELECT g.enabled FROM coaching_grid_settings g WHERE g.grid_id = a.grid_id), false) AND `+where,
 		false, e.Last.Format(time.DateOnly), e.First.Format(time.DateOnly), arg)
 	if err != nil || len(list) == 0 {

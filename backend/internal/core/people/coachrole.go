@@ -225,7 +225,7 @@ func CoachesOn(ctx context.Context, db Querier, day, today time.Time, choice boo
 		WITH known AS (
 			SELECT coalesce(e.coach_user_id, c.class_teacher_user_id) AS coach, `+siteOfClass+` AS site, e.active_period @> $1::date AS shown
 			FROM student_enrollments e JOIN classes c USING (class_id) WHERE e.active_period @> $1::date OR e.active_period @> $2::date
-			UNION ALL SELECT c.class_teacher_user_id, `+siteOfClass+`, false FROM classes c JOIN academic_years y USING (academic_year_id)
+			UNION ALL SELECT c.class_teacher_user_id, `+siteOfClass+`, false FROM classes c JOIN released_years y USING (academic_year_id)
 			WHERE y.period @> $2::date AND c.archived_at IS NULL)
 		SELECT u.user_id::text, u.first_name, u.last_name, coalesce(array_agg(DISTINCT k.site::text) FILTER (WHERE k.site IS NOT NULL), '{}'), may_coach(u.user_id)
 		FROM users u LEFT JOIN known k ON k.coach = u.user_id

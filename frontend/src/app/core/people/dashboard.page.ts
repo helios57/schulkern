@@ -14,6 +14,7 @@ import { SessionStore } from '../rpc/session.store';
 import { deviceChange } from './device-audit';
 import { familyChange } from './family-audit';
 import { mealChange } from './meal-audit';
+import { yearChange, yearChoice } from './year-audit';
 import { AuditText, drawn } from './audit-text';
 import { dayTime, phases, range, running, share, unconfirmed } from './enrolment-card';
 import { Text, zurichDateTime, zurichDay } from './labels';
@@ -263,6 +264,8 @@ export class DashboardPage {
         return this.i18n.t('people.audit.coachChanged', { name, before: entry.before, after: entry.after });
       case 'STUDENT_LEVEL_SET':
         return this.i18n.t('people.audit.level', { name, before: entry.before, after: entry.after });
+      case 'STUDENT_ENTERS':
+        return this.i18n.t('people.audit.enters', { name, day: entry.after });
       case 'STUDENT_GRID_UNLOCKED':
         return this.i18n.t('people.audit.gridUnlocked', { name, grid: entry.after });
       case 'STUDENT_GRID_UNLOCK_REMOVED':
@@ -360,6 +363,10 @@ export class DashboardPage {
     }
     const family = familyChange(this.i18n, entry);
     if (family) return `${entry.subjectName}: ${family}`;
+    if (entry.action === 'YEAR_STUDENT_SET')
+      return this.i18n.t('people.audit.year.student', { name, after: yearChoice(this.i18n, entry.after) });
+    const year = yearChange(this.i18n, entry);
+    if (year) return this.i18n.t('people.audit.year', { after: year });
     return mealChange(this.i18n, entry) ?? deviceChange(this.i18n, entry) ?? entry.action;
   }
 

@@ -495,7 +495,7 @@ func TestDiagnosis_betweenTwoYears(t *testing.T) {
 	d.ok(second(d.write(d.as("Andrea Brunner"), d.leo, 0, finding, false)))
 	d.ok(d.consent(d.as("Mirjam Keller"), d.leo, true))
 	d.exec(`UPDATE diagnosis_settings SET retention_years = 1`)
-	d.exec(`WITH y AS (INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-31)') RETURNING academic_year_id)
+	d.exec(`WITH y AS (INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-31)', '2026-08-17') RETURNING academic_year_id)
 		INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Neue Klasse' FROM y`)
 	version := int64(1)
 	at := func(day string) {

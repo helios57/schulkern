@@ -131,6 +131,8 @@ type Calendar struct {
 	YearID      string
 	First, Last time.Time
 	Holidays    []Holiday
+	// Released: the year is no preparation (slice 11A.2a); a next year that is not is for the office only.
+	Released bool
 }
 
 // SignIn is the sign-in besides the sign-in link, which is always on, and the login grade.
@@ -230,9 +232,16 @@ func Read(ctx context.Context, db Querier, today time.Time) (All, error) {
 	}
 	id, err := yearOf(ctx, db, today, &a.Calendar)
 	a.Calendar.YearID = id
-	if err != nil || id == "" {
+	if err != nil {
 		return a, err
 	}
+	if a.NextCalendar, err = nextYear(ctx, db, today, id); err != nil {
+		return All{}, err
+	}
+	if id == "" {
+		return a, nil
+	}
+	a.Calendar.Released = true
 	rows, err := db.Query(ctx, `
 		SELECT name, first_day, last_day FROM school_holidays
 		WHERE academic_year_id = $1::uuid ORDER BY first_day, last_day, name`, id)
@@ -243,22 +252,19 @@ func Read(ctx context.Context, db Querier, today time.Time) (All, error) {
 	if err != nil {
 		return All{}, fmt.Errorf("settings: reading the holidays: %w", err)
 	}
-	if a.NextCalendar, err = nextYear(ctx, db, a.Calendar.Last); err != nil {
-		return All{}, err
-	}
 	a.CanCreateNext = a.NextCalendar.YearID == "" && !a.Calendar.First.After(today)
 	return a, nil
 }
 
-// nextYear reads the first school year that begins after the day after, with its holidays; a zero
-// Calendar when there is none (slice 1D.19).
-func nextYear(ctx context.Context, db Querier, after time.Time) (Calendar, error) {
+// nextYear reads the first school year besides the current one (its ID, "" for none) that is not over, with its holidays: the one the school
+// prepares, or a released one that has not begun; a zero Calendar when there is none (slices 1D.19, 11A.2a).
+func nextYear(ctx context.Context, db Querier, today time.Time, current string) (Calendar, error) {
 	var c Calendar
 	err := db.QueryRow(ctx, `
-		SELECT academic_year_id::text, lower(period), upper(period) - 1 FROM academic_years
-		WHERE lower(period) > $1::date
+		SELECT academic_year_id::text, lower(period), upper(period) - 1, year_released(academic_year_id) FROM academic_years
+		WHERE upper(period) > $1::date AND academic_year_id::text <> $2
 		ORDER BY lower(period)
-		LIMIT 1`, after.Format(time.DateOnly)).Scan(&c.YearID, &c.First, &c.Last)
+		LIMIT 1`, today.Format(time.DateOnly), current).Scan(&c.YearID, &c.First, &c.Last, &c.Released)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Calendar{}, nil
 	}
@@ -278,11 +284,11 @@ func nextYear(ctx context.Context, db Querier, after time.Time) (Calendar, error
 }
 
 // yearOf finds the school year that holds today, else the next one, and fills its days; "" when
-// there is none (also when every year has ended).
+// there is none (also when every year has ended). A year in preparation is neither (docs/architecture/SCHOOL-YEAR.md §2).
 func yearOf(ctx context.Context, db DB, today time.Time, c *Calendar) (string, error) {
 	var id string
 	err := db.QueryRow(ctx, `
-		SELECT academic_year_id::text, lower(period), upper(period) - 1 FROM academic_years
+		SELECT academic_year_id::text, lower(period), upper(period) - 1 FROM released_years
 		WHERE upper(period) > $1::date
 		ORDER BY lower(period)
 		LIMIT 1`, today.Format(time.DateOnly)).Scan(&id, &c.First, &c.Last)
@@ -460,7 +466,7 @@ func SaveCalendar(ctx context.Context, tx Querier, today time.Time, c Calendar) 
 		var ahead int
 		var lastDay *time.Time
 		if err := tx.QueryRow(ctx, `
-			SELECT count(*) FILTER (WHERE lower(period) > $1::date), max(upper(period) - 1)
+			SELECT count(*) FILTER (WHERE lower(period) > $1::date OR NOT year_released(academic_year_id)), max(upper(period) - 1)
 			FROM academic_years WHERE upper(period) > $1::date`, today.Format(time.DateOnly)).Scan(&ahead, &lastDay); err != nil {
 			return fmt.Errorf("settings: reading the school years: %w", err)
 		}
@@ -502,6 +508,10 @@ func SaveCalendar(ctx context.Context, tx Querier, today time.Time, c Calendar) 
 		err = tx.QueryRow(ctx, `
 			INSERT INTO academic_years (name, period) VALUES ($1, daterange($2::date, $3::date))
 			RETURNING academic_year_id::text`, name, first, end).Scan(&id)
+		if err == nil {
+			// The first year of an installation has nothing to be prepared from, and prepare_year does nothing.
+			_, err = tx.Exec(ctx, `SELECT prepare_year($1::uuid)`, id)
+		}
 	} else {
 		_, err = tx.Exec(ctx, `UPDATE academic_years SET name = $2, period = daterange($3::date, $4::date) WHERE academic_year_id = $1::uuid`,
 			id, name, first, end)

@@ -24,6 +24,7 @@ import type people from '../../../i18n/de-CH/people.json';
 import type reflection from '../../../i18n/de-CH/reflection.json';
 import type reports from '../../../i18n/de-CH/reports.json';
 import type requests from '../../../i18n/de-CH/requests.json';
+import type schoolyear from '../../../i18n/de-CH/schoolyear.json';
 import type schedules from '../../../i18n/de-CH/schedules.json';
 import type visits from '../../../i18n/de-CH/visits.json';
 import type missing from '../../../i18n/de-CH/missing.json';
@@ -65,6 +66,7 @@ interface Dictionaries {
   missing: typeof missing;
   attendance: typeof attendance;
   safety: typeof safety;
+  schoolyear: typeof schoolyear;
   settings: typeof settings;
   shell: typeof shell;
   staff: typeof staff;

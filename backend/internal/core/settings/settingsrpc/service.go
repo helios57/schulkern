@@ -130,7 +130,17 @@ func (s *Service) GetSchoolSettings(ctx context.Context, _ *corev1.GetSchoolSett
 	if err != nil {
 		return nil, s.internal("reading", err)
 	}
-	return &corev1.GetSchoolSettingsResponse{Settings: Proto(a)}, nil
+	return &corev1.GetSchoolSettingsResponse{Settings: Proto(forReader(a, p.Roles))}, nil
+}
+
+// forReader leaves out what a reader may not learn: a next school year in preparation is for the office (REQ-CUST-GOV-062), and whether one can
+// be created for the school admin, because the answer would tell.
+func forReader(a settings.All, roles authz.Role) settings.All {
+	if !a.NextCalendar.Released && roles&authz.Office == 0 {
+		a.NextCalendar = settings.Calendar{}
+	}
+	a.CanCreateNext = a.CanCreateNext && roles.Has(authz.RoleSchoolAdmin)
+	return a
 }
 
 // SaveSchoolSettings saves one section once per idempotency key: audited and live when it changed
@@ -535,7 +545,7 @@ func (s *Service) publish(ctx context.Context, tx pgx.Tx, p session.Principal, n
 		}
 		// The event reaches the whole school: the usage counts are for the school admin only
 		// (GetSchoolSettings), so they leave it out.
-		shared := after
+		shared := forReader(after, 0) // the office loads a year in preparation itself
 		shared.Reach = nil
 		shared.Windows = append([]settings.TimeWindow(nil), after.Windows...)
 		for i := range shared.Windows {
@@ -1019,7 +1029,7 @@ func RoleNamesProto(names i18n.RoleNames) []*corev1.RoleName {
 func Proto(a settings.All) *corev1.SchoolSettings {
 	out := &corev1.SchoolSettings{
 		School:   &corev1.SchoolIdentity{Name: a.School.Name, ShortName: a.School.ShortName, PrivacyUrl: a.School.PrivacyURL, Phone: a.School.Phone},
-		Calendar: &corev1.SchoolCalendar{FirstDay: dateProto(a.Calendar.First), LastDay: dateProto(a.Calendar.Last), YearId: a.Calendar.YearID},
+		Calendar: &corev1.SchoolCalendar{FirstDay: dateProto(a.Calendar.First), LastDay: dateProto(a.Calendar.Last), YearId: a.Calendar.YearID, Released: a.Calendar.Released},
 		SignIn:   &corev1.SignInSettings{Microsoft: a.SignIn.Microsoft, Google: a.SignIn.Google, LoginGrade: int32(a.SignIn.LoginGrade)},
 		Version:  a.Version,
 		Noon:     a.Noon,
@@ -1041,7 +1051,7 @@ func Proto(a settings.All) *corev1.SchoolSettings {
 	}
 	if a.NextCalendar.YearID != "" {
 		n := a.NextCalendar
-		out.NextCalendar = &corev1.SchoolCalendar{FirstDay: dateProto(n.First), LastDay: dateProto(n.Last), YearId: n.YearID}
+		out.NextCalendar = &corev1.SchoolCalendar{FirstDay: dateProto(n.First), LastDay: dateProto(n.Last), YearId: n.YearID, Released: n.Released}
 		for _, h := range n.Holidays {
 			out.NextCalendar.Holidays = append(out.NextCalendar.Holidays, &corev1.Holiday{Name: h.Name, FirstDay: dateProto(h.First), LastDay: dateProto(h.Last)})
 		}

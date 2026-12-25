@@ -76,7 +76,7 @@ func TestAt(t *testing.T) {
 	want("2027-01-11", " here 2027-01-11 here 2027-01-11 here 2027-01-11")
 	want("2027-03-01", " here 2027-03-01 here 2027-03-01 left 2027-02-28")
 	want("2027-07-20", " here 2027-07-02 here 2027-07-02 left 2027-02-28")
-	exec(`WITH y AS (INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-31)') RETURNING academic_year_id)
+	exec(`WITH y AS (INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-31)', '2026-08-17') RETURNING academic_year_id)
 		INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Neue Klasse' FROM y`)
 	// The year has begun, and nobody is in it: that says nothing, however long it takes.
 	want("2027-12-01", " here 2027-07-02 here 2027-07-02 left 2027-02-28")
@@ -97,4 +97,62 @@ func TestAt(t *testing.T) {
 	if _, _, err := attending.At(ctx, pool, time.Time{}); err == nil {
 		t.Error("answered without a database")
 	}
+}
+
+// REQ-CUST-GOV-062, REQ-CUST-GOV-072: a school year in preparation makes nobody leave and nobody enrolled, also after its first day, and its 30 days
+// begin with the release.
+func TestAt_aYearInPreparation(t *testing.T) {
+	t.Parallel()
+	ctx, pool := context.Background(), testfx.NewPool(t)
+	one := func(sql string, args ...any) (out string) {
+		t.Helper()
+		if err := pool.QueryRow(ctx, sql, args...).Scan(&out); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	leo := one(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
+	norah := one(`SELECT student_id::text FROM students WHERE first_name = 'Norah' AND last_name = 'Keller'`)
+	year := one(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-31)') RETURNING academic_year_id::text`)
+	one(`SELECT 'prepared' FROM (SELECT prepare_year($1::uuid)) x`, year)
+	one(`INSERT INTO year_student_choices (academic_year_id, student_id, goes, seen, set_at) VALUES ($1::uuid, $2::uuid, true, '', '2027-05-10T08:00Z') RETURNING student_id::text`, year, leo)
+	noa := one(`WITH s AS (INSERT INTO students (first_name, last_name, preferred_locale, created_at, updated_at) VALUES ('Noa', 'Zimmerli', 'de-CH', '2027-05-10T08:00Z', '2027-05-10T08:00Z') RETURNING student_id)
+		INSERT INTO student_entries (student_id, first_day, grade, class_id, source, entered_at)
+		SELECT student_id, '2027-08-16', 1, (SELECT class_id FROM classes WHERE academic_year_id = $1::uuid AND name = 'Basisstufe'), 'OFFICE', '2027-05-10T08:00Z' FROM s RETURNING student_id::text`, year)
+	want := func(day, leoOn, norahOn string, gone int) {
+		t.Helper()
+		at, err := time.Parse(time.DateOnly, day)
+		if err != nil {
+			t.Fatal(err)
+		}
+		here, left, err := attending.At(ctx, pool, at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		on := func(id string) string {
+			if d, ok := here[id]; ok {
+				return d.Format(time.DateOnly)
+			}
+			return ""
+		}
+		if _, was := left[noa]; was || on(noa) != "" {
+			t.Errorf("%s: a child who enters counts as at the school (%s) or as gone (%v)", day, on(noa), was)
+		}
+		if on(leo) != leoOn || on(norah) != norahOn || len(left) != gone {
+			t.Errorf("%s: Leo %q, Norah %q, %d gone; want %q, %q, %d", day, on(leo), on(norah), len(left), leoOn, norahOn, gone)
+		}
+	}
+	want("2027-05-10", "2027-05-10", "2027-05-10", 0)
+	want("2027-07-20", "2027-07-02", "2027-07-02", 0)
+	want("2027-10-20", "2027-07-02", "2027-07-02", 0) // nobody has released it, long after its first day
+	// Released late, on 20 October, with Norah alone: whoever is not in it has the 30 days from then on.
+	one(`UPDATE academic_years SET released_at = '2027-10-20T08:00Z' WHERE academic_year_id = $1::uuid RETURNING name`, year)
+	one(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id)
+		SELECT $1::uuid, '[2027-08-16,2028-07-31)', 9, class_id FROM classes WHERE academic_year_id = $2::uuid ORDER BY name LIMIT 1 RETURNING student_id::text`, norah, year)
+	want("2027-11-18", "2027-07-02", "2027-11-18", 0)
+	all, err := pool.Exec(ctx, `SELECT 1 FROM student_enrollments WHERE active_period @> '2027-07-02'::date`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want("2027-11-19", "", "2027-11-19", int(all.RowsAffected())-1)
 }

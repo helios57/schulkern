@@ -351,7 +351,7 @@ func TestTemplate_twoAdmins(t *testing.T) {
 		want(t, stale, codes.Aborted, "stale")
 	}
 	// In the next school year the template can be read, not changed.
-	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+	s.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17')`)
 	s.clock.Set(at(2028, time.April, 10))
 	if !s.get(id).Past {
 		t.Error("a template of the last school year is not past")

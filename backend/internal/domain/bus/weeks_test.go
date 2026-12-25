@@ -53,7 +53,7 @@ func TestWeeks_theTurnOfTheSchoolYear(t *testing.T) {
 		t.Errorf("this year: %v", got)
 	}
 
-	d.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+	d.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17')`)
 	d.exec(`INSERT INTO student_enrollments (student_id, class_id, grade, active_period) SELECT student_id, class_id, grade, '[2027-08-16,2028-07-08)' FROM student_enrollments
 		WHERE student_id = ANY($1::uuid[]) AND active_period @> '2027-06-01'::date`, []string{mael, anna, lara})
 	for _, today := range []struct {

@@ -45,7 +45,9 @@ export class SettingsApi {
       const counts =
         !!held && [...held.timeWindows, ...held.timeGrids, ...held.rooms, ...held.subjects].some((x) => x.uses > 0);
       // The event says nothing about whom a switch-off reaches either (slice 5A.3).
-      if (changed && (counts || held?.reach)) void this.load().catch(() => undefined);
+      // And nothing about a next school year in preparation, which is for the office alone (slice 11A.2a).
+      if (changed && (counts || held?.reach || held?.nextCalendar?.yearId || held?.canCreateNextYear))
+        void this.load().catch(() => undefined);
       else if (changed) this.take(changed);
     });
     const snapshots = events.snapshots.subscribe(() => void this.load().catch(() => undefined));

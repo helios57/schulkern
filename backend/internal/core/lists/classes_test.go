@@ -70,7 +70,7 @@ func line(c *corev1.ClassListChild) string {
 func (s *school) years() (before, after string) {
 	s.t.Helper()
 	add := func(name, period string) string {
-		return s.text(`INSERT INTO academic_years (name, period) VALUES ($1, $2::daterange) RETURNING academic_year_id::text`, name, period)
+		return s.text(`INSERT INTO academic_years (name, period, released_at) VALUES ($1, $2::daterange, '2026-08-17') RETURNING academic_year_id::text`, name, period)
 	}
 	before, after = add("2025/26", "[2025-08-18,2026-07-04)"), add("2027/28", "[2027-08-16,2028-07-08)")
 	class := func(year, name, teacher string) string {
@@ -202,7 +202,7 @@ func TestClassList_ownSites(t *testing.T) {
 		first, list := s.classes(s.as(who), year)
 		return fmt.Sprintf("%d %v %v", len(list), first.Head.NoOwnSite, first.Head.OthersOnly)
 	}
-	empty := s.text(`INSERT INTO academic_years (name, period) VALUES ('2028/29', '[2028-08-14,2029-07-07)') RETURNING academic_year_id::text`)
+	empty := s.text(`INSERT INTO academic_years (name, period, released_at) VALUES ('2028/29', '[2028-08-14,2029-07-07)', '2026-08-17') RETURNING academic_year_id::text`)
 	s.exec(`UPDATE student_enrollments SET coach_user_id = NULL WHERE coach_user_id = $1::uuid`, s.user("Ruth Ammann"))
 	for _, c := range [][3]string{{"Simon Hunziker", before, "0 false true"}, {"Simon Hunziker", empty, "0 false false"}, {"Ruth Ammann", "", "0 true true"}} {
 		if got := why(c[0], c[1]); got != c[2] {

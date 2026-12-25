@@ -41,7 +41,7 @@ func Concerned(ctx context.Context, db Querier, now time.Time, d Day, siteID, at
 		   OR r.bits & $4 <> 0 AND NOT EXISTS (
 		        SELECT 1 FROM staff_members m JOIN staff_plan_parts p USING (member_id) WHERE m.user_id = u.user_id
 		        AND p.valid_from >= coalesce((SELECT max(valid_from) FROM staff_plans s WHERE s.member_id = m.member_id AND s.valid_from <= $5::date), $5::date))
-		   OR EXISTS (SELECT 1 FROM classes c JOIN academic_years y USING (academic_year_id) WHERE c.class_teacher_user_id = u.user_id AND y.period @> $5::date
+		   OR EXISTS (SELECT 1 FROM classes c JOIN released_years y USING (academic_year_id) WHERE c.class_teacher_user_id = u.user_id AND y.period @> $5::date
 		        AND coalesce(coalesce(c.site_id, (SELECT site_id FROM sites ORDER BY site_id LIMIT 1))::text, '') = $6))
 		ORDER BY u.user_id`, there, now, int32(authz.Office), int32(planned), d.Date, siteID)
 	if err != nil {

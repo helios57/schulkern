@@ -301,7 +301,7 @@ func TestTheListInTheSummer(t *testing.T) {
 	if n := list(july); n != 1 {
 		t.Errorf("in July: %d entries, want only the student who was there at the end", n)
 	}
-	if _, err := pool.Exec(ctx, `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`); err != nil {
+	if _, err := pool.Exec(ctx, `INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17')`); err != nil {
 		t.Fatal(err)
 	}
 	// The new school year has no classes yet, then the first of them: nobody has left, but for whoever had left before (#499).

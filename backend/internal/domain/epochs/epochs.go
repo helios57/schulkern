@@ -50,8 +50,9 @@ type catalogServer struct {
 // Feature is the epochs feature for the catalog of the composition root (internal/app).
 func Feature() feature.Feature {
 	return feature.Feature{
-		Name:     Name,
-		Services: []*grpc.ServiceDesc{&epochsv1.CatalogService_ServiceDesc, &epochsv1.ModuleService_ServiceDesc, &epochsv1.PlanService_ServiceDesc, &epochsv1.EnrolmentAdminService_ServiceDesc, &epochsv1.CoachService_ServiceDesc, &epochsv1.TeacherService_ServiceDesc, &epochsv1.SelfModuleService_ServiceDesc, &epochsv1.ExportService_ServiceDesc, &epochsv1.CatalogImportService_ServiceDesc, &epochsv1.DaySheetService_ServiceDesc, &epochsv1.CompletionService_ServiceDesc, &epochsv1.CoachingService_ServiceDesc, &epochsv1.ReflectionCatalogService_ServiceDesc, &epochsv1.TimetableService_ServiceDesc, &epochsv1.EnrolmentRuleService_ServiceDesc, &epochsv1.PlanTextService_ServiceDesc, &epochsv1.PlanOverviewService_ServiceDesc, &epochsv1.EvaluationService_ServiceDesc, &epochsv1.SurveyService_ServiceDesc, &epochsv1.ReportService_ServiceDesc},
+		Name:       Name,
+		SchoolYear: feature.SchoolYear{Nothing: "every epoch, offering, plan and unlock belongs to one school year of its own; those of the next year are planned in it"},
+		Services:   []*grpc.ServiceDesc{&epochsv1.CatalogService_ServiceDesc, &epochsv1.ModuleService_ServiceDesc, &epochsv1.PlanService_ServiceDesc, &epochsv1.EnrolmentAdminService_ServiceDesc, &epochsv1.CoachService_ServiceDesc, &epochsv1.TeacherService_ServiceDesc, &epochsv1.SelfModuleService_ServiceDesc, &epochsv1.ExportService_ServiceDesc, &epochsv1.CatalogImportService_ServiceDesc, &epochsv1.DaySheetService_ServiceDesc, &epochsv1.CompletionService_ServiceDesc, &epochsv1.CoachingService_ServiceDesc, &epochsv1.ReflectionCatalogService_ServiceDesc, &epochsv1.TimetableService_ServiceDesc, &epochsv1.EnrolmentRuleService_ServiceDesc, &epochsv1.PlanTextService_ServiceDesc, &epochsv1.PlanOverviewService_ServiceDesc, &epochsv1.EvaluationService_ServiceDesc, &epochsv1.SurveyService_ServiceDesc, &epochsv1.ReportService_ServiceDesc},
 		Register: func(r *feature.Registrar) error {
 			planner := plans.NewService(r.Pool, r.Clock, r.Log)
 			// A cancel ends the enrolments of the offering and a raised maximum promotes its waitlist (slice 2D.3).

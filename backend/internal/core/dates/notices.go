@@ -53,6 +53,11 @@ func (t *teller) about(ctx context.Context, tx pgx.Tx, before, after *Date) erro
 	if before == nil || before.Draft {
 		return nil
 	}
+	// Of a school year in preparation nobody hears (REQ-CUST-GOV-062).
+	var released bool
+	if err := tx.QueryRow(ctx, `SELECT year_released($1::uuid)`, before.YearID).Scan(&released); err != nil || !released {
+		return err
+	}
 	moved := after != nil && encode(*before) != encode(*after)
 	if !moved && after != nil && before.TeamOnly == after.TeamOnly && slices.Equal(before.Places, after.Places) {
 		return nil

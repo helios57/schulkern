@@ -20,7 +20,7 @@ import (
 // nextYear makes the school year 2027/28 with a class for a child and its coach, and goes to the day.
 func (s *site) nextYear(day time.Time, student, coachName string) {
 	s.t.Helper()
-	s.exec(`INSERT INTO academic_years (name, period) SELECT '2027/28', '[2027-08-02,2028-07-01)' WHERE NOT EXISTS (SELECT 1 FROM academic_years WHERE name = '2027/28')`)
+	s.exec(`INSERT INTO academic_years (name, period, released_at) SELECT '2027/28', '[2027-08-02,2028-07-01)', '2026-08-17' WHERE NOT EXISTS (SELECT 1 FROM academic_years WHERE name = '2027/28')`)
 	s.exec(`INSERT INTO classes (academic_year_id, name, site_id, class_teacher_user_id) SELECT academic_year_id, 'Neue Klasse', $1::uuid, $2::uuid FROM academic_years WHERE name = '2027/28'`, s.lernwil, s.user(coachName))
 	s.exec(`INSERT INTO student_enrollments (student_id, class_id, grade, active_period, coach_user_id)
 		SELECT $1::uuid, (SELECT class_id FROM classes WHERE name = 'Neue Klasse'), 8, period, $2::uuid FROM academic_years WHERE name = '2027/28'`, student, s.user(coachName))

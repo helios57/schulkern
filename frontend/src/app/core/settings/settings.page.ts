@@ -209,7 +209,12 @@ export class SettingsPage {
   protected readonly year = computed(() => yearLabel(this.settings()?.calendar));
   protected readonly yearDates = computed(() => yearDates(this.settings()?.calendar));
   /** Which school year the calendar card shows: the current one, or the one after it (slice 1D.19). */
-  protected readonly yearView = signal<'current' | 'next'>('current');
+  private readonly chosenYear = signal<'current' | 'next'>('current');
+  /** Between two years, while the next one is in preparation, there is no current one: the card shows the next. */
+  protected readonly yearView = computed(() => {
+    const s = this.settings();
+    return !s?.calendar?.yearId && s?.nextCalendar?.yearId ? 'next' : this.chosenYear();
+  });
   /** The calendar the card shows; the current one while no next year exists. */
   protected readonly shownCalendar = computed(() => {
     const s = this.settings();
@@ -221,6 +226,11 @@ export class SettingsPage {
   protected readonly creatingNext = signal(false);
   /** The choice between the two years is offered once a next year exists. */
   protected readonly hasNext = computed(() => !!this.settings()?.nextCalendar?.yearId);
+  /** The name of the next school year while the school prepares it, "" for none (slice 11A.2a). */
+  protected readonly preparing = computed(() => {
+    const next = this.settings()?.nextCalendar;
+    return next?.yearId && !next.released ? yearLabel(next) : '';
+  });
   protected readonly canCreateNext = computed(() => !!this.settings()?.canCreateNextYear);
   /** The switchable sign-in methods and whether each is on (the sign-in link is always on). */
   protected readonly methods = computed(() => {
@@ -362,7 +372,7 @@ export class SettingsPage {
   );
 
   constructor() {
-    inject(WayBack).keep('settings.year', this.yearView);
+    inject(WayBack).keep('settings.year', this.chosenYear);
     this.api.load().catch((error: unknown) => {
       console.warn('the settings did not load', error);
       this.failed.set(true);
@@ -413,7 +423,7 @@ export class SettingsPage {
     });
     // The next year is gone (or none was made): the card shows the current year again.
     effect(() => {
-      if (this.settings() && !this.hasNext() && !this.creatingNext()) untracked(() => this.yearView.set('current'));
+      if (this.settings() && !this.hasNext() && !this.creatingNext()) untracked(() => this.chosenYear.set('current'));
     });
     // The classes and their sites: again whenever the settings change (a site save moves classes) and whenever a class does
     // (the card *Klassen* moves one without a new version of the settings), so *Standorte* opens with the sites of now.
@@ -476,11 +486,11 @@ export class SettingsPage {
   protected createNext(): void {
     this.open('calendar', true);
     this.creatingNext.set(true);
-    this.yearView.set('next');
+    this.chosenYear.set('next');
   }
 
   protected setYearView(view: 'current' | 'next'): void {
-    if (this.editing() === null) this.yearView.set(view);
+    if (this.editing() === null) this.chosenYear.set(view);
   }
 
   protected open(section: Section, create = false): void {
@@ -667,7 +677,7 @@ export class SettingsPage {
 
   protected cancel(): void {
     this.stale.set(null);
-    if (this.creatingNext() || !this.hasNext()) this.yearView.set('current');
+    if (this.creatingNext() || !this.hasNext()) this.chosenYear.set('current');
     this.creatingNext.set(false);
     this.editing.set(null);
     this.serverError.set(null);
@@ -835,7 +845,7 @@ export class SettingsPage {
       const answer = await this.api.save(request, this.opened);
       this.editing.set(null);
       // The new year is in the settings now: show it, then the form no longer counts as creating.
-      if (created) this.yearView.set('next');
+      if (created) this.chosenYear.set('next');
       this.creatingNext.set(false);
       this.saved.set({ section, time: answer.savedAt ? zurichTime(answer.savedAt.toISOString()) : '' });
     } catch (error) {

@@ -272,7 +272,7 @@ func TestUnlock_holdsForYearSiteAndGrid(t *testing.T) {
 	}
 
 	// An unlock of another school year does not count in this one.
-	s.mustExec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', daterange('2027-08-16', '2028-07-14'))`)
+	s.mustExec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', daterange('2027-08-16', '2028-07-14'), '2026-08-17')`)
 	s.mustExec(`UPDATE student_grid_unlocks SET academic_year_id = (SELECT academic_year_id FROM academic_years WHERE name = '2027/28')`)
 	if s.seesOffering(w.user, w.offering) {
 		t.Error("a row of another school year adds nothing")
@@ -284,7 +284,7 @@ func TestUnlock_notInAnotherSchoolYear(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
 	w := s.unlockWorld()
-	s.mustExec(`INSERT INTO academic_years (name, period) VALUES ('2025/26', daterange('2025-08-17', '2026-07-12'))`)
+	s.mustExec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2025/26', daterange('2025-08-17', '2026-07-12'), '2026-08-17')`)
 	old := s.id(`INSERT INTO epochs (academic_year_id, number, active_period, enrolment_window, closing_week, draw_seed)
 		SELECT academic_year_id, 1, daterange('2025-08-17', '2025-10-04'), tstzrange('2025-08-01', '2025-08-10'), daterange('2025-09-29', '2025-10-04'), 1
 		FROM academic_years WHERE name = '2025/26' RETURNING epoch_id::text`)

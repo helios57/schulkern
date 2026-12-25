@@ -56,7 +56,7 @@ func (c CalendarSource) TeacherEvents(ctx context.Context, db ical.DB, q ical.As
 
 // entries are the released dates of every school year that are not over on the first day asked for, those that seen keeps.
 func entries(ctx context.Context, db ical.DB, q ical.Asked, seen func(yearID string, list []Date) ([]Date, error)) ([]ical.Event, error) {
-	rows, err := db.Query(ctx, `SELECT `+dateColumns+` FROM school_dates d WHERE NOT d.draft AND d.last_day >= $1::date ORDER BY d.academic_year_id, d.first_day, d.date_id`, command.ISO(q.From))
+	rows, err := db.Query(ctx, `SELECT `+dateColumns+` FROM school_dates d WHERE NOT d.draft AND year_released(d.academic_year_id) AND d.last_day >= $1::date ORDER BY d.academic_year_id, d.first_day, d.date_id`, command.ISO(q.From))
 	if err != nil {
 		return nil, fmt.Errorf("dates: reading for a calendar: %w", err)
 	}

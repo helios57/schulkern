@@ -1,0 +1,470 @@
+// SchoolYearService: the next school year while the school prepares it (REQ-CUST-ACAD-080, REQ-CUST-ACAD-081; ADR-31;
+// docs/architecture/SCHOOL-YEAR.md; slices 11A.2a and 11A.2b, UJ-07.S3, S6, S20 to S22, S28, E27).
+syntax = "proto3";
+
+package schulkern.core.v1;
+
+import "google/protobuf/timestamp.proto";
+import "schulkern/common/v1/types.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
+
+// Authorization (PROFILES §3, "School year in preparation: read"): the secretary and the school admin. For everybody else the year does not
+// exist: PERMISSION_DENIED whether there is one or not. Nothing it returns holds yet.
+service SchoolYearService {
+  // Reads the school year in preparation: its days, how many children go up, finish and enter, where each group goes and the classes with their
+  // children. Unset while no year is in preparation. PERMISSION_DENIED for everybody but the secretary and the school admin, whether there is a
+  // year in preparation or not.
+  rpc GetYearPreparation(GetYearPreparationRequest) returns (GetYearPreparationResponse);
+  // Lists the children of the year in preparation by name: where each is today, what the proposal says and what stands by hand; student_id for one
+  // of them. A child whom a pickup restriction keeps from the caller is left out. NOT_FOUND for a year that is not in preparation or a child who is
+  // not in it.
+  rpc ListYearStudents(ListYearStudentsRequest) returns (ListYearStudentsResponse);
+  // Saves what stands by hand for one or many children, all of them or none; one audit row per child, and nobody is told. Each child carries her
+  // whole choice and the version it was opened with. NOT_FOUND for a year or a child that is none; FAILED_PRECONDITION year_released; ABORTED stale
+  // when somebody else saved one of the children; INVALID_ARGUMENT students (none, more than 1000 or one twice), grade, class_id, level_id,
+  // coach_user_id, idempotency_key.
+  rpc SaveYearStudents(SaveYearStudentsRequest) returns (SaveYearStudentsResponse);
+  // Sends the children of a class who reach a grade to a class of the new year, or leaves them open, child by child; one audit row, and nobody is
+  // told. The class they have already confirms it. NOT_FOUND for a year or a group that is none; FAILED_PRECONDITION year_released; ABORTED stale;
+  // INVALID_ARGUMENT class_id, idempotency_key.
+  rpc SetYearClassMove(SetYearClassMoveRequest) returns (SetYearClassMoveResponse);
+  // Adds a child who enters the school with the new year, with one guardian; nobody is told or invited. The guardian is linked from the child's first
+  // day on. NOT_FOUND for a year that is none; FAILED_PRECONDITION year_released; ALREADY_EXISTS email (the address of a student's account);
+  // INVALID_ARGUMENT first_name, last_name, birth_date, grade, first_day (outside the new year), class_id, coach_user_id, locale, guardian_name,
+  // guardian_email, idempotency_key.
+  rpc AddYearStudent(AddYearStudentRequest) returns (AddYearStudentResponse);
+  // Adds a class to the new year or changes one; the class of the current year stays as it is, and nobody is told. NOT_FOUND for a year or a class
+  // that is none; FAILED_PRECONDITION year_released; ABORTED stale; INVALID_ARGUMENT class_name_empty, class_name_long, class_name_taken, site_id,
+  // class_teacher, places, idempotency_key.
+  rpc SaveYearClass(SaveYearClassRequest) returns (SaveYearClassResponse);
+  // Takes a class out of the new year once nobody is in it. NOT_FOUND for a year or a class that is none; FAILED_PRECONDITION class_used:<children>,
+  // year_released; INVALID_ARGUMENT idempotency_key.
+  rpc RemoveYearClass(RemoveYearClassRequest) returns (RemoveYearClassResponse);
+  // Counts what a reset would take back and what stays, for the school admin (PERMISSION_DENIED for the secretary). NOT_FOUND for a year that is not
+  // in preparation.
+  rpc PreviewYearReset(PreviewYearResetRequest) returns (PreviewYearResetResponse);
+  // Takes back everything that stands by hand: the choices, where the groups go and the changes of the classes; children who enter, holidays and
+  // epochs stay. For the school admin (PERMISSION_DENIED for the secretary); one audit row with the numbers. NOT_FOUND for a year that is none;
+  // FAILED_PRECONDITION year_released; INVALID_ARGUMENT idempotency_key.
+  rpc ResetYearPreparation(ResetYearPreparationRequest) returns (ResetYearPreparationResponse);
+  // Removes a year in preparation that nobody has planned anything in, for the school admin (PERMISSION_DENIED for the secretary). NOT_FOUND for a
+  // year that is none; FAILED_PRECONDITION year_not_empty (an epoch or a child who enters), year_released; INVALID_ARGUMENT idempotency_key.
+  rpc RemoveSchoolYear(RemoveSchoolYearRequest) returns (RemoveSchoolYearResponse);
+}
+
+// Asks for the school year in preparation.
+message GetYearPreparationRequest {}
+
+// The school year in preparation.
+message GetYearPreparationResponse {
+  // Unset while no year is in preparation.
+  YearPreparation preparation = 1;
+}
+
+// A school year in preparation: the proposal from the current year as it stands now.
+message YearPreparation {
+  // The ID of the school year (UUID).
+  string year_id = 1;
+  // The name, for example 2027/28.
+  string name = 2;
+  // The first school day.
+  schulkern.common.v1.LocalDate first_day = 3;
+  // The last school day.
+  schulkern.common.v1.LocalDate last_day = 4;
+  // How many children are in the new year.
+  int32 children = 5;
+  // How many of them go up a grade.
+  int32 go_up = 6;
+  // How many of them change the level.
+  int32 change_level = 7;
+  // How many children finish the school: they are not in the new year.
+  int32 finish = 8;
+  // How many children enter the school with the new year.
+  int32 enter = 9;
+  // How many of the children have no class yet.
+  int32 without_class = 10;
+  // The groups: the children of one class who reach the same grade, by class and grade.
+  repeated YearGroup groups = 11;
+  // The classes of the new year, by name.
+  repeated YearClass classes = 12;
+  // Who can be a class teacher or a coach, by name.
+  repeated YearPerson teachers = 13;
+  // The sites of the school, by name.
+  repeated YearSite sites = 14;
+  // How many children are not in the new year by hand.
+  int32 go = 15;
+  // How many children stay in their grade.
+  int32 repeat = 16;
+}
+
+// Somebody who can be a class teacher or a coach.
+message YearPerson {
+  // The account (UUID).
+  string id = 1;
+  // The name.
+  string name = 2;
+}
+
+// A site of the school.
+message YearSite {
+  // The ID (UUID).
+  string id = 1;
+  // The name.
+  string name = 2;
+}
+
+// A level of the school.
+message YearLevel {
+  // The ID (UUID).
+  string id = 1;
+  // The name.
+  string name = 2;
+}
+
+// The children of one class who reach the same grade.
+message YearGroup {
+  // The class of the current year (UUID).
+  string from_class_id = 1;
+  // Its name.
+  string from_class_name = 2;
+  // The grade they reach (0 to 12).
+  int32 grade = 3;
+  // How many they are.
+  int32 children = 4;
+  // The class of the new year they go to (UUID); empty while it is open.
+  string to_class_id = 5;
+  // Its name; empty while it is open.
+  string to_class_name = 6;
+  // The group did not exist when the year was created.
+  bool new_group = 7;
+  // The rule would send the group elsewhere now than when the year was created.
+  bool rule_differs = 8;
+  // Where it would send it, when rule_differs is set; empty when it would leave it open.
+  string rule_class_name = 9;
+  // The version of the answer, for SetYearClassMove; 0 for a new group.
+  int64 version = 10;
+}
+
+// A class of the new year.
+message YearClass {
+  // The ID (UUID).
+  string id = 1;
+  // The name.
+  string name = 2;
+  // The name of its class teacher; empty for none.
+  string class_teacher_name = 3;
+  // How many children are in it.
+  int32 children = 4;
+  // How many it should have at most; 0 when nobody said.
+  int32 places = 5;
+  // The site (UUID); empty for the first one.
+  string site_id = 6;
+  // The account of the class teacher (UUID); empty for none.
+  string class_teacher_user_id = 7;
+}
+
+// Asks for the children of a year in preparation.
+message ListYearStudentsRequest {
+  // One child (UUID); empty for all of them.
+  string student_id = 1;
+}
+
+// The children of a year in preparation and what the forms offer.
+message ListYearStudentsResponse {
+  // The school year (UUID).
+  string year_id = 1;
+  // Its name, for example 2027/28.
+  string year_name = 2;
+  // Its first school day.
+  schulkern.common.v1.LocalDate first_day = 3;
+  // Its last school day.
+  schulkern.common.v1.LocalDate last_day = 4;
+  // The children, by last and first name.
+  repeated YearStudent students = 5;
+  // The classes of the new year, by name; children is not counted here.
+  repeated YearClass classes = 6;
+  // The levels of the school, in the order of their grades.
+  repeated YearLevel levels = 7;
+  // Who can be a coach, by name.
+  repeated YearPerson coaches = 8;
+}
+
+// Whether a child is in the new year.
+enum YearStudentState {
+  // Not set.
+  YEAR_STUDENT_STATE_UNSPECIFIED = 0;
+  // She is at the school and stays.
+  YEAR_STUDENT_STATE_STAYS = 1;
+  // She is in the last grade and finishes the school.
+  YEAR_STUDENT_STATE_FINISHES = 2;
+  // By hand: she is not in the new year.
+  YEAR_STUDENT_STATE_GOES = 3;
+  // She enters the school with the new year.
+  YEAR_STUDENT_STATE_ENTERS = 4;
+}
+
+// Where a child is, or would be: grade, class, level and coach.
+message YearPlace {
+  // The grade (0 to 12); -1 for none.
+  int32 grade = 1;
+  // The class (UUID); empty while it is open.
+  string class_id = 2;
+  // Its name.
+  string class_name = 3;
+  // The level (UUID); empty when no level holds the grade.
+  string level_id = 4;
+  // Its name.
+  string level_name = 5;
+  // The coach with whom she ends up (UUID): one of her own, else the class teacher; empty for none.
+  string coach_user_id = 6;
+  // Her name.
+  string coach_name = 7;
+}
+
+// What stands by hand for a child; a field that is unset follows the proposal.
+message YearChoice {
+  // She is not in the new year; false: she stays although she would finish.
+  optional bool goes = 1;
+  // The grade (0 to 12).
+  optional int32 grade = 2;
+  // The class (UUID); empty leaves it open.
+  optional string class_id = 3;
+  // The level (UUID).
+  optional string level_id = 4;
+  // A coach of her own (UUID); empty for none, so the class teacher.
+  optional string coach_user_id = 5;
+}
+
+// Why a coach of her own does not go on with a child.
+enum YearCoachLost {
+  // She goes on, or the child has none of her own.
+  YEAR_COACH_LOST_UNSPECIFIED = 0;
+  // The coach leaves the school before the first day.
+  YEAR_COACH_LOST_EXIT = 1;
+  // The coach may not be one any more.
+  YEAR_COACH_LOST_ROLE = 2;
+  // The child changes the level, and the school sets coaches anew then.
+  YEAR_COACH_LOST_LEVEL = 3;
+}
+
+// A child in a year in preparation.
+message YearStudent {
+  // The student (UUID).
+  string student_id = 1;
+  // The first name.
+  string first_name = 2;
+  // The last name.
+  string last_name = 3;
+  // Whether she is in the new year.
+  YearStudentState state = 4;
+  // Where she is at the end of the current year; unset for a child who enters.
+  YearPlace today = 5;
+  // Where she is in the new year, with what stands by hand.
+  YearPlace next = 6;
+  // What the proposal says for each field, with the fields before it as they are.
+  YearPlace proposal = 7;
+  // The proposal says that she finishes the school.
+  bool proposal_finishes = 8;
+  // What stands by hand.
+  YearChoice choice = 9;
+  // The version of the choice, for SaveYearStudents; 0 when nothing stands by hand.
+  int64 version = 10;
+  // The current year changed since the choice was made.
+  bool changed = 11;
+  // A level by hand of the current year goes on.
+  bool level_kept = 12;
+  // Why a coach of her own does not go on.
+  YearCoachLost coach_lost = 13;
+  // Her first day in the new year.
+  schulkern.common.v1.LocalDate first_day = 14;
+  // A child who enters without a guardian or a date of birth.
+  bool incomplete = 15;
+  // Who set the choice; empty for nobody.
+  string set_by_name = 16;
+  // When.
+  google.protobuf.Timestamp set_at = 17;
+}
+
+// The choice for one child, all of it.
+message YearStudentSave {
+  // The student (UUID).
+  string student_id = 1;
+  // The version it was opened with.
+  int64 version = 2;
+  // What stands by hand from now on; empty follows the proposal in everything.
+  YearChoice choice = 3;
+}
+
+// Saves what stands by hand for one or many children.
+message SaveYearStudentsRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The school year (UUID).
+  string year_id = 2;
+  // The children, 1 to 1000.
+  repeated YearStudentSave students = 3;
+}
+
+// The version of a child's choice.
+message YearStudentVersion {
+  // The student (UUID).
+  string student_id = 1;
+  // The version; 0 when nothing stands by hand.
+  int64 version = 2;
+}
+
+// The new versions.
+message SaveYearStudentsResponse {
+  // One per child.
+  repeated YearStudentVersion versions = 1;
+}
+
+// Sends a group to a class of the new year.
+message SetYearClassMoveRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The school year (UUID).
+  string year_id = 2;
+  // The class of the current year (UUID).
+  string from_class_id = 3;
+  // The grade the group reaches (0 to 12).
+  int32 grade = 4;
+  // The class of the new year (UUID); empty leaves the group open, child by child.
+  string to_class_id = 5;
+  // The version of the group it was opened with.
+  int64 version = 6;
+}
+
+// The group is saved.
+message SetYearClassMoveResponse {
+  // The new version.
+  int64 version = 1;
+}
+
+// Adds a child who enters the school with the new year.
+message AddYearStudentRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The school year (UUID).
+  string year_id = 2;
+  // The first name.
+  string first_name = 3;
+  // The last name.
+  string last_name = 4;
+  // The date of birth; unset while it is not known.
+  schulkern.common.v1.LocalDate birth_date = 5;
+  // The grade she enters (0 to 12).
+  int32 grade = 6;
+  // Her first day; unset for the first school day.
+  schulkern.common.v1.LocalDate first_day = 7;
+  // The class of the new year (UUID); empty while it is open.
+  string class_id = 8;
+  // A coach of her own (UUID); empty for the class teacher.
+  string coach_user_id = 9;
+  // The language of the family, for example de-CH.
+  string locale = 10;
+  // The first name of a guardian; all three empty for none yet.
+  string guardian_first_name = 11;
+  // Her last name.
+  string guardian_last_name = 12;
+  // Her email address.
+  string guardian_email = 13;
+}
+
+// The child is added.
+message AddYearStudentResponse {
+  // The student (UUID).
+  string student_id = 1;
+}
+
+// What the office enters for a class of the new year.
+message YearClassFields {
+  // The name, at most 40 characters.
+  string name = 1;
+  // The site (UUID); empty leaves it as it is.
+  string site_id = 2;
+  // The account of the class teacher (UUID); empty for none.
+  string class_teacher_user_id = 3;
+  // How many children it should have at most; 0 for no limit.
+  int32 places = 4;
+}
+
+// Adds or changes a class of the new year.
+message SaveYearClassRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The school year (UUID).
+  string year_id = 2;
+  // The class (UUID); empty adds one.
+  string class_id = 3;
+  // What it is from now on.
+  YearClassFields fields = 4;
+  // What the form was opened with; unset for a new class.
+  YearClassFields opened = 5;
+}
+
+// The class is saved.
+message SaveYearClassResponse {
+  // The class (UUID).
+  string class_id = 1;
+}
+
+// Takes a class out of the new year.
+message RemoveYearClassRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The school year (UUID).
+  string year_id = 2;
+  // The class (UUID).
+  string class_id = 3;
+}
+
+// The class is gone.
+message RemoveYearClassResponse {}
+
+// Asks what a reset would take back.
+message PreviewYearResetRequest {
+  // The school year (UUID).
+  string year_id = 1;
+}
+
+// What goes and what stays.
+message PreviewYearResetResponse {
+  // Children with something set by hand: gone after a reset.
+  int32 choices = 1;
+  // Groups that somebody sent to a class: gone after a reset.
+  int32 moves = 2;
+  // Classes that were added, changed or removed: as in the current year after a reset.
+  int32 classes = 3;
+  // Children who enter: they stay.
+  int32 entries = 4;
+  // The year has no epoch and no child who enters, so it can be removed.
+  bool removable = 5;
+}
+
+// Takes back everything that stands by hand.
+message ResetYearPreparationRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The school year (UUID).
+  string year_id = 2;
+}
+
+// The first proposal holds again.
+message ResetYearPreparationResponse {}
+
+// Removes an empty year in preparation.
+message RemoveSchoolYearRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The school year (UUID).
+  string year_id = 2;
+}
+
+// The year is gone.
+message RemoveSchoolYearResponse {}
+
+// The live event of a change in the year in preparation (scope "office"): its entity is the school year; it carries nothing else, the pages load
+// again.
+message YearPreparationChanged {}

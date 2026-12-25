@@ -261,7 +261,7 @@ func (c *CoachService) coachingOf(ctx context.Context, now time.Time, list []*ep
 		return err
 	}
 	monday := today.AddDate(0, 0, -((int(today.Weekday()) + 6) % 7))
-	held, err := loadAppts(ctx, c.s.pool, `coalesce(a.last_day, (SELECT upper(y.period) - 1 FROM academic_years y WHERE y.period @> a.first_day), a.first_day) >= $1::date
+	held, err := loadAppts(ctx, c.s.pool, `coalesce(a.last_day, (SELECT upper(y.period) - 1 FROM released_years y WHERE y.period @> a.first_day), a.first_day) >= $1::date
 		AND EXISTS (SELECT 1 FROM coaching_appointment_students x WHERE x.appointment_id = a.appointment_id AND x.student_id = ANY($2::uuid[]))`,
 		false, monday.Format(time.DateOnly), ids)
 	if err != nil {

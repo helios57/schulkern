@@ -28,8 +28,9 @@ const Name = "care"
 // Feature is the care feature for the catalog of the composition root (internal/app).
 func Feature() feature.Feature {
 	return feature.Feature{
-		Name:     Name,
-		Services: []*grpc.ServiceDesc{&carev1.CareOfferService_ServiceDesc},
+		Name:       Name,
+		Services:   []*grpc.ServiceDesc{&carev1.CareOfferService_ServiceDesc},
+		SchoolYear: feature.SchoolYear{Nothing: "the offers of the school go on until somebody changes them"},
 		Register: func(r *feature.Registrar) error {
 			if r.Usages != nil {
 				r.Usages.Add(Usage())

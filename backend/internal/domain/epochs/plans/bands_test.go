@@ -361,7 +361,7 @@ func TestTargets_holdFromTheirEpochOn(t *testing.T) {
 	}
 
 	// The next school year.
-	next := s.id(`WITH y AS (INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)') RETURNING academic_year_id)
+	next := s.id(`WITH y AS (INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-08-01)', '2026-08-17') RETURNING academic_year_id)
 		INSERT INTO epochs (academic_year_id, number, active_period, enrolment_window, closing_week, draw_seed)
 		SELECT academic_year_id, 1, '[2027-08-16,2027-10-02)', tstzrange('2027-08-16T00:00+02', '2027-08-25T12:00+02'), '[2027-09-27,2027-10-02)', 1 FROM y RETURNING epoch_id::text`)
 	s.exec(`INSERT INTO student_enrollments (student_id, class_id, grade, active_period, coach_user_id) SELECT student_id, class_id, grade, daterange('2027-08-16', '2028-07-08'), coach_user_id

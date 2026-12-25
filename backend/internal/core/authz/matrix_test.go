@@ -303,6 +303,17 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.CatalogService/SetYearPlanningDate":    schoolAdmin,
 	"/schulkern.epochs.v1.CatalogService/ListLevelWorkloadBands": schoolAdmin,
 	"/schulkern.epochs.v1.CatalogService/SaveLevelWorkloadBands": schoolAdmin,
+	// The next school year (slice 11A.2a), "School year in preparation: read": the office; for everybody else there is none.
+	"/schulkern.core.v1.SchoolYearService/GetYearPreparation":   office,
+	"/schulkern.core.v1.SchoolYearService/ListYearStudents":     office,
+	"/schulkern.core.v1.SchoolYearService/SaveYearStudents":     office,
+	"/schulkern.core.v1.SchoolYearService/SetYearClassMove":     office,
+	"/schulkern.core.v1.SchoolYearService/AddYearStudent":       office,
+	"/schulkern.core.v1.SchoolYearService/SaveYearClass":        office,
+	"/schulkern.core.v1.SchoolYearService/RemoveYearClass":      office,
+	"/schulkern.core.v1.SchoolYearService/PreviewYearReset":     schoolAdmin,
+	"/schulkern.core.v1.SchoolYearService/ResetYearPreparation": schoolAdmin,
+	"/schulkern.core.v1.SchoolYearService/RemoveSchoolYear":     schoolAdmin,
 	// Chore lists (slice 1D.1, 1D.15): R own children, R own, R every class (every teacher, ADR-27), R secretary, ✓ school admin; the
 	// changes: ◐ own class (the class teacher; the service refuses another class, UJ-19.E1) and ✓
 	// school admin.

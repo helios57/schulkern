@@ -22,8 +22,9 @@ const Name = "learning"
 // Feature is the learning feature for the catalog of the composition root (internal/app).
 func Feature() feature.Feature {
 	return feature.Feature{
-		Name:     Name,
-		Services: []*grpc.ServiceDesc{&learningv1.YearReportTemplateService_ServiceDesc, &learningv1.YearReportService_ServiceDesc},
+		Name:       Name,
+		Services:   []*grpc.ServiceDesc{&learningv1.YearReportTemplateService_ServiceDesc, &learningv1.YearReportService_ServiceDesc},
+		SchoolYear: feature.SchoolYear{Nothing: "a report belongs to its school year, and the school admin copies a template when she wants it"},
 		Register: func(r *feature.Registrar) error {
 			d := yearreport.Deps{Pool: r.Pool, Clock: r.Clock, Log: r.Log, Terms: r.HalfDays, People: r.People, Blobs: r.Blobs,
 				Exported: func(ctx context.Context, tx pgx.Tx, now time.Time, yearID, label string, reports int, by string) error {

@@ -623,7 +623,7 @@ func TestSelfModule_staffProposalTellsFamily(t *testing.T) {
 func TestSelfModule_earlierYear(t *testing.T) {
 	t.Parallel()
 	w := newSelfWorld(t)
-	year := w.id(`INSERT INTO academic_years (name, period) VALUES ('2024/25', '[2024-08-01,2025-08-01)') RETURNING academic_year_id::text`)
+	year := w.id(`INSERT INTO academic_years (name, period, released_at) VALUES ('2024/25', '[2024-08-01,2025-08-01)', '2026-08-17') RETURNING academic_year_id::text`)
 	epoch := w.id(`INSERT INTO epochs (academic_year_id, number, active_period, enrolment_window, closing_week, draw_seed)
 		VALUES ($1::uuid, 1, '[2024-09-02,2024-10-19)', '[2024-08-19 08:00+02,2024-08-30 18:00+02)', '[2024-10-14,2024-10-19)', 7)
 		RETURNING epoch_id::text`, year)

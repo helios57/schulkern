@@ -128,7 +128,7 @@ func countsOf(t *testing.T, pool *pgxpool.Pool) yearCounts {
 	t.Helper()
 	ctx := context.Background()
 	var c yearCounts
-	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM students), (SELECT count(*) FROM modules),
+	if err := pool.QueryRow(ctx, `SELECT (SELECT count(DISTINCT student_id) FROM student_enrollments), (SELECT count(*) FROM modules),
 		(SELECT count(*) FROM epoch_plans), (SELECT count(*) FROM enrolments), (SELECT count(*) FROM module_completions), (SELECT count(*) FROM offering_feedback_entries)`).
 		Scan(&c.students, &c.modules, &c.plans, &c.enrolments, &c.sheets, &c.feedbacks); err != nil {
 		t.Fatal(err)
@@ -136,6 +136,7 @@ func countsOf(t *testing.T, pool *pgxpool.Pool) yearCounts {
 	rows, err := pool.Query(ctx, `
 		SELECT count(*) FILTER (WHERE o.status = 'RELEASED'), count(*) FILTER (WHERE o.status = 'RELEASED' AND m.kind = 'STUDY_TIME')
 		FROM epochs e LEFT JOIN module_offerings o ON o.epoch_id = e.epoch_id LEFT JOIN modules m ON m.module_id = o.module_id
+		WHERE year_released(e.academic_year_id)
 		GROUP BY e.number ORDER BY e.number`)
 	if err != nil {
 		t.Fatal(err)
@@ -166,6 +167,7 @@ func checkGrids(t *testing.T, pool *pgxpool.Pool) {
 		FROM epochs e CROSS JOIN time_grids g
 		LEFT JOIN module_offerings o ON o.epoch_id = e.epoch_id AND o.grid_id = g.time_grid_id
 		LEFT JOIN modules m ON m.module_id = o.module_id
+		WHERE year_released(e.academic_year_id)
 		GROUP BY g.time_grid_id, g.name, e.number, e.active_period ORDER BY g.name, e.number`, seed.UpperGrid.Name)
 	if err != nil {
 		t.Fatal(err)
@@ -199,6 +201,24 @@ func checkGrids(t *testing.T, pool *pgxpool.Pool) {
 	}
 	if grids != 35 || unused != 15 {
 		t.Errorf("%d rows of grid and epoch, %d of them of grids nobody uses; want 7 grids in 5 epochs, three of the grids unused", grids, unused)
+	}
+}
+
+// checkNextYear asserts that the demo has a school year in preparation (slice 11A.2a): with its epochs and holidays, without an offering or an
+// enrolment. Four children stay without a class: in their towns no single class has their new grade, so somebody decides.
+func checkNextYear(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
+	if got := one[string](t, pool, `
+		SELECT concat_ws(' ', (SELECT count(*) FROM epochs e WHERE e.academic_year_id = y.academic_year_id),
+			(SELECT count(*) FROM module_offerings o JOIN epochs e USING (epoch_id) WHERE e.academic_year_id = y.academic_year_id),
+			(SELECT count(*) FROM student_enrollments e JOIN classes c USING (class_id) WHERE c.academic_year_id = y.academic_year_id),
+			(SELECT count(*) FROM year_enrolments(y.academic_year_id, lower(y.period)) n WHERE n.state = 'STAYS' AND n.class_id IS NULL),
+			(SELECT count(*) > 0 FROM school_holidays h WHERE h.academic_year_id = y.academic_year_id),
+			(SELECT count(*) > 30 FROM year_enrolments(y.academic_year_id, lower(y.period)) n WHERE n.state = 'STAYS'),
+			(SELECT string_agg(n.state || n.by_hand, ' ' ORDER BY n.by_hand, n.state) FROM year_enrolments(y.academic_year_id, lower(y.period)) n WHERE n.by_hand > 0 OR n.state = 'ENTERS'),
+			(SELECT coach_on_level_change FROM school_settings))
+		FROM academic_years y WHERE NOT year_released(y.academic_year_id)`); got != "5 0 0 5 t t ENTERS0 GOES1 STAYS2 STAYS4 OPEN" {
+		t.Errorf("the school year in preparation: %s", got)
 	}
 }
 
@@ -256,10 +276,11 @@ func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 				t.Fatalf("%d students, %d epochs", first.students, len(first.released))
 			}
 			checkGrids(t, pool)
+			checkNextYear(t, pool)
 			t.Logf("offerings per epoch %v, plans %d, enrolments %d", first.released, first.plans, first.enrolments)
 			// Study time in every module window, and several offerings in each.
 			if n := one[int](t, pool, `SELECT count(DISTINCT (o.weekday, o.first_window)) FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
-				JOIN epochs e ON e.epoch_id = o.epoch_id WHERE m.kind = 'STUDY_TIME' AND e.number = 2`); n != 25 {
+				JOIN epochs e ON e.epoch_id = o.epoch_id AND year_released(e.academic_year_id) WHERE m.kind = 'STUDY_TIME' AND e.number = 2`); n != 25 {
 				t.Errorf("study time in %d windows", n)
 			}
 			// The study time, and only it, does not count in the evaluation (the wish of the head of the partner school).
@@ -268,7 +289,7 @@ func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 			}
 			if n := one[int](t, pool, `SELECT min(c) FROM (SELECT count(*) c FROM time_windows w JOIN module_offerings o ON o.weekday = w.weekday
 				AND w.position BETWEEN o.first_window AND o.last_window AND o.grid_id = w.grid_id
-				JOIN time_grids g ON g.time_grid_id = w.grid_id AND g.name = $1 JOIN epochs e ON e.epoch_id = o.epoch_id AND e.number = 2
+				JOIN time_grids g ON g.time_grid_id = w.grid_id AND g.name = $1 JOIN epochs e ON e.epoch_id = o.epoch_id AND year_released(e.academic_year_id) AND e.number = 2
 				WHERE w.kind = 'MODULE' GROUP BY g.time_grid_id, w.weekday, w.position) x`, seed.UpperGrid.Name); n < 3 {
 				t.Errorf("a module window of the grid of the OS classes has %d offerings", n)
 			}
@@ -291,10 +312,10 @@ func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 			if tc.open {
 				wantOpen = 1
 			}
-			if n := one[int](t, pool, `SELECT count(*) FROM epochs WHERE enrolment_window @> $1::timestamptz`, tc.now); n != wantOpen {
+			if n := one[int](t, pool, `SELECT count(*) FROM epochs WHERE year_released(academic_year_id) AND enrolment_window @> $1::timestamptz`, tc.now); n != wantOpen {
 				t.Fatalf("%d windows are open, want %d", n, wantOpen)
 			}
-			if n := one[int](t, pool, `SELECT count(*) FROM epochs WHERE lower(enrolment_window)::date = ($1::timestamptz AT TIME ZONE 'Europe/Zurich')::date`, tc.now); (n == 1) != tc.moved {
+			if n := one[int](t, pool, `SELECT count(*) FROM epochs WHERE year_released(academic_year_id) AND lower(enrolment_window)::date = ($1::timestamptz AT TIME ZONE 'Europe/Zurich')::date`, tc.now); (n == 1) != tc.moved {
 				t.Errorf("%d windows open on the day of the reset, moved is %v", n, tc.moved)
 			}
 			logins := one[int](t, pool, `SELECT count(*) FROM students WHERE user_id IS NOT NULL`)
@@ -309,7 +330,7 @@ func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 				t.Errorf("%d students with a login", logins)
 			}
 			if tc.running > 0 {
-				if n := one[int](t, pool, `SELECT count(*) FROM epoch_plans p JOIN epochs e ON e.epoch_id = p.epoch_id WHERE e.number = $1 AND p.state = 'CONFIRMED'`,
+				if n := one[int](t, pool, `SELECT count(*) FROM epoch_plans p JOIN epochs e ON e.epoch_id = p.epoch_id AND year_released(e.academic_year_id) WHERE e.number = $1 AND p.state = 'CONFIRMED'`,
 					tc.running); n != first.students {
 					t.Errorf("%d confirmed plans of the running epoch for %d students", n, first.students)
 				}
@@ -426,7 +447,7 @@ func checkPastEpochs(t *testing.T, pool *pgxpool.Pool, now time.Time, logins int
 		admin := one[string](t, pool, `SELECT user_id::text FROM demo_personas WHERE persona = '`+seed.Karin.Persona+`'`)
 		svc := reports.NewServiceOn(pool, clocktest.NewFakeClock(now), slog.New(slog.DiscardHandler))
 		res, err := svc.GetSchoolStatistics(session.WithPrincipal(context.Background(), session.Principal{UserID: admin, SessionID: "s", Roles: authz.RoleSchoolAdmin}),
-			&epochsv1.GetSchoolStatisticsRequest{EpochId: one[string](t, pool, `SELECT epoch_id::text FROM epochs WHERE number = $1`, e.Number)})
+			&epochsv1.GetSchoolStatisticsRequest{EpochId: one[string](t, pool, `SELECT epoch_id::text FROM epochs WHERE year_released(academic_year_id) AND number = $1`, e.Number)})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -460,7 +481,7 @@ func checkPastEpochs(t *testing.T, pool *pgxpool.Pool, now time.Time, logins int
 func ratedGoals(t *testing.T, pool *pgxpool.Pool, epoch int) (n int) {
 	t.Helper()
 	rows, err := pool.Query(context.Background(), `SELECT mc.goal_ratings FROM module_completions mc JOIN enrolments en ON en.enrolment_id = mc.enrolment_id
-		JOIN module_offerings o ON o.offering_id = en.offering_id JOIN epochs e ON e.epoch_id = o.epoch_id WHERE e.number = $1 AND mc.goal_ratings IS NOT NULL`, epoch)
+		JOIN module_offerings o ON o.offering_id = en.offering_id JOIN epochs e ON e.epoch_id = o.epoch_id AND year_released(e.academic_year_id) WHERE e.number = $1 AND mc.goal_ratings IS NOT NULL`, epoch)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -489,7 +510,7 @@ func checkFeedback(t *testing.T, pool *pgxpool.Pool, epoch int) {
 	const mine = ` FROM students st JOIN epoch_plans p ON p.student_id = st.student_id JOIN epochs e ON e.epoch_id = p.epoch_id JOIN enrolments en ON en.plan_id = p.plan_id
 		LEFT JOIN offering_feedback f ON f.offering_id = en.offering_id LEFT JOIN offering_feedback_entries fe ON fe.enrolment_id = en.enrolment_id
 		WHERE st.user_id IS NULL AND e.number = $1`
-	children := one[int](t, pool, `SELECT count(*) FROM students WHERE user_id IS NULL`)
+	children := one[int](t, pool, `SELECT count(DISTINCT student_id) FROM students JOIN student_enrollments USING (student_id) WHERE user_id IS NULL`)
 	if n := one[int](t, pool, `SELECT count(*) FROM (SELECT st.student_id`+mine+` AND p.state = 'CONFIRMED' AND en.status = 'CONFIRMED' GROUP BY st.student_id
 		HAVING count(*) BETWEEN 3 AND 5 AND bool_and(f.general_text <> '' AND fe.text <> '')) x`, epoch); n != children || children == 0 {
 		t.Errorf("epoch %d: %d children have 3 to 5 modules with a feedback, want all %d", epoch, n, children)
@@ -555,7 +576,7 @@ func checkOpenPlans(t *testing.T, pool *pgxpool.Pool, now time.Time) int {
 	rows, err := pool.Query(context.Background(), `
 		SELECT s.last_name || ' ' || s.first_name, u.email, p.state, count(en.*) FILTER (WHERE en.status <> 'CANCELLED')
 		FROM students s JOIN users u ON u.user_id = s.user_id
-		JOIN epochs e ON e.enrolment_window @> $1::timestamptz
+		JOIN epochs e ON e.enrolment_window @> $1::timestamptz AND year_released(e.academic_year_id)
 		LEFT JOIN epoch_plans p ON p.student_id = s.student_id AND p.epoch_id = e.epoch_id
 		LEFT JOIN enrolments en ON en.plan_id = p.plan_id
 		GROUP BY s.student_id, u.email, p.state, s.last_name, s.first_name`, now)
@@ -642,7 +663,7 @@ func TestReset_everyEpochCombination(t *testing.T) {
 				if tc.open {
 					want = 1
 				}
-				if n := one[int](t, pool, `SELECT count(*) FROM epochs WHERE enrolment_window @> $1::timestamptz`, tc.now); n != want {
+				if n := one[int](t, pool, `SELECT count(*) FROM epochs WHERE year_released(academic_year_id) AND enrolment_window @> $1::timestamptz`, tc.now); n != want {
 					t.Fatalf("%d windows are open, want %d", n, want)
 				}
 				if tc.open {

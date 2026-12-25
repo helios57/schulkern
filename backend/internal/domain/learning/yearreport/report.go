@@ -446,7 +446,7 @@ func (c caller) isCoachToday(ctx context.Context, db Querier, studentID string) 
 		FROM student_enrollments se JOIN classes c USING (class_id) JOIN academic_years y USING (academic_year_id)
 		WHERE se.student_id = $1::uuid AND lower(se.active_period) <= $2::date
 		  AND (upper(se.active_period) > $2::date OR (upper(se.active_period) >= upper(y.period)
-		       AND NOT EXISTS (SELECT 1 FROM academic_years n WHERE lower(n.period) <= $2::date AND lower(n.period) > lower(y.period))))
+		       AND NOT EXISTS (SELECT 1 FROM released_years n WHERE lower(n.period) <= $2::date AND lower(n.period) > lower(y.period))))
 		ORDER BY lower(se.active_period) DESC LIMIT 1`, studentID, iso(c.today)).Scan(&coach)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil

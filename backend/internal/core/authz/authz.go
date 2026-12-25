@@ -328,6 +328,14 @@ const ActionSettingsRead Action = "settings.read"
 // subjects, time windows, epochs of the year", the school admin alone.
 const ActionSettings Action = "settings.write"
 
+// ActionYearPrepare is preparing the next school year: the PROFILES §3 rows "School year in preparation: read" and "… classes, who goes and
+// enters, …" (REQ-CUST-GOV-062, slice 11A.2a): the secretary and the school admin.
+const ActionYearPrepare Action = "year.prepare"
+
+// ActionYearDecide is resetting the preparation or removing the year: the PROFILES §3 row "School year: create, reset or remove the preparation,
+// …" (slice 11A.2b): the school admin.
+const ActionYearDecide Action = "year.decide"
+
 // ActionChoresRead is reading chore lists: the PROFILES §3 row "Chore lists (Ämtli): keep chores, assign,
 // check": R own children (guardian), R own (student), R every class (every teacher, ADR-27), R secretary, ✓ school
 // admin. The service decides on the class and the family (internal/core/chores).
@@ -799,7 +807,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleTeacher|RoleCareStaff|RoleSecretary|RoleSchoolAdmin) != 0
 	case ActionStaffOwn:
 		return s.Roles&(staffRoles&^RoleDPOAuditor) != 0
-	case ActionPeople, ActionEvacuationLog, ActionContactRoles, ActionRosterSync, ActionStaffPlan, ActionOthersCalendars, ActionStaffRecovery, ActionStaffRoles, ActionDateLetters, ActionPickupRead:
+	case ActionPeople, ActionEvacuationLog, ActionContactRoles, ActionRosterSync, ActionStaffPlan, ActionOthersCalendars, ActionStaffRecovery, ActionStaffRoles, ActionDateLetters, ActionPickupRead, ActionYearPrepare:
 		return s.Roles&Office != 0
 	case ActionPickupList:
 		return s.Roles&(Office|RoleCareStaff) != 0
@@ -809,7 +817,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleGuardian|RoleTeacher|RoleCareStaff|Office) != 0
 	case ActionAnswerMissing:
 		return s.Roles.Has(RoleGuardian)
-	case ActionStaffAndLinks, ActionTellParents, ActionPickupRestrict, ActionSettings, ActionCatalogImport, ActionSurveys, ActionMealsSettings, ActionDevices, ActionYearReportTemplates, ActionLoginServices, ActionDatesWrite, ActionDailySettings:
+	case ActionYearDecide, ActionStaffAndLinks, ActionTellParents, ActionPickupRestrict, ActionSettings, ActionCatalogImport, ActionSurveys, ActionMealsSettings, ActionDevices, ActionYearReportTemplates, ActionLoginServices, ActionDatesWrite, ActionDailySettings:
 		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionChoresRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|RoleCareStaff|Office) != 0

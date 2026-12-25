@@ -290,7 +290,9 @@ type SchoolCalendar struct {
 	// The holidays and days off of the year, sorted by date.
 	Holidays []*Holiday `protobuf:"bytes,3,rep,name=holidays,proto3" json:"holidays,omitempty"`
 	// The academic year shown and saved; empty for none, and a save without one creates the year.
-	YearId        string `protobuf:"bytes,4,opt,name=year_id,json=yearId,proto3" json:"year_id,omitempty"`
+	YearId string `protobuf:"bytes,4,opt,name=year_id,json=yearId,proto3" json:"year_id,omitempty"`
+	// False for a next school year in preparation (slice 11A.2a): only the office gets it.
+	Released      bool `protobuf:"varint,5,opt,name=released,proto3" json:"released,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -351,6 +353,13 @@ func (x *SchoolCalendar) GetYearId() string {
 		return x.YearId
 	}
 	return ""
+}
+
+func (x *SchoolCalendar) GetReleased() bool {
+	if x != nil {
+		return x.Released
+	}
+	return false
 }
 
 // The sign-in methods besides the sign-in link, which is always on, and the login grade.
@@ -3468,12 +3477,13 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	"\aHoliday\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12;\n" +
 	"\tfirst_day\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bfirstDay\x129\n" +
-	"\blast_day\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\"\xd9\x01\n" +
+	"\blast_day\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\"\xf5\x01\n" +
 	"\x0eSchoolCalendar\x12;\n" +
 	"\tfirst_day\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bfirstDay\x129\n" +
 	"\blast_day\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\x126\n" +
 	"\bholidays\x18\x03 \x03(\v2\x1a.schulkern.core.v1.HolidayR\bholidays\x12\x17\n" +
-	"\ayear_id\x18\x04 \x01(\tR\x06yearId\"g\n" +
+	"\ayear_id\x18\x04 \x01(\tR\x06yearId\x12\x1a\n" +
+	"\breleased\x18\x05 \x01(\bR\breleased\"g\n" +
 	"\x0eSignInSettings\x12\x1c\n" +
 	"\tmicrosoft\x18\x01 \x01(\bR\tmicrosoft\x12\x16\n" +
 	"\x06google\x18\x02 \x01(\bR\x06google\x12\x1f\n" +

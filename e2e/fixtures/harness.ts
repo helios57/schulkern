@@ -187,6 +187,8 @@ export interface Server {
   hang(): () => void;
   /** Changes one byte of an entry of the access log in the database, as only the owner of its schema can (UJ-06.E2). */
   changeLogEntry(entry: number): Promise<void>;
+  /** Releases the school year in preparation, without its children (until slice 11A.2d builds the button). */
+  releaseYear(): Promise<void>;
   /**
    * The bearer token of the feedback routes of this server (GET /feedback/export, POST
    * /feedback/{number}/close), as an AI session has it (SCHULKERN_FEEDBACK_TOKEN).
@@ -355,6 +357,7 @@ export async function launchServer(
       advance: async (duration) => clockAnswer(await control('POST', '/clock', { advance: duration })),
     },
     quiesce: async () => void (await control('POST', '/quiesce')),
+    releaseYear: async () => void (await control('POST', '/school-year/release')),
     changeLogEntry: async (entry) => void (await control('POST', '/access-log/change', { entry })),
     stats,
     hang: () => {

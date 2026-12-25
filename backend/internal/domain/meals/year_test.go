@@ -296,7 +296,7 @@ func TestFeature_followsTheSchoolYearOrRefuses(t *testing.T) {
 	if y.billed() != before || y.one(`SELECT string_agg(first_day::text, ' ' ORDER BY first_day) FROM meal_subscriptions`) != days {
 		t.Error("a refused day changed the lunch")
 	}
-	y.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-01)')`)
+	y.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-01)', '2026-08-17')`)
 	y.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), NULL) WHERE student_id = $1::uuid`, y.leo)
 	y.subscribe(staff, y.leo, tueThu(wholeYear, day(2027, 8, 17)))
 	if _, err := y.end(thomas, y.leo, 2027, 10, 29); err != nil {

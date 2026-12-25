@@ -247,7 +247,7 @@ func TestEnrolStudents(t *testing.T) {
 		t.Fatalf("a grid of another level: %v %v", hidden, err)
 	}
 	// Staff enrol in the current school year only: the preview names each student, the run itself is refused.
-	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', daterange('2027-08-16', '2028-07-14'))`)
+	s.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', daterange('2027-08-16', '2028-07-14'), '2026-08-17')`)
 	here := s.id(`SELECT epoch_id::text FROM module_offerings WHERE offering_id = $1::uuid`, busy)
 	year := s.id(`SELECT academic_year_id::text FROM epochs WHERE epoch_id = $1::uuid`, here)
 	s.exec(`UPDATE epochs SET academic_year_id = (SELECT academic_year_id FROM academic_years WHERE name = '2027/28') WHERE epoch_id = $1::uuid`, here)

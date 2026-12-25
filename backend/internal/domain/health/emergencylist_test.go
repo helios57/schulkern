@@ -909,7 +909,7 @@ func TestImportantInfo_coachBetweenTwoYears(t *testing.T) {
 		_, err = d.site.svc.EmergencyList().GetImportantInfo(d.as("Lukas Meier"), &healthv1.GetImportantInfoRequest{StudentId: d.leo})
 		return status.Code(err)
 	}
-	d.exec(`WITH y AS (INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-31)') RETURNING academic_year_id)
+	d.exec(`WITH y AS (INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-31)', '2026-08-17') RETURNING academic_year_id)
 		INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Neue Klasse' FROM y`)
 	if got := read("2027-08-17"); got != codes.OK {
 		t.Errorf("without a class: %v", got)

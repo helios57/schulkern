@@ -123,7 +123,7 @@ func TestCoachHistory_importAndNewYear(t *testing.T) {
 		t.Errorf("%d rows for one changed coach", n)
 	}
 	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-08-01') WHERE student_id = $1::uuid`, s.leo)
-	s.exec(`WITH y AS (INSERT INTO academic_years (name, period) VALUES ('2027/28', daterange('2027-08-01', '2028-08-01')) RETURNING academic_year_id),
+	s.exec(`WITH y AS (INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', daterange('2027-08-01', '2028-08-01'), '2026-08-17') RETURNING academic_year_id),
 		c AS (INSERT INTO classes (academic_year_id, name, class_teacher_user_id) SELECT academic_year_id, 'Neu', $2::uuid FROM y RETURNING class_id)
 		INSERT INTO student_enrollments (student_id, active_period, grade, class_id) SELECT $1::uuid, daterange('2027-08-01', NULL), 5, class_id FROM c`, s.leo, s.petra)
 	history := func() []string {

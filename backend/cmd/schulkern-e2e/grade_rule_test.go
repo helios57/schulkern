@@ -123,6 +123,9 @@ func TestGridRule_followsTheGradeOfTheSchoolYear(t *testing.T) {
 	}
 	h.quiesce()
 	told := h.count(`SELECT count(*)::integer FROM notifications`)
+	if code, body := h.call("POST", "/school-year/release", ""); code != 204 {
+		t.Fatalf("releasing the school year: %d %s", code, body)
+	}
 	// Every student of 3./4. Klasse is one grade up in a class of the new school year (the roster's yearly change).
 	h.setClock(zurich(2027, 8, 16, 9))
 	h.quiesce()
@@ -130,8 +133,7 @@ func TestGridRule_followsTheGradeOfTheSchoolYear(t *testing.T) {
 	if found(mirjam, leo) || found(wyss, mael) {
 		t.Error("before the grades change nobody sees the offering of the grid")
 	}
-	class := h.text(`INSERT INTO classes (academic_year_id, name, class_teacher_user_id, site_id)
-		SELECT $1::uuid, name, class_teacher_user_id, site_id FROM classes WHERE name = '3./4. Klasse' AND academic_year_id <> $1::uuid RETURNING class_id::text`, next)
+	class := h.text(`SELECT class_id::text FROM classes WHERE name = '3./4. Klasse' AND academic_year_id = $1::uuid`, next)
 	for _, child := range []string{leo, mael} {
 		h.exec(`
 			INSERT INTO student_enrollments (student_id, active_period, grade, class_id, coach_user_id)

@@ -37,6 +37,8 @@ var rawRoleReads = map[string]struct {
 	"internal/core/people/recoveries.go":               {1, "recoveries that end with the bits of the people they stand on"},
 	"internal/core/people/similar.go":                  {1, "the roles shown beside an account with a similar name"},
 	"internal/core/people/waves.go":                    {3, "the groups of an invitation wave"},
+	"internal/core/schoolyear/change.go":               {1, "who can lead a class of the new year: chosen, as in the lists"},
+	"internal/core/schoolyear/yearrpc/service.go":      {1, "the choice of a class teacher for the new year"},
 	"internal/core/staff/exit.go":                      {1, "the past exit of somebody who works here no more"},
 	"internal/core/staff/service.go":                   {1, "whether a page of the staff exists"},
 	"internal/core/staff/service_exit.go":              {1, "whether a page of the staff exists"},

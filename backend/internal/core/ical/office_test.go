@@ -441,7 +441,7 @@ func TestLinks_betweenTwoSchoolYears(t *testing.T) {
 
 	// The next year is entered and has begun, without a class and then with another child alone in it: still nobody has left. A month later she has, and
 	// her own page says so.
-	o.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', daterange('2027-08-16', '2028-07-08'))`)
+	o.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', daterange('2027-08-16', '2028-07-08'), '2026-08-17')`)
 	works := func(when string, on time.Time, want bool) {
 		t.Helper()
 		o.clk.Set(on)

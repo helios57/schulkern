@@ -329,7 +329,7 @@ func (r route) wire(now time.Time, riders int32, known []knownStop) *busv1.BusRo
 func countRiders(ctx context.Context, db command.Querier, today time.Time) (map[string]int32, error) {
 	rows, err := db.Query(ctx, `
 		SELECT s.route_id::text, count(DISTINCT b.student_id)::int FROM bus_subscriptions b JOIN bus_stops s USING (stop_id)
-		LEFT JOIN LATERAL (SELECT min(upper(y.period)) AS ends FROM academic_years y WHERE upper(y.period) > lower(b.valid_period)) y ON true
+		LEFT JOIN LATERAL (SELECT min(upper(y.period)) AS ends FROM released_years y WHERE upper(y.period) > lower(b.valid_period)) y ON true
 		WHERE EXISTS (SELECT 1 FROM student_enrollments e WHERE e.student_id = b.student_id AND e.active_period && b.valid_period * daterange($1::date, CASE WHEN y.ends IS NOT NULL THEN greatest(y.ends, $1::date) END))
 		GROUP BY 1`, command.ISO(today))
 	if err != nil {

@@ -34,8 +34,9 @@ const Name = "safety"
 // Feature is the safety feature for the catalog of the composition root (internal/app).
 func Feature() feature.Feature {
 	return feature.Feature{
-		Name:     Name,
-		Services: []*grpc.ServiceDesc{&safetyv1.BroadcastTemplateService_ServiceDesc, &safetyv1.AttendanceService_ServiceDesc, &safetyv1.MissingCaseService_ServiceDesc},
+		Name:       Name,
+		Services:   []*grpc.ServiceDesc{&safetyv1.BroadcastTemplateService_ServiceDesc, &safetyv1.AttendanceService_ServiceDesc, &safetyv1.MissingCaseService_ServiceDesc},
+		SchoolYear: feature.SchoolYear{Nothing: "who is at the school is asked on the day, and cases, drills and templates belong to no school year"},
 		Register: func(r *feature.Registrar) error {
 			r.Service(&safetyv1.BroadcastTemplateService_ServiceDesc, NewTemplates(command.Runner{Feature: Name, Pool: r.Pool, Clock: r.Clock, Log: r.Log}))
 			attendance := NewAttendance(command.Runner{Feature: Name, Pool: r.Pool, Clock: r.Clock, Log: r.Log, Wake: r.WakeJobs}, r.Onsite, r.Duty)

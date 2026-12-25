@@ -146,6 +146,8 @@ message SchoolCalendar {
   repeated Holiday holidays = 3;
   // The academic year shown and saved; empty for none, and a save without one creates the year.
   string year_id = 4;
+  // False for a next school year in preparation (slice 11A.2a): only the office gets it.
+  bool released = 5;
 }
 
 // The sign-in methods besides the sign-in link, which is always on, and the login grade.

@@ -117,7 +117,7 @@ func (h *Hooks) AddLifecycle(x Lifecycle) { h.lifecycles = append(h.lifecycles, 
 const goesOn = `upper(e.active_period) > $2::date`
 
 // ledClasses are the classes c the person leads on her last day or after it.
-const ledClasses = `classes c JOIN academic_years y USING (academic_year_id)
+const ledClasses = `classes c JOIN released_years y USING (academic_year_id)
 	WHERE c.class_teacher_user_id = $1::uuid AND c.archived_at IS NULL AND upper(y.period) > $2::date`
 
 // Units lists what goes over after the person's last day, of core and of every enabled feature.

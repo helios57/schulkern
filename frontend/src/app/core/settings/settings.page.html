@@ -49,6 +49,16 @@
         <sk-icon name="chevron" />
       </a>
     }
+    @if (preparing(); as label) {
+      <a class="sk-row sk-st-link" routerLink="/school-year" data-e2e="settings.schoolYear">
+        <sk-icon name="clock" />
+        <span class="sk-grow">
+          <span class="sk-strong sk-block">{{ i18n.t('settings.schoolYear.prepare', { year: label }) }}</span>
+          <span class="sk-xs sk-muted sk-block">{{ i18n.t('settings.schoolYear.preparing') }}</span>
+        </span>
+        <sk-icon name="chevron" />
+      </a>
+    }
     <a class="sk-row sk-st-link" routerLink="/audit" data-e2e="settings.audit">
       <sk-icon name="file" />
       <span class="sk-grow">
@@ -365,6 +375,7 @@
             <button skButton [disabled]="editing() !== null" (click)="createNext()" data-e2e="settings.calendar.create">
               <sk-icon name="plus" />{{ i18n.t('settings.calendar.createNext') }}
             </button>
+            <p class="sk-help sk-m0">{{ i18n.t('settings.calendar.createNext.help') }}</p>
           }
         }
         <sk-save-note

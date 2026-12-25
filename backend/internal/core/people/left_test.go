@@ -28,7 +28,7 @@ func TestWhoIsHere(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `WITH y AS (INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-31)') RETURNING academic_year_id),
+	if _, err := pool.Exec(ctx, `WITH y AS (INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-31)', '2026-08-17') RETURNING academic_year_id),
 		c AS (INSERT INTO classes (academic_year_id, name, class_teacher_user_id) SELECT academic_year_id, 'Neue Klasse', $2::uuid FROM y RETURNING class_id)
 		INSERT INTO student_enrollments (student_id, active_period, grade, class_id) SELECT $1::uuid, '[2027-08-16,2028-07-31)', 9, class_id FROM c`, norah, petra); err != nil {
 		t.Fatal(err)

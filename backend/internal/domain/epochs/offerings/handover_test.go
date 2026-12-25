@@ -80,7 +80,7 @@ func TestHandover_offeringsAndModules(t *testing.T) {
 		t.Fatalf("with an open sheet she holds %+v", items)
 	}
 	// In the next school year the sheet is one of an earlier year and stays; the last day before it, it still goes over.
-	s.exec(`INSERT INTO academic_years (name, period) SELECT 'danach', daterange(upper(period), upper(period) + 300) FROM academic_years WHERE period @> '2026-10-06'::date`)
+	s.exec(`INSERT INTO academic_years (name, period, released_at) SELECT 'danach', daterange(upper(period), upper(period) + 300), '2026-08-17' FROM academic_years WHERE period @> '2026-10-06'::date`)
 	begins, err := time.Parse(time.DateOnly, s.id(`SELECT lower(period)::text FROM academic_years WHERE name = 'danach'`))
 	if err != nil {
 		t.Fatal(err)

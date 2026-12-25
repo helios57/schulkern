@@ -157,6 +157,17 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.StaffPlanService/SaveStaffDay":       ActionStaffOwn,
 	"/schulkern.core.v1.StaffPlanService/SaveStaffAbsence":   ActionStaffOwn,
 	"/schulkern.core.v1.StaffPlanService/RemoveStaffAbsence": ActionStaffOwn,
+	// The next school year (slice 11A.2a): the office.
+	"/schulkern.core.v1.SchoolYearService/GetYearPreparation":   ActionYearPrepare,
+	"/schulkern.core.v1.SchoolYearService/ListYearStudents":     ActionYearPrepare,
+	"/schulkern.core.v1.SchoolYearService/SaveYearStudents":     ActionYearPrepare,
+	"/schulkern.core.v1.SchoolYearService/SetYearClassMove":     ActionYearPrepare,
+	"/schulkern.core.v1.SchoolYearService/AddYearStudent":       ActionYearPrepare,
+	"/schulkern.core.v1.SchoolYearService/SaveYearClass":        ActionYearPrepare,
+	"/schulkern.core.v1.SchoolYearService/RemoveYearClass":      ActionYearPrepare,
+	"/schulkern.core.v1.SchoolYearService/PreviewYearReset":     ActionYearDecide,
+	"/schulkern.core.v1.SchoolYearService/ResetYearPreparation": ActionYearDecide,
+	"/schulkern.core.v1.SchoolYearService/RemoveSchoolYear":     ActionYearDecide,
 	// The epochs of the year (slice 2A.1, feature epochs): the row "School settings, rooms, subjects,
 	// time windows, epochs of the year", the school admin alone (PROTO-CONTRACTS §5).
 	"/schulkern.epochs.v1.CatalogService/ListEpochs":             ActionSettings,

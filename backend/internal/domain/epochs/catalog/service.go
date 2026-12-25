@@ -90,14 +90,16 @@ func (s *Service) ListEpochs(ctx context.Context, req *epochsv1.ListEpochsReques
 	if !ok {
 		return out, nil
 	}
-	cur, _, err := YearOf(ctx, s.pool, Day(now))
+	cur, current, err := YearOf(ctx, s.pool, Day(now))
 	if err != nil {
 		return nil, s.internal("reading the school year", err)
 	}
-	out.Years = append(out.Years, &epochsv1.EpochYear{Id: cur.ID, FirstDay: dateProto(cur.First), LastDay: dateProto(cur.Last)})
-	if next, found, err := NextYear(ctx, s.pool, cur); err != nil {
+	if current {
+		out.Years = append(out.Years, &epochsv1.EpochYear{Id: cur.ID, FirstDay: dateProto(cur.First), LastDay: dateProto(cur.Last)})
+	}
+	if next, released, found, err := NextYear(ctx, s.pool, cur); err != nil {
 		return nil, s.internal("reading the next school year", err)
-	} else if found {
+	} else if found && (released || staffReads(ctx)) {
 		out.Years = append(out.Years, &epochsv1.EpochYear{Id: next.ID, FirstDay: dateProto(next.First), LastDay: dateProto(next.Last), Next: true})
 	}
 	out.YearId = year.ID

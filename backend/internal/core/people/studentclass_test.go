@@ -143,7 +143,7 @@ func TestSetStudentClass_refusals(t *testing.T) {
 	s := newSite(t)
 	ctx := s.as("UP-12")
 	leo, own, other := s.student("Leo", "Keller"), s.class("3./4. Klasse"), s.class("OS 7/8")
-	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+	s.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17')`)
 	s.exec(`INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Nächstes Jahr' FROM academic_years WHERE name = '2027/28'`)
 	s.exec(`INSERT INTO classes (academic_year_id, name, archived_at) SELECT academic_year_id, 'Aufgelöst', $1 FROM academic_years WHERE name <> '2027/28'`, s.clock.Now())
 	for i, c := range []struct {

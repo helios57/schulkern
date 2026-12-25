@@ -569,7 +569,7 @@ func TestMoveCoachees_concurrent(t *testing.T) {
 func TestReadCoaching_aYearAheadIsNotShown(t *testing.T) {
 	s := newSite(t)
 	ctx := s.as("UP-09")
-	if _, err := s.pool.Exec(context.Background(), `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)')`); err != nil {
+	if _, err := s.pool.Exec(context.Background(), `INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-08-01)', '2026-08-17')`); err != nil {
 		t.Fatal(err)
 	}
 	got, err := s.svc.GetCoaching(ctx, &corev1.GetCoachingRequest{})

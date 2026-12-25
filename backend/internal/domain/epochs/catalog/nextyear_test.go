@@ -51,12 +51,12 @@ func TestEpochsOfTheNextYear(t *testing.T) {
 		t.Errorf("a year that does not exist: %v %v", ok, err)
 	}
 	var next string
-	if err := s.pool.QueryRow(ctx, `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)') RETURNING academic_year_id::text`).Scan(&next); err != nil {
+	if err := s.pool.QueryRow(ctx, `INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-08-01)', '2026-08-17') RETURNING academic_year_id::text`).Scan(&next); err != nil {
 		t.Fatal(err)
 	}
 	// A year ahead of the next one is not offered.
 	var later string
-	if err := s.pool.QueryRow(ctx, `INSERT INTO academic_years (name, period) VALUES ('2028/29', '[2028-08-14,2029-08-01)') RETURNING academic_year_id::text`).Scan(&later); err != nil {
+	if err := s.pool.QueryRow(ctx, `INSERT INTO academic_years (name, period, released_at) VALUES ('2028/29', '[2028-08-14,2029-08-01)', '2026-08-17') RETURNING academic_year_id::text`).Scan(&later); err != nil {
 		t.Fatal(err)
 	}
 	got, err = s.svc.ListEpochs(s.admin, &epochsv1.ListEpochsRequest{})
@@ -139,7 +139,7 @@ func TestEpochsOfTheNextYear(t *testing.T) {
 		t.Errorf("an epoch with its own year: %v", err)
 	}
 	// A year that begins before today's is not "next" (the year after the running one only).
-	if _, ok, err := catalog.NextYear(ctx, s.pool, catalog.Year{Last: time.Date(2031, 1, 1, 0, 0, 0, 0, time.UTC)}); err != nil || ok {
+	if _, _, ok, err := catalog.NextYear(ctx, s.pool, catalog.Year{ID: current, Last: time.Date(2031, 1, 1, 0, 0, 0, 0, time.UTC)}); err != nil || ok {
 		t.Errorf("a year after 2031: %v %v", ok, err)
 	}
 	if _, found, err := catalog.ChooseYear(ctx, s.pool, time.Date(2031, 1, 1, 0, 0, 0, 0, time.UTC), ""); err != nil || found {

@@ -70,7 +70,7 @@ func TestReport_formerCoach(t *testing.T) {
 	if r := last("Daniel Ryser"); r.Form == nil || r.Form.FirstName == nil {
 		t.Error("in the summer the coach does not see the tick")
 	}
-	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+	s.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17')`)
 	s.exec(`INSERT INTO classes (academic_year_id, name, class_teacher_user_id) SELECT academic_year_id, 'OS 9', $1::uuid FROM academic_years WHERE name = '2027/28'`, s.user("Lukas Meier"))
 	s.exec(`INSERT INTO student_enrollments (student_id, class_id, grade, active_period) SELECT $1::uuid, class_id, 9, '[2027-08-16,2028-07-08)' FROM classes WHERE name = 'OS 9'`, s.julia)
 	s.clock.Set(at(2027, time.August, 20))
@@ -203,7 +203,7 @@ func TestTemplate_delete(t *testing.T) {
 	}
 	want(t, remove(), codes.FailedPrecondition, "reports:1")
 	s.exec(`DELETE FROM year_reports`)
-	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+	s.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17')`)
 	s.clock.Set(at(2027, time.August, 20))
 	want(t, remove(), codes.OK, "")
 	want(t, remove(), codes.NotFound, "template")

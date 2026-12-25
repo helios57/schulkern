@@ -22,7 +22,7 @@ type CoachingUsage struct{}
 
 // running names the appointments that still take place: their next day in their rhythm on or after the day $1 is not after their last
 // day (the end of the school year when none is stored).
-const running = `coalesce(a.last_day, (SELECT upper(y.period) - 1 FROM academic_years y WHERE y.period @> a.first_day), a.first_day)
+const running = `coalesce(a.last_day, (SELECT upper(y.period) - 1 FROM released_years y WHERE y.period @> a.first_day), a.first_day)
 	>= a.first_day + (greatest(0, ceil(($1::date - a.first_day)::numeric / CASE a.repeat WHEN 'BIWEEKLY' THEN 14 ELSE 7 END))
 	                  * CASE a.repeat WHEN 'BIWEEKLY' THEN 14 ELSE 7 END)::integer`
 

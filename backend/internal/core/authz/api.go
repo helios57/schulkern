@@ -40,13 +40,14 @@ var browserOnly = map[string]bool{
 	"/schulkern.core.v1.OfficeCalendarService/CreatePersonCalendarFeed": true,
 	"/schulkern.core.v1.OfficeCalendarService/RenewPersonCalendarFeed":  true,
 
-	// Every child of the school in one answer never leaves it through a key (REQ-CUST-GOV-049, -052, -065, REQ-CUST-COMM-019); those of core are streams.
+	// Every child of the school in one answer never leaves it through a key (REQ-CUST-GOV-049, -052, -062, -065, REQ-CUST-COMM-019); the lists of core are streams.
 	"/schulkern.core.v1.ContactListService/GetClassList":          true,
 	"/schulkern.core.v1.ContactListService/ExportClassListPdf":    true,
 	"/schulkern.core.v1.ContactListService/GetCoachList":          true,
 	"/schulkern.core.v1.ContactListService/ExportCoachListPdf":    true,
 	"/schulkern.core.v1.ContactListService/GetPhoneList":          true,
 	"/schulkern.core.v1.ContactListService/ExportPhoneList":       true,
+	"/schulkern.core.v1.SchoolYearService/ListYearStudents":       true,
 	"/schulkern.comm.v1.PhoneListService/GetSchoolPhoneList":      true,
 	"/schulkern.comm.v1.PhoneListService/ExportPhoneListPdf":      true,
 	"/schulkern.meals.v1.LunchListService/GetLunchList":           true,
@@ -152,6 +153,9 @@ var reads = map[string]bool{
 	"/schulkern.core.v1.GovernanceService/ListAuditEntries":                     true,
 	"/schulkern.core.v1.GovernanceService/ListSchoolApiKeys":                    true,
 	"/schulkern.core.v1.OverrideService/ListOverrideRequests":                   true,
+	"/schulkern.core.v1.SchoolYearService/GetYearPreparation":                   true,
+	"/schulkern.core.v1.SchoolYearService/ListYearStudents":                     true,
+	"/schulkern.core.v1.SchoolYearService/PreviewYearReset":                     true,
 	"/schulkern.core.v1.ChoreService/ListChoreClasses":                          true,
 	"/schulkern.core.v1.ChoreService/GetClassChores":                            true,
 	"/schulkern.core.v1.ChoreService/ListFamilyChores":                          true,

@@ -14,7 +14,7 @@ describe('the school calendar', () => {
       '21.12.2026–01.01.2027',
     );
     expect(holidayDates({ name: 'Leer', firstDay: undefined, lastDay: undefined })).toBe('');
-    const year = { yearId: 'y1', firstDay: d(2026, 8, 17), lastDay: d(2027, 7, 2), holidays: [] };
+    const year = { yearId: 'y1', firstDay: d(2026, 8, 17), lastDay: d(2027, 7, 2), holidays: [], released: true };
     expect(yearLabel(year)).toBe('2026/27');
     expect(yearDates(year)).toBe('17.08.2026–02.07.2027');
     expect(yearLabel(undefined)).toBe('');
@@ -27,6 +27,7 @@ describe('the school calendar', () => {
       firstDay: d(2026, 8, 17),
       lastDay: d(2027, 7, 2),
       holidays: [{ name: 'Pfingstmontag', firstDay: d(2027, 5, 17), lastDay: d(2027, 5, 17) }],
+      released: true,
     });
     expect(draft).toEqual({
       yearId: 'y1',
@@ -35,7 +36,9 @@ describe('the school calendar', () => {
       holidays: [{ id: 1, name: 'Pfingstmontag', from: '17.05.2027', to: '' }],
     });
     expect(draftOf(undefined)).toEqual({ yearId: '', from: '', to: '', holidays: [] });
-    expect(draftOf({ yearId: 'y1', firstDay: undefined, lastDay: undefined, holidays: [] }).yearId).toBe('y1');
+    expect(
+      draftOf({ yearId: 'y1', firstDay: undefined, lastDay: undefined, holidays: [], released: true }).yearId,
+    ).toBe('y1');
   });
 
   it('leaves out entries without a name or a date, sorts by date and refuses dates that are no days', () => {

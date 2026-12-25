@@ -355,7 +355,7 @@ func TestPhotos_theNextYear(t *testing.T) {
 	summer := letter("Fotos vom Schulschluss", groupOf(leo, mael))
 	summer.Photos = []*commv1.Photo{s.taken(lukas, leo)}
 	s.try(lukas, "", 0, summer)
-	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+	s.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17')`)
 	for student, class := range map[string]string{leo: "5. Klasse", mael: "6. Klasse"} {
 		next := get[string](s, `INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, $1 FROM academic_years WHERE name = '2027/28' RETURNING class_id::text`, class)
 		s.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) VALUES ($1::uuid, '[2027-08-16,2028-07-08)', 6, $2::uuid)`, student, next)

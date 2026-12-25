@@ -10,6 +10,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
@@ -337,12 +338,15 @@ type year struct {
 	first, last time.Time
 }
 
-// yearOf reads a school year by ID, or with "" the one of the day: the current one, else the last one that ended (the summer).
+// yearOf reads a school year by ID, or with "" the one of the day: the current one, else the last one that ended (the summer). A year in preparation
+// is there for the office alone, by its ID (REQ-CUST-GOV-062).
 func yearOf(ctx context.Context, db Querier, id string, today time.Time) (year, bool, error) {
 	var y year
+	p, asked := session.PrincipalFrom(ctx)
 	err := db.QueryRow(ctx, `
 		SELECT academic_year_id::text, name, lower(period), upper(period) - 1 FROM academic_years
-		WHERE CASE WHEN $1 = '' THEN lower(period) <= $2::date ELSE academic_year_id = NULLIF($1, '')::uuid END ORDER BY period DESC LIMIT 1`, id, iso(today)).
+		WHERE CASE WHEN $1 = '' THEN lower(period) <= $2::date ELSE academic_year_id = NULLIF($1, '')::uuid END AND (year_released(academic_year_id) OR $1 <> '' AND $3)
+		ORDER BY period DESC LIMIT 1`, id, iso(today), !asked || p.Roles&authz.Office != 0).
 		Scan(&y.id, &y.name, &y.first, &y.last)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return y, false, nil

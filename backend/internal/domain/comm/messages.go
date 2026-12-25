@@ -70,7 +70,7 @@ func countingDays(ctx context.Context, db querier, today time.Time) ([]time.Time
 	if err != nil || !free {
 		return []time.Time{day}, err
 	}
-	rows, err := db.Query(ctx, `SELECT max(upper(period)) - 1 FROM academic_years WHERE upper(period) <= $1::date HAVING count(*) > 0`, iso(today))
+	rows, err := db.Query(ctx, `SELECT max(upper(period)) - 1 FROM released_years WHERE upper(period) <= $1::date HAVING count(*) > 0`, iso(today))
 	if err != nil {
 		return nil, err
 	}

@@ -223,7 +223,7 @@ func TestListAllModules_theSchoolYearOfTheList(t *testing.T) {
 	}
 	holz := s.id(`SELECT module_id::text FROM modules WHERE title = 'Holzwerkstatt I'`)
 	now := s.timed(holz, 5)
-	next := s.id(`WITH y AS (INSERT INTO academic_years (name, period) VALUES ('2027/28', daterange('2027-08-16', '2028-07-08')) RETURNING academic_year_id),
+	next := s.id(`WITH y AS (INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', daterange('2027-08-16', '2028-07-08'), '2026-08-17') RETURNING academic_year_id),
 		e AS (INSERT INTO epochs (academic_year_id, number, active_period, enrolment_window, closing_week, draw_seed)
 			SELECT academic_year_id, 1, daterange('2027-08-16', '2027-10-09'), tstzrange('2027-07-19T06:00:00Z', '2027-07-30T16:00:00Z'), daterange('2027-10-04', '2027-10-09'), 1 FROM y RETURNING epoch_id)
 		INSERT INTO module_offerings (module_id, epoch_id, status, released_at, created_at, updated_at)

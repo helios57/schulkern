@@ -640,7 +640,7 @@ func FactsChanged(ctx context.Context, tx pgx.Tx, now time.Time, form, days []st
 	}
 	// The current year, and every earlier one with a report of theirs that is not finished yet.
 	rows, err := tx.Query(ctx, `
-		SELECT academic_year_id::text FROM (SELECT academic_year_id FROM academic_years WHERE lower(period) <= $2::date ORDER BY period DESC LIMIT 1) now
+		SELECT academic_year_id::text FROM (SELECT academic_year_id FROM released_years WHERE lower(period) <= $2::date ORDER BY period DESC LIMIT 1) now
 		UNION SELECT academic_year_id::text FROM year_reports WHERE student_id = ANY($1::uuid[]) AND state <> 'FINISHED'`, ids, iso(dayOf(now)))
 	if err != nil {
 		return err
@@ -697,7 +697,7 @@ func (s *Reports) ListYearReports(ctx context.Context, req *learningv1.ListYearR
 			return err
 		}
 		// Also while the new school year has no template: the reports of the earlier ones stay findable.
-		rows, err := tx.Query(ctx, `SELECT y.academic_year_id::text, y.name FROM academic_years y WHERE EXISTS (SELECT 1 FROM year_reports r WHERE r.academic_year_id = y.academic_year_id)
+		rows, err := tx.Query(ctx, `SELECT y.academic_year_id::text, y.name FROM released_years y WHERE EXISTS (SELECT 1 FROM year_reports r WHERE r.academic_year_id = y.academic_year_id)
 			OR EXISTS (SELECT 1 FROM year_report_templates t WHERE t.academic_year_id = y.academic_year_id) ORDER BY y.period DESC`)
 		if err != nil {
 			return err

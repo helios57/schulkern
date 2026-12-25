@@ -17,7 +17,7 @@ import (
 func nextYearWithOffering(t *testing.T, s *site) (year, epoch, offering string) {
 	t.Helper()
 	ctx := context.Background()
-	if err := s.pool.QueryRow(ctx, `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)') RETURNING academic_year_id::text`).Scan(&year); err != nil {
+	if err := s.pool.QueryRow(ctx, `INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-08-01)', '2026-08-17') RETURNING academic_year_id::text`).Scan(&year); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.pool.QueryRow(ctx, `INSERT INTO epochs (academic_year_id, number, active_period, enrolment_window, closing_week, draw_seed)
@@ -85,6 +85,48 @@ func TestNextYearEpoch_jobsDoNothing(t *testing.T) {
 	}
 }
 
+// REQ-CUST-GOV-062 (Go side of UJ-07.E20): a year that is still in preparation when its window opens and closes tells nobody and draws nothing, not
+// in the summer and not after its first day; both jobs look again the next day, and once it is released the draw runs.
+func TestNextYearEpoch_inPreparationWaitsForTheRelease(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	ctx := context.Background()
+	year, epoch, offering := nextYearWithOffering(t, s)
+	s.exec(`UPDATE academic_years SET released_at = NULL WHERE academic_year_id = $1::uuid`, year)
+	opens := time.Date(2027, 6, 14, 0, 0, 0, 0, clock.Zurich)
+	closes := time.Date(2027, 6, 25, 12, 0, 0, 0, clock.Zurich)
+	s.exec(`UPDATE epochs SET enrolment_window = tstzrange('2027-06-14T00:00+02', '2027-09-25T12:00+02') WHERE epoch_id = $1::uuid`, epoch)
+	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2028-08-01')`)
+	for _, now := range []time.Time{time.Date(2027, 7, 20, 9, 0, 0, 0, clock.Zurich), time.Date(2027, 8, 18, 9, 0, 0, 0, clock.Zurich)} {
+		s.clock.Set(now)
+		if err := s.svc.OpenJob(ctx, jobs.Job{Payload: jobPayload(t, s, epoch, opens)}); err != nil {
+			t.Fatal(err)
+		}
+		tomorrow := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, clock.Zurich)
+		if n := s.count(`SELECT count(*) FROM background_jobs WHERE kind = $1 AND run_at = $2 AND idempotency_key LIKE '%:again:%'`, catalog.JobEnrolmentOpen, tomorrow); n != 1 {
+			t.Errorf("%s: %d jobs look again the next day", now, n)
+		}
+	}
+	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = $1`, plans.KindEnrolmentOpen); n != 0 {
+		t.Errorf("%d notices of a year in preparation", n)
+	}
+	s.exec(`UPDATE epochs SET enrolment_window = tstzrange('2027-06-14T00:00+02', '2027-06-25T12:00+02') WHERE epoch_id = $1::uuid`, epoch)
+	draw := func() {
+		if err := s.svc.DrawJob(ctx, jobs.Job{Payload: jobPayload(t, s, epoch, closes)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	draw()
+	if n := s.count(`SELECT count(*) FROM draw_runs WHERE offering_id = $1::uuid`, offering); n != 0 {
+		t.Errorf("%d draws in a year in preparation", n)
+	}
+	s.exec(`UPDATE academic_years SET released_at = $2 WHERE academic_year_id = $1::uuid`, year, s.clock.Now())
+	draw()
+	if n := s.count(`SELECT count(*) FROM draw_runs WHERE offering_id = $1::uuid`, offering); n != 1 {
+		t.Errorf("%d draws after the release", n)
+	}
+}
+
 // UJ-17.S85 (Go side): on 2027-01-11 an epoch of 2027/28 with an open window changes nothing the planner and the
 // family's week plan read: they stay with 2026/27 (Epoch 3 runs, Epoch 4 is the next).
 func TestNextYearEpoch_plannerStaysWithTheYearOfToday(t *testing.T) {
@@ -93,7 +135,7 @@ func TestNextYearEpoch_plannerStaysWithTheYearOfToday(t *testing.T) {
 	ctx := context.Background()
 	s.clock.Set(time.Date(2027, 1, 11, 8, 0, 0, 0, clock.Zurich))
 	var year string
-	if err := s.pool.QueryRow(ctx, `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)') RETURNING academic_year_id::text`).Scan(&year); err != nil {
+	if err := s.pool.QueryRow(ctx, `INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-08-01)', '2026-08-17') RETURNING academic_year_id::text`).Scan(&year); err != nil {
 		t.Fatal(err)
 	}
 	var epoch string
@@ -116,7 +158,7 @@ func TestNextYearEpoch_windowInTheSummerGap(t *testing.T) {
 	s := newSite(t)
 	ctx := context.Background()
 	var year, epoch string
-	if err := s.pool.QueryRow(ctx, `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)') RETURNING academic_year_id::text`).Scan(&year); err != nil {
+	if err := s.pool.QueryRow(ctx, `INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-08-01)', '2026-08-17') RETURNING academic_year_id::text`).Scan(&year); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.pool.QueryRow(ctx, `INSERT INTO epochs (academic_year_id, number, active_period, enrolment_window, closing_week, draw_seed)

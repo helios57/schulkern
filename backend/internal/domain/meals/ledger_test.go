@@ -44,7 +44,7 @@ func TestLedger_anyOrderOfEvents(t *testing.T) {
 				addSite("Spielhausen")
 				addSite("Lernwil")
 			}
-			l.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28 Test', '[2027-08-16,2028-07-01)')`)
+			l.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28 Test', '[2027-08-16,2028-07-01)', '2026-08-17')`)
 			l.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), NULL) WHERE student_id = $1::uuid`, l.leo)
 			l.exec(`UPDATE meal_settings SET periods = ARRAY['YEAR', 'UNTIL_CHRISTMAS', 'UNTIL_EASTER', 'MONTH', 'QUARTER']`)
 			dice := rand.New(rand.NewPCG(seed, 7))
@@ -1083,7 +1083,7 @@ func TestLedger_whatAPatchPerLineGotWrong(t *testing.T) {
 	})
 	t.Run("a waiver after the year change", func(t *testing.T) {
 		l := newLunch(t)
-		l.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28 Test', '[2027-08-16,2028-07-01)')`)
+		l.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28 Test', '[2027-08-16,2028-07-01)', '2026-08-17')`)
 		l.subscribe(l.as(mirjam), l.leo, tueThu(mealsv1.MealPeriod_MEAL_PERIOD_YEAR, day(2026, 11, 3)))
 		l.clock.Set(at(2027, 6, 24, 9, 0))
 		if err := l.cancel(l.as(mirjam), l.leo, day(2027, 6, 29)); err != nil {

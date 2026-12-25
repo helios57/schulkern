@@ -33,6 +33,8 @@ var actionRows = map[Action]string{
 	ActionCatalogImport:       "Catalog import",
 	ActionSettingsRead:        "School settings, rooms, subjects",
 	ActionSettings:            "School settings, rooms, subjects",
+	ActionYearPrepare:         "School year in preparation: classes",
+	ActionYearDecide:          "School year: create, reset or remove the preparation",
 	ActionChoresRead:          "Chore lists (Ämtli): keep chores, assign, check",
 	ActionChoresWrite:         "Chore lists (Ämtli): keep chores, assign, check",
 	ActionModulesRead:         "Epochs: catalog and offerings",
@@ -154,6 +156,8 @@ var rowOf = map[string]string{
 	"/schulkern.core.v1.MasterDataService/SetCoachDeputy":           "Appoint a deputy for a coach for a date range",
 	"/schulkern.core.v1.ContactListService/SaveContactListSettings": "Who sees which children on the telephone list and the class list",
 	"/schulkern.core.v1.MasterDataService/RemoveCoachDeputy":        "Appoint a deputy for a coach for a date range",
+	"/schulkern.core.v1.SchoolYearService/GetYearPreparation":       "School year in preparation: read",
+	"/schulkern.core.v1.SchoolYearService/ListYearStudents":         "School year in preparation: read",
 }
 
 // stepUp are the RPCs that ask for a second factor not older than ten minutes (auth.StepUp); a key has no second

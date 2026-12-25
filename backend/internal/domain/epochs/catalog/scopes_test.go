@@ -107,7 +107,7 @@ func TestFind_byID(t *testing.T) {
 func TestYears(t *testing.T) {
 	s := newSite(t)
 	ctx := context.Background()
-	if _, err := s.pool.Exec(ctx, `INSERT INTO academic_years (name, period) VALUES ('2025/26', '[2025-08-18,2026-07-04)')`); err != nil {
+	if _, err := s.pool.Exec(ctx, `INSERT INTO academic_years (name, period, released_at) VALUES ('2025/26', '[2025-08-18,2026-07-04)', '2026-08-17')`); err != nil {
 		t.Fatal(err)
 	}
 	years, err := catalog.Years(ctx, s.pool)
@@ -210,7 +210,7 @@ func TestCoachFor(t *testing.T) {
 			t.Errorf("%s: %q, %v", name, got, err)
 		}
 	}
-	exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+	exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17')`)
 	july, august := at(2027, time.July, 5, 0, 0), at(2027, time.August, 16, 0, 0)
 	check("enrolled", catalog.Day(in), coach)
 	check("in the summer", july, coach)

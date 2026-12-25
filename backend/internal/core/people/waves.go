@@ -92,26 +92,30 @@ type Waiting struct {
 	NoOwnAddress bool
 }
 
-// ListWaiting returns who waits for an invitation today, by group and name: staff and guardians
-// whose account is NOT_INVITED, and students from the login grade on without an account.
-func ListWaiting(ctx context.Context, db Querier, today time.Time) ([]Waiting, error) {
-	rows, err := db.Query(ctx, `
-		SELECT id, grp, first_name, last_name, email, locale, no_own, ord FROM (
-		SELECT s.student_id::text AS id, 'STUDENTS' AS grp, s.first_name, s.last_name, coalesce(s.email::text, '') AS email,
+// waitingSQL is who waits for an invitation on the day $1 (REQ-CUST-GOV-001): staff and guardians whose account is NOT_INVITED, and students
+// from the login grade on ($2) without an account; $3 the role of teachers, $4 those of staff. A guardian waits from the day her link to a
+// child holds, so the mother of a child who enters next year is not there before the release (REQ-CUST-GOV-062). The list and the number on
+// the overview are this one answer.
+const waitingSQL = `
+		SELECT s.student_id::text AS id, NULL::uuid AS account, 'STUDENTS' AS grp, s.first_name, s.last_name, coalesce(s.email::text, '') AS email,
 		       s.preferred_locale AS locale, s.email IS NULL OR EXISTS (SELECT 1 FROM users o WHERE o.email = s.email) AS no_own, 0 AS ord
-		FROM students s JOIN student_enrollments e ON `+enrolledToday+`
-		WHERE s.user_id IS NULL AND e.grade >= `+loginGrade+`
+		FROM students s JOIN student_enrollments e ON ` + enrolledToday + `
+		WHERE s.user_id IS NULL AND e.grade >= ` + loginGrade + `
 		UNION ALL
-		SELECT g.guardian_id::text, 'GUARDIANS', u.first_name, u.last_name, u.email::text, u.preferred_locale, false, 1
+		SELECT g.guardian_id::text, u.user_id, 'GUARDIANS', u.first_name, u.last_name, u.email::text, u.preferred_locale, false, 1
 		FROM guardians g JOIN users u USING (user_id)
 		WHERE u.status = 'NOT_INVITED'
 		  AND EXISTS (SELECT 1 FROM student_guardians sg WHERE sg.guardian_id = g.guardian_id AND sg.valid_period @> $1::date)
 		UNION ALL
-		SELECT u.user_id::text, CASE WHEN u.roles & $3 <> 0 THEN 'TEACHERS' ELSE 'STAFF' END, u.first_name, u.last_name,
+		SELECT u.user_id::text, u.user_id, CASE WHEN u.roles & $3 <> 0 THEN 'TEACHERS' ELSE 'STAFF' END, u.first_name, u.last_name,
 		       u.email::text, u.preferred_locale, false, CASE WHEN u.roles & $3 <> 0 THEN 2 ELSE 3 END
 		FROM users u
-		WHERE u.status = 'NOT_INVITED' AND u.roles & $4 <> 0
-		) w
+		WHERE u.status = 'NOT_INVITED' AND u.roles & $4 <> 0`
+
+// ListWaiting returns who waits for an invitation today, by group and name (waitingSQL).
+func ListWaiting(ctx context.Context, db Querier, today time.Time) ([]Waiting, error) {
+	rows, err := db.Query(ctx, `
+		SELECT id, grp, first_name, last_name, email, locale, no_own, ord FROM (`+waitingSQL+`) w
 		ORDER BY ord, last_name COLLATE "und-x-icu", first_name COLLATE "und-x-icu", id`,
 		today.Format(time.DateOnly), LoginGrade, int32(authz.RoleTeacher), int32(staffMask))
 	if err != nil {

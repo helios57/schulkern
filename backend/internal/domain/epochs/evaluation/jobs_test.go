@@ -286,7 +286,7 @@ func TestCompletionsBackfill(t *testing.T) {
 		t.Errorf("the last epoch before the next school year is saved: %v", got)
 	}
 	// The first epoch of the next school year is the one after it.
-	year := s.id(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)') RETURNING academic_year_id::text`)
+	year := s.id(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17') RETURNING academic_year_id::text`)
 	s.exec(`INSERT INTO epochs (academic_year_id, number, active_period, enrolment_window, closing_week, draw_seed)
 		VALUES ($1::uuid, 1, '[2027-08-16,2027-10-09)', '[2027-07-20 00:00+02,2027-07-30 18:00+02)', '[2027-10-04,2027-10-09)', 1)`, year)
 	if err := catalog.ScheduleCompletionJobs(ctx, s.pool, s.clock.Now(), ""); err != nil {

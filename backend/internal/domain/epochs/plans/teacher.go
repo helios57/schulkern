@@ -386,7 +386,7 @@ func (t *TeacherService) GetTeacherOffering(ctx context.Context, req *epochsv1.G
 	if readOnly {
 		// Not a teacher of the offering: only as the class teacher of some class or the coach of some students.
 		classTeacher = p.UserID
-		if err := s.pool.QueryRow(ctx, `SELECT $2 AND EXISTS (SELECT 1 FROM classes WHERE class_teacher_user_id = $1::uuid)`, p.UserID,
+		if err := s.pool.QueryRow(ctx, `SELECT $2 AND EXISTS (SELECT 1 FROM classes WHERE class_teacher_user_id = $1::uuid AND year_released(academic_year_id))`, p.UserID,
 			released).Scan(&out.CanEnrolClass); err != nil {
 			return nil, s.done("finding the class", err)
 		}

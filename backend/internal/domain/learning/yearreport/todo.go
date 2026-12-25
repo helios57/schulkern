@@ -282,7 +282,7 @@ func (c caller) coachee(w *standing, t *template, k *child, chapters []*chapter,
 // unfinished are the reports of the school year before that the caller answers for and that nobody finished.
 func (s *Reports) unfinished(ctx context.Context, tx pgx.Tx, now time.Time, y year, who caller) ([]*learningv1.YearReportCoachee, error) {
 	var id string
-	err := tx.QueryRow(ctx, `SELECT academic_year_id::text FROM academic_years WHERE upper(period) <= $1::date ORDER BY period DESC LIMIT 1`, iso(y.first)).Scan(&id)
+	err := tx.QueryRow(ctx, `SELECT academic_year_id::text FROM released_years WHERE upper(period) <= $1::date ORDER BY period DESC LIMIT 1`, iso(y.first)).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

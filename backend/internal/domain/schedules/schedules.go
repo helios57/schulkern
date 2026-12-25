@@ -22,9 +22,10 @@ const Name = "schedules"
 // Feature is the schedules feature for the catalog of the composition root (internal/app).
 func Feature() feature.Feature {
 	return feature.Feature{
-		Name:      Name,
-		Services:  []*grpc.ServiceDesc{&schedulesv1.ScheduleService_ServiceDesc},
-		YearMoved: followYear,
+		Name:       Name,
+		Services:   []*grpc.ServiceDesc{&schedulesv1.ScheduleService_ServiceDesc},
+		YearMoved:  followYear,
+		SchoolYear: feature.SchoolYear{Owed: "11A.2f: the timetable of a child ends with her enrolment"},
 		Register: func(r *feature.Registrar) error {
 			r.Service(&schedulesv1.ScheduleService_ServiceDesc, NewService(r.Pool, r.Clock, r.Log, r.HalfDays))
 			// The approved timetables are what the other features know of the half-days (slice 5B.3).

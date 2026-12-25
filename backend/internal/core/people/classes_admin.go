@@ -155,9 +155,13 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 		return ClassSaved{}, ErrClassArchived
 	}
 	// A class of a school year that is over stays as it was (its students moved on).
-	var over bool
-	if err := db.QueryRow(ctx, `SELECT upper(period) <= $2::date FROM academic_years WHERE academic_year_id = $1::uuid`, yearID, today.Format(time.DateOnly)).Scan(&over); err != nil {
+	var over, released bool
+	if err := db.QueryRow(ctx, `SELECT upper(period) <= $2::date, year_released(academic_year_id) FROM academic_years WHERE academic_year_id = $1::uuid`, yearID, today.Format(time.DateOnly)).Scan(&over, &released); err != nil {
 		return ClassSaved{}, fmt.Errorf("people: reading the school year of a class: %w", err)
+	}
+	// A class of the year in preparation is changed there, where nobody is told (SchoolYearService); here it does not exist.
+	if !released {
+		return ClassSaved{}, invalid("class_id")
 	}
 	if over {
 		return ClassSaved{}, ErrClassYearOver
@@ -294,7 +298,7 @@ var ErrClassArchived = errors.New("people: the class is archived")
 
 func createClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, in ClassSave, name, teacherName string, batch *notify.Batch) (ClassSaved, error) {
 	var yearID string
-	err := db.QueryRow(ctx, `SELECT academic_year_id::text FROM academic_years WHERE upper(period) > $1::date ORDER BY lower(period) LIMIT 1`,
+	err := db.QueryRow(ctx, `SELECT academic_year_id::text FROM released_years WHERE upper(period) > $1::date ORDER BY lower(period) LIMIT 1`,
 		today.Format(time.DateOnly)).Scan(&yearID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ClassSaved{}, invalid("year")
@@ -483,7 +487,7 @@ func ArchiveClass(ctx context.Context, db TxDB, now, today time.Time, actor Acto
 	}
 	var name string
 	var archived bool
-	err := db.QueryRow(ctx, `SELECT name, archived_at IS NOT NULL FROM classes WHERE class_id = $1::uuid FOR UPDATE`, classID).Scan(&name, &archived)
+	err := db.QueryRow(ctx, `SELECT name, archived_at IS NOT NULL FROM classes WHERE class_id = $1::uuid AND year_released(academic_year_id) FOR UPDATE`, classID).Scan(&name, &archived)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return invalid("class_id")
 	}
@@ -516,7 +520,7 @@ func RestoreClass(ctx context.Context, db TxDB, now time.Time, actor Actor, clas
 	}
 	var name string
 	err := db.QueryRow(ctx, `
-		UPDATE classes SET archived_at = NULL WHERE class_id = $1::uuid AND archived_at IS NOT NULL RETURNING name`, classID).Scan(&name)
+		UPDATE classes SET archived_at = NULL WHERE class_id = $1::uuid AND archived_at IS NOT NULL AND year_released(academic_year_id) RETURNING name`, classID).Scan(&name)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return invalid("class_id")
 	}

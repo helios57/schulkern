@@ -50,6 +50,7 @@
 //	POST /oauth/identity  {"provider":"GOOGLE","sub":"…","email":"…","email_verified":true,"tenant":"tid-other"}
 //	                 sets who signs in at the local Google or Microsoft from now on (oidctest)
 //	POST /access-log/change  {"entry":2}  changes one byte of an entry of the access log as the owner of the schema (UJ-06.E2)
+//	POST /school-year/release  releases the school year in preparation (until slice 11A.2d)
 //	POST /shutdown   stops the server and drops the database
 //	GET  /debug/pprof/…  the standard pprof endpoints (only in this build)
 package main

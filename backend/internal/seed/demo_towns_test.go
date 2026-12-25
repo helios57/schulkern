@@ -93,6 +93,7 @@ func checkCatalogOfEveryStudent(t *testing.T, pool *pgxpool.Pool) {
 			        WHERE o.epoch_id = e.epoch_id AND o.status = 'RELEASED' AND o.personal_for_student_id IS NULL
 			          AND o.grid_id = student_grid_id(se.student_id, lower(e.active_period))) AS released
 			FROM student_enrollments se WHERE se.active_period @> lower(e.active_period)) n ON true
+		WHERE year_released(e.academic_year_id)
 		GROUP BY e.number ORDER BY e.number`)
 	if err != nil {
 		t.Fatal(err)
@@ -134,7 +135,7 @@ func planOnEveryGrid(t *testing.T, pool *pgxpool.Pool) (student, epoch string) {
 	t.Helper()
 	ctx := context.Background()
 	student = scalar[string](t, pool, `SELECT student_id::text FROM student_enrollments se JOIN classes c USING (class_id) WHERE c.name = '3./4. Klasse' LIMIT 1`)
-	epoch = scalar[string](t, pool, `SELECT epoch_id::text FROM epochs WHERE number = 3`)
+	epoch = scalar[string](t, pool, `SELECT epoch_id::text FROM epochs WHERE year_released(academic_year_id) AND number = 3`)
 	plan := scalar[string](t, pool, `
 		INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, created_at, updated_at)
 		VALUES ($1::uuid, $2::uuid, 16, 18, now(), now()) RETURNING plan_id::text`, student, epoch)

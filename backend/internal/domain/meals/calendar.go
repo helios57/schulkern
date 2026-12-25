@@ -156,7 +156,7 @@ func easter(year int) time.Time {
 // readCalendar reads every school year and holiday the database holds.
 func readCalendar(ctx context.Context, db querier) (Calendar, error) {
 	var c Calendar
-	rows, err := db.Query(ctx, `SELECT lower(period), upper(period) - 1 FROM academic_years ORDER BY lower(period)`)
+	rows, err := db.Query(ctx, `SELECT lower(period), upper(period) - 1 FROM released_years ORDER BY lower(period)`)
 	if err != nil {
 		return c, err
 	}

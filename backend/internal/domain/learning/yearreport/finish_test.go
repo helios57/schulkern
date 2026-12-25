@@ -697,7 +697,7 @@ func TestList_earlierYears(t *testing.T) {
 	s.writeAll(coach, s.julia)
 	want(t, s.finish(coach, s.julia, ""), codes.OK, "")
 	before := s.year()
-	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)')`)
+	s.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-08-01)', '2026-08-17')`)
 	s.clock.Set(at(2027, time.September, 6))
 	for _, who := range []string{"Lukas Meier", coach, admin, "Andrea Brunner"} {
 		now := must(s.reports.ListYearReports(s.as(who), &learningv1.ListYearReportsRequest{}))(t)

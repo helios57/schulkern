@@ -28,7 +28,7 @@ func (s *Service) CopySchoolDates(ctx context.Context, req *corev1.CopySchoolDat
 	out := &corev1.CopySchoolDatesResponse{}
 	return out, s.change(ctx, req.GetIdempotencyKey(), "CopySchoolDates", out, func(tx pgx.Tx, now time.Time, p session.Principal) error {
 		today := command.Today(now)
-		list, err := years(ctx, tx)
+		list, err := years(ctx, tx, p.Roles)
 		if err != nil {
 			return err
 		}

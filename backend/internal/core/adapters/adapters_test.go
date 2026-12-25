@@ -1403,7 +1403,7 @@ func TestRoster_keepsTheClassByHand(t *testing.T) {
 		t.Fatal(where())
 	}
 	// The next school year has its own classes: what the office chose in the old one no longer holds.
-	for _, sql := range []string{`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`} {
+	for _, sql := range []string{`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17')`} {
 		if _, err := s.pool.Exec(bg, sql); err != nil {
 			t.Fatal(err)
 		}

@@ -396,7 +396,7 @@ func TestService_databaseFailures(t *testing.T) {
 	if _, _, err := catalog.YearByID(context.Background(), s.pool, yearID); err == nil {
 		t.Error("YearByID on a closed pool")
 	}
-	if _, _, err := catalog.NextYear(context.Background(), s.pool, cur); err == nil {
+	if _, _, _, err := catalog.NextYear(context.Background(), s.pool, cur); err == nil {
 		t.Error("NextYear on a closed pool")
 	}
 	if _, _, err := catalog.ChooseYear(context.Background(), s.pool, cur.Last, ""); err == nil {
@@ -413,7 +413,7 @@ func TestYearOf_aYearAheadDoesNotMoveTheRunningYear(t *testing.T) {
 	if err != nil || !ok {
 		t.Fatalf("%v %v", ok, err)
 	}
-	if _, err := s.pool.Exec(ctx, `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-08-01)')`); err != nil {
+	if _, err := s.pool.Exec(ctx, `INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-08-01)', '2026-08-17')`); err != nil {
 		t.Fatal(err)
 	}
 	now, ok, err := catalog.YearOf(ctx, s.pool, today)

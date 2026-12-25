@@ -279,7 +279,7 @@ func (s *site) told() string {
 // nextYear is the rollover: a new school year from 17 August 2027 whose class, Lukas's, has the children named.
 func (s *site) nextYear(students ...string) {
 	s.t.Helper()
-	year := s.text(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-17,2028-07-03)') RETURNING academic_year_id::text`)
+	year := s.text(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-17,2028-07-03)', '2026-08-17') RETURNING academic_year_id::text`)
 	class := s.text(`INSERT INTO classes (academic_year_id, name, class_teacher_user_id) VALUES ($1::uuid, 'OS neu', $2::uuid) RETURNING class_id::text`, year, s.person("Lukas Meier"))
 	for _, id := range students {
 		s.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) VALUES ($1::uuid, '[2027-08-17,2028-07-03)', 10, $2::uuid)`, id, class)

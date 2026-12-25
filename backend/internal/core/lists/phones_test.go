@@ -215,7 +215,7 @@ func TestPhoneList_whoSeesWhom(t *testing.T) {
 func TestPhoneList_summer(t *testing.T) {
 	s := newSchool(t)
 	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-03-01') WHERE student_id = $1::uuid`, s.student("Leo Keller"))
-	year := s.text(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)') RETURNING academic_year_id::text`)
+	year := s.text(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17') RETURNING academic_year_id::text`)
 	class := s.text(`INSERT INTO classes (academic_year_id, name) VALUES ($1::uuid, 'Neu') RETURNING class_id::text`, year)
 	s.exec(`UPDATE contact_list_settings SET teachers_own_site = true`)
 	for _, c := range []struct {

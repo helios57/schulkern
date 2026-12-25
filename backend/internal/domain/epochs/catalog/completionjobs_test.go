@@ -110,7 +110,7 @@ func TestScheduleCompletionJobs(t *testing.T) {
 func TestSchoolYearAndDay(t *testing.T) {
 	pool := testfx.NewPool(t)
 	ctx := context.Background()
-	if _, err := pool.Exec(ctx, `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`); err != nil {
+	if _, err := pool.Exec(ctx, `INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17')`); err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range []struct{ on, year, day string }{{"2026-08-01", "2026", "2026-08-01"}, {"2027-07-02", "2026", "2027-07-02"}, {"2027-07-03", "2026", "2027-07-02"},

@@ -80,7 +80,7 @@ func newSummer(t *testing.T) summer {
 	w.account, w.mother = w.accountOf(w.olivia), w.parents(w.olivia)[0]
 	// The school admin plans the next year in June; its epoch queues the notice of the last one.
 	w.at(2027, 6, 15, 9)
-	w.nextYear = w.id(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)') RETURNING academic_year_id::text`)
+	w.nextYear = w.id(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17') RETURNING academic_year_id::text`)
 	w.next = w.newEpoch(w.nextYear, day(2027, 8, 16), day(2027, 10, 8), day(2027, 7, 20))
 	return w
 }

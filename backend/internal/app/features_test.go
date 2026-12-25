@@ -430,3 +430,31 @@ func TestCalendar_followsTheFeatures(t *testing.T) {
 		in.stop()
 	}
 }
+
+// REQ-CUST-GOV-064, #418: whatever hangs on an enrolment ends with the last school day, so every feature says what it does with the next school
+// year. A new feature without a word fails here; one that owes its part keeps every year from being released while it is on.
+func TestCatalog_everyFeatureSaysWhatItDoesWithTheNextSchoolYear(t *testing.T) {
+	var all, owing []string
+	for _, f := range Catalog() {
+		all = append(all, f.Name)
+		switch y := f.SchoolYear; {
+		case y.Nothing == "" && y.Owed == "":
+			t.Errorf("the feature %s does not say what it keeps per school year: set feature.Feature.SchoolYear (docs/architecture/SCHOOL-YEAR.md §6)", f.Name)
+		case y.Nothing != "" && y.Owed != "":
+			t.Errorf("the feature %s keeps nothing per school year and owes something all the same", f.Name)
+		case y.Owed != "":
+			owing = append(owing, f.Name)
+		}
+	}
+	slices.Sort(owing)
+	reg, err := feature.New(Catalog(), all)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := reg.Unready(); !slices.Equal(got, owing) {
+		t.Errorf("a release would wait for %v, want %v", got, owing)
+	}
+	if reg, err = feature.New(Catalog(), []string{"epochs"}); err != nil || len(reg.Unready()) != 0 {
+		t.Errorf("a feature that is off keeps no year from being released: %v %v", reg.Unready(), err)
+	}
+}

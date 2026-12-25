@@ -463,7 +463,7 @@ func (s *Service) AuthenticateAPIKey(ctx context.Context, key, channel string) (
 // year holds it (the MCP tool whoami).
 func (s *Service) SchoolYearOn(ctx context.Context, day time.Time) (name string, first, last time.Time, ok bool, err error) {
 	err = s.pool.QueryRow(ctx, `
-		SELECT name, lower(period), upper(period) - 1 FROM academic_years WHERE period @> $1::date`,
+		SELECT name, lower(period), upper(period) - 1 FROM released_years WHERE period @> $1::date`,
 		day.Format(time.DateOnly)).Scan(&name, &first, &last)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", time.Time{}, time.Time{}, false, nil

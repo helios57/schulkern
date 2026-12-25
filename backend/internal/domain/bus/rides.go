@@ -336,7 +336,7 @@ func (e *entry) store(ctx context.Context, tx pgx.Tx, now time.Time, actor strin
 	// What was agreed without an end in a school year that is over has ended with it: its rows make room for those of this year.
 	if _, err := tx.Exec(ctx, `
 		UPDATE bus_subscriptions b SET valid_period = daterange(lower(b.valid_period), y.ends)
-		FROM bus_subscriptions x CROSS JOIN LATERAL (SELECT min(upper(a.period)) AS ends FROM academic_years a WHERE upper(a.period) > lower(x.valid_period)) y
+		FROM bus_subscriptions x CROSS JOIN LATERAL (SELECT min(upper(a.period)) AS ends FROM released_years a WHERE upper(a.period) > lower(x.valid_period)) y
 		WHERE x.subscription_id = b.subscription_id AND b.student_id = $1::uuid AND y.ends <= $2::date AND (upper_inf(b.valid_period) OR upper(b.valid_period) > y.ends)`,
 		e.student, command.ISO(before.today)); err != nil {
 		return nil, err
@@ -353,7 +353,7 @@ func (e *entry) store(ctx context.Context, tx pgx.Tx, now time.Time, actor strin
 	}
 	e.open = e.To.IsZero()
 	var year *time.Time
-	if err := tx.QueryRow(ctx, `SELECT min(upper(period)) FROM academic_years WHERE upper(period) > $1::date`, command.ISO(e.From)).Scan(&year); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT min(upper(period)) FROM released_years WHERE upper(period) > $1::date`, command.ISO(e.From)).Scan(&year); err != nil {
 		return nil, err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE bus_riders SET last_entry = greatest(last_entry, $2::date) WHERE student_id = $1::uuid`, e.student, command.ISO(e.From)); err != nil {

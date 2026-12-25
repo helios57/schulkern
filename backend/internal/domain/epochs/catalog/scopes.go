@@ -56,6 +56,21 @@ func CircleOf(ctx context.Context, db Querier, today time.Time, studentID string
 	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
+// OfferingCircle is who hears of a released personal offering: the circle of its student (CircleOf), and nobody while its school year is in
+// preparation (REQ-CUST-GOV-062, slice 11A.2a).
+func OfferingCircle(ctx context.Context, db Querier, today time.Time, offeringID, studentID string) ([]string, error) {
+	rows, err := db.Query(ctx, `
+		SELECT 1 FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id WHERE o.offering_id = $1::uuid AND NOT year_released(e.academic_year_id)`, offeringID)
+	if err != nil {
+		return nil, err
+	}
+	prepared, err := pgx.CollectRows(rows, pgx.RowTo[int])
+	if err != nil || len(prepared) > 0 {
+		return nil, err
+	}
+	return CircleOf(ctx, db, today, studentID)
+}
+
 // OfferingScopes names who gets the live event of an offering: a released one reaches the teachers, the
 // office, the families of the students whose grid it is on (the scope grid:<grid>:<school year>, slice 2D.10:
 // a payload must be safe for all its scopes) and the circle of each student enrolled in it; a draft reaches
@@ -63,10 +78,12 @@ func CircleOf(ctx context.Context, db Querier, today time.Time, studentID string
 // circle of its student (UJ-14.E11) and every teacher (every teacher reads it, question 11, slice 2D.9).
 // personalStudentID is empty for a normal offering.
 // formerGrids are the grids a change of grid took the offering from: their families are told that it left.
+// An offering of a school year in preparation reaches staff alone, whatever its state (REQ-CUST-GOV-062, slice 11A.2a).
 func OfferingScopes(ctx context.Context, tx Querier, now time.Time, offeringID string, draft bool, personalStudentID string, formerGrids ...string) ([]string, error) {
 	if !draft && personalStudentID == "" {
 		rows, err := tx.Query(ctx, `
-			SELECT o.grid_id::text, e.academic_year_id::text FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id WHERE o.offering_id = $1::uuid`, offeringID)
+			SELECT o.grid_id::text, e.academic_year_id::text FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id
+			WHERE o.offering_id = $1::uuid AND year_released(e.academic_year_id)`, offeringID)
 		if err != nil {
 			return nil, err
 		}
@@ -81,7 +98,7 @@ func OfferingScopes(ctx context.Context, tx Querier, now time.Time, offeringID s
 			return nil, err
 		}
 		scopes := []string{events.ScopeOffice, events.ScopeTeachers}
-		if grid != "" { // an offering that does not exist has no grid
+		if grid != "" { // none for an offering of a year in preparation
 			scopes = append(scopes, events.GridScope(grid, year))
 			for _, g := range formerGrids {
 				if g != "" && g != grid && !slices.Contains(scopes, events.GridScope(g, year)) {
@@ -121,7 +138,7 @@ func OfferingScopes(ctx context.Context, tx Querier, now time.Time, offeringID s
 		return nil, err
 	}
 	if !draft {
-		circle, err := CircleOf(ctx, tx, Day(now), personalStudentID)
+		circle, err := OfferingCircle(ctx, tx, Day(now), offeringID, personalStudentID)
 		if err != nil {
 			return nil, err
 		}

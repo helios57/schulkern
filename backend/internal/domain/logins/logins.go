@@ -25,10 +25,11 @@ const Name = "logins"
 // Feature is the logins feature for the catalog of the composition root (internal/app).
 func Feature() feature.Feature {
 	return feature.Feature{
-		Name:     Name,
-		Services: []*grpc.ServiceDesc{&loginsv1.LoginsService_ServiceDesc, &loginsv1.LoginServicesService_ServiceDesc},
-		Maintain: Retention,
-		Sealed:   []sealed.Column{{Table: "student_login_values", ID: "student_id", Column: "value_sealed", FieldColumn: "place"}},
+		Name:       Name,
+		Services:   []*grpc.ServiceDesc{&loginsv1.LoginsService_ServiceDesc, &loginsv1.LoginServicesService_ServiceDesc},
+		Maintain:   Retention,
+		Sealed:     []sealed.Column{{Table: "student_login_values", ID: "student_id", Column: "value_sealed", FieldColumn: "place"}},
+		SchoolYear: feature.SchoolYear{Nothing: "a login belongs to a child until she has left"},
 		Register: func(r *feature.Registrar) error {
 			// Without a key nothing could be sealed: the installation does not start.
 			if r.FieldKeys == nil || r.FieldKeys.Version() == 0 {

@@ -210,7 +210,7 @@ func (s *Service) GetSchedule(ctx context.Context, req *schedulesv1.GetScheduleR
 			return err
 		}
 		out.StudentId, out.FirstName, out.Name, out.ClassName = st.id, st.first, st.name(), st.class
-		if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT name FROM academic_years WHERE period @> $1::date), '')`, iso(today)).Scan(&out.YearName); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT name FROM released_years WHERE period @> $1::date), '')`, iso(today)).Scan(&out.YearName); err != nil {
 			return err
 		}
 		t, err := loadTimetable(ctx, tx, st.id)

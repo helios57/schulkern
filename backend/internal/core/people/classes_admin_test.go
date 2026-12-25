@@ -205,11 +205,37 @@ func TestSaveClass_separatorAndYearOver(t *testing.T) {
 	if code(err) != codes.FailedPrecondition || strings.Count(err.Error(), "|") != follow-1 || !strings.Contains(err.Error(), "Muster/Test") {
 		t.Fatalf("the names of the list: %v (%d students follow)", err, follow)
 	}
-	year := s.id(`INSERT INTO academic_years (name, period) VALUES ('2025/26', daterange('2025-08-17', '2026-07-12')) RETURNING academic_year_id::text`)
+	year := s.id(`INSERT INTO academic_years (name, period, released_at) VALUES ('2025/26', daterange('2025-08-17', '2026-07-12'), '2026-08-17') RETURNING academic_year_id::text`)
 	old := s.id(`INSERT INTO classes (academic_year_id, name, class_teacher_user_id, site_id)
 		SELECT $2::uuid, c.name, c.class_teacher_user_id, c.site_id FROM classes c WHERE c.class_id = $1::uuid RETURNING class_id::text`, os89, year)
 	if _, err := s.saveClass(ctx, 2, &corev1.SaveClassRequest{ClassId: old, Name: "OS 8/9 alt"}); code(err) != codes.FailedPrecondition || !strings.HasSuffix(err.Error(), "class_year_over") {
 		t.Fatalf("a class of a year that is over: %v", err)
+	}
+}
+
+// REQ-CUST-GOV-062: a class of a school year in preparation does not exist for the settings: a change there would tell the class teacher.
+func TestSaveClass_yearInPreparation(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-09")
+	year := s.id(`INSERT INTO academic_years (name, period) VALUES ('2027/28', daterange('2027-08-16', '2028-07-08')) RETURNING academic_year_id::text`)
+	if _, err := s.pool.Exec(context.Background(), `SELECT prepare_year($1::uuid)`, year); err != nil {
+		t.Fatal(err)
+	}
+	next := s.id(`SELECT class_id::text FROM classes WHERE academic_year_id = $1::uuid AND name = 'OS 8/9'`, year)
+	refused := map[string]error{}
+	_, refused["saving"] = s.saveClass(ctx, 1, &corev1.SaveClassRequest{ClassId: next, Name: "OS 9", ClassTeacherId: s.user("Petra", "Lang")})
+	_, refused["archiving"] = s.svc.ArchiveClass(ctx, &corev1.ArchiveClassRequest{IdempotencyKey: key(2), ClassId: next})
+	if _, err := s.pool.Exec(context.Background(), `UPDATE classes SET archived_at = '2027-01-11' WHERE class_id = $1::uuid`, next); err != nil {
+		t.Fatal(err)
+	}
+	_, refused["restoring"] = s.svc.RestoreClass(ctx, &corev1.RestoreClassRequest{IdempotencyKey: key(3), ClassId: next})
+	for what, err := range refused {
+		if code(err) != codes.InvalidArgument || !strings.HasSuffix(err.Error(), "class_id") {
+			t.Errorf("%s: %v", what, err)
+		}
+	}
+	if n := s.count(`SELECT (SELECT count(*) FROM notifications) + (SELECT count(*) FROM classes WHERE name = 'OS 9')`); n != 0 {
+		t.Errorf("%d notices and changes", n)
 	}
 }
 

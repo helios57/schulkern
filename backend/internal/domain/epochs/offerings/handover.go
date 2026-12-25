@@ -38,7 +38,7 @@ func (Handover) Units(ctx context.Context, db people.Querier, userID string, las
 			JOIN module_offering_teachers t ON t.offering_id = o.offering_id
 			WHERE t.user_id = $1::uuid AND CASE WHEN upper(e.active_period) > $2::date THEN o.status <> 'CANCELLED'
 			      ELSE o.status = 'RELEASED'
-			           AND e.academic_year_id = (SELECT y.academic_year_id FROM academic_years y WHERE lower(y.period) <= $2::date ORDER BY lower(y.period) DESC LIMIT 1)
+			           AND e.academic_year_id = (SELECT y.academic_year_id FROM released_years y WHERE lower(y.period) <= $2::date ORDER BY lower(y.period) DESC LIMIT 1)
 			           AND EXISTS (SELECT 1 FROM enrolments en WHERE en.offering_id = o.offering_id AND en.status = 'CONFIRMED' AND NOT en.trial
 			                       AND NOT EXISTS (SELECT 1 FROM module_completions c WHERE c.enrolment_id = en.enrolment_id)) END
 			UNION ALL SELECT 3, 'modules', module_id::text, '' FROM modules WHERE owner_user_id = $1::uuid AND archived_at IS NULL) x

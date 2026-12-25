@@ -289,6 +289,19 @@
 - /api/v1/schulkern.core.v1.SchoolDatesService/SaveStaffPlaces  [roles SCHOOL_ADMIN]: Saves where a member of the staff works; nothing means that she sees every date.
 - /api/v1/schulkern.core.v1.SchoolDatesService/SetDateLetter  [roles SECRETARY,SCHOOL_ADMIN]: Notes the day a family received the letter, or takes it back.
 
+### SchoolYearService
+
+- /api/v1/schulkern.core.v1.SchoolYearService/AddYearStudent  [roles SECRETARY,SCHOOL_ADMIN]: Adds a child who enters the school with the new year, with one guardian; nobody is told or invited.
+- /api/v1/schulkern.core.v1.SchoolYearService/GetYearPreparation  [read only; roles SECRETARY,SCHOOL_ADMIN]: Reads the school year in preparation: its days, how many children go up, finish and enter, where each group goes and the classes with their children.
+- /api/v1/schulkern.core.v1.SchoolYearService/ListYearStudents  [browser only]: Lists the children of the year in preparation by name: where each is today, what the proposal says and what stands by hand; student_id for one of them.
+- /api/v1/schulkern.core.v1.SchoolYearService/PreviewYearReset  [read only; roles SCHOOL_ADMIN]: Counts what a reset would take back and what stays, for the school admin (PERMISSION_DENIED for the secretary).
+- /api/v1/schulkern.core.v1.SchoolYearService/RemoveSchoolYear  [roles SCHOOL_ADMIN]: Removes a year in preparation that nobody has planned anything in, for the school admin (PERMISSION_DENIED for the secretary).
+- /api/v1/schulkern.core.v1.SchoolYearService/RemoveYearClass  [roles SECRETARY,SCHOOL_ADMIN]: Takes a class out of the new year once nobody is in it.
+- /api/v1/schulkern.core.v1.SchoolYearService/ResetYearPreparation  [roles SCHOOL_ADMIN]: Takes back everything that stands by hand: the choices, where the groups go and the changes of the classes; children who enter, holidays and epochs stay.
+- /api/v1/schulkern.core.v1.SchoolYearService/SaveYearClass  [roles SECRETARY,SCHOOL_ADMIN]: Adds a class to the new year or changes one; the class of the current year stays as it is, and nobody is told.
+- /api/v1/schulkern.core.v1.SchoolYearService/SaveYearStudents  [roles SECRETARY,SCHOOL_ADMIN]: Saves what stands by hand for one or many children, all of them or none; one audit row per child, and nobody is told.
+- /api/v1/schulkern.core.v1.SchoolYearService/SetYearClassMove  [roles SECRETARY,SCHOOL_ADMIN]: Sends the children of a class who reach a grade to a class of the new year, or leaves them open, child by child; one audit row, and nobody is told.
+
 ### SessionService
 
 - /api/v1/schulkern.core.v1.SessionService/WhoAmI  [read only; every role]: The signed-in person, the roles, the enabled features, today on the server's clock and the personal appearance.

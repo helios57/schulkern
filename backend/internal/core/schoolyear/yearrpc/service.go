@@ -1,0 +1,145 @@
+// Package yearrpc serves schulkern.core.v1.SchoolYearService, the next school year while the school prepares it (slices 11A.2a, 11A.2b;
+// REQ-CUST-ACAD-080, REQ-CUST-ACAD-081; UJ-07.S3, S6, S20 to S22, S28, E27).
+package yearrpc
+
+import (
+	"context"
+	"log/slog"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/command"
+	"github.com/helios57/schulkern/backend/internal/core/schoolyear"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+)
+
+// Service implements SchoolYearService.
+type Service struct {
+	corev1.UnimplementedSchoolYearServiceServer
+	run   command.Runner
+	keeps []schoolyear.Keeps
+}
+
+// NewService returns the service.
+func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger) *Service {
+	return &Service{run: command.Runner{Feature: "schoolyear", Pool: pool, Clock: c, Log: log}}
+}
+
+// KeptBy names what keeps a year from being removed: a feature that has planned something in it.
+func (s *Service) KeptBy(keeps ...schoolyear.Keeps) *Service {
+	s.keeps = keeps
+	return s
+}
+
+// GetYearPreparation reads the school year in preparation in one snapshot: the numbers, the groups and the classes belong together.
+func (s *Service) GetYearPreparation(ctx context.Context, _ *corev1.GetYearPreparationRequest) (*corev1.GetYearPreparationResponse, error) {
+	out := &corev1.GetYearPreparationResponse{}
+	err := s.run.Read(ctx, "reading the preparation", func(tx pgx.Tx, _ time.Time) (err error) {
+		out.Preparation, err = read(ctx, tx)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// read reads the preparation. Whoever a pickup restriction names reads it in a school without the child (people.Keeper, REQ-CUST-SAFE-012), so the
+// child is in no row and in no number.
+func read(ctx context.Context, db schoolyear.Querier) (*corev1.YearPreparation, error) {
+	y, ok, err := schoolyear.InPreparation(ctx, db)
+	if err != nil || !ok {
+		return nil, err
+	}
+	children, err := schoolyear.Children(ctx, db, y.ID, y.First)
+	if err != nil {
+		return nil, err
+	}
+	groups, err := schoolyear.Groups(ctx, db, y.ID, children)
+	if err != nil {
+		return nil, err
+	}
+	classes, err := schoolyear.Classes(ctx, db, y.ID)
+	if err != nil {
+		return nil, err
+	}
+	out := &corev1.YearPreparation{YearId: y.ID, Name: y.Name, FirstDay: command.WireDay(y.First), LastDay: command.WireDay(y.Last)}
+	inClass := map[string]int32{}
+	type group struct {
+		class string
+		grade int
+	}
+	inGroup := map[group]int32{}
+	for _, c := range children {
+		if !c.Present() {
+			if c.State == schoolyear.Finishes {
+				out.Finish++
+			} else {
+				out.Go++
+			}
+			continue
+		}
+		out.Children++
+		if c.ClassID == "" {
+			out.WithoutClass++
+		} else {
+			inClass[c.ClassID]++
+		}
+		if c.State == schoolyear.Enters {
+			out.Enter++
+			continue
+		}
+		if c.InGroup() {
+			inGroup[group{c.FromClassID, c.Grade}]++
+		} else if c.Grade == c.FromGrade {
+			out.Repeat++
+		}
+		if c.Grade > c.FromGrade {
+			out.GoUp++
+		}
+		if c.LevelID != c.FromLevelID {
+			out.ChangeLevel++
+		}
+	}
+	for _, g := range groups {
+		out.Groups = append(out.Groups, &corev1.YearGroup{FromClassId: g.FromClassID, FromClassName: g.FromClassName, Grade: int32(g.Grade),
+			Children: inGroup[group{g.FromClassID, g.Grade}], ToClassId: g.ToClassID, ToClassName: g.ToClassName, NewGroup: g.New,
+			RuleDiffers: g.RuleDiffers, RuleClassName: g.RuleClassName, Version: g.Version})
+	}
+	for _, c := range classes {
+		out.Classes = append(out.Classes, classProto(c, inClass[c.ID]))
+	}
+	if out.Teachers, err = persons(ctx, db, `roles & 4 <> 0 AND status <> 'LOCKED'`); err != nil {
+		return nil, err
+	}
+	rows, err := db.Query(ctx, `SELECT site_id::text, name FROM sites ORDER BY name COLLATE "und-x-icu", site_id`)
+	if err != nil {
+		return nil, err
+	}
+	out.Sites, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*corev1.YearSite, error) {
+		x := &corev1.YearSite{}
+		return x, r.Scan(&x.Id, &x.Name)
+	})
+	return out, err
+}
+
+func classProto(c schoolyear.Class, children int32) *corev1.YearClass {
+	return &corev1.YearClass{Id: c.ID, Name: c.Name, SiteId: c.SiteID, ClassTeacherUserId: c.TeacherID, ClassTeacherName: c.TeacherName, Children: children, Places: int32(c.Places)}
+}
+
+// persons are the members of the staff of a condition on users, by name.
+func persons(ctx context.Context, db schoolyear.Querier, who string) ([]*corev1.YearPerson, error) {
+	rows, err := db.Query(ctx, `
+		SELECT user_id::text, first_name || ' ' || last_name FROM users WHERE `+who+`
+		ORDER BY last_name COLLATE "und-x-icu", first_name COLLATE "und-x-icu", user_id`)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (*corev1.YearPerson, error) {
+		x := &corev1.YearPerson{}
+		return x, r.Scan(&x.Id, &x.Name)
+	})
+}

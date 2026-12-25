@@ -86,9 +86,12 @@ type Year struct {
 // over reports whether the year has ended: its dates are history.
 func (y Year) over(today time.Time) bool { return y.Last.Before(today) }
 
-// years returns the school years, the newest first.
-func years(ctx context.Context, db command.Querier) ([]Year, error) {
-	rows, err := db.Query(ctx, `SELECT academic_year_id::text, name, lower(period), upper(period) - 1 FROM academic_years ORDER BY lower(period) DESC`)
+// years returns the school years the reader may know of, the newest first: the one in preparation is for the office, which plans its dates
+// (REQ-CUST-GOV-062).
+func years(ctx context.Context, db command.Querier, roles authz.Role) ([]Year, error) {
+	rows, err := db.Query(ctx, `
+		SELECT academic_year_id::text, name, lower(period), upper(period) - 1 FROM academic_years WHERE $1 OR year_released(academic_year_id) ORDER BY lower(period) DESC`,
+		roles&authz.Office != 0)
 	if err != nil {
 		return nil, fmt.Errorf("dates: reading the school years: %w", err)
 	}
@@ -357,7 +360,7 @@ func (s *Service) ListSchoolDates(ctx context.Context, req *corev1.ListSchoolDat
 	out := &corev1.ListSchoolDatesResponse{}
 	return out, s.run.Read(ctx, "reading the dates", func(tx pgx.Tx, now time.Time) error {
 		today := command.Today(now)
-		list, err := years(ctx, tx)
+		list, err := years(ctx, tx, p.Roles)
 		if err != nil {
 			return err
 		}

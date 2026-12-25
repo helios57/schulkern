@@ -339,6 +339,14 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 		if p.Kind != KindStudent {
 			return nil, status.Error(codes.PermissionDenied, "a teacher reads students' pages only")
 		}
+		// A child who enters with a year in preparation is known to the office alone (REQ-CUST-GOV-062, slice 11A.2a).
+		var waits bool
+		if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM student_entries WHERE student_id = $1::uuid)`, p.ID).Scan(&waits); err != nil {
+			return nil, s.internal("whether a student waits", err)
+		}
+		if waits {
+			return nil, status.Error(codes.NotFound, "no such person")
+		}
 		stats := p.Statistics
 		stats.AHV = ""
 		// Her own child she reads as a guardian does, here as on the telephone list (REQ-CUST-GOV-049): herself, and not the other household.
@@ -691,7 +699,7 @@ func (s *Service) classOfThisYear(ctx context.Context, tx pgx.Tx, classID string
 	var y schoolYear
 	err := tx.QueryRow(ctx, `
 		SELECT lower(y.period), upper(y.period)
-		FROM classes c JOIN academic_years y USING (academic_year_id)
+		FROM classes c JOIN released_years y USING (academic_year_id)
 		WHERE c.class_id = $1::uuid AND y.period @> $2::date AND c.archived_at IS NULL
 		FOR SHARE OF c`, classID, s.today().Format(time.DateOnly)).Scan(&y.from, &y.to)
 	if errors.Is(err, pgx.ErrNoRows) {

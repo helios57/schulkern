@@ -133,7 +133,7 @@ func TestStudentLevel_endsWithTheSchoolYear(t *testing.T) {
 	n := len(s.notices(""))
 	// The next school year: the enrolment of the day belongs to a class of another year.
 	if _, err := s.pool.Exec(context.Background(), `
-		WITH y AS (INSERT INTO academic_years (name, period) VALUES ('2027/28', daterange('2027-08-01', '2028-08-01')) RETURNING academic_year_id),
+		WITH y AS (INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', daterange('2027-08-01', '2028-08-01'), '2026-08-17') RETURNING academic_year_id),
 		     c AS (INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Basisstufe 27' FROM y RETURNING class_id)
 		UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-08-01') WHERE student_id = $1::uuid`, tim); err != nil {
 		t.Fatal(err)

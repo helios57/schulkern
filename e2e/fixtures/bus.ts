@@ -73,7 +73,7 @@ export async function rides(
   });
 }
 
-/** The school year 2027/28, entered by the school admin while 2026/27 runs. */
+/** The school year 2027/28, entered by the school admin while 2026/27 runs, and released. */
 export async function saveNextYear(page: Page, server: Server): Promise<void> {
   const settings = SettingsServiceDefinition;
   await withRpc(page, server, async (rpc) => {
@@ -89,9 +89,11 @@ export async function saveNextYear(page: Page, server: Server): Promise<void> {
             firstDay: { year: 2027, month: 8, day: 16 },
             lastDay: { year: 2028, month: 7, day: 7 },
             holidays: [],
+            released: false,
           },
         },
       }),
     );
   });
+  await server.releaseYear();
 }

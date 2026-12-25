@@ -684,7 +684,7 @@ func TestMessages_inTheSummer(t *testing.T) {
 	s := newSite(t)
 	leo := s.student("Leo", "Keller")
 	id := s.begin(mirjam, leo, s.to(toTeacher, lukas), "Danke für das Jahr")
-	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)') ON CONFLICT DO NOTHING`)
+	s.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17') ON CONFLICT DO NOTHING`)
 	s.clock.Set(zurich(2027, 7, 20, 10, 0))
 	s.wantReads("in July", lukas, id, "Mirjam Keller: Danke für das Jahr")
 	if err := s.reply(mirjam, id, "Schöne Ferien"); err != nil {

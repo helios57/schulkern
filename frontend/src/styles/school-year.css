@@ -1,0 +1,109 @@
+/* Board Rollover and YearStudents (slices 11A.2a, 11A.2b): a school year in preparation and its children. Semantic tokens only. */
+.sk-sy-note {
+  align-items: flex-start;
+  padding: 10px 12px;
+}
+
+.sk-sy-numbers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+.sk-sy-groups {
+  flex: 3 1 420px;
+  min-width: 0;
+}
+
+.sk-sy-classes {
+  flex: 2 1 320px;
+  min-width: 0;
+}
+
+.sk-sy-stat {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.sk-sy-group {
+  flex-wrap: wrap;
+}
+
+.sk-sy-group .sk-list-main {
+  flex: 1 1 140px;
+}
+
+.sk-sy-to {
+  flex: 1 1 150px;
+  width: auto;
+  max-width: 240px;
+}
+
+.sk-sy-done {
+  flex-wrap: wrap;
+  padding: 10px 12px;
+}
+
+.sk-sy-step {
+  max-width: 760px;
+}
+
+.sk-sy-narrow {
+  max-width: 640px;
+}
+
+.sk-sy-end {
+  justify-content: flex-end;
+}
+
+.sk-sy-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+}
+
+.sk-sy-filters > * {
+  flex: 1 1 130px;
+  min-width: 0;
+}
+
+.sk-sy-filters > :first-child {
+  flex: 2 1 200px;
+}
+
+.sk-sy-child {
+  gap: 4px 10px;
+}
+
+.sk-sy-pick {
+  flex: none;
+  min-width: 44px;
+  justify-content: center;
+}
+
+.sk-sy-marks {
+  gap: 4px 6px;
+}
+
+.sk-sy-marks:not(:empty) {
+  margin-top: 4px;
+}
+
+.sk-sy-set {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.sk-sy-points {
+  margin: 0;
+  padding-left: 18px;
+}

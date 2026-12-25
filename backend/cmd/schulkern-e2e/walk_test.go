@@ -443,6 +443,17 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		}
 	}
 
+	// The next school year in preparation, with every child of today in its lists (REQ-CUST-GOV-062).
+	var now corev1.GetSchoolSettingsResponse
+	unary(t, karin, settingsService+"GetSchoolSettings", &corev1.GetSchoolSettingsRequest{}, &now)
+	unary(t, karin, settingsService+"SaveSchoolSettings", &corev1.SaveSchoolSettingsRequest{IdempotencyKey: key(), ExpectedVersion: now.Settings.Version,
+		Section: &corev1.SaveSchoolSettingsRequest_Calendar{Calendar: &corev1.SchoolCalendar{FirstDay: &commonv1.LocalDate{Year: 2027, Month: 8, Day: 16}, LastDay: &commonv1.LocalDate{Year: 2028, Month: 7, Day: 7}}}},
+		&corev1.SaveSchoolSettingsResponse{})
+	// A child who enters keeps the year from being removed by the walk.
+	w.exec(`WITH s AS (INSERT INTO students (first_name, last_name, preferred_locale, created_at, updated_at) VALUES ('Noa', 'Zimmerli', 'de-CH', '2026-10-06', '2026-10-06') RETURNING student_id)
+		INSERT INTO student_entries (student_id, first_day, grade, source, entered_at) SELECT student_id, '2027-08-16', 1, 'OFFICE', '2026-10-06' FROM s`)
+	prepared := w.text(`SELECT academic_year_id::text FROM academic_years WHERE NOT year_released(academic_year_id)`)
+
 	one := func(sql string, args ...any) []string { return []string{w.text(sql, args...)} }
 	lukasID, nobody := w.userID(seed.Lukas), "00000000-0000-7000-8000-000000000000"
 	student := []string{w.mael}
@@ -458,7 +469,8 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		"request_id": {pending, approved}, "restriction_id": {nobody}, "class_id": {class, ""}, "coach_user_id": {lukasID, ""}, "teacher_id": {lukasID}, "teacher_user_id": {lukasID}, "class_teacher_id": {lukasID},
 		"successor_user_id": {lukasID}, "replacement_user_id": {lukasID}, "deputy_user_id": {lukasID}, "actor_user_id": {""},
 		"grid_id": {""}, "students_grid_id": {""}, "site_id": {""}, "level_id": {"", w.text(`SELECT student_level_id($1::uuid, '2026-11-16', '2026-11-16')::text`, w.mael)},
-		"room_id": {room}, "subject_id": {subject}, "year_id": {"", w.text(`SELECT academic_year_id::text FROM academic_years WHERE period @> date '2026-11-16'`)},
+		"room_id": {room}, "subject_id": {subject}, "year_id": {"", w.text(`SELECT academic_year_id::text FROM academic_years WHERE period @> date '2026-11-16'`), prepared},
+		"from_class_id": {class}, "to_class_id": {""},
 		"academic_year_id": {w.text(`SELECT academic_year_id::text FROM academic_years WHERE period @> date '2026-11-16'`)},
 		"window_id":        {w.text(`SELECT w.time_window_id::text FROM time_windows w JOIN time_grids g ON g.time_grid_id = w.grid_id WHERE g.is_default AND w.weekday = 1 AND w.position = 3`)},
 		"idempotency_key":  nil, // a new one for each call
@@ -760,6 +772,7 @@ var walkedRoles = map[string]authz.Role{
 
 // notAsTwin are the RPCs whose answer differs from the twin's for a reason that is no error of the program, with the reason.
 var notAsTwin = map[string]string{
+	"/schulkern.core.v1.SchoolDatesService/ListSchoolDates":    "whoever works at the school too asks as a guardian alone, who knows of no year in preparation",
 	"/schulkern.core.v1.MasterDataService/SaveClass":           "the refusal names who would have no coach, without her",
 	"/schulkern.comm.v1.MessageService/StartThread":            "about another child: he is no guardian of any child here",
 	"/schulkern.account.v1.CalendarService/CreateCalendarFeed": "a family calendar without a child is none, for whomever",

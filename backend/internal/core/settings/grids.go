@@ -75,7 +75,7 @@ func ReadGrids(ctx context.Context, db Querier, today time.Time, levels []Level)
 		SELECT c.class_id::text, c.name, coalesce(coalesce(c.site_id, `+defaultSite+`)::text, ''),
 		       coalesce((SELECT array_agg(DISTINCT e.grade::int ORDER BY e.grade::int) FROM student_enrollments e
 		                 WHERE e.class_id = c.class_id AND e.active_period @> $1::date), '{}')
-		FROM classes c JOIN academic_years y USING (academic_year_id)
+		FROM classes c JOIN released_years y USING (academic_year_id)
 		WHERE y.period @> $1::date AND c.archived_at IS NULL
 		ORDER BY c.name COLLATE "und-x-icu", c.class_id`, today.Format(time.DateOnly))
 	if err != nil {

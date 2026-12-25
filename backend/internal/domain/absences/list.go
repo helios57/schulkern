@@ -33,7 +33,7 @@ func (s *Service) GetFamilyAbsences(ctx context.Context, _ *absencesv1.GetFamily
 		}
 		// Since the school year that runs, in the summer the one that ended.
 		var since time.Time
-		if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT max(lower(period)) FROM academic_years WHERE lower(period) <= $1::date), $1::date)`, command.ISO(today)).Scan(&since); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT max(lower(period)) FROM released_years WHERE lower(period) <= $1::date), $1::date)`, command.ISO(today)).Scan(&since); err != nil {
 			return err
 		}
 		rows, err := tx.Query(ctx, `

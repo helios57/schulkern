@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/session"
@@ -49,7 +50,7 @@ func openYear(ctx context.Context, tx pgx.Tx, id string, today time.Time) (Year,
 	if id == "" {
 		return Year{}, command.Invalid("year_id")
 	}
-	list, err := years(ctx, tx)
+	list, err := years(ctx, tx, authz.Office) // only the office comes here
 	if err != nil {
 		return Year{}, err
 	}

@@ -17,7 +17,7 @@ import (
 func nextHolidays(ctx context.Context, db Querier, today time.Time) (*corev1.NextHolidays, error) {
 	var name string
 	var first, last time.Time
-	err := db.QueryRow(ctx, `SELECT name, first_day, last_day FROM school_holidays WHERE last_day >= $1::date ORDER BY first_day, name LIMIT 1`,
+	err := db.QueryRow(ctx, `SELECT name, first_day, last_day FROM school_holidays WHERE year_released(academic_year_id) AND last_day >= $1::date ORDER BY first_day, name LIMIT 1`,
 		today.Format(time.DateOnly)).Scan(&name, &first, &last)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil

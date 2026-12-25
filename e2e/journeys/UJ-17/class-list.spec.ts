@@ -207,18 +207,20 @@ test.describe('UJ-17 the class list', () => {
             section: {
               $case: 'calendar',
               calendar: next
-                ? { yearId: '', firstDay: day(2027, 8, 16), lastDay: day(2028, 7, 7), holidays: [] }
+                ? { yearId: '', firstDay: day(2027, 8, 16), lastDay: day(2028, 7, 7), holidays: [], released: false }
                 : {
                     yearId: calendar!.yearId,
                     firstDay: calendar!.firstDay,
                     lastDay: day(2027, 7, 9),
                     holidays: calendar!.holidays,
+                    released: true,
                   },
             },
           }),
         );
       }
     });
+    await server.releaseYear();
     await server.clock.set('2027-09-06T08:00:00+02:00');
     await server.quiesce();
     await signIn(page, server, mail, PETRA.email);

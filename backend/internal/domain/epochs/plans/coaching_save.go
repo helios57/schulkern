@@ -237,7 +237,7 @@ func (c *CoachingService) resolve(ctx context.Context, tx execQuerier, now time.
 	next.last, next.lastSet = d.first, d.last != nil
 	if d.last != nil {
 		next.last = *d.last
-	} else if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT upper(period) - 1 FROM academic_years WHERE period @> $1::date), $1::date)`,
+	} else if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT upper(period) - 1 FROM released_years WHERE period @> $1::date), $1::date)`,
 		d.first.Format(time.DateOnly)).Scan(&next.last); err != nil {
 		return r, err
 	}

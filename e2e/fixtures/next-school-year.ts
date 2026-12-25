@@ -7,9 +7,9 @@ import { commit, csvRows, openImport, rosterFiles } from './roster';
 
 const settings = SettingsServiceDefinition;
 
-/** Creates 2027/28 (16.08.2027 to 31.07.2028), as the school admin of the page. */
-export function createNextYear(office: Page, server: Server): Promise<void> {
-  return withRpc(office, server, async (rpc) => {
+/** Creates 2027/28 (16.08.2027 to 31.07.2028), as the school admin of the page, and releases it with the classes of today and without its children. */
+export async function createNextYear(office: Page, server: Server): Promise<void> {
+  await withRpc(office, server, async (rpc) => {
     const current = await firstValueFrom(rpc.transport.request(settings, settings.methods.getSchoolSettings, {}));
     await firstValueFrom(
       rpc.transport.request(settings, settings.methods.saveSchoolSettings, {
@@ -22,11 +22,13 @@ export function createNextYear(office: Page, server: Server): Promise<void> {
             firstDay: { year: 2027, month: 8, day: 16 },
             lastDay: { year: 2028, month: 7, day: 31 },
             holidays: [],
+            released: false,
           },
         },
       }),
     );
   });
+  await server.releaseYear();
 }
 
 /** Imports the school's list of today without some of its students: in a new school year everybody on it gets a class, and who is missing has left. */

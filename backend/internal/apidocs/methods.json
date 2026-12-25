@@ -16067,6 +16067,869 @@
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"studentIds\":[\"\u003cid from a List... answer\u003e\"],\"receivedOn\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolDatesService/SetDateLetter"
   },
   {
+   "service": "SchoolYearService",
+   "package": "schulkern.core.v1",
+   "name": "AddYearStudent",
+   "path": "/api/v1/schulkern.core.v1.SchoolYearService/AddYearStudent",
+   "summary": "Adds a child who enters the school with the new year, with one guardian; nobody is told or invited.",
+   "description": "Adds a child who enters the school with the new year, with one guardian; nobody is told or invited. The guardian is linked from the child's first day on. NOT_FOUND for a year that is none; FAILED_PRECONDITION year_released; ALREADY_EXISTS email (the address of a student's account); INVALID_ARGUMENT first_name, last_name, birth_date, grade, first_day (outside the new year), class_id, coach_user_id, locale, guardian_name, guardian_email, idempotency_key.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "year.prepare",
+    "row": "School year in preparation: classes",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "ALREADY_EXISTS",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "AddYearStudentRequest",
+    "fullName": "schulkern.core.v1.AddYearStudentRequest",
+    "description": "Adds a child who enters the school with the new year.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The school year (UUID)."
+     },
+     {
+      "name": "first_name",
+      "json": "firstName",
+      "type": "string",
+      "description": "The first name."
+     },
+     {
+      "name": "last_name",
+      "json": "lastName",
+      "type": "string",
+      "description": "The last name."
+     },
+     {
+      "name": "birth_date",
+      "json": "birthDate",
+      "type": "LocalDate",
+      "description": "The date of birth; unset while it is not known."
+     },
+     {
+      "name": "grade",
+      "json": "grade",
+      "type": "int32",
+      "description": "The grade she enters (0 to 12)."
+     },
+     {
+      "name": "first_day",
+      "json": "firstDay",
+      "type": "LocalDate",
+      "description": "Her first day; unset for the first school day."
+     },
+     {
+      "name": "class_id",
+      "json": "classId",
+      "type": "string",
+      "description": "The class of the new year (UUID); empty while it is open."
+     },
+     {
+      "name": "coach_user_id",
+      "json": "coachUserId",
+      "type": "string",
+      "description": "A coach of her own (UUID); empty for the class teacher."
+     },
+     {
+      "name": "locale",
+      "json": "locale",
+      "type": "string",
+      "description": "The language of the family, for example de-CH."
+     },
+     {
+      "name": "guardian_first_name",
+      "json": "guardianFirstName",
+      "type": "string",
+      "description": "The first name of a guardian; all three empty for none yet."
+     },
+     {
+      "name": "guardian_last_name",
+      "json": "guardianLastName",
+      "type": "string",
+      "description": "Her last name."
+     },
+     {
+      "name": "guardian_email",
+      "json": "guardianEmail",
+      "type": "string",
+      "description": "Her email address."
+     }
+    ]
+   },
+   "response": {
+    "name": "AddYearStudentResponse",
+    "fullName": "schulkern.core.v1.AddYearStudentResponse",
+    "description": "The child is added.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The student (UUID)."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "yearId": "\u003cid from a List... answer\u003e",
+    "firstName": "\u003cfirst name\u003e",
+    "lastName": "\u003clast name\u003e",
+    "birthDate": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "grade": "\u003cnumber\u003e",
+    "firstDay": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "classId": "\u003cid from a List... answer\u003e",
+    "coachUserId": "\u003cid from a List... answer\u003e",
+    "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
+    "guardianFirstName": "\u003cguardian first name\u003e",
+    "guardianLastName": "\u003cguardian last name\u003e",
+    "guardianEmail": "\u003cemail address\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"firstName\":\"\u003cfirst name\u003e\",\"lastName\":\"\u003clast name\u003e\",\"birthDate\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"grade\":\"\u003cnumber\u003e\",\"firstDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"classId\":\"\u003cid from a List... answer\u003e\",\"coachUserId\":\"\u003cid from a List... answer\u003e\",\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\",\"guardianFirstName\":\"\u003cguardian first name\u003e\",\"guardianLastName\":\"\u003cguardian last name\u003e\",\"guardianEmail\":\"\u003cemail address\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolYearService/AddYearStudent"
+  },
+  {
+   "service": "SchoolYearService",
+   "package": "schulkern.core.v1",
+   "name": "GetYearPreparation",
+   "path": "/api/v1/schulkern.core.v1.SchoolYearService/GetYearPreparation",
+   "summary": "Reads the school year in preparation: its days, how many children go up, finish and enter, where each group goes and the classes with their children.",
+   "description": "Reads the school year in preparation: its days, how many children go up, finish and enter, where each group goes and the classes with their children. Unset while no year is in preparation. PERMISSION_DENIED for everybody but the secretary and the school admin, whether there is a year in preparation or not.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "year.prepare",
+    "row": "School year in preparation: read",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "GetYearPreparationRequest",
+    "fullName": "schulkern.core.v1.GetYearPreparationRequest",
+    "description": "Asks for the school year in preparation.",
+    "fields": []
+   },
+   "response": {
+    "name": "GetYearPreparationResponse",
+    "fullName": "schulkern.core.v1.GetYearPreparationResponse",
+    "description": "The school year in preparation.",
+    "fields": [
+     {
+      "name": "preparation",
+      "json": "preparation",
+      "type": "YearPreparation",
+      "description": "Unset while no year is in preparation."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolYearService/GetYearPreparation"
+  },
+  {
+   "service": "SchoolYearService",
+   "package": "schulkern.core.v1",
+   "name": "ListYearStudents",
+   "path": "/api/v1/schulkern.core.v1.SchoolYearService/ListYearStudents",
+   "summary": "Lists the children of the year in preparation by name: where each is today, what the proposal says and what stands by hand; student_id for one of them.",
+   "description": "Lists the children of the year in preparation by name: where each is today, what the proposal says and what stands by hand; student_id for one of them. A child whom a pickup restriction keeps from the caller is left out. NOT_FOUND for a year that is not in preparation or a child who is not in it.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "year.prepare",
+    "row": "School year in preparation: read",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListYearStudentsRequest",
+    "fullName": "schulkern.core.v1.ListYearStudentsRequest",
+    "description": "Asks for the children of a year in preparation.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "One child (UUID); empty for all of them."
+     }
+    ]
+   },
+   "response": {
+    "name": "ListYearStudentsResponse",
+    "fullName": "schulkern.core.v1.ListYearStudentsResponse",
+    "description": "The children of a year in preparation and what the forms offer.",
+    "fields": [
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The school year (UUID)."
+     },
+     {
+      "name": "year_name",
+      "json": "yearName",
+      "type": "string",
+      "description": "Its name, for example 2027/28."
+     },
+     {
+      "name": "first_day",
+      "json": "firstDay",
+      "type": "LocalDate",
+      "description": "Its first school day."
+     },
+     {
+      "name": "last_day",
+      "json": "lastDay",
+      "type": "LocalDate",
+      "description": "Its last school day."
+     },
+     {
+      "name": "students",
+      "json": "students",
+      "type": "YearStudent[]",
+      "description": "The children, by last and first name."
+     },
+     {
+      "name": "classes",
+      "json": "classes",
+      "type": "YearClass[]",
+      "description": "The classes of the new year, by name; children is not counted here."
+     },
+     {
+      "name": "levels",
+      "json": "levels",
+      "type": "YearLevel[]",
+      "description": "The levels of the school, in the order of their grades."
+     },
+     {
+      "name": "coaches",
+      "json": "coaches",
+      "type": "YearPerson[]",
+      "description": "Who can be a coach, by name."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolYearService/ListYearStudents"
+  },
+  {
+   "service": "SchoolYearService",
+   "package": "schulkern.core.v1",
+   "name": "PreviewYearReset",
+   "path": "/api/v1/schulkern.core.v1.SchoolYearService/PreviewYearReset",
+   "summary": "Counts what a reset would take back and what stays, for the school admin (PERMISSION_DENIED for the secretary).",
+   "description": "Counts what a reset would take back and what stays, for the school admin (PERMISSION_DENIED for the secretary). NOT_FOUND for a year that is not in preparation.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "year.decide",
+    "row": "School year: create, reset or remove the preparation",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "NOT_FOUND"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "PreviewYearResetRequest",
+    "fullName": "schulkern.core.v1.PreviewYearResetRequest",
+    "description": "Asks what a reset would take back.",
+    "fields": [
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The school year (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "PreviewYearResetResponse",
+    "fullName": "schulkern.core.v1.PreviewYearResetResponse",
+    "description": "What goes and what stays.",
+    "fields": [
+     {
+      "name": "choices",
+      "json": "choices",
+      "type": "int32",
+      "description": "Children with something set by hand: gone after a reset."
+     },
+     {
+      "name": "moves",
+      "json": "moves",
+      "type": "int32",
+      "description": "Groups that somebody sent to a class: gone after a reset."
+     },
+     {
+      "name": "classes",
+      "json": "classes",
+      "type": "int32",
+      "description": "Classes that were added, changed or removed: as in the current year after a reset."
+     },
+     {
+      "name": "entries",
+      "json": "entries",
+      "type": "int32",
+      "description": "Children who enter: they stay."
+     },
+     {
+      "name": "removable",
+      "json": "removable",
+      "type": "bool",
+      "description": "The year has no epoch and no child who enters, so it can be removed."
+     }
+    ]
+   },
+   "example": {
+    "yearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"yearId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolYearService/PreviewYearReset"
+  },
+  {
+   "service": "SchoolYearService",
+   "package": "schulkern.core.v1",
+   "name": "RemoveSchoolYear",
+   "path": "/api/v1/schulkern.core.v1.SchoolYearService/RemoveSchoolYear",
+   "summary": "Removes a year in preparation that nobody has planned anything in, for the school admin (PERMISSION_DENIED for the secretary).",
+   "description": "Removes a year in preparation that nobody has planned anything in, for the school admin (PERMISSION_DENIED for the secretary). NOT_FOUND for a year that is none; FAILED_PRECONDITION year_not_empty (an epoch or a child who enters), year_released; INVALID_ARGUMENT idempotency_key.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "year.decide",
+    "row": "School year: create, reset or remove the preparation",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "RemoveSchoolYearRequest",
+    "fullName": "schulkern.core.v1.RemoveSchoolYearRequest",
+    "description": "Removes an empty year in preparation.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The school year (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "RemoveSchoolYearResponse",
+    "fullName": "schulkern.core.v1.RemoveSchoolYearResponse",
+    "description": "The year is gone.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "yearId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolYearService/RemoveSchoolYear"
+  },
+  {
+   "service": "SchoolYearService",
+   "package": "schulkern.core.v1",
+   "name": "RemoveYearClass",
+   "path": "/api/v1/schulkern.core.v1.SchoolYearService/RemoveYearClass",
+   "summary": "Takes a class out of the new year once nobody is in it.",
+   "description": "Takes a class out of the new year once nobody is in it. NOT_FOUND for a year or a class that is none; FAILED_PRECONDITION class_used:\u003cchildren\u003e, year_released; INVALID_ARGUMENT idempotency_key.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "year.prepare",
+    "row": "School year in preparation: classes",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "RemoveYearClassRequest",
+    "fullName": "schulkern.core.v1.RemoveYearClassRequest",
+    "description": "Takes a class out of the new year.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The school year (UUID)."
+     },
+     {
+      "name": "class_id",
+      "json": "classId",
+      "type": "string",
+      "description": "The class (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "RemoveYearClassResponse",
+    "fullName": "schulkern.core.v1.RemoveYearClassResponse",
+    "description": "The class is gone.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "yearId": "\u003cid from a List... answer\u003e",
+    "classId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"classId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolYearService/RemoveYearClass"
+  },
+  {
+   "service": "SchoolYearService",
+   "package": "schulkern.core.v1",
+   "name": "ResetYearPreparation",
+   "path": "/api/v1/schulkern.core.v1.SchoolYearService/ResetYearPreparation",
+   "summary": "Takes back everything that stands by hand: the choices, where the groups go and the changes of the classes; children who enter, holidays and epochs stay.",
+   "description": "Takes back everything that stands by hand: the choices, where the groups go and the changes of the classes; children who enter, holidays and epochs stay. For the school admin (PERMISSION_DENIED for the secretary); one audit row with the numbers. NOT_FOUND for a year that is none; FAILED_PRECONDITION year_released; INVALID_ARGUMENT idempotency_key.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "year.decide",
+    "row": "School year: create, reset or remove the preparation",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ResetYearPreparationRequest",
+    "fullName": "schulkern.core.v1.ResetYearPreparationRequest",
+    "description": "Takes back everything that stands by hand.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The school year (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "ResetYearPreparationResponse",
+    "fullName": "schulkern.core.v1.ResetYearPreparationResponse",
+    "description": "The first proposal holds again.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "yearId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolYearService/ResetYearPreparation"
+  },
+  {
+   "service": "SchoolYearService",
+   "package": "schulkern.core.v1",
+   "name": "SaveYearClass",
+   "path": "/api/v1/schulkern.core.v1.SchoolYearService/SaveYearClass",
+   "summary": "Adds a class to the new year or changes one; the class of the current year stays as it is, and nobody is told.",
+   "description": "Adds a class to the new year or changes one; the class of the current year stays as it is, and nobody is told. NOT_FOUND for a year or a class that is none; FAILED_PRECONDITION year_released; ABORTED stale; INVALID_ARGUMENT class_name_empty, class_name_long, class_name_taken, site_id, class_teacher, places, idempotency_key.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "year.prepare",
+    "row": "School year in preparation: classes",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "ABORTED",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveYearClassRequest",
+    "fullName": "schulkern.core.v1.SaveYearClassRequest",
+    "description": "Adds or changes a class of the new year.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The school year (UUID)."
+     },
+     {
+      "name": "class_id",
+      "json": "classId",
+      "type": "string",
+      "description": "The class (UUID); empty adds one."
+     },
+     {
+      "name": "fields",
+      "json": "fields",
+      "type": "YearClassFields",
+      "description": "What it is from now on."
+     },
+     {
+      "name": "opened",
+      "json": "opened",
+      "type": "YearClassFields",
+      "description": "What the form was opened with; unset for a new class."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveYearClassResponse",
+    "fullName": "schulkern.core.v1.SaveYearClassResponse",
+    "description": "The class is saved.",
+    "fields": [
+     {
+      "name": "class_id",
+      "json": "classId",
+      "type": "string",
+      "description": "The class (UUID)."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "yearId": "\u003cid from a List... answer\u003e",
+    "classId": "\u003cid from a List... answer\u003e",
+    "fields": {
+     "name": "\u003cname\u003e",
+     "siteId": "\u003cid from a List... answer\u003e",
+     "classTeacherUserId": "\u003cid from a List... answer\u003e",
+     "places": "\u003cnumber\u003e"
+    },
+    "opened": {
+     "name": "\u003cname\u003e",
+     "siteId": "\u003cid from a List... answer\u003e",
+     "classTeacherUserId": "\u003cid from a List... answer\u003e",
+     "places": "\u003cnumber\u003e"
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"classId\":\"\u003cid from a List... answer\u003e\",\"fields\":{\"name\":\"\u003cname\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"classTeacherUserId\":\"\u003cid from a List... answer\u003e\",\"places\":\"\u003cnumber\u003e\"},\"opened\":{\"name\":\"\u003cname\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"classTeacherUserId\":\"\u003cid from a List... answer\u003e\",\"places\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolYearService/SaveYearClass"
+  },
+  {
+   "service": "SchoolYearService",
+   "package": "schulkern.core.v1",
+   "name": "SaveYearStudents",
+   "path": "/api/v1/schulkern.core.v1.SchoolYearService/SaveYearStudents",
+   "summary": "Saves what stands by hand for one or many children, all of them or none; one audit row per child, and nobody is told.",
+   "description": "Saves what stands by hand for one or many children, all of them or none; one audit row per child, and nobody is told. Each child carries her whole choice and the version it was opened with. NOT_FOUND for a year or a child that is none; FAILED_PRECONDITION year_released; ABORTED stale when somebody else saved one of the children; INVALID_ARGUMENT students (none, more than 1000 or one twice), grade, class_id, level_id, coach_user_id, idempotency_key.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "year.prepare",
+    "row": "School year in preparation: classes",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "ABORTED",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveYearStudentsRequest",
+    "fullName": "schulkern.core.v1.SaveYearStudentsRequest",
+    "description": "Saves what stands by hand for one or many children.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The school year (UUID)."
+     },
+     {
+      "name": "students",
+      "json": "students",
+      "type": "YearStudentSave[]",
+      "description": "The children, 1 to 1000."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveYearStudentsResponse",
+    "fullName": "schulkern.core.v1.SaveYearStudentsResponse",
+    "description": "The new versions.",
+    "fields": [
+     {
+      "name": "versions",
+      "json": "versions",
+      "type": "YearStudentVersion[]",
+      "description": "One per child."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "yearId": "\u003cid from a List... answer\u003e",
+    "students": [
+     {
+      "studentId": "\u003cid from a List... answer\u003e",
+      "version": "\u003cnumber\u003e",
+      "choice": {
+       "goes": "\u003ctrue or false: ask the person\u003e",
+       "grade": "\u003cnumber\u003e",
+       "classId": "\u003cid from a List... answer\u003e",
+       "levelId": "\u003cid from a List... answer\u003e",
+       "coachUserId": "\u003cid from a List... answer\u003e"
+      }
+     }
+    ]
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"students\":[{\"studentId\":\"\u003cid from a List... answer\u003e\",\"version\":\"\u003cnumber\u003e\",\"choice\":{\"goes\":\"\u003ctrue or false: ask the person\u003e\",\"grade\":\"\u003cnumber\u003e\",\"classId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"coachUserId\":\"\u003cid from a List... answer\u003e\"}}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolYearService/SaveYearStudents"
+  },
+  {
+   "service": "SchoolYearService",
+   "package": "schulkern.core.v1",
+   "name": "SetYearClassMove",
+   "path": "/api/v1/schulkern.core.v1.SchoolYearService/SetYearClassMove",
+   "summary": "Sends the children of a class who reach a grade to a class of the new year, or leaves them open, child by child; one audit row, and nobody is told.",
+   "description": "Sends the children of a class who reach a grade to a class of the new year, or leaves them open, child by child; one audit row, and nobody is told. The class they have already confirms it. NOT_FOUND for a year or a group that is none; FAILED_PRECONDITION year_released; ABORTED stale; INVALID_ARGUMENT class_id, idempotency_key.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "year.prepare",
+    "row": "School year in preparation: classes",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "ABORTED",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "SetYearClassMoveRequest",
+    "fullName": "schulkern.core.v1.SetYearClassMoveRequest",
+    "description": "Sends a group to a class of the new year.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The school year (UUID)."
+     },
+     {
+      "name": "from_class_id",
+      "json": "fromClassId",
+      "type": "string",
+      "description": "The class of the current year (UUID)."
+     },
+     {
+      "name": "grade",
+      "json": "grade",
+      "type": "int32",
+      "description": "The grade the group reaches (0 to 12)."
+     },
+     {
+      "name": "to_class_id",
+      "json": "toClassId",
+      "type": "string",
+      "description": "The class of the new year (UUID); empty leaves the group open, child by child."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "The version of the group it was opened with."
+     }
+    ]
+   },
+   "response": {
+    "name": "SetYearClassMoveResponse",
+    "fullName": "schulkern.core.v1.SetYearClassMoveResponse",
+    "description": "The group is saved.",
+    "fields": [
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "The new version."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "yearId": "\u003cid from a List... answer\u003e",
+    "fromClassId": "\u003cid from a List... answer\u003e",
+    "grade": "\u003cnumber\u003e",
+    "toClassId": "\u003cid from a List... answer\u003e",
+    "version": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"fromClassId\":\"\u003cid from a List... answer\u003e\",\"grade\":\"\u003cnumber\u003e\",\"toClassId\":\"\u003cid from a List... answer\u003e\",\"version\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolYearService/SetYearClassMove"
+  },
+  {
    "service": "SessionService",
    "package": "schulkern.core.v1",
    "name": "WhoAmI",

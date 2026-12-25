@@ -278,7 +278,7 @@ func TestHandOver_theLastDayAndTheNextYear(t *testing.T) {
 	y := newExit(t)
 	lara := y.student("Lara", "Wenger")
 	y.exec(`UPDATE student_enrollments SET coach_user_id = $2::uuid WHERE student_id = $1::uuid`, lara, y.miriam)
-	y.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+	y.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17')`)
 	y.exec(`INSERT INTO classes (academic_year_id, name, class_teacher_user_id) SELECT academic_year_id, 'Neu', $1::uuid FROM academic_years WHERE name = '2027/28'`, y.lukas)
 	y.exec(`INSERT INTO student_enrollments (student_id, class_id, grade, active_period) SELECT $1::uuid, class_id, 5, '[2027-08-16,2028-07-08)' FROM classes WHERE name = 'Neu'`, lara)
 	y.mustRun()

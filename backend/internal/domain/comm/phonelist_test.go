@@ -434,7 +434,7 @@ func TestPhoneNumbers_followTheChild(t *testing.T) {
 	s.clock.Set(time.Date(2027, 7, 20, 6, 0, 0, 0, clock.Zurich))
 	s.run()
 	s.eq("in the holidays", s.phoneList(mirjam), "Leo Keller: Mami +41790001122")
-	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+	s.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17')`)
 	s.exec(`INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Mittelstufe' FROM academic_years WHERE name = '2027/28'`)
 	s.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) SELECT $1::uuid, '[2027-08-16,2028-07-08)', 6, class_id FROM classes WHERE name = 'Mittelstufe'`, leo)
 	s.clock.Set(time.Date(2027, 9, 21, 6, 0, 0, 0, clock.Zurich))
@@ -469,7 +469,7 @@ func TestPhoneNumbers_betweenTwoYears(t *testing.T) {
 	entries := func() string {
 		return get[string](s, `SELECT coalesce(string_agg(s.first_name || ' ' || e.label, ', ' ORDER BY s.first_name, e.label), '') FROM phone_entries e JOIN students s USING (student_id)`)
 	}
-	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+	s.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17')`)
 	morning(2027, 8, 17)
 	s.eq("without a class", entries(), "Leo Mami, Mael Mami")
 	s.eq("the list of the office", s.schoolList(karin), "Leo Keller: Mami +41790001122 | Mael Wyss: Mami +41790002211")
@@ -494,7 +494,7 @@ func TestPhoneNumbers_importedInTheHolidays(t *testing.T) {
 	leo, mael := s.student("Leo", "Keller"), s.student("Mael", "Wyss")
 	s.mustEnter(mirjam, leo, "Mami", mirjamCell)
 	s.mustEnter(sandra, mael, "Mami", sandraCell)
-	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+	s.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17')`)
 	s.exec(`INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Neu' FROM academic_years WHERE name = '2027/28'`)
 	s.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) SELECT $1::uuid, '[2027-07-05,2028-07-08)', 6, class_id FROM classes WHERE name = 'Neu'`, leo)
 	for _, day := range []time.Time{time.Date(2027, 8, 5, 6, 0, 0, 0, clock.Zurich), time.Date(2027, 9, 14, 6, 0, 0, 0, clock.Zurich)} {
