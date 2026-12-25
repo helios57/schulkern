@@ -57,6 +57,7 @@ a{color:inherit}
     <!-- The office alone has the message, the choice in the rows and the way back. -->
     <sc-if value="{{office}}" hint-placeholder-val="{{ true }}">
       <div class="sk-field" style="max-width: 640px"><label class="sk-label" for="co-msg">Nachricht zum nächsten Wechsel (freiwillig)</label><input class="sk-input" id="co-msg" type="text" autocomplete="off"><span class="sk-help">Die Eltern, das Kind mit eigenem Konto und beide Coaches lesen sie.</span></div>
+      <p class="sk-notice-line" style="margin: 0">Wählst du bei einem Kind einen anderen Coach, erhalten die Eltern, das Kind mit eigenem Konto und beide Coaches nach einer Minute eine Mitteilung.</p>
       <sc-if value="{{changed}}" hint-placeholder-val="{{ false }}">
         <div class="sk-cluster" style="padding: 10px 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r); background: var(--sk-surface)"><span role="status">{{changed}}</span><button type="button" class="sk-btn" onClick="{{undo}}">Rückgängig</button><span class="sk-xs sk-muted">Eine Minute lang. Erst danach werden alle informiert.</span></div>
       </sc-if>

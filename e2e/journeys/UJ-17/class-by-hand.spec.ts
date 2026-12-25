@@ -32,10 +32,17 @@ test.describe('UJ-17 the class of a child by hand', () => {
     await panel.getByTestId('studentClass.grade').selectOption('7');
     await panel.getByTestId('studentClass.class').selectOption({ label: '5./6. Klasse' });
     await panel.getByTestId('studentClass.reason').fill('Überspringt ein Jahr');
+    // Who will know of it stands right above the button, before she saves (#508).
+    const told = panel.getByTestId('studentClass.told');
+    await expect(told).toHaveText(
+      'Gilt ab heute. Familie, Coach und Klassenlehrpersonen erhalten eine Mitteilung. Der Epochenplan bleibt, wie er ist.',
+    );
+    await panel.getByTestId('studentClass.save').scrollIntoViewIfNeeded();
+    await expect(told).toBeInViewport({ ratio: 1 });
     await shot('UJ-17.S149', 'PersonDetail');
     await panel.getByTestId('studentClass.save').click();
     await expect(panel.getByTestId('studentClass.saved')).toHaveText('Klasse gespeichert.');
-    await expect(page.getByTestId('people.person.grade')).toHaveText('5. Klasse');
+    await expect(page.getByTestId('people.person.grade')).toHaveText('5. Klasse, 7H');
     await expect(page.getByTestId('people.person.class')).toHaveText('5./6. Klasse · Klassenlehrperson Daniel Ryser');
     const corrections = page.getByTestId('people.person.correction');
     await expect(corrections).toHaveCount(2);
@@ -75,12 +82,12 @@ test.describe('UJ-17 the class of a child by hand', () => {
     await panel.getByTestId('studentClass.save').click();
     await expect(panel.getByText('Begründung fehlt.')).toBeVisible();
     await shot('UJ-17.E145', 'PersonDetail');
-    await expect(page.getByTestId('people.person.grade')).toHaveText('3. Klasse');
+    await expect(page.getByTestId('people.person.grade')).toHaveText('3. Klasse, 5H');
 
     const coach = await newPage();
     await useSession(coach, 'lukas');
     await coach.goto(`/student/${leo}`);
-    await expect(coach.getByTestId('people.read.grade')).toHaveText('3. Klasse');
+    await expect(coach.getByTestId('people.read.grade')).toHaveText('3. Klasse, 5H');
     await expect(coach.getByTestId('studentClass')).toHaveCount(0);
     const mother = await newPage();
     await signIn(mother, server, mail, mirjam.email);
@@ -98,6 +105,6 @@ test.describe('UJ-17 the class of a child by hand', () => {
         await expect(refused).rejects.toMatchObject({ code: 7 });
       });
     await page.reload();
-    await expect(page.getByTestId('people.person.grade')).toHaveText('3. Klasse');
+    await expect(page.getByTestId('people.person.grade')).toHaveText('3. Klasse, 5H');
   });
 });

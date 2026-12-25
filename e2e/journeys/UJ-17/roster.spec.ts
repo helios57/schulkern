@@ -184,6 +184,9 @@ test.describe('UJ-17 the office: roster sync', () => {
     await dryRun(page);
     await page.getByTestId('people.import.toCommit').click();
     await expect(page.getByTestId('people.import.commit.title')).toHaveText('Übernehmen');
+    await expect(page.getByTestId('people.import.preview.told')).toHaveText(
+      'Wechselt ein Kind dabei die Klasse, erhält niemand eine Mitteilung.',
+    );
     await expect(page.getByTestId('people.import.preview.changed')).toHaveText(
       '3 Personen werden geändert; 1 Elternteil neu angelegt und verknüpft.',
     );

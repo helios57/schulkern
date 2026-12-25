@@ -1,4 +1,4 @@
-import { GRADES, gradeLabel, gradeNames, gradePick, gradeText } from './labels';
+import { GRADES, gradeInCount, gradeLabel, gradeNames, gradePick, gradeText } from './labels';
 import { setOwnGradeLabels } from '../school';
 
 // What the screens call a grade (slice 1D.16, REQ-CUST-GOV-028): the school's own label wins over the built-in one.
@@ -25,6 +25,16 @@ describe('the grade labels', () => {
     expect(gradeLabel(i18n, 9)).toBe('7. Klasse');
     expect(gradePick(i18n, 9)).toBe('9 · 7. Klasse');
     expect(gradeText(-1).key).toBe('people.grade.noGrade');
+  });
+
+  it('says the number of HarmoS on the page of a child, once and only in the compulsory years', () => {
+    expect(gradeInCount(i18n, 5)).toBe('people.grade.primary:3, 5H');
+    expect(gradeInCount(i18n, 11)).toBe('people.grade.os:9, 11H');
+    expect(gradeInCount(i18n, 0)).toBe('people.grade.playgroup:');
+    expect(gradeInCount(i18n, 12)).toBe('people.grade.tenth:');
+    expect(gradeInCount(i18n, -1)).toBe('people.grade.noGrade:');
+    setOwnGradeLabels([{ grade: 5, label: '5H Mittelstufe' }]);
+    expect(gradeInCount(i18n, 5)).toBe('5H Mittelstufe');
   });
 
   it('names a grade of the import report, which keeps the number, with the school label (ADR-24)', () => {

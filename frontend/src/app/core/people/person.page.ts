@@ -37,8 +37,8 @@ import {
   FIELD_KEYS,
   STATUS,
   flagKeys,
+  gradeInCount,
   gradeLabel,
-  gradeText,
   languageKey,
   numericDate,
   plausibleEmail,
@@ -444,13 +444,11 @@ export class PersonPage {
   }
 
   protected grade(p: Person): string {
-    const g = gradeText(p.grade);
-    const own = this.i18n.t(g.key, g.params);
+    // The school's class in the count of the canton, so the two can be compared.
+    const grade = gradeInCount(this.i18n, p.grade);
     // The official class of the canton, a hint for the school admin: nobody else gets it (REQ-CUST-GOV-068).
     const official = p.officialGrade;
-    if (!official) return own;
-    // The same count beside the school's own word for the grade, so the two can be compared.
-    const grade = p.grade < 1 || p.grade > 11 || own.includes(`${p.grade}H`) ? own : `${own}, ${p.grade}H`;
+    if (!official) return grade;
     if (official.grade === 0) return this.i18n.t('people.grade.officialFrom', { grade, year: official.entryYear });
     if (official.grade > 11) return this.i18n.t('people.grade.officialDone', { grade });
     return this.i18n.t('people.grade.official', { grade, n: official.grade });

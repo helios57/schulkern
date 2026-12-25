@@ -549,6 +549,7 @@
   "import.preview.errors.one": "{n} row with an error is not taken over and is listed in the sync report.",
   "import.preview.errors.other": "{n} rows with errors are not taken over and are listed in the sync report.",
   "import.preview.noInvitations": "No invitations go out. The office starts them as a wave.",
+  "import.preview.noClassNotice": "Nobody is notified when a child changes class through it.",
   "import.preview.atomic": "All changes are saved together: all or nothing.",
   "import.toCheck": "Back to the check",
   "import.commit": "Commit now",

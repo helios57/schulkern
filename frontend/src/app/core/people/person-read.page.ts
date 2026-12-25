@@ -10,7 +10,7 @@ import { I18n, I18nKey } from '../i18n/i18n';
 import { BackLink } from '../back-link';
 import { SessionStore } from '../rpc/session.store';
 import { CURRICULA, SEXES, addressLine, countryName, formatPhone, phoneKey } from './contact';
-import { gradeText, numericDate } from './labels';
+import { gradeInCount, numericDate } from './labels';
 import { ChildDataSlot } from '../family-form/data-slot';
 import { HealthSlot } from './health-slot';
 import { ReportSlot } from './report-slot';
@@ -45,10 +45,7 @@ export class PersonReadPage {
   protected readonly person = signal<Person | null>(null);
   protected readonly missing = signal(false);
 
-  protected readonly grade = computed(() => {
-    const g = gradeText(this.person()?.grade ?? 0);
-    return this.i18n.t(g.key, g.params);
-  });
+  protected readonly grade = computed(() => gradeInCount(this.i18n, this.person()?.grade ?? 0));
   protected readonly numericDate = numericDate;
   protected readonly birth = computed(() => numericDate(this.person()?.birthDate) || this.i18n.t('people.unknown'));
   protected readonly coach = computed(() => {

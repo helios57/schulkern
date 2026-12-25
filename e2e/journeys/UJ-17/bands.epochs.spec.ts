@@ -26,6 +26,33 @@ test.describe('UJ-17 the workload bands', () => {
       .filter({ has: page.getByTestId('settings.bands.name').getByText(LEVEL, { exact: true }) });
     await expect(level.getByTestId('settings.bands.range')).toHaveText(shown);
     await expect(level.getByTestId('settings.bands.min')).toHaveText(`Minimum ${ws(bands[0]!.from)} WS`);
+    // The name stands beside the hours or above them, and never over them, on the phone too (#507).
+    const wide = page.viewportSize()!;
+    for (const width of [320, 390, wide.width]) {
+      await page.setViewportSize({ width, height: wide.height });
+      const over = await card.getByTestId('settings.bands.level').evaluateAll((rows) =>
+        rows.flatMap((row) => {
+          const parts = [...row.children].map((part) => {
+            const text = document.createRange();
+            text.selectNodeContents(part);
+            return { text: part.textContent, box: text.getBoundingClientRect() };
+          });
+          return parts.flatMap((a, i) =>
+            parts
+              .slice(i + 1)
+              .filter(
+                (b) =>
+                  a.box.right > b.box.left + 1 &&
+                  b.box.right > a.box.left + 1 &&
+                  a.box.bottom > b.box.top + 1 &&
+                  b.box.bottom > a.box.top + 1,
+              )
+              .map((b) => `${a.text?.trim()} / ${b.text?.trim()}`),
+          );
+        }),
+      );
+      expect(over, `texts over each other at ${width} px`).toEqual([]);
+    }
 
     await level.getByTestId('settings.bands.edit').click();
     const band = card.getByTestId('settings.bands.band');

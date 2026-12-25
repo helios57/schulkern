@@ -549,6 +549,7 @@
   "import.preview.errors.one": "{n} riga con errore non viene ripresa e figura nel rapporto.",
   "import.preview.errors.other": "{n} righe con errore non vengono riprese e figurano nel rapporto.",
   "import.preview.noInvitations": "Non parte nessun invito. La segreteria li avvia a ondate.",
+  "import.preview.noClassNotice": "Se un bambino cambia così classe, nessuno viene informato.",
   "import.preview.atomic": "Tutte le modifiche vengono salvate insieme: tutto o niente.",
   "import.toCheck": "Tornare alla verifica",
   "import.commit": "Riprendere ora",

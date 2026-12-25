@@ -63,7 +63,6 @@ export function differsFromSource(
         </button>
       } @else {
         <form class="sk-form" novalidate (submit)="$event.preventDefault(); save()" data-e2e="studentClass.form">
-          <p class="sk-sm sk-m0">{{ i18n.t('people.class.lead') }}</p>
           <sk-field [label]="i18n.t('people.field.grade')">
             <select skInput (change)="grade.set(+value($event))" data-e2e="studentClass.grade">
               @for (g of grades; track g) {
@@ -95,6 +94,10 @@ export function differsFromSource(
               />
             </sk-field>
           }
+          <!-- Right above the button: whoever saves has read who will know of it (#508). -->
+          <p class="sk-notice-line sk-m0" data-e2e="studentClass.told">
+            <sk-icon name="bell" /><span>{{ i18n.t('people.class.lead') }}</span>
+          </p>
           <div class="sk-actions">
             <button skButton type="button" [disabled]="busy()" (click)="open.set(false)" data-e2e="studentClass.cancel">
               {{ i18n.t('people.level.cancel') }}

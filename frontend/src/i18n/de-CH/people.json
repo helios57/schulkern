@@ -549,6 +549,7 @@
   "import.preview.errors.one": "{n} Zeile mit Fehler wird nicht übernommen und steht im Abgleichsbericht.",
   "import.preview.errors.other": "{n} Zeilen mit Fehler werden nicht übernommen und stehen im Abgleichsbericht.",
   "import.preview.noInvitations": "Es gehen keine Einladungen raus. Die startet das Büro als Welle.",
+  "import.preview.noClassNotice": "Wechselt ein Kind dabei die Klasse, erhält niemand eine Mitteilung.",
   "import.preview.atomic": "Alle Änderungen werden zusammen gespeichert: ganz oder gar nicht.",
   "import.toCheck": "Zurück zur Prüfung",
   "import.commit": "Jetzt übernehmen",

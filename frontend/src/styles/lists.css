@@ -22,6 +22,10 @@
   gap: 10px 14px;
 }
 
+.sk-lp-tools > .sk-notice-line {
+  flex: 1 1 100%;
+}
+
 .sk-lp-places {
   flex: 2 1 280px;
 }

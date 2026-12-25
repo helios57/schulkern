@@ -549,6 +549,7 @@
   "import.preview.errors.one": "{n} ligne avec erreur ne sera pas reprise et figure dans le rapport.",
   "import.preview.errors.other": "{n} lignes avec erreur ne seront pas reprises et figurent dans le rapport.",
   "import.preview.noInvitations": "Aucune invitation n'est envoyée. Le secrétariat les lance par vagues.",
+  "import.preview.noClassNotice": "Si un enfant change ainsi de classe, personne n'est informé.",
   "import.preview.atomic": "Toutes les modifications sont enregistrées ensemble : tout ou rien.",
   "import.toCheck": "Retour à la vérification",
   "import.commit": "Reprendre maintenant",

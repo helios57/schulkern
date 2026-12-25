@@ -136,7 +136,7 @@ test.describe('UJ-17 a teacher reads a student’s person page', () => {
     await expect(page.getByTestId('people.read.name')).toHaveText(NORA.name);
     await expect(page.getByTestId('people.read.readonly')).toHaveText('Nur lesen');
     await expect(page.getByTestId('people.read.birthDate')).toHaveText('14.03.2012');
-    await expect(page.getByTestId('people.read.grade')).toContainText('OS 8');
+    await expect(page.getByTestId('people.read.grade')).toHaveText('OS 8, 10H');
     await expect(page.getByTestId('people.read.class')).toContainText('OS 7/8');
     await expect(page.getByTestId('people.read.class')).toContainText('Petra Lang');
     await expect(page.getByTestId('people.read.coach')).toHaveText('Lukas Meier');

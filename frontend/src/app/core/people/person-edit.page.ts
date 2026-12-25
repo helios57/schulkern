@@ -30,7 +30,7 @@ import {
   FIELD_KEYS,
   checked,
   offeredLanguages,
-  gradeText,
+  gradeInCount,
   numericDate,
   parseDate,
   plausibleEmail,
@@ -314,8 +314,7 @@ export class PersonEditPage {
   }
 
   protected grade(p: Person): string {
-    const g = gradeText(p.grade);
-    return this.i18n.t(g.key, g.params);
+    return gradeInCount(this.i18n, p.grade);
   }
 
   protected setReason(field: string, text: string): void {

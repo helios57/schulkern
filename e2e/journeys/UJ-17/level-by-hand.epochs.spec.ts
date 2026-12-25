@@ -163,7 +163,7 @@ test.describe('UJ-17 a child moves to the next level during the year', () => {
     // Before: Standardraster, the level of his grade.
     expect((await planner(claire)).grid).toBe('Zeitraster: Standardraster');
     await page.goto(`/people/${timo}`);
-    await expect(page.getByTestId('people.person.grade')).toHaveText('1. Klasse');
+    await expect(page.getByTestId('people.person.grade')).toHaveText('1. Klasse, 3H');
     await expect(page.getByTestId('level.line')).toContainText('Stufe Unterstufe · nach Klassenstufe');
     await expect(page.getByTestId('level.hint')).toContainText('Mit «Stufe ändern» gilt sie ab einem gewählten Tag.');
     await shot('UJ-17.S76', 'PersonDetail');
@@ -191,7 +191,7 @@ test.describe('UJ-17 a child moves to the next level during the year', () => {
       `Stufe Mittelstufe · von Hand ab ${FROM}, bis Ende Schuljahr ${YEAR}`,
     );
     await expect(page.getByTestId('level.reset')).toHaveText('Auf Klassenstufe zurücksetzen');
-    await expect(page.getByTestId('people.person.grade')).toHaveText('1. Klasse');
+    await expect(page.getByTestId('people.person.grade')).toHaveText('1. Klasse, 3H');
     await shot('UJ-17.S76', 'PersonDetail');
 
     // Claire's planner follows live: Mittelstufe Spielhausen with its times, its offering Werken on Thursday.

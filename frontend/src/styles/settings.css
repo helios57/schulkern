@@ -314,16 +314,19 @@
    form with Von and Bis side by side. */
 .sk-st-bandrow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 2px 12px;
   min-height: 40px;
   padding: 6px 0;
   border-top: 1px solid var(--sk-border);
 }
 
+/* The names stand in one column; a long one breaks inside it, never over the hours beside it. */
 .sk-st-bandname {
-  width: 56px;
-  flex: none;
+  flex: 0 1 11em;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .sk-st-bars {

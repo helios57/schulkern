@@ -100,12 +100,12 @@ test.describe('UJ-17 the official class of the canton', () => {
     await useSession(page, 'andrea');
     const leo = await withRpc(page, server, (rpc) => childId(rpc, LEO));
     await page.goto(`/people/${leo}`);
-    await expect(grade(page)).toHaveText('3. Klasse');
+    await expect(grade(page)).toHaveText('3. Klasse, 5H');
     await shot('UJ-17.E140', 'PersonDetail');
     const coach = await newPage();
     await useSession(coach, 'lukas');
     await coach.goto(`/student/${leo}`);
-    await expect(coach.getByTestId('people.read.grade')).toHaveText('3. Klasse');
+    await expect(coach.getByTestId('people.read.grade')).toHaveText('3. Klasse, 5H');
     // The server does not send it: not even to the coach's or the secretary's own call; a guardian has no such call at all.
     for (const who of [page, coach])
       await withRpc(who, server, async (rpc) => {

@@ -224,6 +224,15 @@ export function gradeLabel(i18n: Pick<I18n, 't'>, grade: number): string {
   return i18n.t(t.key, t.params);
 }
 
+/**
+ * The grade on a child's page as the whole team reads it: the school's word with its number in the count of HarmoS, "3. Klasse, 5H"; without the number
+ * before and after the compulsory years, and where the school's own word has it already.
+ */
+export function gradeInCount(i18n: Pick<I18n, 't'>, grade: number): string {
+  const own = gradeLabel(i18n, grade);
+  return grade < 1 || grade > 11 || own.includes(`${grade}H`) ? own : `${own}, ${grade}H`;
+}
+
 /** "9 · OS 7": the number with the label, as every picker and the settings show a grade. */
 export function gradePick(i18n: Pick<I18n, 't'>, grade: number): string {
   return `${grade} · ${gradeLabel(i18n, grade)}`;
