@@ -51,6 +51,8 @@ CREATE TRIGGER year_class_moves_open BEFORE INSERT OR UPDATE ON year_class_moves
 --   by_hand    which fields stand by hand: 1 goes or stays, 2 grade, 4 class, 8 level, 16 coach
 --   rule_*     what the proposal says for the field, with the fields before it as they are
 --   version    of the choice, 0 without one; seen is its fingerprint now, changed whether it was another one when the choice was made
+-- LIMIT 1 and OFFSET 0 are there on purpose: without them the planner copies each step into every step after it (a level was looked up eleven times
+-- per child) and takes the one row of the settings for a table of them, and the plan became so large that compiling it took longer than running it.
 DROP FUNCTION year_enrolments(uuid, date);
 CREATE FUNCTION year_enrolments(p_year uuid, p_day date) RETURNS TABLE (
     student_id uuid, state text, from_class_id uuid, from_grade integer, from_level_id uuid, grade integer, class_id uuid, level_id uuid,
@@ -72,14 +74,15 @@ CREATE FUNCTION year_enrolments(p_year uuid, p_day date) RETURNS TABLE (
                + 8 * (h.level_id IS NOT NULL)::integer + 16 * coalesce(h.coach_set, false)::integer,
            b.finishes, b.next_grade, k.rule_class_id, r.level_id, coalesce(CASE WHEN w.lost IS NULL THEN b.had END, t.class_teacher_user_id),
            coalesce(h.row_version, 0), b.seen, h.student_id IS NOT NULL AND h.seen IS DISTINCT FROM b.seen
-    FROM academic_years y CROSS JOIN school_settings cfg CROSS JOIN LATERAL (SELECT year_base_day(y.academic_year_id) AS day) d
+    FROM academic_years y CROSS JOIN (SELECT last_grade, coach_on_level_change FROM school_settings LIMIT 1) cfg
+    CROSS JOIN LATERAL (SELECT year_base_day(y.academic_year_id) AS day LIMIT 1) d
     -- Who may be in the year: the children enrolled at the end of the year before, and those who enter.
     CROSS JOIN LATERAL (
         SELECT e.student_id, false AS enters, e.class_id AS from_class_id, e.grade::integer AS from_grade, student_level_id(e.student_id, d.day, d.day) AS from_level_id,
-               student_hand_level_id(e.student_id, d.day, d.day) AS hand_level_id, NULL::uuid AS entry_class_id, e.coach_user_id AS had,
+               o.level_id AS hand_level_id, NULL::uuid AS entry_class_id, e.coach_user_id AS had,
                e.grade >= cfg.last_grade AS finishes, least(e.grade + 1, 12) AS next_grade, lower(y.period) AS first_day,
-               sha256(convert_to(concat_ws('|', 'C', e.class_id, e.grade, e.coach_user_id, student_hand_level_id(e.student_id, d.day, d.day)), 'UTF8')) AS seen
-        FROM student_enrollments e WHERE e.active_period @> d.day
+               sha256(convert_to(concat_ws('|', 'C', e.class_id, e.grade, e.coach_user_id, o.level_id), 'UTF8')) AS seen
+        FROM student_enrollments e CROSS JOIN LATERAL (SELECT student_hand_level_id(e.student_id, d.day, d.day) AS level_id OFFSET 0) o WHERE e.active_period @> d.day
         UNION ALL
         SELECT n.student_id, true, NULL, NULL, NULL, NULL, c.class_id, n.coach_user_id, false, n.grade::integer, greatest(n.first_day, lower(y.period)),
                sha256(convert_to(concat_ws('|', 'E', n.first_day, n.grade, n.class_id, n.coach_user_id), 'UTF8'))
@@ -90,21 +93,22 @@ CREATE FUNCTION year_enrolments(p_year uuid, p_day date) RETURNS TABLE (
     CROSS JOIN LATERAL (SELECT s.state IN ('STAYS', 'ENTERS') AS present) v
     CROSS JOIN LATERAL (SELECT CASE WHEN v.present THEN coalesce(h.grade::integer, b.next_grade) ELSE coalesce(b.from_grade, b.next_grade) END AS grade) g
     LEFT JOIN year_class_moves m ON m.academic_year_id = y.academic_year_id AND m.from_class_id = b.from_class_id AND m.new_grade = g.grade
+    -- A group without a row, for example that of a child who repeats: the rule of now, asked for her alone.
+    CROSS JOIN LATERAL (SELECT CASE WHEN v.present AND NOT b.enters AND m.from_class_id IS NULL THEN proposed_class(y.academic_year_id, b.from_class_id, g.grade) END AS class_id OFFSET 0) q
     CROSS JOIN LATERAL (
         SELECT x.rule_class_id, CASE WHEN h.class_set AND v.present THEN h.class_id ELSE x.rule_class_id END AS class_id
         FROM (SELECT CASE WHEN NOT v.present THEN NULL WHEN b.enters THEN b.entry_class_id WHEN m.from_class_id IS NOT NULL THEN m.to_class_id
-                          ELSE proposed_class(y.academic_year_id, b.from_class_id, g.grade) END AS rule_class_id) x) k
+                          ELSE q.class_id END AS rule_class_id) x) k
     -- A level by hand of the current year goes on while it stands above the level of the new grade: nobody falls back.
-    CROSS JOIN LATERAL (
-        SELECT x.kept_level, CASE WHEN v.present THEN coalesce(x.kept_level, x.grade_level) ELSE b.from_level_id END AS level_id
-        FROM (SELECT (SELECT z.level_id FROM school_levels z WHERE z.level_id = b.hand_level_id AND z.grade_from > g.grade) AS kept_level,
-                     (SELECT z.level_id FROM school_levels z WHERE g.grade BETWEEN z.grade_from AND z.grade_to) AS grade_level) x) r
+    LEFT JOIN school_levels kl ON kl.level_id = b.hand_level_id AND kl.grade_from > g.grade
+    LEFT JOIN LATERAL (SELECT z.level_id FROM school_levels z WHERE g.grade BETWEEN z.grade_from AND z.grade_to LIMIT 1) gl ON true
+    CROSS JOIN LATERAL (SELECT kl.level_id AS kept_level, CASE WHEN v.present THEN coalesce(kl.level_id, gl.level_id) ELSE b.from_level_id END AS level_id) r
     CROSS JOIN LATERAL (SELECT CASE WHEN v.present THEN coalesce(h.level_id, r.level_id) ELSE r.level_id END AS level_id) l
     CROSS JOIN LATERAL (
         SELECT CASE WHEN b.had IS NULL OR NOT v.present THEN NULL
                     WHEN staff_goes_before(b.had, b.first_day) THEN 'EXIT'
                     WHEN NOT may_coach(b.had) THEN 'ROLE'
-                    WHEN NOT b.enters AND l.level_id IS DISTINCT FROM b.from_level_id AND cfg.coach_on_level_change = 'OPEN' THEN 'LEVEL' END AS lost) w
+                    WHEN NOT b.enters AND l.level_id IS DISTINCT FROM b.from_level_id AND cfg.coach_on_level_change = 'OPEN' THEN 'LEVEL' END AS lost OFFSET 0) w
     CROSS JOIN LATERAL (SELECT CASE WHEN NOT v.present THEN NULL WHEN h.coach_set THEN h.coach_user_id WHEN w.lost IS NULL THEN b.had END AS own) o
     LEFT JOIN classes t ON t.class_id = k.class_id
     WHERE y.academic_year_id = p_year AND NOT year_released(p_year)
