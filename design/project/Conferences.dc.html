@@ -53,6 +53,11 @@ a{color:inherit}
     </header>
 
     <sc-if value="{{is_guardian}}" hint-placeholder-val="{{ false }}">
+      <sc-if value="{{on_round}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-card" style="display: flex; flex-direction: column; gap: 12px; max-width: 760px" aria-labelledby="cf-tog"><h2 class="sk-h3" id="cf-tog">Termine direkt nacheinander</h2><p class="sk-sm sk-muted" style="margin: 0">Diese Zeiten passen für alle deine Kinder.</p><div style="display: flex; align-items: center; gap: 12px"><span class="sk-num" style="flex: 1">Leo 08:50 · Norah 09:20</span><button type="button" class="sk-btn">Eintragen</button></div></section>
+        <section class="sk-card" style="display: flex; flex-direction: column; gap: 12px; max-width: 760px" aria-labelledby="cf-rd"><div><div class="sk-over">Leo · 3./4. Klasse</div><h2 class="sk-h2" id="cf-rd">Gespräch mit Lukas Meier, Claudia Schmid</h2><p class="sk-sm sk-muted sk-num" style="margin: 0">Mittwoch, 10.02.2027 · 20 Minuten</p></div><p style="margin: 0"><strong>1. Elterngespräch.</strong> Bitte wählt bis 27.01.2027 einen Termin. Wer sich nicht meldet, bekommt einen Termin zugeteilt.</p><div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px"><button type="button" class="sk-row"><span class="sk-num sk-strong">08:50</span></button><button type="button" class="sk-row"><span class="sk-num sk-strong">09:15</span><span class="sk-xs">direkt neben Norah 09:40</span></button></div><button type="button" class="sk-btn sk-btn--primary" style="align-self: flex-start">08:50 buchen</button><details><summary>Kein passender Termin?</summary><p class="sk-sm sk-muted">Die Termine wurden anfangs Schuljahr mitgeteilt. Ein anderer Termin ist nur möglich, wenn es für das Team machbar ist.</p><button type="button" class="sk-btn">Wir möchten wenn möglich einen anderen Termin</button> <button type="button" class="sk-btn">Wir möchten kein Gespräch</button></details></section>
+        <div class="sk-row sk-row--info" role="status" style="max-width: 760px">Ihr habt um einen anderen Termin gebeten. Der Coach meldet sich.</div>
+      </sc-if>
       <sc-if value="{{on_booked}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info sk-strong" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Gebucht: Leo, Mittwoch, 07.10.2026, 16:00. Lukas Meier wird informiert.</span></div></sc-if>
       <sc-if value="{{on_apart}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Ihr könnt beide einen eigenen Termin buchen. Der andere Elternteil sieht deine Buchung nicht.</span></div></sc-if>
       <sc-if value="{{on_joined}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info sk-strong" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Du bist beim Gespräch um 17:00 dabei. Lukas Meier wird informiert.</span></div></sc-if>
@@ -196,7 +201,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Elternteil: Termin wählen","options":["Elternteil: Termin wählen","Elternteil: Überschneidung","Elternteil: gebucht","Elternteil: Termin eben vergeben","Getrennte Termine","Gemeinsamer Termin: beitreten","Gemeinsamer Termin: beigetreten","Elternteil: abgesagt","Elternteil: verschieben","Lehrperson: Buchungen","Lehrperson: Termine aufschalten","Lehrperson: Termin absagen","Büro: ganzen Tag absagen","Lehrperson: Familie eintragen","Büro: niemand einzuladen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1020}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Elternteil: Termin wählen","options":["Elternteil: Termin wählen","Elternteil: Überschneidung","Elternteil: gebucht","Elternteil: Termin eben vergeben","Getrennte Termine","Gemeinsamer Termin: beitreten","Gemeinsamer Termin: beigetreten","Elternteil: abgesagt","Elternteil: verschieben","Elternteil: Runde","Lehrperson: Buchungen","Lehrperson: Termine aufschalten","Lehrperson: Termin absagen","Büro: ganzen Tag absagen","Lehrperson: Familie eintragen","Büro: niemand einzuladen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1020}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -216,6 +221,7 @@ class Component extends DCLogic {
       'Gemeinsamer Termin: beigetreten': ['joined', 'sandra'],
       'Elternteil: abgesagt': ['moved', 'mirjam'],
       'Elternteil: verschieben': ['shift', 'mirjam'],
+      'Elternteil: Runde': ['round', 'mirjam'],
       'Lehrperson: Buchungen': ['teacher', 'lukas'],
       'Lehrperson: Termine aufschalten': ['create', 'lukas'],
       'Lehrperson: Termin absagen': ['drop', 'lukas'],
@@ -265,7 +271,7 @@ class Component extends DCLogic {
       who: who, initials: initials, role: role,
       is_guardian: part === 'guardian', is_teacher: part === 'teacher',
       on_teacher: on('teacher'),
-      on_booked: on('booked'),
+      on_round: view === 'round', on_booked: on('booked'),
       on_apart: on('apart'),
       on_joined: on('joined'),
       on_moved: on('moved'),

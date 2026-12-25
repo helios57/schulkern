@@ -77,10 +77,19 @@ var ownNotices = map[string]string{
 	"comm.conference_day_off":   "the conference he booked",
 	"comm.conference_entered":   "the conference he booked",
 	"comm.conferences_open":     "the conferences he may book",
+	"comm.conference_invited":   "the conferences he may book",
+	"comm.conference_reminder":  "the conferences he may book",
+	"comm.conference_assigned":  "the conference he comes to",
+	"comm.conference_confirmed": "the conference he booked",
+	"comm.conference_without":   "a conference of a member of the team",
+	"comm.conference_again":     "the conference he booked",
+	"comm.conference_declined":  "the conference he asked for",
 }
 
 // noChild are the notices to an account that name no child and are about none: about the work of a teacher, or the school.
 var noChild = map[string]string{
+	"comm.conference_round":            "a round of conferences by its name, no child",
+	"comm.conference_unplaced":         "how many children have no slot, no name",
 	"comm.message_waits":               "during her own absence a message waits for her",
 	"bus.driver_ends":                  "her work as the driver, no child",
 	"bus.driver_rides":                 "about a child it is hidden; without one it names none",
@@ -499,6 +508,7 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 	prepared := w.text(`SELECT academic_year_id::text FROM academic_years WHERE NOT year_released(academic_year_id)`)
 
 	one := func(sql string, args ...any) []string { return []string{w.text(sql, args...)} }
+	rounds := w.conferenceRounds(karin, sandra)
 	lukasID, nobody := w.userID(seed.Lukas), "00000000-0000-7000-8000-000000000000"
 	student := []string{w.mael}
 	w.ids = map[string][]string{
@@ -527,6 +537,8 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		"document_id": one(`SELECT document_id::text FROM student_documents`),
 		"level_ids":   one(`SELECT student_level_id($1::uuid, '2026-11-16', '2026-11-16')::text`, w.mael),
 	}
+	w.ids["round_id"], w.ids["plan_id"] = rounds, one(`SELECT plan_id::text FROM conference_plans`)
+	w.ids["series_id"] = one(`SELECT c.series_id::text FROM conference_series c JOIN conference_series_students x USING (series_id) WHERE c.group_id IS NOT NULL AND x.student_id = $1::uuid`, w.mael)
 	w.ids["visit_id"] = one(`INSERT INTO visits (day, parts, first_name, last_name, eats, updated_at) VALUES ('2026-11-20', B'100', 'Karl', 'Rundgang', false, '2026-11-01') RETURNING visit_id::text`)
 	// A drill that ended with the child missing, and one that runs, on which somebody has ticked her.
 	for _, ended := range []string{"'2026-11-13 09:20+01'", "NULL"} {
@@ -559,8 +571,34 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		"service_id": service, "field_id": field, "route_id": line.Route.Id, "grid_id": w.text(`SELECT time_grid_id::text FROM time_grids WHERE is_default`), "level_id": w.ids["level_ids"][0], "level_ids": w.ids["level_ids"][0],
 		"kind_id": w.text(`SELECT kind_id::text FROM date_kinds WHERE NOT day_off LIMIT 1`), "date_id": w.ids["date_id"][0], "academic_year_id": w.ids["academic_year_id"][0], "delegate_id": w.userID(seed.Lukas),
 		"visit_id": w.ids["visit_id"][0], "category_id": w.ids["category_id"][0], "deputy_user_id": w.userID(seed.TeacherNamed("Lang").Person()), "year_id": w.ids["academic_year_id"][0],
-		"evacuation_id": w.ids["evacuation_id"][1], "missing_ids": leo, "plan_id": leosPlan, "plan_ids": leosPlan}
+		"evacuation_id": w.ids["evacuation_id"][1], "missing_ids": leo, "plan_id": leosPlan, "plan_ids": leosPlan, "round_id": rounds[0],
+		"series_id": w.text(`SELECT c.series_id::text FROM conference_series c JOIN conference_series_students x USING (series_id) WHERE c.group_id IS NOT NULL AND x.student_id = $1::uuid`, leo)}
 	return w
+}
+
+// conferenceRounds makes a template and two rounds of conferences for the whole school, the first one open: Lukas is in the team of the child, Sandra has a
+// slot with a remark, and the team wrote one of its own.
+func (w *walkWorld) conferenceRounds(karin, sandra *testfx.RPC) []string {
+	w.t.Helper()
+	const service = "/schulkern.comm.v1.ConferenceRoundService/"
+	settings := &commv1.ConferenceSettings{Minutes: 20, Starts: []string{"08:00", "08:25", "08:50"}, ForAll: true, DeadlineDays: 7, Remind: true, RemindDays: 3, Assign: true}
+	unary(w.t, karin, service+"SaveConferencePlan", &commv1.SaveConferencePlanRequest{IdempotencyKey: uuid.New().String(), Plan: &commv1.ConferencePlan{Name: "Runde", Groups: []*commv1.ConferenceSettings{settings}}},
+		&commv1.SaveConferencePlanResponse{})
+	var out []string
+	for _, day := range []string{"2026-12-16", "2027-01-20"} {
+		date := w.text(`INSERT INTO school_dates (academic_year_id, kind_id, title, first_day, last_day) SELECT (SELECT academic_year_id FROM academic_years WHERE period @> $1::date),
+			(SELECT kind_id FROM date_kinds WHERE NOT day_off LIMIT 1), 'Gespräche', $1::date, $1::date RETURNING date_id::text`, day)
+		var saved commv1.SaveConferenceRoundResponse
+		unary(w.t, karin, service+"SaveConferenceRound", &commv1.SaveConferenceRoundRequest{IdempotencyKey: uuid.New().String(), Round: &commv1.ConferenceRound{Name: "Runde",
+			Groups: []*commv1.ConferenceGroup{{Settings: settings, DateId: date, Deadline: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 9}}}}}, &saved)
+		out = append(out, saved.RoundId)
+	}
+	unary(w.t, karin, service+"OpenConferenceRound", &commv1.OpenConferenceRoundRequest{IdempotencyKey: uuid.New().String(), RoundId: out[0], Version: 1}, &commv1.OpenConferenceRoundResponse{})
+	w.exec(`UPDATE conference_round_students SET remark = 'ZMARKREMARK', exclude_reason = 'ZMARKEXCLUDED' WHERE student_id = $1::uuid`, w.mael)
+	unary(w.t, sandra, "/schulkern.comm.v1.ConferenceService/BookConference", &commv1.BookConferenceRequest{IdempotencyKey: uuid.New().String(), StudentId: w.mael, Note: "ZMARKROUND", AcceptOverlap: true,
+		SlotId: w.text(`SELECT s.slot_id::text FROM conference_slots s JOIN conference_series c USING (series_id) JOIN conference_series_students x USING (series_id)
+			WHERE c.group_id IS NOT NULL AND x.student_id = $1::uuid ORDER BY lower(s.period) LIMIT 1`, w.mael)}, &commv1.BookConferenceResponse{})
+	return out
 }
 
 // markNotices writes a notice of every kind to Reto, as a change before the restriction left it: about the child, and about his own account with the

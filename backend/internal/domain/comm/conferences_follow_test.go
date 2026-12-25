@@ -413,7 +413,12 @@ func TestRenderers_aGuardianGoesToTheFamilysConferences(t *testing.T) {
 		if !strings.HasPrefix(kind, "comm.conference") {
 			continue
 		}
-		for keeps, want := range map[bool]string{true: comm.ConferencesPath + "/children", false: comm.ConferencesPath} {
+		pages := map[bool]string{true: comm.ConferencesPath + "/children", false: comm.ConferencesPath}
+		if slices.Contains([]string{comm.KindConferenceOther, comm.KindConferenceNone, comm.KindConferenceRound, comm.KindConferenceUnplaced}, kind) {
+			// What only the school reads leads to the round.
+			pages = map[bool]string{false: comm.ConferencesPath + "/rounds/"}
+		}
+		for keeps, want := range pages {
 			v := notify.View{Kind: kind, Params: notify.Params{Before: "2026-10-07T16:00", After: "2026-10-07T16:30", Subject: "Lukas Meier"},
 				Student: &notify.Student{FirstName: "Leo", Keeps: keeps}}
 			if got := r.Render(i18n.DeCH, v).Link; got != want {

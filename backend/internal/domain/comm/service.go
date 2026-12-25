@@ -28,10 +28,25 @@ import (
 // Service holds what the services of the feature share: the parts of core.
 type Service struct {
 	feature.Deps
+	// tx is the one transaction everything runs in, for the seed of the demo; nil otherwise.
+	tx pgx.Tx
 }
 
 // NewService returns the shared part of the feature's services.
 func NewService(d feature.Deps) *Service { return &Service{Deps: d} }
+
+// NewRoundsIn returns the rounds of conferences for a writer that holds a transaction of its own (the seed of the demo).
+func NewRoundsIn(tx pgx.Tx, d feature.Deps) RoundService {
+	return RoundService{Service: &Service{Deps: d, tx: tx}}
+}
+
+// begin runs do in a transaction.
+func (s *Service) begin(ctx context.Context, options pgx.TxOptions, do func(tx pgx.Tx) error) error {
+	if s.tx != nil {
+		return pgx.BeginFunc(ctx, s.tx, do)
+	}
+	return pgx.BeginTxFunc(ctx, s.Pool, options, do)
+}
 
 type querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
@@ -83,7 +98,7 @@ func (s *Service) read(ctx context.Context, what string, do func(tx pgx.Tx, p se
 	if err != nil {
 		return err
 	}
-	return s.done(what, pgx.BeginTxFunc(ctx, s.Pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+	return s.done(what, s.begin(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
 		return do(tx, p, s.Clock.Now())
 	}))
 }
@@ -137,7 +152,7 @@ func (s *Service) command(ctx context.Context, key, method string, out proto.Mes
 }
 
 func (s *Service) once(ctx context.Context, p session.Principal, key, method string, out proto.Message, now time.Time, do action, again []action) error {
-	return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+	return s.begin(ctx, pgx.TxOptions{}, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('command:' || $1))`, key); err != nil {
 			return err
 		}

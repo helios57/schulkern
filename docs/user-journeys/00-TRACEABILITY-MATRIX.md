@@ -2,7 +2,7 @@
 
 Every requirement maps to at least one journey step, every step appears in at least one row, and every step becomes exactly one test tagged `@UJ-xx.Sy`: a Playwright test (`e2e/uj-xx-*.spec.ts`) when the step names a screen with `(screens: …)` or is one of the raw-RPC denials named here (`UJ-07.E2`, `E7`, `E20`, `UJ-09.E2`, `E6`, `E10`, `UJ-10.E1`, `UJ-11.E17`, `UJ-17.E31`, `UJ-18.E1`, `UJ-19.E5`, `E9`, `E10` and `E21`), otherwise a Go integration test on the real binary or a CI check (UJ-12 except S6, S7 and E30, every other raw-RPC denial, forged headers, scripts; UJ-12 also runs in the automated release rehearsal). A clause marked *(Go)* inside a Playwright step is asserted by a Go test with the same tag. No step asserts timing. The boards of UJ-19 are still to be drawn; its steps get their `(screens: …)` before their milestone starts. Every customer `MUST` has at least one happy-path step and one edge or denial step. Each journey's "Features" line says which features a step needs, which defines the feature-alone runs; its "Phone" line names the steps that run a second time at 390 px. A step names its design boards as `(screens: …)`; the table board → steps is in [design/README §6](../../design/README.md). The consistency checks are in [AGENTS.md §8](../../AGENTS.md).
 
-**325 requirements (290 MUST · 30 SHOULD · 5 COULD) · 19 journeys · 1378 steps · 15 personas**
+**328 requirements (293 MUST · 30 SHOULD · 5 COULD) · 19 journeys · 1387 steps · 15 personas**
 
 ## Journeys
 
@@ -143,8 +143,8 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-COMM-003` | MUST | 1:1 threads, no group chats | `UP-01`, `UP-04` | `UJ-04.S2`, `UJ-04.E7`, `UJ-04.S8`, `UJ-04.E60` |
 | `REQ-CUST-COMM-004` | MUST | Quiet hours with duty bypass | `UP-01`, `UP-04`, `UP-07` | `UJ-04.S2`, `UJ-04.E5`, `UJ-04.S40`, `UJ-04.S60`, `UJ-04.S61` |
 | `REQ-CUST-COMM-005` | MUST | Portal + privacy-safe email; changes are always communicated | `UP-01`, `UP-02`, `UP-03`, `UP-04`, `UP-09`, `UP-14` | `UJ-11.S17`, `UJ-17.S8`, `UJ-17.S18`, `UJ-17.S27`, `UJ-14.E12`, `UJ-16.S3`, `UJ-04.S1`, `UJ-11.E13`, `UJ-15.E6`, `UJ-03.E1`, `UJ-11.E14`, `UJ-11.E15`, `UJ-17.S49`, `UJ-17.S55`, `UJ-11.E18`, `UJ-18.S5`, `UJ-18.E9`, `UJ-19.S1`, `UJ-19.S7`, `UJ-19.S11`, `UJ-03.S11`, `UJ-03.S15`, `UJ-18.S11`, `UJ-18.S13`, `UJ-18.S41`, `UJ-02.S1`, `UJ-02.S4`, `UJ-02.S6`, `UJ-02.S32`, `UJ-06.E5`, `UJ-11.S4`, `UJ-11.S41`, `UJ-03.S30`, `UJ-03.S6`, `UJ-03.E6`, `UJ-09.S12`, `UJ-04.S41`, `UJ-04.S42`, `UJ-04.S9`, `UJ-08.S30`, `UJ-05.S4`, `UJ-05.S15`, `UJ-05.E6`, `UJ-15.S46`, `UJ-15.E32`, `UJ-16.S55`, `UJ-03.E36`, `UJ-03.E37`, `UJ-09.S43`, `UJ-09.S44`, `UJ-03.S46`, `UJ-09.S48`, `UJ-09.S55`, `UJ-02.S85`, `UJ-02.S91`, `UJ-02.S94`, `UJ-02.E84`, `UJ-06.S60`, `UJ-03.S71`, `UJ-03.E70`, `UJ-03.S73`, `UJ-11.S70` |
-| `REQ-CUST-COMM-006` | MUST | Conference booking | `UP-01`, `UP-04`, `UP-12` | `UJ-04.S3`, `UJ-04.E1`, `UJ-04.S42`, `UJ-04.S50`, `UJ-04.S51` |
-| `REQ-CUST-COMM-007` | MUST | Separated parents | `UP-02`, `UP-04` | `UJ-04.S10`, `UJ-04.E9` |
+| `REQ-CUST-COMM-006` | MUST | Conference booking | `UP-01`, `UP-04`, `UP-12` | `UJ-04.S3`, `UJ-04.E1`, `UJ-04.S42`, `UJ-04.S50`, `UJ-04.S51`, `UJ-04.S93`, `UJ-04.E90` |
+| `REQ-CUST-COMM-007` | MUST | Separated parents | `UP-02`, `UP-04` | `UJ-04.S10`, `UJ-04.E9`, `UJ-04.E93` |
 | `REQ-CUST-COMM-008` | MUST | Child calendar | `UP-01`, `UP-03` | `UJ-04.S4`, `UJ-04.S63`, `UJ-03.S1`, `UJ-15.S16`, `UJ-15.E7` |
 | `REQ-CUST-COMM-009` | MUST | Calendar export (iCal) | `UP-01`, `UP-03`, `UP-04` | `UJ-04.S4`, `UJ-04.S63`, `UJ-11.S11`, `UJ-15.S18`, `UJ-15.S19`, `UJ-16.S14`, `UJ-17.S44`, `UJ-04.E2`, `UJ-15.E9`, `UJ-15.E67` |
 | `REQ-CUST-COMM-010` | MUST | Languages & bounces | `UP-02`, `UP-09` | `UJ-05.S4`, `UJ-05.S11`, `UJ-05.S14`, `UJ-05.S20`, `UJ-07.S1`, `UJ-11.S13`, `UJ-17.S14`, `UJ-17.S16`, `UJ-17.E22`, `UJ-19.S10`, `UJ-05.S7`, `UJ-17.S21`, `UJ-17.E9`, `UJ-08.S1`, `UJ-08.S3`, `UJ-06.S5`, `UJ-05.S39` |
@@ -162,6 +162,9 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-COMM-022` | MUST | Which family has the letter with the dates | `UP-12`, `UP-09` | `UJ-17.S148`, `UJ-17.S155`, `UJ-17.E144` |
 | `REQ-CUST-COMM-023` | MUST | Holidays from a calendar file | `UP-12`, `UP-09`, `UP-01` | `UJ-17.S152`, `UJ-17.S153`, `UJ-17.E146`, `UJ-17.E147` |
 | `REQ-CUST-COMM-024` | MUST | The letter with the dates | `UP-09`, `UP-12` | `UJ-17.S154`, `UJ-17.S155`, `UJ-17.E147`, `UJ-17.E148` |
+| `REQ-CUST-COMM-025` | MUST | Rounds of conferences: templates, teams, blocked times, invitation | `UP-12`, `UP-09`, `UP-04`, `UP-07` | `UJ-04.S90`, `UJ-04.S91`, `UJ-04.E90`, `UJ-04.E92` |
+| `REQ-CUST-COMM-026` | MUST | How a family answers a round; reminder and assignment | `UP-01`, `UP-02`, `UP-04` | `UJ-04.S92`, `UJ-04.S93`, `UJ-04.S94`, `UJ-04.E91` |
+| `REQ-CUST-COMM-027` | MUST | The list of a round, its PDF, and what stays of a conference | `UP-12`, `UP-04`, `UP-07` | `UJ-04.S91`, `UJ-04.S94`, `UJ-04.E92`, `UJ-04.E93` |
 | `REQ-CUST-FIN-001` | MUST | Family finance view | `UP-01`, `UP-02` | `UJ-05.S1`, `UJ-05.S2`, `UJ-05.S14`, `UJ-05.E4`, `UJ-05.S8`, `UJ-05.S9`, `UJ-05.S11`, `UJ-05.S17`, `UJ-05.S19`, `UJ-05.E11`, `UJ-05.E12`, `UJ-05.E6` |
 | `REQ-CUST-FIN-002` | MUST | Tariffs & split debtors | `UP-08`, `UP-02` | `UJ-05.S1`, `UJ-05.S15`, `UJ-03.S13`, `UJ-05.E6`, `UJ-05.E12`, `UJ-05.E19`, `UJ-05.S4`, `UJ-08.S5` |
 | `REQ-CUST-FIN-003` | MUST | Variable charges | `UP-08` | `UJ-05.S1`, `UJ-05.E8`, `UJ-05.S19`, `UJ-05.E20` |

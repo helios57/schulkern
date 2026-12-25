@@ -2772,6 +2772,42 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.AnswerConferenceRequest": {
+        "description": "Answers a round.",
+        "properties": {
+          "answer": {
+            "description": "The answer; unspecified takes it back.",
+            "enum": [
+              "CONFERENCE_ANSWER_UNSPECIFIED",
+              "CONFERENCE_ANSWER_OTHER",
+              "CONFERENCE_ANSWER_NONE"
+            ],
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "note": {
+            "description": "A remark, at most 200 characters.",
+            "type": "string"
+          },
+          "seriesId": {
+            "description": "The series of the round.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.AnswerConferenceResponse": {
+        "description": "The answer is stored.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.comm.v1.AnswerConsentRequest": {
         "description": "Answers a consent form.",
         "properties": {
@@ -2932,6 +2968,53 @@
           "text": {
             "description": "The text, 1 to 500 characters; {Datum} stands for her last day, {Vertretung} for her delegate.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.BlockConferenceTimeRequest": {
+        "description": "Blocks a time.",
+        "properties": {
+          "accept": {
+            "description": "Block it although families have booked in this time.",
+            "type": "boolean"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day, one of the round."
+          },
+          "endsAt": {
+            "description": "Until, \"12:00\".",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "roundId": {
+            "description": "The round.",
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "From, \"10:00\".",
+            "type": "string"
+          },
+          "userId": {
+            "description": "Who is not there; empty for the caller.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.BlockConferenceTimeResponse": {
+        "description": "The time is blocked, or the caller is asked first.",
+        "properties": {
+          "names": {
+            "description": "The children whose conference would end; nothing is stored then.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -3377,6 +3460,92 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.ConferenceBlock": {
+        "description": "A time somebody of a team is not there.",
+        "properties": {
+          "blockId": {
+            "description": "The time.",
+            "type": "string"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "endsAt": {
+            "description": "Until, \"12:00\".",
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "From, \"10:00\".",
+            "type": "string"
+          },
+          "userId": {
+            "description": "Who.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ConferenceDate": {
+        "description": "A date of the school year that a round can take.",
+        "properties": {
+          "dateId": {
+            "description": "The date.",
+            "type": "string"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Its first day."
+          },
+          "places": {
+            "description": "The names of the sites and levels it is for; empty for the whole school.",
+            "type": "string"
+          },
+          "title": {
+            "description": "Its title.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ConferenceGroup": {
+        "description": "A level at a site in a round.",
+        "properties": {
+          "dateId": {
+            "description": "The date of the school year it takes its day from; empty when that one is gone.",
+            "type": "string"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Its day."
+          },
+          "deadline": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day on which the families choose a slot."
+          },
+          "groupId": {
+            "description": "The group; empty for a new one.",
+            "type": "string"
+          },
+          "movedTo": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The date of the school year moved to this day after the slots were opened; unset otherwise."
+          },
+          "name": {
+            "description": "Its name, \"Mittelstufe · Spielhausen\"; empty for the whole school.",
+            "type": "string"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.ConferenceSettings",
+            "description": "Its settings; deadline_days is not used."
+          },
+          "settled": {
+            "description": "The deadline is over, and everybody is told.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.comm.v1.ConferenceGuardian": {
         "description": "A guardian who may be entered.",
         "properties": {
@@ -3387,6 +3556,268 @@
           "userId": {
             "description": "The account.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ConferencePerson": {
+        "description": "Somebody of the school.",
+        "properties": {
+          "name": {
+            "description": "First and last name.",
+            "type": "string"
+          },
+          "userId": {
+            "description": "The account.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ConferencePlace": {
+        "description": "A site or a level.",
+        "properties": {
+          "id": {
+            "description": "Its ID.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ConferencePlan": {
+        "description": "A template.",
+        "properties": {
+          "groups": {
+            "description": "The settings, one per level and site.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConferenceSettings"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "Its name, \"1. Elterngespräch\", at most 80 characters.",
+            "type": "string"
+          },
+          "planId": {
+            "description": "The template; empty for a new one.",
+            "type": "string"
+          },
+          "version": {
+            "description": "Its version.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ConferenceRound": {
+        "description": "A round.",
+        "properties": {
+          "groups": {
+            "description": "Its groups.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConferenceGroup"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "open": {
+            "description": "The slots are open and the families invited.",
+            "type": "boolean"
+          },
+          "roundId": {
+            "description": "The round; empty for a new one.",
+            "type": "string"
+          },
+          "version": {
+            "description": "Its version.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ConferenceRow": {
+        "description": "A conference of a round: a child, or with separate conferences a child and one side of her parents.",
+        "properties": {
+          "bookingId": {
+            "description": "The booking.",
+            "type": "string"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day of the conference; unset without one."
+          },
+          "endsAt": {
+            "description": "Its end.",
+            "type": "string"
+          },
+          "groupId": {
+            "description": "The group she is in.",
+            "type": "string"
+          },
+          "guardianIds": {
+            "description": "Their accounts, for EnterConference; only for whoever manages the child.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "guardianNames": {
+            "description": "The guardians by first name.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "inside": {
+            "description": "The caller reads and writes the remark.",
+            "type": "boolean"
+          },
+          "levelId": {
+            "description": "Her level on the day of the round; empty when none holds her grade.",
+            "type": "string"
+          },
+          "manage": {
+            "description": "The caller may set the team, the exclusion and the slot.",
+            "type": "boolean"
+          },
+          "note": {
+            "description": "What the family wrote.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why she is not invited; as the remark.",
+            "type": "string"
+          },
+          "remark": {
+            "description": "The internal remark; only for the team, the coach and the office.",
+            "type": "string"
+          },
+          "separate": {
+            "description": "The parents have a conference each.",
+            "type": "boolean"
+          },
+          "siteId": {
+            "description": "The site of her class; empty while the school has none.",
+            "type": "string"
+          },
+          "slotId": {
+            "description": "Its slot.",
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "Its beginning.",
+            "type": "string"
+          },
+          "status": {
+            "description": "How far it is.",
+            "enum": [
+              "CONFERENCE_STATUS_UNSPECIFIED",
+              "CONFERENCE_STATUS_BOOKED",
+              "CONFERENCE_STATUS_ASSIGNED",
+              "CONFERENCE_STATUS_OTHER",
+              "CONFERENCE_STATUS_NONE",
+              "CONFERENCE_STATUS_OPEN",
+              "CONFERENCE_STATUS_NOT_REGISTERED",
+              "CONFERENCE_STATUS_NOT_INVITED"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          },
+          "studentName": {
+            "description": "Last and first name.",
+            "type": "string"
+          },
+          "team": {
+            "description": "The team, the first one first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConferencePerson"
+            },
+            "type": "array"
+          },
+          "unplaced": {
+            "description": "The program found no free time.",
+            "type": "boolean"
+          },
+          "version": {
+            "description": "The version of the settings of the child.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ConferenceSettings": {
+        "description": "The settings of a level at a site, in a template and in a round.",
+        "properties": {
+          "assign": {
+            "description": "The program assigns a slot to whoever has not answered by the deadline; only when it is for all.",
+            "type": "boolean"
+          },
+          "deadlineDays": {
+            "description": "How many days before the round the deadline is, 1 to 120; only in a template.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "forAll": {
+            "description": "For all families; else only for those who want a conference.",
+            "type": "boolean"
+          },
+          "levelId": {
+            "description": "The level; empty for every one.",
+            "type": "string"
+          },
+          "minutes": {
+            "description": "The length of a conference, 5 to 240 minutes.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "remind": {
+            "description": "The families who have not answered are reminded.",
+            "type": "boolean"
+          },
+          "remindDays": {
+            "description": "How many days before the deadline, 1 to 60.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "siteId": {
+            "description": "The site; empty for every one.",
+            "type": "string"
+          },
+          "starts": {
+            "description": "The beginnings of the slots, \"08:00\", 1 to 40; they do not overlap.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "texts": {
+            "description": "The school's own text of the reminder in the order de-CH, fr-CH, it-CH, en, at most 500 characters each, with {Frist} and {Vorname}; empty for the text of the program. None or four.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -3412,6 +3843,68 @@
           "together": {
             "description": "They share a household record, or there is one alone: the form ticks them all. Otherwise it ticks nobody in advance.",
             "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ConferenceTime": {
+        "description": "A free time.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "endsAt": {
+            "description": "Its end.",
+            "type": "string"
+          },
+          "slotId": {
+            "description": "The slot.",
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "Its beginning.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ConferenceView": {
+        "description": "What the list is narrowed to; an empty ID is all.",
+        "properties": {
+          "byPerson": {
+            "description": "By person instead of by team.",
+            "type": "boolean"
+          },
+          "levelId": {
+            "description": "The level.",
+            "type": "string"
+          },
+          "roundId": {
+            "description": "The round.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site.",
+            "type": "string"
+          },
+          "status": {
+            "description": "The status; unspecified for every one.",
+            "enum": [
+              "CONFERENCE_STATUS_UNSPECIFIED",
+              "CONFERENCE_STATUS_BOOKED",
+              "CONFERENCE_STATUS_ASSIGNED",
+              "CONFERENCE_STATUS_OTHER",
+              "CONFERENCE_STATUS_NONE",
+              "CONFERENCE_STATUS_OPEN",
+              "CONFERENCE_STATUS_NOT_REGISTERED",
+              "CONFERENCE_STATUS_NOT_INVITED"
+            ],
+            "type": "string"
+          },
+          "userId": {
+            "description": "The person of the team.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -3609,6 +4102,40 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.DeclineOtherDateRequest": {
+        "description": "There is no other date.",
+        "properties": {
+          "guardians": {
+            "description": "The guardians of the row, from ConferenceRow.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "message": {
+            "description": "A message to them, at most 500 characters.",
+            "type": "string"
+          },
+          "roundId": {
+            "description": "The round.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.DeclineOtherDateResponse": {
+        "description": "The family is told.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.comm.v1.DeleteAnnouncementRequest": {
         "description": "Deletes a draft.",
         "properties": {
@@ -3728,6 +4255,78 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.ExportConferenceRoundPdfRequest": {
+        "description": "Asks for the PDF.",
+        "properties": {
+          "byPerson": {
+            "description": "By person instead of by team.",
+            "type": "boolean"
+          },
+          "levelId": {
+            "description": "Only this level; empty for every one.",
+            "type": "string"
+          },
+          "roundId": {
+            "description": "The round.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "Only this site; empty for every one.",
+            "type": "string"
+          },
+          "status": {
+            "description": "Only this status; unspecified for every one.",
+            "enum": [
+              "CONFERENCE_STATUS_UNSPECIFIED",
+              "CONFERENCE_STATUS_BOOKED",
+              "CONFERENCE_STATUS_ASSIGNED",
+              "CONFERENCE_STATUS_OTHER",
+              "CONFERENCE_STATUS_NONE",
+              "CONFERENCE_STATUS_OPEN",
+              "CONFERENCE_STATUS_NOT_REGISTERED",
+              "CONFERENCE_STATUS_NOT_INVITED"
+            ],
+            "type": "string"
+          },
+          "userId": {
+            "description": "Only the conferences of this person; empty for everybody.",
+            "type": "string"
+          },
+          "view": {
+            "description": "As in ListConferenceRoundsRequest.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ExportConferenceRoundPdfResponse": {
+        "description": "The PDF.",
+        "properties": {
+          "data": {
+            "contentEncoding": "base64",
+            "description": "The file.",
+            "type": "string"
+          },
+          "fileName": {
+            "description": "The name of the file.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.comm.v1.ExportPhoneListPdfRequest": {
         "description": "Asks for a PDF.",
         "properties": {
@@ -3830,6 +4429,14 @@
             "description": "Its end.",
             "type": "string"
           },
+          "fixed": {
+            "description": "The family can no longer change it: the deadline of the round is over.",
+            "type": "boolean"
+          },
+          "note": {
+            "description": "What the family wrote.",
+            "type": "string"
+          },
           "roomName": {
             "description": "The room; empty for none.",
             "type": "string"
@@ -3896,6 +4503,10 @@
             "description": "The room; empty for none.",
             "type": "string"
           },
+          "round": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.FamilyRound",
+            "description": "The round; unset for the slots a teacher offers by herself."
+          },
           "separate": {
             "description": "Another guardian of the child lives in another household, and each of them books a slot; the other's booking stays unknown.",
             "type": "boolean"
@@ -3930,15 +4541,58 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.FamilyRound": {
+        "description": "A round, on its slots.",
+        "properties": {
+          "answer": {
+            "description": "What the family answered.",
+            "enum": [
+              "CONFERENCE_ANSWER_UNSPECIFIED",
+              "CONFERENCE_ANSWER_OTHER",
+              "CONFERENCE_ANSWER_NONE"
+            ],
+            "type": "string"
+          },
+          "assign": {
+            "description": "Whoever does not answer is assigned a slot.",
+            "type": "boolean"
+          },
+          "forAll": {
+            "description": "For all families; else only for those who want a conference.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The name of the round.",
+            "type": "string"
+          },
+          "note": {
+            "description": "What it wrote with the answer.",
+            "type": "string"
+          },
+          "over": {
+            "description": "That day is over.",
+            "type": "boolean"
+          },
+          "until": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day on which the family chooses."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.comm.v1.FamilySlot": {
         "description": "A slot as a guardian sees it.",
         "properties": {
+          "beside": {
+            "description": "The conference of a brother or a sister just before or after it, \"Lina 08:50\"; empty without one.",
+            "type": "string"
+          },
           "endsAt": {
             "description": "Its end, \"16:30\".",
             "type": "string"
           },
           "free": {
-            "description": "It can be booked; false for a taken one, whoever took it.",
+            "description": "It can be booked; false for a taken one, whoever took it. A round shows free ones alone.",
             "type": "boolean"
           },
           "slotId": {
@@ -4246,6 +4900,13 @@
             },
             "type": "array"
           },
+          "rounds": {
+            "description": "The open rounds the slots can count for.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.AudienceOption"
+            },
+            "type": "array"
+          },
           "separateParents": {
             "description": "The school's default for separated parents.",
             "type": "boolean"
@@ -4263,6 +4924,90 @@
               "$ref": "#/components/schemas/schulkern.comm.v1.AudienceOption"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetConferenceRoundRequest": {
+        "description": "Asks for a round.",
+        "properties": {
+          "roundId": {
+            "description": "The round.",
+            "type": "string"
+          },
+          "view": {
+            "description": "As in ListConferenceRoundsRequest.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetConferenceRoundResponse": {
+        "description": "A round with its children.",
+        "properties": {
+          "blocks": {
+            "description": "The blocked times the caller may see.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConferenceBlock"
+            },
+            "type": "array"
+          },
+          "levels": {
+            "description": "The levels of the school.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConferencePlace"
+            },
+            "type": "array"
+          },
+          "mayBlock": {
+            "description": "The caller may block times of her own now.",
+            "type": "boolean"
+          },
+          "office": {
+            "description": "The caller keeps the round: she opens it and blocks times for others.",
+            "type": "boolean"
+          },
+          "round": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.ConferenceRound",
+            "description": "The round."
+          },
+          "rows": {
+            "description": "The conferences, by group, time and name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConferenceRow"
+            },
+            "type": "array"
+          },
+          "sites": {
+            "description": "The sites of the school.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConferencePlace"
+            },
+            "type": "array"
+          },
+          "staff": {
+            "description": "Who can be in a team; only for whoever manages a child.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConferencePerson"
+            },
+            "type": "array"
+          },
+          "userId": {
+            "description": "The caller's account.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -4858,6 +5603,142 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.ListChildConferencesRequest": {
+        "description": "Asks for the conferences about a child.",
+        "properties": {
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ListChildConferencesResponse": {
+        "description": "The conferences.",
+        "properties": {
+          "conferences": {
+            "description": "The conferences.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.PastConference"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ListConferencePlansRequest": {
+        "description": "Lists the templates.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.comm.v1.ListConferencePlansResponse": {
+        "description": "The templates and what the forms offer.",
+        "properties": {
+          "dates": {
+            "description": "The dates to come, but holidays.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConferenceDate"
+            },
+            "type": "array"
+          },
+          "defaultTexts": {
+            "description": "The text of the program for the reminder in the four languages: for all, for all with the assignment, for those who want one.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "levels": {
+            "description": "The levels of the school.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConferencePlace"
+            },
+            "type": "array"
+          },
+          "plans": {
+            "description": "The templates by name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConferencePlan"
+            },
+            "type": "array"
+          },
+          "sites": {
+            "description": "The sites of the school.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConferencePlace"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ListConferenceRoundsRequest": {
+        "description": "Lists the rounds.",
+        "properties": {
+          "view": {
+            "description": "The role whose view the caller chose, when she has several.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ListConferenceRoundsResponse": {
+        "description": "The rounds.",
+        "properties": {
+          "kept": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.ConferenceView",
+            "description": "What the caller narrowed the list to when she was here last; unset the first time."
+          },
+          "rounds": {
+            "description": "The rounds.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConferenceRound"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ListConferenceTimesRequest": {
+        "description": "Asks for the free times of a child.",
+        "properties": {
+          "roundId": {
+            "description": "The round.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ListConferenceTimesResponse": {
+        "description": "The free times.",
+        "properties": {
+          "times": {
+            "description": "The times, in order.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConferenceTime"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.comm.v1.ListConsentsRequest": {
         "description": "Asks for consents.",
         "properties": {
@@ -4917,6 +5798,13 @@
             "description": "The slots offered to her children.",
             "items": {
               "$ref": "#/components/schemas/schulkern.comm.v1.FamilyConference"
+            },
+            "type": "array"
+          },
+          "together": {
+            "description": "For several children who still need a slot in a round: times that follow each other.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.SiblingSlots"
             },
             "type": "array"
           }
@@ -5224,6 +6112,23 @@
           "slotId": {
             "description": "The free slot, of the same series.",
             "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in, as in CancelConferenceRequest.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -5251,6 +6156,71 @@
               "CONFERENCE_WARNING_CHILD_BOOKED"
             ],
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.OpenConferenceRoundRequest": {
+        "description": "Opens a round.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "roundId": {
+            "description": "The round.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version the caller saw.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.OpenConferenceRoundResponse": {
+        "description": "The round is open.",
+        "properties": {
+          "invited": {
+            "description": "How many children's families are invited.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.PastConference": {
+        "description": "A conference that has taken place.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "guardianNames": {
+            "description": "The guardians who came, by first name.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "roundName": {
+            "description": "The name of the round; empty for a conference outside of one.",
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "Its beginning.",
+            "type": "string"
+          },
+          "team": {
+            "description": "The names of the team.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -5602,6 +6572,10 @@
             "description": "The room; empty for none.",
             "type": "string"
           },
+          "roundId": {
+            "description": "The round these slots count for; empty for none. For one child the team she has in the round comes, for several the teacher alone.",
+            "type": "string"
+          },
           "separateParents": {
             "description": "Separated parents book a slot each.",
             "type": "boolean"
@@ -5896,6 +6870,60 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.RemoveConferencePlanRequest": {
+        "description": "Removes a template.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "planId": {
+            "description": "The template.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version the caller saw.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.RemoveConferencePlanResponse": {
+        "description": "The template is gone.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.comm.v1.RemoveConferenceRoundRequest": {
+        "description": "Removes a round.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "roundId": {
+            "description": "The round.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version the caller saw.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.RemoveConferenceRoundResponse": {
+        "description": "The round is gone.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.comm.v1.RemoveConferenceSlotRequest": {
         "description": "Takes back a free slot.",
         "properties": {
@@ -6042,6 +7070,163 @@
             "description": "The settings."
           }
         },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SaveConferenceChildRequest": {
+        "description": "Sets how a conference is held.",
+        "properties": {
+          "excluded": {
+            "description": "The family is not invited.",
+            "type": "boolean"
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why, at most 500 characters.",
+            "type": "string"
+          },
+          "roundId": {
+            "description": "The round.",
+            "type": "string"
+          },
+          "separate": {
+            "description": "The parents have a conference each.",
+            "type": "boolean"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          },
+          "team": {
+            "description": "The accounts of the team, the first one first, at most 6.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "version": {
+            "description": "The version the caller saw.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SaveConferenceChildResponse": {
+        "description": "It is saved.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.comm.v1.SaveConferencePlanRequest": {
+        "description": "Saves a template.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.ConferencePlan",
+            "description": "The template."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SaveConferencePlanResponse": {
+        "description": "The template is saved.",
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.ConferencePlan",
+            "description": "The template with its ID and version."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SaveConferenceRemarkRequest": {
+        "description": "Saves the internal remark.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "remark": {
+            "description": "The remark, at most 500 characters.",
+            "type": "string"
+          },
+          "roundId": {
+            "description": "The round.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version the caller saw.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SaveConferenceRemarkResponse": {
+        "description": "It is saved.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.comm.v1.SaveConferenceRoundRequest": {
+        "description": "Saves a round.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "round": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.ConferenceRound",
+            "description": "The round."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SaveConferenceRoundResponse": {
+        "description": "The round is saved.",
+        "properties": {
+          "kept": {
+            "description": "How many slots that should go stay because they are booked.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "roundId": {
+            "description": "The round.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SaveConferenceViewRequest": {
+        "description": "Keeps the choice.",
+        "properties": {
+          "choice": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.ConferenceView",
+            "description": "The choice."
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SaveConferenceViewResponse": {
+        "description": "It is kept.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.comm.v1.SavePhoneEntryRequest": {
@@ -6321,6 +7506,45 @@
         "properties": {},
         "type": "object"
       },
+      "schulkern.comm.v1.SiblingSlot": {
+        "description": "The slot of one child in a suggestion.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Its day."
+          },
+          "slotId": {
+            "description": "The slot.",
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "Its beginning.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          },
+          "studentName": {
+            "description": "Her first name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SiblingSlots": {
+        "description": "Slots of two or more children that follow each other.",
+        "properties": {
+          "slots": {
+            "description": "One slot per child, by time.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.SiblingSlot"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.comm.v1.StartThreadRequest": {
         "description": "Begins a conversation.",
         "properties": {
@@ -6547,6 +7771,25 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "schulkern.comm.v1.UnblockConferenceTimeRequest": {
+        "description": "Frees a time.",
+        "properties": {
+          "blockId": {
+            "description": "The blocked time.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.UnblockConferenceTimeResponse": {
+        "description": "The time is free.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.comm.v1.Waiting": {
@@ -47903,9 +49146,1559 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.comm.v1.ConferenceRoundService/BlockConferenceTime": {
+      "post": {
+        "description": "Blocks a time in which somebody of a team is not there. Everybody does it for herself until the slots are open, afterwards only the office, also for others: whoever has booked such a slot is told and chooses again. INVALID_ARGUMENT \"user_id\", \"day\", \"times\"; PERMISSION_DENIED \"user_id\"; FAILED_PRECONDITION \"opened\", \"busy\" when she offers slots of her own at that time.\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Rounds of conferences\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceRoundService_BlockConferenceTime",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "roundId": "\u003cid from a List... answer\u003e",
+                "userId": "\u003cid from a List... answer\u003e",
+                "day": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "startsAt": "\u003cstarts at\u003e",
+                "endsAt": "\u003cends at\u003e",
+                "accept": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.BlockConferenceTimeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.BlockConferenceTimeResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Blocks a time in which somebody of a team is not there.",
+        "tags": [
+          "ConferenceRoundService"
+        ],
+        "x-schulkern-action": "comm.conferences.team",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Rounds of conferences",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "user_id",
+          "day",
+          "times",
+          "opened",
+          "busy"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceRoundService/DeclineOtherDate": {
+      "post": {
+        "description": "Tells a family that asked for another date that there is none: she can choose a free slot until the deadline, or for two more days when it is over. PERMISSION_DENIED \"student\"; NOT_FOUND \"student\"; FAILED_PRECONDITION \"answer\" when the family does not wait for one; INVALID_ARGUMENT \"message\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Rounds of conferences\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceRoundService_DeclineOtherDate",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "roundId": "\u003cid from a List... answer\u003e",
+                "studentId": "\u003cid from a List... answer\u003e",
+                "guardians": [
+                  "\u003cguardians\u003e"
+                ],
+                "message": "\u003cfree text from the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.DeclineOtherDateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.DeclineOtherDateResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Tells a family that asked for another date that there is none: she can choose a free slot until the deadline, or for two more days when it is over.",
+        "tags": [
+          "ConferenceRoundService"
+        ],
+        "x-schulkern-action": "comm.conferences.manage",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Rounds of conferences",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student",
+          "answer",
+          "message"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceRoundService/ExportConferenceRoundPdf": {
+      "post": {
+        "description": "The list as a PDF, by team or by person, as the caller has narrowed it, without internal remarks and reasons. NOT_FOUND \"round\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Rounds of conferences\" of PROFILES §3); browser only: a key never calls it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceRoundService_ExportConferenceRoundPdf",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "roundId": "\u003cid from a List... answer\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e",
+                "byPerson": "\u003ctrue or false: ask the person\u003e",
+                "levelId": "\u003cid from a List... answer\u003e",
+                "siteId": "\u003cid from a List... answer\u003e",
+                "userId": "\u003cid from a List... answer\u003e",
+                "status": "\u003cone of: CONFERENCE_STATUS_BOOKED, CONFERENCE_STATUS_ASSIGNED, CONFERENCE_STATUS_OTHER, CONFERENCE_STATUS_NONE, CONFERENCE_STATUS_OPEN, CONFERENCE_STATUS_NOT_REGISTERED, CONFERENCE_STATUS_NOT_INVITED\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.ExportConferenceRoundPdfRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.ExportConferenceRoundPdfResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The list as a PDF, by team or by person, as the caller has narrowed it, without internal remarks and reasons.",
+        "tags": [
+          "ConferenceRoundService"
+        ],
+        "x-schulkern-action": "comm.conferences.team",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Rounds of conferences",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "round"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceRoundService/GetConferenceRound": {
+      "post": {
+        "description": "A round with the children the caller may see and the times that are blocked: her own, for the office everybody's. NOT_FOUND \"round\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Rounds of conferences\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceRoundService_GetConferenceRound",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "roundId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.GetConferenceRoundRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.GetConferenceRoundResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "A round with the children the caller may see and the times that are blocked: her own, for the office everybody's.",
+        "tags": [
+          "ConferenceRoundService"
+        ],
+        "x-schulkern-action": "comm.conferences.team",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Rounds of conferences",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "round"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceRoundService/ListChildConferences": {
+      "post": {
+        "description": "The conferences that have taken place about a child, with the date and the team, the newest first. For her team, her coach and the office. PERMISSION_DENIED \"student\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Rounds of conferences\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceRoundService_ListChildConferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.ListChildConferencesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.ListChildConferencesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The conferences that have taken place about a child, with the date and the team, the newest first.",
+        "tags": [
+          "ConferenceRoundService"
+        ],
+        "x-schulkern-action": "comm.conferences.team",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Rounds of conferences",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceRoundService/ListConferencePlans": {
+      "post": {
+        "description": "The templates of the school with the sites and levels, and the dates a round can take. PERMISSION_DENIED for everyone but the office.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Rounds of conferences\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceRoundService_ListConferencePlans",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.ListConferencePlansRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.ListConferencePlansResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The templates of the school with the sites and levels, and the dates a round can take.",
+        "tags": [
+          "ConferenceRoundService"
+        ],
+        "x-schulkern-action": "comm.conferences.rounds",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Rounds of conferences",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceRoundService/ListConferenceRounds": {
+      "post": {
+        "description": "The rounds the caller has something to do with, the next one first. PERMISSION_DENIED for whoever can be in no team.\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Rounds of conferences\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceRoundService_ListConferenceRounds",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "view": "ROLE_GUARDIAN"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.ListConferenceRoundsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.ListConferenceRoundsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The rounds the caller has something to do with, the next one first.",
+        "tags": [
+          "ConferenceRoundService"
+        ],
+        "x-schulkern-action": "comm.conferences.team",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Rounds of conferences",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceRoundService/ListConferenceTimes": {
+      "post": {
+        "description": "The times at which the whole team of a child is free, to enter her family or to move the conference. PERMISSION_DENIED \"student\"; NOT_FOUND \"student\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Rounds of conferences\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceRoundService_ListConferenceTimes",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "roundId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.ListConferenceTimesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.ListConferenceTimesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The times at which the whole team of a child is free, to enter her family or to move the conference.",
+        "tags": [
+          "ConferenceRoundService"
+        ],
+        "x-schulkern-action": "comm.conferences.manage",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Rounds of conferences",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceRoundService/OpenConferenceRound": {
+      "post": {
+        "description": "Opens the slots and invites the families of all children who are not excluded and have a team. FAILED_PRECONDITION \"opened\", \"past\" when a deadline is over; NOT_FOUND \"round\"; ABORTED \"stale\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Rounds of conferences\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceRoundService_OpenConferenceRound",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "roundId": "\u003cid from a List... answer\u003e",
+                "version": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.OpenConferenceRoundRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.OpenConferenceRoundResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Opens the slots and invites the families of all children who are not excluded and have a team.",
+        "tags": [
+          "ConferenceRoundService"
+        ],
+        "x-schulkern-action": "comm.conferences.rounds",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
+          "NOT_FOUND",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Rounds of conferences",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "opened",
+          "past",
+          "round",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceRoundService/RemoveConferencePlan": {
+      "post": {
+        "description": "Removes a template; the rounds made from it stay. NOT_FOUND \"plan\"; ABORTED \"stale\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Rounds of conferences\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceRoundService_RemoveConferencePlan",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "planId": "\u003cid from a List... answer\u003e",
+                "version": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.RemoveConferencePlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.RemoveConferencePlanResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Removes a template; the rounds made from it stay.",
+        "tags": [
+          "ConferenceRoundService"
+        ],
+        "x-schulkern-action": "comm.conferences.rounds",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Rounds of conferences",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "plan",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceRoundService/RemoveConferenceRound": {
+      "post": {
+        "description": "Removes a round that is not open yet. FAILED_PRECONDITION \"opened\"; NOT_FOUND \"round\"; ABORTED \"stale\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Rounds of conferences\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceRoundService_RemoveConferenceRound",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "roundId": "\u003cid from a List... answer\u003e",
+                "version": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.RemoveConferenceRoundRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.RemoveConferenceRoundResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Removes a round that is not open yet.",
+        "tags": [
+          "ConferenceRoundService"
+        ],
+        "x-schulkern-action": "comm.conferences.rounds",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
+          "NOT_FOUND",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Rounds of conferences",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "opened",
+          "round",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceRoundService/SaveConferenceChild": {
+      "post": {
+        "description": "Sets the team of a child, whether her parents come apart and whether she is invited. A child who is included in an open round is invited now. INVALID_ARGUMENT \"team\", \"reason\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"student\"; FAILED_PRECONDITION \"opened\" to exclude a child who is invited, \"booked\" to change separate conferences while one is booked, \"busy\" when somebody of the new team has something else at that time; ABORTED \"stale\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Rounds of conferences\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceRoundService_SaveConferenceChild",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "roundId": "\u003cid from a List... answer\u003e",
+                "studentId": "\u003cid from a List... answer\u003e",
+                "version": "\u003cnumber\u003e",
+                "team": [
+                  "\u003cteam\u003e"
+                ],
+                "separate": "\u003ctrue or false: ask the person\u003e",
+                "excluded": "\u003ctrue or false: ask the person\u003e",
+                "reason": "\u003cfree text from the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.SaveConferenceChildRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.SaveConferenceChildResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Sets the team of a child, whether her parents come apart and whether she is invited.",
+        "tags": [
+          "ConferenceRoundService"
+        ],
+        "x-schulkern-action": "comm.conferences.manage",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Rounds of conferences",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "team",
+          "reason",
+          "student",
+          "opened",
+          "booked",
+          "busy",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceRoundService/SaveConferencePlan": {
+      "post": {
+        "description": "Saves a template, a new one without an ID. INVALID_ARGUMENT names the field (\"name\", \"groups\", \"starts\", \"minutes\", \"deadline_days\", \"remind_days\", \"assign\", \"texts\"); ALREADY_EXISTS \"name\"; NOT_FOUND \"plan\"; ABORTED \"stale\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Rounds of conferences\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceRoundService_SaveConferencePlan",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "plan": {
+                  "planId": "\u003cid from a List... answer\u003e",
+                  "version": "\u003cnumber\u003e",
+                  "name": "\u003cname\u003e",
+                  "groups": [
+                    {
+                      "levelId": "\u003cid from a List... answer\u003e",
+                      "siteId": "\u003cid from a List... answer\u003e",
+                      "minutes": "\u003cnumber\u003e",
+                      "starts": [
+                        "\u003cstarts\u003e"
+                      ],
+                      "forAll": "\u003ctrue or false: ask the person\u003e",
+                      "deadlineDays": "\u003cnumber\u003e",
+                      "remind": "\u003ctrue or false: ask the person\u003e",
+                      "remindDays": "\u003cnumber\u003e",
+                      "assign": "\u003ctrue or false: ask the person\u003e",
+                      "texts": [
+                        "\u003ctexts\u003e"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.SaveConferencePlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.SaveConferencePlanResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves a template, a new one without an ID.",
+        "tags": [
+          "ConferenceRoundService"
+        ],
+        "x-schulkern-action": "comm.conferences.rounds",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ALREADY_EXISTS",
+          "NOT_FOUND",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Rounds of conferences",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "name",
+          "groups",
+          "starts",
+          "minutes",
+          "deadline_days",
+          "remind_days",
+          "assign",
+          "texts",
+          "plan",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceRoundService/SaveConferenceRemark": {
+      "post": {
+        "description": "Saves the internal remark about a child, for her team. INVALID_ARGUMENT \"remark\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"student\"; ABORTED \"stale\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Rounds of conferences\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceRoundService_SaveConferenceRemark",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "roundId": "\u003cid from a List... answer\u003e",
+                "studentId": "\u003cid from a List... answer\u003e",
+                "version": "\u003cnumber\u003e",
+                "remark": "\u003cremark\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.SaveConferenceRemarkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.SaveConferenceRemarkResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves the internal remark about a child, for her team.",
+        "tags": [
+          "ConferenceRoundService"
+        ],
+        "x-schulkern-action": "comm.conferences.team",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "NOT_FOUND",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Rounds of conferences",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "remark",
+          "student",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceRoundService/SaveConferenceRound": {
+      "post": {
+        "description": "Makes a round, with an ID it changes one. The team of each child is the one of her last conference, else her coach. In an open round the deadline, the reminder, the assignment and the slots of a group can change; a slot that is booked stays. INVALID_ARGUMENT names the field (\"name\", \"groups\", \"date_id\", \"deadline\", and those of a template); NOT_FOUND \"round\"; FAILED_PRECONDITION \"opened\" for a group, a date or a length that is fixed; ABORTED \"stale\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Rounds of conferences\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceRoundService_SaveConferenceRound",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "round": {
+                  "roundId": "\u003cid from a List... answer\u003e",
+                  "version": "\u003cnumber\u003e",
+                  "name": "\u003cname\u003e",
+                  "open": "\u003ctrue or false: ask the person\u003e",
+                  "groups": [
+                    {
+                      "groupId": "\u003cid from a List... answer\u003e",
+                      "dateId": "\u003cid from a List... answer\u003e",
+                      "name": "\u003cname\u003e",
+                      "settled": "\u003ctrue or false: ask the person\u003e"
+                    }
+                  ]
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.SaveConferenceRoundRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.SaveConferenceRoundResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Makes a round, with an ID it changes one.",
+        "tags": [
+          "ConferenceRoundService"
+        ],
+        "x-schulkern-action": "comm.conferences.rounds",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Rounds of conferences",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "name",
+          "groups",
+          "date_id",
+          "deadline",
+          "round",
+          "opened",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceRoundService/SaveConferenceView": {
+      "post": {
+        "description": "Keeps what the caller has narrowed the list to, for her next visit. INVALID_ARGUMENT \"choice\" when it names something there is not.\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Rounds of conferences\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceRoundService_SaveConferenceView",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "choice": {
+                  "roundId": "\u003cid from a List... answer\u003e",
+                  "byPerson": "\u003ctrue or false: ask the person\u003e",
+                  "siteId": "\u003cid from a List... answer\u003e",
+                  "levelId": "\u003cid from a List... answer\u003e",
+                  "userId": "\u003cid from a List... answer\u003e",
+                  "status": "\u003cone of: CONFERENCE_STATUS_BOOKED, CONFERENCE_STATUS_ASSIGNED, CONFERENCE_STATUS_OTHER, CONFERENCE_STATUS_NONE, CONFERENCE_STATUS_OPEN, CONFERENCE_STATUS_NOT_REGISTERED, CONFERENCE_STATUS_NOT_INVITED\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.SaveConferenceViewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.SaveConferenceViewResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Keeps what the caller has narrowed the list to, for her next visit.",
+        "tags": [
+          "ConferenceRoundService"
+        ],
+        "x-schulkern-action": "comm.conferences.team",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Rounds of conferences",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "choice"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceRoundService/UnblockConferenceTime": {
+      "post": {
+        "description": "Frees a blocked time. NOT_FOUND \"block\"; PERMISSION_DENIED \"user_id\"; FAILED_PRECONDITION \"opened\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Rounds of conferences\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceRoundService_UnblockConferenceTime",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "blockId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.UnblockConferenceTimeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.UnblockConferenceTimeResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Frees a blocked time.",
+        "tags": [
+          "ConferenceRoundService"
+        ],
+        "x-schulkern-action": "comm.conferences.team",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Rounds of conferences",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "block",
+          "user_id",
+          "opened"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceService/AnswerConference": {
+      "post": {
+        "description": "Answers a round without choosing a slot: another date if possible, no conference, or nothing any more. The coach is told. PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"booked\" when she has a conference in the round, \"deadline\" when it is over; INVALID_ARGUMENT \"answer\", \"note\"; NOT_FOUND \"series\".\n\nRights: roles GUARDIAN (row \"Conference booking\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceService_AnswerConference",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "seriesId": "\u003cid from a List... answer\u003e",
+                "studentId": "\u003cid from a List... answer\u003e",
+                "answer": "\u003cone of: CONFERENCE_ANSWER_OTHER, CONFERENCE_ANSWER_NONE\u003e",
+                "note": "\u003cfree text from the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.AnswerConferenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.AnswerConferenceResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Answers a round without choosing a slot: another date if possible, no conference, or nothing any more.",
+        "tags": [
+          "ConferenceService"
+        ],
+        "x-schulkern-action": "comm.conferences.book",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION",
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Conference booking",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student",
+          "booked",
+          "deadline",
+          "answer",
+          "note",
+          "series"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.comm.v1.ConferenceService/BookConference": {
       "post": {
-        "description": "Books a slot for a child. A conference of the caller at the same time, or without separate slots one the other parent has booked for the child, is answered with a warning and nothing is stored: she takes the next free slot, books anyway (accept_overlap) or joins (JoinConference). ALREADY_EXISTS \"taken\" when someone else was faster; FAILED_PRECONDITION \"booked\" when she has a conference for this child in the series already, \"begun\" for a slot that has begun, \"removed\" for one the teacher took back; PERMISSION_DENIED \"student\"; NOT_FOUND \"slot\"; INVALID_ARGUMENT \"note\".\n\nRights: roles GUARDIAN (row \"Conference booking\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "Books a slot for a child. A conference of the caller at the same time, or without separate slots one the other parent has booked for the child, is answered with a warning and nothing is stored: she takes the next free slot, books anyway (accept_overlap) or joins (JoinConference). ALREADY_EXISTS \"taken\" when someone else was faster; FAILED_PRECONDITION \"booked\" when she has a conference for this child in the series already, \"begun\" for a slot that has begun, \"removed\" for one the teacher took back; PERMISSION_DENIED \"student\"; NOT_FOUND \"slot\"; INVALID_ARGUMENT \"note\"; FAILED_PRECONDITION \"deadline\" after the deadline of a round.\n\nRights: roles GUARDIAN (row \"Conference booking\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "ConferenceService_BookConference",
         "parameters": [
           {
@@ -47986,7 +50779,8 @@
           "removed",
           "student",
           "slot",
-          "note"
+          "note",
+          "deadline"
         ],
         "x-schulkern-roles": [
           "GUARDIAN"
@@ -48350,7 +51144,7 @@
     },
     "/api/v1/schulkern.comm.v1.ConferenceService/JoinConference": {
       "post": {
-        "description": "Joins the conference the other parent booked for the child, where both come to the same slot. An overlap warns as in BookConference. PERMISSION_DENIED \"booking\" for a conference the caller may not know about; FAILED_PRECONDITION \"cancelled\", \"booked\", \"begun\".\n\nRights: roles GUARDIAN (row \"Conference booking\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "Joins the conference the other parent booked for the child, where both come to the same slot. An overlap warns as in BookConference. PERMISSION_DENIED \"booking\" for a conference the caller may not know about; FAILED_PRECONDITION \"cancelled\", \"booked\", \"begun\", \"deadline\".\n\nRights: roles GUARDIAN (row \"Conference booking\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "ConferenceService_JoinConference",
         "parameters": [
           {
@@ -48423,7 +51217,8 @@
           "booking",
           "cancelled",
           "booked",
-          "begun"
+          "begun",
+          "deadline"
         ],
         "x-schulkern-roles": [
           "GUARDIAN"
@@ -48567,7 +51362,7 @@
     },
     "/api/v1/schulkern.comm.v1.ConferenceService/MoveConference": {
       "post": {
-        "description": "Moves the caller's conference to another free slot of the series in one step: the new slot is hers before the old one is free, and when somebody else was faster nothing changes. Warnings and errors as in BookConference; PERMISSION_DENIED \"booking\"; INVALID_ARGUMENT \"slot_id\" for a slot of another series; FAILED_PRECONDITION \"cancelled\".\n\nRights: roles GUARDIAN (row \"Conference booking\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "Moves the caller's conference to another free slot of the series in one step: the new slot is hers before the old one is free, and when somebody else was faster nothing changes. The teacher or, in a round, the coach of the child and the office move it for the family. Warnings and errors as in BookConference; PERMISSION_DENIED \"booking\"; INVALID_ARGUMENT \"slot_id\" for a slot of another series; FAILED_PRECONDITION \"cancelled\", \"deadline\" for a family after the deadline of a round.\n\nRights: roles GUARDIAN, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Conference booking\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "ConferenceService_MoveConference",
         "parameters": [
           {
@@ -48587,7 +51382,8 @@
               "example": {
                 "bookingId": "\u003cid from a List... answer\u003e",
                 "slotId": "\u003cid from a List... answer\u003e",
-                "acceptOverlap": "\u003ctrue or false: ask the person\u003e"
+                "acceptOverlap": "\u003ctrue or false: ask the person\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.comm.v1.MoveConferenceRequest"
@@ -48627,7 +51423,7 @@
         "tags": [
           "ConferenceService"
         ],
-        "x-schulkern-action": "comm.conferences.book",
+        "x-schulkern-action": "comm.conferences.cancel",
         "x-schulkern-browser-only": false,
         "x-schulkern-codes": [
           "PERMISSION_DENIED",
@@ -48641,10 +51437,14 @@
         "x-schulkern-reasons": [
           "booking",
           "slot_id",
-          "cancelled"
+          "cancelled",
+          "deadline"
         ],
         "x-schulkern-roles": [
-          "GUARDIAN"
+          "GUARDIAN",
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
         "x-schulkern-step-up-when": "",
@@ -48653,7 +51453,7 @@
     },
     "/api/v1/schulkern.comm.v1.ConferenceService/PublishConferences": {
       "post": {
-        "description": "Offers slots and tells the guardians who may book. INVALID_ARGUMENT names the field (\"audience\", \"day\", \"times\", \"count\", \"minutes\", \"pause\", \"room_id\", \"teacher_id\", \"message\"); PERMISSION_DENIED \"audience\" or \"teacher_id\"; FAILED_PRECONDITION \"overlap\" when the teacher has a slot at one of these times already.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Conference booking\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "Offers slots and tells the guardians who may book. INVALID_ARGUMENT names the field (\"audience\", \"day\", \"times\", \"count\", \"minutes\", \"pause\", \"room_id\", \"teacher_id\", \"message\"); PERMISSION_DENIED \"audience\" or \"teacher_id\"; FAILED_PRECONDITION \"overlap\" when somebody who comes from the school has a conference or a blocked time at one of these times already.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Conference booking\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "ConferenceService_PublishConferences",
         "parameters": [
           {
@@ -48690,7 +51490,8 @@
                 "pause": "\u003cnumber\u003e",
                 "roomId": "\u003cid from a List... answer\u003e",
                 "separateParents": "\u003ctrue or false: ask the person\u003e",
-                "message": "\u003cfree text from the person\u003e"
+                "message": "\u003cfree text from the person\u003e",
+                "roundId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.comm.v1.PublishConferencesRequest"
@@ -90215,6 +93016,10 @@
     {
       "description": "The RPCs of schulkern.epochs.v1.CompletionService.",
       "name": "CompletionService"
+    },
+    {
+      "description": "The RPCs of schulkern.comm.v1.ConferenceRoundService.",
+      "name": "ConferenceRoundService"
     },
     {
       "description": "The RPCs of schulkern.comm.v1.ConferenceService.",

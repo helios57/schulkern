@@ -37,6 +37,9 @@ const ConsentsPath = "/post/consents"
 // ConferencesPath is the page of the conferences.
 const ConferencesPath = "/post/conferences"
 
+// roundPath is the page of a round.
+func roundPath(id string) string { return ConferencesPath + "/rounds/" + id }
+
 // conferencesPath is that page for the reader of a notice: a guardian of the child goes to the family's, also one who is a teacher too.
 func conferencesPath(v notify.View) string {
 	if v.Student != nil && v.Student.Keeps {
@@ -60,9 +63,25 @@ func Renderers() map[string]notify.Renderer {
 	}
 	// conference is a notice about a conference: {student}, {when} and {teacher}. It is Own: who booked one hears of it whatever else is kept from her.
 	conference := func(key i18n.Key) notify.Renderer {
-		return notify.Renderer{AboutStudent: true, Own: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+		return notify.Renderer{AboutStudent: true, Own: true, Care: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConference, nil), Link: conferencesPath(v),
 				What: i18n.T(l, key, map[string]string{"student": first(v), "when": readStamp(v.Params.After), "teacher": v.Params.Subject})}
+		}}
+	}
+	// askedAgain is a notice to a family that chooses once more: {student}, {when} and {until}, and that the program assigns a slot when it does.
+	askedAgain := func(key i18n.Key) notify.Renderer {
+		return notify.Renderer{AboutStudent: true, Own: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			what := i18n.T(l, key, map[string]string{"student": first(v), "when": readStamp(v.Params.After), "until": readDay(v.Params.Until)})
+			if v.Params.Before == "assign" {
+				what += " " + i18n.T(l, i18n.NoticeConferenceAssigning, nil)
+			}
+			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConference, nil), Link: conferencesPath(v), What: what}
+		}}
+	}
+	// inRound is a notice to a coach about the answer of a family.
+	inRound := func(key i18n.Key) notify.Renderer {
+		return notify.Renderer{AboutStudent: true, View: authz.RoleTeacher | authz.RoleSchoolAdmin, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConference, nil), Link: roundPath(v.RelatedID), What: i18n.T(l, key, map[string]string{"student": first(v)})}
 		}}
 	}
 	out := map[string]notify.Renderer{
@@ -101,16 +120,46 @@ func Renderers() map[string]notify.Renderer {
 		KindConferenceBooked: conference(i18n.NoticeConferenceBooked),
 		KindConferenceJoined: conference(i18n.NoticeConferenceJoined),
 		KindConferenceLeft:   conference(i18n.NoticeConferenceLeft),
-		KindConferenceMoved: {AboutStudent: true, Own: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+		KindConferenceMoved: {AboutStudent: true, Own: true, Care: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConference, nil), Link: conferencesPath(v), What: i18n.T(l, i18n.NoticeConferenceMoved,
 				map[string]string{"student": first(v), "teacher": v.Params.Subject, "before": readStamp(v.Params.Before), "after": readStamp(v.Params.After)})}
 		}},
 		KindConferenceOff: conference(i18n.NoticeConferenceOff),
-		KindConferenceDayOff: {AboutStudent: true, Own: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+		KindConferenceDayOff: {AboutStudent: true, Own: true, Care: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConference, nil), Link: conferencesPath(v), What: i18n.T(l, i18n.NoticeConferenceDayOff,
 				map[string]string{"teacher": v.Params.Subject, "when": readDay(v.Params.After), "which": v.Params.Before})}
 		}},
 		KindConferenceEntered: conference(i18n.NoticeConferenceEntered),
+		KindConferenceInvited: {AboutStudent: true, Own: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			key := i18n.NoticeConferenceInvited
+			if v.Params.Before == "free" {
+				key = i18n.NoticeConferenceInvitedFree
+			}
+			what := i18n.T(l, key, map[string]string{"student": first(v), "round": v.Params.Subject, "day": readDay(v.Params.After), "until": readDay(v.Params.Until)})
+			if v.Params.Before == "assign" {
+				what += " " + i18n.T(l, i18n.NoticeConferenceAssigning, nil)
+			}
+			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConference, nil), Link: conferencesPath(v), What: what}
+		}},
+		KindConferenceReminder: {AboutStudent: true, Own: true, MessageInText: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConference, nil), Link: conferencesPath(v), What: reminderText(l, v, first(v))}
+		}},
+		KindConferenceAssigned:  conference(i18n.NoticeConferenceAssigned),
+		KindConferenceConfirmed: conference(i18n.NoticeConferenceConfirmed),
+		KindConferenceWithout:   conference(i18n.NoticeConferenceWithout),
+		KindConferenceAgain:     askedAgain(i18n.NoticeConferenceAgain),
+		KindConferenceDeclined:  askedAgain(i18n.NoticeConferenceDeclined),
+		KindConferenceOther:     inRound(i18n.NoticeConferenceOther),
+		KindConferenceNone:      inRound(i18n.NoticeConferenceNone),
+		KindConferenceUnplaced: {Render: func(l i18n.Locale, v notify.View) notify.Text {
+			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConference, nil), Link: roundPath(v.RelatedID),
+				What: i18n.T(l, i18n.NoticeConferenceUnplaced, map[string]string{"round": v.Params.Subject, "n": v.Params.After})}
+		}},
+		KindConferenceRound: {Render: func(l i18n.Locale, v notify.View) notify.Text {
+			key := map[string]i18n.Key{"": i18n.NoticeConferenceRoundNew, "open": i18n.NoticeConferenceRoundOpen, "settled": i18n.NoticeConferenceRoundSettled}[v.Params.Before]
+			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConference, nil), Link: roundPath(v.RelatedID),
+				What: i18n.T(l, key, map[string]string{"round": v.Params.Subject, "day": readDay(v.Params.After)})}
+		}},
 		KindPublished: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			key, args := i18n.NoticeAnnouncementNew, map[string]string{"title": v.Params.Subject}
 			if v.Params.After != "" {
@@ -206,7 +255,9 @@ func RegisterTopics() {
 	for _, kind := range []string{KindPhotoConsentOff, KindPhotoConsent, KindPhotoAsk, KindFormConsent, KindFormAgain, KindFormLate, KindTakedown} {
 		notify.RegisterTopic(kind, i18n.NoticeTopicConsent)
 	}
-	for _, kind := range []string{KindConferencesOpen, KindConferenceBooked, KindConferenceJoined, KindConferenceLeft, KindConferenceMoved, KindConferenceOff, KindConferenceDayOff, KindConferenceEntered} {
+	for _, kind := range []string{KindConferencesOpen, KindConferenceBooked, KindConferenceJoined, KindConferenceLeft, KindConferenceMoved, KindConferenceOff, KindConferenceDayOff, KindConferenceEntered,
+		KindConferenceInvited, KindConferenceReminder, KindConferenceAssigned, KindConferenceConfirmed, KindConferenceWithout, KindConferenceAgain, KindConferenceDeclined,
+		KindConferenceOther, KindConferenceNone, KindConferenceUnplaced, KindConferenceRound} {
 		notify.RegisterTopic(kind, i18n.NoticeTopicConference)
 	}
 	notify.RegisterTopic(KindPhoneEntry, i18n.NoticeTopicPhones)

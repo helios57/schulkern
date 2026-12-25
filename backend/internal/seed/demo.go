@@ -166,7 +166,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if err := blob.MarkUnused(ctx, tx, now, files); err != nil {
 			return err
 		}
-		for _, table := range []string{"announcements", "announcement_attachments", "comm_sendings", "conference_series", "phone_list_consents", "photo_consents", "photo_takedowns",
+		for _, table := range []string{"announcements", "announcement_attachments", "comm_sendings", "conference_series", "conference_rounds", "conference_plans", "conference_list_views", "conference_busy", "phone_list_consents", "photo_consents", "photo_takedowns",
 			"threads", "message_attachments", "out_of_office"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
 				return err

@@ -526,6 +526,15 @@ const ActionConferenceKeep Action = "comm.conferences.keep"
 // ActionConferenceCancel is cancelling a conference: a guardian signs herself off, the teacher and the office cancel it for her.
 const ActionConferenceCancel Action = "comm.conferences.cancel"
 
+// The rounds of conferences (ConferenceRoundService, slice 9B.40; REQ-CUST-COMM-025 to -027): the PROFILES §3 row "Rounds of conferences".
+// ActionConferenceRounds is making and opening them, ✓ the office; ActionConferenceTeam reading the list of a round and blocking times of one's own, ◐ teachers
+// and the care in a team; ActionConferenceManage the team, the exclusion and the slot of a child, ◐ her coach. The service decides which child.
+const (
+	ActionConferenceRounds Action = "comm.conferences.rounds"
+	ActionConferenceTeam   Action = "comm.conferences.team"
+	ActionConferenceManage Action = "comm.conferences.manage"
+)
+
 // ActionConsentsRead and ActionConsentsAnswer are the photo consent and the consent forms (feature comm, ConsentService, slice 8A.8): the
 // PROFILES §3 row "Photo consent and consent forms", ◐ guardians for their own children (the service asks for consent authority), and the
 // office, which reads them and enters what a guardian signed on paper. ActionTakedowns is the list of the photos the office takes down
@@ -910,7 +919,11 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
 	case ActionConferenceCancel:
 		return s.Roles&(RoleGuardian|RoleTeacher|Office) != 0
-	case ActionAnnouncementsWrite, ActionConferenceKeep:
+	case ActionConferenceRounds:
+		return s.Roles&Office != 0
+	case ActionConferenceTeam:
+		return s.Roles&(RoleTeacher|RoleCareStaff|Office) != 0
+	case ActionAnnouncementsWrite, ActionConferenceKeep, ActionConferenceManage:
 		return s.Roles&(RoleTeacher|Office) != 0
 	case ActionConsentsRead, ActionConsentsAnswer:
 		return s.Roles&(RoleGuardian|Office) != 0

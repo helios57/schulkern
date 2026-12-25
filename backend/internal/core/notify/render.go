@@ -72,7 +72,10 @@ type Renderer struct {
 	// Children: the text holds the names of several students, for a member of the staff. It disappears for a reader whom a pickup restriction names
 	// for any student, in every role.
 	Children bool
-	Render   func(l i18n.Locale, v View) Text
+	// Care: it is also for the care staff, about a child at the school whose matter they share with a teacher (a conference with her parents). Every other
+	// entry about a student is closed to them.
+	Care   bool
+	Render func(l i18n.Locale, v View) Text
 	// View is the role the notice is for, when it is for one alone (the coach's notice of a submitted plan), or the roles of the office: a
 	// reader with several roles opens it in that view, the first of them she has. Without it an entry about a child of hers opens in her view as a guardian.
 	View authz.Role

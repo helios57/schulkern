@@ -144,8 +144,8 @@ func stillTold(ctx context.Context, tx pgx.Tx, now time.Time, kind, related stri
 		return nil, err
 	}
 	if kind == KindConferencesOpen {
-		// The teacher whose slots the office offered is told too.
-		teachers, err := column(ctx, tx, `SELECT teacher_user_id::text FROM conference_series WHERE series_id = $1::uuid`, related)
+		// Who comes from the school is told too.
+		teachers, err := column(ctx, tx, `SELECT user_id::text FROM conference_people($1::uuid)`, related)
 		return slices.DeleteFunc(list, func(r recipient) bool { return !slices.Contains(family, r) && !slices.Contains(teachers, r.user) }), err
 	}
 	if kind == KindPhotoAsk {

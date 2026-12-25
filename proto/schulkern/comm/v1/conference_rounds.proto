@@ -1,0 +1,578 @@
+// ConferenceRoundService: rounds of conferences with parents (feature comm, slice 9B.40; REQ-CUST-COMM-025 to -027; UJ-04.S90 to S94, E90 to E93; board
+// ConferenceRounds). The office makes a round from a template of the school, the team of every child is set and everybody of it blocks the times she is not
+// there; then the slots are opened, and the families choose one in ConferenceService. After the deadline the program assigns the others.
+syntax = "proto3";
+
+package schulkern.comm.v1;
+
+import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/session.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1;commv1";
+
+// Authorization (PROFILES §3, row "Rounds of conferences"): the office keeps the templates and the rounds; a coach, or her deputy, sets the team, the
+// exclusion and the slot of her coachees; whoever is in the team of a child reads the list of her level at her site and blocks times of her own; everyone
+// else is denied. Staff read about their own child only what a guardian reads.
+service ConferenceRoundService {
+  // The templates of the school with the sites and levels, and the dates a round can take. PERMISSION_DENIED for everyone but the office.
+  rpc ListConferencePlans(ListConferencePlansRequest) returns (ListConferencePlansResponse);
+  // Saves a template, a new one without an ID. INVALID_ARGUMENT names the field ("name", "groups", "starts", "minutes", "deadline_days", "remind_days",
+  // "assign", "texts"); ALREADY_EXISTS "name"; NOT_FOUND "plan"; ABORTED "stale".
+  rpc SaveConferencePlan(SaveConferencePlanRequest) returns (SaveConferencePlanResponse);
+  // Removes a template; the rounds made from it stay. NOT_FOUND "plan"; ABORTED "stale".
+  rpc RemoveConferencePlan(RemoveConferencePlanRequest) returns (RemoveConferencePlanResponse);
+  // Makes a round, with an ID it changes one. The team of each child is the one of her last conference, else her coach. In an open round the deadline, the
+  // reminder, the assignment and the slots of a group can change; a slot that is booked stays. INVALID_ARGUMENT names the field ("name", "groups", "date_id",
+  // "deadline", and those of a template); NOT_FOUND "round"; FAILED_PRECONDITION "opened" for a group, a date or a length that is fixed; ABORTED "stale".
+  rpc SaveConferenceRound(SaveConferenceRoundRequest) returns (SaveConferenceRoundResponse);
+  // Removes a round that is not open yet. FAILED_PRECONDITION "opened"; NOT_FOUND "round"; ABORTED "stale".
+  rpc RemoveConferenceRound(RemoveConferenceRoundRequest) returns (RemoveConferenceRoundResponse);
+  // Opens the slots and invites the families of all children who are not excluded and have a team. FAILED_PRECONDITION "opened", "past" when a deadline is
+  // over; NOT_FOUND "round"; ABORTED "stale".
+  rpc OpenConferenceRound(OpenConferenceRoundRequest) returns (OpenConferenceRoundResponse);
+  // The rounds the caller has something to do with, the next one first. PERMISSION_DENIED for whoever can be in no team.
+  rpc ListConferenceRounds(ListConferenceRoundsRequest) returns (ListConferenceRoundsResponse);
+  // Keeps what the caller has narrowed the list to, for her next visit. INVALID_ARGUMENT "choice" when it names something there is not.
+  rpc SaveConferenceView(SaveConferenceViewRequest) returns (SaveConferenceViewResponse);
+  // A round with the children the caller may see and the times that are blocked: her own, for the office everybody's. NOT_FOUND "round".
+  rpc GetConferenceRound(GetConferenceRoundRequest) returns (GetConferenceRoundResponse);
+  // Sets the team of a child, whether her parents come apart and whether she is invited. A child who is included in an open round is invited now.
+  // INVALID_ARGUMENT "team", "reason"; PERMISSION_DENIED "student"; NOT_FOUND "student"; FAILED_PRECONDITION "opened" to exclude a child who is invited,
+  // "booked" to change separate conferences while one is booked, "busy" when somebody of the new team has something else at that time; ABORTED "stale".
+  rpc SaveConferenceChild(SaveConferenceChildRequest) returns (SaveConferenceChildResponse);
+  // Saves the internal remark about a child, for her team. INVALID_ARGUMENT "remark"; PERMISSION_DENIED "student"; NOT_FOUND "student"; ABORTED "stale".
+  rpc SaveConferenceRemark(SaveConferenceRemarkRequest) returns (SaveConferenceRemarkResponse);
+  // Blocks a time in which somebody of a team is not there. Everybody does it for herself until the slots are open, afterwards only the office, also for
+  // others: whoever has booked such a slot is told and chooses again. INVALID_ARGUMENT "user_id", "day", "times"; PERMISSION_DENIED "user_id";
+  // FAILED_PRECONDITION "opened", "busy" when she offers slots of her own at that time.
+  rpc BlockConferenceTime(BlockConferenceTimeRequest) returns (BlockConferenceTimeResponse);
+  // Frees a blocked time. NOT_FOUND "block"; PERMISSION_DENIED "user_id"; FAILED_PRECONDITION "opened".
+  rpc UnblockConferenceTime(UnblockConferenceTimeRequest) returns (UnblockConferenceTimeResponse);
+  // Tells a family that asked for another date that there is none: she can choose a free slot until the deadline, or for two more days when it is over.
+  // PERMISSION_DENIED "student"; NOT_FOUND "student"; FAILED_PRECONDITION "answer" when the family does not wait for one; INVALID_ARGUMENT "message".
+  rpc DeclineOtherDate(DeclineOtherDateRequest) returns (DeclineOtherDateResponse);
+  // The times at which the whole team of a child is free, to enter her family or to move the conference. PERMISSION_DENIED "student"; NOT_FOUND "student".
+  rpc ListConferenceTimes(ListConferenceTimesRequest) returns (ListConferenceTimesResponse);
+  // The conferences that have taken place about a child, with the date and the team, the newest first. For her team, her coach and the office.
+  // PERMISSION_DENIED "student".
+  rpc ListChildConferences(ListChildConferencesRequest) returns (ListChildConferencesResponse);
+  // The list as a PDF, by team or by person, as the caller has narrowed it, without internal remarks and reasons. NOT_FOUND "round".
+  rpc ExportConferenceRoundPdf(ExportConferenceRoundPdfRequest) returns (ExportConferenceRoundPdfResponse);
+}
+
+// The settings of a level at a site, in a template and in a round.
+message ConferenceSettings {
+  // The level; empty for every one.
+  string level_id = 1;
+  // The site; empty for every one.
+  string site_id = 2;
+  // The length of a conference, 5 to 240 minutes.
+  int32 minutes = 3;
+  // The beginnings of the slots, "08:00", 1 to 40; they do not overlap.
+  repeated string starts = 4;
+  // For all families; else only for those who want a conference.
+  bool for_all = 5;
+  // How many days before the round the deadline is, 1 to 120; only in a template.
+  int32 deadline_days = 6;
+  // The families who have not answered are reminded.
+  bool remind = 7;
+  // How many days before the deadline, 1 to 60.
+  int32 remind_days = 8;
+  // The program assigns a slot to whoever has not answered by the deadline; only when it is for all.
+  bool assign = 9;
+  // The school's own text of the reminder in the order de-CH, fr-CH, it-CH, en, at most 500 characters each, with {Frist} and {Vorname}; empty for the text
+  // of the program. None or four.
+  repeated string texts = 10;
+}
+
+// A template.
+message ConferencePlan {
+  // The template; empty for a new one.
+  string plan_id = 1;
+  // Its version.
+  int64 version = 2;
+  // Its name, "1. Elterngespräch", at most 80 characters.
+  string name = 3;
+  // The settings, one per level and site.
+  repeated ConferenceSettings groups = 4;
+}
+
+// A site or a level.
+message ConferencePlace {
+  // Its ID.
+  string id = 1;
+  // Its name.
+  string name = 2;
+}
+
+// A date of the school year that a round can take.
+message ConferenceDate {
+  // The date.
+  string date_id = 1;
+  // Its title.
+  string title = 2;
+  // Its first day.
+  schulkern.common.v1.LocalDate day = 3;
+  // The names of the sites and levels it is for; empty for the whole school.
+  string places = 4;
+}
+
+// Lists the templates.
+message ListConferencePlansRequest {}
+
+// The templates and what the forms offer.
+message ListConferencePlansResponse {
+  // The templates by name.
+  repeated ConferencePlan plans = 1;
+  // The levels of the school.
+  repeated ConferencePlace levels = 2;
+  // The sites of the school.
+  repeated ConferencePlace sites = 3;
+  // The dates to come, but holidays.
+  repeated ConferenceDate dates = 4;
+  // The text of the program for the reminder in the four languages: for all, for all with the assignment, for those who want one.
+  repeated string default_texts = 5;
+}
+
+// Saves a template.
+message SaveConferencePlanRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The template.
+  ConferencePlan plan = 2;
+}
+
+// The template is saved.
+message SaveConferencePlanResponse {
+  // The template with its ID and version.
+  ConferencePlan plan = 1;
+}
+
+// Removes a template.
+message RemoveConferencePlanRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The template.
+  string plan_id = 2;
+  // The version the caller saw.
+  int64 version = 3;
+}
+
+// The template is gone.
+message RemoveConferencePlanResponse {}
+
+// A level at a site in a round.
+message ConferenceGroup {
+  // The group; empty for a new one.
+  string group_id = 1;
+  // Its settings; deadline_days is not used.
+  ConferenceSettings settings = 2;
+  // The date of the school year it takes its day from; empty when that one is gone.
+  string date_id = 3;
+  // Its day.
+  schulkern.common.v1.LocalDate day = 4;
+  // The last day on which the families choose a slot.
+  schulkern.common.v1.LocalDate deadline = 5;
+  // Its name, "Mittelstufe · Spielhausen"; empty for the whole school.
+  string name = 6;
+  // The deadline is over, and everybody is told.
+  bool settled = 7;
+  // The date of the school year moved to this day after the slots were opened; unset otherwise.
+  schulkern.common.v1.LocalDate moved_to = 8;
+}
+
+// A round.
+message ConferenceRound {
+  // The round; empty for a new one.
+  string round_id = 1;
+  // Its version.
+  int64 version = 2;
+  // Its name.
+  string name = 3;
+  // The slots are open and the families invited.
+  bool open = 4;
+  // Its groups.
+  repeated ConferenceGroup groups = 5;
+}
+
+// Saves a round.
+message SaveConferenceRoundRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The round.
+  ConferenceRound round = 2;
+}
+
+// The round is saved.
+message SaveConferenceRoundResponse {
+  // The round.
+  string round_id = 1;
+  // How many slots that should go stay because they are booked.
+  int32 kept = 2;
+}
+
+// Removes a round.
+message RemoveConferenceRoundRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The round.
+  string round_id = 2;
+  // The version the caller saw.
+  int64 version = 3;
+}
+
+// The round is gone.
+message RemoveConferenceRoundResponse {}
+
+// Opens a round.
+message OpenConferenceRoundRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The round.
+  string round_id = 2;
+  // The version the caller saw.
+  int64 version = 3;
+}
+
+// The round is open.
+message OpenConferenceRoundResponse {
+  // How many children's families are invited.
+  int32 invited = 1;
+}
+
+// Lists the rounds.
+message ListConferenceRoundsRequest {
+  // The role whose view the caller chose, when she has several.
+  schulkern.core.v1.Role view = 1;
+}
+
+// The rounds.
+message ListConferenceRoundsResponse {
+  // The rounds.
+  repeated ConferenceRound rounds = 1;
+  // What the caller narrowed the list to when she was here last; unset the first time.
+  ConferenceView kept = 2;
+}
+
+// What the list is narrowed to; an empty ID is all.
+message ConferenceView {
+  // The round.
+  string round_id = 1;
+  // By person instead of by team.
+  bool by_person = 2;
+  // The site.
+  string site_id = 3;
+  // The level.
+  string level_id = 4;
+  // The person of the team.
+  string user_id = 5;
+  // The status; unspecified for every one.
+  ConferenceStatus status = 6;
+}
+
+// Keeps the choice.
+message SaveConferenceViewRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The choice.
+  ConferenceView choice = 2;
+}
+
+// It is kept.
+message SaveConferenceViewResponse {}
+
+// Asks for a round.
+message GetConferenceRoundRequest {
+  // The round.
+  string round_id = 1;
+  // As in ListConferenceRoundsRequest.
+  schulkern.core.v1.Role view = 2;
+}
+
+// How far a family is.
+enum ConferenceStatus {
+  // The slots are not open yet.
+  CONFERENCE_STATUS_UNSPECIFIED = 0;
+  // A slot is booked.
+  CONFERENCE_STATUS_BOOKED = 1;
+  // The program assigned the slot.
+  CONFERENCE_STATUS_ASSIGNED = 2;
+  // The family would like another date.
+  CONFERENCE_STATUS_OTHER = 3;
+  // The family wants no conference.
+  CONFERENCE_STATUS_NONE = 4;
+  // No answer yet.
+  CONFERENCE_STATUS_OPEN = 5;
+  // Nobody signed up by the deadline, and nobody has to.
+  CONFERENCE_STATUS_NOT_REGISTERED = 6;
+  // The family is not invited.
+  CONFERENCE_STATUS_NOT_INVITED = 7;
+}
+
+// Somebody of the school.
+message ConferencePerson {
+  // The account.
+  string user_id = 1;
+  // First and last name.
+  string name = 2;
+}
+
+// A conference of a round: a child, or with separate conferences a child and one side of her parents.
+message ConferenceRow {
+  // The child.
+  string student_id = 1;
+  // Last and first name.
+  string student_name = 2;
+  // The group she is in.
+  string group_id = 3;
+  // How far it is.
+  ConferenceStatus status = 4;
+  // The day of the conference; unset without one.
+  schulkern.common.v1.LocalDate day = 5;
+  // Its beginning.
+  string starts_at = 6;
+  // Its end.
+  string ends_at = 7;
+  // The booking.
+  string booking_id = 8;
+  // Its slot.
+  string slot_id = 9;
+  // The guardians by first name.
+  repeated string guardian_names = 10;
+  // Their accounts, for EnterConference; only for whoever manages the child.
+  repeated string guardian_ids = 11;
+  // The team, the first one first.
+  repeated ConferencePerson team = 12;
+  // What the family wrote.
+  string note = 13;
+  // The internal remark; only for the team, the coach and the office.
+  string remark = 14;
+  // Why she is not invited; as the remark.
+  string reason = 15;
+  // The parents have a conference each.
+  bool separate = 16;
+  // The program found no free time.
+  bool unplaced = 17;
+  // The caller may set the team, the exclusion and the slot.
+  bool manage = 18;
+  // The caller reads and writes the remark.
+  bool inside = 19;
+  // The version of the settings of the child.
+  int64 version = 20;
+  // Her level on the day of the round; empty when none holds her grade.
+  string level_id = 21;
+  // The site of her class; empty while the school has none.
+  string site_id = 22;
+}
+
+// A time somebody of a team is not there.
+message ConferenceBlock {
+  // The time.
+  string block_id = 1;
+  // Who.
+  string user_id = 2;
+  // The day.
+  schulkern.common.v1.LocalDate day = 3;
+  // From, "10:00".
+  string starts_at = 4;
+  // Until, "12:00".
+  string ends_at = 5;
+}
+
+// A round with its children.
+message GetConferenceRoundResponse {
+  // The round.
+  ConferenceRound round = 1;
+  // The conferences, by group, time and name.
+  repeated ConferenceRow rows = 2;
+  // The blocked times the caller may see.
+  repeated ConferenceBlock blocks = 3;
+  // Who can be in a team; only for whoever manages a child.
+  repeated ConferencePerson staff = 4;
+  // The caller may block times of her own now.
+  bool may_block = 5;
+  // The caller keeps the round: she opens it and blocks times for others.
+  bool office = 6;
+  // The caller's account.
+  string user_id = 7;
+  // The levels of the school.
+  repeated ConferencePlace levels = 8;
+  // The sites of the school.
+  repeated ConferencePlace sites = 9;
+}
+
+// Sets how a conference is held.
+message SaveConferenceChildRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The round.
+  string round_id = 2;
+  // The child.
+  string student_id = 3;
+  // The version the caller saw.
+  int64 version = 4;
+  // The accounts of the team, the first one first, at most 6.
+  repeated string team = 5;
+  // The parents have a conference each.
+  bool separate = 6;
+  // The family is not invited.
+  bool excluded = 7;
+  // Why, at most 500 characters.
+  string reason = 8;
+}
+
+// It is saved.
+message SaveConferenceChildResponse {}
+
+// Saves the internal remark.
+message SaveConferenceRemarkRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The round.
+  string round_id = 2;
+  // The child.
+  string student_id = 3;
+  // The version the caller saw.
+  int64 version = 4;
+  // The remark, at most 500 characters.
+  string remark = 5;
+}
+
+// It is saved.
+message SaveConferenceRemarkResponse {}
+
+// Blocks a time.
+message BlockConferenceTimeRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The round.
+  string round_id = 2;
+  // Who is not there; empty for the caller.
+  string user_id = 3;
+  // The day, one of the round.
+  schulkern.common.v1.LocalDate day = 4;
+  // From, "10:00".
+  string starts_at = 5;
+  // Until, "12:00".
+  string ends_at = 6;
+  // Block it although families have booked in this time.
+  bool accept = 7;
+}
+
+// The time is blocked, or the caller is asked first.
+message BlockConferenceTimeResponse {
+  // The children whose conference would end; nothing is stored then.
+  repeated string names = 1;
+}
+
+// Frees a time.
+message UnblockConferenceTimeRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The blocked time.
+  string block_id = 2;
+}
+
+// The time is free.
+message UnblockConferenceTimeResponse {}
+
+// There is no other date.
+message DeclineOtherDateRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The round.
+  string round_id = 2;
+  // The child.
+  string student_id = 3;
+  // The guardians of the row, from ConferenceRow.
+  repeated string guardians = 4;
+  // A message to them, at most 500 characters.
+  string message = 5;
+}
+
+// The family is told.
+message DeclineOtherDateResponse {}
+
+// Asks for the free times of a child.
+message ListConferenceTimesRequest {
+  // The round.
+  string round_id = 1;
+  // The child.
+  string student_id = 2;
+}
+
+// A free time.
+message ConferenceTime {
+  // The slot.
+  string slot_id = 1;
+  // The day.
+  schulkern.common.v1.LocalDate day = 2;
+  // Its beginning.
+  string starts_at = 3;
+  // Its end.
+  string ends_at = 4;
+}
+
+// The free times.
+message ListConferenceTimesResponse {
+  // The times, in order.
+  repeated ConferenceTime times = 1;
+}
+
+// Asks for the conferences about a child.
+message ListChildConferencesRequest {
+  // The child.
+  string student_id = 1;
+}
+
+// A conference that has taken place.
+message PastConference {
+  // The day.
+  schulkern.common.v1.LocalDate day = 1;
+  // Its beginning.
+  string starts_at = 2;
+  // The name of the round; empty for a conference outside of one.
+  string round_name = 3;
+  // The names of the team.
+  repeated string team = 4;
+  // The guardians who came, by first name.
+  repeated string guardian_names = 5;
+}
+
+// The conferences.
+message ListChildConferencesResponse {
+  // The conferences.
+  repeated PastConference conferences = 1;
+}
+
+// Asks for the PDF.
+message ExportConferenceRoundPdfRequest {
+  // The round.
+  string round_id = 1;
+  // As in ListConferenceRoundsRequest.
+  schulkern.core.v1.Role view = 2;
+  // By person instead of by team.
+  bool by_person = 3;
+  // Only this level; empty for every one.
+  string level_id = 4;
+  // Only this site; empty for every one.
+  string site_id = 5;
+  // Only the conferences of this person; empty for everybody.
+  string user_id = 6;
+  // Only this status; unspecified for every one.
+  ConferenceStatus status = 7;
+}
+
+// The PDF.
+message ExportConferenceRoundPdfResponse {
+  // The name of the file.
+  string file_name = 1;
+  // The file.
+  bytes data = 2;
+}
+
+// Live event: something about a round is another one. The payload names the round alone.
+message ConferenceRoundChanged {
+  // The round.
+  string round_id = 1;
+}

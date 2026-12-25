@@ -162,7 +162,8 @@ func (rd *Reader) render(l i18n.Locale, reader authz.Subject, r row) (Entry, boo
 		s := r.student
 		v.Student = &s
 	}
-	if renderer.AboutStudent && (v.Student == nil || !authz.SeesStudent(reader, v.Student.Sight)) {
+	if renderer.AboutStudent && (v.Student == nil || !authz.SeesStudent(reader, v.Student.Sight) &&
+		!(renderer.Care && v.Student.Sight.Enrolled && reader.Roles.Has(authz.RoleCareStaff))) {
 		return Entry{}, false
 	}
 	if r.restricted && !(renderer.Own && r.subjectKind == SubjectAccount) {

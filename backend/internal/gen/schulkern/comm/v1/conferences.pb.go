@@ -80,6 +80,59 @@ func (ConferenceWarning) EnumDescriptor() ([]byte, []int) {
 	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{0}
 }
 
+// What a family answers in a round.
+type ConferenceAnswer int32
+
+const (
+	// No answer yet.
+	ConferenceAnswer_CONFERENCE_ANSWER_UNSPECIFIED ConferenceAnswer = 0
+	// Another date if possible.
+	ConferenceAnswer_CONFERENCE_ANSWER_OTHER ConferenceAnswer = 1
+	// No conference.
+	ConferenceAnswer_CONFERENCE_ANSWER_NONE ConferenceAnswer = 2
+)
+
+// Enum value maps for ConferenceAnswer.
+var (
+	ConferenceAnswer_name = map[int32]string{
+		0: "CONFERENCE_ANSWER_UNSPECIFIED",
+		1: "CONFERENCE_ANSWER_OTHER",
+		2: "CONFERENCE_ANSWER_NONE",
+	}
+	ConferenceAnswer_value = map[string]int32{
+		"CONFERENCE_ANSWER_UNSPECIFIED": 0,
+		"CONFERENCE_ANSWER_OTHER":       1,
+		"CONFERENCE_ANSWER_NONE":        2,
+	}
+)
+
+func (x ConferenceAnswer) Enum() *ConferenceAnswer {
+	p := new(ConferenceAnswer)
+	*p = x
+	return p
+}
+
+func (x ConferenceAnswer) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ConferenceAnswer) Descriptor() protoreflect.EnumDescriptor {
+	return file_schulkern_comm_v1_conferences_proto_enumTypes[1].Descriptor()
+}
+
+func (ConferenceAnswer) Type() protoreflect.EnumType {
+	return &file_schulkern_comm_v1_conferences_proto_enumTypes[1]
+}
+
+func (x ConferenceAnswer) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ConferenceAnswer.Descriptor instead.
+func (ConferenceAnswer) EnumDescriptor() ([]byte, []int) {
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{1}
+}
+
 // A slot as a guardian sees it.
 type FamilySlot struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -89,8 +142,10 @@ type FamilySlot struct {
 	StartsAt string `protobuf:"bytes,2,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
 	// Its end, "16:30".
 	EndsAt string `protobuf:"bytes,3,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
-	// It can be booked; false for a taken one, whoever took it.
-	Free          bool `protobuf:"varint,4,opt,name=free,proto3" json:"free,omitempty"`
+	// It can be booked; false for a taken one, whoever took it. A round shows free ones alone.
+	Free bool `protobuf:"varint,4,opt,name=free,proto3" json:"free,omitempty"`
+	// The conference of a brother or a sister just before or after it, "Lina 08:50"; empty without one.
+	Beside        string `protobuf:"bytes,5,opt,name=beside,proto3" json:"beside,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -153,6 +208,13 @@ func (x *FamilySlot) GetFree() bool {
 	return false
 }
 
+func (x *FamilySlot) GetBeside() string {
+	if x != nil {
+		return x.Beside
+	}
+	return ""
+}
+
 // A conference as its guardian sees it.
 type FamilyBooking struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -179,7 +241,11 @@ type FamilyBooking struct {
 	// The child.
 	StudentId string `protobuf:"bytes,11,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// The slot.
-	SlotId        string `protobuf:"bytes,12,opt,name=slot_id,json=slotId,proto3" json:"slot_id,omitempty"`
+	SlotId string `protobuf:"bytes,12,opt,name=slot_id,json=slotId,proto3" json:"slot_id,omitempty"`
+	// The family can no longer change it: the deadline of the round is over.
+	Fixed bool `protobuf:"varint,13,opt,name=fixed,proto3" json:"fixed,omitempty"`
+	// What the family wrote.
+	Note          string `protobuf:"bytes,14,opt,name=note,proto3" json:"note,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -298,6 +364,20 @@ func (x *FamilyBooking) GetSlotId() string {
 	return ""
 }
 
+func (x *FamilyBooking) GetFixed() bool {
+	if x != nil {
+		return x.Fixed
+	}
+	return false
+}
+
+func (x *FamilyBooking) GetNote() string {
+	if x != nil {
+		return x.Note
+	}
+	return ""
+}
+
 // A conference the school cancelled, while the caller has no new one.
 type CancelledConference struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -371,6 +451,234 @@ func (x *CancelledConference) GetMessage() string {
 	return ""
 }
 
+// A round, on its slots.
+type FamilyRound struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The name of the round.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The last day on which the family chooses.
+	Until *v1.LocalDate `protobuf:"bytes,2,opt,name=until,proto3" json:"until,omitempty"`
+	// That day is over.
+	Over bool `protobuf:"varint,3,opt,name=over,proto3" json:"over,omitempty"`
+	// For all families; else only for those who want a conference.
+	ForAll bool `protobuf:"varint,4,opt,name=for_all,json=forAll,proto3" json:"for_all,omitempty"`
+	// Whoever does not answer is assigned a slot.
+	Assign bool `protobuf:"varint,5,opt,name=assign,proto3" json:"assign,omitempty"`
+	// What the family answered.
+	Answer ConferenceAnswer `protobuf:"varint,6,opt,name=answer,proto3,enum=schulkern.comm.v1.ConferenceAnswer" json:"answer,omitempty"`
+	// What it wrote with the answer.
+	Note          string `protobuf:"bytes,7,opt,name=note,proto3" json:"note,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FamilyRound) Reset() {
+	*x = FamilyRound{}
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FamilyRound) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FamilyRound) ProtoMessage() {}
+
+func (x *FamilyRound) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FamilyRound.ProtoReflect.Descriptor instead.
+func (*FamilyRound) Descriptor() ([]byte, []int) {
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *FamilyRound) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *FamilyRound) GetUntil() *v1.LocalDate {
+	if x != nil {
+		return x.Until
+	}
+	return nil
+}
+
+func (x *FamilyRound) GetOver() bool {
+	if x != nil {
+		return x.Over
+	}
+	return false
+}
+
+func (x *FamilyRound) GetForAll() bool {
+	if x != nil {
+		return x.ForAll
+	}
+	return false
+}
+
+func (x *FamilyRound) GetAssign() bool {
+	if x != nil {
+		return x.Assign
+	}
+	return false
+}
+
+func (x *FamilyRound) GetAnswer() ConferenceAnswer {
+	if x != nil {
+		return x.Answer
+	}
+	return ConferenceAnswer_CONFERENCE_ANSWER_UNSPECIFIED
+}
+
+func (x *FamilyRound) GetNote() string {
+	if x != nil {
+		return x.Note
+	}
+	return ""
+}
+
+// Slots of two or more children that follow each other.
+type SiblingSlots struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// One slot per child, by time.
+	Slots         []*SiblingSlot `protobuf:"bytes,1,rep,name=slots,proto3" json:"slots,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SiblingSlots) Reset() {
+	*x = SiblingSlots{}
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SiblingSlots) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SiblingSlots) ProtoMessage() {}
+
+func (x *SiblingSlots) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SiblingSlots.ProtoReflect.Descriptor instead.
+func (*SiblingSlots) Descriptor() ([]byte, []int) {
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *SiblingSlots) GetSlots() []*SiblingSlot {
+	if x != nil {
+		return x.Slots
+	}
+	return nil
+}
+
+// The slot of one child in a suggestion.
+type SiblingSlot struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The slot.
+	SlotId string `protobuf:"bytes,1,opt,name=slot_id,json=slotId,proto3" json:"slot_id,omitempty"`
+	// The child.
+	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// Her first name.
+	StudentName string `protobuf:"bytes,3,opt,name=student_name,json=studentName,proto3" json:"student_name,omitempty"`
+	// Its beginning.
+	StartsAt string `protobuf:"bytes,4,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
+	// Its day.
+	Day           *v1.LocalDate `protobuf:"bytes,5,opt,name=day,proto3" json:"day,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SiblingSlot) Reset() {
+	*x = SiblingSlot{}
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SiblingSlot) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SiblingSlot) ProtoMessage() {}
+
+func (x *SiblingSlot) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SiblingSlot.ProtoReflect.Descriptor instead.
+func (*SiblingSlot) Descriptor() ([]byte, []int) {
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *SiblingSlot) GetSlotId() string {
+	if x != nil {
+		return x.SlotId
+	}
+	return ""
+}
+
+func (x *SiblingSlot) GetStudentId() string {
+	if x != nil {
+		return x.StudentId
+	}
+	return ""
+}
+
+func (x *SiblingSlot) GetStudentName() string {
+	if x != nil {
+		return x.StudentName
+	}
+	return ""
+}
+
+func (x *SiblingSlot) GetStartsAt() string {
+	if x != nil {
+		return x.StartsAt
+	}
+	return ""
+}
+
+func (x *SiblingSlot) GetDay() *v1.LocalDate {
+	if x != nil {
+		return x.Day
+	}
+	return nil
+}
+
 // The slots of a teacher offered to one child of the caller.
 type FamilyConference struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -400,14 +708,16 @@ type FamilyConference struct {
 	Cancelled *CancelledConference `protobuf:"bytes,12,opt,name=cancelled,proto3" json:"cancelled,omitempty"`
 	// The conference of another guardian for this child that the caller may join, also when no slot is free; unset without one, with one of
 	// her own, and when the two do not know of each other.
-	Theirs        *FamilyBooking `protobuf:"bytes,13,opt,name=theirs,proto3" json:"theirs,omitempty"`
+	Theirs *FamilyBooking `protobuf:"bytes,13,opt,name=theirs,proto3" json:"theirs,omitempty"`
+	// The round; unset for the slots a teacher offers by herself.
+	Round         *FamilyRound `protobuf:"bytes,14,opt,name=round,proto3" json:"round,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *FamilyConference) Reset() {
 	*x = FamilyConference{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[3]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -419,7 +729,7 @@ func (x *FamilyConference) String() string {
 func (*FamilyConference) ProtoMessage() {}
 
 func (x *FamilyConference) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[3]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -432,7 +742,7 @@ func (x *FamilyConference) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FamilyConference.ProtoReflect.Descriptor instead.
 func (*FamilyConference) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{3}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *FamilyConference) GetSeriesId() string {
@@ -526,6 +836,13 @@ func (x *FamilyConference) GetTheirs() *FamilyBooking {
 	return nil
 }
 
+func (x *FamilyConference) GetRound() *FamilyRound {
+	if x != nil {
+		return x.Round
+	}
+	return nil
+}
+
 // Lists the conferences of the caller's family.
 type ListFamilyConferencesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -535,7 +852,7 @@ type ListFamilyConferencesRequest struct {
 
 func (x *ListFamilyConferencesRequest) Reset() {
 	*x = ListFamilyConferencesRequest{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[4]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -547,7 +864,7 @@ func (x *ListFamilyConferencesRequest) String() string {
 func (*ListFamilyConferencesRequest) ProtoMessage() {}
 
 func (x *ListFamilyConferencesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[4]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -560,7 +877,7 @@ func (x *ListFamilyConferencesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListFamilyConferencesRequest.ProtoReflect.Descriptor instead.
 func (*ListFamilyConferencesRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{4}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{7}
 }
 
 // The conferences of the family.
@@ -569,14 +886,16 @@ type ListFamilyConferencesResponse struct {
 	// The caller's conferences from today on.
 	Bookings []*FamilyBooking `protobuf:"bytes,1,rep,name=bookings,proto3" json:"bookings,omitempty"`
 	// The slots offered to her children.
-	Conferences   []*FamilyConference `protobuf:"bytes,2,rep,name=conferences,proto3" json:"conferences,omitempty"`
+	Conferences []*FamilyConference `protobuf:"bytes,2,rep,name=conferences,proto3" json:"conferences,omitempty"`
+	// For several children who still need a slot in a round: times that follow each other.
+	Together      []*SiblingSlots `protobuf:"bytes,3,rep,name=together,proto3" json:"together,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListFamilyConferencesResponse) Reset() {
 	*x = ListFamilyConferencesResponse{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[5]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -588,7 +907,7 @@ func (x *ListFamilyConferencesResponse) String() string {
 func (*ListFamilyConferencesResponse) ProtoMessage() {}
 
 func (x *ListFamilyConferencesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[5]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -601,7 +920,7 @@ func (x *ListFamilyConferencesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListFamilyConferencesResponse.ProtoReflect.Descriptor instead.
 func (*ListFamilyConferencesResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{5}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ListFamilyConferencesResponse) GetBookings() []*FamilyBooking {
@@ -614,6 +933,13 @@ func (x *ListFamilyConferencesResponse) GetBookings() []*FamilyBooking {
 func (x *ListFamilyConferencesResponse) GetConferences() []*FamilyConference {
 	if x != nil {
 		return x.Conferences
+	}
+	return nil
+}
+
+func (x *ListFamilyConferencesResponse) GetTogether() []*SiblingSlots {
+	if x != nil {
+		return x.Together
 	}
 	return nil
 }
@@ -637,7 +963,7 @@ type BookConferenceRequest struct {
 
 func (x *BookConferenceRequest) Reset() {
 	*x = BookConferenceRequest{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[6]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -649,7 +975,7 @@ func (x *BookConferenceRequest) String() string {
 func (*BookConferenceRequest) ProtoMessage() {}
 
 func (x *BookConferenceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[6]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -662,7 +988,7 @@ func (x *BookConferenceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BookConferenceRequest.ProtoReflect.Descriptor instead.
 func (*BookConferenceRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{6}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *BookConferenceRequest) GetIdempotencyKey() string {
@@ -717,7 +1043,7 @@ type BookConferenceResponse struct {
 
 func (x *BookConferenceResponse) Reset() {
 	*x = BookConferenceResponse{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[7]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -729,7 +1055,7 @@ func (x *BookConferenceResponse) String() string {
 func (*BookConferenceResponse) ProtoMessage() {}
 
 func (x *BookConferenceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[7]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -742,7 +1068,7 @@ func (x *BookConferenceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BookConferenceResponse.ProtoReflect.Descriptor instead.
 func (*BookConferenceResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{7}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *BookConferenceResponse) GetBooking() *FamilyBooking {
@@ -784,13 +1110,15 @@ type MoveConferenceRequest struct {
 	SlotId string `protobuf:"bytes,3,opt,name=slot_id,json=slotId,proto3" json:"slot_id,omitempty"`
 	// Move although the caller has another conference at this time.
 	AcceptOverlap bool `protobuf:"varint,4,opt,name=accept_overlap,json=acceptOverlap,proto3" json:"accept_overlap,omitempty"`
+	// The view she calls in, as in CancelConferenceRequest.
+	View          *v11.Role `protobuf:"varint,5,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *MoveConferenceRequest) Reset() {
 	*x = MoveConferenceRequest{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[8]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -802,7 +1130,7 @@ func (x *MoveConferenceRequest) String() string {
 func (*MoveConferenceRequest) ProtoMessage() {}
 
 func (x *MoveConferenceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[8]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -815,7 +1143,7 @@ func (x *MoveConferenceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveConferenceRequest.ProtoReflect.Descriptor instead.
 func (*MoveConferenceRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{8}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *MoveConferenceRequest) GetIdempotencyKey() string {
@@ -846,6 +1174,13 @@ func (x *MoveConferenceRequest) GetAcceptOverlap() bool {
 	return false
 }
 
+func (x *MoveConferenceRequest) GetView() v11.Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return v11.Role(0)
+}
+
 // The moved conference, or why the caller is asked first.
 type MoveConferenceResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -863,7 +1198,7 @@ type MoveConferenceResponse struct {
 
 func (x *MoveConferenceResponse) Reset() {
 	*x = MoveConferenceResponse{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[9]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -875,7 +1210,7 @@ func (x *MoveConferenceResponse) String() string {
 func (*MoveConferenceResponse) ProtoMessage() {}
 
 func (x *MoveConferenceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[9]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -888,7 +1223,7 @@ func (x *MoveConferenceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveConferenceResponse.ProtoReflect.Descriptor instead.
 func (*MoveConferenceResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{9}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *MoveConferenceResponse) GetBooking() *FamilyBooking {
@@ -936,7 +1271,7 @@ type CancelConferenceDayRequest struct {
 
 func (x *CancelConferenceDayRequest) Reset() {
 	*x = CancelConferenceDayRequest{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[10]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -948,7 +1283,7 @@ func (x *CancelConferenceDayRequest) String() string {
 func (*CancelConferenceDayRequest) ProtoMessage() {}
 
 func (x *CancelConferenceDayRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[10]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -961,7 +1296,7 @@ func (x *CancelConferenceDayRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelConferenceDayRequest.ProtoReflect.Descriptor instead.
 func (*CancelConferenceDayRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{10}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *CancelConferenceDayRequest) GetIdempotencyKey() string {
@@ -1003,7 +1338,7 @@ type CancelConferenceDayResponse struct {
 
 func (x *CancelConferenceDayResponse) Reset() {
 	*x = CancelConferenceDayResponse{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[11]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1015,7 +1350,7 @@ func (x *CancelConferenceDayResponse) String() string {
 func (*CancelConferenceDayResponse) ProtoMessage() {}
 
 func (x *CancelConferenceDayResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[11]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1028,7 +1363,7 @@ func (x *CancelConferenceDayResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelConferenceDayResponse.ProtoReflect.Descriptor instead.
 func (*CancelConferenceDayResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{11}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *CancelConferenceDayResponse) GetCancelled() int32 {
@@ -1053,7 +1388,7 @@ type JoinConferenceRequest struct {
 
 func (x *JoinConferenceRequest) Reset() {
 	*x = JoinConferenceRequest{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[12]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1065,7 +1400,7 @@ func (x *JoinConferenceRequest) String() string {
 func (*JoinConferenceRequest) ProtoMessage() {}
 
 func (x *JoinConferenceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[12]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1078,7 +1413,7 @@ func (x *JoinConferenceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JoinConferenceRequest.ProtoReflect.Descriptor instead.
 func (*JoinConferenceRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{12}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *JoinConferenceRequest) GetIdempotencyKey() string {
@@ -1117,7 +1452,7 @@ type JoinConferenceResponse struct {
 
 func (x *JoinConferenceResponse) Reset() {
 	*x = JoinConferenceResponse{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[13]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1129,7 +1464,7 @@ func (x *JoinConferenceResponse) String() string {
 func (*JoinConferenceResponse) ProtoMessage() {}
 
 func (x *JoinConferenceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[13]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1142,7 +1477,7 @@ func (x *JoinConferenceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JoinConferenceResponse.ProtoReflect.Descriptor instead.
 func (*JoinConferenceResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{13}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *JoinConferenceResponse) GetBooking() *FamilyBooking {
@@ -1187,7 +1522,7 @@ type CancelConferenceRequest struct {
 
 func (x *CancelConferenceRequest) Reset() {
 	*x = CancelConferenceRequest{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[14]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1199,7 +1534,7 @@ func (x *CancelConferenceRequest) String() string {
 func (*CancelConferenceRequest) ProtoMessage() {}
 
 func (x *CancelConferenceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[14]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1212,7 +1547,7 @@ func (x *CancelConferenceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelConferenceRequest.ProtoReflect.Descriptor instead.
 func (*CancelConferenceRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{14}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *CancelConferenceRequest) GetIdempotencyKey() string {
@@ -1266,7 +1601,7 @@ type CancelConferenceResponse struct {
 
 func (x *CancelConferenceResponse) Reset() {
 	*x = CancelConferenceResponse{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[15]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1278,7 +1613,7 @@ func (x *CancelConferenceResponse) String() string {
 func (*CancelConferenceResponse) ProtoMessage() {}
 
 func (x *CancelConferenceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[15]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1291,7 +1626,7 @@ func (x *CancelConferenceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelConferenceResponse.ProtoReflect.Descriptor instead.
 func (*CancelConferenceResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{15}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{18}
 }
 
 // A slot as its teacher sees it.
@@ -1319,7 +1654,7 @@ type TeacherSlot struct {
 
 func (x *TeacherSlot) Reset() {
 	*x = TeacherSlot{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[16]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1331,7 +1666,7 @@ func (x *TeacherSlot) String() string {
 func (*TeacherSlot) ProtoMessage() {}
 
 func (x *TeacherSlot) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[16]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1344,7 +1679,7 @@ func (x *TeacherSlot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TeacherSlot.ProtoReflect.Descriptor instead.
 func (*TeacherSlot) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{16}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *TeacherSlot) GetSlotId() string {
@@ -1416,7 +1751,7 @@ type ConferenceGuardian struct {
 
 func (x *ConferenceGuardian) Reset() {
 	*x = ConferenceGuardian{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[17]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1428,7 +1763,7 @@ func (x *ConferenceGuardian) String() string {
 func (*ConferenceGuardian) ProtoMessage() {}
 
 func (x *ConferenceGuardian) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[17]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1441,7 +1776,7 @@ func (x *ConferenceGuardian) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConferenceGuardian.ProtoReflect.Descriptor instead.
 func (*ConferenceGuardian) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{17}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *ConferenceGuardian) GetUserId() string {
@@ -1475,7 +1810,7 @@ type ConferenceStudent struct {
 
 func (x *ConferenceStudent) Reset() {
 	*x = ConferenceStudent{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[18]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1487,7 +1822,7 @@ func (x *ConferenceStudent) String() string {
 func (*ConferenceStudent) ProtoMessage() {}
 
 func (x *ConferenceStudent) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[18]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1500,7 +1835,7 @@ func (x *ConferenceStudent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConferenceStudent.ProtoReflect.Descriptor instead.
 func (*ConferenceStudent) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{18}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ConferenceStudent) GetStudentId() string {
@@ -1562,7 +1897,7 @@ type TeacherConference struct {
 
 func (x *TeacherConference) Reset() {
 	*x = TeacherConference{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[19]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1574,7 +1909,7 @@ func (x *TeacherConference) String() string {
 func (*TeacherConference) ProtoMessage() {}
 
 func (x *TeacherConference) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[19]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1587,7 +1922,7 @@ func (x *TeacherConference) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TeacherConference.ProtoReflect.Descriptor instead.
 func (*TeacherConference) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{19}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *TeacherConference) GetSeriesId() string {
@@ -1678,7 +2013,7 @@ type ListTeacherConferencesRequest struct {
 
 func (x *ListTeacherConferencesRequest) Reset() {
 	*x = ListTeacherConferencesRequest{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[20]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1690,7 +2025,7 @@ func (x *ListTeacherConferencesRequest) String() string {
 func (*ListTeacherConferencesRequest) ProtoMessage() {}
 
 func (x *ListTeacherConferencesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[20]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1703,7 +2038,7 @@ func (x *ListTeacherConferencesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTeacherConferencesRequest.ProtoReflect.Descriptor instead.
 func (*ListTeacherConferencesRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{20}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ListTeacherConferencesRequest) GetView() v11.Role {
@@ -1724,7 +2059,7 @@ type ListTeacherConferencesResponse struct {
 
 func (x *ListTeacherConferencesResponse) Reset() {
 	*x = ListTeacherConferencesResponse{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[21]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1736,7 +2071,7 @@ func (x *ListTeacherConferencesResponse) String() string {
 func (*ListTeacherConferencesResponse) ProtoMessage() {}
 
 func (x *ListTeacherConferencesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[21]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1749,7 +2084,7 @@ func (x *ListTeacherConferencesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTeacherConferencesResponse.ProtoReflect.Descriptor instead.
 func (*ListTeacherConferencesResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{21}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ListTeacherConferencesResponse) GetConferences() []*TeacherConference {
@@ -1772,7 +2107,7 @@ type GetConferenceFormRequest struct {
 
 func (x *GetConferenceFormRequest) Reset() {
 	*x = GetConferenceFormRequest{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[22]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1784,7 +2119,7 @@ func (x *GetConferenceFormRequest) String() string {
 func (*GetConferenceFormRequest) ProtoMessage() {}
 
 func (x *GetConferenceFormRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[22]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1797,7 +2132,7 @@ func (x *GetConferenceFormRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetConferenceFormRequest.ProtoReflect.Descriptor instead.
 func (*GetConferenceFormRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{22}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *GetConferenceFormRequest) GetTeacherId() string {
@@ -1830,14 +2165,16 @@ type GetConferenceFormResponse struct {
 	// For the office: the teachers; empty for a teacher.
 	Teachers []*AudienceOption `protobuf:"bytes,6,rep,name=teachers,proto3" json:"teachers,omitempty"`
 	// The offerings the teacher teaches with confirmed participants; empty without a feature that has lessons.
-	Offerings     []*AudienceOption `protobuf:"bytes,7,rep,name=offerings,proto3" json:"offerings,omitempty"`
+	Offerings []*AudienceOption `protobuf:"bytes,7,rep,name=offerings,proto3" json:"offerings,omitempty"`
+	// The open rounds the slots can count for.
+	Rounds        []*AudienceOption `protobuf:"bytes,8,rep,name=rounds,proto3" json:"rounds,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetConferenceFormResponse) Reset() {
 	*x = GetConferenceFormResponse{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[23]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1849,7 +2186,7 @@ func (x *GetConferenceFormResponse) String() string {
 func (*GetConferenceFormResponse) ProtoMessage() {}
 
 func (x *GetConferenceFormResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[23]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1862,7 +2199,7 @@ func (x *GetConferenceFormResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetConferenceFormResponse.ProtoReflect.Descriptor instead.
 func (*GetConferenceFormResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{23}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *GetConferenceFormResponse) GetKinds() []AudienceKind {
@@ -1914,6 +2251,13 @@ func (x *GetConferenceFormResponse) GetOfferings() []*AudienceOption {
 	return nil
 }
 
+func (x *GetConferenceFormResponse) GetRounds() []*AudienceOption {
+	if x != nil {
+		return x.Rounds
+	}
+	return nil
+}
+
 // Offers slots.
 type PublishConferencesRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1938,14 +2282,16 @@ type PublishConferencesRequest struct {
 	// Separated parents book a slot each.
 	SeparateParents bool `protobuf:"varint,10,opt,name=separate_parents,json=separateParents,proto3" json:"separate_parents,omitempty"`
 	// A message to the guardians, at most 500 characters.
-	Message       string `protobuf:"bytes,11,opt,name=message,proto3" json:"message,omitempty"`
+	Message string `protobuf:"bytes,11,opt,name=message,proto3" json:"message,omitempty"`
+	// The round these slots count for; empty for none. For one child the team she has in the round comes, for several the teacher alone.
+	RoundId       string `protobuf:"bytes,12,opt,name=round_id,json=roundId,proto3" json:"round_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PublishConferencesRequest) Reset() {
 	*x = PublishConferencesRequest{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[24]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1957,7 +2303,7 @@ func (x *PublishConferencesRequest) String() string {
 func (*PublishConferencesRequest) ProtoMessage() {}
 
 func (x *PublishConferencesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[24]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1970,7 +2316,7 @@ func (x *PublishConferencesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublishConferencesRequest.ProtoReflect.Descriptor instead.
 func (*PublishConferencesRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{24}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *PublishConferencesRequest) GetIdempotencyKey() string {
@@ -2050,6 +2396,13 @@ func (x *PublishConferencesRequest) GetMessage() string {
 	return ""
 }
 
+func (x *PublishConferencesRequest) GetRoundId() string {
+	if x != nil {
+		return x.RoundId
+	}
+	return ""
+}
+
 // The slots are offered.
 type PublishConferencesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2061,7 +2414,7 @@ type PublishConferencesResponse struct {
 
 func (x *PublishConferencesResponse) Reset() {
 	*x = PublishConferencesResponse{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[25]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2073,7 +2426,7 @@ func (x *PublishConferencesResponse) String() string {
 func (*PublishConferencesResponse) ProtoMessage() {}
 
 func (x *PublishConferencesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[25]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2086,7 +2439,7 @@ func (x *PublishConferencesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublishConferencesResponse.ProtoReflect.Descriptor instead.
 func (*PublishConferencesResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{25}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *PublishConferencesResponse) GetConference() *TeacherConference {
@@ -2109,7 +2462,7 @@ type RemoveConferenceSlotRequest struct {
 
 func (x *RemoveConferenceSlotRequest) Reset() {
 	*x = RemoveConferenceSlotRequest{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[26]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2121,7 +2474,7 @@ func (x *RemoveConferenceSlotRequest) String() string {
 func (*RemoveConferenceSlotRequest) ProtoMessage() {}
 
 func (x *RemoveConferenceSlotRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[26]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2134,7 +2487,7 @@ func (x *RemoveConferenceSlotRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveConferenceSlotRequest.ProtoReflect.Descriptor instead.
 func (*RemoveConferenceSlotRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{26}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *RemoveConferenceSlotRequest) GetIdempotencyKey() string {
@@ -2160,7 +2513,7 @@ type RemoveConferenceSlotResponse struct {
 
 func (x *RemoveConferenceSlotResponse) Reset() {
 	*x = RemoveConferenceSlotResponse{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[27]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2172,7 +2525,7 @@ func (x *RemoveConferenceSlotResponse) String() string {
 func (*RemoveConferenceSlotResponse) ProtoMessage() {}
 
 func (x *RemoveConferenceSlotResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[27]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2185,7 +2538,126 @@ func (x *RemoveConferenceSlotResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveConferenceSlotResponse.ProtoReflect.Descriptor instead.
 func (*RemoveConferenceSlotResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{27}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{30}
+}
+
+// Answers a round.
+type AnswerConferenceRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID made by the client: the same key runs the command once.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The series of the round.
+	SeriesId string `protobuf:"bytes,2,opt,name=series_id,json=seriesId,proto3" json:"series_id,omitempty"`
+	// The child.
+	StudentId string `protobuf:"bytes,3,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The answer; unspecified takes it back.
+	Answer ConferenceAnswer `protobuf:"varint,4,opt,name=answer,proto3,enum=schulkern.comm.v1.ConferenceAnswer" json:"answer,omitempty"`
+	// A remark, at most 200 characters.
+	Note          string `protobuf:"bytes,5,opt,name=note,proto3" json:"note,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AnswerConferenceRequest) Reset() {
+	*x = AnswerConferenceRequest{}
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnswerConferenceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnswerConferenceRequest) ProtoMessage() {}
+
+func (x *AnswerConferenceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AnswerConferenceRequest.ProtoReflect.Descriptor instead.
+func (*AnswerConferenceRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *AnswerConferenceRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *AnswerConferenceRequest) GetSeriesId() string {
+	if x != nil {
+		return x.SeriesId
+	}
+	return ""
+}
+
+func (x *AnswerConferenceRequest) GetStudentId() string {
+	if x != nil {
+		return x.StudentId
+	}
+	return ""
+}
+
+func (x *AnswerConferenceRequest) GetAnswer() ConferenceAnswer {
+	if x != nil {
+		return x.Answer
+	}
+	return ConferenceAnswer_CONFERENCE_ANSWER_UNSPECIFIED
+}
+
+func (x *AnswerConferenceRequest) GetNote() string {
+	if x != nil {
+		return x.Note
+	}
+	return ""
+}
+
+// The answer is stored.
+type AnswerConferenceResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AnswerConferenceResponse) Reset() {
+	*x = AnswerConferenceResponse{}
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnswerConferenceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnswerConferenceResponse) ProtoMessage() {}
+
+func (x *AnswerConferenceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AnswerConferenceResponse.ProtoReflect.Descriptor instead.
+func (*AnswerConferenceResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{32}
 }
 
 // Enters a family.
@@ -2209,7 +2681,7 @@ type EnterConferenceRequest struct {
 
 func (x *EnterConferenceRequest) Reset() {
 	*x = EnterConferenceRequest{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[28]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2221,7 +2693,7 @@ func (x *EnterConferenceRequest) String() string {
 func (*EnterConferenceRequest) ProtoMessage() {}
 
 func (x *EnterConferenceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[28]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2234,7 +2706,7 @@ func (x *EnterConferenceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnterConferenceRequest.ProtoReflect.Descriptor instead.
 func (*EnterConferenceRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{28}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *EnterConferenceRequest) GetIdempotencyKey() string {
@@ -2292,7 +2764,7 @@ type EnterConferenceResponse struct {
 
 func (x *EnterConferenceResponse) Reset() {
 	*x = EnterConferenceResponse{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[29]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2304,7 +2776,7 @@ func (x *EnterConferenceResponse) String() string {
 func (*EnterConferenceResponse) ProtoMessage() {}
 
 func (x *EnterConferenceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[29]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2317,7 +2789,7 @@ func (x *EnterConferenceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnterConferenceResponse.ProtoReflect.Descriptor instead.
 func (*EnterConferenceResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{29}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *EnterConferenceResponse) GetWarning() ConferenceWarning {
@@ -2345,7 +2817,7 @@ type ConferencesChanged struct {
 
 func (x *ConferencesChanged) Reset() {
 	*x = ConferencesChanged{}
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[30]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2357,7 +2829,7 @@ func (x *ConferencesChanged) String() string {
 func (*ConferencesChanged) ProtoMessage() {}
 
 func (x *ConferencesChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[30]
+	mi := &file_schulkern_comm_v1_conferences_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2370,7 +2842,7 @@ func (x *ConferencesChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConferencesChanged.ProtoReflect.Descriptor instead.
 func (*ConferencesChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{30}
+	return file_schulkern_comm_v1_conferences_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ConferencesChanged) GetSeriesId() string {
@@ -2384,13 +2856,14 @@ var File_schulkern_comm_v1_conferences_proto protoreflect.FileDescriptor
 
 const file_schulkern_comm_v1_conferences_proto_rawDesc = "" +
 	"\n" +
-	"#schulkern/comm/v1/conferences.proto\x12\x11schulkern.comm.v1\x1a%schulkern/comm/v1/announcements.proto\x1a\x1fschulkern/common/v1/types.proto\x1a\x1fschulkern/core/v1/session.proto\"o\n" +
+	"#schulkern/comm/v1/conferences.proto\x12\x11schulkern.comm.v1\x1a%schulkern/comm/v1/announcements.proto\x1a\x1fschulkern/common/v1/types.proto\x1a\x1fschulkern/core/v1/session.proto\"\x87\x01\n" +
 	"\n" +
 	"FamilySlot\x12\x17\n" +
 	"\aslot_id\x18\x01 \x01(\tR\x06slotId\x12\x1b\n" +
 	"\tstarts_at\x18\x02 \x01(\tR\bstartsAt\x12\x17\n" +
 	"\aends_at\x18\x03 \x01(\tR\x06endsAt\x12\x12\n" +
-	"\x04free\x18\x04 \x01(\bR\x04free\"\x83\x03\n" +
+	"\x04free\x18\x04 \x01(\bR\x04free\x12\x16\n" +
+	"\x06beside\x18\x05 \x01(\tR\x06beside\"\xad\x03\n" +
 	"\rFamilyBooking\x12\x1d\n" +
 	"\n" +
 	"booking_id\x18\x01 \x01(\tR\tbookingId\x12!\n" +
@@ -2407,12 +2880,31 @@ const file_schulkern_comm_v1_conferences_proto_rawDesc = "" +
 	" \x01(\tR\bseriesId\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\v \x01(\tR\tstudentId\x12\x17\n" +
-	"\aslot_id\x18\f \x01(\tR\x06slotId\"\x97\x01\n" +
+	"\aslot_id\x18\f \x01(\tR\x06slotId\x12\x14\n" +
+	"\x05fixed\x18\r \x01(\bR\x05fixed\x12\x12\n" +
+	"\x04note\x18\x0e \x01(\tR\x04note\"\x97\x01\n" +
 	"\x13CancelledConference\x120\n" +
 	"\x03day\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03day\x12\x1b\n" +
 	"\tstarts_at\x18\x02 \x01(\tR\bstartsAt\x12\x17\n" +
 	"\aby_name\x18\x03 \x01(\tR\x06byName\x12\x18\n" +
-	"\amessage\x18\x04 \x01(\tR\amessage\"\x85\x04\n" +
+	"\amessage\x18\x04 \x01(\tR\amessage\"\xed\x01\n" +
+	"\vFamilyRound\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x124\n" +
+	"\x05until\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x05until\x12\x12\n" +
+	"\x04over\x18\x03 \x01(\bR\x04over\x12\x17\n" +
+	"\afor_all\x18\x04 \x01(\bR\x06forAll\x12\x16\n" +
+	"\x06assign\x18\x05 \x01(\bR\x06assign\x12;\n" +
+	"\x06answer\x18\x06 \x01(\x0e2#.schulkern.comm.v1.ConferenceAnswerR\x06answer\x12\x12\n" +
+	"\x04note\x18\a \x01(\tR\x04note\"D\n" +
+	"\fSiblingSlots\x124\n" +
+	"\x05slots\x18\x01 \x03(\v2\x1e.schulkern.comm.v1.SiblingSlotR\x05slots\"\xb7\x01\n" +
+	"\vSiblingSlot\x12\x17\n" +
+	"\aslot_id\x18\x01 \x01(\tR\x06slotId\x12\x1d\n" +
+	"\n" +
+	"student_id\x18\x02 \x01(\tR\tstudentId\x12!\n" +
+	"\fstudent_name\x18\x03 \x01(\tR\vstudentName\x12\x1b\n" +
+	"\tstarts_at\x18\x04 \x01(\tR\bstartsAt\x120\n" +
+	"\x03day\x18\x05 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03day\"\xbb\x04\n" +
 	"\x10FamilyConference\x12\x1b\n" +
 	"\tseries_id\x18\x01 \x01(\tR\bseriesId\x12\x1d\n" +
 	"\n" +
@@ -2429,11 +2921,13 @@ const file_schulkern_comm_v1_conferences_proto_rawDesc = "" +
 	" \x01(\bR\bseparate\x12\x16\n" +
 	"\x06booked\x18\v \x01(\bR\x06booked\x12D\n" +
 	"\tcancelled\x18\f \x01(\v2&.schulkern.comm.v1.CancelledConferenceR\tcancelled\x128\n" +
-	"\x06theirs\x18\r \x01(\v2 .schulkern.comm.v1.FamilyBookingR\x06theirs\"\x1e\n" +
-	"\x1cListFamilyConferencesRequest\"\xa4\x01\n" +
+	"\x06theirs\x18\r \x01(\v2 .schulkern.comm.v1.FamilyBookingR\x06theirs\x124\n" +
+	"\x05round\x18\x0e \x01(\v2\x1e.schulkern.comm.v1.FamilyRoundR\x05round\"\x1e\n" +
+	"\x1cListFamilyConferencesRequest\"\xe1\x01\n" +
 	"\x1dListFamilyConferencesResponse\x12<\n" +
 	"\bbookings\x18\x01 \x03(\v2 .schulkern.comm.v1.FamilyBookingR\bbookings\x12E\n" +
-	"\vconferences\x18\x02 \x03(\v2#.schulkern.comm.v1.FamilyConferenceR\vconferences\"\xb3\x01\n" +
+	"\vconferences\x18\x02 \x03(\v2#.schulkern.comm.v1.FamilyConferenceR\vconferences\x12;\n" +
+	"\btogether\x18\x03 \x03(\v2\x1f.schulkern.comm.v1.SiblingSlotsR\btogether\"\xb3\x01\n" +
 	"\x15BookConferenceRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
 	"\aslot_id\x18\x02 \x01(\tR\x06slotId\x12\x1d\n" +
@@ -2445,13 +2939,15 @@ const file_schulkern_comm_v1_conferences_proto_rawDesc = "" +
 	"\abooking\x18\x01 \x01(\v2 .schulkern.comm.v1.FamilyBookingR\abooking\x12>\n" +
 	"\awarning\x18\x02 \x01(\x0e2$.schulkern.comm.v1.ConferenceWarningR\awarning\x126\n" +
 	"\x05other\x18\x03 \x01(\v2 .schulkern.comm.v1.FamilyBookingR\x05other\x121\n" +
-	"\x04next\x18\x04 \x01(\v2\x1d.schulkern.comm.v1.FamilySlotR\x04next\"\x9f\x01\n" +
+	"\x04next\x18\x04 \x01(\v2\x1d.schulkern.comm.v1.FamilySlotR\x04next\"\xda\x01\n" +
 	"\x15MoveConferenceRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
 	"booking_id\x18\x02 \x01(\tR\tbookingId\x12\x17\n" +
 	"\aslot_id\x18\x03 \x01(\tR\x06slotId\x12%\n" +
-	"\x0eaccept_overlap\x18\x04 \x01(\bR\racceptOverlap\"\xff\x01\n" +
+	"\x0eaccept_overlap\x18\x04 \x01(\bR\racceptOverlap\x120\n" +
+	"\x04view\x18\x05 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"\xff\x01\n" +
 	"\x16MoveConferenceResponse\x12:\n" +
 	"\abooking\x18\x01 \x01(\v2 .schulkern.comm.v1.FamilyBookingR\abooking\x12>\n" +
 	"\awarning\x18\x02 \x01(\x0e2$.schulkern.comm.v1.ConferenceWarningR\awarning\x126\n" +
@@ -2525,7 +3021,7 @@ const file_schulkern_comm_v1_conferences_proto_rawDesc = "" +
 	"\x18GetConferenceFormRequest\x12\x1d\n" +
 	"\n" +
 	"teacher_id\x18\x01 \x01(\tR\tteacherId\x12+\n" +
-	"\x04view\x18\x02 \x01(\x0e2\x17.schulkern.core.v1.RoleR\x04view\"\xb3\x03\n" +
+	"\x04view\x18\x02 \x01(\x0e2\x17.schulkern.core.v1.RoleR\x04view\"\xee\x03\n" +
 	"\x19GetConferenceFormResponse\x125\n" +
 	"\x05kinds\x18\x01 \x03(\x0e2\x1f.schulkern.comm.v1.AudienceKindR\x05kinds\x12;\n" +
 	"\aclasses\x18\x02 \x03(\v2!.schulkern.comm.v1.AudienceOptionR\aclasses\x12>\n" +
@@ -2533,7 +3029,8 @@ const file_schulkern_comm_v1_conferences_proto_rawDesc = "" +
 	"\x05rooms\x18\x04 \x03(\v2!.schulkern.comm.v1.AudienceOptionR\x05rooms\x12)\n" +
 	"\x10separate_parents\x18\x05 \x01(\bR\x0fseparateParents\x12=\n" +
 	"\bteachers\x18\x06 \x03(\v2!.schulkern.comm.v1.AudienceOptionR\bteachers\x12?\n" +
-	"\tofferings\x18\a \x03(\v2!.schulkern.comm.v1.AudienceOptionR\tofferings\"\x88\x03\n" +
+	"\tofferings\x18\a \x03(\v2!.schulkern.comm.v1.AudienceOptionR\tofferings\x129\n" +
+	"\x06rounds\x18\b \x03(\v2!.schulkern.comm.v1.AudienceOptionR\x06rounds\"\xa3\x03\n" +
 	"\x19PublishConferencesRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
@@ -2547,7 +3044,8 @@ const file_schulkern_comm_v1_conferences_proto_rawDesc = "" +
 	"\aroom_id\x18\t \x01(\tR\x06roomId\x12)\n" +
 	"\x10separate_parents\x18\n" +
 	" \x01(\bR\x0fseparateParents\x12\x18\n" +
-	"\amessage\x18\v \x01(\tR\amessage\"b\n" +
+	"\amessage\x18\v \x01(\tR\amessage\x12\x19\n" +
+	"\bround_id\x18\f \x01(\tR\aroundId\"b\n" +
 	"\x1aPublishConferencesResponse\x12D\n" +
 	"\n" +
 	"conference\x18\x01 \x01(\v2$.schulkern.comm.v1.TeacherConferenceR\n" +
@@ -2555,7 +3053,15 @@ const file_schulkern_comm_v1_conferences_proto_rawDesc = "" +
 	"\x1bRemoveConferenceSlotRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
 	"\aslot_id\x18\x02 \x01(\tR\x06slotId\"\x1e\n" +
-	"\x1cRemoveConferenceSlotResponse\"\xd8\x01\n" +
+	"\x1cRemoveConferenceSlotResponse\"\xcf\x01\n" +
+	"\x17AnswerConferenceRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1b\n" +
+	"\tseries_id\x18\x02 \x01(\tR\bseriesId\x12\x1d\n" +
+	"\n" +
+	"student_id\x18\x03 \x01(\tR\tstudentId\x12;\n" +
+	"\x06answer\x18\x04 \x01(\x0e2#.schulkern.comm.v1.ConferenceAnswerR\x06answer\x12\x12\n" +
+	"\x04note\x18\x05 \x01(\tR\x04note\"\x1a\n" +
+	"\x18AnswerConferenceResponse\"\xd8\x01\n" +
 	"\x16EnterConferenceRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
 	"\aslot_id\x18\x02 \x01(\tR\x06slotId\x12\x1d\n" +
@@ -2572,7 +3078,12 @@ const file_schulkern_comm_v1_conferences_proto_rawDesc = "" +
 	"\x11ConferenceWarning\x12\"\n" +
 	"\x1eCONFERENCE_WARNING_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aCONFERENCE_WARNING_OVERLAP\x10\x01\x12#\n" +
-	"\x1fCONFERENCE_WARNING_CHILD_BOOKED\x10\x022\xec\t\n" +
+	"\x1fCONFERENCE_WARNING_CHILD_BOOKED\x10\x02*n\n" +
+	"\x10ConferenceAnswer\x12!\n" +
+	"\x1dCONFERENCE_ANSWER_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17CONFERENCE_ANSWER_OTHER\x10\x01\x12\x1a\n" +
+	"\x16CONFERENCE_ANSWER_NONE\x10\x022\xd9\n" +
+	"\n" +
 	"\x11ConferenceService\x12z\n" +
 	"\x15ListFamilyConferences\x12/.schulkern.comm.v1.ListFamilyConferencesRequest\x1a0.schulkern.comm.v1.ListFamilyConferencesResponse\x12e\n" +
 	"\x0eBookConference\x12(.schulkern.comm.v1.BookConferenceRequest\x1a).schulkern.comm.v1.BookConferenceResponse\x12e\n" +
@@ -2583,7 +3094,8 @@ const file_schulkern_comm_v1_conferences_proto_rawDesc = "" +
 	"\x11GetConferenceForm\x12+.schulkern.comm.v1.GetConferenceFormRequest\x1a,.schulkern.comm.v1.GetConferenceFormResponse\x12q\n" +
 	"\x12PublishConferences\x12,.schulkern.comm.v1.PublishConferencesRequest\x1a-.schulkern.comm.v1.PublishConferencesResponse\x12w\n" +
 	"\x14RemoveConferenceSlot\x12..schulkern.comm.v1.RemoveConferenceSlotRequest\x1a/.schulkern.comm.v1.RemoveConferenceSlotResponse\x12t\n" +
-	"\x13CancelConferenceDay\x12-.schulkern.comm.v1.CancelConferenceDayRequest\x1a..schulkern.comm.v1.CancelConferenceDayResponse\x12h\n" +
+	"\x13CancelConferenceDay\x12-.schulkern.comm.v1.CancelConferenceDayRequest\x1a..schulkern.comm.v1.CancelConferenceDayResponse\x12k\n" +
+	"\x10AnswerConference\x12*.schulkern.comm.v1.AnswerConferenceRequest\x1a+.schulkern.comm.v1.AnswerConferenceResponse\x12h\n" +
 	"\x0fEnterConference\x12).schulkern.comm.v1.EnterConferenceRequest\x1a*.schulkern.comm.v1.EnterConferenceResponseBMZKgithub.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1;commv1b\x06proto3"
 
 var (
@@ -2598,115 +3110,132 @@ func file_schulkern_comm_v1_conferences_proto_rawDescGZIP() []byte {
 	return file_schulkern_comm_v1_conferences_proto_rawDescData
 }
 
-var file_schulkern_comm_v1_conferences_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_schulkern_comm_v1_conferences_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
+var file_schulkern_comm_v1_conferences_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_schulkern_comm_v1_conferences_proto_msgTypes = make([]protoimpl.MessageInfo, 36)
 var file_schulkern_comm_v1_conferences_proto_goTypes = []any{
 	(ConferenceWarning)(0),                 // 0: schulkern.comm.v1.ConferenceWarning
-	(*FamilySlot)(nil),                     // 1: schulkern.comm.v1.FamilySlot
-	(*FamilyBooking)(nil),                  // 2: schulkern.comm.v1.FamilyBooking
-	(*CancelledConference)(nil),            // 3: schulkern.comm.v1.CancelledConference
-	(*FamilyConference)(nil),               // 4: schulkern.comm.v1.FamilyConference
-	(*ListFamilyConferencesRequest)(nil),   // 5: schulkern.comm.v1.ListFamilyConferencesRequest
-	(*ListFamilyConferencesResponse)(nil),  // 6: schulkern.comm.v1.ListFamilyConferencesResponse
-	(*BookConferenceRequest)(nil),          // 7: schulkern.comm.v1.BookConferenceRequest
-	(*BookConferenceResponse)(nil),         // 8: schulkern.comm.v1.BookConferenceResponse
-	(*MoveConferenceRequest)(nil),          // 9: schulkern.comm.v1.MoveConferenceRequest
-	(*MoveConferenceResponse)(nil),         // 10: schulkern.comm.v1.MoveConferenceResponse
-	(*CancelConferenceDayRequest)(nil),     // 11: schulkern.comm.v1.CancelConferenceDayRequest
-	(*CancelConferenceDayResponse)(nil),    // 12: schulkern.comm.v1.CancelConferenceDayResponse
-	(*JoinConferenceRequest)(nil),          // 13: schulkern.comm.v1.JoinConferenceRequest
-	(*JoinConferenceResponse)(nil),         // 14: schulkern.comm.v1.JoinConferenceResponse
-	(*CancelConferenceRequest)(nil),        // 15: schulkern.comm.v1.CancelConferenceRequest
-	(*CancelConferenceResponse)(nil),       // 16: schulkern.comm.v1.CancelConferenceResponse
-	(*TeacherSlot)(nil),                    // 17: schulkern.comm.v1.TeacherSlot
-	(*ConferenceGuardian)(nil),             // 18: schulkern.comm.v1.ConferenceGuardian
-	(*ConferenceStudent)(nil),              // 19: schulkern.comm.v1.ConferenceStudent
-	(*TeacherConference)(nil),              // 20: schulkern.comm.v1.TeacherConference
-	(*ListTeacherConferencesRequest)(nil),  // 21: schulkern.comm.v1.ListTeacherConferencesRequest
-	(*ListTeacherConferencesResponse)(nil), // 22: schulkern.comm.v1.ListTeacherConferencesResponse
-	(*GetConferenceFormRequest)(nil),       // 23: schulkern.comm.v1.GetConferenceFormRequest
-	(*GetConferenceFormResponse)(nil),      // 24: schulkern.comm.v1.GetConferenceFormResponse
-	(*PublishConferencesRequest)(nil),      // 25: schulkern.comm.v1.PublishConferencesRequest
-	(*PublishConferencesResponse)(nil),     // 26: schulkern.comm.v1.PublishConferencesResponse
-	(*RemoveConferenceSlotRequest)(nil),    // 27: schulkern.comm.v1.RemoveConferenceSlotRequest
-	(*RemoveConferenceSlotResponse)(nil),   // 28: schulkern.comm.v1.RemoveConferenceSlotResponse
-	(*EnterConferenceRequest)(nil),         // 29: schulkern.comm.v1.EnterConferenceRequest
-	(*EnterConferenceResponse)(nil),        // 30: schulkern.comm.v1.EnterConferenceResponse
-	(*ConferencesChanged)(nil),             // 31: schulkern.comm.v1.ConferencesChanged
-	(*v1.LocalDate)(nil),                   // 32: schulkern.common.v1.LocalDate
-	(v11.Role)(0),                          // 33: schulkern.core.v1.Role
-	(*Audience)(nil),                       // 34: schulkern.comm.v1.Audience
-	(AudienceKind)(0),                      // 35: schulkern.comm.v1.AudienceKind
-	(*AudienceOption)(nil),                 // 36: schulkern.comm.v1.AudienceOption
-	(*AudienceStudent)(nil),                // 37: schulkern.comm.v1.AudienceStudent
+	(ConferenceAnswer)(0),                  // 1: schulkern.comm.v1.ConferenceAnswer
+	(*FamilySlot)(nil),                     // 2: schulkern.comm.v1.FamilySlot
+	(*FamilyBooking)(nil),                  // 3: schulkern.comm.v1.FamilyBooking
+	(*CancelledConference)(nil),            // 4: schulkern.comm.v1.CancelledConference
+	(*FamilyRound)(nil),                    // 5: schulkern.comm.v1.FamilyRound
+	(*SiblingSlots)(nil),                   // 6: schulkern.comm.v1.SiblingSlots
+	(*SiblingSlot)(nil),                    // 7: schulkern.comm.v1.SiblingSlot
+	(*FamilyConference)(nil),               // 8: schulkern.comm.v1.FamilyConference
+	(*ListFamilyConferencesRequest)(nil),   // 9: schulkern.comm.v1.ListFamilyConferencesRequest
+	(*ListFamilyConferencesResponse)(nil),  // 10: schulkern.comm.v1.ListFamilyConferencesResponse
+	(*BookConferenceRequest)(nil),          // 11: schulkern.comm.v1.BookConferenceRequest
+	(*BookConferenceResponse)(nil),         // 12: schulkern.comm.v1.BookConferenceResponse
+	(*MoveConferenceRequest)(nil),          // 13: schulkern.comm.v1.MoveConferenceRequest
+	(*MoveConferenceResponse)(nil),         // 14: schulkern.comm.v1.MoveConferenceResponse
+	(*CancelConferenceDayRequest)(nil),     // 15: schulkern.comm.v1.CancelConferenceDayRequest
+	(*CancelConferenceDayResponse)(nil),    // 16: schulkern.comm.v1.CancelConferenceDayResponse
+	(*JoinConferenceRequest)(nil),          // 17: schulkern.comm.v1.JoinConferenceRequest
+	(*JoinConferenceResponse)(nil),         // 18: schulkern.comm.v1.JoinConferenceResponse
+	(*CancelConferenceRequest)(nil),        // 19: schulkern.comm.v1.CancelConferenceRequest
+	(*CancelConferenceResponse)(nil),       // 20: schulkern.comm.v1.CancelConferenceResponse
+	(*TeacherSlot)(nil),                    // 21: schulkern.comm.v1.TeacherSlot
+	(*ConferenceGuardian)(nil),             // 22: schulkern.comm.v1.ConferenceGuardian
+	(*ConferenceStudent)(nil),              // 23: schulkern.comm.v1.ConferenceStudent
+	(*TeacherConference)(nil),              // 24: schulkern.comm.v1.TeacherConference
+	(*ListTeacherConferencesRequest)(nil),  // 25: schulkern.comm.v1.ListTeacherConferencesRequest
+	(*ListTeacherConferencesResponse)(nil), // 26: schulkern.comm.v1.ListTeacherConferencesResponse
+	(*GetConferenceFormRequest)(nil),       // 27: schulkern.comm.v1.GetConferenceFormRequest
+	(*GetConferenceFormResponse)(nil),      // 28: schulkern.comm.v1.GetConferenceFormResponse
+	(*PublishConferencesRequest)(nil),      // 29: schulkern.comm.v1.PublishConferencesRequest
+	(*PublishConferencesResponse)(nil),     // 30: schulkern.comm.v1.PublishConferencesResponse
+	(*RemoveConferenceSlotRequest)(nil),    // 31: schulkern.comm.v1.RemoveConferenceSlotRequest
+	(*RemoveConferenceSlotResponse)(nil),   // 32: schulkern.comm.v1.RemoveConferenceSlotResponse
+	(*AnswerConferenceRequest)(nil),        // 33: schulkern.comm.v1.AnswerConferenceRequest
+	(*AnswerConferenceResponse)(nil),       // 34: schulkern.comm.v1.AnswerConferenceResponse
+	(*EnterConferenceRequest)(nil),         // 35: schulkern.comm.v1.EnterConferenceRequest
+	(*EnterConferenceResponse)(nil),        // 36: schulkern.comm.v1.EnterConferenceResponse
+	(*ConferencesChanged)(nil),             // 37: schulkern.comm.v1.ConferencesChanged
+	(*v1.LocalDate)(nil),                   // 38: schulkern.common.v1.LocalDate
+	(v11.Role)(0),                          // 39: schulkern.core.v1.Role
+	(*Audience)(nil),                       // 40: schulkern.comm.v1.Audience
+	(AudienceKind)(0),                      // 41: schulkern.comm.v1.AudienceKind
+	(*AudienceOption)(nil),                 // 42: schulkern.comm.v1.AudienceOption
+	(*AudienceStudent)(nil),                // 43: schulkern.comm.v1.AudienceStudent
 }
 var file_schulkern_comm_v1_conferences_proto_depIdxs = []int32{
-	32, // 0: schulkern.comm.v1.FamilyBooking.day:type_name -> schulkern.common.v1.LocalDate
-	32, // 1: schulkern.comm.v1.CancelledConference.day:type_name -> schulkern.common.v1.LocalDate
-	32, // 2: schulkern.comm.v1.FamilyConference.day:type_name -> schulkern.common.v1.LocalDate
-	1,  // 3: schulkern.comm.v1.FamilyConference.slots:type_name -> schulkern.comm.v1.FamilySlot
-	3,  // 4: schulkern.comm.v1.FamilyConference.cancelled:type_name -> schulkern.comm.v1.CancelledConference
-	2,  // 5: schulkern.comm.v1.FamilyConference.theirs:type_name -> schulkern.comm.v1.FamilyBooking
-	2,  // 6: schulkern.comm.v1.ListFamilyConferencesResponse.bookings:type_name -> schulkern.comm.v1.FamilyBooking
-	4,  // 7: schulkern.comm.v1.ListFamilyConferencesResponse.conferences:type_name -> schulkern.comm.v1.FamilyConference
-	2,  // 8: schulkern.comm.v1.BookConferenceResponse.booking:type_name -> schulkern.comm.v1.FamilyBooking
-	0,  // 9: schulkern.comm.v1.BookConferenceResponse.warning:type_name -> schulkern.comm.v1.ConferenceWarning
-	2,  // 10: schulkern.comm.v1.BookConferenceResponse.other:type_name -> schulkern.comm.v1.FamilyBooking
-	1,  // 11: schulkern.comm.v1.BookConferenceResponse.next:type_name -> schulkern.comm.v1.FamilySlot
-	2,  // 12: schulkern.comm.v1.MoveConferenceResponse.booking:type_name -> schulkern.comm.v1.FamilyBooking
-	0,  // 13: schulkern.comm.v1.MoveConferenceResponse.warning:type_name -> schulkern.comm.v1.ConferenceWarning
-	2,  // 14: schulkern.comm.v1.MoveConferenceResponse.other:type_name -> schulkern.comm.v1.FamilyBooking
-	1,  // 15: schulkern.comm.v1.MoveConferenceResponse.next:type_name -> schulkern.comm.v1.FamilySlot
-	32, // 16: schulkern.comm.v1.CancelConferenceDayRequest.day:type_name -> schulkern.common.v1.LocalDate
-	2,  // 17: schulkern.comm.v1.JoinConferenceResponse.booking:type_name -> schulkern.comm.v1.FamilyBooking
-	0,  // 18: schulkern.comm.v1.JoinConferenceResponse.warning:type_name -> schulkern.comm.v1.ConferenceWarning
-	2,  // 19: schulkern.comm.v1.JoinConferenceResponse.other:type_name -> schulkern.comm.v1.FamilyBooking
-	33, // 20: schulkern.comm.v1.CancelConferenceRequest.view:type_name -> schulkern.core.v1.Role
-	18, // 21: schulkern.comm.v1.ConferenceStudent.guardians:type_name -> schulkern.comm.v1.ConferenceGuardian
-	34, // 22: schulkern.comm.v1.TeacherConference.audience:type_name -> schulkern.comm.v1.Audience
-	32, // 23: schulkern.comm.v1.TeacherConference.day:type_name -> schulkern.common.v1.LocalDate
-	17, // 24: schulkern.comm.v1.TeacherConference.slots:type_name -> schulkern.comm.v1.TeacherSlot
-	19, // 25: schulkern.comm.v1.TeacherConference.students:type_name -> schulkern.comm.v1.ConferenceStudent
-	33, // 26: schulkern.comm.v1.ListTeacherConferencesRequest.view:type_name -> schulkern.core.v1.Role
-	20, // 27: schulkern.comm.v1.ListTeacherConferencesResponse.conferences:type_name -> schulkern.comm.v1.TeacherConference
-	33, // 28: schulkern.comm.v1.GetConferenceFormRequest.view:type_name -> schulkern.core.v1.Role
-	35, // 29: schulkern.comm.v1.GetConferenceFormResponse.kinds:type_name -> schulkern.comm.v1.AudienceKind
-	36, // 30: schulkern.comm.v1.GetConferenceFormResponse.classes:type_name -> schulkern.comm.v1.AudienceOption
-	37, // 31: schulkern.comm.v1.GetConferenceFormResponse.students:type_name -> schulkern.comm.v1.AudienceStudent
-	36, // 32: schulkern.comm.v1.GetConferenceFormResponse.rooms:type_name -> schulkern.comm.v1.AudienceOption
-	36, // 33: schulkern.comm.v1.GetConferenceFormResponse.teachers:type_name -> schulkern.comm.v1.AudienceOption
-	36, // 34: schulkern.comm.v1.GetConferenceFormResponse.offerings:type_name -> schulkern.comm.v1.AudienceOption
-	34, // 35: schulkern.comm.v1.PublishConferencesRequest.audience:type_name -> schulkern.comm.v1.Audience
-	32, // 36: schulkern.comm.v1.PublishConferencesRequest.day:type_name -> schulkern.common.v1.LocalDate
-	20, // 37: schulkern.comm.v1.PublishConferencesResponse.conference:type_name -> schulkern.comm.v1.TeacherConference
-	0,  // 38: schulkern.comm.v1.EnterConferenceResponse.warning:type_name -> schulkern.comm.v1.ConferenceWarning
-	5,  // 39: schulkern.comm.v1.ConferenceService.ListFamilyConferences:input_type -> schulkern.comm.v1.ListFamilyConferencesRequest
-	7,  // 40: schulkern.comm.v1.ConferenceService.BookConference:input_type -> schulkern.comm.v1.BookConferenceRequest
-	9,  // 41: schulkern.comm.v1.ConferenceService.MoveConference:input_type -> schulkern.comm.v1.MoveConferenceRequest
-	13, // 42: schulkern.comm.v1.ConferenceService.JoinConference:input_type -> schulkern.comm.v1.JoinConferenceRequest
-	15, // 43: schulkern.comm.v1.ConferenceService.CancelConference:input_type -> schulkern.comm.v1.CancelConferenceRequest
-	21, // 44: schulkern.comm.v1.ConferenceService.ListTeacherConferences:input_type -> schulkern.comm.v1.ListTeacherConferencesRequest
-	23, // 45: schulkern.comm.v1.ConferenceService.GetConferenceForm:input_type -> schulkern.comm.v1.GetConferenceFormRequest
-	25, // 46: schulkern.comm.v1.ConferenceService.PublishConferences:input_type -> schulkern.comm.v1.PublishConferencesRequest
-	27, // 47: schulkern.comm.v1.ConferenceService.RemoveConferenceSlot:input_type -> schulkern.comm.v1.RemoveConferenceSlotRequest
-	11, // 48: schulkern.comm.v1.ConferenceService.CancelConferenceDay:input_type -> schulkern.comm.v1.CancelConferenceDayRequest
-	29, // 49: schulkern.comm.v1.ConferenceService.EnterConference:input_type -> schulkern.comm.v1.EnterConferenceRequest
-	6,  // 50: schulkern.comm.v1.ConferenceService.ListFamilyConferences:output_type -> schulkern.comm.v1.ListFamilyConferencesResponse
-	8,  // 51: schulkern.comm.v1.ConferenceService.BookConference:output_type -> schulkern.comm.v1.BookConferenceResponse
-	10, // 52: schulkern.comm.v1.ConferenceService.MoveConference:output_type -> schulkern.comm.v1.MoveConferenceResponse
-	14, // 53: schulkern.comm.v1.ConferenceService.JoinConference:output_type -> schulkern.comm.v1.JoinConferenceResponse
-	16, // 54: schulkern.comm.v1.ConferenceService.CancelConference:output_type -> schulkern.comm.v1.CancelConferenceResponse
-	22, // 55: schulkern.comm.v1.ConferenceService.ListTeacherConferences:output_type -> schulkern.comm.v1.ListTeacherConferencesResponse
-	24, // 56: schulkern.comm.v1.ConferenceService.GetConferenceForm:output_type -> schulkern.comm.v1.GetConferenceFormResponse
-	26, // 57: schulkern.comm.v1.ConferenceService.PublishConferences:output_type -> schulkern.comm.v1.PublishConferencesResponse
-	28, // 58: schulkern.comm.v1.ConferenceService.RemoveConferenceSlot:output_type -> schulkern.comm.v1.RemoveConferenceSlotResponse
-	12, // 59: schulkern.comm.v1.ConferenceService.CancelConferenceDay:output_type -> schulkern.comm.v1.CancelConferenceDayResponse
-	30, // 60: schulkern.comm.v1.ConferenceService.EnterConference:output_type -> schulkern.comm.v1.EnterConferenceResponse
-	50, // [50:61] is the sub-list for method output_type
-	39, // [39:50] is the sub-list for method input_type
-	39, // [39:39] is the sub-list for extension type_name
-	39, // [39:39] is the sub-list for extension extendee
-	0,  // [0:39] is the sub-list for field type_name
+	38, // 0: schulkern.comm.v1.FamilyBooking.day:type_name -> schulkern.common.v1.LocalDate
+	38, // 1: schulkern.comm.v1.CancelledConference.day:type_name -> schulkern.common.v1.LocalDate
+	38, // 2: schulkern.comm.v1.FamilyRound.until:type_name -> schulkern.common.v1.LocalDate
+	1,  // 3: schulkern.comm.v1.FamilyRound.answer:type_name -> schulkern.comm.v1.ConferenceAnswer
+	7,  // 4: schulkern.comm.v1.SiblingSlots.slots:type_name -> schulkern.comm.v1.SiblingSlot
+	38, // 5: schulkern.comm.v1.SiblingSlot.day:type_name -> schulkern.common.v1.LocalDate
+	38, // 6: schulkern.comm.v1.FamilyConference.day:type_name -> schulkern.common.v1.LocalDate
+	2,  // 7: schulkern.comm.v1.FamilyConference.slots:type_name -> schulkern.comm.v1.FamilySlot
+	4,  // 8: schulkern.comm.v1.FamilyConference.cancelled:type_name -> schulkern.comm.v1.CancelledConference
+	3,  // 9: schulkern.comm.v1.FamilyConference.theirs:type_name -> schulkern.comm.v1.FamilyBooking
+	5,  // 10: schulkern.comm.v1.FamilyConference.round:type_name -> schulkern.comm.v1.FamilyRound
+	3,  // 11: schulkern.comm.v1.ListFamilyConferencesResponse.bookings:type_name -> schulkern.comm.v1.FamilyBooking
+	8,  // 12: schulkern.comm.v1.ListFamilyConferencesResponse.conferences:type_name -> schulkern.comm.v1.FamilyConference
+	6,  // 13: schulkern.comm.v1.ListFamilyConferencesResponse.together:type_name -> schulkern.comm.v1.SiblingSlots
+	3,  // 14: schulkern.comm.v1.BookConferenceResponse.booking:type_name -> schulkern.comm.v1.FamilyBooking
+	0,  // 15: schulkern.comm.v1.BookConferenceResponse.warning:type_name -> schulkern.comm.v1.ConferenceWarning
+	3,  // 16: schulkern.comm.v1.BookConferenceResponse.other:type_name -> schulkern.comm.v1.FamilyBooking
+	2,  // 17: schulkern.comm.v1.BookConferenceResponse.next:type_name -> schulkern.comm.v1.FamilySlot
+	39, // 18: schulkern.comm.v1.MoveConferenceRequest.view:type_name -> schulkern.core.v1.Role
+	3,  // 19: schulkern.comm.v1.MoveConferenceResponse.booking:type_name -> schulkern.comm.v1.FamilyBooking
+	0,  // 20: schulkern.comm.v1.MoveConferenceResponse.warning:type_name -> schulkern.comm.v1.ConferenceWarning
+	3,  // 21: schulkern.comm.v1.MoveConferenceResponse.other:type_name -> schulkern.comm.v1.FamilyBooking
+	2,  // 22: schulkern.comm.v1.MoveConferenceResponse.next:type_name -> schulkern.comm.v1.FamilySlot
+	38, // 23: schulkern.comm.v1.CancelConferenceDayRequest.day:type_name -> schulkern.common.v1.LocalDate
+	3,  // 24: schulkern.comm.v1.JoinConferenceResponse.booking:type_name -> schulkern.comm.v1.FamilyBooking
+	0,  // 25: schulkern.comm.v1.JoinConferenceResponse.warning:type_name -> schulkern.comm.v1.ConferenceWarning
+	3,  // 26: schulkern.comm.v1.JoinConferenceResponse.other:type_name -> schulkern.comm.v1.FamilyBooking
+	39, // 27: schulkern.comm.v1.CancelConferenceRequest.view:type_name -> schulkern.core.v1.Role
+	22, // 28: schulkern.comm.v1.ConferenceStudent.guardians:type_name -> schulkern.comm.v1.ConferenceGuardian
+	40, // 29: schulkern.comm.v1.TeacherConference.audience:type_name -> schulkern.comm.v1.Audience
+	38, // 30: schulkern.comm.v1.TeacherConference.day:type_name -> schulkern.common.v1.LocalDate
+	21, // 31: schulkern.comm.v1.TeacherConference.slots:type_name -> schulkern.comm.v1.TeacherSlot
+	23, // 32: schulkern.comm.v1.TeacherConference.students:type_name -> schulkern.comm.v1.ConferenceStudent
+	39, // 33: schulkern.comm.v1.ListTeacherConferencesRequest.view:type_name -> schulkern.core.v1.Role
+	24, // 34: schulkern.comm.v1.ListTeacherConferencesResponse.conferences:type_name -> schulkern.comm.v1.TeacherConference
+	39, // 35: schulkern.comm.v1.GetConferenceFormRequest.view:type_name -> schulkern.core.v1.Role
+	41, // 36: schulkern.comm.v1.GetConferenceFormResponse.kinds:type_name -> schulkern.comm.v1.AudienceKind
+	42, // 37: schulkern.comm.v1.GetConferenceFormResponse.classes:type_name -> schulkern.comm.v1.AudienceOption
+	43, // 38: schulkern.comm.v1.GetConferenceFormResponse.students:type_name -> schulkern.comm.v1.AudienceStudent
+	42, // 39: schulkern.comm.v1.GetConferenceFormResponse.rooms:type_name -> schulkern.comm.v1.AudienceOption
+	42, // 40: schulkern.comm.v1.GetConferenceFormResponse.teachers:type_name -> schulkern.comm.v1.AudienceOption
+	42, // 41: schulkern.comm.v1.GetConferenceFormResponse.offerings:type_name -> schulkern.comm.v1.AudienceOption
+	42, // 42: schulkern.comm.v1.GetConferenceFormResponse.rounds:type_name -> schulkern.comm.v1.AudienceOption
+	40, // 43: schulkern.comm.v1.PublishConferencesRequest.audience:type_name -> schulkern.comm.v1.Audience
+	38, // 44: schulkern.comm.v1.PublishConferencesRequest.day:type_name -> schulkern.common.v1.LocalDate
+	24, // 45: schulkern.comm.v1.PublishConferencesResponse.conference:type_name -> schulkern.comm.v1.TeacherConference
+	1,  // 46: schulkern.comm.v1.AnswerConferenceRequest.answer:type_name -> schulkern.comm.v1.ConferenceAnswer
+	0,  // 47: schulkern.comm.v1.EnterConferenceResponse.warning:type_name -> schulkern.comm.v1.ConferenceWarning
+	9,  // 48: schulkern.comm.v1.ConferenceService.ListFamilyConferences:input_type -> schulkern.comm.v1.ListFamilyConferencesRequest
+	11, // 49: schulkern.comm.v1.ConferenceService.BookConference:input_type -> schulkern.comm.v1.BookConferenceRequest
+	13, // 50: schulkern.comm.v1.ConferenceService.MoveConference:input_type -> schulkern.comm.v1.MoveConferenceRequest
+	17, // 51: schulkern.comm.v1.ConferenceService.JoinConference:input_type -> schulkern.comm.v1.JoinConferenceRequest
+	19, // 52: schulkern.comm.v1.ConferenceService.CancelConference:input_type -> schulkern.comm.v1.CancelConferenceRequest
+	25, // 53: schulkern.comm.v1.ConferenceService.ListTeacherConferences:input_type -> schulkern.comm.v1.ListTeacherConferencesRequest
+	27, // 54: schulkern.comm.v1.ConferenceService.GetConferenceForm:input_type -> schulkern.comm.v1.GetConferenceFormRequest
+	29, // 55: schulkern.comm.v1.ConferenceService.PublishConferences:input_type -> schulkern.comm.v1.PublishConferencesRequest
+	31, // 56: schulkern.comm.v1.ConferenceService.RemoveConferenceSlot:input_type -> schulkern.comm.v1.RemoveConferenceSlotRequest
+	15, // 57: schulkern.comm.v1.ConferenceService.CancelConferenceDay:input_type -> schulkern.comm.v1.CancelConferenceDayRequest
+	33, // 58: schulkern.comm.v1.ConferenceService.AnswerConference:input_type -> schulkern.comm.v1.AnswerConferenceRequest
+	35, // 59: schulkern.comm.v1.ConferenceService.EnterConference:input_type -> schulkern.comm.v1.EnterConferenceRequest
+	10, // 60: schulkern.comm.v1.ConferenceService.ListFamilyConferences:output_type -> schulkern.comm.v1.ListFamilyConferencesResponse
+	12, // 61: schulkern.comm.v1.ConferenceService.BookConference:output_type -> schulkern.comm.v1.BookConferenceResponse
+	14, // 62: schulkern.comm.v1.ConferenceService.MoveConference:output_type -> schulkern.comm.v1.MoveConferenceResponse
+	18, // 63: schulkern.comm.v1.ConferenceService.JoinConference:output_type -> schulkern.comm.v1.JoinConferenceResponse
+	20, // 64: schulkern.comm.v1.ConferenceService.CancelConference:output_type -> schulkern.comm.v1.CancelConferenceResponse
+	26, // 65: schulkern.comm.v1.ConferenceService.ListTeacherConferences:output_type -> schulkern.comm.v1.ListTeacherConferencesResponse
+	28, // 66: schulkern.comm.v1.ConferenceService.GetConferenceForm:output_type -> schulkern.comm.v1.GetConferenceFormResponse
+	30, // 67: schulkern.comm.v1.ConferenceService.PublishConferences:output_type -> schulkern.comm.v1.PublishConferencesResponse
+	32, // 68: schulkern.comm.v1.ConferenceService.RemoveConferenceSlot:output_type -> schulkern.comm.v1.RemoveConferenceSlotResponse
+	16, // 69: schulkern.comm.v1.ConferenceService.CancelConferenceDay:output_type -> schulkern.comm.v1.CancelConferenceDayResponse
+	34, // 70: schulkern.comm.v1.ConferenceService.AnswerConference:output_type -> schulkern.comm.v1.AnswerConferenceResponse
+	36, // 71: schulkern.comm.v1.ConferenceService.EnterConference:output_type -> schulkern.comm.v1.EnterConferenceResponse
+	60, // [60:72] is the sub-list for method output_type
+	48, // [48:60] is the sub-list for method input_type
+	48, // [48:48] is the sub-list for extension type_name
+	48, // [48:48] is the sub-list for extension extendee
+	0,  // [0:48] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_comm_v1_conferences_proto_init() }
@@ -2715,14 +3244,15 @@ func file_schulkern_comm_v1_conferences_proto_init() {
 		return
 	}
 	file_schulkern_comm_v1_announcements_proto_init()
-	file_schulkern_comm_v1_conferences_proto_msgTypes[14].OneofWrappers = []any{}
+	file_schulkern_comm_v1_conferences_proto_msgTypes[11].OneofWrappers = []any{}
+	file_schulkern_comm_v1_conferences_proto_msgTypes[17].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_comm_v1_conferences_proto_rawDesc), len(file_schulkern_comm_v1_conferences_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   31,
+			NumEnums:      2,
+			NumMessages:   36,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

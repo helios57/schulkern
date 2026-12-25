@@ -25,7 +25,7 @@ func (s ConferenceService) ListTeacherConferences(ctx context.Context, req *comm
 	out := &commv1.ListTeacherConferencesResponse{}
 	return out, s.read(ctx, "listing the slots", func(tx pgx.Tx, p session.Principal, now time.Time) (err error) {
 		p = p.InView(req.GetView())
-		out.Conferences, err = kept(ctx, tx, now, `WHERE c.day >= $1::date AND ($2 OR c.teacher_user_id = $3::uuid)`, iso(dayOf(now)), isOffice(p), p.UserID)
+		out.Conferences, err = kept(ctx, tx, now, `WHERE c.group_id IS NULL AND c.day >= $1::date AND ($2 OR c.teacher_user_id = $3::uuid)`, iso(dayOf(now)), isOffice(p), p.UserID)
 		return err
 	})
 }
@@ -33,7 +33,7 @@ func (s ConferenceService) ListTeacherConferences(ctx context.Context, req *comm
 // kept reads series with their slots, bookings and the families who may book.
 func kept(ctx context.Context, tx pgx.Tx, now time.Time, where string, args ...any) ([]*commv1.TeacherConference, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT c.series_id::text, c.teacher_user_id::text, u.first_name || ' ' || u.last_name, c.audience_kind, c.audience_name, c.day, coalesce(r.name, ''), c.minutes, c.separate_parents
+		SELECT c.series_id::text, c.teacher_user_id::text, (SELECT string_agg(m.first_name || ' ' || m.last_name, ', ' ORDER BY w.place, m.user_id) FROM conference_people(c.series_id) w JOIN users m ON m.user_id = w.user_id), c.audience_kind, c.audience_name, c.day, coalesce(r.name, ''), c.minutes, c.separate_parents
 		FROM conference_series c JOIN users u ON u.user_id = c.teacher_user_id LEFT JOIN rooms r ON r.room_id = c.room_id
 		`+where+` ORDER BY c.day, u.last_name, u.first_name, c.created_at, c.series_id`, args...)
 	if err != nil {
@@ -186,6 +186,11 @@ func (s ConferenceService) GetConferenceForm(ctx context.Context, req *commv1.Ge
 		if err := s.choices(ctx, tx, teacher, now, form); err != nil {
 			return err
 		}
+		if out.Rounds, err = options(ctx, tx, `
+			SELECT r.round_id::text, r.name FROM conference_rounds r JOIN conference_round_groups g USING (round_id) WHERE r.opened_at IS NOT NULL
+			GROUP BY r.round_id, r.name HAVING max(g.day) >= $1::date ORDER BY min(g.day), r.name`, iso(dayOf(now))); err != nil {
+			return err
+		}
 		out.Kinds, out.Classes, out.Students = form.Kinds, form.Classes, form.Students
 		// Whom she teaches beyond them: a subject teacher without a class offers slots to these families.
 		groups, err := s.taught(ctx, tx, now, teacher.UserID)
@@ -295,6 +300,9 @@ func (s ConferenceService) PublishConferences(ctx context.Context, req *commv1.P
 		if err != nil {
 			return err
 		}
+		if err := countsFor(ctx, tx, req.GetRoundId(), id, students); err != nil {
+			return err
+		}
 		if a.kind == toOffering {
 			_, err = s.participants(ctx, tx, now, id, teacher.UserID, a.ids)
 		} else {
@@ -311,7 +319,7 @@ func (s ConferenceService) PublishConferences(ctx context.Context, req *commv1.P
 			INSERT INTO conference_slots (series_id, teacher_user_id, period)
 			SELECT $1::uuid, $2::uuid, tstzrange(f, t) FROM unnest($3::timestamptz[], $4::timestamptz[]) x(f, t)`, id, teacher.UserID, begins, ends)
 		var pg *pgconn.PgError
-		if errors.As(err, &pg) && pg.ConstraintName == "conference_slots_no_overlap" {
+		if errors.As(err, &pg) && pg.ConstraintName == noOverlap {
 			return refused("overlap")
 		}
 		if err != nil {
@@ -323,6 +331,15 @@ func (s ConferenceService) PublishConferences(ctx context.Context, req *commv1.P
 		}
 		// The teacher hears of slots the office offers for her.
 		to := []recipient{{user: teacher.UserID, student: students[0]}}
+		if req.GetRoundId() != "" && len(students) == 1 {
+			team, err := column(ctx, tx, `SELECT user_id::text FROM conference_series_team WHERE series_id = $1::uuid`, id)
+			if err != nil {
+				return err
+			}
+			for _, u := range team {
+				to = append(to, recipient{user: u, student: students[0]})
+			}
+		}
 		for _, g := range guardians {
 			to = append(to, recipient{user: g.user, student: g.student})
 		}
@@ -345,6 +362,36 @@ func (s ConferenceService) PublishConferences(ctx context.Context, req *commv1.P
 		}
 		return err
 	})
+}
+
+// countsFor makes a series count for a round. For one child the team she has in the round comes too; for several the teacher is alone, because each has another.
+func countsFor(ctx context.Context, tx pgx.Tx, round, id string, students []string) error {
+	if round == "" {
+		return nil
+	}
+	if !isUUID(round) {
+		return invalid("round_id")
+	}
+	var open bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM conference_rounds WHERE round_id = $1::uuid AND opened_at IS NOT NULL)`, round).Scan(&open); err != nil {
+		return err
+	}
+	if !open {
+		return invalid("round_id")
+	}
+	if len(students) != 1 {
+		_, err := tx.Exec(ctx, `UPDATE conference_series SET round_id = $2::uuid WHERE series_id = $1::uuid`, id, round)
+		return err
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE conference_series c SET round_id = $2::uuid, separate_parents = coalesce((SELECT x.separate FROM conference_round_students x WHERE x.round_id = $2::uuid AND x.student_id = $3::uuid), c.separate_parents)
+		WHERE c.series_id = $1::uuid`, id, round, students[0]); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `
+		INSERT INTO conference_series_team (series_id, user_id, position) SELECT $1::uuid, t.user_id, t.position + 1 FROM conference_round_team t JOIN conference_series c ON c.series_id = $1::uuid
+		WHERE t.round_id = $2::uuid AND t.student_id = $3::uuid AND t.user_id <> c.teacher_user_id`, id, round, students[0])
+	return err
 }
 
 // offer stores the series; its audience is named as it reads today.
@@ -387,10 +434,13 @@ func (s ConferenceService) RemoveConferenceSlot(ctx context.Context, req *commv1
 		if err != nil {
 			return err
 		}
-		switch {
-		case !x.keeps(p):
-			return denied("slot")
-		case x.booking != "":
+		if x.grouped {
+			return denied("slot") // the times of a round are those of its group
+		}
+		if err := s.mayKeep(ctx, tx, p, now, x, "slot"); err != nil {
+			return err
+		}
+		if x.booking != "" {
 			return refused("booked")
 		}
 		if _, err := tx.Exec(ctx, `UPDATE conference_slots SET removed = true WHERE slot_id = $1::uuid`, x.id); err != nil {
@@ -412,8 +462,8 @@ func (s ConferenceService) EnterConference(ctx context.Context, req *commv1.Ente
 		if err != nil {
 			return err
 		}
-		if !x.keeps(p) {
-			return denied("slot")
+		if err := s.mayKeep(ctx, tx, p, now, x, "slot"); err != nil {
+			return err
 		}
 		if err := x.bookable(now); err != nil {
 			return err
@@ -439,7 +489,7 @@ func (s ConferenceService) EnterConference(ctx context.Context, req *commv1.Ente
 			return err
 		}
 		if !req.GetAcceptOverlap() {
-			if out.Warning, out.Names, err = busy(ctx, tx, now, x, req.GetStudentId(), guardians); err != nil {
+			if out.Warning, out.Names, err = busy(ctx, tx, now, x, req.GetStudentId(), guardians, ""); err != nil {
 				return err
 			}
 			if out.Warning != commv1.ConferenceWarning_CONFERENCE_WARNING_UNSPECIFIED {
@@ -449,7 +499,7 @@ func (s ConferenceService) EnterConference(ctx context.Context, req *commv1.Ente
 		if _, err := store(ctx, tx, now, x, req.GetStudentId(), "", p.UserID, guardians); err != nil {
 			return err
 		}
-		if err := tell(ctx, tx, now, p.UserID, KindConferenceEntered, req.GetStudentId(), x, text, append(guardians, x.teacher)...); err != nil {
+		if err := tell(ctx, tx, now, p.UserID, KindConferenceEntered, req.GetStudentId(), x, text, append(slices.Clone(guardians), x.people...)...); err != nil {
 			return err
 		}
 		return conferencesLive(ctx, tx, now, x.series, x.teacher)
@@ -457,20 +507,27 @@ func (s ConferenceService) EnterConference(ctx context.Context, req *commv1.Ente
 }
 
 // busy tells the staff before a family is entered: who of the guardians has another conference at this time, by name alone, or that the
-// child has one in this series already.
-func busy(ctx context.Context, tx pgx.Tx, now time.Time, x slot, student string, guardians []string) (commv1.ConferenceWarning, []string, error) {
+// child has one in this series or round already. but is the booking that is moved away and does not count.
+func busy(ctx context.Context, tx pgx.Tx, now time.Time, x slot, student string, guardians []string, but string) (commv1.ConferenceWarning, []string, error) {
 	names, err := column(ctx, tx, `
 		SELECT DISTINCT u.first_name || ' ' || u.last_name FROM conference_booking_attendees a JOIN conference_bookings b USING (booking_id) JOIN conference_slots s USING (slot_id)
 		JOIN users u ON u.user_id = a.user_id
-		WHERE a.user_id = ANY($1::uuid[]) AND b.status = 'CONFIRMED' AND s.period && tstzrange($2, $3) AND may_confer(a.user_id, b.student_id, $4::date) ORDER BY 1`,
-		guardians, x.from, x.to, iso(dayOf(now)))
+		WHERE a.user_id = ANY($1::uuid[]) AND b.status = 'CONFIRMED' AND s.period && tstzrange($2, $3) AND may_confer(a.user_id, b.student_id, $4::date) AND b.booking_id IS DISTINCT FROM NULLIF($5, '')::uuid ORDER BY 1`,
+		guardians, x.from, x.to, iso(dayOf(now)), but)
 	if err != nil {
 		return 0, nil, err
 	}
 	if len(names) > 0 {
 		return commv1.ConferenceWarning_CONFERENCE_WARNING_OVERLAP, names, nil
 	}
-	has, err := bookings(ctx, tx, dayOf(now), `WHERE b.status = 'CONFIRMED' AND s.series_id = $1::uuid AND b.student_id = $2::uuid`, x.series, student)
+	if but != "" {
+		return 0, nil, nil
+	}
+	has, err := bookings(ctx, tx, dayOf(now), inFamily, x.series, student, x.round)
+	if x.round != "" && x.separate {
+		// The other household has a conference of its own.
+		has = slices.DeleteFunc(has, func(b booking) bool { return !party{users: guardians}.meets(b.users) })
+	}
 	if err != nil || len(has) == 0 {
 		return 0, nil, err
 	}
@@ -500,7 +557,7 @@ func (s ConferenceService) CancelConferenceDay(ctx context.Context, req *commv1.
 			return invalid("day")
 		}
 		ids, err := column(ctx, tx, `
-			SELECT slot_id::text FROM conference_slots WHERE teacher_user_id = $1::uuid AND NOT removed AND lower(period) > $2 AND (lower(period) AT TIME ZONE 'Europe/Zurich')::date = $3::date
+			SELECT slot_id::text FROM conference_slots s WHERE teacher_user_id = $1::uuid AND NOT EXISTS (SELECT 1 FROM conference_series c WHERE c.series_id = s.series_id AND c.group_id IS NOT NULL) AND NOT removed AND lower(period) > $2 AND (lower(period) AT TIME ZONE 'Europe/Zurich')::date = $3::date
 			ORDER BY slot_id FOR UPDATE`, teacher, now, iso(day))
 		if err != nil {
 			return err
@@ -550,7 +607,7 @@ func endSlots(ctx context.Context, tx pgx.Tx, now time.Time, actor string, ids [
 func tellDay(ctx context.Context, tx pgx.Tx, now time.Time, actor string, list []booking, text string) error {
 	of := map[string][]booking{}
 	for _, b := range list {
-		for _, u := range append([]string{b.slot.teacher}, b.users...) {
+		for _, u := range append(slices.Clone(b.slot.people), b.users...) {
 			of[u] = append(of[u], b)
 		}
 	}
@@ -583,7 +640,7 @@ func end(ctx context.Context, tx pgx.Tx, now time.Time, b booking, actor string,
 	if err := cancel(ctx, tx, now, b, actor, bySchool, text); err != nil {
 		return err
 	}
-	return tell(ctx, tx, now, actor, KindConferenceOff, b.student, b.slot, text, append([]string{b.slot.teacher}, b.users...)...)
+	return tell(ctx, tx, now, actor, KindConferenceOff, b.student, b.slot, text, append(slices.Clone(b.slot.people), b.users...)...)
 }
 
 // cancel marks one conference as cancelled.

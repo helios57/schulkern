@@ -49,6 +49,7 @@ type services struct {
 	consents      commv1.ConsentServiceServer
 	messages      commv1.MessageServiceServer
 	settings      commv1.CommSettingsServiceServer
+	rounds        commv1.ConferenceRoundServiceServer
 	childCalendar commv1.ChildCalendarServiceServer
 }
 
@@ -59,6 +60,9 @@ func (s *services) RegisterService(_ *grpc.ServiceDesc, impl any) {
 	}
 	if x, ok := impl.(commv1.ConferenceServiceServer); ok {
 		s.conferences = x
+	}
+	if x, ok := impl.(commv1.ConferenceRoundServiceServer); ok {
+		s.rounds = x
 	}
 	if x, ok := impl.(commv1.PhoneListServiceServer); ok {
 		s.phones = x

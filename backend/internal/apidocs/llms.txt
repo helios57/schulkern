@@ -118,8 +118,29 @@
 - /api/v1/schulkern.comm.v1.CommSettingsService/GetCommSettings  [read only; roles SCHOOL_ADMIN]: Reads the settings.
 - /api/v1/schulkern.comm.v1.CommSettingsService/SaveCommSettings  [roles SCHOOL_ADMIN]: Saves the settings; they hold for what is written from now on.
 
+### ConferenceRoundService
+
+- /api/v1/schulkern.comm.v1.ConferenceRoundService/BlockConferenceTime  [roles TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: Blocks a time in which somebody of a team is not there.
+- /api/v1/schulkern.comm.v1.ConferenceRoundService/DeclineOtherDate  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Tells a family that asked for another date that there is none: she can choose a free slot until the deadline, or for two more days when it is over.
+- /api/v1/schulkern.comm.v1.ConferenceRoundService/ExportConferenceRoundPdf  [browser only]: The list as a PDF, by team or by person, as the caller has narrowed it, without internal remarks and reasons.
+- /api/v1/schulkern.comm.v1.ConferenceRoundService/GetConferenceRound  [browser only]: A round with the children the caller may see and the times that are blocked: her own, for the office everybody's.
+- /api/v1/schulkern.comm.v1.ConferenceRoundService/ListChildConferences  [read only; roles TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: The conferences that have taken place about a child, with the date and the team, the newest first.
+- /api/v1/schulkern.comm.v1.ConferenceRoundService/ListConferencePlans  [read only; roles SECRETARY,SCHOOL_ADMIN]: The templates of the school with the sites and levels, and the dates a round can take.
+- /api/v1/schulkern.comm.v1.ConferenceRoundService/ListConferenceRounds  [read only; roles TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: The rounds the caller has something to do with, the next one first.
+- /api/v1/schulkern.comm.v1.ConferenceRoundService/ListConferenceTimes  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The times at which the whole team of a child is free, to enter her family or to move the conference.
+- /api/v1/schulkern.comm.v1.ConferenceRoundService/OpenConferenceRound  [roles SECRETARY,SCHOOL_ADMIN]: Opens the slots and invites the families of all children who are not excluded and have a team.
+- /api/v1/schulkern.comm.v1.ConferenceRoundService/RemoveConferencePlan  [roles SECRETARY,SCHOOL_ADMIN]: Removes a template; the rounds made from it stay.
+- /api/v1/schulkern.comm.v1.ConferenceRoundService/RemoveConferenceRound  [roles SECRETARY,SCHOOL_ADMIN]: Removes a round that is not open yet.
+- /api/v1/schulkern.comm.v1.ConferenceRoundService/SaveConferenceChild  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Sets the team of a child, whether her parents come apart and whether she is invited.
+- /api/v1/schulkern.comm.v1.ConferenceRoundService/SaveConferencePlan  [roles SECRETARY,SCHOOL_ADMIN]: Saves a template, a new one without an ID.
+- /api/v1/schulkern.comm.v1.ConferenceRoundService/SaveConferenceRemark  [roles TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: Saves the internal remark about a child, for her team.
+- /api/v1/schulkern.comm.v1.ConferenceRoundService/SaveConferenceRound  [roles SECRETARY,SCHOOL_ADMIN]: Makes a round, with an ID it changes one.
+- /api/v1/schulkern.comm.v1.ConferenceRoundService/SaveConferenceView  [roles TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: Keeps what the caller has narrowed the list to, for her next visit.
+- /api/v1/schulkern.comm.v1.ConferenceRoundService/UnblockConferenceTime  [roles TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: Frees a blocked time.
+
 ### ConferenceService
 
+- /api/v1/schulkern.comm.v1.ConferenceService/AnswerConference  [roles GUARDIAN]: Answers a round without choosing a slot: another date if possible, no conference, or nothing any more.
 - /api/v1/schulkern.comm.v1.ConferenceService/BookConference  [roles GUARDIAN]: Books a slot for a child.
 - /api/v1/schulkern.comm.v1.ConferenceService/CancelConference  [roles GUARDIAN,TEACHER,SECRETARY,SCHOOL_ADMIN]: Cancels a conference.
 - /api/v1/schulkern.comm.v1.ConferenceService/CancelConferenceDay  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Cancels all conferences of a teacher on a day that have not begun and takes back her slots, with one message to all: she is ill.
@@ -128,7 +149,7 @@
 - /api/v1/schulkern.comm.v1.ConferenceService/JoinConference  [roles GUARDIAN]: Joins the conference the other parent booked for the child, where both come to the same slot.
 - /api/v1/schulkern.comm.v1.ConferenceService/ListFamilyConferences  [read only; roles GUARDIAN]: The slots offered to the caller's children, by child and teacher, with her own bookings; slots that have begun are left out.
 - /api/v1/schulkern.comm.v1.ConferenceService/ListTeacherConferences  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The slots of the caller from today on with their bookings, by day; for the office those of every teacher.
-- /api/v1/schulkern.comm.v1.ConferenceService/MoveConference  [roles GUARDIAN]: Moves the caller's conference to another free slot of the series in one step: the new slot is hers before the old one is free, and when somebody else was faster nothing changes.
+- /api/v1/schulkern.comm.v1.ConferenceService/MoveConference  [roles GUARDIAN,TEACHER,SECRETARY,SCHOOL_ADMIN]: Moves the caller's conference to another free slot of the series in one step: the new slot is hers before the old one is free, and when somebody else was faster nothing changes.
 - /api/v1/schulkern.comm.v1.ConferenceService/PublishConferences  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Offers slots and tells the guardians who may book.
 - /api/v1/schulkern.comm.v1.ConferenceService/RemoveConferenceSlot  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Takes back a free slot.
 

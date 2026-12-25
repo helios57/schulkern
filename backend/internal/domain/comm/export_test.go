@@ -83,3 +83,8 @@ func QuietUntil(q *commv1.QuietHours, at time.Time) time.Time {
 func PhonesJob(pool *pgxpool.Pool, c clock.Clock) error {
 	return plain(pool, c).phonesJob(context.Background(), jobs.Job{Kind: JobPhones})
 }
+
+// FollowRound runs the look of the morning at a round.
+func FollowRound(pool *pgxpool.Pool, c clock.Clock, id string) error {
+	return plain(pool, c).followRoundJob(context.Background(), jobs.Job{Kind: JobFollowRound, Payload: stringPayload(id)})
+}

@@ -2890,6 +2890,21 @@
       "h": 844,
       "title": "Dates: the kinds (phone)"
     },
+    "ConferenceRounds.dc.html": {
+      "x": 0,
+      "y": 119654,
+      "w": 1280,
+      "h": 900,
+      "title": "Rounds of conferences",
+      "expand": "fill"
+    },
+    "ConferenceRoundsPhone.dc.html": {
+      "x": 1360,
+      "y": 119654,
+      "w": 390,
+      "h": 844,
+      "title": "Rounds of conferences (phone)"
+    },
     "DateLetters.dc.html": {
       "x": 5850,
       "y": 105847,
@@ -3645,6 +3660,8 @@
     "DateFormPhone.dc.html",
     "DateKinds.dc.html",
     "DateKindsPhone.dc.html",
+    "ConferenceRounds.dc.html",
+    "ConferenceRoundsPhone.dc.html",
     "DateLetters.dc.html",
     "DateLettersPhone.dc.html",
     "DateLetter.dc.html",

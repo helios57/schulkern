@@ -89,28 +89,37 @@ func (s *Service) followSeries(ctx context.Context, tx pgx.Tx, now time.Time, id
 	if err != nil {
 		return err
 	}
+	ended, err := followBooked(ctx, tx, now, booked, left)
+	if err != nil {
+		return err
+	}
+	if moved = moved || ended; moved {
+		if err := conferencesLive(ctx, tx, now, id, all[0].teacher); err != nil {
+			return err
+		}
+	}
+	return followSeriesLater(ctx, tx, now, id, dayOf(all[0].from))
+}
+
+// followBooked ends the conferences about the children who left and takes the guardians whose right ended off the others. It returns whether anything changed.
+func followBooked(ctx context.Context, tx pgx.Tx, now time.Time, booked []booking, left []string) (moved bool, err error) {
 	for _, b := range booked {
 		switch {
 		case slices.Contains(left, b.student) || len(b.users) == 0:
 			err = end(ctx, tx, now, b, "", false, "")
 		case len(b.users) < len(b.all):
 			if _, err = tx.Exec(ctx, `DELETE FROM conference_booking_attendees WHERE booking_id = $1::uuid AND NOT (user_id = ANY($2::uuid[]))`, b.id, b.users); err == nil {
-				err = tell(ctx, tx, now, "", KindConferenceLeft, b.student, b.slot, "", append([]string{b.slot.teacher}, b.users...)...)
+				err = tell(ctx, tx, now, "", KindConferenceLeft, b.student, b.slot, "", append(slices.Clone(b.slot.people), b.users...)...)
 			}
 		default:
 			continue
 		}
 		if err != nil {
-			return err
+			return moved, err
 		}
 		moved = true
 	}
-	if moved {
-		if err := conferencesLive(ctx, tx, now, id, all[0].teacher); err != nil {
-			return err
-		}
-	}
-	return followSeriesLater(ctx, tx, now, id, dayOf(all[0].from))
+	return moved, nil
 }
 
 // regroup marks the children who left the audience and adds those who came; it returns the new ones.

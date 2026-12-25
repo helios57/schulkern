@@ -16,6 +16,13 @@ Guardians with custody print the slip with the logins of their own child. A scho
 
 A click on any date field opens a calendar; typing stays.
 
+## 2026-12-25: rounds of conferences with slots the families choose (issue 516, first step)
+
+The office keeps templates for the conferences with parents and makes a round from one (migration 0540): the day comes from the dates of the school year, and each level has its own slots, rules and texts. Every child has a team, proposed from the last round; everybody blocks the times she is not there, single children are not invited, and the office opens the slots.
+
+The families see only the times at which their whole team is free, for brothers and sisters also times that follow each other. They can ask for another date or say that they want none. The program reminds them, assigns a slot after the deadline where the school wants it, and tells the school admins for whom there was none. The list stands by team or by person and prints as a PDF. The booking that was there stays the only one: a teacher's own slots and those of a round share the rule that nobody of the school is in two places.
+
+The demo has two templates, a round that is open and one in preparation.
 ## 2026-12-25: the form of the families (issue 490, wish 450)
 
 The school admin puts *Organisatorisches* together for each level: which blocks, in which order, and blocks of the school's own with text, number, yes or no and choice. A guardian finds it on the start page filled with what the school knows, corrects field by field, goes on later, and confirms. The office sees old and new side by side and takes each field over or declines it with a reason; half-days and lunch begin with the new school year or on a day it chooses. The other parent reads what changes (migrations 0491 and 0530).

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Gesprächsrunden</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" lang="de-CH" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{ini}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <sc-for list="{{menu}}" as="x" hint-placeholder-count="4"><a href="{{x.href}}" aria-current="{{x.cur}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{x.icon}}"/></svg><span class="sk-only-desk">{{x.label}}</span><span class="sk-only-phone">{{x.short}}</span></a></sc-for>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{ini}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead"><div style="display: flex; flex-direction: column; gap: 6px"><h1 class="sk-h1" style="margin: 0">{{title}}</h1></div><div class="sk-actions"><sc-if value="{{office}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn">Eigene Termine</button><button type="button" class="sk-btn">Runden und Vorlagen</button></sc-if></div></header>
+    <sc-if value="{{list}}" hint-placeholder-val="{{ true }}">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px 14px; align-items: end; max-width: 860px"><div class="sk-field"><label class="sk-label" for="g-r">Runde</label><select class="sk-input" id="g-r"><option>1. Elterngespräch · 10.02.2027</option><option>2. Elterngespräch · 12.05.2027</option></select></div><div class="sk-field"><label class="sk-label" for="g-s">Standort</label><select class="sk-input" id="g-s"><option>Alle</option><option>Lernwil</option><option>Spielhausen</option></select></div><div class="sk-field"><label class="sk-label" for="g-l">Stufe</label><select class="sk-input" id="g-l"><option>Alle</option><option>Mittelstufe</option><option>Oberstufe</option></select></div><div class="sk-field"><label class="sk-label" for="g-p">Person</label><select class="sk-input" id="g-p"><option>Alle</option><option>Claudia Schmid</option><option>Lukas Meier</option><option>Ruth Ammann</option></select></div><div class="sk-field"><label class="sk-label" for="g-t">Status</label><select class="sk-input" id="g-t"><option>Alle</option><option>eingetragen</option><option>von Schulkern eingeteilt</option><option>möchte anderen Termin</option><option>kein Gespräch</option><option>noch offen</option><option>nicht angemeldet</option><option>nicht eingeladen</option></select></div></div>
+    <ul class="sk-sm" style="margin: 0; padding: 0; list-style: none"><li><strong>Mittelstufe</strong> · 10.02.2027 · Eltern wählen bis 27.01.2027</li><li><strong>Oberstufe</strong> · 10.02.2027 · Eltern wählen bis 27.01.2027</li></ul>
+    <sc-if value="{{ready}}" hint-placeholder-val="{{ false }}"><div class="sk-banner" role="note" style="max-width: 860px"><div><strong style="display: block">Die Zeitslots sind noch nicht offen</strong><span>Bis dahin stehen die Gesprächsteams fest, und alle sperren die Zeiten, in denen sie nicht da sind.</span></div></div><button type="button" class="sk-btn sk-btn--primary" style="align-self: flex-start">Zeitslots öffnen und Eltern einladen</button></sc-if>
+    <section class="sk-card" style="display: flex; flex-direction: column; gap: 12px; max-width: 860px" aria-labelledby="g-b"><h2 class="sk-h3" id="g-b">Gesperrte Zeiten</h2><p class="sk-sm sk-muted" style="margin: 0">{{blockText}}</p><div style="display: flex; gap: 12px; align-items: center"><span class="sk-num" style="flex: 1">Lukas Meier, 10.02.2027, 08:00–09:00</span><sc-if value="{{canBlock}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn sk-btn--ghost">Freigeben</button></sc-if></div><sc-if value="{{canBlock}}" hint-placeholder-val="{{ true }}"><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px 14px; align-items: end; max-width: 860px"><div class="sk-field"><label class="sk-label" for="g-f">Von</label><input class="sk-input" id="g-f" type="text" autocomplete="off" value=""></div><div class="sk-field"><label class="sk-label" for="g-u">Bis</label><input class="sk-input" id="g-u" type="text" autocomplete="off" value=""></div></div><button type="button" class="sk-btn" style="align-self: flex-start">Zeit sperren</button></sc-if></section>
+    <div style="display: flex; flex-wrap: wrap; gap: 12px; max-width: 860px"><div class="sk-seg" role="group" aria-label="Ansicht"><button type="button" aria-pressed="true">nach Gesprächsteam</button><button type="button" aria-pressed="false">pro Person</button></div><button type="button" class="sk-btn">PDF</button></div>
+    <section class="sk-card" style="max-width: 860px"><h2 class="sk-h3">Lukas Meier</h2><ul style="margin: 0; padding: 0; list-style: none"><sc-if value="{{opened}}" hint-placeholder-val="{{ true }}"><li style="display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 6px 0; border-top: 1px solid var(--sk-border)"><span style="flex: 1; min-width: 180px; display: flex; flex-direction: column"><span class="sk-num sk-strong">10.02.2027, 09:15–09:35</span><span class="sk-strong">Keller Leo</span><span class="sk-sm sk-muted">Mirjam</span><span class="sk-sm">«Lesen zu Hause»</span></span><span class="sk-chip sk-chip--ok">eingetragen</span><button type="button" class="sk-btn">Bearbeiten</button></li><li style="display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 6px 0; border-top: 1px solid var(--sk-border)"><span style="flex: 1; min-width: 180px; display: flex; flex-direction: column"><span class="sk-num sk-strong">10.02.2027, 09:50–10:10</span><span class="sk-strong">Wyss Mael</span><span class="sk-sm sk-muted">Reto, Sandra</span></span><span class="sk-chip sk-chip--ok">von Schulkern eingeteilt</span><button type="button" class="sk-btn">Bearbeiten</button></li><li style="display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 6px 0; border-top: 1px solid var(--sk-border)"><span style="flex: 1; min-width: 180px; display: flex; flex-direction: column"><span class="sk-strong">Keller Norah</span><span class="sk-sm sk-muted">Mirjam</span><span class="sk-sm">«Lieber am Abend»</span></span><span class="sk-chip sk-chip--warn">möchte anderen Termin</span><button type="button" class="sk-btn">Bearbeiten</button></li><li style="display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 6px 0; border-top: 1px solid var(--sk-border)"><span style="flex: 1; min-width: 180px; display: flex; flex-direction: column"><span class="sk-strong">Bucher Elin</span><span class="sk-sm sk-muted">Eva, Marc</span></span><span class="sk-chip">nicht angemeldet</span><button type="button" class="sk-btn">Bearbeiten</button></li></sc-if><sc-if value="{{ready}}" hint-placeholder-val="{{ false }}"><li style="display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 6px 0; border-top: 1px solid var(--sk-border)"><span style="flex: 1; min-width: 180px; display: flex; flex-direction: column"><span class="sk-strong">Keller Leo</span><span class="sk-sm sk-muted">Mirjam</span></span><span class="sk-chip">noch nicht eingeladen</span><button type="button" class="sk-btn">Bearbeiten</button></li><li style="display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 6px 0; border-top: 1px solid var(--sk-border)"><span style="flex: 1; min-width: 180px; display: flex; flex-direction: column"><span class="sk-strong">Wyss Mael</span><span class="sk-sm sk-muted">Reto, Sandra</span><span class="sk-sm">Grund: Es gab schon mehrere Gespräche</span></span><span class="sk-chip">nicht eingeladen</span><button type="button" class="sk-btn">Bearbeiten</button></li></sc-if></ul></section>
+    </sc-if>
+    <sc-if value="{{child}}" hint-placeholder-val="{{ false }}"><section class="sk-sheet" style="display: flex; flex-direction: column; gap: 16px; max-width: 560px" aria-labelledby="g-c">
+      <h2 class="sk-h2" id="g-c">Keller Norah</h2>
+      <div class="sk-banner" role="note"><div><strong style="display: block">Die Familie möchte wenn möglich einen anderen Termin.</strong><span>«Lieber am Abend»</span></div></div>
+      <h3 class="sk-h3">Termin</h3><div class="sk-field"><label class="sk-label" for="g-z">Freie Zeit wählen</label><select class="sk-input" id="g-z"><option>–</option><option>10.02.2027, 08:40–09:15</option></select></div><button type="button" class="sk-btn sk-btn--primary" style="align-self: flex-start">Eintragen</button>
+      <div class="sk-field"><label class="sk-label" for="g-m">Nachricht (freiwillig)</label><textarea class="sk-input" id="g-m" rows="2"></textarea></div><p class="sk-sm sk-muted" style="margin: 0">Die Eltern werden informiert und wählen einen freien Zeitslot.</p><div class="sk-actions"><button type="button" class="sk-btn">Kein anderer Termin möglich</button><button type="button" class="sk-btn sk-btn--soft">Eigenen Termin eröffnen</button></div>
+      <h3 class="sk-h3">Gesprächsteam</h3><div class="sk-row"><span style="flex: 1">Lukas Meier</span><button type="button" class="sk-btn sk-btn--ghost" aria-label="Lukas Meier entfernen">×</button></div><div class="sk-field"><label class="sk-label" for="g-a">Person hinzufügen</label><select class="sk-input" id="g-a"><option>–</option><option>Claudia Schmid</option><option>Ruth Ammann</option></select></div>
+      <label class="sk-check"><input type="checkbox">Zwei getrennte Gespräche für getrennte Eltern</label><label class="sk-check"><input type="checkbox">Nicht einladen</label><button type="button" class="sk-btn sk-btn--primary" style="align-self: flex-start">Speichern</button>
+      <div class="sk-field"><label class="sk-label" for="g-i">Interne Bemerkung (nur für das Team)</label><textarea class="sk-input" id="g-i" rows="3"></textarea></div><button type="button" class="sk-btn" style="align-self: flex-start">Bemerkung speichern</button>
+    </section></sc-if>
+    <sc-if value="{{plan}}" hint-placeholder-val="{{ false }}"><section class="sk-card" style="display: flex; flex-direction: column; gap: 16px; max-width: 860px" aria-labelledby="g-v">
+      <h2 class="sk-h2" id="g-v">Vorlage bearbeiten</h2><div class="sk-field"><label class="sk-label" for="g-n">Name</label><input class="sk-input" id="g-n" type="text" autocomplete="off" value="1. Elterngespräch"></div>
+      <h3 class="sk-h3">Mittelstufe</h3><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px 14px; align-items: end; max-width: 860px"><div class="sk-field"><label class="sk-label" for="g-w">Stufe</label><select class="sk-input" id="g-w"><option>Mittelstufe</option><option>Oberstufe</option><option>Alle Stufen</option></select></div><div class="sk-field"><label class="sk-label" for="g-x">Standort</label><select class="sk-input" id="g-x"><option>Alle Standorte</option><option>Lernwil</option><option>Spielhausen</option></select></div><div class="sk-field"><label class="sk-label" for="g-y">Für wen</label><select class="sk-input" id="g-y"><option>Für alle Eltern</option><option>Freiwillig, auf Anmeldung</option></select></div></div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px 14px; align-items: end; max-width: 860px"><div class="sk-field"><label class="sk-label" for="g-d">Frist, Tage vor dem Gespräch</label><input class="sk-input" id="g-d" type="text" autocomplete="off" value="14"></div><div class="sk-field"><label class="sk-label" for="g-e">Dauer in Minuten</label><input class="sk-input" id="g-e" type="text" autocomplete="off" value="20"></div></div>
+      <details><summary>Zeiten berechnen</summary><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px 14px; align-items: end; max-width: 860px"><div class="sk-field"><label class="sk-label" for="g-g">Beginn</label><input class="sk-input" id="g-g" type="text" autocomplete="off" value="08:00"></div><div class="sk-field"><label class="sk-label" for="g-h">Pause in Minuten</label><input class="sk-input" id="g-h" type="text" autocomplete="off" value="5"></div><div class="sk-field"><label class="sk-label" for="g-j">Anzahl</label><input class="sk-input" id="g-j" type="text" autocomplete="off" value="12"></div></div></details>
+      <div class="sk-field"><label class="sk-label" for="g-k">Beginn der Zeitslots</label><textarea class="sk-input" id="g-k" rows="2">08:00, 08:25, 08:50, 09:15, 09:50, 10:15, 10:40</textarea><div class="sk-help">Einzelne Zeiten lassen sich ändern oder löschen, zum Beispiel für eine Pause.</div></div>
+      <label class="sk-check"><input type="checkbox" checked>Eltern erinnern, die sich nicht gemeldet haben</label><div class="sk-field"><label class="sk-label" for="g-q">Tage vor der Frist</label><input class="sk-input" id="g-q" type="text" autocomplete="off" value="3"></div><details><summary>Text der Erinnerung</summary><textarea class="sk-input" rows="2" aria-label="Deutsch">Bitte tragen Sie sich bis am {{frist}} für das Elterngespräch von {{vorname}} ein.</textarea></details>
+      <label class="sk-check"><input type="checkbox" checked>Nach der Frist automatisch einteilen</label>
+      <div class="sk-actions"><button type="button" class="sk-btn">Zurück</button><button type="button" class="sk-btn sk-btn--danger">Vorlage löschen</button><button type="button" class="sk-btn sk-btn--primary">Speichern</button></div>
+    </section></sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Liste","options":["Liste","In Vorbereitung","Kind bearbeiten","Vorlage","Betreuung"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {};
+  }
+  renderVals() {
+    const stand = this.props.stand ?? "Liste";
+    // the board state is a tweak; the buttons of the board move on from it
+    if (this._p !== stand) { this._p = stand; for (const k of Object.keys(this.state)) delete this.state[k]; }
+    const is = (...a) => a.indexOf(stand) >= 0;
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const PEOPLE = {"kt": {"who": "Karin Tobler", "ini": "KT", "roleName": "Schulleitung", "menu": [{"href": "Dashboard.dc.html", "icon": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "label": "Übersicht", "short": "Übersicht"}, {"href": "People.dc.html", "icon": "M9 5a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM2.500 20c.800-3.500 3.300-5 6.500-5s5.700 1.500 6.500 5M16 6a3 3 0 0 1 0 6M18 15c2 .600 3.300 2.200 3.800 5", "label": "Personen", "short": "Personen"}, {"href": "Announcements.dc.html", "icon": "M4 6h16v12H4zM4 7l8 6 8-6", "label": "Post", "short": "Post"}, {"href": "SettingsSchool.dc.html", "icon": "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.500 1.500M16.900 16.900l1.500 1.500M18.400 5.600l-1.500 1.500M7.100 16.900l-1.500 1.500", "label": "Einstellungen", "short": "Schule"}]}};
+    const me = stand === "Betreuung" ? { who: "Claudia Schmid", ini: "CS", roleName: "Betreuung", menu: [{ href: "ConferenceRounds.dc.html", icon: "M4 6h16v12H4zM4 7l8 6 8-6", label: "Post", short: "Post" }] } : PEOPLE.kt;
+    const base = {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 900px',
+      who: me.who, ini: me.ini, roleName: me.roleName,
+      menu: me.menu.map((x) => Object.assign({ cur: x.label === 'Post' ? 'page' : 'false' }, x))
+    };
+    return Object.assign(base, { title: is('Vorlage') ? 'Runden und Vorlagen' : 'Gesprächsrunden', office: !is('Betreuung'), list: is('Liste', 'In Vorbereitung', 'Betreuung'), ready: is('In Vorbereitung'), opened: is('Liste', 'Betreuung'), child: is('Kind bearbeiten'), plan: is('Vorlage'), canBlock: !is('Betreuung'), blockText: is('Betreuung') ? 'Die Zeitslots sind offen. Eine Zeit sperrt jetzt das Sekretariat.' : 'In diesen Zeiten bist du nicht da. Eltern sehen sie nicht.', frist: '{Frist}', vorname: '{Vorname}' });
+  }
+}
+</script>
+</body>
+</html>

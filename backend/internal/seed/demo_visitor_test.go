@@ -134,6 +134,8 @@ var visitorSettings = [][2]string{
 	{"quiet_hours", `UPDATE quiet_hours SET starts_at = '20:00', weekend = false`},
 	{"auto_replies", `UPDATE auto_replies SET body = body || ' x'`},
 	{"photo_audiences", `UPDATE photo_audiences SET name = name || ' neu', offered = false`},
+	{"conference_plans", `INSERT INTO conference_plans (name) VALUES ('Runde der Besucher')`},
+	{"conference_plan_groups", `INSERT INTO conference_plan_groups (plan_id, minutes, starts, for_all, deadline_days, remind, remind_days, assign) SELECT plan_id, 7, '{08:00}', true, 1, true, 1, true FROM conference_plans WHERE name = 'Runde der Besucher'`},
 	{"comm_settings", `UPDATE comm_settings SET attachment_types = '{image/png}', attachment_max_mb = 1, separate_conferences = false, phone_list = false, phone_list_per = 'CLASS', phone_list_entries = 5, row_version = row_version + 1`},
 }
 

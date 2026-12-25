@@ -313,6 +313,28 @@ var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Messag
 			Audience: &commv1.Audience{Kind: commv1.AudienceKind_AUDIENCE_KIND_CLASSES, Ids: []string{w.neutral["class_id"]}}, Day: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 11},
 			First: "17:00", Count: 4, Minutes: 15, SeparateParents: true}}
 	},
+	"/schulkern.comm.v1.ConferenceRoundService/SaveConferenceRound": func(w *walkWorld, _ *testfx.RPC) []proto.Message { return []proto.Message{walkRound(w)} },
+	"/schulkern.comm.v1.ConferenceRoundService/SaveConferencePlan": func(*walkWorld, *testfx.RPC) []proto.Message {
+		return []proto.Message{&commv1.SaveConferencePlanRequest{IdempotencyKey: uuid.New().String(), Plan: &commv1.ConferencePlan{Name: "Rundgang " + uuid.New().String()[:8], Groups: []*commv1.ConferenceSettings{walkSettings()}}}}
+	},
+	"/schulkern.comm.v1.ConferenceRoundService/RemoveConferencePlan": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
+		return []proto.Message{&commv1.RemoveConferencePlanRequest{IdempotencyKey: uuid.New().String(), Version: 1, PlanId: w.text(`INSERT INTO conference_plans (name) VALUES (gen_random_uuid()::text) RETURNING plan_id::text`)}}
+	},
+	"/schulkern.comm.v1.ConferenceRoundService/RemoveConferenceRound": func(w *walkWorld, who *testfx.RPC) []proto.Message {
+		id := freshRound(w, who)
+		return []proto.Message{&commv1.RemoveConferenceRoundRequest{IdempotencyKey: uuid.New().String(), RoundId: id, Version: 1}}
+	},
+	"/schulkern.comm.v1.ConferenceRoundService/OpenConferenceRound": func(w *walkWorld, who *testfx.RPC) []proto.Message {
+		id := freshRound(w, who)
+		return []proto.Message{&commv1.OpenConferenceRoundRequest{IdempotencyKey: uuid.New().String(), RoundId: id, Version: 1}}
+	},
+	"/schulkern.comm.v1.ConferenceRoundService/SaveConferenceChild": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
+		version, err := strconv.ParseInt(w.text(`SELECT row_version::text FROM conference_round_students WHERE round_id = $1::uuid AND student_id = $2::uuid`, w.neutral["round_id"], w.neutral["student_id"]), 10, 64)
+		if err != nil {
+			w.t.Fatal(err)
+		}
+		return []proto.Message{&commv1.SaveConferenceChildRequest{IdempotencyKey: uuid.New().String(), RoundId: w.neutral["round_id"], StudentId: w.neutral["student_id"], Version: version, Team: []string{w.neutral["user_id"]}}}
+	},
 	// The windows as they are, one of them at another time: whom it touches is asked before it is saved.
 	"/schulkern.core.v1.SettingsService/SaveTimeWindows": func(w *walkWorld, who *testfx.RPC) []proto.Message {
 		var out []proto.Message
@@ -398,4 +420,23 @@ func letterToTheClass(w *walkWorld) *commv1.SaveAnnouncementRequest {
 	return &commv1.SaveAnnouncementRequest{IdempotencyKey: uuid.New().String(), Publish: true, Content: &commv1.AnnouncementContent{
 		Kind: commv1.AnnouncementKind_ANNOUNCEMENT_KIND_LETTER, Title: "Rundgang", Text: "An alle.",
 		Audience: &commv1.Audience{Kind: commv1.AudienceKind_AUDIENCE_KIND_CLASSES, Ids: []string{w.neutral["class_id"]}}}}
+}
+
+func walkSettings() *commv1.ConferenceSettings {
+	return &commv1.ConferenceSettings{Minutes: 20, Starts: []string{"08:00"}, ForAll: true, DeadlineDays: 7, Remind: true, RemindDays: 3, Assign: true}
+}
+
+// walkRound is a round of conferences for the whole school.
+func walkRound(w *walkWorld) *commv1.SaveConferenceRoundRequest {
+	return &commv1.SaveConferenceRoundRequest{IdempotencyKey: uuid.New().String(), Round: &commv1.ConferenceRound{Name: "Rundgang", Groups: []*commv1.ConferenceGroup{{Settings: walkSettings(),
+		DateId: w.text(`SELECT date_id::text FROM school_dates WHERE first_day = '2027-01-20' LIMIT 1`), Deadline: &commonv1.LocalDate{Year: 2027, Month: 1, Day: 13}}}}}
+}
+
+// freshRound makes a round as the caller; "" when she may not.
+func freshRound(w *walkWorld, who *testfx.RPC) string {
+	var saved commv1.SaveConferenceRoundResponse
+	if code, _ := who.Unary("/schulkern.comm.v1.ConferenceRoundService/SaveConferenceRound", walkRound(w), &saved); code != 0 {
+		return ""
+	}
+	return saved.RoundId
 }

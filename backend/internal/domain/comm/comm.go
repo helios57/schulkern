@@ -21,12 +21,16 @@ func Feature() feature.Feature {
 	return feature.Feature{
 		Name:       Name,
 		SchoolYear: feature.SchoolYear{Nothing: "announcements, conferences and consents belong to a day or to a child, not to a school year"},
-		Services:   []*grpc.ServiceDesc{&commv1.AnnouncementService_ServiceDesc, &commv1.ConferenceService_ServiceDesc, &commv1.ConsentService_ServiceDesc, &commv1.MessageService_ServiceDesc, &commv1.ChildCalendarService_ServiceDesc, &commv1.PhoneListService_ServiceDesc, &commv1.CommSettingsService_ServiceDesc},
+		Services:   []*grpc.ServiceDesc{&commv1.AnnouncementService_ServiceDesc, &commv1.ConferenceService_ServiceDesc, &commv1.ConferenceRoundService_ServiceDesc, &commv1.ConsentService_ServiceDesc, &commv1.MessageService_ServiceDesc, &commv1.ChildCalendarService_ServiceDesc, &commv1.PhoneListService_ServiceDesc, &commv1.CommSettingsService_ServiceDesc},
+		Maintain:   Retention,
 		Register: func(r *feature.Registrar) error {
 			s := NewService(r.Deps)
 			r.Service(&commv1.AnnouncementService_ServiceDesc, AnnouncementService{Service: s})
 			// The conferences with parents (slice 8A.6).
 			r.Service(&commv1.ConferenceService_ServiceDesc, ConferenceService{Service: s})
+			// The rounds of conferences (slice 9B.40).
+			r.Service(&commv1.ConferenceRoundService_ServiceDesc, RoundService{Service: s})
+			r.Job(JobFollowRound, s.followRoundJob)
 			// The photo consent and the consent forms (slice 8A.8).
 			r.Service(&commv1.ConsentService_ServiceDesc, ConsentService{Service: s})
 			// The messages between a family and the school (slice 8A.3).

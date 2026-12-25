@@ -70,6 +70,49 @@ export function conferenceWarningToJSON(object: ConferenceWarning): string {
   }
 }
 
+/** What a family answers in a round. */
+export enum ConferenceAnswer {
+  /** CONFERENCE_ANSWER_UNSPECIFIED - No answer yet. */
+  CONFERENCE_ANSWER_UNSPECIFIED = 0,
+  /** CONFERENCE_ANSWER_OTHER - Another date if possible. */
+  CONFERENCE_ANSWER_OTHER = 1,
+  /** CONFERENCE_ANSWER_NONE - No conference. */
+  CONFERENCE_ANSWER_NONE = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function conferenceAnswerFromJSON(object: any): ConferenceAnswer {
+  switch (object) {
+    case 0:
+    case "CONFERENCE_ANSWER_UNSPECIFIED":
+      return ConferenceAnswer.CONFERENCE_ANSWER_UNSPECIFIED;
+    case 1:
+    case "CONFERENCE_ANSWER_OTHER":
+      return ConferenceAnswer.CONFERENCE_ANSWER_OTHER;
+    case 2:
+    case "CONFERENCE_ANSWER_NONE":
+      return ConferenceAnswer.CONFERENCE_ANSWER_NONE;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return ConferenceAnswer.UNRECOGNIZED;
+  }
+}
+
+export function conferenceAnswerToJSON(object: ConferenceAnswer): string {
+  switch (object) {
+    case ConferenceAnswer.CONFERENCE_ANSWER_UNSPECIFIED:
+      return "CONFERENCE_ANSWER_UNSPECIFIED";
+    case ConferenceAnswer.CONFERENCE_ANSWER_OTHER:
+      return "CONFERENCE_ANSWER_OTHER";
+    case ConferenceAnswer.CONFERENCE_ANSWER_NONE:
+      return "CONFERENCE_ANSWER_NONE";
+    case ConferenceAnswer.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 /** A slot as a guardian sees it. */
 export interface FamilySlot {
   /** The slot. */
@@ -78,8 +121,10 @@ export interface FamilySlot {
   startsAt: string;
   /** Its end, "16:30". */
   endsAt: string;
-  /** It can be booked; false for a taken one, whoever took it. */
+  /** It can be booked; false for a taken one, whoever took it. A round shows free ones alone. */
   free: boolean;
+  /** The conference of a brother or a sister just before or after it, "Lina 08:50"; empty without one. */
+  beside: string;
 }
 
 /** A conference as its guardian sees it. */
@@ -110,6 +155,10 @@ export interface FamilyBooking {
   studentId: string;
   /** The slot. */
   slotId: string;
+  /** The family can no longer change it: the deadline of the round is over. */
+  fixed: boolean;
+  /** What the family wrote. */
+  note: string;
 }
 
 /** A conference the school cancelled, while the caller has no new one. */
@@ -124,6 +173,46 @@ export interface CancelledConference {
   byName: string;
   /** The message; empty for none. */
   message: string;
+}
+
+/** A round, on its slots. */
+export interface FamilyRound {
+  /** The name of the round. */
+  name: string;
+  /** The last day on which the family chooses. */
+  until:
+    | LocalDate
+    | undefined;
+  /** That day is over. */
+  over: boolean;
+  /** For all families; else only for those who want a conference. */
+  forAll: boolean;
+  /** Whoever does not answer is assigned a slot. */
+  assign: boolean;
+  /** What the family answered. */
+  answer: ConferenceAnswer;
+  /** What it wrote with the answer. */
+  note: string;
+}
+
+/** Slots of two or more children that follow each other. */
+export interface SiblingSlots {
+  /** One slot per child, by time. */
+  slots: SiblingSlot[];
+}
+
+/** The slot of one child in a suggestion. */
+export interface SiblingSlot {
+  /** The slot. */
+  slotId: string;
+  /** The child. */
+  studentId: string;
+  /** Her first name. */
+  studentName: string;
+  /** Its beginning. */
+  startsAt: string;
+  /** Its day. */
+  day: LocalDate | undefined;
 }
 
 /** The slots of a teacher offered to one child of the caller. */
@@ -160,7 +249,11 @@ export interface FamilyConference {
    * The conference of another guardian for this child that the caller may join, also when no slot is free; unset without one, with one of
    * her own, and when the two do not know of each other.
    */
-  theirs: FamilyBooking | undefined;
+  theirs:
+    | FamilyBooking
+    | undefined;
+  /** The round; unset for the slots a teacher offers by herself. */
+  round: FamilyRound | undefined;
 }
 
 /** Lists the conferences of the caller's family. */
@@ -173,6 +266,8 @@ export interface ListFamilyConferencesResponse {
   bookings: FamilyBooking[];
   /** The slots offered to her children. */
   conferences: FamilyConference[];
+  /** For several children who still need a slot in a round: times that follow each other. */
+  together: SiblingSlots[];
 }
 
 /** Books a slot. */
@@ -215,6 +310,8 @@ export interface MoveConferenceRequest {
   slotId: string;
   /** Move although the caller has another conference at this time. */
   acceptOverlap: boolean;
+  /** The view she calls in, as in CancelConferenceRequest. */
+  view?: Role | undefined;
 }
 
 /** The moved conference, or why the caller is asked first. */
@@ -401,6 +498,8 @@ export interface GetConferenceFormResponse {
   teachers: AudienceOption[];
   /** The offerings the teacher teaches with confirmed participants; empty without a feature that has lessons. */
   offerings: AudienceOption[];
+  /** The open rounds the slots can count for. */
+  rounds: AudienceOption[];
 }
 
 /** Offers slots. */
@@ -431,6 +530,8 @@ export interface PublishConferencesRequest {
   separateParents: boolean;
   /** A message to the guardians, at most 500 characters. */
   message: string;
+  /** The round these slots count for; empty for none. For one child the team she has in the round comes, for several the teacher alone. */
+  roundId: string;
 }
 
 /** The slots are offered. */
@@ -449,6 +550,24 @@ export interface RemoveConferenceSlotRequest {
 
 /** The slot is gone. */
 export interface RemoveConferenceSlotResponse {
+}
+
+/** Answers a round. */
+export interface AnswerConferenceRequest {
+  /** A UUID made by the client: the same key runs the command once. */
+  idempotencyKey: string;
+  /** The series of the round. */
+  seriesId: string;
+  /** The child. */
+  studentId: string;
+  /** The answer; unspecified takes it back. */
+  answer: ConferenceAnswer;
+  /** A remark, at most 200 characters. */
+  note: string;
+}
+
+/** The answer is stored. */
+export interface AnswerConferenceResponse {
 }
 
 /** Enters a family. */
@@ -482,7 +601,7 @@ export interface ConferencesChanged {
 }
 
 function createBaseFamilySlot(): FamilySlot {
-  return { slotId: "", startsAt: "", endsAt: "", free: false };
+  return { slotId: "", startsAt: "", endsAt: "", free: false, beside: "" };
 }
 
 export const FamilySlot: MessageFns<FamilySlot> = {
@@ -498,6 +617,9 @@ export const FamilySlot: MessageFns<FamilySlot> = {
     }
     if (message.free !== false) {
       writer.uint32(32).bool(message.free);
+    }
+    if (message.beside !== "") {
+      writer.uint32(42).string(message.beside);
     }
     return writer;
   },
@@ -547,6 +669,14 @@ export const FamilySlot: MessageFns<FamilySlot> = {
             message.free = reader.bool();
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.beside = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -577,6 +707,7 @@ export const FamilySlot: MessageFns<FamilySlot> = {
         ? globalThis.String(object.ends_at)
         : "",
       free: isSet(object.free) ? globalThis.Boolean(object.free) : false,
+      beside: isSet(object.beside) ? globalThis.String(object.beside) : "",
     };
   },
 
@@ -594,6 +725,9 @@ export const FamilySlot: MessageFns<FamilySlot> = {
     if (message.free !== false) {
       obj.free = message.free;
     }
+    if (message.beside !== "") {
+      obj.beside = message.beside;
+    }
     return obj;
   },
 
@@ -606,6 +740,7 @@ export const FamilySlot: MessageFns<FamilySlot> = {
     message.startsAt = object.startsAt ?? "";
     message.endsAt = object.endsAt ?? "";
     message.free = object.free ?? false;
+    message.beside = object.beside ?? "";
     return message;
   },
 };
@@ -624,6 +759,8 @@ function createBaseFamilyBooking(): FamilyBooking {
     seriesId: "",
     studentId: "",
     slotId: "",
+    fixed: false,
+    note: "",
   };
 }
 
@@ -664,6 +801,12 @@ export const FamilyBooking: MessageFns<FamilyBooking> = {
     }
     if (message.slotId !== "") {
       writer.uint32(98).string(message.slotId);
+    }
+    if (message.fixed !== false) {
+      writer.uint32(104).bool(message.fixed);
+    }
+    if (message.note !== "") {
+      writer.uint32(114).string(message.note);
     }
     return writer;
   },
@@ -777,6 +920,22 @@ export const FamilyBooking: MessageFns<FamilyBooking> = {
             message.slotId = reader.string();
             continue;
           }
+          case 13: {
+            if (tag !== 104) {
+              break;
+            }
+
+            message.fixed = reader.bool();
+            continue;
+          }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.note = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -843,6 +1002,8 @@ export const FamilyBooking: MessageFns<FamilyBooking> = {
         : isSet(object.slot_id)
         ? globalThis.String(object.slot_id)
         : "",
+      fixed: isSet(object.fixed) ? globalThis.Boolean(object.fixed) : false,
+      note: isSet(object.note) ? globalThis.String(object.note) : "",
     };
   },
 
@@ -884,6 +1045,12 @@ export const FamilyBooking: MessageFns<FamilyBooking> = {
     if (message.slotId !== "") {
       obj.slotId = message.slotId;
     }
+    if (message.fixed !== false) {
+      obj.fixed = message.fixed;
+    }
+    if (message.note !== "") {
+      obj.note = message.note;
+    }
     return obj;
   },
 
@@ -904,6 +1071,8 @@ export const FamilyBooking: MessageFns<FamilyBooking> = {
     message.seriesId = object.seriesId ?? "";
     message.studentId = object.studentId ?? "";
     message.slotId = object.slotId ?? "";
+    message.fixed = object.fixed ?? false;
+    message.note = object.note ?? "";
     return message;
   },
 };
@@ -1033,6 +1202,395 @@ export const CancelledConference: MessageFns<CancelledConference> = {
   },
 };
 
+function createBaseFamilyRound(): FamilyRound {
+  return { name: "", until: undefined, over: false, forAll: false, assign: false, answer: 0, note: "" };
+}
+
+export const FamilyRound: MessageFns<FamilyRound> = {
+  encode(message: FamilyRound, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.name !== "") {
+      writer.uint32(10).string(message.name);
+    }
+    if (message.until !== undefined) {
+      LocalDate.encode(message.until, writer.uint32(18).fork()).join();
+    }
+    if (message.over !== false) {
+      writer.uint32(24).bool(message.over);
+    }
+    if (message.forAll !== false) {
+      writer.uint32(32).bool(message.forAll);
+    }
+    if (message.assign !== false) {
+      writer.uint32(40).bool(message.assign);
+    }
+    if (message.answer !== 0) {
+      writer.uint32(48).int32(message.answer);
+    }
+    if (message.note !== "") {
+      writer.uint32(58).string(message.note);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FamilyRound {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseFamilyRound();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.until = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.over = reader.bool();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.forAll = reader.bool();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.assign = reader.bool();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.answer = reader.int32() as any;
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.note = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): FamilyRound {
+    return {
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      until: isSet(object.until) ? LocalDate.fromJSON(object.until) : undefined,
+      over: isSet(object.over) ? globalThis.Boolean(object.over) : false,
+      forAll: isSet(object.forAll)
+        ? globalThis.Boolean(object.forAll)
+        : isSet(object.for_all)
+        ? globalThis.Boolean(object.for_all)
+        : false,
+      assign: isSet(object.assign) ? globalThis.Boolean(object.assign) : false,
+      answer: isSet(object.answer) ? conferenceAnswerFromJSON(object.answer) : 0,
+      note: isSet(object.note) ? globalThis.String(object.note) : "",
+    };
+  },
+
+  toJSON(message: FamilyRound): unknown {
+    const obj: any = {};
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.until !== undefined) {
+      obj.until = LocalDate.toJSON(message.until);
+    }
+    if (message.over !== false) {
+      obj.over = message.over;
+    }
+    if (message.forAll !== false) {
+      obj.forAll = message.forAll;
+    }
+    if (message.assign !== false) {
+      obj.assign = message.assign;
+    }
+    if (message.answer !== 0) {
+      obj.answer = conferenceAnswerToJSON(message.answer);
+    }
+    if (message.note !== "") {
+      obj.note = message.note;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<FamilyRound>): FamilyRound {
+    return FamilyRound.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<FamilyRound>): FamilyRound {
+    const message = createBaseFamilyRound();
+    message.name = object.name ?? "";
+    message.until = (object.until !== undefined && object.until !== null)
+      ? LocalDate.fromPartial(object.until)
+      : undefined;
+    message.over = object.over ?? false;
+    message.forAll = object.forAll ?? false;
+    message.assign = object.assign ?? false;
+    message.answer = object.answer ?? 0;
+    message.note = object.note ?? "";
+    return message;
+  },
+};
+
+function createBaseSiblingSlots(): SiblingSlots {
+  return { slots: [] };
+}
+
+export const SiblingSlots: MessageFns<SiblingSlots> = {
+  encode(message: SiblingSlots, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.slots) {
+      SiblingSlot.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiblingSlots {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiblingSlots();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.slots.push(SiblingSlot.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SiblingSlots {
+    return {
+      slots: globalThis.Array.isArray(object?.slots) ? object.slots.map((e: any) => SiblingSlot.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: SiblingSlots): unknown {
+    const obj: any = {};
+    if (message.slots?.length) {
+      obj.slots = message.slots.map((e) => SiblingSlot.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SiblingSlots>): SiblingSlots {
+    return SiblingSlots.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SiblingSlots>): SiblingSlots {
+    const message = createBaseSiblingSlots();
+    message.slots = object.slots?.map((e) => SiblingSlot.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseSiblingSlot(): SiblingSlot {
+  return { slotId: "", studentId: "", studentName: "", startsAt: "", day: undefined };
+}
+
+export const SiblingSlot: MessageFns<SiblingSlot> = {
+  encode(message: SiblingSlot, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.slotId !== "") {
+      writer.uint32(10).string(message.slotId);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    if (message.studentName !== "") {
+      writer.uint32(26).string(message.studentName);
+    }
+    if (message.startsAt !== "") {
+      writer.uint32(34).string(message.startsAt);
+    }
+    if (message.day !== undefined) {
+      LocalDate.encode(message.day, writer.uint32(42).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiblingSlot {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiblingSlot();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.slotId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.studentName = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.startsAt = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.day = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SiblingSlot {
+    return {
+      slotId: isSet(object.slotId)
+        ? globalThis.String(object.slotId)
+        : isSet(object.slot_id)
+        ? globalThis.String(object.slot_id)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      studentName: isSet(object.studentName)
+        ? globalThis.String(object.studentName)
+        : isSet(object.student_name)
+        ? globalThis.String(object.student_name)
+        : "",
+      startsAt: isSet(object.startsAt)
+        ? globalThis.String(object.startsAt)
+        : isSet(object.starts_at)
+        ? globalThis.String(object.starts_at)
+        : "",
+      day: isSet(object.day) ? LocalDate.fromJSON(object.day) : undefined,
+    };
+  },
+
+  toJSON(message: SiblingSlot): unknown {
+    const obj: any = {};
+    if (message.slotId !== "") {
+      obj.slotId = message.slotId;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.studentName !== "") {
+      obj.studentName = message.studentName;
+    }
+    if (message.startsAt !== "") {
+      obj.startsAt = message.startsAt;
+    }
+    if (message.day !== undefined) {
+      obj.day = LocalDate.toJSON(message.day);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SiblingSlot>): SiblingSlot {
+    return SiblingSlot.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SiblingSlot>): SiblingSlot {
+    const message = createBaseSiblingSlot();
+    message.slotId = object.slotId ?? "";
+    message.studentId = object.studentId ?? "";
+    message.studentName = object.studentName ?? "";
+    message.startsAt = object.startsAt ?? "";
+    message.day = (object.day !== undefined && object.day !== null) ? LocalDate.fromPartial(object.day) : undefined;
+    return message;
+  },
+};
+
 function createBaseFamilyConference(): FamilyConference {
   return {
     seriesId: "",
@@ -1048,6 +1606,7 @@ function createBaseFamilyConference(): FamilyConference {
     booked: false,
     cancelled: undefined,
     theirs: undefined,
+    round: undefined,
   };
 }
 
@@ -1091,6 +1650,9 @@ export const FamilyConference: MessageFns<FamilyConference> = {
     }
     if (message.theirs !== undefined) {
       FamilyBooking.encode(message.theirs, writer.uint32(106).fork()).join();
+    }
+    if (message.round !== undefined) {
+      FamilyRound.encode(message.round, writer.uint32(114).fork()).join();
     }
     return writer;
   },
@@ -1212,6 +1774,14 @@ export const FamilyConference: MessageFns<FamilyConference> = {
             message.theirs = FamilyBooking.decode(reader, reader.uint32());
             continue;
           }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.round = FamilyRound.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1265,6 +1835,7 @@ export const FamilyConference: MessageFns<FamilyConference> = {
       booked: isSet(object.booked) ? globalThis.Boolean(object.booked) : false,
       cancelled: isSet(object.cancelled) ? CancelledConference.fromJSON(object.cancelled) : undefined,
       theirs: isSet(object.theirs) ? FamilyBooking.fromJSON(object.theirs) : undefined,
+      round: isSet(object.round) ? FamilyRound.fromJSON(object.round) : undefined,
     };
   },
 
@@ -1309,6 +1880,9 @@ export const FamilyConference: MessageFns<FamilyConference> = {
     if (message.theirs !== undefined) {
       obj.theirs = FamilyBooking.toJSON(message.theirs);
     }
+    if (message.round !== undefined) {
+      obj.round = FamilyRound.toJSON(message.round);
+    }
     return obj;
   },
 
@@ -1333,6 +1907,9 @@ export const FamilyConference: MessageFns<FamilyConference> = {
       : undefined;
     message.theirs = (object.theirs !== undefined && object.theirs !== null)
       ? FamilyBooking.fromPartial(object.theirs)
+      : undefined;
+    message.round = (object.round !== undefined && object.round !== null)
+      ? FamilyRound.fromPartial(object.round)
       : undefined;
     return message;
   },
@@ -1391,7 +1968,7 @@ export const ListFamilyConferencesRequest: MessageFns<ListFamilyConferencesReque
 };
 
 function createBaseListFamilyConferencesResponse(): ListFamilyConferencesResponse {
-  return { bookings: [], conferences: [] };
+  return { bookings: [], conferences: [], together: [] };
 }
 
 export const ListFamilyConferencesResponse: MessageFns<ListFamilyConferencesResponse> = {
@@ -1401,6 +1978,9 @@ export const ListFamilyConferencesResponse: MessageFns<ListFamilyConferencesResp
     }
     for (const v of message.conferences) {
       FamilyConference.encode(v!, writer.uint32(18).fork()).join();
+    }
+    for (const v of message.together) {
+      SiblingSlots.encode(v!, writer.uint32(26).fork()).join();
     }
     return writer;
   },
@@ -1434,6 +2014,14 @@ export const ListFamilyConferencesResponse: MessageFns<ListFamilyConferencesResp
             message.conferences.push(FamilyConference.decode(reader, reader.uint32()));
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.together.push(SiblingSlots.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1454,6 +2042,9 @@ export const ListFamilyConferencesResponse: MessageFns<ListFamilyConferencesResp
       conferences: globalThis.Array.isArray(object?.conferences)
         ? object.conferences.map((e: any) => FamilyConference.fromJSON(e))
         : [],
+      together: globalThis.Array.isArray(object?.together)
+        ? object.together.map((e: any) => SiblingSlots.fromJSON(e))
+        : [],
     };
   },
 
@@ -1465,6 +2056,9 @@ export const ListFamilyConferencesResponse: MessageFns<ListFamilyConferencesResp
     if (message.conferences?.length) {
       obj.conferences = message.conferences.map((e) => FamilyConference.toJSON(e));
     }
+    if (message.together?.length) {
+      obj.together = message.together.map((e) => SiblingSlots.toJSON(e));
+    }
     return obj;
   },
 
@@ -1475,6 +2069,7 @@ export const ListFamilyConferencesResponse: MessageFns<ListFamilyConferencesResp
     const message = createBaseListFamilyConferencesResponse();
     message.bookings = object.bookings?.map((e) => FamilyBooking.fromPartial(e)) || [];
     message.conferences = object.conferences?.map((e) => FamilyConference.fromPartial(e)) || [];
+    message.together = object.together?.map((e) => SiblingSlots.fromPartial(e)) || [];
     return message;
   },
 };
@@ -1752,7 +2347,7 @@ export const BookConferenceResponse: MessageFns<BookConferenceResponse> = {
 };
 
 function createBaseMoveConferenceRequest(): MoveConferenceRequest {
-  return { idempotencyKey: "", bookingId: "", slotId: "", acceptOverlap: false };
+  return { idempotencyKey: "", bookingId: "", slotId: "", acceptOverlap: false, view: undefined };
 }
 
 export const MoveConferenceRequest: MessageFns<MoveConferenceRequest> = {
@@ -1768,6 +2363,9 @@ export const MoveConferenceRequest: MessageFns<MoveConferenceRequest> = {
     }
     if (message.acceptOverlap !== false) {
       writer.uint32(32).bool(message.acceptOverlap);
+    }
+    if (message.view !== undefined) {
+      writer.uint32(40).int32(message.view);
     }
     return writer;
   },
@@ -1817,6 +2415,14 @@ export const MoveConferenceRequest: MessageFns<MoveConferenceRequest> = {
             message.acceptOverlap = reader.bool();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1851,6 +2457,7 @@ export const MoveConferenceRequest: MessageFns<MoveConferenceRequest> = {
         : isSet(object.accept_overlap)
         ? globalThis.Boolean(object.accept_overlap)
         : false,
+      view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
     };
   },
 
@@ -1868,6 +2475,9 @@ export const MoveConferenceRequest: MessageFns<MoveConferenceRequest> = {
     if (message.acceptOverlap !== false) {
       obj.acceptOverlap = message.acceptOverlap;
     }
+    if (message.view !== undefined) {
+      obj.view = roleToJSON(message.view);
+    }
     return obj;
   },
 
@@ -1880,6 +2490,7 @@ export const MoveConferenceRequest: MessageFns<MoveConferenceRequest> = {
     message.bookingId = object.bookingId ?? "";
     message.slotId = object.slotId ?? "";
     message.acceptOverlap = object.acceptOverlap ?? false;
+    message.view = object.view ?? undefined;
     return message;
   },
 };
@@ -3555,7 +4166,16 @@ export const GetConferenceFormRequest: MessageFns<GetConferenceFormRequest> = {
 };
 
 function createBaseGetConferenceFormResponse(): GetConferenceFormResponse {
-  return { kinds: [], classes: [], students: [], rooms: [], separateParents: false, teachers: [], offerings: [] };
+  return {
+    kinds: [],
+    classes: [],
+    students: [],
+    rooms: [],
+    separateParents: false,
+    teachers: [],
+    offerings: [],
+    rounds: [],
+  };
 }
 
 export const GetConferenceFormResponse: MessageFns<GetConferenceFormResponse> = {
@@ -3584,6 +4204,9 @@ export const GetConferenceFormResponse: MessageFns<GetConferenceFormResponse> = 
     }
     for (const v of message.offerings) {
       AudienceOption.encode(v!, writer.uint32(58).fork()).join();
+    }
+    for (const v of message.rounds) {
+      AudienceOption.encode(v!, writer.uint32(66).fork()).join();
     }
     return writer;
   },
@@ -3667,6 +4290,14 @@ export const GetConferenceFormResponse: MessageFns<GetConferenceFormResponse> = 
             message.offerings.push(AudienceOption.decode(reader, reader.uint32()));
             continue;
           }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.rounds.push(AudienceOption.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3700,6 +4331,7 @@ export const GetConferenceFormResponse: MessageFns<GetConferenceFormResponse> = 
       offerings: globalThis.Array.isArray(object?.offerings)
         ? object.offerings.map((e: any) => AudienceOption.fromJSON(e))
         : [],
+      rounds: globalThis.Array.isArray(object?.rounds) ? object.rounds.map((e: any) => AudienceOption.fromJSON(e)) : [],
     };
   },
 
@@ -3726,6 +4358,9 @@ export const GetConferenceFormResponse: MessageFns<GetConferenceFormResponse> = 
     if (message.offerings?.length) {
       obj.offerings = message.offerings.map((e) => AudienceOption.toJSON(e));
     }
+    if (message.rounds?.length) {
+      obj.rounds = message.rounds.map((e) => AudienceOption.toJSON(e));
+    }
     return obj;
   },
 
@@ -3741,6 +4376,7 @@ export const GetConferenceFormResponse: MessageFns<GetConferenceFormResponse> = 
     message.separateParents = object.separateParents ?? false;
     message.teachers = object.teachers?.map((e) => AudienceOption.fromPartial(e)) || [];
     message.offerings = object.offerings?.map((e) => AudienceOption.fromPartial(e)) || [];
+    message.rounds = object.rounds?.map((e) => AudienceOption.fromPartial(e)) || [];
     return message;
   },
 };
@@ -3758,6 +4394,7 @@ function createBasePublishConferencesRequest(): PublishConferencesRequest {
     roomId: "",
     separateParents: false,
     message: "",
+    roundId: "",
   };
 }
 
@@ -3795,6 +4432,9 @@ export const PublishConferencesRequest: MessageFns<PublishConferencesRequest> = 
     }
     if (message.message !== "") {
       writer.uint32(90).string(message.message);
+    }
+    if (message.roundId !== "") {
+      writer.uint32(98).string(message.roundId);
     }
     return writer;
   },
@@ -3900,6 +4540,14 @@ export const PublishConferencesRequest: MessageFns<PublishConferencesRequest> = 
             message.message = reader.string();
             continue;
           }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.roundId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3941,6 +4589,11 @@ export const PublishConferencesRequest: MessageFns<PublishConferencesRequest> = 
         ? globalThis.Boolean(object.separate_parents)
         : false,
       message: isSet(object.message) ? globalThis.String(object.message) : "",
+      roundId: isSet(object.roundId)
+        ? globalThis.String(object.roundId)
+        : isSet(object.round_id)
+        ? globalThis.String(object.round_id)
+        : "",
     };
   },
 
@@ -3979,6 +4632,9 @@ export const PublishConferencesRequest: MessageFns<PublishConferencesRequest> = 
     if (message.message !== "") {
       obj.message = message.message;
     }
+    if (message.roundId !== "") {
+      obj.roundId = message.roundId;
+    }
     return obj;
   },
 
@@ -4000,6 +4656,7 @@ export const PublishConferencesRequest: MessageFns<PublishConferencesRequest> = 
     message.roomId = object.roomId ?? "";
     message.separateParents = object.separateParents ?? false;
     message.message = object.message ?? "";
+    message.roundId = object.roundId ?? "";
     return message;
   },
 };
@@ -4214,6 +4871,203 @@ export const RemoveConferenceSlotResponse: MessageFns<RemoveConferenceSlotRespon
   },
   fromPartial(_: DeepPartial<RemoveConferenceSlotResponse>): RemoveConferenceSlotResponse {
     const message = createBaseRemoveConferenceSlotResponse();
+    return message;
+  },
+};
+
+function createBaseAnswerConferenceRequest(): AnswerConferenceRequest {
+  return { idempotencyKey: "", seriesId: "", studentId: "", answer: 0, note: "" };
+}
+
+export const AnswerConferenceRequest: MessageFns<AnswerConferenceRequest> = {
+  encode(message: AnswerConferenceRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.seriesId !== "") {
+      writer.uint32(18).string(message.seriesId);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(26).string(message.studentId);
+    }
+    if (message.answer !== 0) {
+      writer.uint32(32).int32(message.answer);
+    }
+    if (message.note !== "") {
+      writer.uint32(42).string(message.note);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): AnswerConferenceRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseAnswerConferenceRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.seriesId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.answer = reader.int32() as any;
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.note = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): AnswerConferenceRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      seriesId: isSet(object.seriesId)
+        ? globalThis.String(object.seriesId)
+        : isSet(object.series_id)
+        ? globalThis.String(object.series_id)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      answer: isSet(object.answer) ? conferenceAnswerFromJSON(object.answer) : 0,
+      note: isSet(object.note) ? globalThis.String(object.note) : "",
+    };
+  },
+
+  toJSON(message: AnswerConferenceRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.seriesId !== "") {
+      obj.seriesId = message.seriesId;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.answer !== 0) {
+      obj.answer = conferenceAnswerToJSON(message.answer);
+    }
+    if (message.note !== "") {
+      obj.note = message.note;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<AnswerConferenceRequest>): AnswerConferenceRequest {
+    return AnswerConferenceRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<AnswerConferenceRequest>): AnswerConferenceRequest {
+    const message = createBaseAnswerConferenceRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.seriesId = object.seriesId ?? "";
+    message.studentId = object.studentId ?? "";
+    message.answer = object.answer ?? 0;
+    message.note = object.note ?? "";
+    return message;
+  },
+};
+
+function createBaseAnswerConferenceResponse(): AnswerConferenceResponse {
+  return {};
+}
+
+export const AnswerConferenceResponse: MessageFns<AnswerConferenceResponse> = {
+  encode(_: AnswerConferenceResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): AnswerConferenceResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseAnswerConferenceResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): AnswerConferenceResponse {
+    return {};
+  },
+
+  toJSON(_: AnswerConferenceResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<AnswerConferenceResponse>): AnswerConferenceResponse {
+    return AnswerConferenceResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<AnswerConferenceResponse>): AnswerConferenceResponse {
+    const message = createBaseAnswerConferenceResponse();
     return message;
   },
 };
@@ -4570,7 +5424,7 @@ export const ConferenceServiceDefinition = {
      * for the child, is answered with a warning and nothing is stored: she takes the next free slot, books anyway (accept_overlap) or
      * joins (JoinConference). ALREADY_EXISTS "taken" when someone else was faster; FAILED_PRECONDITION "booked" when she has a
      * conference for this child in the series already, "begun" for a slot that has begun, "removed" for one the teacher took back;
-     * PERMISSION_DENIED "student"; NOT_FOUND "slot"; INVALID_ARGUMENT "note".
+     * PERMISSION_DENIED "student"; NOT_FOUND "slot"; INVALID_ARGUMENT "note"; FAILED_PRECONDITION "deadline" after the deadline of a round.
      */
     bookConference: {
       name: "BookConference",
@@ -4582,8 +5436,8 @@ export const ConferenceServiceDefinition = {
     },
     /**
      * Moves the caller's conference to another free slot of the series in one step: the new slot is hers before the old one is free, and
-     * when somebody else was faster nothing changes. Warnings and errors as in BookConference; PERMISSION_DENIED "booking";
-     * INVALID_ARGUMENT "slot_id" for a slot of another series; FAILED_PRECONDITION "cancelled".
+     * when somebody else was faster nothing changes. The teacher or, in a round, the coach of the child and the office move it for the family. Warnings and errors as in BookConference; PERMISSION_DENIED "booking";
+     * INVALID_ARGUMENT "slot_id" for a slot of another series; FAILED_PRECONDITION "cancelled", "deadline" for a family after the deadline of a round.
      */
     moveConference: {
       name: "MoveConference",
@@ -4596,7 +5450,7 @@ export const ConferenceServiceDefinition = {
     /**
      * Joins the conference the other parent booked for the child, where both come to the same slot. An overlap warns as in
      * BookConference. PERMISSION_DENIED "booking" for a
-     * conference the caller may not know about; FAILED_PRECONDITION "cancelled", "booked", "begun".
+     * conference the caller may not know about; FAILED_PRECONDITION "cancelled", "booked", "begun", "deadline".
      */
     joinConference: {
       name: "JoinConference",
@@ -4644,7 +5498,7 @@ export const ConferenceServiceDefinition = {
     /**
      * Offers slots and tells the guardians who may book. INVALID_ARGUMENT names the field ("audience", "day", "times", "count",
      * "minutes", "pause", "room_id", "teacher_id", "message"); PERMISSION_DENIED "audience" or "teacher_id"; FAILED_PRECONDITION
-     * "overlap" when the teacher has a slot at one of these times already.
+     * "overlap" when somebody who comes from the school has a conference or a blocked time at one of these times already.
      */
     publishConferences: {
       name: "PublishConferences",
@@ -4673,6 +5527,18 @@ export const ConferenceServiceDefinition = {
       requestType: CancelConferenceDayRequest as typeof CancelConferenceDayRequest,
       requestStream: false,
       responseType: CancelConferenceDayResponse as typeof CancelConferenceDayResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Answers a round without choosing a slot: another date if possible, no conference, or nothing any more. The coach is told. PERMISSION_DENIED "student";
+     * FAILED_PRECONDITION "booked" when she has a conference in the round, "deadline" when it is over; INVALID_ARGUMENT "answer", "note"; NOT_FOUND "series".
+     */
+    answerConference: {
+      name: "AnswerConference",
+      requestType: AnswerConferenceRequest as typeof AnswerConferenceRequest,
+      requestStream: false,
+      responseType: AnswerConferenceResponse as typeof AnswerConferenceResponse,
       responseStream: false,
       options: {},
     },

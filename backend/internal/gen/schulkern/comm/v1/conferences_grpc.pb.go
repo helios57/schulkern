@@ -33,6 +33,7 @@ const (
 	ConferenceService_PublishConferences_FullMethodName     = "/schulkern.comm.v1.ConferenceService/PublishConferences"
 	ConferenceService_RemoveConferenceSlot_FullMethodName   = "/schulkern.comm.v1.ConferenceService/RemoveConferenceSlot"
 	ConferenceService_CancelConferenceDay_FullMethodName    = "/schulkern.comm.v1.ConferenceService/CancelConferenceDay"
+	ConferenceService_AnswerConference_FullMethodName       = "/schulkern.comm.v1.ConferenceService/AnswerConference"
 	ConferenceService_EnterConference_FullMethodName        = "/schulkern.comm.v1.ConferenceService/EnterConference"
 )
 
@@ -51,15 +52,15 @@ type ConferenceServiceClient interface {
 	// for the child, is answered with a warning and nothing is stored: she takes the next free slot, books anyway (accept_overlap) or
 	// joins (JoinConference). ALREADY_EXISTS "taken" when someone else was faster; FAILED_PRECONDITION "booked" when she has a
 	// conference for this child in the series already, "begun" for a slot that has begun, "removed" for one the teacher took back;
-	// PERMISSION_DENIED "student"; NOT_FOUND "slot"; INVALID_ARGUMENT "note".
+	// PERMISSION_DENIED "student"; NOT_FOUND "slot"; INVALID_ARGUMENT "note"; FAILED_PRECONDITION "deadline" after the deadline of a round.
 	BookConference(ctx context.Context, in *BookConferenceRequest, opts ...grpc.CallOption) (*BookConferenceResponse, error)
 	// Moves the caller's conference to another free slot of the series in one step: the new slot is hers before the old one is free, and
-	// when somebody else was faster nothing changes. Warnings and errors as in BookConference; PERMISSION_DENIED "booking";
-	// INVALID_ARGUMENT "slot_id" for a slot of another series; FAILED_PRECONDITION "cancelled".
+	// when somebody else was faster nothing changes. The teacher or, in a round, the coach of the child and the office move it for the family. Warnings and errors as in BookConference; PERMISSION_DENIED "booking";
+	// INVALID_ARGUMENT "slot_id" for a slot of another series; FAILED_PRECONDITION "cancelled", "deadline" for a family after the deadline of a round.
 	MoveConference(ctx context.Context, in *MoveConferenceRequest, opts ...grpc.CallOption) (*MoveConferenceResponse, error)
 	// Joins the conference the other parent booked for the child, where both come to the same slot. An overlap warns as in
 	// BookConference. PERMISSION_DENIED "booking" for a
-	// conference the caller may not know about; FAILED_PRECONDITION "cancelled", "booked", "begun".
+	// conference the caller may not know about; FAILED_PRECONDITION "cancelled", "booked", "begun", "deadline".
 	JoinConference(ctx context.Context, in *JoinConferenceRequest, opts ...grpc.CallOption) (*JoinConferenceResponse, error)
 	// Cancels a conference. A guardian signs herself off; the last one frees the slot. The teacher and the office cancel it for the
 	// family, with a message, and may take back the slot. PERMISSION_DENIED "booking"; FAILED_PRECONDITION "cancelled", "begun";
@@ -73,7 +74,7 @@ type ConferenceServiceClient interface {
 	GetConferenceForm(ctx context.Context, in *GetConferenceFormRequest, opts ...grpc.CallOption) (*GetConferenceFormResponse, error)
 	// Offers slots and tells the guardians who may book. INVALID_ARGUMENT names the field ("audience", "day", "times", "count",
 	// "minutes", "pause", "room_id", "teacher_id", "message"); PERMISSION_DENIED "audience" or "teacher_id"; FAILED_PRECONDITION
-	// "overlap" when the teacher has a slot at one of these times already.
+	// "overlap" when somebody who comes from the school has a conference or a blocked time at one of these times already.
 	PublishConferences(ctx context.Context, in *PublishConferencesRequest, opts ...grpc.CallOption) (*PublishConferencesResponse, error)
 	// Takes back a free slot. FAILED_PRECONDITION "booked" for a booked one: cancel it first; PERMISSION_DENIED "slot"; NOT_FOUND "slot".
 	RemoveConferenceSlot(ctx context.Context, in *RemoveConferenceSlotRequest, opts ...grpc.CallOption) (*RemoveConferenceSlotResponse, error)
@@ -81,6 +82,9 @@ type ConferenceServiceClient interface {
 	// the teacher herself and the office. PERMISSION_DENIED "teacher_id"; INVALID_ARGUMENT "teacher_id", "day", "message";
 	// FAILED_PRECONDITION "no_slots" when she has none to come on that day.
 	CancelConferenceDay(ctx context.Context, in *CancelConferenceDayRequest, opts ...grpc.CallOption) (*CancelConferenceDayResponse, error)
+	// Answers a round without choosing a slot: another date if possible, no conference, or nothing any more. The coach is told. PERMISSION_DENIED "student";
+	// FAILED_PRECONDITION "booked" when she has a conference in the round, "deadline" when it is over; INVALID_ARGUMENT "answer", "note"; NOT_FOUND "series".
+	AnswerConference(ctx context.Context, in *AnswerConferenceRequest, opts ...grpc.CallOption) (*AnswerConferenceResponse, error)
 	// Enters a family in a free slot, for the teacher of the slot and the office: also a second conference for a child. The guardians
 	// are told. ALREADY_EXISTS "taken"; PERMISSION_DENIED "slot"; INVALID_ARGUMENT "guardians" when there is none or one who may not
 	// book for the child; FAILED_PRECONDITION "begun", "removed"; NOT_FOUND "slot".
@@ -195,6 +199,16 @@ func (c *conferenceServiceClient) CancelConferenceDay(ctx context.Context, in *C
 	return out, nil
 }
 
+func (c *conferenceServiceClient) AnswerConference(ctx context.Context, in *AnswerConferenceRequest, opts ...grpc.CallOption) (*AnswerConferenceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AnswerConferenceResponse)
+	err := c.cc.Invoke(ctx, ConferenceService_AnswerConference_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *conferenceServiceClient) EnterConference(ctx context.Context, in *EnterConferenceRequest, opts ...grpc.CallOption) (*EnterConferenceResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(EnterConferenceResponse)
@@ -220,15 +234,15 @@ type ConferenceServiceServer interface {
 	// for the child, is answered with a warning and nothing is stored: she takes the next free slot, books anyway (accept_overlap) or
 	// joins (JoinConference). ALREADY_EXISTS "taken" when someone else was faster; FAILED_PRECONDITION "booked" when she has a
 	// conference for this child in the series already, "begun" for a slot that has begun, "removed" for one the teacher took back;
-	// PERMISSION_DENIED "student"; NOT_FOUND "slot"; INVALID_ARGUMENT "note".
+	// PERMISSION_DENIED "student"; NOT_FOUND "slot"; INVALID_ARGUMENT "note"; FAILED_PRECONDITION "deadline" after the deadline of a round.
 	BookConference(context.Context, *BookConferenceRequest) (*BookConferenceResponse, error)
 	// Moves the caller's conference to another free slot of the series in one step: the new slot is hers before the old one is free, and
-	// when somebody else was faster nothing changes. Warnings and errors as in BookConference; PERMISSION_DENIED "booking";
-	// INVALID_ARGUMENT "slot_id" for a slot of another series; FAILED_PRECONDITION "cancelled".
+	// when somebody else was faster nothing changes. The teacher or, in a round, the coach of the child and the office move it for the family. Warnings and errors as in BookConference; PERMISSION_DENIED "booking";
+	// INVALID_ARGUMENT "slot_id" for a slot of another series; FAILED_PRECONDITION "cancelled", "deadline" for a family after the deadline of a round.
 	MoveConference(context.Context, *MoveConferenceRequest) (*MoveConferenceResponse, error)
 	// Joins the conference the other parent booked for the child, where both come to the same slot. An overlap warns as in
 	// BookConference. PERMISSION_DENIED "booking" for a
-	// conference the caller may not know about; FAILED_PRECONDITION "cancelled", "booked", "begun".
+	// conference the caller may not know about; FAILED_PRECONDITION "cancelled", "booked", "begun", "deadline".
 	JoinConference(context.Context, *JoinConferenceRequest) (*JoinConferenceResponse, error)
 	// Cancels a conference. A guardian signs herself off; the last one frees the slot. The teacher and the office cancel it for the
 	// family, with a message, and may take back the slot. PERMISSION_DENIED "booking"; FAILED_PRECONDITION "cancelled", "begun";
@@ -242,7 +256,7 @@ type ConferenceServiceServer interface {
 	GetConferenceForm(context.Context, *GetConferenceFormRequest) (*GetConferenceFormResponse, error)
 	// Offers slots and tells the guardians who may book. INVALID_ARGUMENT names the field ("audience", "day", "times", "count",
 	// "minutes", "pause", "room_id", "teacher_id", "message"); PERMISSION_DENIED "audience" or "teacher_id"; FAILED_PRECONDITION
-	// "overlap" when the teacher has a slot at one of these times already.
+	// "overlap" when somebody who comes from the school has a conference or a blocked time at one of these times already.
 	PublishConferences(context.Context, *PublishConferencesRequest) (*PublishConferencesResponse, error)
 	// Takes back a free slot. FAILED_PRECONDITION "booked" for a booked one: cancel it first; PERMISSION_DENIED "slot"; NOT_FOUND "slot".
 	RemoveConferenceSlot(context.Context, *RemoveConferenceSlotRequest) (*RemoveConferenceSlotResponse, error)
@@ -250,6 +264,9 @@ type ConferenceServiceServer interface {
 	// the teacher herself and the office. PERMISSION_DENIED "teacher_id"; INVALID_ARGUMENT "teacher_id", "day", "message";
 	// FAILED_PRECONDITION "no_slots" when she has none to come on that day.
 	CancelConferenceDay(context.Context, *CancelConferenceDayRequest) (*CancelConferenceDayResponse, error)
+	// Answers a round without choosing a slot: another date if possible, no conference, or nothing any more. The coach is told. PERMISSION_DENIED "student";
+	// FAILED_PRECONDITION "booked" when she has a conference in the round, "deadline" when it is over; INVALID_ARGUMENT "answer", "note"; NOT_FOUND "series".
+	AnswerConference(context.Context, *AnswerConferenceRequest) (*AnswerConferenceResponse, error)
 	// Enters a family in a free slot, for the teacher of the slot and the office: also a second conference for a child. The guardians
 	// are told. ALREADY_EXISTS "taken"; PERMISSION_DENIED "slot"; INVALID_ARGUMENT "guardians" when there is none or one who may not
 	// book for the child; FAILED_PRECONDITION "begun", "removed"; NOT_FOUND "slot".
@@ -293,6 +310,9 @@ func (UnimplementedConferenceServiceServer) RemoveConferenceSlot(context.Context
 }
 func (UnimplementedConferenceServiceServer) CancelConferenceDay(context.Context, *CancelConferenceDayRequest) (*CancelConferenceDayResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CancelConferenceDay not implemented")
+}
+func (UnimplementedConferenceServiceServer) AnswerConference(context.Context, *AnswerConferenceRequest) (*AnswerConferenceResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method AnswerConference not implemented")
 }
 func (UnimplementedConferenceServiceServer) EnterConference(context.Context, *EnterConferenceRequest) (*EnterConferenceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method EnterConference not implemented")
@@ -498,6 +518,24 @@ func _ConferenceService_CancelConferenceDay_Handler(srv interface{}, ctx context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ConferenceService_AnswerConference_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AnswerConferenceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ConferenceServiceServer).AnswerConference(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ConferenceService_AnswerConference_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ConferenceServiceServer).AnswerConference(ctx, req.(*AnswerConferenceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _ConferenceService_EnterConference_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(EnterConferenceRequest)
 	if err := dec(in); err != nil {
@@ -562,6 +600,10 @@ var ConferenceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CancelConferenceDay",
 			Handler:    _ConferenceService_CancelConferenceDay_Handler,
+		},
+		{
+			MethodName: "AnswerConference",
+			Handler:    _ConferenceService_AnswerConference_Handler,
 		},
 		{
 			MethodName: "EnterConference",
