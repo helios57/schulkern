@@ -86,7 +86,8 @@ type ReportServiceClient interface {
 	// "year"; PERMISSION_DENIED "permission denied".
 	GetSchoolStatistics(ctx context.Context, in *GetSchoolStatisticsRequest, opts ...grpc.CallOption) (*GetSchoolStatisticsResponse, error)
 	// One view of these statistics as an A4 PDF in the reader's language (slice 2G.6; UJ-17.S56). A file the school admin downloads writes an
-	// audit row. Errors: those of GetSchoolStatistics, and FAILED_PRECONDITION "not_started" and "too_large".
+	// audit row. Errors: those of GetSchoolStatistics, and FAILED_PRECONDITION "not_started", "too_large" and "empty" for a search that
+	// finds nobody.
 	GetSchoolStatisticsPdf(ctx context.Context, in *GetSchoolStatisticsPdfRequest, opts ...grpc.CallOption) (*GetSchoolStatisticsPdfResponse, error)
 	// The students of a teacher in a school year (slice 2G.6; UJ-16.S27, E14): one row per student with an enrolment in one of her offerings,
 	// by class and name, with the modules of the year or of one epoch, their status and comment, or the feedback on a level that has feedback;
@@ -291,7 +292,8 @@ type ReportServiceServer interface {
 	// "year"; PERMISSION_DENIED "permission denied".
 	GetSchoolStatistics(context.Context, *GetSchoolStatisticsRequest) (*GetSchoolStatisticsResponse, error)
 	// One view of these statistics as an A4 PDF in the reader's language (slice 2G.6; UJ-17.S56). A file the school admin downloads writes an
-	// audit row. Errors: those of GetSchoolStatistics, and FAILED_PRECONDITION "not_started" and "too_large".
+	// audit row. Errors: those of GetSchoolStatistics, and FAILED_PRECONDITION "not_started", "too_large" and "empty" for a search that
+	// finds nobody.
 	GetSchoolStatisticsPdf(context.Context, *GetSchoolStatisticsPdfRequest) (*GetSchoolStatisticsPdfResponse, error)
 	// The students of a teacher in a school year (slice 2G.6; UJ-16.S27, E14): one row per student with an enrolment in one of her offerings,
 	// by class and name, with the modules of the year or of one epoch, their status and comment, or the feedback on a level that has feedback;

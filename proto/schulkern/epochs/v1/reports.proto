@@ -58,7 +58,8 @@ service ReportService {
   // "year"; PERMISSION_DENIED "permission denied".
   rpc GetSchoolStatistics(GetSchoolStatisticsRequest) returns (GetSchoolStatisticsResponse);
   // One view of these statistics as an A4 PDF in the reader's language (slice 2G.6; UJ-17.S56). A file the school admin downloads writes an
-  // audit row. Errors: those of GetSchoolStatistics, and FAILED_PRECONDITION "not_started" and "too_large".
+  // audit row. Errors: those of GetSchoolStatistics, and FAILED_PRECONDITION "not_started", "too_large" and "empty" for a search that
+  // finds nobody.
   rpc GetSchoolStatisticsPdf(GetSchoolStatisticsPdfRequest) returns (GetSchoolStatisticsPdfResponse);
   // The students of a teacher in a school year (slice 2G.6; UJ-16.S27, E14): one row per student with an enrolment in one of her offerings,
   // by class and name, with the modules of the year or of one epoch, their status and comment, or the feedback on a level that has feedback;

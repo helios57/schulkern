@@ -662,14 +662,14 @@ export class AuditText {
 
   /** The week of a site printed for the emergency folder (slice 7B.3) or from the lunch list (slice 7B.7): "Spielhausen · Woche vom 11.01.2027". */
   attendanceWeek(value: string): string {
-    let f: { site?: string; week?: string } = {};
+    let f: { site?: string; week?: string; searched?: boolean } = {};
     try {
       f = JSON.parse(value) as typeof f;
     } catch {
       // An entry the page cannot read shows the week without its day.
     }
     const week = this.i18n.t('people.audit.list.week', { date: (f.week ?? '').split('-').reverse().join('.') });
-    return [f.site, week].filter((x) => !!x).join(' · ');
+    return [f.site, week, this.searched(f.searched)].filter((x) => !!x).join(' · ');
   }
 
   /** The report a school admin downloaded, stored as "epoch=2" or "year=2026-27", or of a coach's group as "group-epoch=2" (slices 2G.2, 2G.4). */
@@ -715,8 +715,17 @@ export class AuditText {
     return this.i18n.t(key, { person: entry.subjectName, child: entry.relatedName, before, after });
   }
 
+  /** *mit Suche*: a file holds only whom a search of the page found; for what it was stands nowhere. */
+  private searched(on: boolean | undefined): string {
+    return on ? this.i18n.t('people.export.audit.searched') : '';
+  }
+
   private reportExport(stored: string): string {
-    const [what, value = ''] = stored.split('=');
+    const [what, value, how] = stored.split('=');
+    return [this.report(what!, value ?? ''), this.searched(how === 'searched')].filter(Boolean).join(' · ');
+  }
+
+  private report(what: string, value: string): string {
     if (what === 'school-epoch') return this.i18n.t('people.trail.change.reportExported.school', { epoch: value });
     if (what === 'school-year')
       return this.i18n.t('people.trail.change.reportExported.schoolYear', { year: value.replace('-', '/') });

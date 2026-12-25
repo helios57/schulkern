@@ -108,7 +108,7 @@
           @for (c of one.children; track c.studentId) {
             <article
               class="sk-yr-kid"
-              [style.display]="found().ids.has(c.studentId) ? null : 'none'"
+              [style.display]="found().ids.has(c.studentId) || keeping().has(keyOf(one, c)) ? null : 'none'"
               [attr.aria-label]="c.name"
               [attr.data-name]="c.name"
               data-e2e="yo.child"
@@ -120,7 +120,13 @@
               @if (c.lead) {
                 <p class="sk-yr-example sk-m0" [attr.lang]="one.language" data-e2e="yo.child.lead">{{ c.lead }}</p>
               }
-              <sk-yr-field [held]="holderOf(one, c)" [report]="reportOf(one, c)" [field]="c.field!" personLink="" />
+              <sk-yr-field
+                [held]="holderOf(one, c)"
+                [report]="reportOf(one, c)"
+                [field]="c.field!"
+                personLink=""
+                (kept)="keep(one, c, $event)"
+              />
             </article>
           }
         </section>

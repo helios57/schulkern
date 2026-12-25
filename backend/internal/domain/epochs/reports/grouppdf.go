@@ -107,8 +107,17 @@ func (s *Service) exportedGroup(ctx context.Context, g *group) error {
 		related = g.period.epoch.ID
 	}
 	_, trail := g.name()
+	trail += searchedTrail(g.search)
 	return audit.Append(ctx, s.db, g.now, audit.Entry{ActorUserID: g.p.UserID, ActorRoles: g.p.Roles, Action: audit.ReportExported,
 		SubjectKind: audit.KindStaff, SubjectID: g.coach.UserId, RelatedID: related, Field: "report", After: trail})
+}
+
+// searchedTrail is what the audit trail says about a file of a searched page: that it was, never for what (REQ-CUST-GOV-078).
+func searchedTrail(s lists.Search) string {
+	if !s.On() {
+		return ""
+	}
+	return "=searched"
 }
 
 // studentsOf are the students with a row of figures, in the order of the rows.

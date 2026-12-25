@@ -365,6 +365,10 @@ func TestLunchList_paper(t *testing.T) {
 			t.Errorf("the paper of a search: %q %v", x, !there)
 		}
 	}
+	if got := b.one(`SELECT after_value FROM admin_audit_log WHERE action = 'LUNCH_WEEK_PRINTED' ORDER BY entry_id DESC LIMIT 1`); !strings.Contains(got, `"searched":true`) || strings.Contains(got, "emma") {
+		t.Errorf("the trail of a search: %s", got)
+	}
+	want(t, "nobody found", b.lists.ExportLunchWeek(&mealsv1.ExportLunchWeekRequest{Day: day(2027, 1, 14), SiteId: b.lernwil, Search: &commonv1.ListSearch{Text: "niemand"}}, f), codes.FailedPrecondition, "empty")
 	want(t, "a long search", b.lists.ExportLunchWeek(&mealsv1.ExportLunchWeekRequest{Day: day(2027, 1, 14), Search: &commonv1.ListSearch{Text: strings.Repeat("a", 101)}}, f), codes.InvalidArgument, "search")
 	// With a level the number says that it is the whole site's.
 	level := b.one(`SELECT level_id::text FROM school_levels WHERE name = 'Primarschule'`)

@@ -3165,7 +3165,7 @@ export const CoachServiceDefinition = {
      * state, WS total against the target, open decisions), then one page with the week plan of each coachee. Nothing is stored or
      * sent. Every teacher and the school admin read it for any coach (ADR-27); the secretary, students, guardians and the rest get
      * PERMISSION_DENIED. INVALID_ARGUMENT "coach_user_id" or "epoch_id" (no UUID); NOT_FOUND "epoch" as for ListCoachees and "coach" for
-     * an unknown user; FAILED_PRECONDITION "too_large" for a file over 240 KiB.
+     * an unknown user; FAILED_PRECONDITION "too_large" for a file over 240 KiB, "empty" for a search that finds nobody.
      */
     getWeekOverviewPdf: {
       name: "GetWeekOverviewPdf",

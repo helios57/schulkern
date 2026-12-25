@@ -173,6 +173,8 @@ type printed struct {
 	Class    string `json:"class,omitempty"`
 	Only     bool   `json:"only,omitempty"`
 	Children int    `json:"children"`
+	// Searched: the page was searched. For what stands nowhere (REQ-CUST-GOV-078).
+	Searched bool `json:"searched,omitempty"`
 }
 
 // PrintEmergencyList renders the list and notes the print. See the contract in emergency_list.proto.
@@ -281,7 +283,7 @@ func (s *EmergencyList) print(ctx context.Context, tx pgx.Tx, now time.Time, p s
 			return "", nil, err
 		}
 	}
-	what := printed{Only: only, Children: len(rows)}
+	what := printed{Only: only, Children: len(rows), Searched: search.On()}
 	for _, x := range []struct {
 		id string
 		to *string

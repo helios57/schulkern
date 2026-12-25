@@ -215,7 +215,8 @@ export class TextDraft implements OnInit, Unsaved {
       untracked(() => this.field.hold(held));
     });
     effect(() => {
-      const busy = this.inside() || !!this.field.other() || this.field.tooLong() || this.field.state() === 'failed';
+      const open = ['failed', 'saving'].includes(this.field.state());
+      const busy = this.inside() || !!this.field.other() || this.field.tooLong() || open;
       untracked(() => this.engaged.emit(busy));
     });
     // Leaving the page saves what waits for the pause.

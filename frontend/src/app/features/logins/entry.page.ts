@@ -78,9 +78,11 @@ export class LoginEntryPage {
     classId: this.classId(),
     text: this.search.text(),
   }));
-  /** It hides rows as the filter does; what is typed in them stays, and the count names the hidden ones. */
+  /** It hides rows, but never one in which something is typed; the filter does, and the count names the hidden ones. */
   protected readonly search = new ListSearch();
-  protected readonly placed = computed(() => shownStudents(this.held(), { ...this.narrowed(), text: '' }).length);
+  private readonly there = computed(() => shownStudents(this.held(), { ...this.narrowed(), text: '' }));
+  protected readonly placed = computed(() => this.there().length);
+  protected readonly found = computed(() => new Set(shownStudents(this.held(), this.narrowed()).map((s) => s.id)));
   protected readonly failed = signal(false);
   /** What was typed and differs from what is stored, by child and field. */
   private readonly typed = signal<Typed>(new Map());
@@ -109,7 +111,8 @@ export class LoginEntryPage {
     const entries = this.entries();
     if (!entries) return null;
     const by = new Map(entries.map((r) => [r.studentId, r]));
-    return shownStudents(this.held(), this.narrowed()).map((s) => ({
+    const shown = this.there().filter((s) => this.found().has(s.id) || this.typed().has(s.id));
+    return shown.map((s) => ({
       id: s.id,
       name: `${s.lastName} ${s.firstName}`,
       className: s.className,

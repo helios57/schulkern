@@ -438,6 +438,14 @@ describe('the entries about the telephone list', () => {
       ],
       [{ action: 'LUNCH_WEEK_PRINTED', after: '{"site":"","week":"2027-01-11"}' }, 'Woche vom 11.01.2027'],
       [
+        { action: 'LUNCH_WEEK_PRINTED', after: '{"site":"","week":"2027-01-11","searched":true}' },
+        'Woche vom 11.01.2027 · mit Suche',
+      ],
+      [
+        { action: 'DIAGNOSES_PRINTED', after: '{"children":1,"searched":true}' },
+        'Diagnosen gedruckt · 1 Kind · mit Suche',
+      ],
+      [
         { action: 'PHONE_LIST_EXPORTED', after: '{"children":1,"of":55}' },
         'Telefonliste als PDF: ganze Schule · 1 von 55 Kindern',
       ],

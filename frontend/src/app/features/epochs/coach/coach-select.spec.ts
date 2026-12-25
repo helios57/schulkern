@@ -289,6 +289,18 @@ describe('several coachees for one coaching appointment (slice 2F.9e)', () => {
     expect(page.at('coach.empty')).toBeNull();
   });
 
+  it('keeps a ticked coachee of a deputy in sight whatever is searched for, and counts only whom it finds', async () => {
+    const page = await open(answer([coachee('Noah')], [coachee('Nora'), coachee('Tim')]));
+    await page.press('coach.select');
+    await page.tick('Nora');
+    await page.set('search', 'tim');
+    expect(page.names()).toEqual(['Nora', 'Tim']);
+    expect(page.at('search.found')!.textContent.trim()).toBe('1 von 3');
+    expect((page.at('coach.overview.pdf') as HTMLButtonElement).disabled).toBe(true);
+    await page.set('search', 'noah');
+    expect((page.at('coach.overview.pdf') as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it('lets a deputy choose the coachees of the coach, but not together with her own', async () => {
     const page = await open(answer([coachee('Noah')], [coachee('Nora'), coachee('Tim')]));
     await page.press('coach.select');

@@ -134,10 +134,23 @@ export class OpenFieldsPage {
     });
   }
 
+  /** The fields somebody writes in or whose text is not saved: they stay in sight whatever is searched for. */
+  protected readonly keeping = signal<ReadonlySet<string>>(new Set());
+  protected readonly keyOf = (g: YearReportFieldGroup, c: YearReportFieldChild) => `${idOf(g)} ${c.studentId}`;
+
+  protected keep(g: YearReportFieldGroup, c: YearReportFieldChild, kept: boolean): void {
+    const key = this.keyOf(g, c);
+    if (this.keeping().has(key) === kept) return;
+    const next = new Set(this.keeping());
+    if (kept) next.add(key);
+    else next.delete(key);
+    this.keeping.set(next);
+  }
+
   private readonly holders = new Map<string, FieldHolder>();
 
   protected holderOf(g: YearReportFieldGroup, c: YearReportFieldChild): FieldHolder {
-    const key = `${idOf(g)} ${c.studentId}`;
+    const key = this.keyOf(g, c);
     const found = this.holders.get(key);
     if (found) return found;
     const pick = (all: ListOpenFieldsResponse): YearReport => {

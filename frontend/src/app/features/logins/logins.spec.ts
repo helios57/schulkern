@@ -663,6 +663,14 @@ describe('entering for a class', () => {
     expect(page.text('entry.saved')).toBe('Bei 2 Kindern gespeichert');
   });
 
+  it('keeps a row in which something is typed in its place whatever is searched for', async () => {
+    const page = await open();
+    await page.type('entry.input', 'beat', 2);
+    await page.type('search', 'caduff');
+    expect(page.all('entry.row.name')).toEqual(['Bieri Beat', 'Caduff Cla']);
+    expect(page.text('search.found')).toBe('1 von 3');
+  });
+
   // Nothing typed, a space and an empty cell of a pasted column leave what is stored; the count says what is new and what is changed.
   it('takes nothing for a wish to delete', async () => {
     const page = await open();

@@ -563,8 +563,16 @@ func (s LunchListService) ExportLunchWeek(req *mealsv1.ExportLunchWeekRequest, s
 			}
 			paper.days = append(paper.days, d.found(search))
 		}
+		// A search that finds nobody gives no empty paper.
+		if search.On() && !slices.ContainsFunc(paper.days, func(d listDay) bool { return len(d.eat)+len(d.own) > 0 }) {
+			return refused("empty")
+		}
 		name, file = paper.name(), paper.render()
-		after, err := json.Marshal(map[string]string{"site": paper.site, "week": iso(monday)})
+		what := map[string]any{"site": paper.site, "week": iso(monday)}
+		if search.On() {
+			what["searched"] = true
+		}
+		after, err := json.Marshal(what)
 		if err != nil {
 			return err
 		}

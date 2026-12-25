@@ -239,7 +239,7 @@ func (s *Diagnoses) printDiagnoses(ctx context.Context, tx pgx.Tx, now time.Time
 	if rows = slices.DeleteFunc(rows, func(r diagnosisRow) bool { return !chosen[r.ID] }); len(rows) == 0 {
 		return "", nil, status.Error(codes.FailedPrecondition, "empty")
 	}
-	what.Children = len(rows)
+	what.Children, what.Searched = len(rows), search.On()
 	locale, err := localeOf(ctx, tx, p.UserID)
 	if err != nil {
 		return "", nil, err

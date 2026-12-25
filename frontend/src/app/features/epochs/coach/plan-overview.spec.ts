@@ -279,6 +279,22 @@ describe('the overview of the week plans', () => {
     expect(p.text('overview.pdf')).toEqual(['Alle Wochenpläne als PDF']);
   });
 
+  it('ticks and unticks only whom the search shows', async () => {
+    const p = await render();
+    const search = async (text: string) => {
+      const field = p.all('search')[0] as HTMLInputElement;
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
+      await p.settle();
+    };
+    await p.act(p.all('overview.child.tick')[1]!); // Leo is not to be in the file
+    await search('nora');
+    await p.act(p.all('overview.toggleAll')[0]!);
+    await p.act(p.all('overview.toggleAll')[0]!);
+    await search('');
+    expect(p.text('overview.pdf')).toEqual(['Wochenpläne als PDF (1 von 2)']);
+  });
+
   it('has the planner behind a child for the secretary, and says so when there is nobody', async () => {
     const office = await render({ role: Role.ROLE_SECRETARY, own: '' });
     expect(office.all('overview.mine')).toHaveLength(0);

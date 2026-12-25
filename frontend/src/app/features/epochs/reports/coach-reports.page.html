@@ -80,6 +80,7 @@
           [label]="i18n.t('reports.stat.pdf.group')"
           [failure]="i18n.t('reports.pdf.failed')"
           [make]="groupPdf"
+          [off]="nobody()"
         />
         @if (rows().length > 0) {
           <sk-print-button

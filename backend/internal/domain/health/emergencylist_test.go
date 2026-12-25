@@ -331,7 +331,7 @@ func TestPrintEmergencyList(t *testing.T) {
 		t.Error("the class by first name")
 	}
 	trail := s.text(`SELECT string_agg(after_value, E'\n' ORDER BY at, entry_id) FROM admin_audit_log WHERE action = 'EMERGENCY_LIST_PRINTED'`)
-	if !strings.HasPrefix(trail, `{"only":true,"children":2}`) || !strings.Contains(trail, `"class":"3./4. Klasse"`) || strings.Contains(trail, "Leo") {
+	if !strings.HasPrefix(trail, `{"only":true,"children":2}`) || !strings.Contains(trail, `"class":"3./4. Klasse"`) || strings.Contains(trail, "Leo") || !strings.Contains(trail, `"children":1,"searched":true`) || strings.Contains(trail, "wyss") {
 		t.Errorf("the trail: %s", trail)
 	}
 	_, _, err = s.print(andrea, &healthv1.PrintEmergencyListRequest{SiteId: "x"})

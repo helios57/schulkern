@@ -103,6 +103,10 @@ export class SchoolStatisticsView {
     const s = this.statistics();
     return !!s && s.state !== ReportState.REPORT_STATE_PLANNED;
   });
+  /** The search finds nobody: a file would be empty. The numbers per subject are searched by nobody. */
+  protected readonly nobody = computed(
+    () => !this.bySubject() && this.search.on() && this.rows().length + this.feedback().length === 0,
+  );
   protected readonly pdf = (): Promise<ExportFile> =>
     this.api.schoolPdf(
       this.epochId(),

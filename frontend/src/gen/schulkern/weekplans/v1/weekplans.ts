@@ -6297,7 +6297,7 @@ export const WeekPlanServiceDefinition = {
      * INVALID_ARGUMENT "idempotency_key", "student_id", "plan_id", "days" (none, the last before the first, or more than 31 between them), "areas" (none, more
      * than 12, or a name twice), "name", "tasks" (more than 40 in an area), "text", "steps" (more than 20), "goal", "material", "link" (no http or https
      * address), "taken_from" or "left_out"; PERMISSION_DENIED "student"; NOT_FOUND "plan"; FAILED_PRECONDITION "level_off" while the level of the child
-     * works without week plans, "days_taken" when another plan of the child begins on that day; ABORTED "stale" when somebody else saved meanwhile.
+     * works without week plans, "days_taken" when another plan of the child begins on that day; ABORTED "stale" when somebody else saved, or decided about an open task, meanwhile.
      */
     saveWeekPlan: {
       name: "SaveWeekPlan",

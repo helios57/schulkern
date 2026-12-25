@@ -1580,7 +1580,10 @@ export const LunchListServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** The week as a PDF, A4 portrait, without hints, in pieces. INVALID_ARGUMENT "day" or "site_id"; others get PERMISSION_DENIED. */
+    /**
+     * The week as a PDF, A4 portrait, without hints, in pieces. INVALID_ARGUMENT "day" or "site_id"; FAILED_PRECONDITION "empty"
+     * for a search that finds nobody; others get PERMISSION_DENIED.
+     */
     exportLunchWeek: {
       name: "ExportLunchWeek",
       requestType: ExportLunchWeekRequest as typeof ExportLunchWeekRequest,

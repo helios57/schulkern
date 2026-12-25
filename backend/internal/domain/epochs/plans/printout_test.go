@@ -291,6 +291,10 @@ func TestWeekOverviewPdf(t *testing.T) {
 	if _, err := coach.GetWeekOverviewPdf(s.as(lukas), &epochsv1.GetWeekOverviewPdfRequest{Search: &commonv1.ListSearch{Text: strings.Repeat("a", 101)}}); code(err) != codes.InvalidArgument {
 		t.Errorf("a long search: %v", err)
 	}
+	// Nobody found is nobody, never everybody.
+	if _, err := coach.GetWeekOverviewPdf(s.as(lukas), &epochsv1.GetWeekOverviewPdfRequest{Search: &commonv1.ListSearch{Text: "niemand"}}); code(err) != codes.FailedPrecondition {
+		t.Errorf("nobody found: %v", err)
+	}
 	// The school admin coaches nobody: a summary page only.
 	if f := ask(s.as(s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin))), &epochsv1.GetWeekOverviewPdfRequest{}); f.Rows != 0 || bytes.Count(f.Data, []byte("/Type /Page ")) != 1 {
 		t.Errorf("no coachees: %d", f.Rows)

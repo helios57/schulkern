@@ -202,7 +202,9 @@ func (s *Service) GetSchoolStatisticsPdf(ctx context.Context, req *epochsv1.GetS
 	if req.GetBySubject() {
 		search = lists.Search{}
 	}
-	searched(stats.Statistics, span, search)
+	if searched(stats.Statistics, span, search); search.On() && len(stats.Statistics.Rows)+len(stats.Statistics.Feedback) == 0 {
+		return nil, status.Error(codes.FailedPrecondition, "empty")
+	}
 	if covered := span.covered(); len(covered) == 0 || covered[0].First.After(catalog.Day(now)) {
 		return nil, status.Error(codes.FailedPrecondition, "not_started")
 	}
@@ -234,7 +236,7 @@ func (s *Service) GetSchoolStatisticsPdf(ctx context.Context, req *epochsv1.GetS
 			what = fmt.Sprintf("school-epoch=%d", span.epoch.Number)
 		}
 		if err := audit.Append(ctx, s.db, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.ReportExported,
-			SubjectKind: audit.KindSchool, SubjectID: audit.SchoolID, RelatedID: span.year.ID, Field: "report", After: what}); err != nil {
+			SubjectKind: audit.KindSchool, SubjectID: audit.SchoolID, RelatedID: span.year.ID, Field: "report", After: what + searchedTrail(search)}); err != nil {
 			return nil, s.done("writing the audit row", err)
 		}
 	}

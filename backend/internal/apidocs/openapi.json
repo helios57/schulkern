@@ -14949,7 +14949,7 @@
             "type": "string"
           },
           "together": {
-            "description": "The draft came with others, by a copy or from a file: its release tells nobody. The server sets it.",
+            "description": "The draft came with others, by a copy or from a file, and the dates of the year were not released together yet: its release tells nobody. The server sets it.",
             "type": "boolean"
           }
         },
@@ -65419,7 +65419,7 @@
     },
     "/api/v1/schulkern.epochs.v1.CoachService/GetWeekOverviewPdf": {
       "post": {
-        "description": "The week overview (*Wochenübersicht*) of a coach for an epoch of any school year as an A4 portrait PDF in the caller's language: a summary page with one row per coachee of the coach today (name, class, plan state, WS total against the target, open decisions), then one page with the week plan of each coachee. Nothing is stored or sent. Every teacher and the school admin read it for any coach; the secretary, students, guardians and the rest get PERMISSION_DENIED. INVALID_ARGUMENT \"coach_user_id\" or \"epoch_id\" (no UUID); NOT_FOUND \"epoch\" as for ListCoachees and \"coach\" for an unknown user; FAILED_PRECONDITION \"too_large\" for a file over 240 KiB.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Plan of any student, read-only, in any epoch\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "The week overview (*Wochenübersicht*) of a coach for an epoch of any school year as an A4 portrait PDF in the caller's language: a summary page with one row per coachee of the coach today (name, class, plan state, WS total against the target, open decisions), then one page with the week plan of each coachee. Nothing is stored or sent. Every teacher and the school admin read it for any coach; the secretary, students, guardians and the rest get PERMISSION_DENIED. INVALID_ARGUMENT \"coach_user_id\" or \"epoch_id\" (no UUID); NOT_FOUND \"epoch\" as for ListCoachees and \"coach\" for an unknown user; FAILED_PRECONDITION \"too_large\" for a file over 240 KiB, \"empty\" for a search that finds nobody.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Plan of any student, read-only, in any epoch\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CoachService_GetWeekOverviewPdf",
         "requestBody": {
           "content": {
@@ -65489,7 +65489,8 @@
           "epoch_id",
           "epoch",
           "coach",
-          "too_large"
+          "too_large",
+          "empty"
         ],
         "x-schulkern-roles": [
           "TEACHER",
@@ -74101,7 +74102,7 @@
     },
     "/api/v1/schulkern.epochs.v1.ReportService/GetSchoolStatisticsPdf": {
       "post": {
-        "description": "One view of these statistics as an A4 PDF in the reader's language. A file the school admin downloads writes an audit row. Errors: those of GetSchoolStatistics, and FAILED_PRECONDITION \"not_started\" and \"too_large\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"School statistics (whole school, per subject, grade filter); a teacher's students of the year\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "One view of these statistics as an A4 PDF in the reader's language. A file the school admin downloads writes an audit row. Errors: those of GetSchoolStatistics, and FAILED_PRECONDITION \"not_started\", \"too_large\" and \"empty\" for a search that finds nobody.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"School statistics (whole school, per subject, grade filter); a teacher's students of the year\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "ReportService_GetSchoolStatisticsPdf",
         "requestBody": {
           "content": {
@@ -74175,7 +74176,8 @@
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "not_started",
-          "too_large"
+          "too_large",
+          "empty"
         ],
         "x-schulkern-roles": [
           "TEACHER",
@@ -89569,7 +89571,7 @@
     },
     "/api/v1/schulkern.weekplans.v1.WeekPlanService/SaveWeekPlan": {
       "post": {
-        "description": "Saves a plan as a whole, a new one without plan_id, and releases it with release. The tasks of the child stay as they are, and so do the ticks. INVALID_ARGUMENT \"idempotency_key\", \"student_id\", \"plan_id\", \"days\" (none, the last before the first, or more than 31 between them), \"areas\" (none, more than 12, or a name twice), \"name\", \"tasks\" (more than 40 in an area), \"text\", \"steps\" (more than 20), \"goal\", \"material\", \"link\" (no http or https address), \"taken_from\" or \"left_out\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"plan\"; FAILED_PRECONDITION \"level_off\" while the level of the child works without week plans, \"days_taken\" when another plan of the child begins on that day; ABORTED \"stale\" when somebody else saved meanwhile.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Week plan\" of PROFILES §3); browser only: a key never calls it. Only while the feature weekplans is on; otherwise UNIMPLEMENTED.",
+        "description": "Saves a plan as a whole, a new one without plan_id, and releases it with release. The tasks of the child stay as they are, and so do the ticks. INVALID_ARGUMENT \"idempotency_key\", \"student_id\", \"plan_id\", \"days\" (none, the last before the first, or more than 31 between them), \"areas\" (none, more than 12, or a name twice), \"name\", \"tasks\" (more than 40 in an area), \"text\", \"steps\" (more than 20), \"goal\", \"material\", \"link\" (no http or https address), \"taken_from\" or \"left_out\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"plan\"; FAILED_PRECONDITION \"level_off\" while the level of the child works without week plans, \"days_taken\" when another plan of the child begins on that day; ABORTED \"stale\" when somebody else saved, or decided about an open task, meanwhile.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Week plan\" of PROFILES §3); browser only: a key never calls it. Only while the feature weekplans is on; otherwise UNIMPLEMENTED.",
         "operationId": "WeekPlanService_SaveWeekPlan",
         "parameters": [
           {

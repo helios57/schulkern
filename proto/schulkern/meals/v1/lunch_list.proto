@@ -15,7 +15,8 @@ service LunchListService {
   // The list of a week, as it is registered, or of a day, as it really is: with absences, single days, guests and visits. The number of a day is that
   // of the kitchen list. INVALID_ARGUMENT "view", "day" or "site_id"; others get PERMISSION_DENIED.
   rpc GetLunchList(GetLunchListRequest) returns (GetLunchListResponse);
-  // The week as a PDF, A4 portrait, without hints, in pieces. INVALID_ARGUMENT "day" or "site_id"; others get PERMISSION_DENIED.
+  // The week as a PDF, A4 portrait, without hints, in pieces. INVALID_ARGUMENT "day" or "site_id"; FAILED_PRECONDITION "empty"
+  // for a search that finds nobody; others get PERMISSION_DENIED.
   rpc ExportLunchWeek(ExportLunchWeekRequest) returns (stream ExportLunchWeekResponse);
 }
 

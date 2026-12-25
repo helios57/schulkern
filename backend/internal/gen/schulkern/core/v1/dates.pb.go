@@ -342,7 +342,8 @@ type SchoolDate struct {
 	Replaces string `protobuf:"bytes,18,opt,name=replaces,proto3" json:"replaces,omitempty"`
 	// The holiday that this draft changes was changed since the draft was made: somebody chooses which one holds. The server sets it.
 	Outdated bool `protobuf:"varint,19,opt,name=outdated,proto3" json:"outdated,omitempty"`
-	// The draft came with others, by a copy or from a file: its release tells nobody. The server sets it.
+	// The draft came with others, by a copy or from a file, and the dates of the year were not released together yet: its release tells nobody. The server
+	// sets it.
 	Together      bool `protobuf:"varint,20,opt,name=together,proto3" json:"together,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

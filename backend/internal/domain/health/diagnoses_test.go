@@ -390,6 +390,8 @@ func TestDiagnoses_listAndPrint(t *testing.T) {
 	if log := d.entries(); strings.Count(log, "EXPORT Karin Tobler/SCHOOL_ADMIN") != 2 {
 		t.Errorf("the log of the print:\n%s", log)
 	}
+	d.ok(third(d.print(karin, &healthv1.PrintDiagnosesRequest{StudentIds: []string{d.leo}, Search: &commonv1.ListSearch{Text: "legasthenie", Ids: []string{d.leo}}})))
+	same(t, "the trail of a search", d.text(`SELECT after_value FROM admin_audit_log WHERE action = 'DIAGNOSES_PRINTED' ORDER BY entry_id DESC LIMIT 1`), `{"children":1,"searched":true}`)
 	level := d.text(`SELECT name FROM school_levels WHERE level_id = $1::uuid`, rows[0].LevelId)
 	if _, paper, err = d.print(karin, &healthv1.PrintDiagnosesRequest{SiteId: rows[0].SiteId, LevelId: rows[0].LevelId, StudentIds: []string{d.leo}}); err != nil || !strings.Contains(paper, level) {
 		t.Errorf("the title without %q: %v\n%s", level, err, paper)
@@ -420,6 +422,25 @@ func TestDiagnoses_listAndPrint(t *testing.T) {
 	}
 	want(t, "as a guardian she writes", second(d.write(karin, mael, 0, "x", true)), codes.PermissionDenied, "student")
 	d.valid()
+}
+
+// A deputy for single coachees reads about these alone: standing in for Leo's coach makes her none of the team of his level (issue #519).
+func TestDiagnoses_deputyForOneChild(t *testing.T) {
+	t.Parallel()
+	d := newDesk(t)
+	andrea := d.as("Andrea Brunner")
+	other := d.text(`SELECT e.student_id::text FROM student_enrollments e JOIN student_enrollments l USING (class_id) JOIN student_guardians sg ON sg.student_id = e.student_id AND sg.custody
+		WHERE l.student_id = $1::uuid AND e.student_id <> l.student_id AND e.grade = l.grade AND e.active_period @> DATE '2026-11-18' AND l.active_period @> DATE '2026-11-18' ORDER BY 1 LIMIT 1`, d.leo)
+	for _, id := range []string{d.leo, other} {
+		d.ok(second(d.write(andrea, id, 0, finding, true)))
+		d.exec(`INSERT INTO consents (student_id, purpose, given_by, given_at) VALUES ($1::uuid, 'DIAGNOSIS_TEAM', $2::uuid, $3)`, id, d.user("Mirjam Keller"), d.clock.Now())
+	}
+	simon := d.as("Simon Hunziker")
+	same(t, "before", d.names(simon), "")
+	d.exec(`WITH d AS (INSERT INTO coach_deputies (coach_user_id, deputy_user_id, period, set_at, selected) VALUES ($1::uuid, $2::uuid, '[2026-11-16,2026-11-20]', $3, true) RETURNING deputy_id)
+		INSERT INTO coach_deputy_students (deputy_id, student_id) SELECT deputy_id, $4::uuid FROM d`, d.user("Lukas Meier"), d.user("Simon Hunziker"), d.clock.Now(), d.leo)
+	same(t, "for Leo", d.names(simon), "Leo")
+	want(t, "the other child of the level", second(d.get(simon, other)), codes.PermissionDenied, "student")
 }
 
 // UJ-06.S88 (Go): after the last day the school admin alone finds anything; it is deleted after the time the school set, and never without one.

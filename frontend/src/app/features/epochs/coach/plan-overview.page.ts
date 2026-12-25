@@ -234,7 +234,15 @@ export class PlanOverviewPage {
   }
 
   protected toggleAll(): void {
-    this.off.set(new Set(this.printed().length > 0 ? this.children().map((c) => c.studentId) : []));
+    // Only whom the page shows: what is unticked in a hidden block stays unticked.
+    const untick = this.printed().length > 0;
+    this.off.update((off) => {
+      const next = new Set(off);
+      for (const c of this.children())
+        if (untick) next.add(c.studentId);
+        else next.delete(c.studentId);
+      return next;
+    });
   }
 
   protected epochOption(c: EpochChoice): string {

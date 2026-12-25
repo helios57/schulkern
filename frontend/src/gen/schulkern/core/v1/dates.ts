@@ -166,7 +166,10 @@ export interface SchoolDate {
   replaces: string;
   /** The holiday that this draft changes was changed since the draft was made: somebody chooses which one holds. The server sets it. */
   outdated: boolean;
-  /** The draft came with others, by a copy or from a file: its release tells nobody. The server sets it. */
+  /**
+   * The draft came with others, by a copy or from a file, and the dates of the year were not released together yet: its release tells nobody. The server
+   * sets it.
+   */
   together: boolean;
 }
 

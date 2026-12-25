@@ -235,23 +235,29 @@ export class CoachPage {
   protected readonly missing = computed(() => this.all().filter((c) => c.coachingMissing).length);
   /** The coachees the list shows: the filter *ohne Coaching* applies, but a ticked one stays in sight while *Auswählen* is on. */
   protected readonly coachees = computed(() => {
-    const ticked = (c: Coachee) => this.selecting() && this.picked().has(c.studentId);
     const found = new Set(this.found().map((c) => c.studentId));
     return this.all().filter(
-      (c) => ticked(c) || (found.has(c.studentId) && (!this.withoutCoaching() || c.coachingMissing)),
+      (c) => this.ticked(c) || (found.has(c.studentId) && (!this.withoutCoaching() || c.coachingMissing)),
     );
   });
   private readonly found = computed(() => this.search.find(this.all(), (c) => [c.name, c.className]));
   /** The coaches she stands in for today with their coachees (slice 2D.19): *In Stellvertretung für … · bis …*. */
   protected readonly deputyFor = computed(() => this.list()?.deputyFor ?? []);
+  private readonly foundOfDeputies = computed(() =>
+    this.deputyFor().map((d) => ({ d, coachees: this.search.find(d.coachees, (c) => [c.name, c.className]) })),
+  );
+  /** The lists of the deputies: as in her own, a ticked coachee stays in sight while *Auswählen* is on. */
   protected readonly shownDeputies = computed(() =>
-    this.deputyFor()
-      .map((d) => ({ ...d, coachees: [...this.search.find(d.coachees, (c) => [c.name, c.className])] }))
+    this.foundOfDeputies()
+      .map(({ d, coachees }) => ({ ...d, coachees: d.coachees.filter((c) => coachees.includes(c) || this.ticked(c)) }))
       .filter((d) => d.coachees.length > 0 || !this.search.on()),
   );
+  private readonly ticked = (c: Coachee) => this.selecting() && this.picked().has(c.studentId);
   private readonly size = (own: readonly unknown[], others: readonly { coachees: readonly unknown[] }[]) =>
     others.reduce((n, d) => n + d.coachees.length, own.length);
-  protected readonly shown = computed(() => this.size(this.found(), this.shownDeputies()));
+  /** The search finds none of her own coachees: the overview, which holds these, would be empty. */
+  protected readonly nobodyOfHers = computed(() => this.search.on() && this.found().length === 0);
+  protected readonly shown = computed(() => this.size(this.found(), this.foundOfDeputies()));
   protected readonly of = computed(() => this.size(this.all(), this.deputyFor()));
   protected readonly epochs = computed(() => this.list()?.epochs ?? []);
   /** True while the open plan is the coach's view (GetCoacheePlan), also read-only for a past school year; false for a teacher who only reads. */

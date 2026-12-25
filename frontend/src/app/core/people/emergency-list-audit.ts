@@ -25,6 +25,7 @@ export function emergencyListChange(
     class?: string;
     only?: boolean;
     children: number;
+    searched?: boolean;
   };
   return [
     i18n.t(diagnoses ? 'people.audit.list.diagnoses' : 'people.audit.list.emergency'),
@@ -33,6 +34,7 @@ export function emergencyListChange(
     f.class,
     f.only ? i18n.t('people.audit.list.emergencyOnly') : '',
     i18n.t(f.children === 1 ? 'people.audit.list.emergencyOne' : 'people.audit.list.emergencyMany', { n: f.children }),
+    f.searched ? i18n.t('people.export.audit.searched') : '',
   ]
     .filter(Boolean)
     .join(' · ');

@@ -133,7 +133,14 @@ let server: Server;
     @if (held.value(); as shown) {
       @for (r of [shown]; track r.studentId + r.academicYearId) {
         @for (f of r.sections[0]!.fields; track f.key?.blockId) {
-          <sk-yr-field [held]="held" [report]="r" [field]="f" personLink="" [attr.data-name]="f.name" />
+          <sk-yr-field
+            [held]="held"
+            [report]="r"
+            [field]="f"
+            personLink=""
+            [attr.data-name]="f.name"
+            (kept)="kept.set(f.name, $event)"
+          />
         }
       }
     }
@@ -142,6 +149,8 @@ let server: Server;
 })
 class Host {
   readonly student = signal('julia');
+  /** Whom a page with a search leaves in its place. */
+  readonly kept = new Map<string, boolean>();
   readonly held = new Held<YearReport>(() => server.read(this.student()));
 }
 
@@ -290,6 +299,22 @@ describe('a field of a report', () => {
     await page.live();
     expect(page.box('goals')!.value).toBe(SENTENCE);
     expect(page.at('goals', 'yr.field.text.conflict')).not.toBeNull();
+  });
+
+  it('says that it is to stay in its place while somebody writes in it or a text is not saved', async () => {
+    const page = await render();
+    expect([...page.host.kept.values()]).toEqual([false, false]);
+    await page.type('closing', 'Gut gemacht.');
+    expect(page.host.kept.get('closing')).toBe(true);
+    server.refuse = new Error('offline');
+    page.top('elsewhere')!.focus();
+    await page.settle();
+    expect(page.host.kept.get('closing')).toBe(true);
+    server.refuse = undefined;
+    await page.type('closing', 'Gut gemacht!');
+    page.top('elsewhere')!.focus();
+    await page.settle();
+    expect(page.host.kept.get('closing')).toBe(false);
   });
 
   it('does not conflict with her own save that is still on its way', async () => {

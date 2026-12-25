@@ -8573,7 +8573,8 @@ export const ReportServiceDefinition = {
     },
     /**
      * One view of these statistics as an A4 PDF in the reader's language (slice 2G.6; UJ-17.S56). A file the school admin downloads writes an
-     * audit row. Errors: those of GetSchoolStatistics, and FAILED_PRECONDITION "not_started" and "too_large".
+     * audit row. Errors: those of GetSchoolStatistics, and FAILED_PRECONDITION "not_started", "too_large" and "empty" for a search that
+     * finds nobody.
      */
     getSchoolStatisticsPdf: {
       name: "GetSchoolStatisticsPdf",

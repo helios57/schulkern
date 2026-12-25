@@ -15,7 +15,7 @@ import { saveFile } from './save-file';
   host: { class: 'sk-print' },
   imports: [Button, Icon],
   template: `
-    <button skButton [disabled]="busy()" (click)="download()" [attr.data-e2e]="e2e()">
+    <button skButton [disabled]="busy() || off()" (click)="download()" [attr.data-e2e]="e2e()">
       <sk-icon name="download" />{{ label() }}
     </button>
     @if (failed()) {
@@ -33,6 +33,8 @@ export class PrintButton {
   readonly failure = input.required<string>();
   /** The `data-e2e` of the button. */
   readonly e2e = input.required<string>();
+  /** There is nothing to print, for example because a search finds nobody. */
+  readonly off = input(false);
   /** Asks the server for the file. */
   readonly make = input.required<() => Promise<ExportFile>>();
   protected readonly busy = signal(false);

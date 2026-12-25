@@ -237,7 +237,10 @@ func (c *CoachService) GetWeekOverviewPdf(ctx context.Context, req *epochsv1.Get
 	if err != nil {
 		return nil, s.done("listing the coachees", err)
 	}
-	coachees = lists.Found(search, coachees, (*epochsv1.Coachee).GetStudentId)
+	// A search that finds nobody is no request for everybody, nor for an empty paper.
+	if coachees = lists.Found(search, coachees, (*epochsv1.Coachee).GetStudentId); search.On() && len(coachees) == 0 {
+		return nil, status.Error(codes.FailedPrecondition, "empty")
+	}
 	ids := make([]string, len(coachees))
 	for i, x := range coachees {
 		ids[i] = x.StudentId

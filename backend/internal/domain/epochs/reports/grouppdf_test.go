@@ -60,6 +60,20 @@ func TestCoachPDFs(t *testing.T) {
 	if _, err := s.reportsPDF(lukas, &epochsv1.GetCoachReportsPdfRequest{Search: &commonv1.ListSearch{Text: "x"}}); says(err) != "FailedPrecondition empty" {
 		t.Errorf("nobody found: %v", err)
 	}
+	if _, err := s.svc.GetSchoolStatisticsPdf(lukas, &epochsv1.GetSchoolStatisticsPdfRequest{Search: &commonv1.ListSearch{Text: "x"}}); says(err) != "FailedPrecondition empty" {
+		t.Errorf("nobody of the school found: %v", err)
+	}
+	// The trail says that a file of the school admin is one of a searched page, never the word.
+	admin := s.staff(authz.RoleSchoolAdmin)
+	if _, err := s.overviewPDF(admin, &epochsv1.GetCoachOverviewPdfRequest{CoachUserId: s.user("Lukas Meier"), Search: keller}); err != nil {
+		t.Error(err)
+	}
+	if _, err := s.svc.GetSchoolStatisticsPdf(admin, &epochsv1.GetSchoolStatisticsPdfRequest{Search: keller}); err != nil {
+		t.Error(err)
+	}
+	if n := s.n(`SELECT count(*) FROM admin_audit_log WHERE after_value IN ('group-epoch=2=searched', 'school-epoch=2=searched')`); n != 2 {
+		t.Errorf("%d rows say that the page was searched", n)
+	}
 	long := &commonv1.ListSearch{Text: strings.Repeat("a", 101)}
 	if _, err := s.overviewPDF(lukas, &epochsv1.GetCoachOverviewPdfRequest{Search: long}); says(err) != "InvalidArgument search" {
 		t.Errorf("a long search: %v", err)

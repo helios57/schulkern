@@ -579,6 +579,10 @@ func TestPhoneNumbers_pdf(t *testing.T) {
 	if got := get[string](s, `SELECT after_value FROM admin_audit_log WHERE action = 'NUMBER_LIST_PRINTED' ORDER BY entry_id LIMIT 1`); got != `{"site":"Spielhausen","children":3,"of":3}` {
 		t.Errorf("the trail: %s", got)
 	}
+	pdf(lukas, &commv1.ExportPhoneListPdfRequest{SiteId: spielhausen, Search: &commonv1.ListSearch{Text: "wyss", Ids: []string{mael}}})
+	if got := get[string](s, `SELECT after_value FROM admin_audit_log WHERE action = 'NUMBER_LIST_PRINTED' ORDER BY entry_id DESC LIMIT 1`); got != `{"site":"Spielhausen","children":1,"of":3}` {
+		t.Errorf("the trail of a search: %s", got)
+	}
 	// The choice of the filter is kept like for every list.
 	if head, err := s.phones.GetSchoolPhoneList(s.as(lukas), &commv1.GetSchoolPhoneListRequest{}); err != nil || len(head.Head.Sites) != 2 || head.CanEnter || head.Per != byLevel {
 		t.Errorf("the filter: %v %v", head, err)

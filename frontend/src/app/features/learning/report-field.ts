@@ -5,9 +5,12 @@ import {
   Injector,
   afterNextRender,
   computed,
+  effect,
   inject,
   input,
+  output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -77,6 +80,9 @@ export class ReportField {
   /** Where the person page of the child is for the reader; empty for whoever has none. */
   readonly personLink = input.required<string>();
 
+  /** Somebody is writing here, or something is not saved: whoever shows the field leaves it in its place. */
+  readonly kept = output<boolean>();
+
   private readonly draft = viewChild(TextDraft);
   protected readonly editing = signal(false);
   protected readonly choosing = signal(false);
@@ -143,6 +149,13 @@ export class ReportField {
       return this.i18n.t('learning.field.responsible', { names: f.responsible.join(', ') });
     return f.optional ? this.i18n.t('learning.optional') : '';
   });
+
+  constructor() {
+    effect(() => {
+      const kept = this.editing() || this.engaged();
+      untracked(() => this.kept.emit(kept));
+    });
+  }
 
   protected missing(fact: YearReportFact): boolean {
     return this.field().missing.includes(fact);

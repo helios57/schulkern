@@ -45,7 +45,7 @@
         </sk-field>
       </sk-place-filter>
       @if (placed() > 0) {
-        <sk-people-search [search]="search" [shown]="rows()?.length ?? 0" [of]="placed()" />
+        <sk-people-search [search]="search" [shown]="found().size" [of]="placed()" />
       }
       @if (kept.failed()) {
         <p class="sk-xs sk-m0" role="status" data-e2e="entry.scope.failed">{{ i18n.t('logins.scope.failed') }}</p>

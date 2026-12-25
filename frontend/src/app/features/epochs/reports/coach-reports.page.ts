@@ -152,6 +152,8 @@ export class CoachReportsPage {
     const s = this.statistics();
     return this.search.printed([...(s?.rows ?? []), ...(s?.feedback ?? [])].map((r) => r.studentId));
   };
+  /** The search finds nobody: a file would be empty. */
+  protected readonly nobody = computed(() => this.search.on() && this.printed()?.ids.length === 0);
   protected readonly groupPdf = (): Promise<ExportFile> =>
     this.api.overviewPdf(this.coachId(), this.epochId(), this.year(), this.shown(), this.printed());
   protected readonly allPdf = (): Promise<ExportFile> =>

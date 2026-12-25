@@ -125,7 +125,7 @@
   <button
     skButton
     class="sk-self-start"
-    [disabled]="printing()"
+    [disabled]="printing() || (week() && search.on() && shown() === 0)"
     [attr.aria-busy]="printing() ? 'true' : null"
     (click)="print()"
     data-e2e="lunch.pdf"

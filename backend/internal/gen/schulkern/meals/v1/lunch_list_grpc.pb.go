@@ -36,7 +36,8 @@ type LunchListServiceClient interface {
 	// The list of a week, as it is registered, or of a day, as it really is: with absences, single days, guests and visits. The number of a day is that
 	// of the kitchen list. INVALID_ARGUMENT "view", "day" or "site_id"; others get PERMISSION_DENIED.
 	GetLunchList(ctx context.Context, in *GetLunchListRequest, opts ...grpc.CallOption) (*GetLunchListResponse, error)
-	// The week as a PDF, A4 portrait, without hints, in pieces. INVALID_ARGUMENT "day" or "site_id"; others get PERMISSION_DENIED.
+	// The week as a PDF, A4 portrait, without hints, in pieces. INVALID_ARGUMENT "day" or "site_id"; FAILED_PRECONDITION "empty"
+	// for a search that finds nobody; others get PERMISSION_DENIED.
 	ExportLunchWeek(ctx context.Context, in *ExportLunchWeekRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ExportLunchWeekResponse], error)
 }
 
@@ -87,7 +88,8 @@ type LunchListServiceServer interface {
 	// The list of a week, as it is registered, or of a day, as it really is: with absences, single days, guests and visits. The number of a day is that
 	// of the kitchen list. INVALID_ARGUMENT "view", "day" or "site_id"; others get PERMISSION_DENIED.
 	GetLunchList(context.Context, *GetLunchListRequest) (*GetLunchListResponse, error)
-	// The week as a PDF, A4 portrait, without hints, in pieces. INVALID_ARGUMENT "day" or "site_id"; others get PERMISSION_DENIED.
+	// The week as a PDF, A4 portrait, without hints, in pieces. INVALID_ARGUMENT "day" or "site_id"; FAILED_PRECONDITION "empty"
+	// for a search that finds nobody; others get PERMISSION_DENIED.
 	ExportLunchWeek(*ExportLunchWeekRequest, grpc.ServerStreamingServer[ExportLunchWeekResponse]) error
 	mustEmbedUnimplementedLunchListServiceServer()
 }
