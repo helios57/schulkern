@@ -28,17 +28,17 @@ func checkDemoSettings(t *testing.T, pool *pgxpool.Pool) {
 		}
 	}
 	// The OS classes use it, and nobody the default grid.
-	if n := scalar[int](t, pool, `SELECT count(*) FROM student_enrollments se JOIN time_grids g ON g.time_grid_id = student_grid_id(se.student_id, $1::date)
+	if n := scalar[int](t, pool, `SELECT count(*) FROM `+ofThisYear+` se JOIN time_grids g ON g.time_grid_id = student_grid_id(se.student_id, $1::date)
 		WHERE se.grade >= 9 AND g.name <> $2 OR g.is_default`, townsDay, seed.UpperGrid.Name); n != 0 {
 		t.Errorf("%d students use another grid than their own", n)
 	}
 	// Every student of the 6. Klasse sees its released offerings (all of that grade are in the first town), and no other younger one does.
 	const sees = `EXISTS (SELECT 1 FROM module_offerings o JOIN time_grids g ON g.time_grid_id = o.grid_id
 		WHERE g.name = $2 AND o.status = 'RELEASED' AND student_sees_offering(se.student_id, o.offering_id, $1::date))`
-	if n := scalar[int](t, pool, `SELECT count(*) FROM student_enrollments se WHERE se.grade = $3 AND NOT `+sees, townsDay, seed.UpperGrid.Name, seed.UpperAlsoGrade); n != 0 {
+	if n := scalar[int](t, pool, `SELECT count(*) FROM `+ofThisYear+` se WHERE se.grade = $3 AND NOT `+sees, townsDay, seed.UpperGrid.Name, seed.UpperAlsoGrade); n != 0 {
 		t.Errorf("%d students of grade %d see no offering of %s", n, seed.UpperAlsoGrade, seed.UpperGrid.Name)
 	}
-	if n := scalar[int](t, pool, `SELECT count(*) FROM student_enrollments se WHERE se.grade < 9 AND se.grade <> $3 AND `+sees, townsDay, seed.UpperGrid.Name, seed.UpperAlsoGrade); n != 0 {
+	if n := scalar[int](t, pool, `SELECT count(*) FROM `+ofThisYear+` se WHERE se.grade < 9 AND se.grade <> $3 AND `+sees, townsDay, seed.UpperGrid.Name, seed.UpperAlsoGrade); n != 0 {
 		t.Errorf("%d younger students of another grade see the offerings of %s", n, seed.UpperGrid.Name)
 	}
 	if n := scalar[int](t, pool, `SELECT count(*) FROM student_enrollments WHERE grade = $1`, seed.UpperAlsoGrade); n == 0 {
@@ -107,7 +107,7 @@ func checkDemoSettings(t *testing.T, pool *pgxpool.Pool) {
 	}
 	// Each appointment belongs to the coach of its students.
 	if n := scalar[int](t, pool, `SELECT count(*) FROM coaching_appointments a JOIN coaching_appointment_students s USING (appointment_id)
-		JOIN student_enrollments se ON se.student_id = s.student_id JOIN classes c ON c.class_id = se.class_id
+		JOIN `+ofThisYear+` se ON se.student_id = s.student_id JOIN classes c ON c.class_id = se.class_id
 		WHERE a.coach_user_id <> coalesce(se.coach_user_id, c.class_teacher_user_id)`); n != 0 {
 		t.Errorf("%d students have coaching with someone who is not their coach", n)
 	}

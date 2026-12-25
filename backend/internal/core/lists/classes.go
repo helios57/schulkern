@@ -293,11 +293,18 @@ func (l Look) titled(page *pdf.Page, title, line string, lh pdf.Letterhead) floa
 func (l Look) classes(groups []group, names map[string]string, byClass bool, what Export) []byte {
 	const lead, bottom = 13.0, pdf.Margin
 	lh := l.Letterhead()
-	columns := []i18n.Key{i18n.ListColLastName, i18n.ListColFirstName}
+	// One column for the name, as wide as the longest of them needs, and the coach right beside it.
+	columns, widths := []i18n.Key{i18n.ListColName}, []float64{listWidth}
 	if what.Coach {
-		columns = append(columns, i18n.ListColCoach)
+		longest := 140.0
+		for _, g := range groups {
+			for _, c := range g.children {
+				longest = max(longest, pdf.Measure(c.LastName+" "+c.FirstName, classSize, false))
+			}
+		}
+		widths[0] = min(longest+24, listWidth*.6)
+		columns, widths = append(columns, i18n.ListColCoach), append(widths, listWidth-widths[0])
 	}
-	width := listWidth / float64(len(columns))
 	var pages []*pdf.Page
 	var page *pdf.Page
 	y := 0.0
@@ -345,8 +352,10 @@ func (l Look) classes(groups []group, names map[string]string, byClass bool, wha
 				page.TextRight(false, classSize, pdf.Margin+listWidth-3, y-lead+3, 86, l.children(len(g.children)))
 				y -= lead
 			}
+			x := pdf.Margin + 3
 			for j, c := range columns {
-				write(true, 8, pdf.Margin+3+float64(j)*width, width-6, l.t(c, nil))
+				write(true, 8, x, widths[j]-6, l.t(c, nil))
+				x += widths[j]
 			}
 			y -= lead
 		}
@@ -356,8 +365,10 @@ func (l Look) classes(groups []group, names map[string]string, byClass bool, wha
 			if need(1); len(pages) > before {
 				class()
 			}
-			for j, text := range []string{c.LastName, c.FirstName, c.CoachName}[:len(columns)] {
-				write(false, classSize, pdf.Margin+3+float64(j)*width, width-6, text)
+			x := pdf.Margin + 3
+			for j, text := range []string{c.LastName + " " + c.FirstName, c.CoachName}[:len(columns)] {
+				write(false, classSize, x, widths[j]-6, text)
+				x += widths[j]
 			}
 			y -= lead
 		}

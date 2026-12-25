@@ -3,6 +3,7 @@ package lists_test
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -210,7 +211,7 @@ func TestClassList_ownSites(t *testing.T) {
 		}
 	}
 	file := s.classesPdf(simon, "klassenliste-2026-27.pdf", &corev1.ExportClassListPdfRequest{StudentIds: []string{s.mael, s.student("Lara Wenger")}})
-	if strings.Contains(file, "Mael") || !strings.Contains(file, "(Lara)") {
+	if strings.Contains(file, "Mael") || !strings.Contains(file, "(Wenger Lara)") {
 		t.Error("a child of another site is in the file")
 	}
 	mirjam := s.as("Mirjam Keller")
@@ -241,10 +242,10 @@ func TestExportClassListPdf(t *testing.T) {
 	const name = "klassenliste-2026-27.pdf"
 	file = s.classesPdf(petra, name, &corev1.ExportClassListPdfRequest{SiteId: s.lernwil, LevelId: s.oberstufe, StudentIds: append(os, s.mael, os[0], idem())})
 	for _, text := range []string{"Spiel-Schule – Klassenliste 2026/27", "Stand: 11.01.2027 · Lernwil · Oberstufe · 27 Kinder", "Oberstufe", "OS 7/8", "14 Kinder", "OS 8/9", "13 Kinder",
-		"Oberstufe: 27 Kinder", "Total: 27 Kinder", "Name", "Vorname", "Wenger", "Lara", "Seite 1 von 1"} {
+		"Oberstufe: 27 Kinder", "Total: 27 Kinder", "Name", "Wenger Lara", "Seite 1 von 1"} {
 		in(text, true)
 	}
-	for _, text := range []string{"Coach", "Lukas Meier", "Mael", "Mittelstufe"} {
+	for _, text := range []string{"Vorname", "Coach", "Lukas Meier", "Wyss Mael", "Mittelstufe"} {
 		in(text, false)
 	}
 	// The classes keep their order whatever the page sends, the children the order of the page.
@@ -255,6 +256,11 @@ func TestExportClassListPdf(t *testing.T) {
 	for _, text := range []string{"Stand: 11.01.2027 · Alle Standorte · Alle Stufen · 55 Kinder", "Basisstufe · Spielhausen", "OS 7/8 · Lernwil", "Kindergarten: 4 Kinder", "Unterstufe: 6 Kinder",
 		"Coach", "Lukas Meier", "Total: 55 Kinder"} {
 		in(text, true)
+	}
+	// One column for the name and the coach right beside it, in the left half of the page (#503).
+	name0, coach := leftOf(t, file, "Name"), leftOf(t, file, "Coach")
+	if leftOf(t, file, "Wyss Mael") != name0 || leftOf(t, file, "Lukas Meier") != coach || coach-name0 < 100 || coach-name0 > 200 {
+		t.Errorf("the name stands at %v, the coach at %v", name0, coach)
 	}
 	if got := s.text(`SELECT string_agg(action || ' ' || field || ' ' || after_value, '; ' ORDER BY entry_id) FROM admin_audit_log`); got !=
 		`CLASS_LIST_PRINTED class_list_pdf {"site":"Lernwil","level":"Oberstufe","year":"2026/27","children":27,"of":27}; `+
@@ -294,6 +300,21 @@ func TestExportClassListPdf(t *testing.T) {
 	want(t, "no year", send(&corev1.ExportClassListPdfRequest{StudentIds: all, YearId: idem()}), codes.NotFound, "year")
 }
 
+// leftOf is where a text begins on its line, in points from the left edge.
+func leftOf(t *testing.T, file, text string) float64 {
+	t.Helper()
+	before, _, found := strings.Cut(file, " Td "+string(pdf.Literal(text))+" Tj")
+	at := strings.Fields(before)
+	if !found || len(at) < 2 {
+		t.Fatalf("%q is not in the file", text)
+	}
+	x, err := strconv.ParseFloat(at[len(at)-2], 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return x
+}
+
 // A big school fills several pages; no heading stands alone at the foot, and every child is printed once.
 func TestExportClassListPdf_large(t *testing.T) {
 	s := newSchool(t)
@@ -312,7 +333,7 @@ func TestExportClassListPdf_large(t *testing.T) {
 	}
 	file := s.classesPdf(petra, "klassenliste-2026-27.pdf", &corev1.ExportClassListPdfRequest{StudentIds: ids})
 	for i := 1; i <= 245; i++ {
-		if n := strings.Count(file, fmt.Sprintf("(Kind%d)", i)); n != 1 {
+		if n := strings.Count(file, fmt.Sprintf("(Muster Kind%d)", i)); n != 1 {
 			t.Errorf("child %d stands %d times", i, n)
 		}
 	}

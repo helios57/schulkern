@@ -233,7 +233,7 @@ func (y *year) secondReading(templates *yearreport.Templates, svc *yearreport.Re
 	return err
 }
 
-// lastYearsTemplate makes the school year before, with nothing in it but its template: what a school admin takes over for the next one.
+// lastYearsTemplate makes the school year before, with its classes and its template: what a school admin takes over for the next one.
 func (y *year) lastYearsTemplate(deps yearreport.Deps) error {
 	var first time.Time
 	if err := y.tx.QueryRow(y.ctx, `SELECT lower(period) FROM academic_years ORDER BY period LIMIT 1`).Scan(&first); err != nil {
@@ -241,6 +241,9 @@ func (y *year) lastYearsTemplate(deps yearreport.Deps) error {
 	}
 	if _, err := y.tx.Exec(y.ctx, `INSERT INTO academic_years (name, period) VALUES ($1, daterange($2::date, $3::date))`, fmt.Sprintf("%d/%02d", first.Year()-1, first.Year()%100),
 		first.AddDate(-1, 0, 0).Format(time.DateOnly), first.Format(time.DateOnly)); err != nil {
+		return err
+	}
+	if err := y.lastYearsClasses(); err != nil {
 		return err
 	}
 	deps.Clock = y.at(first.AddDate(0, -3, 0))

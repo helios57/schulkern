@@ -123,7 +123,7 @@ func (n line) height() float64 {
 const (
 	listWidth = pdf.PageWidth - 2*pdf.Margin
 	// wideText is the width of a text over the whole row: it is broken where it would be cut.
-	wideText = listWidth - 8
+	wideText = listWidth - 4
 )
 
 func (l Look) numbers(p Person, kind string) string {
@@ -266,10 +266,11 @@ func (l Look) phones(list []Child, what Export) []byte {
 
 func (l Look) draw(page *pdf.Page, n line, y float64) {
 	if n.red {
-		page.Fill(danger, pdf.Margin, y-n.height()+1, 2, n.height()-2)
+		// In the margin: the text of every line of a block begins below the name.
+		page.Fill(danger, pdf.Margin-4, y-n.height()+1, 2, n.height()-2)
 	}
 	for i, t := range n.text {
-		page.TextIn(n.bold, listSize, pdf.Margin+6, y-float64(i+1)*listLead+1, wideText, t)
+		page.TextIn(n.bold, listSize, pdf.Margin+2, y-float64(i+1)*listLead+1, wideText, t)
 	}
 	x := pdf.Margin
 	for i, c := range n.cells {

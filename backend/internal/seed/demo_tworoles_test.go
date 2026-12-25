@@ -21,7 +21,7 @@ func TestDemo_twoRoles(t *testing.T) {
 		}
 		if got := scalar[string](t, pool, `
 			SELECT string_agg(st.first_name || ' ' || st.last_name || ', ' || c.name, ';') FROM demo_personas d JOIN guardians g USING (user_id)
-			JOIN student_guardians sg USING (guardian_id) JOIN students st USING (student_id) JOIN student_enrollments e USING (student_id) JOIN classes c USING (class_id)
+			JOIN student_guardians sg USING (guardian_id) JOIN students st USING (student_id) JOIN `+ofThisYear+` e USING (student_id) JOIN classes c USING (class_id)
 			WHERE d.persona = 'UP-04'`); got != seed.TwoRolesName+" Meier, Basisstufe" {
 			t.Fatalf("his children: %s", got)
 		}

@@ -32,12 +32,10 @@ const (
 	ListNumbersFile  Key = "lists.numbers.file"
 	ListNumbersSite  Key = "lists.numbers.site"
 	// ListAsOf takes {date}.
-	ListAsOf         Key = "lists.as_of"
-	ListColLastName  Key = "lists.col.last_name"
-	ListColFirstName Key = "lists.col.first_name"
-	ListColCoach     Key = "lists.col.coach"
-	ListNoLevel      Key = "lists.no_level"
-	ListTotal        Key = "lists.total"
+	ListAsOf     Key = "lists.as_of"
+	ListColCoach Key = "lists.col.coach"
+	ListNoLevel  Key = "lists.no_level"
+	ListTotal    Key = "lists.total"
 	// ListEmergency* are the emergency list to hang up (slice 9B.16): the title takes {date}, ListEmergencySchool {phone}. ListEmergencyNumbers and
 	// ListEmergencySentence are the foot until the school writes its own.
 	ListEmergencyTitle    Key = "lists.emergency.title"
@@ -72,7 +70,7 @@ var listCatalogs = map[Locale]map[Key]string{
 		ListNumbersTitle: "Telefonnummern zum Abmachen", ListNumbersFile: "telefonnummern-zum-abmachen", ListNumbersSite: "Standort {site}",
 		ListAsOf:               "Stand: {date}",
 		NoticeTopicContactRole: "Notfallkontakte", NoticeContactRole: "Bei einem Notfallkontakt von {student} steht keine Rolle mehr: Das Schulbüro hat «{role}» entfernt. Bitte wähle eine andere.",
-		ListClassesTitle: "{school} – Klassenliste {year}", ListClassesFile: "klassenliste", ListColLastName: "Name", ListColFirstName: "Vorname", ListColCoach: "Coach", ListNoLevel: "ohne Stufe", ListTotal: "Total: {n}",
+		ListClassesTitle: "{school} – Klassenliste {year}", ListClassesFile: "klassenliste", ListColCoach: "Coach", ListNoLevel: "ohne Stufe", ListTotal: "Total: {n}",
 		ListPhonesTitle: "Telefonnummern", ListPhonesFile: "telefonliste",
 		ListChildren: "{n} Kinder", ListChildrenOne: "1 Kind", ListSelection: "Auswahl: {n} von {of}", ListAllSites: "Alle Standorte", ListAllLevels: "Alle Stufen",
 		ListColRole: "Rolle", ListColName: "Name", ListColPrivate: "Telefon privat", ListColWork: "Telefon Geschäft", ListColMobile: "Natel", ListColEmail: "E-Mail",
@@ -87,7 +85,7 @@ var listCatalogs = map[Locale]map[Key]string{
 		ListNumbersTitle: "Numéros pour se donner rendez-vous", ListNumbersFile: "numeros-rendez-vous", ListNumbersSite: "site {site}",
 		ListAsOf:               "État au {date}",
 		NoticeTopicContactRole: "Contacts d'urgence", NoticeContactRole: "Un contact d'urgence de {student} n'a plus de rôle : le secrétariat a retiré « {role} ». Choisis-en un autre.",
-		ListClassesTitle: "{school} – Liste des classes {year}", ListClassesFile: "liste-des-classes", ListColLastName: "Nom", ListColFirstName: "Prénom", ListColCoach: "Coach", ListNoLevel: "sans niveau", ListTotal: "Total : {n}",
+		ListClassesTitle: "{school} – Liste des classes {year}", ListClassesFile: "liste-des-classes", ListColCoach: "Coach", ListNoLevel: "sans niveau", ListTotal: "Total : {n}",
 		ListPhonesTitle: "Numéros de téléphone", ListPhonesFile: "liste-telephonique",
 		ListChildren: "{n} enfants", ListChildrenOne: "1 enfant", ListSelection: "Sélection : {n} sur {of}", ListAllSites: "Tous les sites", ListAllLevels: "Tous les niveaux",
 		ListColRole: "Rôle", ListColName: "Nom", ListColPrivate: "Téléphone privé", ListColWork: "Téléphone prof.", ListColMobile: "Mobile", ListColEmail: "E-mail",
@@ -102,7 +100,7 @@ var listCatalogs = map[Locale]map[Key]string{
 		ListNumbersTitle: "Numeri per mettersi d'accordo", ListNumbersFile: "numeri-per-accordarsi", ListNumbersSite: "sede {site}",
 		ListAsOf:               "Stato al {date}",
 		NoticeTopicContactRole: "Contatti di emergenza", NoticeContactRole: "Un contatto di emergenza di {student} non ha più un ruolo: la segreteria ha tolto «{role}». Scegline un altro.",
-		ListClassesTitle: "{school} – Elenco delle classi {year}", ListClassesFile: "elenco-delle-classi", ListColLastName: "Cognome", ListColFirstName: "Nome", ListColCoach: "Coach", ListNoLevel: "senza livello", ListTotal: "Totale: {n}",
+		ListClassesTitle: "{school} – Elenco delle classi {year}", ListClassesFile: "elenco-delle-classi", ListColCoach: "Coach", ListNoLevel: "senza livello", ListTotal: "Totale: {n}",
 		ListPhonesTitle: "Numeri di telefono", ListPhonesFile: "elenco-telefonico",
 		ListChildren: "{n} bambini", ListChildrenOne: "1 bambino", ListSelection: "Selezione: {n} di {of}", ListAllSites: "Tutte le sedi", ListAllLevels: "Tutti i livelli",
 		ListColRole: "Ruolo", ListColName: "Nome", ListColPrivate: "Telefono privato", ListColWork: "Telefono lavoro", ListColMobile: "Cellulare", ListColEmail: "E-mail",
@@ -117,7 +115,7 @@ var listCatalogs = map[Locale]map[Key]string{
 		ListNumbersTitle: "Phone numbers to arrange to meet", ListNumbersFile: "phone-numbers-to-meet", ListNumbersSite: "site {site}",
 		ListAsOf:               "As of {date}",
 		NoticeTopicContactRole: "Emergency contacts", NoticeContactRole: "An emergency contact of {student} has no role any more: the school office removed “{role}”. Please choose another one.",
-		ListClassesTitle: "{school} – Class list {year}", ListClassesFile: "class-list", ListColLastName: "Last name", ListColFirstName: "First name", ListColCoach: "Coach", ListNoLevel: "no level", ListTotal: "Total: {n}",
+		ListClassesTitle: "{school} – Class list {year}", ListClassesFile: "class-list", ListColCoach: "Coach", ListNoLevel: "no level", ListTotal: "Total: {n}",
 		ListPhonesTitle: "Telephone numbers", ListPhonesFile: "telephone-list",
 		ListChildren: "{n} children", ListChildrenOne: "1 child", ListSelection: "Selection: {n} of {of}", ListAllSites: "All sites", ListAllLevels: "All levels",
 		ListColRole: "Role", ListColName: "Name", ListColPrivate: "Private phone", ListColWork: "Work phone", ListColMobile: "Mobile", ListColEmail: "Email",

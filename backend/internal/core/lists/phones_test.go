@@ -397,6 +397,12 @@ func TestExportPhoneList(t *testing.T) {
 	for _, text := range []string{"Wenger Lara", "Reto", "+41 79 000 43 41", "Sandra Wyss"} {
 		in(text, false)
 	}
+	// Every line about her begins below her name (#502).
+	for _, text := range []string{"22.08.2016 · 3./4. Klasse · Bernstrasse, 3600 Thun", "! Nicht an Reto Wyss übergeben", "Mutter", "Rolle"} {
+		if got, name := leftOf(t, file, text), leftOf(t, file, "Wyss Mael"); got != name {
+			t.Errorf("%q begins at %v, the name at %v", text, got, name)
+		}
+	}
 	if strings.Contains(file, "KESB") || strings.Index(file, "(Wyss Mael)") > strings.Index(file, "(Keller Leo)") || strings.Count(file, "(Wyss Mael)") != 1 {
 		t.Error("the reason is in the file, or not the order of the page")
 	}
