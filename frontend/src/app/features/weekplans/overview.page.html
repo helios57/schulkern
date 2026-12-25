@@ -80,7 +80,7 @@
     @if (many()) {
       <section class="sk-card sk-vstack" aria-labelledby="wp-t-many" data-e2e="weekplans.many">
         <h2 class="sk-h3 sk-m0" id="wp-t-many">{{ i18n.t('weekplans.many') }}</h2>
-        <p class="sk-help sk-m0">{{ i18n.t('weekplans.many.help') }}</p>
+        <p class="sk-help sk-m0">{{ i18n.t(makes() ? 'weekplans.many.help' : 'weekplans.many.read') }}</p>
         <div class="sk-actions">
           <button skButton variant="ghost" (click)="toggleAll()" data-e2e="weekplans.many.all">
             {{
@@ -91,11 +91,20 @@
               )
             }}
           </button>
-          @if (!task()) {
-            <button skButton [disabled]="chosen().length === 0" (click)="openTask()" data-e2e="weekplans.many.open">
-              <sk-icon name="plus" />{{ i18n.t('weekplans.many.open', { n: chosen().length }) }}
+          @if (!task() && makes()) {
+            <button skButton [disabled]="adding().length === 0" (click)="openTask()" data-e2e="weekplans.many.open">
+              <sk-icon name="plus" />{{ i18n.t('weekplans.many.open', { n: adding().length }) }}
             </button>
           }
+          <button
+            skButton
+            [disabled]="chosen().length === 0"
+            [attr.aria-expanded]="printing()"
+            (click)="printing.set(!printing())"
+            data-e2e="weekplans.many.print"
+          >
+            <sk-icon name="file" />{{ i18n.t('weekplans.many.print', { n: chosen().length }) }}
+          </button>
         </div>
         @if (task(); as t) {
           <form class="sk-form" novalidate (submit)="addTask($event)" data-e2e="weekplans.many.form">
@@ -137,10 +146,10 @@
                 skButton
                 variant="primary"
                 type="submit"
-                [disabled]="busy() || chosen().length === 0"
+                [disabled]="busy() || adding().length === 0"
                 data-e2e="weekplans.many.save"
               >
-                {{ i18n.t('weekplans.many.save', { n: chosen().length }) }}
+                {{ i18n.t('weekplans.many.save', { n: adding().length }) }}
               </button>
               <button skButton (click)="task.set(undefined)">{{ i18n.t('weekplans.cancel') }}</button>
             </div>
@@ -151,16 +160,19 @@
         }
       </section>
     }
+    @if (printing() && chosen().length > 0) {
+      <sk-week-print [plans]="plans()" [forms]="forms()" [knowsHidden]="makes()" (closed)="printing.set(false)" />
+    }
     <ul class="sk-wp-list" data-e2e="weekplans.list">
       @for (r of rows(); track r.studentId) {
         <li class="sk-card sk-wp-row" data-e2e="weekplans.row">
-          @if (r.canEdit && r.plan) {
+          @if (r.canEdit || r.plan) {
             <label class="sk-wp-pick"
               ><input
                 type="checkbox"
                 [checked]="isChosen(r)"
                 [attr.aria-label]="i18n.t('weekplans.many.child', { name: r.name })"
-                (change)="toggle(r.plan.id)"
+                (change)="toggle(r.studentId)"
                 data-e2e="weekplans.row.pick"
             /></label>
           }

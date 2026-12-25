@@ -124,10 +124,12 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-089` | MUST | Who is free in a time window | `UP-04`, `UP-09`, `UP-12`, `UP-01` | `UJ-02.S114`, `UJ-02.S115`, `UJ-02.S119`, `UJ-02.E107` |
 | `REQ-CUST-ACAD-090` | MUST | Priority of grades for limited places | `UP-04`, `UP-09`, `UP-03`, `UP-01` | `UJ-02.S116`, `UJ-02.S117`, `UJ-02.E108` |
 | `REQ-CUST-ACAD-091` | MUST | Overview of the week plans, all of them in one file | `UP-04`, `UP-09`, `UP-12`, `UP-01` | `UJ-16.S81`, `UJ-16.S82`, `UJ-16.S83`, `UJ-16.S84`, `UJ-16.E81`, `UJ-16.E82` |
-| `REQ-CUST-ACAD-095` | MUST | Week plan: levels and template | `UP-09`, `UP-04` | `UJ-16.S100`, `UJ-16.E103` |
-| `REQ-CUST-ACAD-096` | MUST | Making a week plan: areas, tasks, open tasks, draft and release, one task for several children | `UP-04`, `UP-09`, `UP-03` | `UJ-16.S102`, `UJ-16.S104`, `UJ-16.S106`, `UJ-16.E102` |
-| `REQ-CUST-ACAD-097` | MUST | Working with a week plan: ticks, own tasks, the look back and hiding it | `UP-03`, `UP-04`, `UP-01` | `UJ-15.S90`, `UJ-15.S91`, `UJ-16.S103`, `UJ-16.S105`, `UJ-16.E101` |
+| `REQ-CUST-ACAD-095` | MUST | Week plan: levels and template | `UP-09`, `UP-04` | `UJ-16.S100`, `UJ-16.S108`, `UJ-16.E103` |
+| `REQ-CUST-ACAD-096` | MUST | Making a week plan: areas, tasks, open tasks, draft and release, one task for several children | `UP-04`, `UP-09`, `UP-03` | `UJ-16.S102`, `UJ-16.S104`, `UJ-16.S106`, `UJ-16.S108`, `UJ-16.E102` |
+| `REQ-CUST-ACAD-097` | MUST | Working with a week plan: ticks, own tasks, the look back and hiding it | `UP-03`, `UP-04`, `UP-01` | `UJ-15.S90`, `UJ-15.S91`, `UJ-15.S92`, `UJ-16.S103`, `UJ-16.S105`, `UJ-16.E101` |
 | `REQ-CUST-ACAD-098` | MUST | Who reads the week plans; the overview of the team with what is missing | `UP-04`, `UP-07`, `UP-01`, `UP-09`, `UP-12` | `UJ-16.S101`, `UJ-16.E100` |
+| `REQ-CUST-ACAD-099` | MUST | Week plans on paper, large, compact and empty, and all plans of a child as one file | `UP-04`, `UP-01`, `UP-03`, `UP-09` | `UJ-16.S107`, `UJ-16.S109`, `UJ-16.E104` |
+| `REQ-CUST-ACAD-100` | MUST | How long week plans stay after a child has left | `UP-09`, `UP-01` | `UJ-16.S109`, `UJ-16.E105` |
 | `REQ-CUST-OPS-012` | MUST | Substitution (*Stellvertretung*) | `UP-09`, `UP-04`, `UP-11` | `UJ-07.S2`, `UJ-07.E2`, `UJ-07.E4` |
 | `REQ-CUST-OPS-013` | SHOULD | Menu & allergens | `UP-05`, `UP-01` | `UJ-03.S5` |
 | `REQ-CUST-OPS-014` | SHOULD | Staff & guest meals | `UP-05`, `UP-04`, `UP-08`, `UP-12` | `UJ-03.S9`, `UJ-05.S19`, `UJ-05.E20`, `UJ-03.E11`, `UJ-03.E17`, `UJ-05.S41`, `UJ-03.S40`, `UJ-03.E40`, `UJ-03.S90`, `UJ-03.E87`, `UJ-03.E88` |

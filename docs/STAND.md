@@ -191,11 +191,13 @@ Beim Kind sieht die Schulleitung neben der Klasse der Schule die offizielle Klas
 
 ## Wochenplan
 
-Der Wochenplan zeigt die persönlichen Aufgaben eines Kindes, meistens von einem Coaching zum nächsten. Er ist nicht der Epochenplan mit den gewählten Modulen. Die Schulleitung schaltet ihn unter *Wochenplan*, *Stufen und Vorlage* für jede Stufe ein und legt fest, mit welchen Bereichen ein neuer Plan beginnt.
+Der Wochenplan zeigt die persönlichen Aufgaben eines Kindes, meistens von einem Coaching zum nächsten. Er ist nicht der Epochenplan mit den gewählten Modulen. Die Schulleitung schaltet ihn unter *Wochenplan*, *Einstellungen* für jede Stufe ein und legt fest, mit welchen Bereichen ein neuer Plan beginnt.
 
 Der Coach beginnt mit der Vorlage oder übernimmt den letzten Plan. Was nicht erledigt ist, schlägt Schulkern vor, auch aus älteren Plänen, bis der Coach entscheidet: übernehmen oder weglassen. Eine Aufgabe kann Schritte, ein Lernziel, Material und einen Link haben und mehreren Kindern auf einmal gegeben werden. Kind, Eltern und Team sehen den Plan erst nach *Freigeben*; eine Mitteilung gibt es nicht. Das Kind hakt ab, fügt eigene Aufgaben hinzu und schreibt einen Rückblick. Ist er sehr persönlich, blendet der Coach ihn aus: Dann sehen ihn nur Kind, Coach und Schulleitung. Bei Kindern ohne eigenen Zugang hakt der Coach ab.
 
-In der Übersicht sieht der Coach, für welche Coachees der Plan dieser Woche noch fehlt. Lehrpersonen und Betreuung sehen die freigegebenen Pläne der Standorte und Stufen, an denen sie arbeiten (bei der Person unter *Arbeitet an*). Auf der Demo ist der Wochenplan für die Mittelstufe eingeschaltet. Der Ausdruck, Bilder, Tabellen und das PDF für die Eltern folgen als Nächstes.
+In der Übersicht sieht der Coach, für welche Coachees der Plan dieser Woche noch fehlt. Lehrpersonen und Betreuung sehen die freigegebenen Pläne der Standorte und Stufen, an denen sie arbeiten (bei der Person unter *Arbeitet an*). Auf der Demo ist der Wochenplan für die Mittelstufe eingeschaltet.
+
+Eine Aufgabe kann ein Bild haben, aus der Sammlung der Schule oder vom Coach, und eine kleine Tabelle zum Ausfüllen. *Drucken* gibt es gross (eine Woche pro Seite, mit Bildern) und kompakt (zwei Wochen pro Seite), auch leer, mit oder ohne Rückblick und für mehrere Kinder auf einmal. Ein ausgeblendeter Rückblick wird nie gedruckt. Eltern laden alle Pläne ihres Kindes als PDF herunter. Ein Jahr nach dem Austritt löscht Schulkern die Wochenpläne; die Schulleitung kann eine andere Zeit einstellen.
 
 ## Was als Nächstes kommt
 

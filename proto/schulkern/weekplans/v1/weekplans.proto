@@ -61,6 +61,26 @@ service WeekPlanService {
   // Hides the look back of a plan or shows it again: her coach and the school admin. INVALID_ARGUMENT "idempotency_key" or "plan_id"; PERMISSION_DENIED
   // "student"; NOT_FOUND "plan"; FAILED_PRECONDITION "level_off".
   rpc HideWeekPlanReflection(HideWeekPlanReflectionRequest) returns (HideWeekPlanReflectionResponse);
+  // Fills in a cell of the table of a task, or empties it with an empty text: the child, and whoever makes her plans, while her level works with them.
+  // INVALID_ARGUMENT "idempotency_key", "task_id", "cell" (not in the table) or "text"; NOT_FOUND "task"; PERMISSION_DENIED "student"; FAILED_PRECONDITION
+  // "level_off".
+  rpc SaveWeekPlanCell(SaveWeekPlanCellRequest) returns (SaveWeekPlanCellResponse);
+  // Adds a picture, drawn anew and without what a camera wrote into it: for the tasks of the caller, or for the collection of the school (the school admin
+  // alone, with a name). INVALID_ARGUMENT "idempotency_key", "name" or "data" (no JPEG or PNG, or too large); PERMISSION_DENIED "school" for the collection, or
+  // "student" for whoever makes the plans of nobody; FAILED_PRECONDITION "too_many" while many of hers belong to no task; RESOURCE_EXHAUSTED "full".
+  rpc AddWeekPlanPicture(AddWeekPlanPictureRequest) returns (AddWeekPlanPictureResponse);
+  // Lists the collection of the school by name. PERMISSION_DENIED for everyone but a teacher and a school admin.
+  rpc ListWeekPlanPictures(ListWeekPlanPicturesRequest) returns (ListWeekPlanPicturesResponse);
+  // Reads a picture: with a task for whoever reads its plan, without one of the collection or one the caller added. INVALID_ARGUMENT "picture_id" or "task_id";
+  // NOT_FOUND "picture" for every other.
+  rpc GetWeekPlanPicture(GetWeekPlanPictureRequest) returns (GetWeekPlanPictureResponse);
+  // Prints plans as a PDF, one child after the other: large with one plan to a page and its pictures, compact with two weeks to a page. For everybody who reads
+  // the plans; an empty form is for whoever makes them. A hidden look back is printed for nobody, and nothing says so. INVALID_ARGUMENT "plan_ids",
+  // "student_ids" (more than 100, one twice or none) or "paper"; PERMISSION_DENIED "student"; NOT_FOUND "plan".
+  rpc PrintWeekPlans(PrintWeekPlansRequest) returns (stream PrintWeekPlansResponse);
+  // Hands out all released plans of a child as one PDF, the oldest first, with the look backs that are not hidden, for everybody who reads them.
+  // INVALID_ARGUMENT "student_id"; PERMISSION_DENIED "student"; NOT_FOUND "plan" for none.
+  rpc ExportWeekPlans(ExportWeekPlansRequest) returns (stream ExportWeekPlansResponse);
 }
 
 // Authorization (PROFILES §3, "Week plan: levels and template"): the school admin alone.
@@ -71,6 +91,12 @@ service WeekPlanSettingsService {
   // Changes a level. Plans that exist keep their areas; while a level is off they are read and not changed. INVALID_ARGUMENT "idempotency_key", "level_id"
   // or "areas" (more than 12, an empty or too long name, one twice, or none for a level that is on); NOT_FOUND "level"; ABORTED "stale".
   rpc SaveWeekPlanLevel(SaveWeekPlanLevelRequest) returns (SaveWeekPlanLevelResponse);
+  // Reads how long the plans stay after a child has left. PERMISSION_DENIED for everyone but a school admin.
+  rpc GetWeekPlanSettings(GetWeekPlanSettingsRequest) returns (GetWeekPlanSettingsResponse);
+  // Changes it. INVALID_ARGUMENT "idempotency_key" or "keep_years"; ABORTED "stale".
+  rpc SaveWeekPlanSettings(SaveWeekPlanSettingsRequest) returns (SaveWeekPlanSettingsResponse);
+  // Takes a picture out of the collection of the school; the tasks that have it keep it. INVALID_ARGUMENT "idempotency_key" or "picture_id"; NOT_FOUND "picture".
+  rpc RemoveWeekPlanPicture(RemoveWeekPlanPictureRequest) returns (RemoveWeekPlanPictureResponse);
 }
 
 // Something to choose in a filter.
@@ -200,6 +226,8 @@ message GetWeekPlansResponse {
   bool can_reflect = 9;
   // The caller hides the look back and shows it again.
   bool can_hide = 10;
+  // The day on which the plans of a child who has left are deleted; unset while she is at the school.
+  schulkern.common.v1.LocalDate deleted_on = 11;
 }
 
 // A plan.
@@ -256,6 +284,20 @@ message WeekPlanTask {
   bool done = 8;
   // Its steps.
   repeated WeekPlanStep steps = 9;
+  // Its picture; empty for none.
+  string picture_id = 10;
+  // Its table to fill in; unset for none.
+  WeekPlanTable table = 11;
+}
+
+// A small table to fill in.
+message WeekPlanTable {
+  // The headings, one to four of at most 40 characters.
+  repeated string columns = 1;
+  // How many lines it has, at most 15.
+  int32 rows = 2;
+  // What is filled in, line by line, an empty text for an empty cell; a save of the plan ignores it.
+  repeated string cells = 3;
 }
 
 // A step of a task.
@@ -389,7 +431,12 @@ message NewWeekPlanTask {
   // Its steps in their order.
   repeated NewWeekPlanStep steps = 7;
   // For a new task: the open task of a plan before it comes from. A task of the child stays one of hers; one that is gone meanwhile is saved as a new task.
+  // What was filled in to its table comes along.
   string taken_from = 8;
+  // Its picture: of the collection, one the caller added, or one a task of the child has already; empty for none.
+  string picture_id = 9;
+  // Its table; unset for none. One that is filled in never gets smaller than what stands in it.
+  WeekPlanTable table = 10;
 }
 
 // A step to save.
@@ -592,3 +639,152 @@ message WeekPlansChanged {
   // The plan.
   string plan_id = 2;
 }
+
+// The request of SaveWeekPlanCell.
+message SaveWeekPlanCellRequest {
+  // Once per command.
+  string idempotency_key = 1;
+  // The task.
+  string task_id = 2;
+  // The line, from 1 on.
+  int32 line = 3;
+  // The column, from 1 on.
+  int32 position = 4;
+  // What to write, at most 100 characters; empty empties the cell.
+  string text = 5;
+  // The view of a person with several roles; it narrows her rights to it and never gives one.
+  schulkern.core.v1.Role view = 6;
+}
+
+// The answer of SaveWeekPlanCell.
+message SaveWeekPlanCellResponse {}
+
+// The request of AddWeekPlanPicture.
+message AddWeekPlanPictureRequest {
+  // Once per command.
+  string idempotency_key = 1;
+  // What it shows, at most 80 characters; needed for the collection.
+  string name = 2;
+  // The file, a JPEG or a PNG of at most 200 KiB.
+  bytes data = 3;
+  // For the collection of the school.
+  bool school = 4;
+}
+
+// The answer of AddWeekPlanPicture.
+message AddWeekPlanPictureResponse {
+  // The picture.
+  string picture_id = 1;
+}
+
+// The request of ListWeekPlanPictures.
+message ListWeekPlanPicturesRequest {}
+
+// The answer of ListWeekPlanPictures.
+message ListWeekPlanPicturesResponse {
+  // The pictures by name.
+  repeated WeekPlanOption pictures = 1;
+}
+
+// The request of GetWeekPlanPicture.
+message GetWeekPlanPictureRequest {
+  // The picture.
+  string picture_id = 1;
+  // The task that has it; empty for one of the collection or one the caller added.
+  string task_id = 2;
+  // The view of a person with several roles; it narrows her rights to it and never gives one.
+  schulkern.core.v1.Role view = 3;
+}
+
+// The answer of GetWeekPlanPicture.
+message GetWeekPlanPictureResponse {
+  // The picture, a JPEG.
+  bytes data = 1;
+}
+
+// How plans are printed.
+enum WeekPlanPaper {
+  // Not said.
+  WEEK_PLAN_PAPER_UNSPECIFIED = 0;
+  // One plan to a page, in large letters and with the pictures.
+  WEEK_PLAN_PAPER_LARGE = 1;
+  // Two weeks to a page: the plan, and below it the next released one of the child, or an empty form for the next week.
+  WEEK_PLAN_PAPER_COMPACT = 2;
+}
+
+// The request of PrintWeekPlans.
+message PrintWeekPlansRequest {
+  // The plans, at most 100; none for empty forms.
+  repeated string plan_ids = 1;
+  // The children to print empty forms for, at most 100: with the areas of their latest plan, else those of their level. Empty for filled plans.
+  repeated string student_ids = 2;
+  // Large or compact.
+  WeekPlanPaper paper = 3;
+  // With the look back, or lines to write it by hand.
+  bool reflection = 4;
+  // The view of a person with several roles; it narrows her rights to it and never gives one.
+  schulkern.core.v1.Role view = 5;
+}
+
+// A piece of the file of PrintWeekPlans.
+message PrintWeekPlansResponse {
+  // The piece; the pieces together are the PDF.
+  WeekPlanFile file = 1;
+}
+
+// A piece of a file.
+message WeekPlanFile {
+  // The name of the file, in every piece.
+  string file_name = 1;
+  // The bytes, at most 240 KiB.
+  bytes data = 2;
+}
+
+// The request of ExportWeekPlans.
+message ExportWeekPlansRequest {
+  // The child.
+  string student_id = 1;
+  // The view of a person with several roles; it narrows her rights to it and never gives one.
+  schulkern.core.v1.Role view = 2;
+}
+
+// A piece of the file of ExportWeekPlans.
+message ExportWeekPlansResponse {
+  // The piece; the pieces together are the PDF.
+  WeekPlanFile file = 1;
+}
+
+// The request of GetWeekPlanSettings.
+message GetWeekPlanSettingsRequest {}
+
+// The answer of GetWeekPlanSettings.
+message GetWeekPlanSettingsResponse {
+  // How many years the plans stay after a child has left, 1 to 10.
+  int32 keep_years = 1;
+  // The version.
+  int64 row_version = 2;
+}
+
+// The request of SaveWeekPlanSettings.
+message SaveWeekPlanSettingsRequest {
+  // Once per command.
+  string idempotency_key = 1;
+  // How many years the plans stay after a child has left, 1 to 10.
+  int32 keep_years = 2;
+  // The version the form was opened with.
+  int64 row_version = 3;
+}
+
+// The answer of SaveWeekPlanSettings.
+message SaveWeekPlanSettingsResponse {}
+
+// The request of RemoveWeekPlanPicture.
+message RemoveWeekPlanPictureRequest {
+  // Once per command.
+  string idempotency_key = 1;
+  // The picture.
+  string picture_id = 2;
+}
+
+// The answer of RemoveWeekPlanPicture.
+message RemoveWeekPlanPictureResponse {}

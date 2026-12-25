@@ -14,16 +14,18 @@
       </p>
     }
   </div>
-  @if (data()?.canEdit) {
+  @if (plan() || data()?.canEdit) {
     <div class="sk-actions">
-      <a
-        skButton
-        [routerLink]="['/week-plans/child', data()!.studentId, 'form']"
-        [variant]="plan() ? 'default' : 'primary'"
-        data-e2e="weekplan.new"
-        ><sk-icon name="plus" />{{ i18n.t('weekplans.new') }}</a
-      >
-      @if (plan(); as p) {
+      @if (data()!.canEdit) {
+        <a
+          skButton
+          [routerLink]="['/week-plans/child', data()!.studentId, 'form']"
+          [variant]="plan() ? 'default' : 'primary'"
+          data-e2e="weekplan.new"
+          ><sk-icon name="plus" />{{ i18n.t('weekplans.new') }}</a
+        >
+      }
+      @if (data()!.canEdit && plan(); as p) {
         <a
           skButton
           [routerLink]="['/week-plans/child', data()!.studentId, 'form']"
@@ -32,10 +34,31 @@
           ><sk-icon name="edit" />{{ i18n.t('weekplans.edit') }}</a
         >
       }
+      <button skButton [attr.aria-expanded]="printing()" (click)="printing.set(!printing())" data-e2e="weekplan.print">
+        <sk-icon name="file" />{{ i18n.t('weekplans.print') }}
+      </button>
+      @if (hasReleased()) {
+        <button skButton [disabled]="busy()" (click)="keep()" data-e2e="weekplan.all">
+          <sk-icon name="download" />{{ i18n.t('weekplans.all') }}
+        </button>
+      }
     </div>
   }
 </header>
 <sk-leave />
+@if (printing() && data(); as d) {
+  <sk-week-print
+    [plans]="printed()"
+    [forms]="forms()"
+    [knowsHidden]="d.canHide || d.canReflect"
+    (closed)="printing.set(false)"
+  />
+}
+@if (data()?.deletedOn; as day) {
+  <p class="sk-row sk-row--info sk-m0" data-e2e="weekplan.deletedOn">
+    {{ i18n.t('weekplans.deletedOn', { date: date(day) }) }}
+  </p>
+}
 @if ((data()?.children?.length ?? 0) > 1) {
   <nav class="sk-seg sk-wp-children" [attr.aria-label]="i18n.t('weekplans.children')">
     @for (c of data()!.children; track c.id) {
@@ -208,6 +231,22 @@
                         </li>
                       }
                     </ul>
+                  }
+                  @if (t.pictureId) {
+                    <sk-week-picture
+                      [picture]="t.pictureId"
+                      [task]="t.id"
+                      [label]="i18n.t('weekplans.picture.of', { task: t.text })"
+                    />
+                  }
+                  @if (t.table; as table) {
+                    <sk-week-table
+                      [task]="t.id"
+                      [label]="t.text"
+                      [table]="table"
+                      [canFill]="data()!.canTick"
+                      (saved)="load()"
+                    />
                   }
                   @if (t.goal || t.material || t.link) {
                     <dl class="sk-kv sk-wp-more" data-e2e="weekplan.more">

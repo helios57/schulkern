@@ -25,6 +25,16 @@ const view = Role.ROLE_UNSPECIFIED;
 export const LEVELS = ['Primarschule', 'Orientierungsschule'] as const;
 export const AREAS = ['Lesen', 'Schreiben', 'Rechnen', 'Franz/Sonstiges'];
 
+/** A picture as a file of the device. */
+export const PICTURE = {
+  name: 'buch.png',
+  mimeType: 'image/png',
+  buffer: Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64',
+  ),
+};
+
 /** A task by its text, or with more than that. */
 export type Written = string | (Partial<Omit<NewWeekPlanTask, 'steps'>> & { text: string; steps?: string[] });
 
@@ -37,6 +47,8 @@ function task(t: Written): NewWeekPlanTask {
     material: '',
     link: '',
     takenFrom: '',
+    pictureId: '',
+    table: undefined,
     ...rest,
     steps: steps.map((text) => ({ id: '', text, done: false })),
   };

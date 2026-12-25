@@ -10,6 +10,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/session"
 	weekplansv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/weekplans/v1"
 )
 
@@ -115,7 +116,7 @@ func (s *Service) AddTaskToWeekPlans(ctx context.Context, req *weekplansv1.AddTa
 			if err != nil {
 				return err
 			}
-			if err := addTask(ctx, tx, x.ID, h.id, name, task); err != nil {
+			if err := addTask(ctx, tx, p, x.ID, h.id, name, task); err != nil {
 				return err
 			}
 			if err := s.changed(ctx, tx, now, p, x, h.id, h.released, false); err != nil {
@@ -131,7 +132,7 @@ func (s *Service) AddTaskToWeekPlans(ctx context.Context, req *weekplansv1.AddTa
 }
 
 // addTask adds a task at the end of the area of the name, or of a new one.
-func addTask(ctx context.Context, tx pgx.Tx, studentID, planID, area string, t *weekplansv1.NewWeekPlanTask) error {
+func addTask(ctx context.Context, tx pgx.Tx, p session.Principal, studentID, planID, area string, t *weekplansv1.NewWeekPlanTask) error {
 	fail := func(err error) error { return fmt.Errorf("weekplans: adding a task: %w", err) }
 	var areaID string
 	var areas, tasks, place int
@@ -156,7 +157,7 @@ func addTask(ctx context.Context, tx pgx.Tx, studentID, planID, area string, t *
 	if tasks >= MaxTasks {
 		return command.Refused("full")
 	}
-	if err := writeTask(ctx, tx, studentID, planID, areaID, place, t); err != nil {
+	if err := writeTask(ctx, tx, p, studentID, planID, areaID, place, t); err != nil {
 		return err
 	}
 	// A form that is open for the plan does not have the task: it is stale.

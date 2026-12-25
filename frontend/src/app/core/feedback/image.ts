@@ -8,10 +8,10 @@ export class UnusableImageError extends Error {}
 
 /**
  * The bytes to send for a picked file: a PNG, JPEG or WebP that fits is sent as it is; anything
- * larger (a phone photo) is drawn smaller and sent as JPEG, step by step until it fits.
+ * larger (a phone photo), or of a type that is not in asIs, is drawn smaller and sent as JPEG, step by step until it fits.
  */
-export async function imageBytes(file: Blob): Promise<Uint8Array> {
-  if (SENT_AS_IS.includes(file.type) && file.size <= MAX_IMAGE_BYTES) return new Uint8Array(await file.arrayBuffer());
+export async function imageBytes(file: Blob, asIs: readonly string[] = SENT_AS_IS): Promise<Uint8Array> {
+  if (asIs.includes(file.type) && file.size <= MAX_IMAGE_BYTES) return new Uint8Array(await file.arrayBuffer());
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);

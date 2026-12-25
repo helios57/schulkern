@@ -369,6 +369,15 @@ var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Messag
 	weekPlanService + "AddTaskToWeekPlans": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
 		return []proto.Message{&weekplansv1.AddTaskToWeekPlansRequest{IdempotencyKey: uuid.New().String(), PlanIds: []string{w.neutral["plan_id"]}, Area: "Lesen", Task: &weekplansv1.NewWeekPlanTask{Text: "Rundgang"}}}
 	},
+	weekPlanService + "AddWeekPlanPicture": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
+		return []proto.Message{&weekplansv1.AddWeekPlanPictureRequest{IdempotencyKey: uuid.New().String(), Data: w.picture}}
+	},
+	weekPlanService + "PrintWeekPlans": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
+		return []proto.Message{&weekplansv1.PrintWeekPlansRequest{PlanIds: []string{w.neutral["plan_id"]}, Paper: weekplansv1.WeekPlanPaper_WEEK_PLAN_PAPER_COMPACT}}
+	},
+	"/schulkern.weekplans.v1.WeekPlanSettingsService/SaveWeekPlanSettings": func(*walkWorld, *testfx.RPC) []proto.Message {
+		return []proto.Message{&weekplansv1.SaveWeekPlanSettingsRequest{IdempotencyKey: uuid.New().String(), KeepYears: 2, RowVersion: 1}}
+	},
 	weekPlanService + "SaveWeekPlan": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
 		return []proto.Message{&weekplansv1.SaveWeekPlanRequest{IdempotencyKey: uuid.New().String(), StudentId: w.neutral["student_id"], FirstDay: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 7},
 			LastDay: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 11}, Areas: []*weekplansv1.NewWeekPlanArea{{Name: "Lesen"}}}}

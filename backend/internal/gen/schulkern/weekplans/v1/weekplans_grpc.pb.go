@@ -36,6 +36,12 @@ const (
 	WeekPlanService_RemoveOwnWeekPlanTask_FullMethodName  = "/schulkern.weekplans.v1.WeekPlanService/RemoveOwnWeekPlanTask"
 	WeekPlanService_SaveWeekPlanReflection_FullMethodName = "/schulkern.weekplans.v1.WeekPlanService/SaveWeekPlanReflection"
 	WeekPlanService_HideWeekPlanReflection_FullMethodName = "/schulkern.weekplans.v1.WeekPlanService/HideWeekPlanReflection"
+	WeekPlanService_SaveWeekPlanCell_FullMethodName       = "/schulkern.weekplans.v1.WeekPlanService/SaveWeekPlanCell"
+	WeekPlanService_AddWeekPlanPicture_FullMethodName     = "/schulkern.weekplans.v1.WeekPlanService/AddWeekPlanPicture"
+	WeekPlanService_ListWeekPlanPictures_FullMethodName   = "/schulkern.weekplans.v1.WeekPlanService/ListWeekPlanPictures"
+	WeekPlanService_GetWeekPlanPicture_FullMethodName     = "/schulkern.weekplans.v1.WeekPlanService/GetWeekPlanPicture"
+	WeekPlanService_PrintWeekPlans_FullMethodName         = "/schulkern.weekplans.v1.WeekPlanService/PrintWeekPlans"
+	WeekPlanService_ExportWeekPlans_FullMethodName        = "/schulkern.weekplans.v1.WeekPlanService/ExportWeekPlans"
 )
 
 // WeekPlanServiceClient is the client API for WeekPlanService service.
@@ -93,6 +99,26 @@ type WeekPlanServiceClient interface {
 	// Hides the look back of a plan or shows it again: her coach and the school admin. INVALID_ARGUMENT "idempotency_key" or "plan_id"; PERMISSION_DENIED
 	// "student"; NOT_FOUND "plan"; FAILED_PRECONDITION "level_off".
 	HideWeekPlanReflection(ctx context.Context, in *HideWeekPlanReflectionRequest, opts ...grpc.CallOption) (*HideWeekPlanReflectionResponse, error)
+	// Fills in a cell of the table of a task, or empties it with an empty text: the child, and whoever makes her plans, while her level works with them.
+	// INVALID_ARGUMENT "idempotency_key", "task_id", "cell" (not in the table) or "text"; NOT_FOUND "task"; PERMISSION_DENIED "student"; FAILED_PRECONDITION
+	// "level_off".
+	SaveWeekPlanCell(ctx context.Context, in *SaveWeekPlanCellRequest, opts ...grpc.CallOption) (*SaveWeekPlanCellResponse, error)
+	// Adds a picture, drawn anew and without what a camera wrote into it: for the tasks of the caller, or for the collection of the school (the school admin
+	// alone, with a name). INVALID_ARGUMENT "idempotency_key", "name" or "data" (no JPEG or PNG, or too large); PERMISSION_DENIED "school" for the collection, or
+	// "student" for whoever makes the plans of nobody; FAILED_PRECONDITION "too_many" while many of hers belong to no task; RESOURCE_EXHAUSTED "full".
+	AddWeekPlanPicture(ctx context.Context, in *AddWeekPlanPictureRequest, opts ...grpc.CallOption) (*AddWeekPlanPictureResponse, error)
+	// Lists the collection of the school by name. PERMISSION_DENIED for everyone but a teacher and a school admin.
+	ListWeekPlanPictures(ctx context.Context, in *ListWeekPlanPicturesRequest, opts ...grpc.CallOption) (*ListWeekPlanPicturesResponse, error)
+	// Reads a picture: with a task for whoever reads its plan, without one of the collection or one the caller added. INVALID_ARGUMENT "picture_id" or "task_id";
+	// NOT_FOUND "picture" for every other.
+	GetWeekPlanPicture(ctx context.Context, in *GetWeekPlanPictureRequest, opts ...grpc.CallOption) (*GetWeekPlanPictureResponse, error)
+	// Prints plans as a PDF, one child after the other: large with one plan to a page and its pictures, compact with two weeks to a page. For everybody who reads
+	// the plans; an empty form is for whoever makes them. A hidden look back is printed for nobody, and nothing says so. INVALID_ARGUMENT "plan_ids",
+	// "student_ids" (more than 100, one twice or none) or "paper"; PERMISSION_DENIED "student"; NOT_FOUND "plan".
+	PrintWeekPlans(ctx context.Context, in *PrintWeekPlansRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[PrintWeekPlansResponse], error)
+	// Hands out all released plans of a child as one PDF, the oldest first, with the look backs that are not hidden, for everybody who reads them.
+	// INVALID_ARGUMENT "student_id"; PERMISSION_DENIED "student"; NOT_FOUND "plan" for none.
+	ExportWeekPlans(ctx context.Context, in *ExportWeekPlansRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ExportWeekPlansResponse], error)
 }
 
 type weekPlanServiceClient struct {
@@ -233,6 +259,84 @@ func (c *weekPlanServiceClient) HideWeekPlanReflection(ctx context.Context, in *
 	return out, nil
 }
 
+func (c *weekPlanServiceClient) SaveWeekPlanCell(ctx context.Context, in *SaveWeekPlanCellRequest, opts ...grpc.CallOption) (*SaveWeekPlanCellResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveWeekPlanCellResponse)
+	err := c.cc.Invoke(ctx, WeekPlanService_SaveWeekPlanCell_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *weekPlanServiceClient) AddWeekPlanPicture(ctx context.Context, in *AddWeekPlanPictureRequest, opts ...grpc.CallOption) (*AddWeekPlanPictureResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AddWeekPlanPictureResponse)
+	err := c.cc.Invoke(ctx, WeekPlanService_AddWeekPlanPicture_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *weekPlanServiceClient) ListWeekPlanPictures(ctx context.Context, in *ListWeekPlanPicturesRequest, opts ...grpc.CallOption) (*ListWeekPlanPicturesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListWeekPlanPicturesResponse)
+	err := c.cc.Invoke(ctx, WeekPlanService_ListWeekPlanPictures_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *weekPlanServiceClient) GetWeekPlanPicture(ctx context.Context, in *GetWeekPlanPictureRequest, opts ...grpc.CallOption) (*GetWeekPlanPictureResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetWeekPlanPictureResponse)
+	err := c.cc.Invoke(ctx, WeekPlanService_GetWeekPlanPicture_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *weekPlanServiceClient) PrintWeekPlans(ctx context.Context, in *PrintWeekPlansRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[PrintWeekPlansResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &WeekPlanService_ServiceDesc.Streams[0], WeekPlanService_PrintWeekPlans_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[PrintWeekPlansRequest, PrintWeekPlansResponse]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type WeekPlanService_PrintWeekPlansClient = grpc.ServerStreamingClient[PrintWeekPlansResponse]
+
+func (c *weekPlanServiceClient) ExportWeekPlans(ctx context.Context, in *ExportWeekPlansRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ExportWeekPlansResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &WeekPlanService_ServiceDesc.Streams[1], WeekPlanService_ExportWeekPlans_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[ExportWeekPlansRequest, ExportWeekPlansResponse]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type WeekPlanService_ExportWeekPlansClient = grpc.ServerStreamingClient[ExportWeekPlansResponse]
+
 // WeekPlanServiceServer is the server API for WeekPlanService service.
 // All implementations must embed UnimplementedWeekPlanServiceServer
 // for forward compatibility.
@@ -288,6 +392,26 @@ type WeekPlanServiceServer interface {
 	// Hides the look back of a plan or shows it again: her coach and the school admin. INVALID_ARGUMENT "idempotency_key" or "plan_id"; PERMISSION_DENIED
 	// "student"; NOT_FOUND "plan"; FAILED_PRECONDITION "level_off".
 	HideWeekPlanReflection(context.Context, *HideWeekPlanReflectionRequest) (*HideWeekPlanReflectionResponse, error)
+	// Fills in a cell of the table of a task, or empties it with an empty text: the child, and whoever makes her plans, while her level works with them.
+	// INVALID_ARGUMENT "idempotency_key", "task_id", "cell" (not in the table) or "text"; NOT_FOUND "task"; PERMISSION_DENIED "student"; FAILED_PRECONDITION
+	// "level_off".
+	SaveWeekPlanCell(context.Context, *SaveWeekPlanCellRequest) (*SaveWeekPlanCellResponse, error)
+	// Adds a picture, drawn anew and without what a camera wrote into it: for the tasks of the caller, or for the collection of the school (the school admin
+	// alone, with a name). INVALID_ARGUMENT "idempotency_key", "name" or "data" (no JPEG or PNG, or too large); PERMISSION_DENIED "school" for the collection, or
+	// "student" for whoever makes the plans of nobody; FAILED_PRECONDITION "too_many" while many of hers belong to no task; RESOURCE_EXHAUSTED "full".
+	AddWeekPlanPicture(context.Context, *AddWeekPlanPictureRequest) (*AddWeekPlanPictureResponse, error)
+	// Lists the collection of the school by name. PERMISSION_DENIED for everyone but a teacher and a school admin.
+	ListWeekPlanPictures(context.Context, *ListWeekPlanPicturesRequest) (*ListWeekPlanPicturesResponse, error)
+	// Reads a picture: with a task for whoever reads its plan, without one of the collection or one the caller added. INVALID_ARGUMENT "picture_id" or "task_id";
+	// NOT_FOUND "picture" for every other.
+	GetWeekPlanPicture(context.Context, *GetWeekPlanPictureRequest) (*GetWeekPlanPictureResponse, error)
+	// Prints plans as a PDF, one child after the other: large with one plan to a page and its pictures, compact with two weeks to a page. For everybody who reads
+	// the plans; an empty form is for whoever makes them. A hidden look back is printed for nobody, and nothing says so. INVALID_ARGUMENT "plan_ids",
+	// "student_ids" (more than 100, one twice or none) or "paper"; PERMISSION_DENIED "student"; NOT_FOUND "plan".
+	PrintWeekPlans(*PrintWeekPlansRequest, grpc.ServerStreamingServer[PrintWeekPlansResponse]) error
+	// Hands out all released plans of a child as one PDF, the oldest first, with the look backs that are not hidden, for everybody who reads them.
+	// INVALID_ARGUMENT "student_id"; PERMISSION_DENIED "student"; NOT_FOUND "plan" for none.
+	ExportWeekPlans(*ExportWeekPlansRequest, grpc.ServerStreamingServer[ExportWeekPlansResponse]) error
 	mustEmbedUnimplementedWeekPlanServiceServer()
 }
 
@@ -336,6 +460,24 @@ func (UnimplementedWeekPlanServiceServer) SaveWeekPlanReflection(context.Context
 }
 func (UnimplementedWeekPlanServiceServer) HideWeekPlanReflection(context.Context, *HideWeekPlanReflectionRequest) (*HideWeekPlanReflectionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method HideWeekPlanReflection not implemented")
+}
+func (UnimplementedWeekPlanServiceServer) SaveWeekPlanCell(context.Context, *SaveWeekPlanCellRequest) (*SaveWeekPlanCellResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveWeekPlanCell not implemented")
+}
+func (UnimplementedWeekPlanServiceServer) AddWeekPlanPicture(context.Context, *AddWeekPlanPictureRequest) (*AddWeekPlanPictureResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method AddWeekPlanPicture not implemented")
+}
+func (UnimplementedWeekPlanServiceServer) ListWeekPlanPictures(context.Context, *ListWeekPlanPicturesRequest) (*ListWeekPlanPicturesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListWeekPlanPictures not implemented")
+}
+func (UnimplementedWeekPlanServiceServer) GetWeekPlanPicture(context.Context, *GetWeekPlanPictureRequest) (*GetWeekPlanPictureResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetWeekPlanPicture not implemented")
+}
+func (UnimplementedWeekPlanServiceServer) PrintWeekPlans(*PrintWeekPlansRequest, grpc.ServerStreamingServer[PrintWeekPlansResponse]) error {
+	return status.Error(codes.Unimplemented, "method PrintWeekPlans not implemented")
+}
+func (UnimplementedWeekPlanServiceServer) ExportWeekPlans(*ExportWeekPlansRequest, grpc.ServerStreamingServer[ExportWeekPlansResponse]) error {
+	return status.Error(codes.Unimplemented, "method ExportWeekPlans not implemented")
 }
 func (UnimplementedWeekPlanServiceServer) mustEmbedUnimplementedWeekPlanServiceServer() {}
 func (UnimplementedWeekPlanServiceServer) testEmbeddedByValue()                         {}
@@ -592,6 +734,100 @@ func _WeekPlanService_HideWeekPlanReflection_Handler(srv interface{}, ctx contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _WeekPlanService_SaveWeekPlanCell_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveWeekPlanCellRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WeekPlanServiceServer).SaveWeekPlanCell(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WeekPlanService_SaveWeekPlanCell_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WeekPlanServiceServer).SaveWeekPlanCell(ctx, req.(*SaveWeekPlanCellRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _WeekPlanService_AddWeekPlanPicture_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AddWeekPlanPictureRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WeekPlanServiceServer).AddWeekPlanPicture(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WeekPlanService_AddWeekPlanPicture_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WeekPlanServiceServer).AddWeekPlanPicture(ctx, req.(*AddWeekPlanPictureRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _WeekPlanService_ListWeekPlanPictures_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListWeekPlanPicturesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WeekPlanServiceServer).ListWeekPlanPictures(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WeekPlanService_ListWeekPlanPictures_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WeekPlanServiceServer).ListWeekPlanPictures(ctx, req.(*ListWeekPlanPicturesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _WeekPlanService_GetWeekPlanPicture_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetWeekPlanPictureRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WeekPlanServiceServer).GetWeekPlanPicture(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WeekPlanService_GetWeekPlanPicture_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WeekPlanServiceServer).GetWeekPlanPicture(ctx, req.(*GetWeekPlanPictureRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _WeekPlanService_PrintWeekPlans_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(PrintWeekPlansRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(WeekPlanServiceServer).PrintWeekPlans(m, &grpc.GenericServerStream[PrintWeekPlansRequest, PrintWeekPlansResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type WeekPlanService_PrintWeekPlansServer = grpc.ServerStreamingServer[PrintWeekPlansResponse]
+
+func _WeekPlanService_ExportWeekPlans_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(ExportWeekPlansRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(WeekPlanServiceServer).ExportWeekPlans(m, &grpc.GenericServerStream[ExportWeekPlansRequest, ExportWeekPlansResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type WeekPlanService_ExportWeekPlansServer = grpc.ServerStreamingServer[ExportWeekPlansResponse]
+
 // WeekPlanService_ServiceDesc is the grpc.ServiceDesc for WeekPlanService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -651,14 +887,44 @@ var WeekPlanService_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "HideWeekPlanReflection",
 			Handler:    _WeekPlanService_HideWeekPlanReflection_Handler,
 		},
+		{
+			MethodName: "SaveWeekPlanCell",
+			Handler:    _WeekPlanService_SaveWeekPlanCell_Handler,
+		},
+		{
+			MethodName: "AddWeekPlanPicture",
+			Handler:    _WeekPlanService_AddWeekPlanPicture_Handler,
+		},
+		{
+			MethodName: "ListWeekPlanPictures",
+			Handler:    _WeekPlanService_ListWeekPlanPictures_Handler,
+		},
+		{
+			MethodName: "GetWeekPlanPicture",
+			Handler:    _WeekPlanService_GetWeekPlanPicture_Handler,
+		},
 	},
-	Streams:  []grpc.StreamDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "PrintWeekPlans",
+			Handler:       _WeekPlanService_PrintWeekPlans_Handler,
+			ServerStreams: true,
+		},
+		{
+			StreamName:    "ExportWeekPlans",
+			Handler:       _WeekPlanService_ExportWeekPlans_Handler,
+			ServerStreams: true,
+		},
+	},
 	Metadata: "schulkern/weekplans/v1/weekplans.proto",
 }
 
 const (
-	WeekPlanSettingsService_ListWeekPlanLevels_FullMethodName = "/schulkern.weekplans.v1.WeekPlanSettingsService/ListWeekPlanLevels"
-	WeekPlanSettingsService_SaveWeekPlanLevel_FullMethodName  = "/schulkern.weekplans.v1.WeekPlanSettingsService/SaveWeekPlanLevel"
+	WeekPlanSettingsService_ListWeekPlanLevels_FullMethodName    = "/schulkern.weekplans.v1.WeekPlanSettingsService/ListWeekPlanLevels"
+	WeekPlanSettingsService_SaveWeekPlanLevel_FullMethodName     = "/schulkern.weekplans.v1.WeekPlanSettingsService/SaveWeekPlanLevel"
+	WeekPlanSettingsService_GetWeekPlanSettings_FullMethodName   = "/schulkern.weekplans.v1.WeekPlanSettingsService/GetWeekPlanSettings"
+	WeekPlanSettingsService_SaveWeekPlanSettings_FullMethodName  = "/schulkern.weekplans.v1.WeekPlanSettingsService/SaveWeekPlanSettings"
+	WeekPlanSettingsService_RemoveWeekPlanPicture_FullMethodName = "/schulkern.weekplans.v1.WeekPlanSettingsService/RemoveWeekPlanPicture"
 )
 
 // WeekPlanSettingsServiceClient is the client API for WeekPlanSettingsService service.
@@ -673,6 +939,12 @@ type WeekPlanSettingsServiceClient interface {
 	// Changes a level. Plans that exist keep their areas; while a level is off they are read and not changed. INVALID_ARGUMENT "idempotency_key", "level_id"
 	// or "areas" (more than 12, an empty or too long name, one twice, or none for a level that is on); NOT_FOUND "level"; ABORTED "stale".
 	SaveWeekPlanLevel(ctx context.Context, in *SaveWeekPlanLevelRequest, opts ...grpc.CallOption) (*SaveWeekPlanLevelResponse, error)
+	// Reads how long the plans stay after a child has left. PERMISSION_DENIED for everyone but a school admin.
+	GetWeekPlanSettings(ctx context.Context, in *GetWeekPlanSettingsRequest, opts ...grpc.CallOption) (*GetWeekPlanSettingsResponse, error)
+	// Changes it. INVALID_ARGUMENT "idempotency_key" or "keep_years"; ABORTED "stale".
+	SaveWeekPlanSettings(ctx context.Context, in *SaveWeekPlanSettingsRequest, opts ...grpc.CallOption) (*SaveWeekPlanSettingsResponse, error)
+	// Takes a picture out of the collection of the school; the tasks that have it keep it. INVALID_ARGUMENT "idempotency_key" or "picture_id"; NOT_FOUND "picture".
+	RemoveWeekPlanPicture(ctx context.Context, in *RemoveWeekPlanPictureRequest, opts ...grpc.CallOption) (*RemoveWeekPlanPictureResponse, error)
 }
 
 type weekPlanSettingsServiceClient struct {
@@ -703,6 +975,36 @@ func (c *weekPlanSettingsServiceClient) SaveWeekPlanLevel(ctx context.Context, i
 	return out, nil
 }
 
+func (c *weekPlanSettingsServiceClient) GetWeekPlanSettings(ctx context.Context, in *GetWeekPlanSettingsRequest, opts ...grpc.CallOption) (*GetWeekPlanSettingsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetWeekPlanSettingsResponse)
+	err := c.cc.Invoke(ctx, WeekPlanSettingsService_GetWeekPlanSettings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *weekPlanSettingsServiceClient) SaveWeekPlanSettings(ctx context.Context, in *SaveWeekPlanSettingsRequest, opts ...grpc.CallOption) (*SaveWeekPlanSettingsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveWeekPlanSettingsResponse)
+	err := c.cc.Invoke(ctx, WeekPlanSettingsService_SaveWeekPlanSettings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *weekPlanSettingsServiceClient) RemoveWeekPlanPicture(ctx context.Context, in *RemoveWeekPlanPictureRequest, opts ...grpc.CallOption) (*RemoveWeekPlanPictureResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RemoveWeekPlanPictureResponse)
+	err := c.cc.Invoke(ctx, WeekPlanSettingsService_RemoveWeekPlanPicture_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // WeekPlanSettingsServiceServer is the server API for WeekPlanSettingsService service.
 // All implementations must embed UnimplementedWeekPlanSettingsServiceServer
 // for forward compatibility.
@@ -715,6 +1017,12 @@ type WeekPlanSettingsServiceServer interface {
 	// Changes a level. Plans that exist keep their areas; while a level is off they are read and not changed. INVALID_ARGUMENT "idempotency_key", "level_id"
 	// or "areas" (more than 12, an empty or too long name, one twice, or none for a level that is on); NOT_FOUND "level"; ABORTED "stale".
 	SaveWeekPlanLevel(context.Context, *SaveWeekPlanLevelRequest) (*SaveWeekPlanLevelResponse, error)
+	// Reads how long the plans stay after a child has left. PERMISSION_DENIED for everyone but a school admin.
+	GetWeekPlanSettings(context.Context, *GetWeekPlanSettingsRequest) (*GetWeekPlanSettingsResponse, error)
+	// Changes it. INVALID_ARGUMENT "idempotency_key" or "keep_years"; ABORTED "stale".
+	SaveWeekPlanSettings(context.Context, *SaveWeekPlanSettingsRequest) (*SaveWeekPlanSettingsResponse, error)
+	// Takes a picture out of the collection of the school; the tasks that have it keep it. INVALID_ARGUMENT "idempotency_key" or "picture_id"; NOT_FOUND "picture".
+	RemoveWeekPlanPicture(context.Context, *RemoveWeekPlanPictureRequest) (*RemoveWeekPlanPictureResponse, error)
 	mustEmbedUnimplementedWeekPlanSettingsServiceServer()
 }
 
@@ -730,6 +1038,15 @@ func (UnimplementedWeekPlanSettingsServiceServer) ListWeekPlanLevels(context.Con
 }
 func (UnimplementedWeekPlanSettingsServiceServer) SaveWeekPlanLevel(context.Context, *SaveWeekPlanLevelRequest) (*SaveWeekPlanLevelResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveWeekPlanLevel not implemented")
+}
+func (UnimplementedWeekPlanSettingsServiceServer) GetWeekPlanSettings(context.Context, *GetWeekPlanSettingsRequest) (*GetWeekPlanSettingsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetWeekPlanSettings not implemented")
+}
+func (UnimplementedWeekPlanSettingsServiceServer) SaveWeekPlanSettings(context.Context, *SaveWeekPlanSettingsRequest) (*SaveWeekPlanSettingsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveWeekPlanSettings not implemented")
+}
+func (UnimplementedWeekPlanSettingsServiceServer) RemoveWeekPlanPicture(context.Context, *RemoveWeekPlanPictureRequest) (*RemoveWeekPlanPictureResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RemoveWeekPlanPicture not implemented")
 }
 func (UnimplementedWeekPlanSettingsServiceServer) mustEmbedUnimplementedWeekPlanSettingsServiceServer() {
 }
@@ -789,6 +1106,60 @@ func _WeekPlanSettingsService_SaveWeekPlanLevel_Handler(srv interface{}, ctx con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _WeekPlanSettingsService_GetWeekPlanSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetWeekPlanSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WeekPlanSettingsServiceServer).GetWeekPlanSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WeekPlanSettingsService_GetWeekPlanSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WeekPlanSettingsServiceServer).GetWeekPlanSettings(ctx, req.(*GetWeekPlanSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _WeekPlanSettingsService_SaveWeekPlanSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveWeekPlanSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WeekPlanSettingsServiceServer).SaveWeekPlanSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WeekPlanSettingsService_SaveWeekPlanSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WeekPlanSettingsServiceServer).SaveWeekPlanSettings(ctx, req.(*SaveWeekPlanSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _WeekPlanSettingsService_RemoveWeekPlanPicture_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RemoveWeekPlanPictureRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WeekPlanSettingsServiceServer).RemoveWeekPlanPicture(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WeekPlanSettingsService_RemoveWeekPlanPicture_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WeekPlanSettingsServiceServer).RemoveWeekPlanPicture(ctx, req.(*RemoveWeekPlanPictureRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // WeekPlanSettingsService_ServiceDesc is the grpc.ServiceDesc for WeekPlanSettingsService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -803,6 +1174,18 @@ var WeekPlanSettingsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SaveWeekPlanLevel",
 			Handler:    _WeekPlanSettingsService_SaveWeekPlanLevel_Handler,
+		},
+		{
+			MethodName: "GetWeekPlanSettings",
+			Handler:    _WeekPlanSettingsService_GetWeekPlanSettings_Handler,
+		},
+		{
+			MethodName: "SaveWeekPlanSettings",
+			Handler:    _WeekPlanSettingsService_SaveWeekPlanSettings_Handler,
+		},
+		{
+			MethodName: "RemoveWeekPlanPicture",
+			Handler:    _WeekPlanSettingsService_RemoveWeekPlanPicture_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

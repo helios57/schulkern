@@ -97,7 +97,7 @@ func (t Table) Render() ([]byte, error) {
 	for i := range logos {
 		logos[i] = t.Letterhead.Logo
 	}
-	return assemble(pages, logos, About{}), nil
+	return assemble(pages, logos, make([][]*Picture, len(pages)), About{}), nil
 }
 
 // Pages returns the table's pages without the footer, to be put into a document with other pages (Compose).
@@ -278,8 +278,8 @@ func Width(s string, size float64) float64 {
 }
 
 // assemble writes the document: catalog, pages, the two fonts, then each page and its content, and at the end the logo (nil
-// for none).
-func assemble(pages []*bytes.Buffer, logos []image.Image, about About) []byte {
+// for none) and what else the pages show (shown, by page).
+func assemble(pages []*bytes.Buffer, logos []image.Image, shown [][]*Picture, about About) []byte {
 	var out bytes.Buffer
 	var offsets []int
 	obj := func(body string) {
@@ -305,7 +305,9 @@ func assemble(pages []*bytes.Buffer, logos []image.Image, about About) []byte {
 	fonts, catalog := "", ""
 	if wide {
 		fonts = fmt.Sprintf(" /F3 %d 0 R /F4 %d 0 R", behind, behind+1)
+		behind += 2
 	}
+	var other []*Picture // each once, behind everything that names nothing
 	fonts += monoResource(pages)
 	if about.Language != "" {
 		catalog = " /Lang (" + escape([]byte(about.Language)) + ") /ViewerPreferences << /DisplayDocTitle true >>"
@@ -323,7 +325,17 @@ func assemble(pages []*bytes.Buffer, logos []image.Image, about About) []byte {
 			if n < 0 {
 				n, pictures = len(pictures), append(pictures, logos[i])
 			}
-			xobject = fmt.Sprintf(" /XObject << /L1 %d 0 R >>", picture+2*n)
+			xobject = fmt.Sprintf(" /L1 %d 0 R", picture+2*n)
+		}
+		for k, x := range shown[i] {
+			n := slices.Index(other, x)
+			if n < 0 {
+				n, other = len(other), append(other, x)
+			}
+			xobject += fmt.Sprintf(" /P%d %d 0 R", k+1, behind+n)
+		}
+		if xobject != "" {
+			xobject = " /XObject <<" + xobject + " >>"
 		}
 		obj(fmt.Sprintf("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %s %s] /Resources << /Font << /F1 3 0 R /F2 4 0 R%s >>%s >> /Contents %d 0 R >>",
 			num(PageWidth), num(PageHeight), fonts, xobject, 6+2*i))
@@ -342,6 +354,9 @@ func assemble(pages []*bytes.Buffer, logos []image.Image, about About) []byte {
 		for _, face := range []string{"Helvetica", "Helvetica-Bold"} {
 			obj("<< /Type /Font /Subtype /Type1 /BaseFont /" + face + " /Encoding " + differences() + " >>")
 		}
+	}
+	for _, x := range other {
+		obj(x.object())
 	}
 	info := ""
 	if about.Title != "" {

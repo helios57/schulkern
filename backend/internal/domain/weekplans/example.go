@@ -34,6 +34,9 @@ type FixtureTask struct {
 	Steps                      []string
 	DoneSteps                  int
 	Important, Own, Done       bool
+	// PictureID is a picture (StorePicture); Columns are the headings of a table and Cells its texts line by line.
+	PictureID      string
+	Columns, Cells []string
 }
 
 // Write writes a fixture. Without keys it leaves out the look back.
@@ -57,10 +60,18 @@ func Write(ctx context.Context, tx pgx.Tx, keys *crypto.Keys, now time.Time, x F
 		for j, t := range a.Tasks {
 			var taskID string
 			if err := tx.QueryRow(ctx, `
-				INSERT INTO week_plan_tasks (plan_id, area_id, place, text, important, goal, material, link, own, done_at)
-				VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9, CASE WHEN $10 THEN $11::timestamptz END) RETURNING task_id::text`,
-				planID, areaID, j+1, t.Text, t.Important, t.Goal, t.Material, t.Link, t.Own, t.Done, now).Scan(&taskID); err != nil {
+				INSERT INTO week_plan_tasks (plan_id, area_id, place, text, important, goal, material, link, own, done_at, picture_id, table_columns, table_rows)
+				VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9, CASE WHEN $10 THEN $11::timestamptz END, NULLIF($12, '')::uuid, $13, $14) RETURNING task_id::text`,
+				planID, areaID, j+1, t.Text, t.Important, t.Goal, t.Material, t.Link, t.Own, t.Done, now, t.PictureID, append([]string{}, t.Columns...), len(t.Cells)/max(1, len(t.Columns))).Scan(&taskID); err != nil {
 				return err
+			}
+			for k, text := range t.Cells {
+				if text == "" {
+					continue
+				}
+				if _, err := tx.Exec(ctx, `INSERT INTO week_plan_cells (task_id, line, position, text) VALUES ($1::uuid, $2, $3, $4)`, taskID, k/len(t.Columns)+1, k%len(t.Columns)+1, text); err != nil {
+					return err
+				}
 			}
 			for k, text := range t.Steps {
 				if _, err := tx.Exec(ctx, `INSERT INTO week_plan_steps (task_id, place, text, done) VALUES ($1::uuid, $2, $3, $4)`, taskID, k+1, text, k < t.DoneSteps); err != nil {

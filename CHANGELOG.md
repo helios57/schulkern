@@ -6,6 +6,10 @@ The one document that keeps history besides the commit messages and the making-o
 
 The words of the head of the partner school hold on every screen, in every PDF and in every notice, in all four languages: *Epochenplan* for the modules a child chose, *Belegung* for the half-days and middays she is at school, *Angebote nach Zeitfenstern* for all offerings of an epoch, *Tagblatt* for the day sheet, *Blockzeit* for the *Modulform* of supervised work time, and *Alltag* for the pages of the day in the menu of every role. *Wochenplan* now means only the personal tasks of a week, and *Einschreibung* only a place in an offering. How the *Modulform Blockzeit* is called is a setting of the school in *Epochen* (migration 0570). The glossary holds the words, and the gate of the dictionaries reports an old one.
 
+## 2026-12-25: the week plan of a child, second part (wish 518)
+
+Week plans are printed large, one week to a page with pictures, or compact, two weeks to a page, also empty to fill in by hand, with or without the look back and for several children at once. A task can have a picture, one of the school's collection or one the coach uploads, and a small table that the child fills in (migration 0561). The family downloads all plans of a child as one PDF. A hidden look back is on no paper and in no file. The plans are deleted one year after a child has left; the school admin can set another time, and the family sees the day.
+
 ## 2026-12-25: notices, the menu, who is free, deputies, slips and the calendar (issues 509, 504, 514, 519, 398 and a part of 521)
 
 A notice opens as a page of its own with the whole text and one button that says where it leads; the page it leads to has the arrow back to the same place in the list. Unread notices stand in bold. The email about one notice leads to its page.
@@ -39,6 +43,7 @@ Every value stands once, where it always stood: a directory in core names what t
 Half-days and lunch can begin with the next school year once it is released; while it is in preparation the office reads that the change can wait for that. In the summer the form shows the half-days and the lunch of the year that ended. What the office takes over holds for every later day, also where another week, an end or a later school year was planned already. When a child leaves, what still waits is closed and the guardians are told.
 
 The demo has a form with a block of its own, one family that is half way and one whose changes wait.
+
 ## 2026-12-25: the week plan of a child, first part (wish 518)
 
 A new feature `weekplans` (migration 0560): the coach makes the personal tasks of a child from one coaching to the next, and the child ticks them off online. The school admin switches it on for each level and gives each level the areas a new plan begins with; until then no level has it.
@@ -46,8 +51,6 @@ A new feature `weekplans` (migration 0560): the coach makes the personal tasks o
 A new plan begins with the template or like the last one. What is not done is proposed, also from older plans, until the coach takes it over or leaves it out. A task can have steps, a learning goal, material and a link, and one task can go to several children in one step. A plan is a draft until it is released; nobody else knows of a draft, and nobody gets a notice about a plan. The child adds tasks of her own and looks back on her week; the coach can hide a look back that is too personal, then only the child, the coach and the school admin know of it. It is stored encrypted.
 
 The team sees the released plans of the site and the level where it works or coaches, by site, level and coach, and the coach sees whose plan is missing this week. The menu entry of the office for the weeks of the epoch plans is called *Epochenpläne*, so the two do not have the same name.
-
-Paper, pictures, tables, the PDF for the family and the deletion one year after a child has left come with the second part.
 
 ## 2026-12-25: holidays from a calendar file, the letter with the dates, and new and moved dates (issues 510, 511 and 513, additions to 447)
 

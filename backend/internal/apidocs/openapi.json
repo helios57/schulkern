@@ -43390,6 +43390,39 @@
         },
         "type": "object"
       },
+      "schulkern.weekplans.v1.AddWeekPlanPictureRequest": {
+        "description": "The request of AddWeekPlanPicture.",
+        "properties": {
+          "data": {
+            "contentEncoding": "base64",
+            "description": "The file, a JPEG or a PNG of at most 200 KiB.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "Once per command.",
+            "type": "string"
+          },
+          "name": {
+            "description": "What it shows, at most 80 characters; needed for the collection.",
+            "type": "string"
+          },
+          "school": {
+            "description": "For the collection of the school.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.weekplans.v1.AddWeekPlanPictureResponse": {
+        "description": "The answer of AddWeekPlanPicture.",
+        "properties": {
+          "pictureId": {
+            "description": "The picture.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.weekplans.v1.DeleteWeekPlanRequest": {
         "description": "The request of DeleteWeekPlan.",
         "properties": {
@@ -43415,6 +43448,72 @@
       "schulkern.weekplans.v1.DeleteWeekPlanResponse": {
         "description": "The answer of DeleteWeekPlan.",
         "properties": {},
+        "type": "object"
+      },
+      "schulkern.weekplans.v1.GetWeekPlanPictureRequest": {
+        "description": "The request of GetWeekPlanPicture.",
+        "properties": {
+          "pictureId": {
+            "description": "The picture.",
+            "type": "string"
+          },
+          "taskId": {
+            "description": "The task that has it; empty for one of the collection or one the caller added.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view of a person with several roles; it narrows her rights to it and never gives one.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.weekplans.v1.GetWeekPlanPictureResponse": {
+        "description": "The answer of GetWeekPlanPicture.",
+        "properties": {
+          "data": {
+            "contentEncoding": "base64",
+            "description": "The picture, a JPEG.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.weekplans.v1.GetWeekPlanSettingsRequest": {
+        "description": "The request of GetWeekPlanSettings.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.weekplans.v1.GetWeekPlanSettingsResponse": {
+        "description": "The answer of GetWeekPlanSettings.",
+        "properties": {
+          "keepYears": {
+            "description": "How many years the plans stay after a child has left, 1 to 10.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "rowVersion": {
+            "description": "The version.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
         "type": "object"
       },
       "schulkern.weekplans.v1.GetWeekPlanStartRequest": {
@@ -43551,6 +43650,10 @@
             },
             "type": "array"
           },
+          "deletedOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day on which the plans of a child who has left are deleted; unset while she is at the school."
+          },
           "name": {
             "description": "Her first name with the initial of her last name.",
             "type": "string"
@@ -43608,6 +43711,24 @@
             "description": "The levels in the order of their grades.",
             "items": {
               "$ref": "#/components/schemas/schulkern.weekplans.v1.WeekPlanLevel"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.weekplans.v1.ListWeekPlanPicturesRequest": {
+        "description": "The request of ListWeekPlanPictures.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.weekplans.v1.ListWeekPlanPicturesResponse": {
+        "description": "The answer of ListWeekPlanPictures.",
+        "properties": {
+          "pictures": {
+            "description": "The pictures by name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.weekplans.v1.WeekPlanOption"
             },
             "type": "array"
           }
@@ -43744,6 +43865,10 @@
             "description": "What it needs, at most 500 characters.",
             "type": "string"
           },
+          "pictureId": {
+            "description": "Its picture: of the collection, one the caller added, or one a task of the child has already; empty for none.",
+            "type": "string"
+          },
           "steps": {
             "description": "Its steps in their order.",
             "items": {
@@ -43751,8 +43876,12 @@
             },
             "type": "array"
           },
+          "table": {
+            "$ref": "#/components/schemas/schulkern.weekplans.v1.WeekPlanTable",
+            "description": "Its table; unset for none. One that is filled in never gets smaller than what stands in it."
+          },
           "takenFrom": {
-            "description": "For a new task: the open task of a plan before it comes from. A task of the child stays one of hers; one that is gone meanwhile is saved as a new task.",
+            "description": "For a new task: the open task of a plan before it comes from. A task of the child stays one of hers; one that is gone meanwhile is saved as a new task. What was filled in to its table comes along.",
             "type": "string"
           },
           "text": {
@@ -43847,6 +43976,25 @@
         "properties": {},
         "type": "object"
       },
+      "schulkern.weekplans.v1.RemoveWeekPlanPictureRequest": {
+        "description": "The request of RemoveWeekPlanPicture.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "Once per command.",
+            "type": "string"
+          },
+          "pictureId": {
+            "description": "The picture.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.weekplans.v1.RemoveWeekPlanPictureResponse": {
+        "description": "The answer of RemoveWeekPlanPicture.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.weekplans.v1.SaveOwnWeekPlanTaskRequest": {
         "description": "The request of SaveOwnWeekPlanTask.",
         "properties": {
@@ -43881,6 +44029,56 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "schulkern.weekplans.v1.SaveWeekPlanCellRequest": {
+        "description": "The request of SaveWeekPlanCell.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "Once per command.",
+            "type": "string"
+          },
+          "line": {
+            "description": "The line, from 1 on.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "position": {
+            "description": "The column, from 1 on.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "taskId": {
+            "description": "The task.",
+            "type": "string"
+          },
+          "text": {
+            "description": "What to write, at most 100 characters; empty empties the cell.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view of a person with several roles; it narrows her rights to it and never gives one.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.weekplans.v1.SaveWeekPlanCellResponse": {
+        "description": "The answer of SaveWeekPlanCell.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.weekplans.v1.SaveWeekPlanChoiceRequest": {
@@ -44082,6 +44280,34 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "schulkern.weekplans.v1.SaveWeekPlanSettingsRequest": {
+        "description": "The request of SaveWeekPlanSettings.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "Once per command.",
+            "type": "string"
+          },
+          "keepYears": {
+            "description": "How many years the plans stay after a child has left, 1 to 10.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "rowVersion": {
+            "description": "The version the form was opened with.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.weekplans.v1.SaveWeekPlanSettingsResponse": {
+        "description": "The answer of SaveWeekPlanSettings.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.weekplans.v1.TickWeekPlanTaskRequest": {
@@ -44392,6 +44618,31 @@
         },
         "type": "object"
       },
+      "schulkern.weekplans.v1.WeekPlanTable": {
+        "description": "A small table to fill in.",
+        "properties": {
+          "cells": {
+            "description": "What is filled in, line by line, an empty text for an empty cell; a save of the plan ignores it.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "columns": {
+            "description": "The headings, one to four of at most 40 characters.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "rows": {
+            "description": "How many lines it has, at most 15.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.weekplans.v1.WeekPlanTask": {
         "description": "A task.",
         "properties": {
@@ -44423,12 +44674,20 @@
             "description": "The child wrote it.",
             "type": "boolean"
           },
+          "pictureId": {
+            "description": "Its picture; empty for none.",
+            "type": "string"
+          },
           "steps": {
             "description": "Its steps.",
             "items": {
               "$ref": "#/components/schemas/schulkern.weekplans.v1.WeekPlanStep"
             },
             "type": "array"
+          },
+          "table": {
+            "$ref": "#/components/schemas/schulkern.weekplans.v1.WeekPlanTable",
+            "description": "Its table to fill in; unset for none."
           },
           "text": {
             "description": "What to do.",
@@ -91637,7 +91896,17 @@
                       "done": "\u003ctrue or false: ask the person\u003e"
                     }
                   ],
-                  "takenFrom": "\u003ctaken from\u003e"
+                  "takenFrom": "\u003ctaken from\u003e",
+                  "pictureId": "\u003cid from a List... answer\u003e",
+                  "table": {
+                    "columns": [
+                      "\u003ccolumns\u003e"
+                    ],
+                    "rows": "\u003cnumber\u003e",
+                    "cells": [
+                      "\u003ccells\u003e"
+                    ]
+                  }
                 }
               },
               "schema": {
@@ -91697,6 +91966,98 @@
           "student",
           "plan",
           "level_off",
+          "full"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.weekplans.v1.WeekPlanService/AddWeekPlanPicture": {
+      "post": {
+        "description": "Adds a picture, drawn anew and without what a camera wrote into it: for the tasks of the caller, or for the collection of the school (the school admin alone, with a name). INVALID_ARGUMENT \"idempotency_key\", \"name\" or \"data\" (no JPEG or PNG, or too large); PERMISSION_DENIED \"school\" for the collection, or \"student\" for whoever makes the plans of nobody; FAILED_PRECONDITION \"too_many\" while many of hers belong to no task; RESOURCE_EXHAUSTED \"full\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Week plan\" of PROFILES §3); browser only: a key never calls it. Only while the feature weekplans is on; otherwise UNIMPLEMENTED.",
+        "operationId": "WeekPlanService_AddWeekPlanPicture",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "name": "\u003cname\u003e",
+                "data": "\u003cbase64\u003e",
+                "school": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.weekplans.v1.AddWeekPlanPictureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.weekplans.v1.AddWeekPlanPictureResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Adds a picture, drawn anew and without what a camera wrote into it: for the tasks of the caller, or for the collection of the school (the school admin alone, with a name).",
+        "tags": [
+          "WeekPlanService"
+        ],
+        "x-schulkern-action": "weekplans.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION",
+          "RESOURCE_EXHAUSTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "weekplans",
+        "x-schulkern-profiles-row": "Week plan",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "name",
+          "data",
+          "school",
+          "student",
+          "too_many",
           "full"
         ],
         "x-schulkern-roles": [
@@ -91792,6 +92153,83 @@
         ],
         "x-schulkern-roles": [
           "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.weekplans.v1.WeekPlanService/GetWeekPlanPicture": {
+      "post": {
+        "description": "Reads a picture: with a task for whoever reads its plan, without one of the collection or one the caller added. INVALID_ARGUMENT \"picture_id\" or \"task_id\"; NOT_FOUND \"picture\" for every other.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, CARE_STAFF, SCHOOL_ADMIN (row \"Week plan\" of PROFILES §3); browser only: a key never calls it. Only while the feature weekplans is on; otherwise UNIMPLEMENTED.",
+        "operationId": "WeekPlanService_GetWeekPlanPicture",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "pictureId": "\u003cid from a List... answer\u003e",
+                "taskId": "\u003cid from a List... answer\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.weekplans.v1.GetWeekPlanPictureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.weekplans.v1.GetWeekPlanPictureResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads a picture: with a task for whoever reads its plan, without one of the collection or one the caller added.",
+        "tags": [
+          "WeekPlanService"
+        ],
+        "x-schulkern-action": "weekplans.read",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "weekplans",
+        "x-schulkern-profiles-row": "Week plan",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "picture_id",
+          "task_id",
+          "picture"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "CARE_STAFF",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -92039,6 +92477,71 @@
           "plan",
           "level_off"
         ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.weekplans.v1.WeekPlanService/ListWeekPlanPictures": {
+      "post": {
+        "description": "Lists the collection of the school by name. PERMISSION_DENIED for everyone but a teacher and a school admin.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Week plan\" of PROFILES §3); browser only: a key never calls it. Only while the feature weekplans is on; otherwise UNIMPLEMENTED.",
+        "operationId": "WeekPlanService_ListWeekPlanPictures",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.weekplans.v1.ListWeekPlanPicturesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.weekplans.v1.ListWeekPlanPicturesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Lists the collection of the school by name.",
+        "tags": [
+          "WeekPlanService"
+        ],
+        "x-schulkern-action": "weekplans.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "weekplans",
+        "x-schulkern-profiles-row": "Week plan",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
         "x-schulkern-roles": [
           "TEACHER",
           "SCHOOL_ADMIN"
@@ -92449,7 +92952,8 @@
                         "goal": "\u003cgoal\u003e",
                         "material": "\u003cmaterial\u003e",
                         "link": "\u003clink\u003e",
-                        "takenFrom": "\u003ctaken from\u003e"
+                        "takenFrom": "\u003ctaken from\u003e",
+                        "pictureId": "\u003cid from a List... answer\u003e"
                       }
                     ]
                   }
@@ -92532,6 +93036,101 @@
           "stale"
         ],
         "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.weekplans.v1.WeekPlanService/SaveWeekPlanCell": {
+      "post": {
+        "description": "Fills in a cell of the table of a task, or empties it with an empty text: the child, and whoever makes her plans, while her level works with them. INVALID_ARGUMENT \"idempotency_key\", \"task_id\", \"cell\" (not in the table) or \"text\"; NOT_FOUND \"task\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"level_off\".\n\nRights: roles STUDENT_OS, TEACHER, SCHOOL_ADMIN (row \"Week plan\" of PROFILES §3); browser only: a key never calls it. Only while the feature weekplans is on; otherwise UNIMPLEMENTED.",
+        "operationId": "WeekPlanService_SaveWeekPlanCell",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "taskId": "\u003cid from a List... answer\u003e",
+                "line": "\u003cnumber\u003e",
+                "position": "\u003cnumber\u003e",
+                "text": "\u003ctext\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.weekplans.v1.SaveWeekPlanCellRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.weekplans.v1.SaveWeekPlanCellResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Fills in a cell of the table of a task, or empties it with an empty text: the child, and whoever makes her plans, while her level works with them.",
+        "tags": [
+          "WeekPlanService"
+        ],
+        "x-schulkern-action": "weekplans.tick",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "weekplans",
+        "x-schulkern-profiles-row": "Week plan",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "task_id",
+          "cell",
+          "text",
+          "task",
+          "student",
+          "level_off"
+        ],
+        "x-schulkern-roles": [
+          "STUDENT_OS",
           "TEACHER",
           "SCHOOL_ADMIN"
         ],
@@ -92820,6 +93419,70 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.weekplans.v1.WeekPlanSettingsService/GetWeekPlanSettings": {
+      "post": {
+        "description": "Reads how long the plans stay after a child has left. PERMISSION_DENIED for everyone but a school admin.\n\nRights: roles SCHOOL_ADMIN (row \"Week plan: levels and template\" of PROFILES §3); browser only: a key never calls it. Only while the feature weekplans is on; otherwise UNIMPLEMENTED.",
+        "operationId": "WeekPlanSettingsService_GetWeekPlanSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.weekplans.v1.GetWeekPlanSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.weekplans.v1.GetWeekPlanSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads how long the plans stay after a child has left.",
+        "tags": [
+          "WeekPlanSettingsService"
+        ],
+        "x-schulkern-action": "weekplans.levels",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "weekplans",
+        "x-schulkern-profiles-row": "Week plan: levels and template",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.weekplans.v1.WeekPlanSettingsService/ListWeekPlanLevels": {
       "post": {
         "description": "Lists every level with whether it works with week plans and the areas a new plan begins with. PERMISSION_DENIED for everyone but a school admin.\n\nRights: roles SCHOOL_ADMIN (row \"Week plan: levels and template\" of PROFILES §3); browser only: a key never calls it. Only while the feature weekplans is on; otherwise UNIMPLEMENTED.",
@@ -92876,6 +93539,89 @@
         "x-schulkern-profiles-row": "Week plan: levels and template",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.weekplans.v1.WeekPlanSettingsService/RemoveWeekPlanPicture": {
+      "post": {
+        "description": "Takes a picture out of the collection of the school; the tasks that have it keep it. INVALID_ARGUMENT \"idempotency_key\" or \"picture_id\"; NOT_FOUND \"picture\".\n\nRights: roles SCHOOL_ADMIN (row \"Week plan: levels and template\" of PROFILES §3); browser only: a key never calls it. Only while the feature weekplans is on; otherwise UNIMPLEMENTED.",
+        "operationId": "WeekPlanSettingsService_RemoveWeekPlanPicture",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "pictureId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.weekplans.v1.RemoveWeekPlanPictureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.weekplans.v1.RemoveWeekPlanPictureResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Takes a picture out of the collection of the school; the tasks that have it keep it.",
+        "tags": [
+          "WeekPlanSettingsService"
+        ],
+        "x-schulkern-action": "weekplans.levels",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "weekplans",
+        "x-schulkern-profiles-row": "Week plan: levels and template",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "picture_id",
+          "picture"
+        ],
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
@@ -92965,6 +93711,90 @@
           "level_id",
           "areas",
           "level",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.weekplans.v1.WeekPlanSettingsService/SaveWeekPlanSettings": {
+      "post": {
+        "description": "Changes it. INVALID_ARGUMENT \"idempotency_key\" or \"keep_years\"; ABORTED \"stale\".\n\nRights: roles SCHOOL_ADMIN (row \"Week plan: levels and template\" of PROFILES §3); browser only: a key never calls it. Only while the feature weekplans is on; otherwise UNIMPLEMENTED.",
+        "operationId": "WeekPlanSettingsService_SaveWeekPlanSettings",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "keepYears": "\u003cnumber\u003e",
+                "rowVersion": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.weekplans.v1.SaveWeekPlanSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.weekplans.v1.SaveWeekPlanSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Changes it.",
+        "tags": [
+          "WeekPlanSettingsService"
+        ],
+        "x-schulkern-action": "weekplans.levels",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "weekplans",
+        "x-schulkern-profiles-row": "Week plan: levels and template",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "keep_years",
           "stale"
         ],
         "x-schulkern-roles": [

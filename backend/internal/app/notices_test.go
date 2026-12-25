@@ -8,6 +8,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -42,12 +43,17 @@ func TestNotices_noStaffLinkOpensTheOwnChild(t *testing.T) {
 	for _, f := range catalog {
 		names = append(names, f.Name)
 	}
+	blobs, err := blob.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = blobs.Close() }()
 	reg, err := feature.New(catalog, names)
 	if err != nil {
 		t.Fatal(err)
 	}
 	notices := notify.NewRegistry()
-	if err := reg.Start(feature.Deps{Pool: testfx.NewPool(t), Clock: clocktest.NewFakeClock(testfx.FixtureStart()), Log: quiet(), Notices: notices, Usages: &settings.Usages{}, People: &people.Hooks{}, Presence: &presence.Hooks{}, Overrides: override.NewRegistry(), FieldKeys: fieldKeys(t, crypto.NewKeySpec())}, anyService{}, jobs.NewRunner(nil, nil, nil)); err != nil {
+	if err := reg.Start(feature.Deps{Pool: testfx.NewPool(t), Clock: clocktest.NewFakeClock(testfx.FixtureStart()), Log: quiet(), Notices: notices, Usages: &settings.Usages{}, People: &people.Hooks{}, Presence: &presence.Hooks{}, Overrides: override.NewRegistry(), FieldKeys: fieldKeys(t, crypto.NewKeySpec()), Blobs: blobs}, anyService{}, jobs.NewRunner(nil, nil, nil)); err != nil {
 		t.Fatal(err)
 	}
 	family := func(link string) bool {

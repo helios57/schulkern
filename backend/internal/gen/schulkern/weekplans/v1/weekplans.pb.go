@@ -27,6 +27,59 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// How plans are printed.
+type WeekPlanPaper int32
+
+const (
+	// Not said.
+	WeekPlanPaper_WEEK_PLAN_PAPER_UNSPECIFIED WeekPlanPaper = 0
+	// One plan to a page, in large letters and with the pictures.
+	WeekPlanPaper_WEEK_PLAN_PAPER_LARGE WeekPlanPaper = 1
+	// Two weeks to a page: the plan, and below it the next released one of the child, or an empty form for the next week.
+	WeekPlanPaper_WEEK_PLAN_PAPER_COMPACT WeekPlanPaper = 2
+)
+
+// Enum value maps for WeekPlanPaper.
+var (
+	WeekPlanPaper_name = map[int32]string{
+		0: "WEEK_PLAN_PAPER_UNSPECIFIED",
+		1: "WEEK_PLAN_PAPER_LARGE",
+		2: "WEEK_PLAN_PAPER_COMPACT",
+	}
+	WeekPlanPaper_value = map[string]int32{
+		"WEEK_PLAN_PAPER_UNSPECIFIED": 0,
+		"WEEK_PLAN_PAPER_LARGE":       1,
+		"WEEK_PLAN_PAPER_COMPACT":     2,
+	}
+)
+
+func (x WeekPlanPaper) Enum() *WeekPlanPaper {
+	p := new(WeekPlanPaper)
+	*p = x
+	return p
+}
+
+func (x WeekPlanPaper) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (WeekPlanPaper) Descriptor() protoreflect.EnumDescriptor {
+	return file_schulkern_weekplans_v1_weekplans_proto_enumTypes[0].Descriptor()
+}
+
+func (WeekPlanPaper) Type() protoreflect.EnumType {
+	return &file_schulkern_weekplans_v1_weekplans_proto_enumTypes[0]
+}
+
+func (x WeekPlanPaper) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use WeekPlanPaper.Descriptor instead.
+func (WeekPlanPaper) EnumDescriptor() ([]byte, []int) {
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{0}
+}
+
 // Something to choose in a filter.
 type WeekPlanOption struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -697,7 +750,9 @@ type GetWeekPlansResponse struct {
 	// The caller writes the look back.
 	CanReflect bool `protobuf:"varint,9,opt,name=can_reflect,json=canReflect,proto3" json:"can_reflect,omitempty"`
 	// The caller hides the look back and shows it again.
-	CanHide       bool `protobuf:"varint,10,opt,name=can_hide,json=canHide,proto3" json:"can_hide,omitempty"`
+	CanHide bool `protobuf:"varint,10,opt,name=can_hide,json=canHide,proto3" json:"can_hide,omitempty"`
+	// The day on which the plans of a child who has left are deleted; unset while she is at the school.
+	DeletedOn     *v1.LocalDate `protobuf:"bytes,11,opt,name=deleted_on,json=deletedOn,proto3" json:"deleted_on,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -800,6 +855,13 @@ func (x *GetWeekPlansResponse) GetCanHide() bool {
 		return x.CanHide
 	}
 	return false
+}
+
+func (x *GetWeekPlansResponse) GetDeletedOn() *v1.LocalDate {
+	if x != nil {
+		return x.DeletedOn
+	}
+	return nil
 }
 
 // A plan.
@@ -1013,7 +1075,11 @@ type WeekPlanTask struct {
 	// It is done.
 	Done bool `protobuf:"varint,8,opt,name=done,proto3" json:"done,omitempty"`
 	// Its steps.
-	Steps         []*WeekPlanStep `protobuf:"bytes,9,rep,name=steps,proto3" json:"steps,omitempty"`
+	Steps []*WeekPlanStep `protobuf:"bytes,9,rep,name=steps,proto3" json:"steps,omitempty"`
+	// Its picture; empty for none.
+	PictureId string `protobuf:"bytes,10,opt,name=picture_id,json=pictureId,proto3" json:"picture_id,omitempty"`
+	// Its table to fill in; unset for none.
+	Table         *WeekPlanTable `protobuf:"bytes,11,opt,name=table,proto3" json:"table,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1111,6 +1177,84 @@ func (x *WeekPlanTask) GetSteps() []*WeekPlanStep {
 	return nil
 }
 
+func (x *WeekPlanTask) GetPictureId() string {
+	if x != nil {
+		return x.PictureId
+	}
+	return ""
+}
+
+func (x *WeekPlanTask) GetTable() *WeekPlanTable {
+	if x != nil {
+		return x.Table
+	}
+	return nil
+}
+
+// A small table to fill in.
+type WeekPlanTable struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The headings, one to four of at most 40 characters.
+	Columns []string `protobuf:"bytes,1,rep,name=columns,proto3" json:"columns,omitempty"`
+	// How many lines it has, at most 15.
+	Rows int32 `protobuf:"varint,2,opt,name=rows,proto3" json:"rows,omitempty"`
+	// What is filled in, line by line, an empty text for an empty cell; a save of the plan ignores it.
+	Cells         []string `protobuf:"bytes,3,rep,name=cells,proto3" json:"cells,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WeekPlanTable) Reset() {
+	*x = WeekPlanTable{}
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WeekPlanTable) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WeekPlanTable) ProtoMessage() {}
+
+func (x *WeekPlanTable) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WeekPlanTable.ProtoReflect.Descriptor instead.
+func (*WeekPlanTable) Descriptor() ([]byte, []int) {
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *WeekPlanTable) GetColumns() []string {
+	if x != nil {
+		return x.Columns
+	}
+	return nil
+}
+
+func (x *WeekPlanTable) GetRows() int32 {
+	if x != nil {
+		return x.Rows
+	}
+	return 0
+}
+
+func (x *WeekPlanTable) GetCells() []string {
+	if x != nil {
+		return x.Cells
+	}
+	return nil
+}
+
 // A step of a task.
 type WeekPlanStep struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1126,7 +1270,7 @@ type WeekPlanStep struct {
 
 func (x *WeekPlanStep) Reset() {
 	*x = WeekPlanStep{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[13]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1138,7 +1282,7 @@ func (x *WeekPlanStep) String() string {
 func (*WeekPlanStep) ProtoMessage() {}
 
 func (x *WeekPlanStep) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[13]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1151,7 +1295,7 @@ func (x *WeekPlanStep) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WeekPlanStep.ProtoReflect.Descriptor instead.
 func (*WeekPlanStep) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{13}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *WeekPlanStep) GetId() string {
@@ -1196,7 +1340,7 @@ type WeekPlanReflection struct {
 
 func (x *WeekPlanReflection) Reset() {
 	*x = WeekPlanReflection{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[14]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1208,7 +1352,7 @@ func (x *WeekPlanReflection) String() string {
 func (*WeekPlanReflection) ProtoMessage() {}
 
 func (x *WeekPlanReflection) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[14]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1221,7 +1365,7 @@ func (x *WeekPlanReflection) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WeekPlanReflection.ProtoReflect.Descriptor instead.
 func (*WeekPlanReflection) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{14}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *WeekPlanReflection) GetInsights() string {
@@ -1281,7 +1425,7 @@ type StoredReflection struct {
 
 func (x *StoredReflection) Reset() {
 	*x = StoredReflection{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[15]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1293,7 +1437,7 @@ func (x *StoredReflection) String() string {
 func (*StoredReflection) ProtoMessage() {}
 
 func (x *StoredReflection) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[15]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1306,7 +1450,7 @@ func (x *StoredReflection) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StoredReflection.ProtoReflect.Descriptor instead.
 func (*StoredReflection) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{15}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *StoredReflection) GetInsights() string {
@@ -1345,7 +1489,7 @@ type GetWeekPlanStartRequest struct {
 
 func (x *GetWeekPlanStartRequest) Reset() {
 	*x = GetWeekPlanStartRequest{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[16]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1357,7 +1501,7 @@ func (x *GetWeekPlanStartRequest) String() string {
 func (*GetWeekPlanStartRequest) ProtoMessage() {}
 
 func (x *GetWeekPlanStartRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[16]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1370,7 +1514,7 @@ func (x *GetWeekPlanStartRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWeekPlanStartRequest.ProtoReflect.Descriptor instead.
 func (*GetWeekPlanStartRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{16}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GetWeekPlanStartRequest) GetStudentId() string {
@@ -1423,7 +1567,7 @@ type GetWeekPlanStartResponse struct {
 
 func (x *GetWeekPlanStartResponse) Reset() {
 	*x = GetWeekPlanStartResponse{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[17]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1435,7 +1579,7 @@ func (x *GetWeekPlanStartResponse) String() string {
 func (*GetWeekPlanStartResponse) ProtoMessage() {}
 
 func (x *GetWeekPlanStartResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[17]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1448,7 +1592,7 @@ func (x *GetWeekPlanStartResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWeekPlanStartResponse.ProtoReflect.Descriptor instead.
 func (*GetWeekPlanStartResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{17}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *GetWeekPlanStartResponse) GetName() string {
@@ -1538,7 +1682,7 @@ type OpenWeekPlanTask struct {
 
 func (x *OpenWeekPlanTask) Reset() {
 	*x = OpenWeekPlanTask{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[18]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1550,7 +1694,7 @@ func (x *OpenWeekPlanTask) String() string {
 func (*OpenWeekPlanTask) ProtoMessage() {}
 
 func (x *OpenWeekPlanTask) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[18]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1563,7 +1707,7 @@ func (x *OpenWeekPlanTask) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenWeekPlanTask.ProtoReflect.Descriptor instead.
 func (*OpenWeekPlanTask) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{18}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *OpenWeekPlanTask) GetArea() string {
@@ -1621,7 +1765,7 @@ type SaveWeekPlanRequest struct {
 
 func (x *SaveWeekPlanRequest) Reset() {
 	*x = SaveWeekPlanRequest{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[19]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1633,7 +1777,7 @@ func (x *SaveWeekPlanRequest) String() string {
 func (*SaveWeekPlanRequest) ProtoMessage() {}
 
 func (x *SaveWeekPlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[19]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1646,7 +1790,7 @@ func (x *SaveWeekPlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveWeekPlanRequest.ProtoReflect.Descriptor instead.
 func (*SaveWeekPlanRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{19}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SaveWeekPlanRequest) GetIdempotencyKey() string {
@@ -1727,7 +1871,7 @@ type NewWeekPlanArea struct {
 
 func (x *NewWeekPlanArea) Reset() {
 	*x = NewWeekPlanArea{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[20]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1739,7 +1883,7 @@ func (x *NewWeekPlanArea) String() string {
 func (*NewWeekPlanArea) ProtoMessage() {}
 
 func (x *NewWeekPlanArea) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[20]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1752,7 +1896,7 @@ func (x *NewWeekPlanArea) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NewWeekPlanArea.ProtoReflect.Descriptor instead.
 func (*NewWeekPlanArea) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{20}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *NewWeekPlanArea) GetId() string {
@@ -1794,14 +1938,19 @@ type NewWeekPlanTask struct {
 	// Its steps in their order.
 	Steps []*NewWeekPlanStep `protobuf:"bytes,7,rep,name=steps,proto3" json:"steps,omitempty"`
 	// For a new task: the open task of a plan before it comes from. A task of the child stays one of hers; one that is gone meanwhile is saved as a new task.
-	TakenFrom     string `protobuf:"bytes,8,opt,name=taken_from,json=takenFrom,proto3" json:"taken_from,omitempty"`
+	// What was filled in to its table comes along.
+	TakenFrom string `protobuf:"bytes,8,opt,name=taken_from,json=takenFrom,proto3" json:"taken_from,omitempty"`
+	// Its picture: of the collection, one the caller added, or one a task of the child has already; empty for none.
+	PictureId string `protobuf:"bytes,9,opt,name=picture_id,json=pictureId,proto3" json:"picture_id,omitempty"`
+	// Its table; unset for none. One that is filled in never gets smaller than what stands in it.
+	Table         *WeekPlanTable `protobuf:"bytes,10,opt,name=table,proto3" json:"table,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *NewWeekPlanTask) Reset() {
 	*x = NewWeekPlanTask{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[21]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1813,7 +1962,7 @@ func (x *NewWeekPlanTask) String() string {
 func (*NewWeekPlanTask) ProtoMessage() {}
 
 func (x *NewWeekPlanTask) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[21]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1826,7 +1975,7 @@ func (x *NewWeekPlanTask) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NewWeekPlanTask.ProtoReflect.Descriptor instead.
 func (*NewWeekPlanTask) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{21}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *NewWeekPlanTask) GetId() string {
@@ -1885,6 +2034,20 @@ func (x *NewWeekPlanTask) GetTakenFrom() string {
 	return ""
 }
 
+func (x *NewWeekPlanTask) GetPictureId() string {
+	if x != nil {
+		return x.PictureId
+	}
+	return ""
+}
+
+func (x *NewWeekPlanTask) GetTable() *WeekPlanTable {
+	if x != nil {
+		return x.Table
+	}
+	return nil
+}
+
 // A step to save.
 type NewWeekPlanStep struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1900,7 +2063,7 @@ type NewWeekPlanStep struct {
 
 func (x *NewWeekPlanStep) Reset() {
 	*x = NewWeekPlanStep{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[22]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1912,7 +2075,7 @@ func (x *NewWeekPlanStep) String() string {
 func (*NewWeekPlanStep) ProtoMessage() {}
 
 func (x *NewWeekPlanStep) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[22]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1925,7 +2088,7 @@ func (x *NewWeekPlanStep) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NewWeekPlanStep.ProtoReflect.Descriptor instead.
 func (*NewWeekPlanStep) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{22}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *NewWeekPlanStep) GetId() string {
@@ -1962,7 +2125,7 @@ type SaveWeekPlanResponse struct {
 
 func (x *SaveWeekPlanResponse) Reset() {
 	*x = SaveWeekPlanResponse{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[23]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1974,7 +2137,7 @@ func (x *SaveWeekPlanResponse) String() string {
 func (*SaveWeekPlanResponse) ProtoMessage() {}
 
 func (x *SaveWeekPlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[23]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1987,7 +2150,7 @@ func (x *SaveWeekPlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveWeekPlanResponse.ProtoReflect.Descriptor instead.
 func (*SaveWeekPlanResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{23}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *SaveWeekPlanResponse) GetPlanId() string {
@@ -2019,7 +2182,7 @@ type ReleaseWeekPlanRequest struct {
 
 func (x *ReleaseWeekPlanRequest) Reset() {
 	*x = ReleaseWeekPlanRequest{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[24]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2031,7 +2194,7 @@ func (x *ReleaseWeekPlanRequest) String() string {
 func (*ReleaseWeekPlanRequest) ProtoMessage() {}
 
 func (x *ReleaseWeekPlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[24]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2044,7 +2207,7 @@ func (x *ReleaseWeekPlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseWeekPlanRequest.ProtoReflect.Descriptor instead.
 func (*ReleaseWeekPlanRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{24}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *ReleaseWeekPlanRequest) GetIdempotencyKey() string {
@@ -2077,7 +2240,7 @@ type ReleaseWeekPlanResponse struct {
 
 func (x *ReleaseWeekPlanResponse) Reset() {
 	*x = ReleaseWeekPlanResponse{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[25]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2089,7 +2252,7 @@ func (x *ReleaseWeekPlanResponse) String() string {
 func (*ReleaseWeekPlanResponse) ProtoMessage() {}
 
 func (x *ReleaseWeekPlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[25]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2102,7 +2265,7 @@ func (x *ReleaseWeekPlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseWeekPlanResponse.ProtoReflect.Descriptor instead.
 func (*ReleaseWeekPlanResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{25}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{26}
 }
 
 // The request of DeleteWeekPlan.
@@ -2120,7 +2283,7 @@ type DeleteWeekPlanRequest struct {
 
 func (x *DeleteWeekPlanRequest) Reset() {
 	*x = DeleteWeekPlanRequest{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[26]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2132,7 +2295,7 @@ func (x *DeleteWeekPlanRequest) String() string {
 func (*DeleteWeekPlanRequest) ProtoMessage() {}
 
 func (x *DeleteWeekPlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[26]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2145,7 +2308,7 @@ func (x *DeleteWeekPlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteWeekPlanRequest.ProtoReflect.Descriptor instead.
 func (*DeleteWeekPlanRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{26}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *DeleteWeekPlanRequest) GetIdempotencyKey() string {
@@ -2178,7 +2341,7 @@ type DeleteWeekPlanResponse struct {
 
 func (x *DeleteWeekPlanResponse) Reset() {
 	*x = DeleteWeekPlanResponse{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[27]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2190,7 +2353,7 @@ func (x *DeleteWeekPlanResponse) String() string {
 func (*DeleteWeekPlanResponse) ProtoMessage() {}
 
 func (x *DeleteWeekPlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[27]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2203,7 +2366,7 @@ func (x *DeleteWeekPlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteWeekPlanResponse.ProtoReflect.Descriptor instead.
 func (*DeleteWeekPlanResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{27}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{28}
 }
 
 // The request of AddTaskToWeekPlans.
@@ -2223,7 +2386,7 @@ type AddTaskToWeekPlansRequest struct {
 
 func (x *AddTaskToWeekPlansRequest) Reset() {
 	*x = AddTaskToWeekPlansRequest{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[28]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2235,7 +2398,7 @@ func (x *AddTaskToWeekPlansRequest) String() string {
 func (*AddTaskToWeekPlansRequest) ProtoMessage() {}
 
 func (x *AddTaskToWeekPlansRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[28]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2248,7 +2411,7 @@ func (x *AddTaskToWeekPlansRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddTaskToWeekPlansRequest.ProtoReflect.Descriptor instead.
 func (*AddTaskToWeekPlansRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{28}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *AddTaskToWeekPlansRequest) GetIdempotencyKey() string {
@@ -2290,7 +2453,7 @@ type AddTaskToWeekPlansResponse struct {
 
 func (x *AddTaskToWeekPlansResponse) Reset() {
 	*x = AddTaskToWeekPlansResponse{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[29]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2302,7 +2465,7 @@ func (x *AddTaskToWeekPlansResponse) String() string {
 func (*AddTaskToWeekPlansResponse) ProtoMessage() {}
 
 func (x *AddTaskToWeekPlansResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[29]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2315,7 +2478,7 @@ func (x *AddTaskToWeekPlansResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddTaskToWeekPlansResponse.ProtoReflect.Descriptor instead.
 func (*AddTaskToWeekPlansResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{29}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *AddTaskToWeekPlansResponse) GetPlans() int32 {
@@ -2344,7 +2507,7 @@ type TickWeekPlanTaskRequest struct {
 
 func (x *TickWeekPlanTaskRequest) Reset() {
 	*x = TickWeekPlanTaskRequest{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[30]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2356,7 +2519,7 @@ func (x *TickWeekPlanTaskRequest) String() string {
 func (*TickWeekPlanTaskRequest) ProtoMessage() {}
 
 func (x *TickWeekPlanTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[30]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2369,7 +2532,7 @@ func (x *TickWeekPlanTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TickWeekPlanTaskRequest.ProtoReflect.Descriptor instead.
 func (*TickWeekPlanTaskRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{30}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *TickWeekPlanTaskRequest) GetIdempotencyKey() string {
@@ -2416,7 +2579,7 @@ type TickWeekPlanTaskResponse struct {
 
 func (x *TickWeekPlanTaskResponse) Reset() {
 	*x = TickWeekPlanTaskResponse{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[31]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2428,7 +2591,7 @@ func (x *TickWeekPlanTaskResponse) String() string {
 func (*TickWeekPlanTaskResponse) ProtoMessage() {}
 
 func (x *TickWeekPlanTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[31]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2441,7 +2604,7 @@ func (x *TickWeekPlanTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TickWeekPlanTaskResponse.ProtoReflect.Descriptor instead.
 func (*TickWeekPlanTaskResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{31}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{32}
 }
 
 // The request of SaveOwnWeekPlanTask.
@@ -2463,7 +2626,7 @@ type SaveOwnWeekPlanTaskRequest struct {
 
 func (x *SaveOwnWeekPlanTaskRequest) Reset() {
 	*x = SaveOwnWeekPlanTaskRequest{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[32]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2475,7 +2638,7 @@ func (x *SaveOwnWeekPlanTaskRequest) String() string {
 func (*SaveOwnWeekPlanTaskRequest) ProtoMessage() {}
 
 func (x *SaveOwnWeekPlanTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[32]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2488,7 +2651,7 @@ func (x *SaveOwnWeekPlanTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveOwnWeekPlanTaskRequest.ProtoReflect.Descriptor instead.
 func (*SaveOwnWeekPlanTaskRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{32}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *SaveOwnWeekPlanTaskRequest) GetIdempotencyKey() string {
@@ -2537,7 +2700,7 @@ type SaveOwnWeekPlanTaskResponse struct {
 
 func (x *SaveOwnWeekPlanTaskResponse) Reset() {
 	*x = SaveOwnWeekPlanTaskResponse{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[33]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2549,7 +2712,7 @@ func (x *SaveOwnWeekPlanTaskResponse) String() string {
 func (*SaveOwnWeekPlanTaskResponse) ProtoMessage() {}
 
 func (x *SaveOwnWeekPlanTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[33]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2562,7 +2725,7 @@ func (x *SaveOwnWeekPlanTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveOwnWeekPlanTaskResponse.ProtoReflect.Descriptor instead.
 func (*SaveOwnWeekPlanTaskResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{33}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *SaveOwnWeekPlanTaskResponse) GetTaskId() string {
@@ -2587,7 +2750,7 @@ type RemoveOwnWeekPlanTaskRequest struct {
 
 func (x *RemoveOwnWeekPlanTaskRequest) Reset() {
 	*x = RemoveOwnWeekPlanTaskRequest{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[34]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2599,7 +2762,7 @@ func (x *RemoveOwnWeekPlanTaskRequest) String() string {
 func (*RemoveOwnWeekPlanTaskRequest) ProtoMessage() {}
 
 func (x *RemoveOwnWeekPlanTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[34]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2612,7 +2775,7 @@ func (x *RemoveOwnWeekPlanTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveOwnWeekPlanTaskRequest.ProtoReflect.Descriptor instead.
 func (*RemoveOwnWeekPlanTaskRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{34}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *RemoveOwnWeekPlanTaskRequest) GetIdempotencyKey() string {
@@ -2645,7 +2808,7 @@ type RemoveOwnWeekPlanTaskResponse struct {
 
 func (x *RemoveOwnWeekPlanTaskResponse) Reset() {
 	*x = RemoveOwnWeekPlanTaskResponse{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[35]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2657,7 +2820,7 @@ func (x *RemoveOwnWeekPlanTaskResponse) String() string {
 func (*RemoveOwnWeekPlanTaskResponse) ProtoMessage() {}
 
 func (x *RemoveOwnWeekPlanTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[35]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2670,7 +2833,7 @@ func (x *RemoveOwnWeekPlanTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveOwnWeekPlanTaskResponse.ProtoReflect.Descriptor instead.
 func (*RemoveOwnWeekPlanTaskResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{35}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{36}
 }
 
 // The request of SaveWeekPlanReflection.
@@ -2696,7 +2859,7 @@ type SaveWeekPlanReflectionRequest struct {
 
 func (x *SaveWeekPlanReflectionRequest) Reset() {
 	*x = SaveWeekPlanReflectionRequest{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[36]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2708,7 +2871,7 @@ func (x *SaveWeekPlanReflectionRequest) String() string {
 func (*SaveWeekPlanReflectionRequest) ProtoMessage() {}
 
 func (x *SaveWeekPlanReflectionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[36]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2721,7 +2884,7 @@ func (x *SaveWeekPlanReflectionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveWeekPlanReflectionRequest.ProtoReflect.Descriptor instead.
 func (*SaveWeekPlanReflectionRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{36}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *SaveWeekPlanReflectionRequest) GetIdempotencyKey() string {
@@ -2784,7 +2947,7 @@ type SaveWeekPlanReflectionResponse struct {
 
 func (x *SaveWeekPlanReflectionResponse) Reset() {
 	*x = SaveWeekPlanReflectionResponse{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[37]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2796,7 +2959,7 @@ func (x *SaveWeekPlanReflectionResponse) String() string {
 func (*SaveWeekPlanReflectionResponse) ProtoMessage() {}
 
 func (x *SaveWeekPlanReflectionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[37]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2809,7 +2972,7 @@ func (x *SaveWeekPlanReflectionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveWeekPlanReflectionResponse.ProtoReflect.Descriptor instead.
 func (*SaveWeekPlanReflectionResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{37}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *SaveWeekPlanReflectionResponse) GetRowVersion() int64 {
@@ -2834,7 +2997,7 @@ type HideWeekPlanReflectionRequest struct {
 
 func (x *HideWeekPlanReflectionRequest) Reset() {
 	*x = HideWeekPlanReflectionRequest{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[38]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2846,7 +3009,7 @@ func (x *HideWeekPlanReflectionRequest) String() string {
 func (*HideWeekPlanReflectionRequest) ProtoMessage() {}
 
 func (x *HideWeekPlanReflectionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[38]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2859,7 +3022,7 @@ func (x *HideWeekPlanReflectionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HideWeekPlanReflectionRequest.ProtoReflect.Descriptor instead.
 func (*HideWeekPlanReflectionRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{38}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *HideWeekPlanReflectionRequest) GetIdempotencyKey() string {
@@ -2892,7 +3055,7 @@ type HideWeekPlanReflectionResponse struct {
 
 func (x *HideWeekPlanReflectionResponse) Reset() {
 	*x = HideWeekPlanReflectionResponse{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[39]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2904,7 +3067,7 @@ func (x *HideWeekPlanReflectionResponse) String() string {
 func (*HideWeekPlanReflectionResponse) ProtoMessage() {}
 
 func (x *HideWeekPlanReflectionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[39]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2917,7 +3080,7 @@ func (x *HideWeekPlanReflectionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HideWeekPlanReflectionResponse.ProtoReflect.Descriptor instead.
 func (*HideWeekPlanReflectionResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{39}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{40}
 }
 
 // A level with its template.
@@ -2939,7 +3102,7 @@ type WeekPlanLevel struct {
 
 func (x *WeekPlanLevel) Reset() {
 	*x = WeekPlanLevel{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[40]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2951,7 +3114,7 @@ func (x *WeekPlanLevel) String() string {
 func (*WeekPlanLevel) ProtoMessage() {}
 
 func (x *WeekPlanLevel) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[40]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2964,7 +3127,7 @@ func (x *WeekPlanLevel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WeekPlanLevel.ProtoReflect.Descriptor instead.
 func (*WeekPlanLevel) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{40}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *WeekPlanLevel) GetLevelId() string {
@@ -3011,7 +3174,7 @@ type ListWeekPlanLevelsRequest struct {
 
 func (x *ListWeekPlanLevelsRequest) Reset() {
 	*x = ListWeekPlanLevelsRequest{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[41]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3023,7 +3186,7 @@ func (x *ListWeekPlanLevelsRequest) String() string {
 func (*ListWeekPlanLevelsRequest) ProtoMessage() {}
 
 func (x *ListWeekPlanLevelsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[41]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3036,7 +3199,7 @@ func (x *ListWeekPlanLevelsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWeekPlanLevelsRequest.ProtoReflect.Descriptor instead.
 func (*ListWeekPlanLevelsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{41}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{42}
 }
 
 // The answer of ListWeekPlanLevels.
@@ -3050,7 +3213,7 @@ type ListWeekPlanLevelsResponse struct {
 
 func (x *ListWeekPlanLevelsResponse) Reset() {
 	*x = ListWeekPlanLevelsResponse{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[42]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3062,7 +3225,7 @@ func (x *ListWeekPlanLevelsResponse) String() string {
 func (*ListWeekPlanLevelsResponse) ProtoMessage() {}
 
 func (x *ListWeekPlanLevelsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[42]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3075,7 +3238,7 @@ func (x *ListWeekPlanLevelsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWeekPlanLevelsResponse.ProtoReflect.Descriptor instead.
 func (*ListWeekPlanLevelsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{42}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *ListWeekPlanLevelsResponse) GetLevels() []*WeekPlanLevel {
@@ -3104,7 +3267,7 @@ type SaveWeekPlanLevelRequest struct {
 
 func (x *SaveWeekPlanLevelRequest) Reset() {
 	*x = SaveWeekPlanLevelRequest{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[43]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3116,7 +3279,7 @@ func (x *SaveWeekPlanLevelRequest) String() string {
 func (*SaveWeekPlanLevelRequest) ProtoMessage() {}
 
 func (x *SaveWeekPlanLevelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[43]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3129,7 +3292,7 @@ func (x *SaveWeekPlanLevelRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveWeekPlanLevelRequest.ProtoReflect.Descriptor instead.
 func (*SaveWeekPlanLevelRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{43}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *SaveWeekPlanLevelRequest) GetIdempotencyKey() string {
@@ -3178,7 +3341,7 @@ type SaveWeekPlanLevelResponse struct {
 
 func (x *SaveWeekPlanLevelResponse) Reset() {
 	*x = SaveWeekPlanLevelResponse{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[44]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3190,7 +3353,7 @@ func (x *SaveWeekPlanLevelResponse) String() string {
 func (*SaveWeekPlanLevelResponse) ProtoMessage() {}
 
 func (x *SaveWeekPlanLevelResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[44]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3203,7 +3366,7 @@ func (x *SaveWeekPlanLevelResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveWeekPlanLevelResponse.ProtoReflect.Descriptor instead.
 func (*SaveWeekPlanLevelResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{44}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *SaveWeekPlanLevelResponse) GetRowVersion() int64 {
@@ -3227,7 +3390,7 @@ type WeekPlansChanged struct {
 
 func (x *WeekPlansChanged) Reset() {
 	*x = WeekPlansChanged{}
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[45]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3239,7 +3402,7 @@ func (x *WeekPlansChanged) String() string {
 func (*WeekPlansChanged) ProtoMessage() {}
 
 func (x *WeekPlansChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[45]
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3252,7 +3415,7 @@ func (x *WeekPlansChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WeekPlansChanged.ProtoReflect.Descriptor instead.
 func (*WeekPlansChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{45}
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *WeekPlansChanged) GetStudentId() string {
@@ -3267,6 +3430,1015 @@ func (x *WeekPlansChanged) GetPlanId() string {
 		return x.PlanId
 	}
 	return ""
+}
+
+// The request of SaveWeekPlanCell.
+type SaveWeekPlanCellRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Once per command.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The task.
+	TaskId string `protobuf:"bytes,2,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	// The line, from 1 on.
+	Line int32 `protobuf:"varint,3,opt,name=line,proto3" json:"line,omitempty"`
+	// The column, from 1 on.
+	Position int32 `protobuf:"varint,4,opt,name=position,proto3" json:"position,omitempty"`
+	// What to write, at most 100 characters; empty empties the cell.
+	Text string `protobuf:"bytes,5,opt,name=text,proto3" json:"text,omitempty"`
+	// The view of a person with several roles; it narrows her rights to it and never gives one.
+	View          v11.Role `protobuf:"varint,6,opt,name=view,proto3,enum=schulkern.core.v1.Role" json:"view,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveWeekPlanCellRequest) Reset() {
+	*x = SaveWeekPlanCellRequest{}
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[47]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveWeekPlanCellRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveWeekPlanCellRequest) ProtoMessage() {}
+
+func (x *SaveWeekPlanCellRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[47]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveWeekPlanCellRequest.ProtoReflect.Descriptor instead.
+func (*SaveWeekPlanCellRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{47}
+}
+
+func (x *SaveWeekPlanCellRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *SaveWeekPlanCellRequest) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *SaveWeekPlanCellRequest) GetLine() int32 {
+	if x != nil {
+		return x.Line
+	}
+	return 0
+}
+
+func (x *SaveWeekPlanCellRequest) GetPosition() int32 {
+	if x != nil {
+		return x.Position
+	}
+	return 0
+}
+
+func (x *SaveWeekPlanCellRequest) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *SaveWeekPlanCellRequest) GetView() v11.Role {
+	if x != nil {
+		return x.View
+	}
+	return v11.Role(0)
+}
+
+// The answer of SaveWeekPlanCell.
+type SaveWeekPlanCellResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveWeekPlanCellResponse) Reset() {
+	*x = SaveWeekPlanCellResponse{}
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[48]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveWeekPlanCellResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveWeekPlanCellResponse) ProtoMessage() {}
+
+func (x *SaveWeekPlanCellResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[48]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveWeekPlanCellResponse.ProtoReflect.Descriptor instead.
+func (*SaveWeekPlanCellResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{48}
+}
+
+// The request of AddWeekPlanPicture.
+type AddWeekPlanPictureRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Once per command.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// What it shows, at most 80 characters; needed for the collection.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// The file, a JPEG or a PNG of at most 200 KiB.
+	Data []byte `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
+	// For the collection of the school.
+	School        bool `protobuf:"varint,4,opt,name=school,proto3" json:"school,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AddWeekPlanPictureRequest) Reset() {
+	*x = AddWeekPlanPictureRequest{}
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[49]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AddWeekPlanPictureRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AddWeekPlanPictureRequest) ProtoMessage() {}
+
+func (x *AddWeekPlanPictureRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[49]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AddWeekPlanPictureRequest.ProtoReflect.Descriptor instead.
+func (*AddWeekPlanPictureRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{49}
+}
+
+func (x *AddWeekPlanPictureRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *AddWeekPlanPictureRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *AddWeekPlanPictureRequest) GetData() []byte {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *AddWeekPlanPictureRequest) GetSchool() bool {
+	if x != nil {
+		return x.School
+	}
+	return false
+}
+
+// The answer of AddWeekPlanPicture.
+type AddWeekPlanPictureResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The picture.
+	PictureId     string `protobuf:"bytes,1,opt,name=picture_id,json=pictureId,proto3" json:"picture_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AddWeekPlanPictureResponse) Reset() {
+	*x = AddWeekPlanPictureResponse{}
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[50]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AddWeekPlanPictureResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AddWeekPlanPictureResponse) ProtoMessage() {}
+
+func (x *AddWeekPlanPictureResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[50]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AddWeekPlanPictureResponse.ProtoReflect.Descriptor instead.
+func (*AddWeekPlanPictureResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{50}
+}
+
+func (x *AddWeekPlanPictureResponse) GetPictureId() string {
+	if x != nil {
+		return x.PictureId
+	}
+	return ""
+}
+
+// The request of ListWeekPlanPictures.
+type ListWeekPlanPicturesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListWeekPlanPicturesRequest) Reset() {
+	*x = ListWeekPlanPicturesRequest{}
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[51]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListWeekPlanPicturesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListWeekPlanPicturesRequest) ProtoMessage() {}
+
+func (x *ListWeekPlanPicturesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[51]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListWeekPlanPicturesRequest.ProtoReflect.Descriptor instead.
+func (*ListWeekPlanPicturesRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{51}
+}
+
+// The answer of ListWeekPlanPictures.
+type ListWeekPlanPicturesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The pictures by name.
+	Pictures      []*WeekPlanOption `protobuf:"bytes,1,rep,name=pictures,proto3" json:"pictures,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListWeekPlanPicturesResponse) Reset() {
+	*x = ListWeekPlanPicturesResponse{}
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[52]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListWeekPlanPicturesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListWeekPlanPicturesResponse) ProtoMessage() {}
+
+func (x *ListWeekPlanPicturesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[52]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListWeekPlanPicturesResponse.ProtoReflect.Descriptor instead.
+func (*ListWeekPlanPicturesResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{52}
+}
+
+func (x *ListWeekPlanPicturesResponse) GetPictures() []*WeekPlanOption {
+	if x != nil {
+		return x.Pictures
+	}
+	return nil
+}
+
+// The request of GetWeekPlanPicture.
+type GetWeekPlanPictureRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The picture.
+	PictureId string `protobuf:"bytes,1,opt,name=picture_id,json=pictureId,proto3" json:"picture_id,omitempty"`
+	// The task that has it; empty for one of the collection or one the caller added.
+	TaskId string `protobuf:"bytes,2,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	// The view of a person with several roles; it narrows her rights to it and never gives one.
+	View          v11.Role `protobuf:"varint,3,opt,name=view,proto3,enum=schulkern.core.v1.Role" json:"view,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetWeekPlanPictureRequest) Reset() {
+	*x = GetWeekPlanPictureRequest{}
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[53]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetWeekPlanPictureRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetWeekPlanPictureRequest) ProtoMessage() {}
+
+func (x *GetWeekPlanPictureRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[53]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetWeekPlanPictureRequest.ProtoReflect.Descriptor instead.
+func (*GetWeekPlanPictureRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{53}
+}
+
+func (x *GetWeekPlanPictureRequest) GetPictureId() string {
+	if x != nil {
+		return x.PictureId
+	}
+	return ""
+}
+
+func (x *GetWeekPlanPictureRequest) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *GetWeekPlanPictureRequest) GetView() v11.Role {
+	if x != nil {
+		return x.View
+	}
+	return v11.Role(0)
+}
+
+// The answer of GetWeekPlanPicture.
+type GetWeekPlanPictureResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The picture, a JPEG.
+	Data          []byte `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetWeekPlanPictureResponse) Reset() {
+	*x = GetWeekPlanPictureResponse{}
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[54]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetWeekPlanPictureResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetWeekPlanPictureResponse) ProtoMessage() {}
+
+func (x *GetWeekPlanPictureResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[54]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetWeekPlanPictureResponse.ProtoReflect.Descriptor instead.
+func (*GetWeekPlanPictureResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{54}
+}
+
+func (x *GetWeekPlanPictureResponse) GetData() []byte {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+// The request of PrintWeekPlans.
+type PrintWeekPlansRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The plans, at most 100; none for empty forms.
+	PlanIds []string `protobuf:"bytes,1,rep,name=plan_ids,json=planIds,proto3" json:"plan_ids,omitempty"`
+	// The children to print empty forms for, at most 100: with the areas of their latest plan, else those of their level. Empty for filled plans.
+	StudentIds []string `protobuf:"bytes,2,rep,name=student_ids,json=studentIds,proto3" json:"student_ids,omitempty"`
+	// Large or compact.
+	Paper WeekPlanPaper `protobuf:"varint,3,opt,name=paper,proto3,enum=schulkern.weekplans.v1.WeekPlanPaper" json:"paper,omitempty"`
+	// With the look back, or lines to write it by hand.
+	Reflection bool `protobuf:"varint,4,opt,name=reflection,proto3" json:"reflection,omitempty"`
+	// The view of a person with several roles; it narrows her rights to it and never gives one.
+	View          v11.Role `protobuf:"varint,5,opt,name=view,proto3,enum=schulkern.core.v1.Role" json:"view,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PrintWeekPlansRequest) Reset() {
+	*x = PrintWeekPlansRequest{}
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[55]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PrintWeekPlansRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PrintWeekPlansRequest) ProtoMessage() {}
+
+func (x *PrintWeekPlansRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[55]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PrintWeekPlansRequest.ProtoReflect.Descriptor instead.
+func (*PrintWeekPlansRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{55}
+}
+
+func (x *PrintWeekPlansRequest) GetPlanIds() []string {
+	if x != nil {
+		return x.PlanIds
+	}
+	return nil
+}
+
+func (x *PrintWeekPlansRequest) GetStudentIds() []string {
+	if x != nil {
+		return x.StudentIds
+	}
+	return nil
+}
+
+func (x *PrintWeekPlansRequest) GetPaper() WeekPlanPaper {
+	if x != nil {
+		return x.Paper
+	}
+	return WeekPlanPaper_WEEK_PLAN_PAPER_UNSPECIFIED
+}
+
+func (x *PrintWeekPlansRequest) GetReflection() bool {
+	if x != nil {
+		return x.Reflection
+	}
+	return false
+}
+
+func (x *PrintWeekPlansRequest) GetView() v11.Role {
+	if x != nil {
+		return x.View
+	}
+	return v11.Role(0)
+}
+
+// A piece of the file of PrintWeekPlans.
+type PrintWeekPlansResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The piece; the pieces together are the PDF.
+	File          *WeekPlanFile `protobuf:"bytes,1,opt,name=file,proto3" json:"file,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PrintWeekPlansResponse) Reset() {
+	*x = PrintWeekPlansResponse{}
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[56]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PrintWeekPlansResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PrintWeekPlansResponse) ProtoMessage() {}
+
+func (x *PrintWeekPlansResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[56]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PrintWeekPlansResponse.ProtoReflect.Descriptor instead.
+func (*PrintWeekPlansResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{56}
+}
+
+func (x *PrintWeekPlansResponse) GetFile() *WeekPlanFile {
+	if x != nil {
+		return x.File
+	}
+	return nil
+}
+
+// A piece of a file.
+type WeekPlanFile struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The name of the file, in every piece.
+	FileName string `protobuf:"bytes,1,opt,name=file_name,json=fileName,proto3" json:"file_name,omitempty"`
+	// The bytes, at most 240 KiB.
+	Data          []byte `protobuf:"bytes,2,opt,name=data,proto3" json:"data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WeekPlanFile) Reset() {
+	*x = WeekPlanFile{}
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[57]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WeekPlanFile) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WeekPlanFile) ProtoMessage() {}
+
+func (x *WeekPlanFile) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[57]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WeekPlanFile.ProtoReflect.Descriptor instead.
+func (*WeekPlanFile) Descriptor() ([]byte, []int) {
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{57}
+}
+
+func (x *WeekPlanFile) GetFileName() string {
+	if x != nil {
+		return x.FileName
+	}
+	return ""
+}
+
+func (x *WeekPlanFile) GetData() []byte {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+// The request of ExportWeekPlans.
+type ExportWeekPlansRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The child.
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The view of a person with several roles; it narrows her rights to it and never gives one.
+	View          v11.Role `protobuf:"varint,2,opt,name=view,proto3,enum=schulkern.core.v1.Role" json:"view,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExportWeekPlansRequest) Reset() {
+	*x = ExportWeekPlansRequest{}
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[58]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExportWeekPlansRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExportWeekPlansRequest) ProtoMessage() {}
+
+func (x *ExportWeekPlansRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[58]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExportWeekPlansRequest.ProtoReflect.Descriptor instead.
+func (*ExportWeekPlansRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{58}
+}
+
+func (x *ExportWeekPlansRequest) GetStudentId() string {
+	if x != nil {
+		return x.StudentId
+	}
+	return ""
+}
+
+func (x *ExportWeekPlansRequest) GetView() v11.Role {
+	if x != nil {
+		return x.View
+	}
+	return v11.Role(0)
+}
+
+// A piece of the file of ExportWeekPlans.
+type ExportWeekPlansResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The piece; the pieces together are the PDF.
+	File          *WeekPlanFile `protobuf:"bytes,1,opt,name=file,proto3" json:"file,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExportWeekPlansResponse) Reset() {
+	*x = ExportWeekPlansResponse{}
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[59]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExportWeekPlansResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExportWeekPlansResponse) ProtoMessage() {}
+
+func (x *ExportWeekPlansResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[59]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExportWeekPlansResponse.ProtoReflect.Descriptor instead.
+func (*ExportWeekPlansResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{59}
+}
+
+func (x *ExportWeekPlansResponse) GetFile() *WeekPlanFile {
+	if x != nil {
+		return x.File
+	}
+	return nil
+}
+
+// The request of GetWeekPlanSettings.
+type GetWeekPlanSettingsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetWeekPlanSettingsRequest) Reset() {
+	*x = GetWeekPlanSettingsRequest{}
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[60]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetWeekPlanSettingsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetWeekPlanSettingsRequest) ProtoMessage() {}
+
+func (x *GetWeekPlanSettingsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[60]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetWeekPlanSettingsRequest.ProtoReflect.Descriptor instead.
+func (*GetWeekPlanSettingsRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{60}
+}
+
+// The answer of GetWeekPlanSettings.
+type GetWeekPlanSettingsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// How many years the plans stay after a child has left, 1 to 10.
+	KeepYears int32 `protobuf:"varint,1,opt,name=keep_years,json=keepYears,proto3" json:"keep_years,omitempty"`
+	// The version.
+	RowVersion    int64 `protobuf:"varint,2,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetWeekPlanSettingsResponse) Reset() {
+	*x = GetWeekPlanSettingsResponse{}
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[61]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetWeekPlanSettingsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetWeekPlanSettingsResponse) ProtoMessage() {}
+
+func (x *GetWeekPlanSettingsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[61]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetWeekPlanSettingsResponse.ProtoReflect.Descriptor instead.
+func (*GetWeekPlanSettingsResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{61}
+}
+
+func (x *GetWeekPlanSettingsResponse) GetKeepYears() int32 {
+	if x != nil {
+		return x.KeepYears
+	}
+	return 0
+}
+
+func (x *GetWeekPlanSettingsResponse) GetRowVersion() int64 {
+	if x != nil {
+		return x.RowVersion
+	}
+	return 0
+}
+
+// The request of SaveWeekPlanSettings.
+type SaveWeekPlanSettingsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Once per command.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// How many years the plans stay after a child has left, 1 to 10.
+	KeepYears int32 `protobuf:"varint,2,opt,name=keep_years,json=keepYears,proto3" json:"keep_years,omitempty"`
+	// The version the form was opened with.
+	RowVersion    int64 `protobuf:"varint,3,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveWeekPlanSettingsRequest) Reset() {
+	*x = SaveWeekPlanSettingsRequest{}
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[62]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveWeekPlanSettingsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveWeekPlanSettingsRequest) ProtoMessage() {}
+
+func (x *SaveWeekPlanSettingsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[62]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveWeekPlanSettingsRequest.ProtoReflect.Descriptor instead.
+func (*SaveWeekPlanSettingsRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{62}
+}
+
+func (x *SaveWeekPlanSettingsRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *SaveWeekPlanSettingsRequest) GetKeepYears() int32 {
+	if x != nil {
+		return x.KeepYears
+	}
+	return 0
+}
+
+func (x *SaveWeekPlanSettingsRequest) GetRowVersion() int64 {
+	if x != nil {
+		return x.RowVersion
+	}
+	return 0
+}
+
+// The answer of SaveWeekPlanSettings.
+type SaveWeekPlanSettingsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveWeekPlanSettingsResponse) Reset() {
+	*x = SaveWeekPlanSettingsResponse{}
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[63]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveWeekPlanSettingsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveWeekPlanSettingsResponse) ProtoMessage() {}
+
+func (x *SaveWeekPlanSettingsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[63]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveWeekPlanSettingsResponse.ProtoReflect.Descriptor instead.
+func (*SaveWeekPlanSettingsResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{63}
+}
+
+// The request of RemoveWeekPlanPicture.
+type RemoveWeekPlanPictureRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Once per command.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The picture.
+	PictureId     string `protobuf:"bytes,2,opt,name=picture_id,json=pictureId,proto3" json:"picture_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RemoveWeekPlanPictureRequest) Reset() {
+	*x = RemoveWeekPlanPictureRequest{}
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[64]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemoveWeekPlanPictureRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemoveWeekPlanPictureRequest) ProtoMessage() {}
+
+func (x *RemoveWeekPlanPictureRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[64]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemoveWeekPlanPictureRequest.ProtoReflect.Descriptor instead.
+func (*RemoveWeekPlanPictureRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{64}
+}
+
+func (x *RemoveWeekPlanPictureRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *RemoveWeekPlanPictureRequest) GetPictureId() string {
+	if x != nil {
+		return x.PictureId
+	}
+	return ""
+}
+
+// The answer of RemoveWeekPlanPicture.
+type RemoveWeekPlanPictureResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RemoveWeekPlanPictureResponse) Reset() {
+	*x = RemoveWeekPlanPictureResponse{}
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[65]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemoveWeekPlanPictureResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemoveWeekPlanPictureResponse) ProtoMessage() {}
+
+func (x *RemoveWeekPlanPictureResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_weekplans_v1_weekplans_proto_msgTypes[65]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemoveWeekPlanPictureResponse.ProtoReflect.Descriptor instead.
+func (*RemoveWeekPlanPictureResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP(), []int{65}
 }
 
 var File_schulkern_weekplans_v1_weekplans_proto protoreflect.FileDescriptor
@@ -3322,7 +4494,7 @@ const file_schulkern_weekplans_v1_weekplans_proto_rawDesc = "" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x17\n" +
 	"\aplan_id\x18\x02 \x01(\tR\x06planId\x12+\n" +
-	"\x04view\x18\x03 \x01(\x0e2\x17.schulkern.core.v1.RoleR\x04view\"\x8d\x03\n" +
+	"\x04view\x18\x03 \x01(\x0e2\x17.schulkern.core.v1.RoleR\x04view\"\xcc\x03\n" +
 	"\x14GetWeekPlansResponse\x12B\n" +
 	"\bchildren\x18\x01 \x03(\v2&.schulkern.weekplans.v1.WeekPlanOptionR\bchildren\x12\x1d\n" +
 	"\n" +
@@ -3336,7 +4508,9 @@ const file_schulkern_weekplans_v1_weekplans_proto_rawDesc = "" +
 	"\vcan_reflect\x18\t \x01(\bR\n" +
 	"canReflect\x12\x19\n" +
 	"\bcan_hide\x18\n" +
-	" \x01(\bR\acanHide\"\xd1\x03\n" +
+	" \x01(\bR\acanHide\x12=\n" +
+	"\n" +
+	"deleted_on\x18\v \x01(\v2\x1e.schulkern.common.v1.LocalDateR\tdeletedOn\"\xd1\x03\n" +
 	"\bWeekPlan\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12;\n" +
 	"\tfirst_day\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bfirstDay\x129\n" +
@@ -3357,7 +4531,7 @@ const file_schulkern_weekplans_v1_weekplans_proto_rawDesc = "" +
 	"\fWeekPlanArea\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12:\n" +
-	"\x05tasks\x18\x03 \x03(\v2$.schulkern.weekplans.v1.WeekPlanTaskR\x05tasks\"\xf6\x01\n" +
+	"\x05tasks\x18\x03 \x03(\v2$.schulkern.weekplans.v1.WeekPlanTaskR\x05tasks\"\xd2\x02\n" +
 	"\fWeekPlanTask\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x1c\n" +
@@ -3367,7 +4541,15 @@ const file_schulkern_weekplans_v1_weekplans_proto_rawDesc = "" +
 	"\x04link\x18\x06 \x01(\tR\x04link\x12\x10\n" +
 	"\x03own\x18\a \x01(\bR\x03own\x12\x12\n" +
 	"\x04done\x18\b \x01(\bR\x04done\x12:\n" +
-	"\x05steps\x18\t \x03(\v2$.schulkern.weekplans.v1.WeekPlanStepR\x05steps\"F\n" +
+	"\x05steps\x18\t \x03(\v2$.schulkern.weekplans.v1.WeekPlanStepR\x05steps\x12\x1d\n" +
+	"\n" +
+	"picture_id\x18\n" +
+	" \x01(\tR\tpictureId\x12;\n" +
+	"\x05table\x18\v \x01(\v2%.schulkern.weekplans.v1.WeekPlanTableR\x05table\"S\n" +
+	"\rWeekPlanTable\x12\x18\n" +
+	"\acolumns\x18\x01 \x03(\tR\acolumns\x12\x12\n" +
+	"\x04rows\x18\x02 \x01(\x05R\x04rows\x12\x14\n" +
+	"\x05cells\x18\x03 \x03(\tR\x05cells\"F\n" +
 	"\fWeekPlanStep\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x12\n" +
@@ -3427,7 +4609,7 @@ const file_schulkern_weekplans_v1_weekplans_proto_rawDesc = "" +
 	"\x0fNewWeekPlanArea\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12=\n" +
-	"\x05tasks\x18\x03 \x03(\v2'.schulkern.weekplans.v1.NewWeekPlanTaskR\x05tasks\"\xf5\x01\n" +
+	"\x05tasks\x18\x03 \x03(\v2'.schulkern.weekplans.v1.NewWeekPlanTaskR\x05tasks\"\xd1\x02\n" +
 	"\x0fNewWeekPlanTask\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x1c\n" +
@@ -3437,7 +4619,11 @@ const file_schulkern_weekplans_v1_weekplans_proto_rawDesc = "" +
 	"\x04link\x18\x06 \x01(\tR\x04link\x12=\n" +
 	"\x05steps\x18\a \x03(\v2'.schulkern.weekplans.v1.NewWeekPlanStepR\x05steps\x12\x1d\n" +
 	"\n" +
-	"taken_from\x18\b \x01(\tR\ttakenFrom\"I\n" +
+	"taken_from\x18\b \x01(\tR\ttakenFrom\x12\x1d\n" +
+	"\n" +
+	"picture_id\x18\t \x01(\tR\tpictureId\x12;\n" +
+	"\x05table\x18\n" +
+	" \x01(\v2%.schulkern.weekplans.v1.WeekPlanTableR\x05table\"I\n" +
 	"\x0fNewWeekPlanStep\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x12\n" +
@@ -3527,7 +4713,75 @@ const file_schulkern_weekplans_v1_weekplans_proto_rawDesc = "" +
 	"\x10WeekPlansChanged\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x17\n" +
-	"\aplan_id\x18\x02 \x01(\tR\x06planId2\xbd\f\n" +
+	"\aplan_id\x18\x02 \x01(\tR\x06planId\"\xcc\x01\n" +
+	"\x17SaveWeekPlanCellRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
+	"\atask_id\x18\x02 \x01(\tR\x06taskId\x12\x12\n" +
+	"\x04line\x18\x03 \x01(\x05R\x04line\x12\x1a\n" +
+	"\bposition\x18\x04 \x01(\x05R\bposition\x12\x12\n" +
+	"\x04text\x18\x05 \x01(\tR\x04text\x12+\n" +
+	"\x04view\x18\x06 \x01(\x0e2\x17.schulkern.core.v1.RoleR\x04view\"\x1a\n" +
+	"\x18SaveWeekPlanCellResponse\"\x84\x01\n" +
+	"\x19AddWeekPlanPictureRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
+	"\x04data\x18\x03 \x01(\fR\x04data\x12\x16\n" +
+	"\x06school\x18\x04 \x01(\bR\x06school\";\n" +
+	"\x1aAddWeekPlanPictureResponse\x12\x1d\n" +
+	"\n" +
+	"picture_id\x18\x01 \x01(\tR\tpictureId\"\x1d\n" +
+	"\x1bListWeekPlanPicturesRequest\"b\n" +
+	"\x1cListWeekPlanPicturesResponse\x12B\n" +
+	"\bpictures\x18\x01 \x03(\v2&.schulkern.weekplans.v1.WeekPlanOptionR\bpictures\"\x80\x01\n" +
+	"\x19GetWeekPlanPictureRequest\x12\x1d\n" +
+	"\n" +
+	"picture_id\x18\x01 \x01(\tR\tpictureId\x12\x17\n" +
+	"\atask_id\x18\x02 \x01(\tR\x06taskId\x12+\n" +
+	"\x04view\x18\x03 \x01(\x0e2\x17.schulkern.core.v1.RoleR\x04view\"0\n" +
+	"\x1aGetWeekPlanPictureResponse\x12\x12\n" +
+	"\x04data\x18\x01 \x01(\fR\x04data\"\xdd\x01\n" +
+	"\x15PrintWeekPlansRequest\x12\x19\n" +
+	"\bplan_ids\x18\x01 \x03(\tR\aplanIds\x12\x1f\n" +
+	"\vstudent_ids\x18\x02 \x03(\tR\n" +
+	"studentIds\x12;\n" +
+	"\x05paper\x18\x03 \x01(\x0e2%.schulkern.weekplans.v1.WeekPlanPaperR\x05paper\x12\x1e\n" +
+	"\n" +
+	"reflection\x18\x04 \x01(\bR\n" +
+	"reflection\x12+\n" +
+	"\x04view\x18\x05 \x01(\x0e2\x17.schulkern.core.v1.RoleR\x04view\"R\n" +
+	"\x16PrintWeekPlansResponse\x128\n" +
+	"\x04file\x18\x01 \x01(\v2$.schulkern.weekplans.v1.WeekPlanFileR\x04file\"?\n" +
+	"\fWeekPlanFile\x12\x1b\n" +
+	"\tfile_name\x18\x01 \x01(\tR\bfileName\x12\x12\n" +
+	"\x04data\x18\x02 \x01(\fR\x04data\"d\n" +
+	"\x16ExportWeekPlansRequest\x12\x1d\n" +
+	"\n" +
+	"student_id\x18\x01 \x01(\tR\tstudentId\x12+\n" +
+	"\x04view\x18\x02 \x01(\x0e2\x17.schulkern.core.v1.RoleR\x04view\"S\n" +
+	"\x17ExportWeekPlansResponse\x128\n" +
+	"\x04file\x18\x01 \x01(\v2$.schulkern.weekplans.v1.WeekPlanFileR\x04file\"\x1c\n" +
+	"\x1aGetWeekPlanSettingsRequest\"]\n" +
+	"\x1bGetWeekPlanSettingsResponse\x12\x1d\n" +
+	"\n" +
+	"keep_years\x18\x01 \x01(\x05R\tkeepYears\x12\x1f\n" +
+	"\vrow_version\x18\x02 \x01(\x03R\n" +
+	"rowVersion\"\x86\x01\n" +
+	"\x1bSaveWeekPlanSettingsRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
+	"\n" +
+	"keep_years\x18\x02 \x01(\x05R\tkeepYears\x12\x1f\n" +
+	"\vrow_version\x18\x03 \x01(\x03R\n" +
+	"rowVersion\"\x1e\n" +
+	"\x1cSaveWeekPlanSettingsResponse\"f\n" +
+	"\x1cRemoveWeekPlanPictureRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
+	"\n" +
+	"picture_id\x18\x02 \x01(\tR\tpictureId\"\x1f\n" +
+	"\x1dRemoveWeekPlanPictureResponse*h\n" +
+	"\rWeekPlanPaper\x12\x1f\n" +
+	"\x1bWEEK_PLAN_PAPER_UNSPECIFIED\x10\x00\x12\x19\n" +
+	"\x15WEEK_PLAN_PAPER_LARGE\x10\x01\x12\x1b\n" +
+	"\x17WEEK_PLAN_PAPER_COMPACT\x10\x022\x9b\x12\n" +
 	"\x0fWeekPlanService\x12l\n" +
 	"\rListWeekPlans\x12,.schulkern.weekplans.v1.ListWeekPlansRequest\x1a-.schulkern.weekplans.v1.ListWeekPlansResponse\x12{\n" +
 	"\x12SaveWeekPlanChoice\x121.schulkern.weekplans.v1.SaveWeekPlanChoiceRequest\x1a2.schulkern.weekplans.v1.SaveWeekPlanChoiceResponse\x12i\n" +
@@ -3541,10 +4795,19 @@ const file_schulkern_weekplans_v1_weekplans_proto_rawDesc = "" +
 	"\x13SaveOwnWeekPlanTask\x122.schulkern.weekplans.v1.SaveOwnWeekPlanTaskRequest\x1a3.schulkern.weekplans.v1.SaveOwnWeekPlanTaskResponse\x12\x84\x01\n" +
 	"\x15RemoveOwnWeekPlanTask\x124.schulkern.weekplans.v1.RemoveOwnWeekPlanTaskRequest\x1a5.schulkern.weekplans.v1.RemoveOwnWeekPlanTaskResponse\x12\x87\x01\n" +
 	"\x16SaveWeekPlanReflection\x125.schulkern.weekplans.v1.SaveWeekPlanReflectionRequest\x1a6.schulkern.weekplans.v1.SaveWeekPlanReflectionResponse\x12\x87\x01\n" +
-	"\x16HideWeekPlanReflection\x125.schulkern.weekplans.v1.HideWeekPlanReflectionRequest\x1a6.schulkern.weekplans.v1.HideWeekPlanReflectionResponse2\x90\x02\n" +
+	"\x16HideWeekPlanReflection\x125.schulkern.weekplans.v1.HideWeekPlanReflectionRequest\x1a6.schulkern.weekplans.v1.HideWeekPlanReflectionResponse\x12u\n" +
+	"\x10SaveWeekPlanCell\x12/.schulkern.weekplans.v1.SaveWeekPlanCellRequest\x1a0.schulkern.weekplans.v1.SaveWeekPlanCellResponse\x12{\n" +
+	"\x12AddWeekPlanPicture\x121.schulkern.weekplans.v1.AddWeekPlanPictureRequest\x1a2.schulkern.weekplans.v1.AddWeekPlanPictureResponse\x12\x81\x01\n" +
+	"\x14ListWeekPlanPictures\x123.schulkern.weekplans.v1.ListWeekPlanPicturesRequest\x1a4.schulkern.weekplans.v1.ListWeekPlanPicturesResponse\x12{\n" +
+	"\x12GetWeekPlanPicture\x121.schulkern.weekplans.v1.GetWeekPlanPictureRequest\x1a2.schulkern.weekplans.v1.GetWeekPlanPictureResponse\x12q\n" +
+	"\x0ePrintWeekPlans\x12-.schulkern.weekplans.v1.PrintWeekPlansRequest\x1a..schulkern.weekplans.v1.PrintWeekPlansResponse0\x01\x12t\n" +
+	"\x0fExportWeekPlans\x12..schulkern.weekplans.v1.ExportWeekPlansRequest\x1a/.schulkern.weekplans.v1.ExportWeekPlansResponse0\x012\x9b\x05\n" +
 	"\x17WeekPlanSettingsService\x12{\n" +
 	"\x12ListWeekPlanLevels\x121.schulkern.weekplans.v1.ListWeekPlanLevelsRequest\x1a2.schulkern.weekplans.v1.ListWeekPlanLevelsResponse\x12x\n" +
-	"\x11SaveWeekPlanLevel\x120.schulkern.weekplans.v1.SaveWeekPlanLevelRequest\x1a1.schulkern.weekplans.v1.SaveWeekPlanLevelResponseBWZUgithub.com/helios57/schulkern/backend/internal/gen/schulkern/weekplans/v1;weekplansv1b\x06proto3"
+	"\x11SaveWeekPlanLevel\x120.schulkern.weekplans.v1.SaveWeekPlanLevelRequest\x1a1.schulkern.weekplans.v1.SaveWeekPlanLevelResponse\x12~\n" +
+	"\x13GetWeekPlanSettings\x122.schulkern.weekplans.v1.GetWeekPlanSettingsRequest\x1a3.schulkern.weekplans.v1.GetWeekPlanSettingsResponse\x12\x81\x01\n" +
+	"\x14SaveWeekPlanSettings\x123.schulkern.weekplans.v1.SaveWeekPlanSettingsRequest\x1a4.schulkern.weekplans.v1.SaveWeekPlanSettingsResponse\x12\x84\x01\n" +
+	"\x15RemoveWeekPlanPicture\x124.schulkern.weekplans.v1.RemoveWeekPlanPictureRequest\x1a5.schulkern.weekplans.v1.RemoveWeekPlanPictureResponseBWZUgithub.com/helios57/schulkern/backend/internal/gen/schulkern/weekplans/v1;weekplansv1b\x06proto3"
 
 var (
 	file_schulkern_weekplans_v1_weekplans_proto_rawDescOnce sync.Once
@@ -3558,137 +4821,188 @@ func file_schulkern_weekplans_v1_weekplans_proto_rawDescGZIP() []byte {
 	return file_schulkern_weekplans_v1_weekplans_proto_rawDescData
 }
 
-var file_schulkern_weekplans_v1_weekplans_proto_msgTypes = make([]protoimpl.MessageInfo, 46)
+var file_schulkern_weekplans_v1_weekplans_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_schulkern_weekplans_v1_weekplans_proto_msgTypes = make([]protoimpl.MessageInfo, 66)
 var file_schulkern_weekplans_v1_weekplans_proto_goTypes = []any{
-	(*WeekPlanOption)(nil),                 // 0: schulkern.weekplans.v1.WeekPlanOption
-	(*WeekPlanChoice)(nil),                 // 1: schulkern.weekplans.v1.WeekPlanChoice
-	(*ListWeekPlansRequest)(nil),           // 2: schulkern.weekplans.v1.ListWeekPlansRequest
-	(*ListWeekPlansResponse)(nil),          // 3: schulkern.weekplans.v1.ListWeekPlansResponse
-	(*WeekPlanRow)(nil),                    // 4: schulkern.weekplans.v1.WeekPlanRow
-	(*WeekPlanSummary)(nil),                // 5: schulkern.weekplans.v1.WeekPlanSummary
-	(*SaveWeekPlanChoiceRequest)(nil),      // 6: schulkern.weekplans.v1.SaveWeekPlanChoiceRequest
-	(*SaveWeekPlanChoiceResponse)(nil),     // 7: schulkern.weekplans.v1.SaveWeekPlanChoiceResponse
-	(*GetWeekPlansRequest)(nil),            // 8: schulkern.weekplans.v1.GetWeekPlansRequest
-	(*GetWeekPlansResponse)(nil),           // 9: schulkern.weekplans.v1.GetWeekPlansResponse
-	(*WeekPlan)(nil),                       // 10: schulkern.weekplans.v1.WeekPlan
-	(*WeekPlanArea)(nil),                   // 11: schulkern.weekplans.v1.WeekPlanArea
-	(*WeekPlanTask)(nil),                   // 12: schulkern.weekplans.v1.WeekPlanTask
-	(*WeekPlanStep)(nil),                   // 13: schulkern.weekplans.v1.WeekPlanStep
-	(*WeekPlanReflection)(nil),             // 14: schulkern.weekplans.v1.WeekPlanReflection
-	(*StoredReflection)(nil),               // 15: schulkern.weekplans.v1.StoredReflection
-	(*GetWeekPlanStartRequest)(nil),        // 16: schulkern.weekplans.v1.GetWeekPlanStartRequest
-	(*GetWeekPlanStartResponse)(nil),       // 17: schulkern.weekplans.v1.GetWeekPlanStartResponse
-	(*OpenWeekPlanTask)(nil),               // 18: schulkern.weekplans.v1.OpenWeekPlanTask
-	(*SaveWeekPlanRequest)(nil),            // 19: schulkern.weekplans.v1.SaveWeekPlanRequest
-	(*NewWeekPlanArea)(nil),                // 20: schulkern.weekplans.v1.NewWeekPlanArea
-	(*NewWeekPlanTask)(nil),                // 21: schulkern.weekplans.v1.NewWeekPlanTask
-	(*NewWeekPlanStep)(nil),                // 22: schulkern.weekplans.v1.NewWeekPlanStep
-	(*SaveWeekPlanResponse)(nil),           // 23: schulkern.weekplans.v1.SaveWeekPlanResponse
-	(*ReleaseWeekPlanRequest)(nil),         // 24: schulkern.weekplans.v1.ReleaseWeekPlanRequest
-	(*ReleaseWeekPlanResponse)(nil),        // 25: schulkern.weekplans.v1.ReleaseWeekPlanResponse
-	(*DeleteWeekPlanRequest)(nil),          // 26: schulkern.weekplans.v1.DeleteWeekPlanRequest
-	(*DeleteWeekPlanResponse)(nil),         // 27: schulkern.weekplans.v1.DeleteWeekPlanResponse
-	(*AddTaskToWeekPlansRequest)(nil),      // 28: schulkern.weekplans.v1.AddTaskToWeekPlansRequest
-	(*AddTaskToWeekPlansResponse)(nil),     // 29: schulkern.weekplans.v1.AddTaskToWeekPlansResponse
-	(*TickWeekPlanTaskRequest)(nil),        // 30: schulkern.weekplans.v1.TickWeekPlanTaskRequest
-	(*TickWeekPlanTaskResponse)(nil),       // 31: schulkern.weekplans.v1.TickWeekPlanTaskResponse
-	(*SaveOwnWeekPlanTaskRequest)(nil),     // 32: schulkern.weekplans.v1.SaveOwnWeekPlanTaskRequest
-	(*SaveOwnWeekPlanTaskResponse)(nil),    // 33: schulkern.weekplans.v1.SaveOwnWeekPlanTaskResponse
-	(*RemoveOwnWeekPlanTaskRequest)(nil),   // 34: schulkern.weekplans.v1.RemoveOwnWeekPlanTaskRequest
-	(*RemoveOwnWeekPlanTaskResponse)(nil),  // 35: schulkern.weekplans.v1.RemoveOwnWeekPlanTaskResponse
-	(*SaveWeekPlanReflectionRequest)(nil),  // 36: schulkern.weekplans.v1.SaveWeekPlanReflectionRequest
-	(*SaveWeekPlanReflectionResponse)(nil), // 37: schulkern.weekplans.v1.SaveWeekPlanReflectionResponse
-	(*HideWeekPlanReflectionRequest)(nil),  // 38: schulkern.weekplans.v1.HideWeekPlanReflectionRequest
-	(*HideWeekPlanReflectionResponse)(nil), // 39: schulkern.weekplans.v1.HideWeekPlanReflectionResponse
-	(*WeekPlanLevel)(nil),                  // 40: schulkern.weekplans.v1.WeekPlanLevel
-	(*ListWeekPlanLevelsRequest)(nil),      // 41: schulkern.weekplans.v1.ListWeekPlanLevelsRequest
-	(*ListWeekPlanLevelsResponse)(nil),     // 42: schulkern.weekplans.v1.ListWeekPlanLevelsResponse
-	(*SaveWeekPlanLevelRequest)(nil),       // 43: schulkern.weekplans.v1.SaveWeekPlanLevelRequest
-	(*SaveWeekPlanLevelResponse)(nil),      // 44: schulkern.weekplans.v1.SaveWeekPlanLevelResponse
-	(*WeekPlansChanged)(nil),               // 45: schulkern.weekplans.v1.WeekPlansChanged
-	(*v1.LocalDate)(nil),                   // 46: schulkern.common.v1.LocalDate
-	(v11.Role)(0),                          // 47: schulkern.core.v1.Role
+	(WeekPlanPaper)(0),                     // 0: schulkern.weekplans.v1.WeekPlanPaper
+	(*WeekPlanOption)(nil),                 // 1: schulkern.weekplans.v1.WeekPlanOption
+	(*WeekPlanChoice)(nil),                 // 2: schulkern.weekplans.v1.WeekPlanChoice
+	(*ListWeekPlansRequest)(nil),           // 3: schulkern.weekplans.v1.ListWeekPlansRequest
+	(*ListWeekPlansResponse)(nil),          // 4: schulkern.weekplans.v1.ListWeekPlansResponse
+	(*WeekPlanRow)(nil),                    // 5: schulkern.weekplans.v1.WeekPlanRow
+	(*WeekPlanSummary)(nil),                // 6: schulkern.weekplans.v1.WeekPlanSummary
+	(*SaveWeekPlanChoiceRequest)(nil),      // 7: schulkern.weekplans.v1.SaveWeekPlanChoiceRequest
+	(*SaveWeekPlanChoiceResponse)(nil),     // 8: schulkern.weekplans.v1.SaveWeekPlanChoiceResponse
+	(*GetWeekPlansRequest)(nil),            // 9: schulkern.weekplans.v1.GetWeekPlansRequest
+	(*GetWeekPlansResponse)(nil),           // 10: schulkern.weekplans.v1.GetWeekPlansResponse
+	(*WeekPlan)(nil),                       // 11: schulkern.weekplans.v1.WeekPlan
+	(*WeekPlanArea)(nil),                   // 12: schulkern.weekplans.v1.WeekPlanArea
+	(*WeekPlanTask)(nil),                   // 13: schulkern.weekplans.v1.WeekPlanTask
+	(*WeekPlanTable)(nil),                  // 14: schulkern.weekplans.v1.WeekPlanTable
+	(*WeekPlanStep)(nil),                   // 15: schulkern.weekplans.v1.WeekPlanStep
+	(*WeekPlanReflection)(nil),             // 16: schulkern.weekplans.v1.WeekPlanReflection
+	(*StoredReflection)(nil),               // 17: schulkern.weekplans.v1.StoredReflection
+	(*GetWeekPlanStartRequest)(nil),        // 18: schulkern.weekplans.v1.GetWeekPlanStartRequest
+	(*GetWeekPlanStartResponse)(nil),       // 19: schulkern.weekplans.v1.GetWeekPlanStartResponse
+	(*OpenWeekPlanTask)(nil),               // 20: schulkern.weekplans.v1.OpenWeekPlanTask
+	(*SaveWeekPlanRequest)(nil),            // 21: schulkern.weekplans.v1.SaveWeekPlanRequest
+	(*NewWeekPlanArea)(nil),                // 22: schulkern.weekplans.v1.NewWeekPlanArea
+	(*NewWeekPlanTask)(nil),                // 23: schulkern.weekplans.v1.NewWeekPlanTask
+	(*NewWeekPlanStep)(nil),                // 24: schulkern.weekplans.v1.NewWeekPlanStep
+	(*SaveWeekPlanResponse)(nil),           // 25: schulkern.weekplans.v1.SaveWeekPlanResponse
+	(*ReleaseWeekPlanRequest)(nil),         // 26: schulkern.weekplans.v1.ReleaseWeekPlanRequest
+	(*ReleaseWeekPlanResponse)(nil),        // 27: schulkern.weekplans.v1.ReleaseWeekPlanResponse
+	(*DeleteWeekPlanRequest)(nil),          // 28: schulkern.weekplans.v1.DeleteWeekPlanRequest
+	(*DeleteWeekPlanResponse)(nil),         // 29: schulkern.weekplans.v1.DeleteWeekPlanResponse
+	(*AddTaskToWeekPlansRequest)(nil),      // 30: schulkern.weekplans.v1.AddTaskToWeekPlansRequest
+	(*AddTaskToWeekPlansResponse)(nil),     // 31: schulkern.weekplans.v1.AddTaskToWeekPlansResponse
+	(*TickWeekPlanTaskRequest)(nil),        // 32: schulkern.weekplans.v1.TickWeekPlanTaskRequest
+	(*TickWeekPlanTaskResponse)(nil),       // 33: schulkern.weekplans.v1.TickWeekPlanTaskResponse
+	(*SaveOwnWeekPlanTaskRequest)(nil),     // 34: schulkern.weekplans.v1.SaveOwnWeekPlanTaskRequest
+	(*SaveOwnWeekPlanTaskResponse)(nil),    // 35: schulkern.weekplans.v1.SaveOwnWeekPlanTaskResponse
+	(*RemoveOwnWeekPlanTaskRequest)(nil),   // 36: schulkern.weekplans.v1.RemoveOwnWeekPlanTaskRequest
+	(*RemoveOwnWeekPlanTaskResponse)(nil),  // 37: schulkern.weekplans.v1.RemoveOwnWeekPlanTaskResponse
+	(*SaveWeekPlanReflectionRequest)(nil),  // 38: schulkern.weekplans.v1.SaveWeekPlanReflectionRequest
+	(*SaveWeekPlanReflectionResponse)(nil), // 39: schulkern.weekplans.v1.SaveWeekPlanReflectionResponse
+	(*HideWeekPlanReflectionRequest)(nil),  // 40: schulkern.weekplans.v1.HideWeekPlanReflectionRequest
+	(*HideWeekPlanReflectionResponse)(nil), // 41: schulkern.weekplans.v1.HideWeekPlanReflectionResponse
+	(*WeekPlanLevel)(nil),                  // 42: schulkern.weekplans.v1.WeekPlanLevel
+	(*ListWeekPlanLevelsRequest)(nil),      // 43: schulkern.weekplans.v1.ListWeekPlanLevelsRequest
+	(*ListWeekPlanLevelsResponse)(nil),     // 44: schulkern.weekplans.v1.ListWeekPlanLevelsResponse
+	(*SaveWeekPlanLevelRequest)(nil),       // 45: schulkern.weekplans.v1.SaveWeekPlanLevelRequest
+	(*SaveWeekPlanLevelResponse)(nil),      // 46: schulkern.weekplans.v1.SaveWeekPlanLevelResponse
+	(*WeekPlansChanged)(nil),               // 47: schulkern.weekplans.v1.WeekPlansChanged
+	(*SaveWeekPlanCellRequest)(nil),        // 48: schulkern.weekplans.v1.SaveWeekPlanCellRequest
+	(*SaveWeekPlanCellResponse)(nil),       // 49: schulkern.weekplans.v1.SaveWeekPlanCellResponse
+	(*AddWeekPlanPictureRequest)(nil),      // 50: schulkern.weekplans.v1.AddWeekPlanPictureRequest
+	(*AddWeekPlanPictureResponse)(nil),     // 51: schulkern.weekplans.v1.AddWeekPlanPictureResponse
+	(*ListWeekPlanPicturesRequest)(nil),    // 52: schulkern.weekplans.v1.ListWeekPlanPicturesRequest
+	(*ListWeekPlanPicturesResponse)(nil),   // 53: schulkern.weekplans.v1.ListWeekPlanPicturesResponse
+	(*GetWeekPlanPictureRequest)(nil),      // 54: schulkern.weekplans.v1.GetWeekPlanPictureRequest
+	(*GetWeekPlanPictureResponse)(nil),     // 55: schulkern.weekplans.v1.GetWeekPlanPictureResponse
+	(*PrintWeekPlansRequest)(nil),          // 56: schulkern.weekplans.v1.PrintWeekPlansRequest
+	(*PrintWeekPlansResponse)(nil),         // 57: schulkern.weekplans.v1.PrintWeekPlansResponse
+	(*WeekPlanFile)(nil),                   // 58: schulkern.weekplans.v1.WeekPlanFile
+	(*ExportWeekPlansRequest)(nil),         // 59: schulkern.weekplans.v1.ExportWeekPlansRequest
+	(*ExportWeekPlansResponse)(nil),        // 60: schulkern.weekplans.v1.ExportWeekPlansResponse
+	(*GetWeekPlanSettingsRequest)(nil),     // 61: schulkern.weekplans.v1.GetWeekPlanSettingsRequest
+	(*GetWeekPlanSettingsResponse)(nil),    // 62: schulkern.weekplans.v1.GetWeekPlanSettingsResponse
+	(*SaveWeekPlanSettingsRequest)(nil),    // 63: schulkern.weekplans.v1.SaveWeekPlanSettingsRequest
+	(*SaveWeekPlanSettingsResponse)(nil),   // 64: schulkern.weekplans.v1.SaveWeekPlanSettingsResponse
+	(*RemoveWeekPlanPictureRequest)(nil),   // 65: schulkern.weekplans.v1.RemoveWeekPlanPictureRequest
+	(*RemoveWeekPlanPictureResponse)(nil),  // 66: schulkern.weekplans.v1.RemoveWeekPlanPictureResponse
+	(*v1.LocalDate)(nil),                   // 67: schulkern.common.v1.LocalDate
+	(v11.Role)(0),                          // 68: schulkern.core.v1.Role
 }
 var file_schulkern_weekplans_v1_weekplans_proto_depIdxs = []int32{
-	46, // 0: schulkern.weekplans.v1.ListWeekPlansRequest.day:type_name -> schulkern.common.v1.LocalDate
-	1,  // 1: schulkern.weekplans.v1.ListWeekPlansRequest.choice:type_name -> schulkern.weekplans.v1.WeekPlanChoice
-	46, // 2: schulkern.weekplans.v1.ListWeekPlansResponse.first_day:type_name -> schulkern.common.v1.LocalDate
-	46, // 3: schulkern.weekplans.v1.ListWeekPlansResponse.last_day:type_name -> schulkern.common.v1.LocalDate
-	1,  // 4: schulkern.weekplans.v1.ListWeekPlansResponse.choice:type_name -> schulkern.weekplans.v1.WeekPlanChoice
-	0,  // 5: schulkern.weekplans.v1.ListWeekPlansResponse.sites:type_name -> schulkern.weekplans.v1.WeekPlanOption
-	0,  // 6: schulkern.weekplans.v1.ListWeekPlansResponse.levels:type_name -> schulkern.weekplans.v1.WeekPlanOption
-	0,  // 7: schulkern.weekplans.v1.ListWeekPlansResponse.coaches:type_name -> schulkern.weekplans.v1.WeekPlanOption
-	4,  // 8: schulkern.weekplans.v1.ListWeekPlansResponse.rows:type_name -> schulkern.weekplans.v1.WeekPlanRow
-	5,  // 9: schulkern.weekplans.v1.WeekPlanRow.plan:type_name -> schulkern.weekplans.v1.WeekPlanSummary
-	46, // 10: schulkern.weekplans.v1.WeekPlanRow.last_until:type_name -> schulkern.common.v1.LocalDate
-	46, // 11: schulkern.weekplans.v1.WeekPlanSummary.first_day:type_name -> schulkern.common.v1.LocalDate
-	46, // 12: schulkern.weekplans.v1.WeekPlanSummary.last_day:type_name -> schulkern.common.v1.LocalDate
-	1,  // 13: schulkern.weekplans.v1.SaveWeekPlanChoiceRequest.choice:type_name -> schulkern.weekplans.v1.WeekPlanChoice
-	47, // 14: schulkern.weekplans.v1.GetWeekPlansRequest.view:type_name -> schulkern.core.v1.Role
-	0,  // 15: schulkern.weekplans.v1.GetWeekPlansResponse.children:type_name -> schulkern.weekplans.v1.WeekPlanOption
-	5,  // 16: schulkern.weekplans.v1.GetWeekPlansResponse.plans:type_name -> schulkern.weekplans.v1.WeekPlanSummary
-	10, // 17: schulkern.weekplans.v1.GetWeekPlansResponse.plan:type_name -> schulkern.weekplans.v1.WeekPlan
-	46, // 18: schulkern.weekplans.v1.WeekPlan.first_day:type_name -> schulkern.common.v1.LocalDate
-	46, // 19: schulkern.weekplans.v1.WeekPlan.last_day:type_name -> schulkern.common.v1.LocalDate
-	11, // 20: schulkern.weekplans.v1.WeekPlan.areas:type_name -> schulkern.weekplans.v1.WeekPlanArea
-	12, // 21: schulkern.weekplans.v1.WeekPlan.loose:type_name -> schulkern.weekplans.v1.WeekPlanTask
-	14, // 22: schulkern.weekplans.v1.WeekPlan.reflection:type_name -> schulkern.weekplans.v1.WeekPlanReflection
-	12, // 23: schulkern.weekplans.v1.WeekPlanArea.tasks:type_name -> schulkern.weekplans.v1.WeekPlanTask
-	13, // 24: schulkern.weekplans.v1.WeekPlanTask.steps:type_name -> schulkern.weekplans.v1.WeekPlanStep
-	46, // 25: schulkern.weekplans.v1.GetWeekPlanStartRequest.day:type_name -> schulkern.common.v1.LocalDate
-	10, // 26: schulkern.weekplans.v1.GetWeekPlanStartResponse.previous:type_name -> schulkern.weekplans.v1.WeekPlan
-	18, // 27: schulkern.weekplans.v1.GetWeekPlanStartResponse.open:type_name -> schulkern.weekplans.v1.OpenWeekPlanTask
-	46, // 28: schulkern.weekplans.v1.GetWeekPlanStartResponse.first_day:type_name -> schulkern.common.v1.LocalDate
-	46, // 29: schulkern.weekplans.v1.GetWeekPlanStartResponse.last_day:type_name -> schulkern.common.v1.LocalDate
-	10, // 30: schulkern.weekplans.v1.GetWeekPlanStartResponse.plan:type_name -> schulkern.weekplans.v1.WeekPlan
-	12, // 31: schulkern.weekplans.v1.OpenWeekPlanTask.task:type_name -> schulkern.weekplans.v1.WeekPlanTask
-	46, // 32: schulkern.weekplans.v1.OpenWeekPlanTask.first_day:type_name -> schulkern.common.v1.LocalDate
-	46, // 33: schulkern.weekplans.v1.OpenWeekPlanTask.last_day:type_name -> schulkern.common.v1.LocalDate
-	46, // 34: schulkern.weekplans.v1.SaveWeekPlanRequest.first_day:type_name -> schulkern.common.v1.LocalDate
-	46, // 35: schulkern.weekplans.v1.SaveWeekPlanRequest.last_day:type_name -> schulkern.common.v1.LocalDate
-	20, // 36: schulkern.weekplans.v1.SaveWeekPlanRequest.areas:type_name -> schulkern.weekplans.v1.NewWeekPlanArea
-	21, // 37: schulkern.weekplans.v1.NewWeekPlanArea.tasks:type_name -> schulkern.weekplans.v1.NewWeekPlanTask
-	22, // 38: schulkern.weekplans.v1.NewWeekPlanTask.steps:type_name -> schulkern.weekplans.v1.NewWeekPlanStep
-	21, // 39: schulkern.weekplans.v1.AddTaskToWeekPlansRequest.task:type_name -> schulkern.weekplans.v1.NewWeekPlanTask
-	47, // 40: schulkern.weekplans.v1.TickWeekPlanTaskRequest.view:type_name -> schulkern.core.v1.Role
-	47, // 41: schulkern.weekplans.v1.RemoveOwnWeekPlanTaskRequest.view:type_name -> schulkern.core.v1.Role
-	47, // 42: schulkern.weekplans.v1.SaveWeekPlanReflectionRequest.view:type_name -> schulkern.core.v1.Role
-	40, // 43: schulkern.weekplans.v1.ListWeekPlanLevelsResponse.levels:type_name -> schulkern.weekplans.v1.WeekPlanLevel
-	2,  // 44: schulkern.weekplans.v1.WeekPlanService.ListWeekPlans:input_type -> schulkern.weekplans.v1.ListWeekPlansRequest
-	6,  // 45: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlanChoice:input_type -> schulkern.weekplans.v1.SaveWeekPlanChoiceRequest
-	8,  // 46: schulkern.weekplans.v1.WeekPlanService.GetWeekPlans:input_type -> schulkern.weekplans.v1.GetWeekPlansRequest
-	16, // 47: schulkern.weekplans.v1.WeekPlanService.GetWeekPlanStart:input_type -> schulkern.weekplans.v1.GetWeekPlanStartRequest
-	19, // 48: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlan:input_type -> schulkern.weekplans.v1.SaveWeekPlanRequest
-	24, // 49: schulkern.weekplans.v1.WeekPlanService.ReleaseWeekPlan:input_type -> schulkern.weekplans.v1.ReleaseWeekPlanRequest
-	26, // 50: schulkern.weekplans.v1.WeekPlanService.DeleteWeekPlan:input_type -> schulkern.weekplans.v1.DeleteWeekPlanRequest
-	28, // 51: schulkern.weekplans.v1.WeekPlanService.AddTaskToWeekPlans:input_type -> schulkern.weekplans.v1.AddTaskToWeekPlansRequest
-	30, // 52: schulkern.weekplans.v1.WeekPlanService.TickWeekPlanTask:input_type -> schulkern.weekplans.v1.TickWeekPlanTaskRequest
-	32, // 53: schulkern.weekplans.v1.WeekPlanService.SaveOwnWeekPlanTask:input_type -> schulkern.weekplans.v1.SaveOwnWeekPlanTaskRequest
-	34, // 54: schulkern.weekplans.v1.WeekPlanService.RemoveOwnWeekPlanTask:input_type -> schulkern.weekplans.v1.RemoveOwnWeekPlanTaskRequest
-	36, // 55: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlanReflection:input_type -> schulkern.weekplans.v1.SaveWeekPlanReflectionRequest
-	38, // 56: schulkern.weekplans.v1.WeekPlanService.HideWeekPlanReflection:input_type -> schulkern.weekplans.v1.HideWeekPlanReflectionRequest
-	41, // 57: schulkern.weekplans.v1.WeekPlanSettingsService.ListWeekPlanLevels:input_type -> schulkern.weekplans.v1.ListWeekPlanLevelsRequest
-	43, // 58: schulkern.weekplans.v1.WeekPlanSettingsService.SaveWeekPlanLevel:input_type -> schulkern.weekplans.v1.SaveWeekPlanLevelRequest
-	3,  // 59: schulkern.weekplans.v1.WeekPlanService.ListWeekPlans:output_type -> schulkern.weekplans.v1.ListWeekPlansResponse
-	7,  // 60: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlanChoice:output_type -> schulkern.weekplans.v1.SaveWeekPlanChoiceResponse
-	9,  // 61: schulkern.weekplans.v1.WeekPlanService.GetWeekPlans:output_type -> schulkern.weekplans.v1.GetWeekPlansResponse
-	17, // 62: schulkern.weekplans.v1.WeekPlanService.GetWeekPlanStart:output_type -> schulkern.weekplans.v1.GetWeekPlanStartResponse
-	23, // 63: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlan:output_type -> schulkern.weekplans.v1.SaveWeekPlanResponse
-	25, // 64: schulkern.weekplans.v1.WeekPlanService.ReleaseWeekPlan:output_type -> schulkern.weekplans.v1.ReleaseWeekPlanResponse
-	27, // 65: schulkern.weekplans.v1.WeekPlanService.DeleteWeekPlan:output_type -> schulkern.weekplans.v1.DeleteWeekPlanResponse
-	29, // 66: schulkern.weekplans.v1.WeekPlanService.AddTaskToWeekPlans:output_type -> schulkern.weekplans.v1.AddTaskToWeekPlansResponse
-	31, // 67: schulkern.weekplans.v1.WeekPlanService.TickWeekPlanTask:output_type -> schulkern.weekplans.v1.TickWeekPlanTaskResponse
-	33, // 68: schulkern.weekplans.v1.WeekPlanService.SaveOwnWeekPlanTask:output_type -> schulkern.weekplans.v1.SaveOwnWeekPlanTaskResponse
-	35, // 69: schulkern.weekplans.v1.WeekPlanService.RemoveOwnWeekPlanTask:output_type -> schulkern.weekplans.v1.RemoveOwnWeekPlanTaskResponse
-	37, // 70: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlanReflection:output_type -> schulkern.weekplans.v1.SaveWeekPlanReflectionResponse
-	39, // 71: schulkern.weekplans.v1.WeekPlanService.HideWeekPlanReflection:output_type -> schulkern.weekplans.v1.HideWeekPlanReflectionResponse
-	42, // 72: schulkern.weekplans.v1.WeekPlanSettingsService.ListWeekPlanLevels:output_type -> schulkern.weekplans.v1.ListWeekPlanLevelsResponse
-	44, // 73: schulkern.weekplans.v1.WeekPlanSettingsService.SaveWeekPlanLevel:output_type -> schulkern.weekplans.v1.SaveWeekPlanLevelResponse
-	59, // [59:74] is the sub-list for method output_type
-	44, // [44:59] is the sub-list for method input_type
-	44, // [44:44] is the sub-list for extension type_name
-	44, // [44:44] is the sub-list for extension extendee
-	0,  // [0:44] is the sub-list for field type_name
+	67, // 0: schulkern.weekplans.v1.ListWeekPlansRequest.day:type_name -> schulkern.common.v1.LocalDate
+	2,  // 1: schulkern.weekplans.v1.ListWeekPlansRequest.choice:type_name -> schulkern.weekplans.v1.WeekPlanChoice
+	67, // 2: schulkern.weekplans.v1.ListWeekPlansResponse.first_day:type_name -> schulkern.common.v1.LocalDate
+	67, // 3: schulkern.weekplans.v1.ListWeekPlansResponse.last_day:type_name -> schulkern.common.v1.LocalDate
+	2,  // 4: schulkern.weekplans.v1.ListWeekPlansResponse.choice:type_name -> schulkern.weekplans.v1.WeekPlanChoice
+	1,  // 5: schulkern.weekplans.v1.ListWeekPlansResponse.sites:type_name -> schulkern.weekplans.v1.WeekPlanOption
+	1,  // 6: schulkern.weekplans.v1.ListWeekPlansResponse.levels:type_name -> schulkern.weekplans.v1.WeekPlanOption
+	1,  // 7: schulkern.weekplans.v1.ListWeekPlansResponse.coaches:type_name -> schulkern.weekplans.v1.WeekPlanOption
+	5,  // 8: schulkern.weekplans.v1.ListWeekPlansResponse.rows:type_name -> schulkern.weekplans.v1.WeekPlanRow
+	6,  // 9: schulkern.weekplans.v1.WeekPlanRow.plan:type_name -> schulkern.weekplans.v1.WeekPlanSummary
+	67, // 10: schulkern.weekplans.v1.WeekPlanRow.last_until:type_name -> schulkern.common.v1.LocalDate
+	67, // 11: schulkern.weekplans.v1.WeekPlanSummary.first_day:type_name -> schulkern.common.v1.LocalDate
+	67, // 12: schulkern.weekplans.v1.WeekPlanSummary.last_day:type_name -> schulkern.common.v1.LocalDate
+	2,  // 13: schulkern.weekplans.v1.SaveWeekPlanChoiceRequest.choice:type_name -> schulkern.weekplans.v1.WeekPlanChoice
+	68, // 14: schulkern.weekplans.v1.GetWeekPlansRequest.view:type_name -> schulkern.core.v1.Role
+	1,  // 15: schulkern.weekplans.v1.GetWeekPlansResponse.children:type_name -> schulkern.weekplans.v1.WeekPlanOption
+	6,  // 16: schulkern.weekplans.v1.GetWeekPlansResponse.plans:type_name -> schulkern.weekplans.v1.WeekPlanSummary
+	11, // 17: schulkern.weekplans.v1.GetWeekPlansResponse.plan:type_name -> schulkern.weekplans.v1.WeekPlan
+	67, // 18: schulkern.weekplans.v1.GetWeekPlansResponse.deleted_on:type_name -> schulkern.common.v1.LocalDate
+	67, // 19: schulkern.weekplans.v1.WeekPlan.first_day:type_name -> schulkern.common.v1.LocalDate
+	67, // 20: schulkern.weekplans.v1.WeekPlan.last_day:type_name -> schulkern.common.v1.LocalDate
+	12, // 21: schulkern.weekplans.v1.WeekPlan.areas:type_name -> schulkern.weekplans.v1.WeekPlanArea
+	13, // 22: schulkern.weekplans.v1.WeekPlan.loose:type_name -> schulkern.weekplans.v1.WeekPlanTask
+	16, // 23: schulkern.weekplans.v1.WeekPlan.reflection:type_name -> schulkern.weekplans.v1.WeekPlanReflection
+	13, // 24: schulkern.weekplans.v1.WeekPlanArea.tasks:type_name -> schulkern.weekplans.v1.WeekPlanTask
+	15, // 25: schulkern.weekplans.v1.WeekPlanTask.steps:type_name -> schulkern.weekplans.v1.WeekPlanStep
+	14, // 26: schulkern.weekplans.v1.WeekPlanTask.table:type_name -> schulkern.weekplans.v1.WeekPlanTable
+	67, // 27: schulkern.weekplans.v1.GetWeekPlanStartRequest.day:type_name -> schulkern.common.v1.LocalDate
+	11, // 28: schulkern.weekplans.v1.GetWeekPlanStartResponse.previous:type_name -> schulkern.weekplans.v1.WeekPlan
+	20, // 29: schulkern.weekplans.v1.GetWeekPlanStartResponse.open:type_name -> schulkern.weekplans.v1.OpenWeekPlanTask
+	67, // 30: schulkern.weekplans.v1.GetWeekPlanStartResponse.first_day:type_name -> schulkern.common.v1.LocalDate
+	67, // 31: schulkern.weekplans.v1.GetWeekPlanStartResponse.last_day:type_name -> schulkern.common.v1.LocalDate
+	11, // 32: schulkern.weekplans.v1.GetWeekPlanStartResponse.plan:type_name -> schulkern.weekplans.v1.WeekPlan
+	13, // 33: schulkern.weekplans.v1.OpenWeekPlanTask.task:type_name -> schulkern.weekplans.v1.WeekPlanTask
+	67, // 34: schulkern.weekplans.v1.OpenWeekPlanTask.first_day:type_name -> schulkern.common.v1.LocalDate
+	67, // 35: schulkern.weekplans.v1.OpenWeekPlanTask.last_day:type_name -> schulkern.common.v1.LocalDate
+	67, // 36: schulkern.weekplans.v1.SaveWeekPlanRequest.first_day:type_name -> schulkern.common.v1.LocalDate
+	67, // 37: schulkern.weekplans.v1.SaveWeekPlanRequest.last_day:type_name -> schulkern.common.v1.LocalDate
+	22, // 38: schulkern.weekplans.v1.SaveWeekPlanRequest.areas:type_name -> schulkern.weekplans.v1.NewWeekPlanArea
+	23, // 39: schulkern.weekplans.v1.NewWeekPlanArea.tasks:type_name -> schulkern.weekplans.v1.NewWeekPlanTask
+	24, // 40: schulkern.weekplans.v1.NewWeekPlanTask.steps:type_name -> schulkern.weekplans.v1.NewWeekPlanStep
+	14, // 41: schulkern.weekplans.v1.NewWeekPlanTask.table:type_name -> schulkern.weekplans.v1.WeekPlanTable
+	23, // 42: schulkern.weekplans.v1.AddTaskToWeekPlansRequest.task:type_name -> schulkern.weekplans.v1.NewWeekPlanTask
+	68, // 43: schulkern.weekplans.v1.TickWeekPlanTaskRequest.view:type_name -> schulkern.core.v1.Role
+	68, // 44: schulkern.weekplans.v1.RemoveOwnWeekPlanTaskRequest.view:type_name -> schulkern.core.v1.Role
+	68, // 45: schulkern.weekplans.v1.SaveWeekPlanReflectionRequest.view:type_name -> schulkern.core.v1.Role
+	42, // 46: schulkern.weekplans.v1.ListWeekPlanLevelsResponse.levels:type_name -> schulkern.weekplans.v1.WeekPlanLevel
+	68, // 47: schulkern.weekplans.v1.SaveWeekPlanCellRequest.view:type_name -> schulkern.core.v1.Role
+	1,  // 48: schulkern.weekplans.v1.ListWeekPlanPicturesResponse.pictures:type_name -> schulkern.weekplans.v1.WeekPlanOption
+	68, // 49: schulkern.weekplans.v1.GetWeekPlanPictureRequest.view:type_name -> schulkern.core.v1.Role
+	0,  // 50: schulkern.weekplans.v1.PrintWeekPlansRequest.paper:type_name -> schulkern.weekplans.v1.WeekPlanPaper
+	68, // 51: schulkern.weekplans.v1.PrintWeekPlansRequest.view:type_name -> schulkern.core.v1.Role
+	58, // 52: schulkern.weekplans.v1.PrintWeekPlansResponse.file:type_name -> schulkern.weekplans.v1.WeekPlanFile
+	68, // 53: schulkern.weekplans.v1.ExportWeekPlansRequest.view:type_name -> schulkern.core.v1.Role
+	58, // 54: schulkern.weekplans.v1.ExportWeekPlansResponse.file:type_name -> schulkern.weekplans.v1.WeekPlanFile
+	3,  // 55: schulkern.weekplans.v1.WeekPlanService.ListWeekPlans:input_type -> schulkern.weekplans.v1.ListWeekPlansRequest
+	7,  // 56: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlanChoice:input_type -> schulkern.weekplans.v1.SaveWeekPlanChoiceRequest
+	9,  // 57: schulkern.weekplans.v1.WeekPlanService.GetWeekPlans:input_type -> schulkern.weekplans.v1.GetWeekPlansRequest
+	18, // 58: schulkern.weekplans.v1.WeekPlanService.GetWeekPlanStart:input_type -> schulkern.weekplans.v1.GetWeekPlanStartRequest
+	21, // 59: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlan:input_type -> schulkern.weekplans.v1.SaveWeekPlanRequest
+	26, // 60: schulkern.weekplans.v1.WeekPlanService.ReleaseWeekPlan:input_type -> schulkern.weekplans.v1.ReleaseWeekPlanRequest
+	28, // 61: schulkern.weekplans.v1.WeekPlanService.DeleteWeekPlan:input_type -> schulkern.weekplans.v1.DeleteWeekPlanRequest
+	30, // 62: schulkern.weekplans.v1.WeekPlanService.AddTaskToWeekPlans:input_type -> schulkern.weekplans.v1.AddTaskToWeekPlansRequest
+	32, // 63: schulkern.weekplans.v1.WeekPlanService.TickWeekPlanTask:input_type -> schulkern.weekplans.v1.TickWeekPlanTaskRequest
+	34, // 64: schulkern.weekplans.v1.WeekPlanService.SaveOwnWeekPlanTask:input_type -> schulkern.weekplans.v1.SaveOwnWeekPlanTaskRequest
+	36, // 65: schulkern.weekplans.v1.WeekPlanService.RemoveOwnWeekPlanTask:input_type -> schulkern.weekplans.v1.RemoveOwnWeekPlanTaskRequest
+	38, // 66: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlanReflection:input_type -> schulkern.weekplans.v1.SaveWeekPlanReflectionRequest
+	40, // 67: schulkern.weekplans.v1.WeekPlanService.HideWeekPlanReflection:input_type -> schulkern.weekplans.v1.HideWeekPlanReflectionRequest
+	48, // 68: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlanCell:input_type -> schulkern.weekplans.v1.SaveWeekPlanCellRequest
+	50, // 69: schulkern.weekplans.v1.WeekPlanService.AddWeekPlanPicture:input_type -> schulkern.weekplans.v1.AddWeekPlanPictureRequest
+	52, // 70: schulkern.weekplans.v1.WeekPlanService.ListWeekPlanPictures:input_type -> schulkern.weekplans.v1.ListWeekPlanPicturesRequest
+	54, // 71: schulkern.weekplans.v1.WeekPlanService.GetWeekPlanPicture:input_type -> schulkern.weekplans.v1.GetWeekPlanPictureRequest
+	56, // 72: schulkern.weekplans.v1.WeekPlanService.PrintWeekPlans:input_type -> schulkern.weekplans.v1.PrintWeekPlansRequest
+	59, // 73: schulkern.weekplans.v1.WeekPlanService.ExportWeekPlans:input_type -> schulkern.weekplans.v1.ExportWeekPlansRequest
+	43, // 74: schulkern.weekplans.v1.WeekPlanSettingsService.ListWeekPlanLevels:input_type -> schulkern.weekplans.v1.ListWeekPlanLevelsRequest
+	45, // 75: schulkern.weekplans.v1.WeekPlanSettingsService.SaveWeekPlanLevel:input_type -> schulkern.weekplans.v1.SaveWeekPlanLevelRequest
+	61, // 76: schulkern.weekplans.v1.WeekPlanSettingsService.GetWeekPlanSettings:input_type -> schulkern.weekplans.v1.GetWeekPlanSettingsRequest
+	63, // 77: schulkern.weekplans.v1.WeekPlanSettingsService.SaveWeekPlanSettings:input_type -> schulkern.weekplans.v1.SaveWeekPlanSettingsRequest
+	65, // 78: schulkern.weekplans.v1.WeekPlanSettingsService.RemoveWeekPlanPicture:input_type -> schulkern.weekplans.v1.RemoveWeekPlanPictureRequest
+	4,  // 79: schulkern.weekplans.v1.WeekPlanService.ListWeekPlans:output_type -> schulkern.weekplans.v1.ListWeekPlansResponse
+	8,  // 80: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlanChoice:output_type -> schulkern.weekplans.v1.SaveWeekPlanChoiceResponse
+	10, // 81: schulkern.weekplans.v1.WeekPlanService.GetWeekPlans:output_type -> schulkern.weekplans.v1.GetWeekPlansResponse
+	19, // 82: schulkern.weekplans.v1.WeekPlanService.GetWeekPlanStart:output_type -> schulkern.weekplans.v1.GetWeekPlanStartResponse
+	25, // 83: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlan:output_type -> schulkern.weekplans.v1.SaveWeekPlanResponse
+	27, // 84: schulkern.weekplans.v1.WeekPlanService.ReleaseWeekPlan:output_type -> schulkern.weekplans.v1.ReleaseWeekPlanResponse
+	29, // 85: schulkern.weekplans.v1.WeekPlanService.DeleteWeekPlan:output_type -> schulkern.weekplans.v1.DeleteWeekPlanResponse
+	31, // 86: schulkern.weekplans.v1.WeekPlanService.AddTaskToWeekPlans:output_type -> schulkern.weekplans.v1.AddTaskToWeekPlansResponse
+	33, // 87: schulkern.weekplans.v1.WeekPlanService.TickWeekPlanTask:output_type -> schulkern.weekplans.v1.TickWeekPlanTaskResponse
+	35, // 88: schulkern.weekplans.v1.WeekPlanService.SaveOwnWeekPlanTask:output_type -> schulkern.weekplans.v1.SaveOwnWeekPlanTaskResponse
+	37, // 89: schulkern.weekplans.v1.WeekPlanService.RemoveOwnWeekPlanTask:output_type -> schulkern.weekplans.v1.RemoveOwnWeekPlanTaskResponse
+	39, // 90: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlanReflection:output_type -> schulkern.weekplans.v1.SaveWeekPlanReflectionResponse
+	41, // 91: schulkern.weekplans.v1.WeekPlanService.HideWeekPlanReflection:output_type -> schulkern.weekplans.v1.HideWeekPlanReflectionResponse
+	49, // 92: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlanCell:output_type -> schulkern.weekplans.v1.SaveWeekPlanCellResponse
+	51, // 93: schulkern.weekplans.v1.WeekPlanService.AddWeekPlanPicture:output_type -> schulkern.weekplans.v1.AddWeekPlanPictureResponse
+	53, // 94: schulkern.weekplans.v1.WeekPlanService.ListWeekPlanPictures:output_type -> schulkern.weekplans.v1.ListWeekPlanPicturesResponse
+	55, // 95: schulkern.weekplans.v1.WeekPlanService.GetWeekPlanPicture:output_type -> schulkern.weekplans.v1.GetWeekPlanPictureResponse
+	57, // 96: schulkern.weekplans.v1.WeekPlanService.PrintWeekPlans:output_type -> schulkern.weekplans.v1.PrintWeekPlansResponse
+	60, // 97: schulkern.weekplans.v1.WeekPlanService.ExportWeekPlans:output_type -> schulkern.weekplans.v1.ExportWeekPlansResponse
+	44, // 98: schulkern.weekplans.v1.WeekPlanSettingsService.ListWeekPlanLevels:output_type -> schulkern.weekplans.v1.ListWeekPlanLevelsResponse
+	46, // 99: schulkern.weekplans.v1.WeekPlanSettingsService.SaveWeekPlanLevel:output_type -> schulkern.weekplans.v1.SaveWeekPlanLevelResponse
+	62, // 100: schulkern.weekplans.v1.WeekPlanSettingsService.GetWeekPlanSettings:output_type -> schulkern.weekplans.v1.GetWeekPlanSettingsResponse
+	64, // 101: schulkern.weekplans.v1.WeekPlanSettingsService.SaveWeekPlanSettings:output_type -> schulkern.weekplans.v1.SaveWeekPlanSettingsResponse
+	66, // 102: schulkern.weekplans.v1.WeekPlanSettingsService.RemoveWeekPlanPicture:output_type -> schulkern.weekplans.v1.RemoveWeekPlanPictureResponse
+	79, // [79:103] is the sub-list for method output_type
+	55, // [55:79] is the sub-list for method input_type
+	55, // [55:55] is the sub-list for extension type_name
+	55, // [55:55] is the sub-list for extension extendee
+	0,  // [0:55] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_weekplans_v1_weekplans_proto_init() }
@@ -3701,13 +5015,14 @@ func file_schulkern_weekplans_v1_weekplans_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_weekplans_v1_weekplans_proto_rawDesc), len(file_schulkern_weekplans_v1_weekplans_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   46,
+			NumEnums:      1,
+			NumMessages:   66,
 			NumExtensions: 0,
 			NumServices:   2,
 		},
 		GoTypes:           file_schulkern_weekplans_v1_weekplans_proto_goTypes,
 		DependencyIndexes: file_schulkern_weekplans_v1_weekplans_proto_depIdxs,
+		EnumInfos:         file_schulkern_weekplans_v1_weekplans_proto_enumTypes,
 		MessageInfos:      file_schulkern_weekplans_v1_weekplans_proto_msgTypes,
 	}.Build()
 	File_schulkern_weekplans_v1_weekplans_proto = out.File

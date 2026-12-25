@@ -14,6 +14,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
@@ -30,11 +31,14 @@ type Service struct {
 	run    command.Runner
 	keys   *crypto.Keys
 	people *people.Hooks
+	blobs  *blob.Store
+	// printing lets few files be made at a time: each holds its pictures in memory.
+	printing chan struct{}
 }
 
 // NewService returns the service. hooks may be nil: no child has a goal then.
-func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, keys *crypto.Keys, hooks *people.Hooks) *Service {
-	return &Service{run: command.Runner{Feature: Name, Pool: pool, Clock: c, Log: log}, keys: keys, people: hooks}
+func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, keys *crypto.Keys, hooks *people.Hooks, blobs *blob.Store) *Service {
+	return &Service{run: command.Runner{Feature: Name, Pool: pool, Clock: c, Log: log}, keys: keys, people: hooks, blobs: blobs, printing: make(chan struct{}, 2)}
 }
 
 // aad binds a look back to its child and its plan.
@@ -113,8 +117,9 @@ func (s *Service) plan(ctx context.Context, db people.Querier, x sight, h header
 		return fail(err)
 	}
 	if rows, err = db.Query(ctx, `
-		SELECT coalesce(area_id::text, ''), task_id::text, text, important, goal, material, link, own, done_at IS NOT NULL
-		FROM week_plan_tasks WHERE plan_id = $1::uuid ORDER BY own, place, task_id`, h.id); err != nil {
+		SELECT coalesce(area_id::text, ''), task_id::text, text, important, goal, material, link, own, done_at IS NOT NULL,
+		       coalesce(picture_id::text, ''), table_columns, table_rows, `+cellsOf+`
+		FROM week_plan_tasks t WHERE plan_id = $1::uuid ORDER BY own, place, task_id`, h.id); err != nil {
 		return fail(err)
 	}
 	tasks := map[string]*weekplansv1.WeekPlanTask{}
@@ -122,9 +127,12 @@ func (s *Service) plan(ctx context.Context, db people.Querier, x sight, h header
 	var area string
 	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (*weekplansv1.WeekPlanTask, error) {
 		t = &weekplansv1.WeekPlanTask{}
-		if err := r.Scan(&area, &t.Id, &t.Text, &t.Important, &t.Goal, &t.Material, &t.Link, &t.Own, &t.Done); err != nil {
+		var columns, cells []string
+		var lines int32
+		if err := r.Scan(&area, &t.Id, &t.Text, &t.Important, &t.Goal, &t.Material, &t.Link, &t.Own, &t.Done, &t.PictureId, &columns, &lines, &cells); err != nil {
 			return nil, err
 		}
+		t.Table = wireTable(columns, lines, cells)
 		if a := areas[area]; a != nil {
 			a.Tasks = append(a.Tasks, t)
 		} else {
@@ -224,6 +232,13 @@ func (s *Service) GetWeekPlans(ctx context.Context, req *weekplansv1.GetWeekPlan
 		plans, err := plansOf(ctx, tx, x)
 		if err != nil {
 			return err
+		}
+		if !x.gone.IsZero() && len(plans) > 0 {
+			years, _, err := keepYears(ctx, tx)
+			if err != nil {
+				return err
+			}
+			out.DeletedOn = command.WireDay(goneOn(x.gone, years))
 		}
 		out.StudentId, out.Name = x.ID, people.ShortNames([]people.ListedStudent{x.ListedStudent})[x.ID]
 		out.CanEdit, out.CanTick, out.CanAdd = x.makes && x.levelOn, x.ticks() && x.levelOn, x.own && x.levelOn
@@ -545,7 +560,8 @@ func openTasks(ctx context.Context, tx pgx.Tx, from header) ([]*weekplansv1.Open
 		SELECT p.first_day, p.last_day, coalesce(a.name, ''), t.task_id::text, t.text, t.important, t.goal, t.material, t.link, t.own,
 		       ARRAY(SELECT s.text FROM week_plan_steps s WHERE s.task_id = t.task_id ORDER BY s.place, s.step_id),
 		       ARRAY(SELECT s.step_id::text FROM week_plan_steps s WHERE s.task_id = t.task_id ORDER BY s.place, s.step_id),
-		       ARRAY(SELECT s.done FROM week_plan_steps s WHERE s.task_id = t.task_id ORDER BY s.place, s.step_id)
+		       ARRAY(SELECT s.done FROM week_plan_steps s WHERE s.task_id = t.task_id ORDER BY s.place, s.step_id),
+		       coalesce(t.picture_id::text, ''), t.table_columns, t.table_rows, `+cellsOf+`
 		FROM week_plans p JOIN week_plan_tasks t USING (plan_id) LEFT JOIN week_plan_areas a USING (area_id)
 		WHERE p.student_id = $1::uuid AND p.first_day <= $2::date AND t.done_at IS NULL
 		  AND NOT EXISTS (SELECT 1 FROM week_plan_tasks n WHERE n.taken_from = t.task_id)
@@ -558,11 +574,13 @@ func openTasks(ctx context.Context, tx pgx.Tx, from header) ([]*weekplansv1.Open
 		o := &weekplansv1.OpenWeekPlanTask{Task: &weekplansv1.WeekPlanTask{}}
 		t := o.Task
 		var first, last time.Time
-		var texts, ids []string
+		var texts, ids, columns, cells []string
 		var done []bool
-		if err := r.Scan(&first, &last, &o.Area, &t.Id, &t.Text, &t.Important, &t.Goal, &t.Material, &t.Link, &t.Own, &texts, &ids, &done); err != nil {
+		var lines int32
+		if err := r.Scan(&first, &last, &o.Area, &t.Id, &t.Text, &t.Important, &t.Goal, &t.Material, &t.Link, &t.Own, &texts, &ids, &done, &t.PictureId, &columns, &lines, &cells); err != nil {
 			return nil, err
 		}
+		t.Table = wireTable(columns, lines, cells)
 		o.FirstDay, o.LastDay = command.WireDay(first), command.WireDay(last)
 		for i := range ids {
 			t.Steps = append(t.Steps, &weekplansv1.WeekPlanStep{Id: ids[i], Text: texts[i], Done: done[i]})

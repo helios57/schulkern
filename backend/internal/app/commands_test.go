@@ -77,6 +77,7 @@ func TestCommands_askAgainBeforeTheyAreKept(t *testing.T) {
 
 // withoutKey are the commands whose request has no idempotency key, with where they ask again or why not.
 var withoutKey = map[string]string{
+	"/schulkern.weekplans.v1.WeekPlanService/PrintWeekPlans":            "weekplans.Service.sights in the transaction that reads the plans",
 	"/schulkern.account.v1.AccountService/MarkNotificationsRead":        ownAccount,
 	"/schulkern.account.v1.AccountService/RenewPush":                    ownAccount,
 	"/schulkern.account.v1.AccountService/SetAppearance":                ownAccount,

@@ -37,7 +37,16 @@ async function render<T>(
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      { provide: WeekPlansApi, useValue: { changes, choose: () => Promise.resolve(), ...api } },
+      {
+        provide: WeekPlansApi,
+        useValue: {
+          changes,
+          choose: () => Promise.resolve(),
+          pictures: () => Promise.resolve([]),
+          keep: () => Promise.resolve({ keepYears: 1, rowVersion: 1n }),
+          ...api,
+        },
+      },
       { provide: SessionStore, useValue: { view: () => view } },
       {
         provide: ActivatedRoute,
@@ -165,6 +174,52 @@ describe('the week plan of a child', () => {
       expect(page.all(id)).toHaveLength(0);
   });
 
+  it('what she types in a table stays over a live change and a refusal, and a later answer takes it over', async () => {
+    const table = (...cells: string[]) => ({ columns: ['gelesen', 'Titel'], rows: 1, cells });
+    const with_ = (...cells: string[]) =>
+      child({
+        plan: { ...child().plan!, areas: [{ id: 'l', name: 'Lesen', tasks: [{ id: 'a', table: table(...cells) }] }] },
+      });
+    const answers = [with_('', ''), with_('S. 5', ''), with_('S. 5', 'Momo')];
+    const results = [refused(GrpcStatus.UNAVAILABLE, 'lost'), Promise.resolve({})];
+    results[0]!.catch(() => undefined);
+    const fill = vi.fn(() => results.shift()!);
+    const page = await render(WeekPlanChildPage, { child: () => Promise.resolve(answers.shift() ?? with_()), fill });
+    const cells = () => page.all('weekplan.cell').map((c) => (c as HTMLInputElement).value);
+    const leave = async (nth: number) => {
+      page.all('weekplan.cell')[nth]!.dispatchEvent(new Event('change'));
+      await page.settle();
+    };
+    await page.type('weekplan.cell', 'Momo', 1);
+    await page.change(); // the coach filled in the other cell meanwhile
+    expect(cells()).toEqual(['S. 5', 'Momo']);
+    await leave(1);
+    expect(fill).toHaveBeenCalledWith('a', 1, 2, 'Momo');
+    expect(page.all('weekplan.cell.failed')).toHaveLength(1);
+    expect(cells()).toEqual(['S. 5', 'Momo']);
+    await leave(1);
+    expect(page.all('weekplan.cell.failed')).toHaveLength(0);
+    expect(cells()).toEqual(['S. 5', 'Momo']);
+  });
+
+  it('prints her plan, and empty forms only for whoever makes her plans', async () => {
+    const print = vi.fn(() => refused(GrpcStatus.UNAVAILABLE, 'lost'));
+    const answers = [child(), child({ canEdit: true, canHide: true })];
+    const page = await render(WeekPlanChildPage, { child: () => Promise.resolve(answers.shift() ?? child()), print });
+    await page.click('weekplan.print');
+    expect(page.all('weekprint.empty')).toHaveLength(0);
+    await page.click('weekprint.go');
+    expect(print).toHaveBeenLastCalledWith(['p'], false, 1, false);
+    expect(page.all('weekprint.failed')).toHaveLength(1);
+    await page.change();
+    expect(page.all('weekprint.hidden')).toHaveLength(1);
+    await page.click('weekprint.empty');
+    await page.click('weekprint.compact');
+    await page.click('weekprint.reflection');
+    await page.click('weekprint.go');
+    expect(print).toHaveBeenLastCalledWith(['nora'], true, 2, true);
+  });
+
   it('a look back that cannot be opened is not shown as empty and has no form', async () => {
     const plan = { ...child().plan, reflection: { rowVersion: 1n, unreadable: true } };
     const page = await render(WeekPlanChildPage, { child: () => Promise.resolve(child({ plan })) });
@@ -227,6 +282,53 @@ describe('the form of a week plan', () => {
     expect(page.text('planform.open.task')).toContain('Lesen · 05.01.2027 bis 12.01.2027');
   });
 
+  it('sends the picture and the table of a task, says why a picture is none, and wants a title for each column', async () => {
+    const save = vi.fn(() => refused(GrpcStatus.FAILED_PRECONDITION, 'table_filled'));
+    const answers = [refused(GrpcStatus.INVALID_ARGUMENT, 'data'), Promise.resolve('new')];
+    answers[0]!.catch(() => undefined);
+    const page = await render(
+      WeekPlanFormPage,
+      {
+        start: () => Promise.resolve(start),
+        pictures: () => Promise.resolve([{ id: 'buch', name: 'Buch' }]),
+        picture: () => new Promise(() => undefined),
+        addPicture: () => answers.shift(),
+        save,
+      },
+      { student: 'nora' },
+    );
+    await page.click('planform.start.template');
+    await page.click('planform.task.add');
+    await page.type('planform.task.text', 'Lesen');
+    await page.click('planform.task.details');
+    expect(page.text('planform.picture.rule')).toBe(
+      'Bitte nur Bilder verwenden, die wir verwenden dürfen, und keine Fotos von Kindern.',
+    );
+    const upload = async () => {
+      const input = page.all('planform.picture.upload')[0] as HTMLInputElement;
+      const files = new DataTransfer();
+      files.items.add(new File(['x'], 'a.png', { type: 'image/png' }));
+      input.files = files.files;
+      input.dispatchEvent(new Event('change'));
+      await page.settle();
+    };
+    await upload();
+    expect(page.text('planform.picture.failed')).toContain('Nimm ein JPG oder PNG');
+    await upload();
+    expect(page.all('planform.picture.failed')).toHaveLength(0);
+    await page.click('planform.table.add');
+    await page.type('planform.table.column', 'gelesen');
+    await page.click('planform.release');
+    expect(page.text('planform.task.wrong')).toBe('Gib jeder Spalte der Tabelle einen Titel.');
+    await page.click('planform.table.column.remove');
+    await page.click('planform.release');
+    const task = { text: 'Lesen', pictureId: 'new', table: { columns: ['gelesen'], rows: 5, cells: [] } };
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({ areas: [expect.objectContaining({ tasks: [expect.objectContaining(task)] })] }),
+    );
+    expect(page.text('planform.refused')).toContain('In einer Tabelle steht schon etwas');
+  });
+
   it('does not open for a level without week plans', async () => {
     const off = Promise.resolve({ ...start, levelOn: false });
     const page = await render(WeekPlanFormPage, { start: () => off }, { student: 'nora' });
@@ -249,8 +351,10 @@ describe('the overview of the week plans', () => {
   it('gives a task only to children whose plans she makes, and keeps the words when it is refused', async () => {
     const addToMany = vi.fn(() => refused(GrpcStatus.FAILED_PRECONDITION, 'full'));
     const page = await render(WeekPlansPage, { list: () => Promise.resolve(list), addToMany });
-    expect(page.all('weekplans.row.pick')).toHaveLength(1);
+    expect(page.all('weekplans.row.pick')).toHaveLength(2);
     await page.click('weekplans.many.all');
+    expect(page.text('weekplans.many.open')).toBe('Aufgabe hinzufügen (1)');
+    expect(page.text('weekplans.many.print')).toBe('Drucken (2)');
     await page.click('weekplans.many.open');
     await page.type('weekplans.many.area', 'Lesen');
     await page.type('weekplans.many.text', 'Gedicht');
@@ -328,5 +432,49 @@ describe('the levels with week plans', () => {
     expect(page.all('level.refused.reload')).toHaveLength(1);
     expect(page.all('level.area.name')).toHaveLength(3);
     expect(wrongLevel({ enabled: true, areas: [' '] })).toBe('weekplans.error.noArea');
+  });
+
+  it('a picture added while the collection still loads is kept, and the older list does not take it away', async () => {
+    let older!: (list: unknown[]) => void;
+    const lists = [new Promise((resolve) => (older = resolve)), Promise.resolve([{ id: 'new', name: 'Buch' }])];
+    const addPicture = vi.fn(() => Promise.resolve('new'));
+    const page = await render(WeekPlanLevelsPage, {
+      levels: () => Promise.resolve([]),
+      pictures: () => lists.shift(),
+      picture: () => new Promise(() => undefined),
+      addPicture,
+    });
+    await page.type('weekplans.pictures.name', 'Buch');
+    const input = page.all('weekplans.pictures.add')[0] as HTMLInputElement;
+    const files = new DataTransfer();
+    files.items.add(new File(['x'], 'a.png', { type: 'image/png' }));
+    input.files = files.files;
+    input.dispatchEvent(new Event('change'));
+    await page.settle();
+    older([]);
+    await page.settle();
+    expect(addPicture).toHaveBeenCalledWith(expect.any(File), 'Buch');
+    expect(page.all('weekplans.pictures.item')).toHaveLength(1);
+  });
+
+  it('a picture of the school needs a name, and the time the plans stay is kept over somebody else’s save', async () => {
+    const saveKeep = vi.fn(() => refused(GrpcStatus.ABORTED, 'stale'));
+    const addPicture = vi.fn(() => Promise.resolve('new'));
+    const page = await render(WeekPlanLevelsPage, { levels: () => Promise.resolve([]), saveKeep, addPicture });
+    const input = page.all('weekplans.pictures.add')[0] as HTMLInputElement;
+    const files = new DataTransfer();
+    files.items.add(new File(['x'], 'a.png', { type: 'image/png' }));
+    input.files = files.files;
+    input.dispatchEvent(new Event('change'));
+    await page.settle();
+    expect(page.text('weekplans.pictures.failed')).toBe('Schreibe zuerst, was das Bild zeigt.');
+    expect(addPicture).not.toHaveBeenCalled();
+    const years = page.all('weekplans.keep.years')[0] as HTMLSelectElement;
+    years.value = '3';
+    years.dispatchEvent(new Event('change'));
+    await page.click('weekplans.keep.save');
+    expect(saveKeep).toHaveBeenCalledWith(3, 1n);
+    expect(page.all('weekplans.keep.failed.reload')).toHaveLength(1);
+    expect(years.value).toBe('3');
   });
 });

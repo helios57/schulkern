@@ -970,6 +970,9 @@ export class AuditText {
       };
       return this.i18n.t('people.audit.weekPlan', { level, before: shown(entry.before), after: shown(entry.after) });
     }
+    // Issue 518: how many years the week plans of a child who has left stay.
+    if (entry.field === 'week_plan_keep_years')
+      return this.i18n.t('people.audit.weekPlanKeep', { before: entry.before, after: entry.after });
     // Issue 457: whether a level has the overview of the week plans, as "<level>: true" or "<level>: false".
     if (entry.field === 'epoch_plan_overview')
       return this.i18n.t(

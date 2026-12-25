@@ -20,6 +20,7 @@ import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { MAX_TEXT } from './draft';
+import { WeekPrint } from './print-card';
 import { WeekPlansApi, dayOf, isoOf, reasonOf } from './weekplans.api';
 
 /**
@@ -28,7 +29,7 @@ import { WeekPlansApi, dayOf, isoOf, reasonOf } from './weekplans.api';
  */
 @Component({
   selector: 'sk-week-plans-page',
-  imports: [Button, Chip, Field, Icon, Input, LeaveQuestion, PeopleSearch, PlaceFilter, RouterLink],
+  imports: [Button, Chip, Field, Icon, Input, LeaveQuestion, PeopleSearch, PlaceFilter, RouterLink, WeekPrint],
   templateUrl: './overview.page.html',
   providers: [Leave],
   host: { class: 'sk-page', '[attr.data-kept]': 'kept()' },
@@ -63,18 +64,27 @@ export class WeekPlansPage {
     (this.data()?.levels ?? []).map((l) => ({ siteId: this.choice().siteId, levelId: l.id })),
   );
   protected readonly search = new ListSearch();
-  /** The rows that the search leaves; the numbers and the task for several children follow them. */
+  /** The rows that the search leaves; the numbers, the task for several children and the paper follow them. */
   protected readonly rows = computed(() =>
     this.search.find(this.data()?.rows ?? [], (r) => [r.name, r.className, r.coachName]),
   );
   protected readonly missing = computed(() => this.rows().filter((r) => r.missing).length);
 
-  /** The children who get a task together, by plan: only those on the screen. Who is ticked and hidden by the search stays ticked and gets nothing. */
+  /**
+   * The chosen children: whoever has a plan is printed, whoever's plans she makes gets a task or an empty form. Only those on the screen: who is ticked
+   * and hidden by the search stays ticked and gets nothing.
+   */
   private readonly ticked = signal<ReadonlySet<string>>(new Set());
-  protected readonly chosen = computed(() => this.choosable().filter((r) => this.ticked().has(r.plan!.id)));
-  protected readonly choosable = computed(() => this.rows().filter((r) => r.canEdit && r.plan));
+  protected readonly choosable = computed(() => this.rows().filter((r) => r.canEdit || r.plan));
+  protected readonly chosen = computed(() => this.choosable().filter((r) => this.ticked().has(r.studentId)));
+  protected readonly makes = computed(() => (this.data()?.rows ?? []).some((r) => r.canEdit));
   /** The card stays while the search hides everybody: a task that is being typed is not lost. */
-  protected readonly many = computed(() => (this.data()?.rows ?? []).some((r) => r.canEdit && r.plan));
+  protected readonly many = computed(() => (this.data()?.rows ?? []).some((r) => r.canEdit || r.plan));
+  /** Those of them who get a task: the ones whose plans she makes, with a plan in this week. */
+  protected readonly adding = computed(() => this.chosen().filter((r) => r.canEdit && r.plan));
+  protected readonly printing = signal(false);
+  protected readonly plans = computed(() => this.chosen().flatMap((r) => (r.plan ? [r.plan.id] : [])));
+  protected readonly forms = computed(() => this.chosen().flatMap((r) => (r.canEdit ? [r.studentId] : [])));
   protected readonly task = signal<{ area: string; text: string; important: boolean } | undefined>(undefined);
   protected readonly tried = signal(false);
   protected readonly busy = signal(false);
@@ -154,12 +164,12 @@ export class WeekPlansPage {
   }
 
   protected isChosen(r: WeekPlanRow): boolean {
-    return !!r.plan && this.ticked().has(r.plan.id);
+    return this.ticked().has(r.studentId);
   }
 
-  protected toggle(planId: string): void {
+  protected toggle(studentId: string): void {
     const next = new Set(this.ticked());
-    if (!next.delete(planId)) next.add(planId);
+    if (!next.delete(studentId)) next.add(studentId);
     this.ticked.set(next);
   }
 
@@ -167,8 +177,8 @@ export class WeekPlansPage {
     const off = this.chosen().length === this.choosable().length;
     const next = new Set(this.ticked());
     for (const r of this.choosable())
-      if (off) next.delete(r.plan!.id);
-      else next.add(r.plan!.id);
+      if (off) next.delete(r.studentId);
+      else next.add(r.studentId);
     this.ticked.set(next);
   }
 
@@ -186,7 +196,7 @@ export class WeekPlansPage {
   protected async addTask(event: Event): Promise<void> {
     event.preventDefault();
     const t = this.task();
-    const plans = this.chosen().map((r) => r.plan!.id);
+    const plans = this.adding().map((r) => r.plan!.id);
     if (!t || this.busy() || plans.length === 0) return;
     this.tried.set(true);
     if (!t.area.trim() || !t.text.trim()) return;
@@ -202,6 +212,8 @@ export class WeekPlansPage {
         link: '',
         steps: [],
         takenFrom: '',
+        pictureId: '',
+        table: undefined,
       });
       this.task.set(undefined);
       this.ticked.set(new Set());

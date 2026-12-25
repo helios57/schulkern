@@ -1261,6 +1261,7 @@
   "audit.weekPlan": "Plan de la semaine du niveau {level} : {after}, avant : {before}",
   "audit.weekPlan.on": "activé",
   "audit.weekPlan.off": "désactivé",
+  "audit.weekPlanKeep": "Conserver les plans de la semaine après le départ: {after} ans, avant: {before}",
   "audit.planOverview.on": "Aperçu des plans d’époque activé pour le niveau {level}",
   "audit.planOverview.off": "Aperçu des plans d’époque désactivé pour le niveau {level}",
   "audit.priority.none": "Priorité quand les places sont limitées : personne",

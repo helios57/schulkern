@@ -10,6 +10,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"image"
+	"image/png"
 	"io"
 	"maps"
 	"net/http"
@@ -229,6 +231,8 @@ type walkWorld struct {
 	neutral                                      map[string]string // IDs of records that are not about the child alone (walkWorld.full)
 	// leosDraft is a draft of a week plan of Leo.
 	leosDraft string
+	// picture is a file that is a picture.
+	picture []byte
 }
 
 // ban is what is recorded about Reto in a school of the walk.
@@ -430,11 +434,18 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 	// Her week plan with a look back, and one of Leo's.
 	unary(t, karin, "/schulkern.weekplans.v1.WeekPlanSettingsService/SaveWeekPlanLevel", &weekplansv1.SaveWeekPlanLevelRequest{IdempotencyKey: key(), Enabled: true, Areas: []string{"Lesen"},
 		LevelId: w.text(`SELECT student_level_id($1::uuid, '2026-10-06', '2026-10-06')::text`, w.mael)}, &weekplansv1.SaveWeekPlanLevelResponse{})
+	var drawn bytes.Buffer
+	if err := png.Encode(&drawn, image.NewGray(image.Rect(0, 0, 2, 2))); err != nil {
+		t.Fatal(err)
+	}
+	w.picture = drawn.Bytes()
+	var picture weekplansv1.AddWeekPlanPictureResponse
+	unary(t, karin, weekPlanService+"AddWeekPlanPicture", &weekplansv1.AddWeekPlanPictureRequest{IdempotencyKey: key(), Data: drawn.Bytes()}, &picture)
 	weekPlan := func(student, text string) string {
 		var plan weekplansv1.SaveWeekPlanResponse
 		unary(t, karin, weekPlanService+"SaveWeekPlan", &weekplansv1.SaveWeekPlanRequest{IdempotencyKey: key(), StudentId: student, Release: true,
 			FirstDay: &commonv1.LocalDate{Year: 2026, Month: 10, Day: 5}, LastDay: &commonv1.LocalDate{Year: 2026, Month: 10, Day: 9},
-			Areas: []*weekplansv1.NewWeekPlanArea{{Name: "Lesen", Tasks: []*weekplansv1.NewWeekPlanTask{{Text: text, Steps: []*weekplansv1.NewWeekPlanStep{{Text: text}}}}}}}, &plan)
+			Areas: []*weekplansv1.NewWeekPlanArea{{Name: "Lesen", Tasks: []*weekplansv1.NewWeekPlanTask{{Text: text, PictureId: picture.PictureId, Table: &weekplansv1.WeekPlanTable{Columns: []string{text}, Rows: 1}, Steps: []*weekplansv1.NewWeekPlanStep{{Text: text}}}}}}}, &plan)
 		unary(t, karin, weekPlanService+"SaveWeekPlanReflection", &weekplansv1.SaveWeekPlanReflectionRequest{IdempotencyKey: key(), PlanId: plan.PlanId, Insights: text},
 			&weekplansv1.SaveWeekPlanReflectionResponse{})
 		return plan.PlanId
@@ -557,6 +568,7 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 	w.ids["case_id"] = one(`INSERT INTO missing_child_cases (student_id, source, event_id, drill, site_name, class_name, opened_at, opened_by, told, tells_office, parents_wait_since)
 		VALUES ($1::uuid, 'EVACUATION', $2::uuid, true, 'ZMARKCASE', '', '2026-11-13 09:20+01', $3::uuid, 'ZMARKTOLD', true, '2026-11-13 09:20+01') RETURNING case_id::text`, w.mael, w.ids["evacuation_id"][0], lukasID)
 	w.ids["plan_id"], w.ids["plan_ids"] = []string{herPlan}, []string{herPlan}
+	w.ids["picture_id"] = one(`SELECT picture_id::text FROM week_plan_tasks WHERE plan_id = $1::uuid`, herPlan)
 	w.ids["area_id"] = one(`SELECT area_id::text FROM week_plan_areas WHERE plan_id = $1::uuid`, herPlan)
 	w.ids["task_id"] = one(`SELECT task_id::text FROM week_plan_tasks WHERE plan_id = $1::uuid`, herPlan)
 	w.ids["step_id"] = one(`SELECT step_id::text FROM week_plan_steps WHERE task_id = $1::uuid`, w.ids["task_id"][0])
@@ -573,7 +585,7 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		"service_id": service, "field_id": field, "route_id": line.Route.Id, "grid_id": w.text(`SELECT time_grid_id::text FROM time_grids WHERE is_default`), "level_id": w.ids["level_ids"][0], "level_ids": w.ids["level_ids"][0],
 		"kind_id": w.text(`SELECT kind_id::text FROM date_kinds WHERE NOT day_off LIMIT 1`), "date_id": w.ids["date_id"][0], "academic_year_id": w.ids["academic_year_id"][0], "delegate_id": w.userID(seed.Lukas),
 		"visit_id": w.ids["visit_id"][0], "category_id": w.ids["category_id"][0], "deputy_user_id": w.userID(seed.TeacherNamed("Lang").Person()), "year_id": w.ids["academic_year_id"][0],
-		"evacuation_id": w.ids["evacuation_id"][1], "missing_ids": leo, "plan_id": leosPlan, "plan_ids": leosPlan, "round_id": rounds[0],
+		"evacuation_id": w.ids["evacuation_id"][1], "missing_ids": leo, "picture_id": w.ids["picture_id"][0], "plan_id": leosPlan, "plan_ids": leosPlan, "round_id": rounds[0],
 		"series_id": w.text(`SELECT c.series_id::text FROM conference_series c JOIN conference_series_students x USING (series_id) WHERE c.group_id IS NOT NULL AND x.student_id = $1::uuid`, leo)}
 	return w
 }

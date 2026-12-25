@@ -11,6 +11,7 @@ import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { MAX_AREAS, up } from './draft';
+import { WeekCollection, WeekKeep } from './settings-cards';
 import { WeekPlansApi } from './weekplans.api';
 
 /** What is wrong with the areas of a level; undefined when it can be saved. */
@@ -21,12 +22,12 @@ export function wrongLevel(l: Pick<WeekPlanLevel, 'enabled' | 'areas'>): I18nKey
 }
 
 /**
- * *Stufen und Vorlage* of the week plans (boards WeekTaskLevels, WeekTaskLevelsPhone; REQ-CUST-ACAD-095; UJ-16.S100): the school admin says which levels work
+ * *Einstellungen* of the week plans (boards WeekTaskLevels, WeekTaskLevelsPhone; REQ-CUST-ACAD-095; UJ-16.S100): the school admin says which levels work
  * with week plans and with which areas a new plan of the level begins.
  */
 @Component({
   selector: 'sk-week-plan-levels-page',
-  imports: [BackLink, Button, Chip, Icon, LeaveQuestion, RouterLink, SaveNote],
+  imports: [BackLink, Button, Chip, Icon, LeaveQuestion, RouterLink, SaveNote, WeekCollection, WeekKeep],
   template: `
     <header class="sk-pagehead">
       <div class="sk-vstack sk-vstack--tight">
@@ -137,6 +138,8 @@ export function wrongLevel(l: Pick<WeekPlanLevel, 'enabled' | 'areas'>): I18nKey
         }
       </section>
     }
+    <sk-week-collection />
+    <sk-week-keep />
   `,
   providers: [Leave],
   host: { class: 'sk-page' },

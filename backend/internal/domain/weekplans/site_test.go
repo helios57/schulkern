@@ -15,6 +15,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/crypto"
@@ -42,6 +43,7 @@ type site struct {
 	svc              *weekplans.Service
 	admin            *weekplans.Settings
 	norah, leo, mael string
+	blobs            *blob.Store
 }
 
 // newSite is the school on Monday 2027-01-11: Lukas Meier coaches Norah (a login of her own), Leo and Mael (none); Mirjam Keller is the guardian of Norah
@@ -54,9 +56,13 @@ func newSite(t *testing.T) *site {
 	}
 	s := &site{t: t, pool: testfx.NewPool(t), clock: clocktest.NewFakeClock(testfx.FixtureStart()), log: &strings.Builder{}}
 	s.norah, s.leo, s.mael = s.student("Norah Keller"), s.student("Leo Keller"), s.student("Mael Wyss")
+	if s.blobs, err = blob.Open(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.blobs.Close() })
 	hooks := &people.Hooks{}
 	hooks.SetGoals(goals{s.leo, "Ich lese jeden Tag."})
-	s.svc = weekplans.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(s.log, nil)), keys, hooks)
+	s.svc = weekplans.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(s.log, nil)), keys, hooks, s.blobs)
 	s.admin = s.svc.Settings()
 	for _, name := range []string{"Primarschule", "Orientierungsschule"} {
 		_, err := s.admin.SaveWeekPlanLevel(s.as("Karin Tobler"), &weekplansv1.SaveWeekPlanLevelRequest{IdempotencyKey: key(), LevelId: s.level(name), Enabled: true, Areas: []string{"Lesen", "Rechnen"}})
@@ -172,7 +178,7 @@ func form(student string, p *weekplansv1.WeekPlan) *weekplansv1.SaveWeekPlanRequ
 			if t.Own {
 				continue
 			}
-			y := &weekplansv1.NewWeekPlanTask{Id: t.Id, Text: t.Text, Important: t.Important, Goal: t.Goal, Material: t.Material, Link: t.Link}
+			y := &weekplansv1.NewWeekPlanTask{Id: t.Id, Text: t.Text, Important: t.Important, Goal: t.Goal, Material: t.Material, Link: t.Link, PictureId: t.PictureId, Table: t.Table}
 			for _, st := range t.Steps {
 				y.Steps = append(y.Steps, &weekplansv1.NewWeekPlanStep{Id: st.Id, Text: st.Text})
 			}

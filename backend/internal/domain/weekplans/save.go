@@ -73,6 +73,12 @@ func checkTask(in *weekplansv1.NewWeekPlanTask) (t *weekplansv1.NewWeekPlanTask,
 	if t.Link, ok = address(t.Link); !ok {
 		return nil, command.Invalid("link")
 	}
+	if t.PictureId = in.GetPictureId(); t.PictureId != "" && !command.IsUUID(t.PictureId) {
+		return nil, command.Invalid("picture_id")
+	}
+	if t.Table, err = checkTable(in.GetTable()); err != nil {
+		return nil, err
+	}
 	if len(in.GetSteps()) > MaxSteps {
 		return nil, command.Invalid("steps")
 	}
@@ -279,7 +285,7 @@ func (s *Service) SaveWeekPlan(ctx context.Context, req *weekplansv1.SaveWeekPla
 		if err != nil {
 			return fmt.Errorf("weekplans: saving a plan: %w", err)
 		}
-		if err := writeAreas(ctx, tx, x.ID, h.id, areas); err != nil {
+		if err := writeAreas(ctx, tx, p, x.ID, h.id, areas); err != nil {
 			return err
 		}
 		if req.GetRelease() && !h.released {
@@ -323,7 +329,7 @@ func release(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal,
 
 // writeAreas makes the areas and the tasks of the coach what the form says. A task keeps its ticks; the tasks of the child stay, without an area when
 // theirs goes.
-func writeAreas(ctx context.Context, tx pgx.Tx, studentID, planID string, areas []*weekplansv1.NewWeekPlanArea) error {
+func writeAreas(ctx context.Context, tx pgx.Tx, p session.Principal, studentID, planID string, areas []*weekplansv1.NewWeekPlanArea) error {
 	fail := func(err error) error { return fmt.Errorf("weekplans: saving the tasks: %w", err) }
 	keepAreas, keepTasks := []string{}, []string{}
 	for _, a := range areas {
@@ -358,7 +364,7 @@ func writeAreas(ctx context.Context, tx pgx.Tx, studentID, planID string, areas 
 			return fail(err)
 		}
 		for j, t := range a.Tasks {
-			if err := writeTask(ctx, tx, studentID, planID, a.Id, j+1, t); err != nil {
+			if err := writeTask(ctx, tx, p, studentID, planID, a.Id, j+1, t); err != nil {
 				return err
 			}
 		}
@@ -375,8 +381,14 @@ func writeAreas(ctx context.Context, tx pgx.Tx, studentID, planID string, areas 
 // writeTask saves a task of the coach with its steps. A task of a plan before that was the child's own stays one of hers; one
 // that is gone meanwhile, because she removed it, is saved as a new one: nothing the coach typed is lost. One that was decided since the form was opened, because
 // she ticked it off or another plan took it over or left it out, is refused: each task comes once (openTasks).
-func writeTask(ctx context.Context, tx pgx.Tx, studentID, planID, areaID string, place int, t *weekplansv1.NewWeekPlanTask) error {
+func writeTask(ctx context.Context, tx pgx.Tx, p session.Principal, studentID, planID, areaID string, place int, t *weekplansv1.NewWeekPlanTask) error {
 	fail := func(err error) error { return fmt.Errorf("weekplans: saving a task: %w", err) }
+	if t.PictureId != "" {
+		if err := checkPicture(ctx, tx, p, studentID, t.PictureId); err != nil {
+			return err
+		}
+	}
+	columns := append([]string{}, t.Table.GetColumns()...)
 	id := t.Id
 	if id == "" {
 		own, decided, from := false, false, t.TakenFrom
@@ -395,14 +407,25 @@ func writeTask(ctx context.Context, tx pgx.Tx, studentID, planID, areaID string,
 			}
 		}
 		if err := tx.QueryRow(ctx, `
-			INSERT INTO week_plan_tasks (plan_id, area_id, place, text, important, goal, material, link, own, taken_from)
-			VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9, NULLIF($10, '')::uuid) RETURNING task_id::text`,
-			planID, areaID, place, t.Text, t.Important, t.Goal, t.Material, t.Link, own, from).Scan(&id); err != nil {
+			INSERT INTO week_plan_tasks (plan_id, area_id, place, text, important, goal, material, link, own, taken_from, picture_id, table_columns, table_rows)
+			VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9, NULLIF($10, '')::uuid, NULLIF($11, '')::uuid, $12, $13) RETURNING task_id::text`,
+			planID, areaID, place, t.Text, t.Important, t.Goal, t.Material, t.Link, own, from, t.PictureId, columns, t.Table.GetRows()).Scan(&id); err != nil {
 			return fail(err)
 		}
+		if from != "" {
+			// What stands in the table comes along as far as the new one goes; in the plan before nothing is lost.
+			if _, err := tx.Exec(ctx, `
+				INSERT INTO week_plan_cells (task_id, line, position, text)
+				SELECT $1::uuid, line, position, text FROM week_plan_cells WHERE task_id = $2::uuid AND line <= $3 AND position <= $4`, id, from, t.Table.GetRows(), len(columns)); err != nil {
+				return fail(err)
+			}
+		}
+	} else if err := fits(ctx, tx, id, t.Table); err != nil {
+		return err
 	} else if _, err := tx.Exec(ctx, `
-		UPDATE week_plan_tasks SET area_id = $2::uuid, place = $3, text = $4, important = $5, goal = $6, material = $7, link = $8 WHERE task_id = $1::uuid`,
-		id, areaID, place, t.Text, t.Important, t.Goal, t.Material, t.Link); err != nil {
+		UPDATE week_plan_tasks SET area_id = $2::uuid, place = $3, text = $4, important = $5, goal = $6, material = $7, link = $8,
+			picture_id = NULLIF($9, '')::uuid, table_columns = $10, table_rows = $11 WHERE task_id = $1::uuid`,
+		id, areaID, place, t.Text, t.Important, t.Goal, t.Material, t.Link, t.PictureId, columns, t.Table.GetRows()); err != nil {
 		return fail(err)
 	}
 	kept := []string{}

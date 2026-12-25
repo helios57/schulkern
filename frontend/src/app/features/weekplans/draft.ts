@@ -14,6 +14,8 @@ export const MAX_AREAS = 12;
 export const MAX_TASKS = 40;
 export const MAX_STEPS = 20;
 export const MAX_TEXT = 300;
+export const MAX_COLUMNS = 4;
+export const MAX_ROWS = 15;
 const MAX_DAYS = 31;
 
 export interface StepDraft {
@@ -32,6 +34,12 @@ export interface TaskDraft {
   readonly material: string;
   readonly link: string;
   readonly takenFrom: string;
+  /** The picture, and the task it is read through; without one it is of the collection or her own. */
+  readonly pictureId: string;
+  readonly pictureTask: string;
+  /** The headings of the table, and how many lines it has. */
+  readonly columns: readonly string[];
+  readonly rows: number;
   readonly steps: readonly StepDraft[];
 }
 
@@ -63,6 +71,10 @@ export const newTask = (text = ''): TaskDraft => ({
   material: '',
   link: '',
   takenFrom: '',
+  pictureId: '',
+  pictureTask: '',
+  columns: [],
+  rows: 0,
   steps: [],
 });
 export const newArea = (name = '', tasks: readonly TaskDraft[] = []): AreaDraft => ({
@@ -83,6 +95,10 @@ export function taskDraft(t: WeekPlanTask, as: 'stored' | 'copy' | 'taken'): Tas
     material: t.material,
     link: t.link,
     takenFrom: as === 'taken' ? t.id : '',
+    pictureId: t.pictureId,
+    pictureTask: t.pictureId && t.id,
+    columns: t.table?.columns ?? [],
+    rows: t.table?.rows ?? 0,
     steps: t.steps.map((s) => ({
       key: key(),
       id: as === 'stored' ? s.id : '',
@@ -163,6 +179,8 @@ const empty = (t: TaskDraft) =>
   !t.goal.trim() &&
   !t.material.trim() &&
   !t.link.trim() &&
+  !t.pictureId &&
+  t.columns.length === 0 &&
   t.steps.every((s) => !s.text.trim());
 
 const URL = /^https?:\/\/[^\s@/]+(\/\S*)?$/i;
@@ -190,6 +208,7 @@ export function wrongIn(d: PlanDraft): Wrong | undefined {
     for (const t of a.tasks) {
       if (!empty(t) && !t.text.trim()) at.set(t.key, 'weekplans.error.text');
       else if (t.link.trim() && !URL.test(t.link.trim())) at.set(t.key, 'weekplans.error.link');
+      else if (t.columns.some((c) => !c.trim())) at.set(t.key, 'weekplans.error.heading');
     }
   });
   return out.days || out.areas || at.size > 0 ? out : undefined;
@@ -210,6 +229,8 @@ export function areasOf(d: PlanDraft): NewWeekPlanArea[] {
         material: t.material.trim(),
         link: t.link.trim(),
         takenFrom: t.takenFrom,
+        pictureId: t.pictureId,
+        table: t.columns.length > 0 ? { columns: t.columns.map((c) => c.trim()), rows: t.rows, cells: [] } : undefined,
         steps: t.steps.filter((s) => s.text.trim()).map((s) => ({ id: s.id, text: s.text.trim(), done: s.done })),
       })),
   }));

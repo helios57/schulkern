@@ -2,7 +2,7 @@
 
 - **Actors:** `UP-03` (OS Student Nora), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-14` (Info-only father Daniel), `UP-04` (Teacher/Coach Lukas), `UP-09` (School Admin), students Jonas, Finn, Mia and Elin (Lukas's coachees), teacher Daniel Ryser (*Theater*)
 - **Requirements:** `REQ-CUST-ACAD-001`, `REQ-CUST-ACAD-002`, `REQ-CUST-ACAD-006`, `REQ-CUST-ACAD-007`, `REQ-CUST-ACAD-008`–`REQ-CUST-ACAD-010`, `REQ-CUST-ACAD-012`, `REQ-CUST-ACAD-018`–`REQ-CUST-ACAD-021`, `REQ-CUST-ACAD-023`–`REQ-CUST-ACAD-025`, `REQ-CUST-ACAD-036`–`REQ-CUST-ACAD-039`, `REQ-CUST-ACAD-042`, `REQ-CUST-ACAD-045`–`REQ-CUST-ACAD-047`, `REQ-CUST-ACAD-050`, `REQ-CUST-ACAD-051`, `REQ-CUST-ACAD-053`, `REQ-CUST-ACAD-054`, `REQ-CUST-ACAD-057`, `REQ-CUST-ACAD-059`, `REQ-CUST-ACAD-064`, `REQ-CUST-ACAD-065`, `REQ-CUST-ACAD-097`, `REQ-CUST-COMM-005`, `REQ-CUST-COMM-008`, `REQ-CUST-COMM-009`, `REQ-CUST-GOV-021`, `REQ-TECH-SEC-004`, `REQ-TECH-SEC-009`, `REQ-TECH-SYS-011`, `REQ-TECH-QA-012`
-- **Features:** core + `epochs` for every step (Phase 2). Core + `weekplans` (Phase 9): S90, S91. Nora's plan from submission to report is `UJ-02`; decisions by coach and teacher are `UJ-16`.
+- **Features:** core + `epochs` for every step (Phase 2). Core + `weekplans` (Phase 9): S90, S91, S92. Nora's plan from submission to report is `UJ-02`; decisions by coach and teacher are `UJ-16`.
 - **Preconditions:**
   1. School, time windows, Epoch 2 and offerings as in `UJ-02`; today is `2026-10-06` (`clock.Clock`), the enrolment window is open until `2026-10-09 18:00`.
   2. Further released Epoch 2 offerings: *Kochen* (Mon W2, 1 WS, max 8, 5 requests), *Sport: Ballspiele* (Mon W4–W5, 2 WS), *Bewegung und Entspannung* (Mon W5, 1 WS), *Mathematik: Gleichungen* (Mon W5, 1.5 WS, rule *"Nur nach Absprache"*, Simon Hunziker), *Berufswahl* (Tue W1, 1 WS, rule *"ab OS 9"*, Petra Lang), *Freies Schreiben* (Tue W2, 1 WS), *Handarbeit* (Tue W3, 1 WS, max 10, 8 requests), *Englisch B1* (Wed W1, 1.5 WS, rule *"Englisch A2 besucht"*), *Schulgarten* (Thu W4, 1 WS), *Werken* (Thu W4, 1 WS, grades 1–6, `UP-04`), *Lesetagebuch* (no fixed time, 1 WS). *Holzwerkstatt II* has the topic *Vogelhaus*, completion criteria, three learning goals and the pass mark `60 %` (`UJ-14.S20`, `UJ-14.S21`).
@@ -11,7 +11,7 @@
   5. Subject colours: the setup of these steps sets *Werken* orange and *Mathematik* blue through `SetSubjectColour` (the same values as the result of `UJ-17.S63`, which itself starts from none); every other subject has none (neutral).
   6. For `UJ-15.S5`: the setup also releases the module *Lesecafé* without a subject (*ohne Fach*; Ruth Ammann, Fri W2, 1 WS, no maximum) in Epoch 2.
   7. For the steps dated before `2026-09-15` (the year planning and the series): the accounts of the staff, of the students with a login and of the guardians already exist and are active; the setup creates them so.
-- **Phone (390 px):** S1–S5, S9, S10, S13, S16–S20, S27, S28, S29, S32, S33, S34, S35, S36, S37, S38, S39, S40, S41, S42, S44, S45, S46, S47, S48, S49, S57, S58, S61, S62, S63, S68, S70, S71, S90, S91, E2 and E21 also run in the phone project (boards `Planner`, `Browse`, `OfferingInfo`, `MyWeek`, `Completions`, `Reports`, `SelfModule`, `SelfReflection`, `CoachPlans`, `WeekTaskPlan`); on the phone the planner shows one day at a time with the day tabs.
+- **Phone (390 px):** S1–S5, S9, S10, S13, S16–S20, S27, S28, S29, S32, S33, S34, S35, S36, S37, S38, S39, S40, S41, S42, S44, S45, S46, S47, S48, S49, S57, S58, S61, S62, S63, S68, S70, S71, S90, S91, S92, E2 and E21 also run in the phone project (boards `Planner`, `Browse`, `OfferingInfo`, `MyWeek`, `Completions`, `Reports`, `SelfModule`, `SelfReflection`, `CoachPlans`, `WeekTaskPlan`); on the phone the planner shows one day at a time with the day tabs.
 
 "Live" means within 2 s without reload (AGENTS.md §6). A step without `(screens: …)` is a Go integration test on the real binary; a clause marked *(Go)* is asserted by a Go test with the same step tag ([matrix](00-TRACEABILITY-MATRIX.md)).
 
@@ -245,6 +245,10 @@
 ### `UJ-15.S91` — The Child Looks Back on Her Week
 1. **Action:** `UP-03` clicks *Rückblick schreiben*, fills in *Fortschritte* and *Herausforderungen*, clicks another entry of the menu, stays, and saves; Mirjam Keller, who has two children with week plans, opens *Epochenplan* and chooses Nora (screens: `WeekTaskPlan`).
 2. **Expected:** Leaving with typed words asks first. After the save the two parts she filled in stand there. Mirjam Keller reads them and has no button to write or hide.
+
+### `UJ-15.S92` — The Child Fills In a Table
+1. **Action:** This week's plan of `UP-03` has *Lesetagebuch führen* with the table *gelesen / Titel*. She writes *Seiten 1 bis 9* and *Das Dorf am See* into the first line and loads the page again; `UP-04` and Mirjam Keller have her plan open (screens: `WeekTaskPlan`).
+2. **Expected:** Each cell is saved when she leaves it, and both words are there after the reload. `UP-04` sees them live. Mirjam Keller reads them and has no field to write in.
 
 ## Edge Cases
 

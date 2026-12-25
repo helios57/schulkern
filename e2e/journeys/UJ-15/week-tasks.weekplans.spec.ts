@@ -14,7 +14,7 @@ import {
   writePlan,
 } from '../../fixtures/week-tasks';
 
-// UJ-15.S90, S91: the child works with her week plan and looks back on her week (wish #518, feature weekplans; board WeekTaskPlan). Today is Monday,
+// UJ-15.S90 to S92: the child works with her week plan, fills in its table and looks back on her week (wish #518, feature weekplans; board WeekTaskPlan). Today is Monday,
 // 11 January 2027.
 
 const NORAH = 'Norah Keller';
@@ -123,5 +123,47 @@ test.describe('UJ-15 the week plan of a child', () => {
     await expect(mother.getByTestId('weekplan.tick')).toBeDisabled();
     await expect(mother.getByTestId('weekplan.own.add')).toHaveCount(0);
     await shot('UJ-15.S91', 'WeekTaskPlan', mother);
+  });
+
+  test('Nora fills in a table; her coach sees it live, her mother reads it @UJ-15.S92 @phone', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    const coach = await newPage();
+    await useSession(coach, 'karin');
+    await asAdmin(coach, server, async (rpc) => {
+      await levelsOn(rpc);
+      const table = { columns: ['gelesen', 'Titel'], rows: 2, cells: [] };
+      await writePlan(
+        rpc,
+        NORAH,
+        ['2027-01-11', '2027-01-15'],
+        [area('Lesen', { text: 'Lesetagebuch führen', table })],
+      );
+    });
+    await noraAccepts(coach, page, server, mail);
+    await useSession(coach, 'lukas');
+    await coach.goto('/week-plans');
+    await row(coach, 'Norah K.').getByTestId('weekplans.row.open').click();
+    await page.reload();
+    await openWeekPlans(page);
+    const cells = page.getByTestId('weekplan.cell');
+    await cells.nth(0).fill('Seiten 1 bis 9');
+    await cells.nth(1).fill('Das Dorf am See');
+    await cells.nth(2).focus();
+    await shot('UJ-15.S92', 'WeekTaskPlan');
+    await expect(coach.getByTestId('weekplan.cell').nth(1)).toHaveValue('Das Dorf am See');
+    await page.reload();
+    await expect(cells.nth(0)).toHaveValue('Seiten 1 bis 9');
+
+    const mother = await newPage();
+    await signIn(mother, server, mail, seed.people.mirjam.email);
+    await openWeekPlans(mother);
+    await mother.getByTestId('weekplan.child').nth(1).click();
+    await expect(mother.getByTestId('weekplan.cell').nth(1)).toHaveText('Das Dorf am See');
+    await expect(mother.locator('input[data-e2e="weekplan.cell"]')).toHaveCount(0);
   });
 });

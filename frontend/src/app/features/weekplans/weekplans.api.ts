@@ -1,9 +1,10 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { GrpcError, NG_GO_RPC_CLIENT } from 'nggorpc';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, toArray } from 'rxjs';
 import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import {
+  GetWeekPlanSettingsResponse,
   GetWeekPlanStartResponse,
   GetWeekPlansResponse,
   ListWeekPlansResponse,
@@ -12,9 +13,14 @@ import {
   SaveWeekPlanResponse,
   WeekPlanChoice,
   WeekPlanLevel,
+  WeekPlanOption,
+  WeekPlanPaper,
   WeekPlanServiceDefinition,
   WeekPlanSettingsServiceDefinition,
 } from '../../../gen/schulkern/weekplans/v1/weekplans';
+import { UnusableImageError, imageBytes } from '../../core/feedback/image';
+import type { I18nKey } from '../../core/i18n/i18n';
+import { pdfOf } from '../../core/lists/lists.api';
 import { Commands } from '../../core/rpc/attempt';
 import { EventStream } from '../../core/rpc/events';
 
@@ -25,6 +31,14 @@ const view = Role.ROLE_UNSPECIFIED;
 
 /** What the server refused, by its word; '' for a lost connection. */
 export const reasonOf = (error: unknown): string => (error instanceof GrpcError ? error.message : '');
+
+/** Why a picture was not added. */
+export function pictureProblem(error: unknown): I18nKey {
+  const reason = reasonOf(error);
+  if (error instanceof UnusableImageError || reason === 'data') return 'weekplans.picture.unusable';
+  if (reason === 'too_many') return 'weekplans.picture.many';
+  return reason === 'full' ? 'weekplans.picture.full' : 'weekplans.error.save';
+}
 
 /** The day so many days later, as the address holds it. */
 export function isoOf(day: LocalDate, later = 0): string {
@@ -134,6 +148,67 @@ export class WeekPlansApi {
   hide(planId: string, hidden: boolean): Promise<unknown> {
     return this.commands.send('hideWeekPlanReflection', { planId, hidden }, (request) =>
       this.transport.request(this.rpc, this.rpc.methods.hideWeekPlanReflection, request),
+    );
+  }
+
+  /** A cell is an attempt of its own: several of them are saved side by side. */
+  fill(taskId: string, line: number, position: number, text: string): Promise<unknown> {
+    return new Commands().send('saveWeekPlanCell', { taskId, line, position, text, view }, (request) =>
+      this.transport.request(this.rpc, this.rpc.methods.saveWeekPlanCell, request),
+    );
+  }
+
+  async picture(pictureId: string, taskId: string): Promise<Uint8Array> {
+    const read = this.rpc.methods.getWeekPlanPicture;
+    return (await firstValueFrom(this.transport.request(this.rpc, read, { pictureId, taskId, view }))).data;
+  }
+
+  async pictures(): Promise<WeekPlanOption[]> {
+    return (await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.listWeekPlanPictures, {}))).pictures;
+  }
+
+  /** A large photo is drawn smaller first; with a name the picture is for the collection of the school. */
+  async addPicture(file: File, name = ''): Promise<string> {
+    const data = await imageBytes(file, ['image/png', 'image/jpeg']);
+    const answer = await this.commands.send('addWeekPlanPicture', { name, data, school: name !== '' }, (request) =>
+      this.transport.request(this.rpc, this.rpc.methods.addWeekPlanPicture, request),
+    );
+    return answer.pictureId;
+  }
+
+  removePicture(pictureId: string): Promise<unknown> {
+    return this.commands.send('removeWeekPlanPicture', { pictureId }, (request) =>
+      this.transport.request(this.settings, this.settings.methods.removeWeekPlanPicture, request),
+    );
+  }
+
+  /** The plans with these ids as a PDF, or empty forms for the children with these. */
+  async print(
+    ids: string[],
+    empty: boolean,
+    paper: WeekPlanPaper,
+    reflection: boolean,
+  ): Promise<ReturnType<typeof pdfOf>> {
+    const request = { planIds: empty ? [] : ids, studentIds: empty ? ids : [], paper, reflection, view };
+    const pieces = this.transport.request(this.rpc, this.rpc.methods.printWeekPlans, request).pipe(toArray());
+    return pdfOf((await firstValueFrom(pieces)).map((p) => p.file!));
+  }
+
+  /** All released plans of a child as one PDF. */
+  async all(studentId: string): Promise<ReturnType<typeof pdfOf>> {
+    const pieces = this.transport
+      .request(this.rpc, this.rpc.methods.exportWeekPlans, { studentId, view })
+      .pipe(toArray());
+    return pdfOf((await firstValueFrom(pieces)).map((p) => p.file!));
+  }
+
+  keep(): Promise<GetWeekPlanSettingsResponse> {
+    return firstValueFrom(this.transport.request(this.settings, this.settings.methods.getWeekPlanSettings, {}));
+  }
+
+  saveKeep(keepYears: number, rowVersion: bigint): Promise<unknown> {
+    return this.commands.send('saveWeekPlanSettings', { keepYears, rowVersion }, (request) =>
+      this.transport.request(this.settings, this.settings.methods.saveWeekPlanSettings, request),
     );
   }
 

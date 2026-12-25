@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import type {
+  WeekPlanOption,
   GetWeekPlanStartResponse,
   OpenWeekPlanTask,
   WeekPlanReflection,
@@ -38,9 +39,12 @@ import {
   withoutDecided,
   wrongIn,
 } from './draft';
+import { WeekExtras } from './extras';
 import { WeekPlansApi, dayOf, reasonOf } from './weekplans.api';
 
 const REFUSED: Readonly<Record<string, I18nKey>> = {
+  table_filled: 'weekplans.error.tableFilled',
+  picture: 'weekplans.error.picture',
   days_taken: 'weekplans.error.taken',
   level_off: 'weekplans.error.off',
   student: 'weekplans.denied',
@@ -54,7 +58,7 @@ const REFUSED: Readonly<Record<string, I18nKey>> = {
  */
 @Component({
   selector: 'sk-week-plan-form-page',
-  imports: [BackLink, Button, DateDots, Field, Icon, Input, LeaveQuestion, RouterLink, SaveNote],
+  imports: [BackLink, Button, DateDots, Field, Icon, Input, LeaveQuestion, RouterLink, SaveNote, WeekExtras],
   templateUrl: './form.page.html',
   providers: [Leave],
   host: { class: 'sk-page' },
@@ -69,6 +73,9 @@ export class WeekPlanFormPage {
   protected readonly value = value;
   protected readonly checked = checked;
   protected readonly max = { areas: MAX_AREAS, tasks: MAX_TASKS, steps: MAX_STEPS, text: MAX_TEXT };
+
+  /** The pictures of the school to choose from. */
+  protected readonly collection = signal<readonly WeekPlanOption[]>([]);
 
   protected readonly student = this.route.paramMap.get('student') ?? '';
   private readonly planId = this.route.queryParamMap.get('plan') ?? '';
@@ -114,6 +121,10 @@ export class WeekPlanFormPage {
       dirty: () => !!this.draft() && saysOf(this.draft()!) !== this.before,
       discard: () => this.draft.set(undefined),
     });
+    this.api.pictures().then(
+      (list) => this.collection.set(list),
+      (error: unknown) => console.warn('the pictures of the school did not load', error),
+    );
     void this.load().catch((error: unknown) => {
       console.warn('the form of the week plan did not load', error);
       this.failed.set(REFUSED[reasonOf(error)] ?? 'weekplans.failed');
@@ -204,6 +215,8 @@ export class WeekPlanFormPage {
     if (t.goal) parts.push(this.i18n.t('weekplans.goal'));
     if (t.material) parts.push(this.i18n.t('weekplans.material'));
     if (t.link) parts.push(this.i18n.t('weekplans.link'));
+    if (t.pictureId) parts.push(this.i18n.t('weekplans.picture'));
+    if (t.columns.length > 0) parts.push(this.i18n.t('weekplans.table'));
     return parts.join(' · ');
   }
 

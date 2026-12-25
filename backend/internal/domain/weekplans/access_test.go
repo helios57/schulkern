@@ -259,7 +259,7 @@ func TestReflection_sealedAndNowhereElse(t *testing.T) {
 	// A value that does not open is neither empty nor written over.
 	other, err := crypto.ParseKeys(crypto.NewKeySpec())
 	s.ok(err)
-	lost := weekplans.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(s.log, nil)), other, nil)
+	lost := weekplans.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(s.log, nil)), other, nil, s.blobs)
 	out, err := lost.GetWeekPlans(norah, &weekplansv1.GetWeekPlansRequest{})
 	s.ok(err)
 	if r := out.Plan.Reflection; !r.Unreadable || r.Challenges != "" || r.RowVersion != 1 {

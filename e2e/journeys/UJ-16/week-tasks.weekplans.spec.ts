@@ -1,10 +1,12 @@
 import { expect, test } from '../../fixtures';
 import { notices } from '../../fixtures/decide';
+import { bytesOf, downloadOf, pdfLines, pdfPages } from '../../fixtures/exports';
 import { signIn, useSession } from '../../fixtures/login';
 import { noraAccepts } from '../../fixtures/planner';
 import { seed } from '../../fixtures/seed';
 import {
   AREAS,
+  PICTURE,
   area,
   areaOf,
   asAdmin,
@@ -17,7 +19,7 @@ import {
   writePlan,
 } from '../../fixtures/week-tasks';
 
-// UJ-16.S100 to S105, E102: the coach makes the week plans of her coachees (wish #518, feature weekplans; boards WeekTasks, WeekTaskPlan, WeekTaskForm,
+// UJ-16.S100 to S105, S107 to S109, E102: the coach makes the week plans of her coachees (wish #518, feature weekplans; boards WeekTasks, WeekTaskPlan, WeekTaskForm,
 // WeekTaskLevels). Karin Tobler and Lukas Meier use the sessions of the setup project. Today is Monday, 11 January 2027.
 
 const NORAH = 'Norah Keller';
@@ -40,7 +42,7 @@ test.describe('UJ-16 the week plans', () => {
     await useSession(page, 'karin');
     await page.goto('/');
     await openWeekPlans(page);
-    await expect(page.getByTestId('weekplans.off')).toContainText('Schalte sie unter «Stufen und Vorlage» ein.');
+    await expect(page.getByTestId('weekplans.off')).toContainText('Schalte sie unter «Einstellungen» ein.');
     await shot('UJ-16.S100', 'WeekTasks');
     await page.getByTestId('weekplans.levels').click();
     const level = page.getByTestId('level').filter({ hasText: 'Primarschule' });
@@ -299,6 +301,161 @@ test.describe('UJ-16 the week plans', () => {
     await expect(mother.getByTestId('weekplan.reflection.text.challenges')).toHaveText('Gut, aber etwas viel aufs Mal');
     for (const action of ['own.add', 'reflection.edit', 'reflection.hide', 'edit', 'new'])
       await expect(mother.getByTestId(`weekplan.${action}`)).toHaveCount(0);
+  });
+
+  test('Lukas prints two weeks to a page for two coachees, and an empty form @UJ-16.S107 @phone', async ({
+    page,
+    server,
+    newPage,
+    shot,
+  }) => {
+    const office = await newPage();
+    await useSession(office, 'karin');
+    await asAdmin(office, server, async (rpc) => {
+      await levelsOn(rpc);
+      await writePlan(rpc, NORAH, THIS_WEEK, [area('Lesen', 'Buch weiterlesen ab Seite 56')]);
+      await writePlan(rpc, LEO, THIS_WEEK, [area('Rechnen', 'Einmaleins 6er-Reihe')]);
+    });
+    await useSession(page, 'lukas');
+    await page.goto('/week-plans');
+    for (const name of ['Norah K.', 'Leo K.']) await row(page, name).getByTestId('weekplans.row.pick').check();
+    await page.getByTestId('weekplans.many.print').click();
+    await page.getByTestId('weekprint.compact').check();
+    await page.getByTestId('weekprint.reflection').check();
+    await expect(page.getByTestId('weekprint.hidden')).toHaveText('Ausgeblendete Rückblicke werden nie gedruckt.');
+    await shot('UJ-16.S107', 'WeekTasks');
+    const go = () => page.getByTestId('weekprint.go').click();
+    const file = await downloadOf(page, go);
+    expect(file.suggestedFilename()).toBe('wochenplan-2027-01-11.pdf');
+    const two = await bytesOf(file);
+    const lines = pdfLines(two);
+    expect(pdfPages(two)).toBe(2);
+    for (const text of [
+      'Wochenplan von Leo K.',
+      'Einmaleins 6er-Reihe',
+      'Wochenplan von Norah K.',
+      'Herausforderungen',
+    ])
+      expect(lines).toContain(text);
+    expect(lines.filter((l) => l === '11.01.2027 bis 15.01.2027')).toHaveLength(2);
+    expect(lines.filter((l) => l.startsWith('vom ____'))).toHaveLength(2);
+
+    await row(page, 'Leo K.').getByTestId('weekplans.row.open').click();
+    await page.getByTestId('weekplan.print').click();
+    await page.getByTestId('weekprint.empty').check();
+    await shot('UJ-16.S107', 'WeekTaskPlan');
+    const empty = await bytesOf(await downloadOf(page, go));
+    expect(pdfPages(empty)).toBe(1);
+    expect(pdfLines(empty)).toContain('Rechnen');
+    expect(pdfLines(empty)).not.toContain('Einmaleins 6er-Reihe');
+  });
+
+  test('a picture of the school, one of his own and a table in a plan @UJ-16.S108 @phone', async ({
+    page,
+    server,
+    newPage,
+    shot,
+  }) => {
+    const office = await newPage();
+    await useSession(office, 'karin');
+    await asAdmin(office, server, (rpc) => levelsOn(rpc));
+    await office.goto('/week-plans/levels');
+    await expect(office.getByTestId('weekplans.pictures.rule')).toHaveText(
+      'Bitte nur Bilder verwenden, die wir verwenden dürfen, und keine Fotos von Kindern.',
+    );
+    await office.getByTestId('weekplans.pictures.name').fill('Buch');
+    await office.getByTestId('weekplans.pictures.add').setInputFiles(PICTURE);
+    await expect(office.getByTestId('weekplans.pictures.item')).toContainText('Buch');
+    await expect(office.getByTestId('weekplan.picture')).toBeVisible();
+    await shot('UJ-16.S108', 'WeekTaskLevels', office);
+
+    await useSession(page, 'lukas');
+    await page.goto('/week-plans');
+    await row(page, 'Leo K.').getByTestId('weekplans.row.new').click();
+    const reading = page.getByTestId('planform.area').first();
+    await reading.getByTestId('planform.task.add').click();
+    await reading.getByTestId('planform.task.text').fill('Lesetagebuch führen');
+    await reading.getByTestId('planform.task.details').click();
+    await expect(page.getByTestId('planform.picture.rule')).toContainText('keine Fotos von Kindern');
+    await page.getByTestId('planform.picture.upload').setInputFiles({
+      name: 'notizen.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('kein Bild'),
+    });
+    await expect(page.getByTestId('planform.picture.failed')).toContainText('Dieses Bild kann Schulkern nicht lesen.');
+    await page.getByTestId('planform.picture.pick').selectOption({ label: 'Buch' });
+    await expect(page.getByTestId('weekplan.picture')).toBeVisible();
+    await page.getByTestId('planform.table.add').click();
+    await page.getByTestId('planform.table.column').nth(0).fill('gelesen');
+    await page.getByTestId('planform.table.column').nth(1).fill('Titel');
+    await page.getByTestId('planform.table.rows').selectOption('2');
+    await shot('UJ-16.S108', 'WeekTaskForm');
+    await reading.getByTestId('planform.task.details').click();
+    await reading.getByTestId('planform.task.add').click();
+    await reading.getByTestId('planform.task.text').nth(1).fill('Buch weiterlesen');
+    await reading.getByTestId('planform.task.details').nth(1).click();
+    await page.getByTestId('planform.picture.upload').setInputFiles(PICTURE);
+    await expect(page.getByTestId('weekplan.picture')).toBeVisible();
+    await page.getByTestId('planform.release').click();
+
+    await expect(page.getByTestId('weekplan.picture')).toHaveCount(2);
+    const diary = taskOf(page, 'Lesetagebuch führen');
+    await expect(diary.getByRole('columnheader')).toHaveText(['gelesen', 'Titel']);
+    const cells = diary.getByTestId('weekplan.cell');
+    await expect(cells).toHaveCount(4);
+    await cells.first().fill('Seiten 1 bis 9');
+    await cells.nth(1).focus();
+    await expect(diary.getByTestId('weekplan.cell.failed')).toHaveCount(0);
+    await page.getByTestId('weekplan.edit').click();
+    await page.getByTestId('planform.task.details').first().click();
+    await expect(page.getByTestId('weekplan.picture')).toBeVisible();
+    await page.getByTestId('planform.table.remove').click();
+    await page.getByTestId('planform.save').click();
+    await expect(page.getByTestId('planform.refused')).toContainText('In einer Tabelle steht schon etwas');
+  });
+
+  test('how long the plans stay is a setting, and Mirjam has them as a file without the hidden look back @UJ-16.S109 @phone', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    await useSession(page, 'karin');
+    await asAdmin(page, server, async (rpc) => {
+      await levelsOn(rpc);
+      await writePlan(rpc, LEO, ['2027-01-04', '2027-01-08'], [area('Lesen', 'Buch weiterlesen ab Seite 31')]);
+      await writePlan(rpc, LEO, THIS_WEEK, [area('Rechnen', 'Einmaleins 6er-Reihe')]);
+      await writePlan(rpc, LEO, ['2027-01-18', '2027-01-22'], [area('Rechnen', 'Noch geheim')], true);
+    });
+    await page.goto('/week-plans/levels');
+    await expect(page.getByTestId('weekplans.keep.years')).toHaveValue('1');
+    await page.getByTestId('weekplans.keep.years').selectOption('2');
+    await page.getByTestId('weekplans.keep.save').click();
+    await expect(page.getByTestId('weekplans.keep.saved')).toHaveText('Gespeichert');
+    await shot('UJ-16.S109', 'WeekTaskLevels');
+    await page.goto('/audit');
+    await expect(page.getByText('Wochenpläne nach dem Austritt behalten: 2 Jahre, vorher: 1')).toBeVisible();
+    await page.goto('/week-plans');
+    await row(page, 'Leo K.').getByTestId('weekplans.row.open').click();
+    await page.getByTestId('weekplan.reflection.edit').click();
+    await page.getByTestId('weekplan.reflection.challenges').fill('Sehr persönlich');
+    await page.getByTestId('weekplan.reflection.save').click();
+    await page.getByTestId('weekplan.reflection.hide').check();
+    await expect(page.getByTestId('weekplan.reflection.hidden')).toBeVisible();
+
+    const mother = await newPage();
+    await signIn(mother, server, mail, seed.people.mirjam.email);
+    await openWeekPlans(mother);
+    await expect(mother.getByTestId('weekplan.title')).toHaveText('Wochenplan von Leo K.');
+    await shot('UJ-16.S109', 'WeekTaskPlan', mother);
+    const file = await downloadOf(mother, () => mother.getByTestId('weekplan.all').click());
+    expect(file.suggestedFilename()).toBe('wochenplaene-2027-01-11.pdf');
+    const lines = pdfLines(await bytesOf(file));
+    const at = ['Buch weiterlesen ab Seite 31', 'Einmaleins 6er-Reihe'].map((text) => lines.indexOf(text));
+    expect(at[0]).toBeGreaterThan(-1);
+    expect(at[1]).toBeGreaterThan(at[0]!);
+    for (const text of ['Noch geheim', 'Sehr persönlich', 'Rückblick']) expect(lines).not.toContain(text);
   });
 
   test('Karin saved the plan meanwhile: Lukas’s words stay until he loads the new state; a wrong link and a taken day are refused @UJ-16.E102', async ({

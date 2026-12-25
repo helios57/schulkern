@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import type {
   GetWeekPlansResponse,
   WeekPlan,
@@ -11,12 +13,16 @@ import { BackLink } from '../../core/back-link';
 import { I18n } from '../../core/i18n/i18n';
 import { Leave, LeaveQuestion } from '../../core/leave';
 import { checked, numericDate, value } from '../../core/people/labels';
+import { saveFile } from '../../core/save-file';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { MAX_TEXT } from './draft';
+import { WeekPicture } from './picture';
+import { WeekPrint } from './print-card';
 import { ReflectionCard } from './reflection-card';
+import { WeekTable } from './task-table';
 import { WeekPlansApi, reasonOf } from './weekplans.api';
 
 /** The plan with a task changed. */
@@ -32,7 +38,20 @@ function changed(plan: WeekPlan, taskId: string, change: (t: WeekPlanTask) => We
  */
 @Component({
   selector: 'sk-week-plan-child-page',
-  imports: [BackLink, Button, Chip, Field, Icon, Input, LeaveQuestion, ReflectionCard, RouterLink],
+  imports: [
+    BackLink,
+    Button,
+    Chip,
+    Field,
+    Icon,
+    Input,
+    LeaveQuestion,
+    ReflectionCard,
+    RouterLink,
+    WeekPicture,
+    WeekPrint,
+    WeekTable,
+  ],
   templateUrl: './child.page.html',
   providers: [Leave],
   host: { class: 'sk-page' },
@@ -69,6 +88,12 @@ export class WeekPlanChildPage {
   protected readonly editing = signal('');
   /** *Entwurf löschen* was clicked. */
   protected readonly removing = signal(false);
+  protected readonly printing = signal(false);
+  protected readonly printed = computed(() => (this.plan() ? [this.plan()!.id] : []));
+  /** Whoever makes her plans prints an empty form too. */
+  protected readonly forms = computed(() => (this.data()?.canEdit ? [this.data()!.studentId] : []));
+  protected readonly hasReleased = computed(() => !!this.data()?.plans.some((p) => p.released));
+  private readonly document = inject(DOCUMENT);
 
   protected readonly at = computed(() => {
     const d = this.data();
@@ -186,6 +211,15 @@ export class WeekPlanChildPage {
       await this.api.removeOwn(task.id);
       this.stop();
     });
+  }
+
+  /** All her released plans as one file. */
+  protected keep(): Promise<void> {
+    return this.act(async () => saveFile(this.document, await this.api.all(this.data()!.studentId)));
+  }
+
+  protected date(d: LocalDate): string {
+    return numericDate(d);
   }
 
   protected release(plan: WeekPlan): Promise<void> {

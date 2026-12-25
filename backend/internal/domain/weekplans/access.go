@@ -29,6 +29,8 @@ type sight struct {
 	coach bool
 	// own is the child herself.
 	own bool
+	// gone is the last day of a child who has left; zero for one who is here.
+	gone time.Time
 }
 
 // ticks reports whether the caller ticks off.
@@ -98,6 +100,7 @@ func (s *Service) sights(ctx context.Context, db people.Querier, now time.Time, 
 	for _, x := range former {
 		x.read = p.Roles.Has(authz.RoleSchoolAdmin) && !own[x.ID]
 		x.coach = x.read
+		x.gone = left[x.ID].Last
 		list = append(list, x)
 	}
 	if err := family(ctx, db, today, p, list); err != nil {

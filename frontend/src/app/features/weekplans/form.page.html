@@ -301,6 +301,7 @@
                         data-e2e="planform.task.link"
                       />
                     </sk-field>
+                    <sk-week-extras [task]="t" [collection]="collection()" (changed)="setTask(a, t.key, $event)" />
                   </div>
                 } @else if (more(t); as text) {
                   <p class="sk-xs sk-muted sk-m0" data-e2e="planform.task.more">{{ text }}</p>

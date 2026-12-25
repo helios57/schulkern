@@ -17,6 +17,8 @@ type Page struct {
 	b *bytes.Buffer
 	// logo is the logo a header on the page draws; nil for none.
 	logo image.Image
+	// pictures are what the page shows besides, each once: /P1, /P2 and so on.
+	pictures []*Picture
 }
 
 // NewPage returns an empty page.
@@ -122,7 +124,7 @@ func Compose(pages []*Page) []byte { return ComposeAbout(pages, About{}) }
 
 // ComposeAbout returns the pages as a document that says its title and its language.
 func ComposeAbout(pages []*Page, about About) []byte {
-	bufs, logos := make([]*bytes.Buffer, len(pages)), make([]image.Image, len(pages))
+	bufs, logos, pictures := make([]*bytes.Buffer, len(pages)), make([]image.Image, len(pages)), make([][]*Picture, len(pages))
 	// A page without a header has the logo of the one before it, the pages before the first header that of the header.
 	var logo image.Image
 	for _, p := range pages {
@@ -135,9 +137,9 @@ func ComposeAbout(pages []*Page, about About) []byte {
 		if p.logo != nil {
 			logo = p.logo
 		}
-		bufs[i], logos[i] = p.b, logo
+		bufs[i], logos[i], pictures[i] = p.b, logo, p.pictures
 	}
-	return assemble(bufs, logos, about)
+	return assemble(bufs, logos, pictures, about)
 }
 
 func font(bold bool) string {

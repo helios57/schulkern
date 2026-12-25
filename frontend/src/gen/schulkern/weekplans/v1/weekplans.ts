@@ -19,6 +19,49 @@ export const protobufFileName = "schulkern/weekplans/v1/weekplans.proto";
  * week is stored sealed; no answer of a command, event, log line or error holds a word of a plan or of a look back.
  */
 
+/** How plans are printed. */
+export enum WeekPlanPaper {
+  /** WEEK_PLAN_PAPER_UNSPECIFIED - Not said. */
+  WEEK_PLAN_PAPER_UNSPECIFIED = 0,
+  /** WEEK_PLAN_PAPER_LARGE - One plan to a page, in large letters and with the pictures. */
+  WEEK_PLAN_PAPER_LARGE = 1,
+  /** WEEK_PLAN_PAPER_COMPACT - Two weeks to a page: the plan, and below it the next released one of the child, or an empty form for the next week. */
+  WEEK_PLAN_PAPER_COMPACT = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function weekPlanPaperFromJSON(object: any): WeekPlanPaper {
+  switch (object) {
+    case 0:
+    case "WEEK_PLAN_PAPER_UNSPECIFIED":
+      return WeekPlanPaper.WEEK_PLAN_PAPER_UNSPECIFIED;
+    case 1:
+    case "WEEK_PLAN_PAPER_LARGE":
+      return WeekPlanPaper.WEEK_PLAN_PAPER_LARGE;
+    case 2:
+    case "WEEK_PLAN_PAPER_COMPACT":
+      return WeekPlanPaper.WEEK_PLAN_PAPER_COMPACT;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return WeekPlanPaper.UNRECOGNIZED;
+  }
+}
+
+export function weekPlanPaperToJSON(object: WeekPlanPaper): string {
+  switch (object) {
+    case WeekPlanPaper.WEEK_PLAN_PAPER_UNSPECIFIED:
+      return "WEEK_PLAN_PAPER_UNSPECIFIED";
+    case WeekPlanPaper.WEEK_PLAN_PAPER_LARGE:
+      return "WEEK_PLAN_PAPER_LARGE";
+    case WeekPlanPaper.WEEK_PLAN_PAPER_COMPACT:
+      return "WEEK_PLAN_PAPER_COMPACT";
+    case WeekPlanPaper.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 /** Something to choose in a filter. */
 export interface WeekPlanOption {
   /** The id. */
@@ -163,6 +206,8 @@ export interface GetWeekPlansResponse {
   canReflect: boolean;
   /** The caller hides the look back and shows it again. */
   canHide: boolean;
+  /** The day on which the plans of a child who has left are deleted; unset while she is at the school. */
+  deletedOn: LocalDate | undefined;
 }
 
 /** A plan. */
@@ -225,6 +270,20 @@ export interface WeekPlanTask {
   done: boolean;
   /** Its steps. */
   steps: WeekPlanStep[];
+  /** Its picture; empty for none. */
+  pictureId: string;
+  /** Its table to fill in; unset for none. */
+  table: WeekPlanTable | undefined;
+}
+
+/** A small table to fill in. */
+export interface WeekPlanTable {
+  /** The headings, one to four of at most 40 characters. */
+  columns: string[];
+  /** How many lines it has, at most 15. */
+  rows: number;
+  /** What is filled in, line by line, an empty text for an empty cell; a save of the plan ignores it. */
+  cells: string[];
 }
 
 /** A step of a task. */
@@ -373,8 +432,15 @@ export interface NewWeekPlanTask {
   link: string;
   /** Its steps in their order. */
   steps: NewWeekPlanStep[];
-  /** For a new task: the open task of a plan before it comes from. A task of the child stays one of hers; one that is gone meanwhile is saved as a new task. */
+  /**
+   * For a new task: the open task of a plan before it comes from. A task of the child stays one of hers; one that is gone meanwhile is saved as a new task.
+   * What was filled in to its table comes along.
+   */
   takenFrom: string;
+  /** Its picture: of the collection, one the caller added, or one a task of the child has already; empty for none. */
+  pictureId: string;
+  /** Its table; unset for none. One that is filled in never gets smaller than what stands in it. */
+  table: WeekPlanTable | undefined;
 }
 
 /** A step to save. */
@@ -584,6 +650,150 @@ export interface WeekPlansChanged {
   studentId: string;
   /** The plan. */
   planId: string;
+}
+
+/** The request of SaveWeekPlanCell. */
+export interface SaveWeekPlanCellRequest {
+  /** Once per command. */
+  idempotencyKey: string;
+  /** The task. */
+  taskId: string;
+  /** The line, from 1 on. */
+  line: number;
+  /** The column, from 1 on. */
+  position: number;
+  /** What to write, at most 100 characters; empty empties the cell. */
+  text: string;
+  /** The view of a person with several roles; it narrows her rights to it and never gives one. */
+  view: Role;
+}
+
+/** The answer of SaveWeekPlanCell. */
+export interface SaveWeekPlanCellResponse {
+}
+
+/** The request of AddWeekPlanPicture. */
+export interface AddWeekPlanPictureRequest {
+  /** Once per command. */
+  idempotencyKey: string;
+  /** What it shows, at most 80 characters; needed for the collection. */
+  name: string;
+  /** The file, a JPEG or a PNG of at most 200 KiB. */
+  data: Uint8Array;
+  /** For the collection of the school. */
+  school: boolean;
+}
+
+/** The answer of AddWeekPlanPicture. */
+export interface AddWeekPlanPictureResponse {
+  /** The picture. */
+  pictureId: string;
+}
+
+/** The request of ListWeekPlanPictures. */
+export interface ListWeekPlanPicturesRequest {
+}
+
+/** The answer of ListWeekPlanPictures. */
+export interface ListWeekPlanPicturesResponse {
+  /** The pictures by name. */
+  pictures: WeekPlanOption[];
+}
+
+/** The request of GetWeekPlanPicture. */
+export interface GetWeekPlanPictureRequest {
+  /** The picture. */
+  pictureId: string;
+  /** The task that has it; empty for one of the collection or one the caller added. */
+  taskId: string;
+  /** The view of a person with several roles; it narrows her rights to it and never gives one. */
+  view: Role;
+}
+
+/** The answer of GetWeekPlanPicture. */
+export interface GetWeekPlanPictureResponse {
+  /** The picture, a JPEG. */
+  data: Uint8Array;
+}
+
+/** The request of PrintWeekPlans. */
+export interface PrintWeekPlansRequest {
+  /** The plans, at most 100; none for empty forms. */
+  planIds: string[];
+  /** The children to print empty forms for, at most 100: with the areas of their latest plan, else those of their level. Empty for filled plans. */
+  studentIds: string[];
+  /** Large or compact. */
+  paper: WeekPlanPaper;
+  /** With the look back, or lines to write it by hand. */
+  reflection: boolean;
+  /** The view of a person with several roles; it narrows her rights to it and never gives one. */
+  view: Role;
+}
+
+/** A piece of the file of PrintWeekPlans. */
+export interface PrintWeekPlansResponse {
+  /** The piece; the pieces together are the PDF. */
+  file: WeekPlanFile | undefined;
+}
+
+/** A piece of a file. */
+export interface WeekPlanFile {
+  /** The name of the file, in every piece. */
+  fileName: string;
+  /** The bytes, at most 240 KiB. */
+  data: Uint8Array;
+}
+
+/** The request of ExportWeekPlans. */
+export interface ExportWeekPlansRequest {
+  /** The child. */
+  studentId: string;
+  /** The view of a person with several roles; it narrows her rights to it and never gives one. */
+  view: Role;
+}
+
+/** A piece of the file of ExportWeekPlans. */
+export interface ExportWeekPlansResponse {
+  /** The piece; the pieces together are the PDF. */
+  file: WeekPlanFile | undefined;
+}
+
+/** The request of GetWeekPlanSettings. */
+export interface GetWeekPlanSettingsRequest {
+}
+
+/** The answer of GetWeekPlanSettings. */
+export interface GetWeekPlanSettingsResponse {
+  /** How many years the plans stay after a child has left, 1 to 10. */
+  keepYears: number;
+  /** The version. */
+  rowVersion: bigint;
+}
+
+/** The request of SaveWeekPlanSettings. */
+export interface SaveWeekPlanSettingsRequest {
+  /** Once per command. */
+  idempotencyKey: string;
+  /** How many years the plans stay after a child has left, 1 to 10. */
+  keepYears: number;
+  /** The version the form was opened with. */
+  rowVersion: bigint;
+}
+
+/** The answer of SaveWeekPlanSettings. */
+export interface SaveWeekPlanSettingsResponse {
+}
+
+/** The request of RemoveWeekPlanPicture. */
+export interface RemoveWeekPlanPictureRequest {
+  /** Once per command. */
+  idempotencyKey: string;
+  /** The picture. */
+  pictureId: string;
+}
+
+/** The answer of RemoveWeekPlanPicture. */
+export interface RemoveWeekPlanPictureResponse {
 }
 
 function createBaseWeekPlanOption(): WeekPlanOption {
@@ -1739,6 +1949,7 @@ function createBaseGetWeekPlansResponse(): GetWeekPlansResponse {
     canAdd: false,
     canReflect: false,
     canHide: false,
+    deletedOn: undefined,
   };
 }
 
@@ -1773,6 +1984,9 @@ export const GetWeekPlansResponse: MessageFns<GetWeekPlansResponse> = {
     }
     if (message.canHide !== false) {
       writer.uint32(80).bool(message.canHide);
+    }
+    if (message.deletedOn !== undefined) {
+      LocalDate.encode(message.deletedOn, writer.uint32(90).fork()).join();
     }
     return writer;
   },
@@ -1870,6 +2084,14 @@ export const GetWeekPlansResponse: MessageFns<GetWeekPlansResponse> = {
             message.canHide = reader.bool();
             continue;
           }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.deletedOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1920,6 +2142,11 @@ export const GetWeekPlansResponse: MessageFns<GetWeekPlansResponse> = {
         : isSet(object.can_hide)
         ? globalThis.Boolean(object.can_hide)
         : false,
+      deletedOn: isSet(object.deletedOn)
+        ? LocalDate.fromJSON(object.deletedOn)
+        : isSet(object.deleted_on)
+        ? LocalDate.fromJSON(object.deleted_on)
+        : undefined,
     };
   },
 
@@ -1955,6 +2182,9 @@ export const GetWeekPlansResponse: MessageFns<GetWeekPlansResponse> = {
     if (message.canHide !== false) {
       obj.canHide = message.canHide;
     }
+    if (message.deletedOn !== undefined) {
+      obj.deletedOn = LocalDate.toJSON(message.deletedOn);
+    }
     return obj;
   },
 
@@ -1973,6 +2203,9 @@ export const GetWeekPlansResponse: MessageFns<GetWeekPlansResponse> = {
     message.canAdd = object.canAdd ?? false;
     message.canReflect = object.canReflect ?? false;
     message.canHide = object.canHide ?? false;
+    message.deletedOn = (object.deletedOn !== undefined && object.deletedOn !== null)
+      ? LocalDate.fromPartial(object.deletedOn)
+      : undefined;
     return message;
   },
 };
@@ -2338,7 +2571,19 @@ export const WeekPlanArea: MessageFns<WeekPlanArea> = {
 };
 
 function createBaseWeekPlanTask(): WeekPlanTask {
-  return { id: "", text: "", important: false, goal: "", material: "", link: "", own: false, done: false, steps: [] };
+  return {
+    id: "",
+    text: "",
+    important: false,
+    goal: "",
+    material: "",
+    link: "",
+    own: false,
+    done: false,
+    steps: [],
+    pictureId: "",
+    table: undefined,
+  };
 }
 
 export const WeekPlanTask: MessageFns<WeekPlanTask> = {
@@ -2369,6 +2614,12 @@ export const WeekPlanTask: MessageFns<WeekPlanTask> = {
     }
     for (const v of message.steps) {
       WeekPlanStep.encode(v!, writer.uint32(74).fork()).join();
+    }
+    if (message.pictureId !== "") {
+      writer.uint32(82).string(message.pictureId);
+    }
+    if (message.table !== undefined) {
+      WeekPlanTable.encode(message.table, writer.uint32(90).fork()).join();
     }
     return writer;
   },
@@ -2458,6 +2709,22 @@ export const WeekPlanTask: MessageFns<WeekPlanTask> = {
             message.steps.push(WeekPlanStep.decode(reader, reader.uint32()));
             continue;
           }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.pictureId = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.table = WeekPlanTable.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2481,6 +2748,12 @@ export const WeekPlanTask: MessageFns<WeekPlanTask> = {
       own: isSet(object.own) ? globalThis.Boolean(object.own) : false,
       done: isSet(object.done) ? globalThis.Boolean(object.done) : false,
       steps: globalThis.Array.isArray(object?.steps) ? object.steps.map((e: any) => WeekPlanStep.fromJSON(e)) : [],
+      pictureId: isSet(object.pictureId)
+        ? globalThis.String(object.pictureId)
+        : isSet(object.picture_id)
+        ? globalThis.String(object.picture_id)
+        : "",
+      table: isSet(object.table) ? WeekPlanTable.fromJSON(object.table) : undefined,
     };
   },
 
@@ -2513,6 +2786,12 @@ export const WeekPlanTask: MessageFns<WeekPlanTask> = {
     if (message.steps?.length) {
       obj.steps = message.steps.map((e) => WeekPlanStep.toJSON(e));
     }
+    if (message.pictureId !== "") {
+      obj.pictureId = message.pictureId;
+    }
+    if (message.table !== undefined) {
+      obj.table = WeekPlanTable.toJSON(message.table);
+    }
     return obj;
   },
 
@@ -2530,6 +2809,111 @@ export const WeekPlanTask: MessageFns<WeekPlanTask> = {
     message.own = object.own ?? false;
     message.done = object.done ?? false;
     message.steps = object.steps?.map((e) => WeekPlanStep.fromPartial(e)) || [];
+    message.pictureId = object.pictureId ?? "";
+    message.table = (object.table !== undefined && object.table !== null)
+      ? WeekPlanTable.fromPartial(object.table)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseWeekPlanTable(): WeekPlanTable {
+  return { columns: [], rows: 0, cells: [] };
+}
+
+export const WeekPlanTable: MessageFns<WeekPlanTable> = {
+  encode(message: WeekPlanTable, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.columns) {
+      writer.uint32(10).string(v!);
+    }
+    if (message.rows !== 0) {
+      writer.uint32(16).int32(message.rows);
+    }
+    for (const v of message.cells) {
+      writer.uint32(26).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): WeekPlanTable {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseWeekPlanTable();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.columns.push(reader.string());
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.rows = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.cells.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): WeekPlanTable {
+    return {
+      columns: globalThis.Array.isArray(object?.columns) ? object.columns.map((e: any) => globalThis.String(e)) : [],
+      rows: isSet(object.rows) ? globalThis.Number(object.rows) : 0,
+      cells: globalThis.Array.isArray(object?.cells) ? object.cells.map((e: any) => globalThis.String(e)) : [],
+    };
+  },
+
+  toJSON(message: WeekPlanTable): unknown {
+    const obj: any = {};
+    if (message.columns?.length) {
+      obj.columns = message.columns;
+    }
+    if (message.rows !== 0) {
+      obj.rows = Math.round(message.rows);
+    }
+    if (message.cells?.length) {
+      obj.cells = message.cells;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<WeekPlanTable>): WeekPlanTable {
+    return WeekPlanTable.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<WeekPlanTable>): WeekPlanTable {
+    const message = createBaseWeekPlanTable();
+    message.columns = object.columns?.map((e) => e) || [];
+    message.rows = object.rows ?? 0;
+    message.cells = object.cells?.map((e) => e) || [];
     return message;
   },
 };
@@ -3728,7 +4112,18 @@ export const NewWeekPlanArea: MessageFns<NewWeekPlanArea> = {
 };
 
 function createBaseNewWeekPlanTask(): NewWeekPlanTask {
-  return { id: "", text: "", important: false, goal: "", material: "", link: "", steps: [], takenFrom: "" };
+  return {
+    id: "",
+    text: "",
+    important: false,
+    goal: "",
+    material: "",
+    link: "",
+    steps: [],
+    takenFrom: "",
+    pictureId: "",
+    table: undefined,
+  };
 }
 
 export const NewWeekPlanTask: MessageFns<NewWeekPlanTask> = {
@@ -3756,6 +4151,12 @@ export const NewWeekPlanTask: MessageFns<NewWeekPlanTask> = {
     }
     if (message.takenFrom !== "") {
       writer.uint32(66).string(message.takenFrom);
+    }
+    if (message.pictureId !== "") {
+      writer.uint32(74).string(message.pictureId);
+    }
+    if (message.table !== undefined) {
+      WeekPlanTable.encode(message.table, writer.uint32(82).fork()).join();
     }
     return writer;
   },
@@ -3837,6 +4238,22 @@ export const NewWeekPlanTask: MessageFns<NewWeekPlanTask> = {
             message.takenFrom = reader.string();
             continue;
           }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.pictureId = reader.string();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.table = WeekPlanTable.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3863,6 +4280,12 @@ export const NewWeekPlanTask: MessageFns<NewWeekPlanTask> = {
         : isSet(object.taken_from)
         ? globalThis.String(object.taken_from)
         : "",
+      pictureId: isSet(object.pictureId)
+        ? globalThis.String(object.pictureId)
+        : isSet(object.picture_id)
+        ? globalThis.String(object.picture_id)
+        : "",
+      table: isSet(object.table) ? WeekPlanTable.fromJSON(object.table) : undefined,
     };
   },
 
@@ -3892,6 +4315,12 @@ export const NewWeekPlanTask: MessageFns<NewWeekPlanTask> = {
     if (message.takenFrom !== "") {
       obj.takenFrom = message.takenFrom;
     }
+    if (message.pictureId !== "") {
+      obj.pictureId = message.pictureId;
+    }
+    if (message.table !== undefined) {
+      obj.table = WeekPlanTable.toJSON(message.table);
+    }
     return obj;
   },
 
@@ -3908,6 +4337,10 @@ export const NewWeekPlanTask: MessageFns<NewWeekPlanTask> = {
     message.link = object.link ?? "";
     message.steps = object.steps?.map((e) => NewWeekPlanStep.fromPartial(e)) || [];
     message.takenFrom = object.takenFrom ?? "";
+    message.pictureId = object.pictureId ?? "";
+    message.table = (object.table !== undefined && object.table !== null)
+      ? WeekPlanTable.fromPartial(object.table)
+      : undefined;
     return message;
   },
 };
@@ -6234,6 +6667,1630 @@ export const WeekPlansChanged: MessageFns<WeekPlansChanged> = {
   },
 };
 
+function createBaseSaveWeekPlanCellRequest(): SaveWeekPlanCellRequest {
+  return { idempotencyKey: "", taskId: "", line: 0, position: 0, text: "", view: 0 };
+}
+
+export const SaveWeekPlanCellRequest: MessageFns<SaveWeekPlanCellRequest> = {
+  encode(message: SaveWeekPlanCellRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.taskId !== "") {
+      writer.uint32(18).string(message.taskId);
+    }
+    if (message.line !== 0) {
+      writer.uint32(24).int32(message.line);
+    }
+    if (message.position !== 0) {
+      writer.uint32(32).int32(message.position);
+    }
+    if (message.text !== "") {
+      writer.uint32(42).string(message.text);
+    }
+    if (message.view !== 0) {
+      writer.uint32(48).int32(message.view);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveWeekPlanCellRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveWeekPlanCellRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.taskId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.line = reader.int32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.position = reader.int32();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveWeekPlanCellRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      taskId: isSet(object.taskId)
+        ? globalThis.String(object.taskId)
+        : isSet(object.task_id)
+        ? globalThis.String(object.task_id)
+        : "",
+      line: isSet(object.line) ? globalThis.Number(object.line) : 0,
+      position: isSet(object.position) ? globalThis.Number(object.position) : 0,
+      text: isSet(object.text) ? globalThis.String(object.text) : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : 0,
+    };
+  },
+
+  toJSON(message: SaveWeekPlanCellRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.taskId !== "") {
+      obj.taskId = message.taskId;
+    }
+    if (message.line !== 0) {
+      obj.line = Math.round(message.line);
+    }
+    if (message.position !== 0) {
+      obj.position = Math.round(message.position);
+    }
+    if (message.text !== "") {
+      obj.text = message.text;
+    }
+    if (message.view !== 0) {
+      obj.view = roleToJSON(message.view);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveWeekPlanCellRequest>): SaveWeekPlanCellRequest {
+    return SaveWeekPlanCellRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveWeekPlanCellRequest>): SaveWeekPlanCellRequest {
+    const message = createBaseSaveWeekPlanCellRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.taskId = object.taskId ?? "";
+    message.line = object.line ?? 0;
+    message.position = object.position ?? 0;
+    message.text = object.text ?? "";
+    message.view = object.view ?? 0;
+    return message;
+  },
+};
+
+function createBaseSaveWeekPlanCellResponse(): SaveWeekPlanCellResponse {
+  return {};
+}
+
+export const SaveWeekPlanCellResponse: MessageFns<SaveWeekPlanCellResponse> = {
+  encode(_: SaveWeekPlanCellResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveWeekPlanCellResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveWeekPlanCellResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): SaveWeekPlanCellResponse {
+    return {};
+  },
+
+  toJSON(_: SaveWeekPlanCellResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveWeekPlanCellResponse>): SaveWeekPlanCellResponse {
+    return SaveWeekPlanCellResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<SaveWeekPlanCellResponse>): SaveWeekPlanCellResponse {
+    const message = createBaseSaveWeekPlanCellResponse();
+    return message;
+  },
+};
+
+function createBaseAddWeekPlanPictureRequest(): AddWeekPlanPictureRequest {
+  return { idempotencyKey: "", name: "", data: new Uint8Array(0), school: false };
+}
+
+export const AddWeekPlanPictureRequest: MessageFns<AddWeekPlanPictureRequest> = {
+  encode(message: AddWeekPlanPictureRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.data.length !== 0) {
+      writer.uint32(26).bytes(message.data);
+    }
+    if (message.school !== false) {
+      writer.uint32(32).bool(message.school);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): AddWeekPlanPictureRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseAddWeekPlanPictureRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.data = reader.bytes();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.school = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): AddWeekPlanPictureRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      data: isSet(object.data) ? bytesFromBase64(object.data) : new Uint8Array(0),
+      school: isSet(object.school) ? globalThis.Boolean(object.school) : false,
+    };
+  },
+
+  toJSON(message: AddWeekPlanPictureRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.data.length !== 0) {
+      obj.data = base64FromBytes(message.data);
+    }
+    if (message.school !== false) {
+      obj.school = message.school;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<AddWeekPlanPictureRequest>): AddWeekPlanPictureRequest {
+    return AddWeekPlanPictureRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<AddWeekPlanPictureRequest>): AddWeekPlanPictureRequest {
+    const message = createBaseAddWeekPlanPictureRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.name = object.name ?? "";
+    message.data = object.data ?? new Uint8Array(0);
+    message.school = object.school ?? false;
+    return message;
+  },
+};
+
+function createBaseAddWeekPlanPictureResponse(): AddWeekPlanPictureResponse {
+  return { pictureId: "" };
+}
+
+export const AddWeekPlanPictureResponse: MessageFns<AddWeekPlanPictureResponse> = {
+  encode(message: AddWeekPlanPictureResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.pictureId !== "") {
+      writer.uint32(10).string(message.pictureId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): AddWeekPlanPictureResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseAddWeekPlanPictureResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.pictureId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): AddWeekPlanPictureResponse {
+    return {
+      pictureId: isSet(object.pictureId)
+        ? globalThis.String(object.pictureId)
+        : isSet(object.picture_id)
+        ? globalThis.String(object.picture_id)
+        : "",
+    };
+  },
+
+  toJSON(message: AddWeekPlanPictureResponse): unknown {
+    const obj: any = {};
+    if (message.pictureId !== "") {
+      obj.pictureId = message.pictureId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<AddWeekPlanPictureResponse>): AddWeekPlanPictureResponse {
+    return AddWeekPlanPictureResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<AddWeekPlanPictureResponse>): AddWeekPlanPictureResponse {
+    const message = createBaseAddWeekPlanPictureResponse();
+    message.pictureId = object.pictureId ?? "";
+    return message;
+  },
+};
+
+function createBaseListWeekPlanPicturesRequest(): ListWeekPlanPicturesRequest {
+  return {};
+}
+
+export const ListWeekPlanPicturesRequest: MessageFns<ListWeekPlanPicturesRequest> = {
+  encode(_: ListWeekPlanPicturesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListWeekPlanPicturesRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListWeekPlanPicturesRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): ListWeekPlanPicturesRequest {
+    return {};
+  },
+
+  toJSON(_: ListWeekPlanPicturesRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListWeekPlanPicturesRequest>): ListWeekPlanPicturesRequest {
+    return ListWeekPlanPicturesRequest.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<ListWeekPlanPicturesRequest>): ListWeekPlanPicturesRequest {
+    const message = createBaseListWeekPlanPicturesRequest();
+    return message;
+  },
+};
+
+function createBaseListWeekPlanPicturesResponse(): ListWeekPlanPicturesResponse {
+  return { pictures: [] };
+}
+
+export const ListWeekPlanPicturesResponse: MessageFns<ListWeekPlanPicturesResponse> = {
+  encode(message: ListWeekPlanPicturesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.pictures) {
+      WeekPlanOption.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListWeekPlanPicturesResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListWeekPlanPicturesResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.pictures.push(WeekPlanOption.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListWeekPlanPicturesResponse {
+    return {
+      pictures: globalThis.Array.isArray(object?.pictures)
+        ? object.pictures.map((e: any) => WeekPlanOption.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ListWeekPlanPicturesResponse): unknown {
+    const obj: any = {};
+    if (message.pictures?.length) {
+      obj.pictures = message.pictures.map((e) => WeekPlanOption.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListWeekPlanPicturesResponse>): ListWeekPlanPicturesResponse {
+    return ListWeekPlanPicturesResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListWeekPlanPicturesResponse>): ListWeekPlanPicturesResponse {
+    const message = createBaseListWeekPlanPicturesResponse();
+    message.pictures = object.pictures?.map((e) => WeekPlanOption.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseGetWeekPlanPictureRequest(): GetWeekPlanPictureRequest {
+  return { pictureId: "", taskId: "", view: 0 };
+}
+
+export const GetWeekPlanPictureRequest: MessageFns<GetWeekPlanPictureRequest> = {
+  encode(message: GetWeekPlanPictureRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.pictureId !== "") {
+      writer.uint32(10).string(message.pictureId);
+    }
+    if (message.taskId !== "") {
+      writer.uint32(18).string(message.taskId);
+    }
+    if (message.view !== 0) {
+      writer.uint32(24).int32(message.view);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetWeekPlanPictureRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetWeekPlanPictureRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.pictureId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.taskId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetWeekPlanPictureRequest {
+    return {
+      pictureId: isSet(object.pictureId)
+        ? globalThis.String(object.pictureId)
+        : isSet(object.picture_id)
+        ? globalThis.String(object.picture_id)
+        : "",
+      taskId: isSet(object.taskId)
+        ? globalThis.String(object.taskId)
+        : isSet(object.task_id)
+        ? globalThis.String(object.task_id)
+        : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : 0,
+    };
+  },
+
+  toJSON(message: GetWeekPlanPictureRequest): unknown {
+    const obj: any = {};
+    if (message.pictureId !== "") {
+      obj.pictureId = message.pictureId;
+    }
+    if (message.taskId !== "") {
+      obj.taskId = message.taskId;
+    }
+    if (message.view !== 0) {
+      obj.view = roleToJSON(message.view);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetWeekPlanPictureRequest>): GetWeekPlanPictureRequest {
+    return GetWeekPlanPictureRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetWeekPlanPictureRequest>): GetWeekPlanPictureRequest {
+    const message = createBaseGetWeekPlanPictureRequest();
+    message.pictureId = object.pictureId ?? "";
+    message.taskId = object.taskId ?? "";
+    message.view = object.view ?? 0;
+    return message;
+  },
+};
+
+function createBaseGetWeekPlanPictureResponse(): GetWeekPlanPictureResponse {
+  return { data: new Uint8Array(0) };
+}
+
+export const GetWeekPlanPictureResponse: MessageFns<GetWeekPlanPictureResponse> = {
+  encode(message: GetWeekPlanPictureResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.data.length !== 0) {
+      writer.uint32(10).bytes(message.data);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetWeekPlanPictureResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetWeekPlanPictureResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.data = reader.bytes();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetWeekPlanPictureResponse {
+    return { data: isSet(object.data) ? bytesFromBase64(object.data) : new Uint8Array(0) };
+  },
+
+  toJSON(message: GetWeekPlanPictureResponse): unknown {
+    const obj: any = {};
+    if (message.data.length !== 0) {
+      obj.data = base64FromBytes(message.data);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetWeekPlanPictureResponse>): GetWeekPlanPictureResponse {
+    return GetWeekPlanPictureResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetWeekPlanPictureResponse>): GetWeekPlanPictureResponse {
+    const message = createBaseGetWeekPlanPictureResponse();
+    message.data = object.data ?? new Uint8Array(0);
+    return message;
+  },
+};
+
+function createBasePrintWeekPlansRequest(): PrintWeekPlansRequest {
+  return { planIds: [], studentIds: [], paper: 0, reflection: false, view: 0 };
+}
+
+export const PrintWeekPlansRequest: MessageFns<PrintWeekPlansRequest> = {
+  encode(message: PrintWeekPlansRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.planIds) {
+      writer.uint32(10).string(v!);
+    }
+    for (const v of message.studentIds) {
+      writer.uint32(18).string(v!);
+    }
+    if (message.paper !== 0) {
+      writer.uint32(24).int32(message.paper);
+    }
+    if (message.reflection !== false) {
+      writer.uint32(32).bool(message.reflection);
+    }
+    if (message.view !== 0) {
+      writer.uint32(40).int32(message.view);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PrintWeekPlansRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePrintWeekPlansRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.planIds.push(reader.string());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentIds.push(reader.string());
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.paper = reader.int32() as any;
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.reflection = reader.bool();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PrintWeekPlansRequest {
+    return {
+      planIds: globalThis.Array.isArray(object?.planIds)
+        ? object.planIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.plan_ids)
+        ? object.plan_ids.map((e: any) => globalThis.String(e))
+        : [],
+      studentIds: globalThis.Array.isArray(object?.studentIds)
+        ? object.studentIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.student_ids)
+        ? object.student_ids.map((e: any) => globalThis.String(e))
+        : [],
+      paper: isSet(object.paper) ? weekPlanPaperFromJSON(object.paper) : 0,
+      reflection: isSet(object.reflection) ? globalThis.Boolean(object.reflection) : false,
+      view: isSet(object.view) ? roleFromJSON(object.view) : 0,
+    };
+  },
+
+  toJSON(message: PrintWeekPlansRequest): unknown {
+    const obj: any = {};
+    if (message.planIds?.length) {
+      obj.planIds = message.planIds;
+    }
+    if (message.studentIds?.length) {
+      obj.studentIds = message.studentIds;
+    }
+    if (message.paper !== 0) {
+      obj.paper = weekPlanPaperToJSON(message.paper);
+    }
+    if (message.reflection !== false) {
+      obj.reflection = message.reflection;
+    }
+    if (message.view !== 0) {
+      obj.view = roleToJSON(message.view);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<PrintWeekPlansRequest>): PrintWeekPlansRequest {
+    return PrintWeekPlansRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<PrintWeekPlansRequest>): PrintWeekPlansRequest {
+    const message = createBasePrintWeekPlansRequest();
+    message.planIds = object.planIds?.map((e) => e) || [];
+    message.studentIds = object.studentIds?.map((e) => e) || [];
+    message.paper = object.paper ?? 0;
+    message.reflection = object.reflection ?? false;
+    message.view = object.view ?? 0;
+    return message;
+  },
+};
+
+function createBasePrintWeekPlansResponse(): PrintWeekPlansResponse {
+  return { file: undefined };
+}
+
+export const PrintWeekPlansResponse: MessageFns<PrintWeekPlansResponse> = {
+  encode(message: PrintWeekPlansResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.file !== undefined) {
+      WeekPlanFile.encode(message.file, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PrintWeekPlansResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePrintWeekPlansResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.file = WeekPlanFile.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PrintWeekPlansResponse {
+    return { file: isSet(object.file) ? WeekPlanFile.fromJSON(object.file) : undefined };
+  },
+
+  toJSON(message: PrintWeekPlansResponse): unknown {
+    const obj: any = {};
+    if (message.file !== undefined) {
+      obj.file = WeekPlanFile.toJSON(message.file);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<PrintWeekPlansResponse>): PrintWeekPlansResponse {
+    return PrintWeekPlansResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<PrintWeekPlansResponse>): PrintWeekPlansResponse {
+    const message = createBasePrintWeekPlansResponse();
+    message.file = (object.file !== undefined && object.file !== null)
+      ? WeekPlanFile.fromPartial(object.file)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseWeekPlanFile(): WeekPlanFile {
+  return { fileName: "", data: new Uint8Array(0) };
+}
+
+export const WeekPlanFile: MessageFns<WeekPlanFile> = {
+  encode(message: WeekPlanFile, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.fileName !== "") {
+      writer.uint32(10).string(message.fileName);
+    }
+    if (message.data.length !== 0) {
+      writer.uint32(18).bytes(message.data);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): WeekPlanFile {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseWeekPlanFile();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.fileName = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.data = reader.bytes();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): WeekPlanFile {
+    return {
+      fileName: isSet(object.fileName)
+        ? globalThis.String(object.fileName)
+        : isSet(object.file_name)
+        ? globalThis.String(object.file_name)
+        : "",
+      data: isSet(object.data) ? bytesFromBase64(object.data) : new Uint8Array(0),
+    };
+  },
+
+  toJSON(message: WeekPlanFile): unknown {
+    const obj: any = {};
+    if (message.fileName !== "") {
+      obj.fileName = message.fileName;
+    }
+    if (message.data.length !== 0) {
+      obj.data = base64FromBytes(message.data);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<WeekPlanFile>): WeekPlanFile {
+    return WeekPlanFile.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<WeekPlanFile>): WeekPlanFile {
+    const message = createBaseWeekPlanFile();
+    message.fileName = object.fileName ?? "";
+    message.data = object.data ?? new Uint8Array(0);
+    return message;
+  },
+};
+
+function createBaseExportWeekPlansRequest(): ExportWeekPlansRequest {
+  return { studentId: "", view: 0 };
+}
+
+export const ExportWeekPlansRequest: MessageFns<ExportWeekPlansRequest> = {
+  encode(message: ExportWeekPlansRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.view !== 0) {
+      writer.uint32(16).int32(message.view);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ExportWeekPlansRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseExportWeekPlansRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.view = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ExportWeekPlansRequest {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      view: isSet(object.view) ? roleFromJSON(object.view) : 0,
+    };
+  },
+
+  toJSON(message: ExportWeekPlansRequest): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.view !== 0) {
+      obj.view = roleToJSON(message.view);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ExportWeekPlansRequest>): ExportWeekPlansRequest {
+    return ExportWeekPlansRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ExportWeekPlansRequest>): ExportWeekPlansRequest {
+    const message = createBaseExportWeekPlansRequest();
+    message.studentId = object.studentId ?? "";
+    message.view = object.view ?? 0;
+    return message;
+  },
+};
+
+function createBaseExportWeekPlansResponse(): ExportWeekPlansResponse {
+  return { file: undefined };
+}
+
+export const ExportWeekPlansResponse: MessageFns<ExportWeekPlansResponse> = {
+  encode(message: ExportWeekPlansResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.file !== undefined) {
+      WeekPlanFile.encode(message.file, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ExportWeekPlansResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseExportWeekPlansResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.file = WeekPlanFile.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ExportWeekPlansResponse {
+    return { file: isSet(object.file) ? WeekPlanFile.fromJSON(object.file) : undefined };
+  },
+
+  toJSON(message: ExportWeekPlansResponse): unknown {
+    const obj: any = {};
+    if (message.file !== undefined) {
+      obj.file = WeekPlanFile.toJSON(message.file);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ExportWeekPlansResponse>): ExportWeekPlansResponse {
+    return ExportWeekPlansResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ExportWeekPlansResponse>): ExportWeekPlansResponse {
+    const message = createBaseExportWeekPlansResponse();
+    message.file = (object.file !== undefined && object.file !== null)
+      ? WeekPlanFile.fromPartial(object.file)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseGetWeekPlanSettingsRequest(): GetWeekPlanSettingsRequest {
+  return {};
+}
+
+export const GetWeekPlanSettingsRequest: MessageFns<GetWeekPlanSettingsRequest> = {
+  encode(_: GetWeekPlanSettingsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetWeekPlanSettingsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetWeekPlanSettingsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): GetWeekPlanSettingsRequest {
+    return {};
+  },
+
+  toJSON(_: GetWeekPlanSettingsRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetWeekPlanSettingsRequest>): GetWeekPlanSettingsRequest {
+    return GetWeekPlanSettingsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<GetWeekPlanSettingsRequest>): GetWeekPlanSettingsRequest {
+    const message = createBaseGetWeekPlanSettingsRequest();
+    return message;
+  },
+};
+
+function createBaseGetWeekPlanSettingsResponse(): GetWeekPlanSettingsResponse {
+  return { keepYears: 0, rowVersion: 0n };
+}
+
+export const GetWeekPlanSettingsResponse: MessageFns<GetWeekPlanSettingsResponse> = {
+  encode(message: GetWeekPlanSettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.keepYears !== 0) {
+      writer.uint32(8).int32(message.keepYears);
+    }
+    if (message.rowVersion !== 0n) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(16).int64(message.rowVersion);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetWeekPlanSettingsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetWeekPlanSettingsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.keepYears = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetWeekPlanSettingsResponse {
+    return {
+      keepYears: isSet(object.keepYears)
+        ? globalThis.Number(object.keepYears)
+        : isSet(object.keep_years)
+        ? globalThis.Number(object.keep_years)
+        : 0,
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : 0n,
+    };
+  },
+
+  toJSON(message: GetWeekPlanSettingsResponse): unknown {
+    const obj: any = {};
+    if (message.keepYears !== 0) {
+      obj.keepYears = Math.round(message.keepYears);
+    }
+    if (message.rowVersion !== 0n) {
+      obj.rowVersion = message.rowVersion.toString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetWeekPlanSettingsResponse>): GetWeekPlanSettingsResponse {
+    return GetWeekPlanSettingsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetWeekPlanSettingsResponse>): GetWeekPlanSettingsResponse {
+    const message = createBaseGetWeekPlanSettingsResponse();
+    message.keepYears = object.keepYears ?? 0;
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : 0n;
+    return message;
+  },
+};
+
+function createBaseSaveWeekPlanSettingsRequest(): SaveWeekPlanSettingsRequest {
+  return { idempotencyKey: "", keepYears: 0, rowVersion: 0n };
+}
+
+export const SaveWeekPlanSettingsRequest: MessageFns<SaveWeekPlanSettingsRequest> = {
+  encode(message: SaveWeekPlanSettingsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.keepYears !== 0) {
+      writer.uint32(16).int32(message.keepYears);
+    }
+    if (message.rowVersion !== 0n) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(24).int64(message.rowVersion);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveWeekPlanSettingsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveWeekPlanSettingsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.keepYears = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveWeekPlanSettingsRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      keepYears: isSet(object.keepYears)
+        ? globalThis.Number(object.keepYears)
+        : isSet(object.keep_years)
+        ? globalThis.Number(object.keep_years)
+        : 0,
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : 0n,
+    };
+  },
+
+  toJSON(message: SaveWeekPlanSettingsRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.keepYears !== 0) {
+      obj.keepYears = Math.round(message.keepYears);
+    }
+    if (message.rowVersion !== 0n) {
+      obj.rowVersion = message.rowVersion.toString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveWeekPlanSettingsRequest>): SaveWeekPlanSettingsRequest {
+    return SaveWeekPlanSettingsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveWeekPlanSettingsRequest>): SaveWeekPlanSettingsRequest {
+    const message = createBaseSaveWeekPlanSettingsRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.keepYears = object.keepYears ?? 0;
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : 0n;
+    return message;
+  },
+};
+
+function createBaseSaveWeekPlanSettingsResponse(): SaveWeekPlanSettingsResponse {
+  return {};
+}
+
+export const SaveWeekPlanSettingsResponse: MessageFns<SaveWeekPlanSettingsResponse> = {
+  encode(_: SaveWeekPlanSettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveWeekPlanSettingsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveWeekPlanSettingsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): SaveWeekPlanSettingsResponse {
+    return {};
+  },
+
+  toJSON(_: SaveWeekPlanSettingsResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveWeekPlanSettingsResponse>): SaveWeekPlanSettingsResponse {
+    return SaveWeekPlanSettingsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<SaveWeekPlanSettingsResponse>): SaveWeekPlanSettingsResponse {
+    const message = createBaseSaveWeekPlanSettingsResponse();
+    return message;
+  },
+};
+
+function createBaseRemoveWeekPlanPictureRequest(): RemoveWeekPlanPictureRequest {
+  return { idempotencyKey: "", pictureId: "" };
+}
+
+export const RemoveWeekPlanPictureRequest: MessageFns<RemoveWeekPlanPictureRequest> = {
+  encode(message: RemoveWeekPlanPictureRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.pictureId !== "") {
+      writer.uint32(18).string(message.pictureId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RemoveWeekPlanPictureRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRemoveWeekPlanPictureRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.pictureId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RemoveWeekPlanPictureRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      pictureId: isSet(object.pictureId)
+        ? globalThis.String(object.pictureId)
+        : isSet(object.picture_id)
+        ? globalThis.String(object.picture_id)
+        : "",
+    };
+  },
+
+  toJSON(message: RemoveWeekPlanPictureRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.pictureId !== "") {
+      obj.pictureId = message.pictureId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RemoveWeekPlanPictureRequest>): RemoveWeekPlanPictureRequest {
+    return RemoveWeekPlanPictureRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RemoveWeekPlanPictureRequest>): RemoveWeekPlanPictureRequest {
+    const message = createBaseRemoveWeekPlanPictureRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.pictureId = object.pictureId ?? "";
+    return message;
+  },
+};
+
+function createBaseRemoveWeekPlanPictureResponse(): RemoveWeekPlanPictureResponse {
+  return {};
+}
+
+export const RemoveWeekPlanPictureResponse: MessageFns<RemoveWeekPlanPictureResponse> = {
+  encode(_: RemoveWeekPlanPictureResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RemoveWeekPlanPictureResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRemoveWeekPlanPictureResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): RemoveWeekPlanPictureResponse {
+    return {};
+  },
+
+  toJSON(_: RemoveWeekPlanPictureResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<RemoveWeekPlanPictureResponse>): RemoveWeekPlanPictureResponse {
+    return RemoveWeekPlanPictureResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<RemoveWeekPlanPictureResponse>): RemoveWeekPlanPictureResponse {
+    const message = createBaseRemoveWeekPlanPictureResponse();
+    return message;
+  },
+};
+
 /**
  * Authorization (PROFILES §3, "Week plan"): the child's coach, the coach's deputy of today and the school admin make the plans and alone know of a
  * draft; teachers and care staff who work at her site and level, or coach somebody there, read the released ones; the child reads, ticks off and adds tasks of
@@ -6406,6 +8463,78 @@ export const WeekPlanServiceDefinition = {
       responseStream: false,
       options: {},
     },
+    /**
+     * Fills in a cell of the table of a task, or empties it with an empty text: the child, and whoever makes her plans, while her level works with them.
+     * INVALID_ARGUMENT "idempotency_key", "task_id", "cell" (not in the table) or "text"; NOT_FOUND "task"; PERMISSION_DENIED "student"; FAILED_PRECONDITION
+     * "level_off".
+     */
+    saveWeekPlanCell: {
+      name: "SaveWeekPlanCell",
+      requestType: SaveWeekPlanCellRequest as typeof SaveWeekPlanCellRequest,
+      requestStream: false,
+      responseType: SaveWeekPlanCellResponse as typeof SaveWeekPlanCellResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Adds a picture, drawn anew and without what a camera wrote into it: for the tasks of the caller, or for the collection of the school (the school admin
+     * alone, with a name). INVALID_ARGUMENT "idempotency_key", "name" or "data" (no JPEG or PNG, or too large); PERMISSION_DENIED "school" for the collection, or
+     * "student" for whoever makes the plans of nobody; FAILED_PRECONDITION "too_many" while many of hers belong to no task; RESOURCE_EXHAUSTED "full".
+     */
+    addWeekPlanPicture: {
+      name: "AddWeekPlanPicture",
+      requestType: AddWeekPlanPictureRequest as typeof AddWeekPlanPictureRequest,
+      requestStream: false,
+      responseType: AddWeekPlanPictureResponse as typeof AddWeekPlanPictureResponse,
+      responseStream: false,
+      options: {},
+    },
+    /** Lists the collection of the school by name. PERMISSION_DENIED for everyone but a teacher and a school admin. */
+    listWeekPlanPictures: {
+      name: "ListWeekPlanPictures",
+      requestType: ListWeekPlanPicturesRequest as typeof ListWeekPlanPicturesRequest,
+      requestStream: false,
+      responseType: ListWeekPlanPicturesResponse as typeof ListWeekPlanPicturesResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Reads a picture: with a task for whoever reads its plan, without one of the collection or one the caller added. INVALID_ARGUMENT "picture_id" or "task_id";
+     * NOT_FOUND "picture" for every other.
+     */
+    getWeekPlanPicture: {
+      name: "GetWeekPlanPicture",
+      requestType: GetWeekPlanPictureRequest as typeof GetWeekPlanPictureRequest,
+      requestStream: false,
+      responseType: GetWeekPlanPictureResponse as typeof GetWeekPlanPictureResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Prints plans as a PDF, one child after the other: large with one plan to a page and its pictures, compact with two weeks to a page. For everybody who reads
+     * the plans; an empty form is for whoever makes them. A hidden look back is printed for nobody, and nothing says so. INVALID_ARGUMENT "plan_ids",
+     * "student_ids" (more than 100, one twice or none) or "paper"; PERMISSION_DENIED "student"; NOT_FOUND "plan".
+     */
+    printWeekPlans: {
+      name: "PrintWeekPlans",
+      requestType: PrintWeekPlansRequest as typeof PrintWeekPlansRequest,
+      requestStream: false,
+      responseType: PrintWeekPlansResponse as typeof PrintWeekPlansResponse,
+      responseStream: true,
+      options: {},
+    },
+    /**
+     * Hands out all released plans of a child as one PDF, the oldest first, with the look backs that are not hidden, for everybody who reads them.
+     * INVALID_ARGUMENT "student_id"; PERMISSION_DENIED "student"; NOT_FOUND "plan" for none.
+     */
+    exportWeekPlans: {
+      name: "ExportWeekPlans",
+      requestType: ExportWeekPlansRequest as typeof ExportWeekPlansRequest,
+      requestStream: false,
+      responseType: ExportWeekPlansResponse as typeof ExportWeekPlansResponse,
+      responseStream: true,
+      options: {},
+    },
   },
 } as const;
 
@@ -6439,8 +8568,52 @@ export const WeekPlanSettingsServiceDefinition = {
       responseStream: false,
       options: {},
     },
+    /** Reads how long the plans stay after a child has left. PERMISSION_DENIED for everyone but a school admin. */
+    getWeekPlanSettings: {
+      name: "GetWeekPlanSettings",
+      requestType: GetWeekPlanSettingsRequest as typeof GetWeekPlanSettingsRequest,
+      requestStream: false,
+      responseType: GetWeekPlanSettingsResponse as typeof GetWeekPlanSettingsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /** Changes it. INVALID_ARGUMENT "idempotency_key" or "keep_years"; ABORTED "stale". */
+    saveWeekPlanSettings: {
+      name: "SaveWeekPlanSettings",
+      requestType: SaveWeekPlanSettingsRequest as typeof SaveWeekPlanSettingsRequest,
+      requestStream: false,
+      responseType: SaveWeekPlanSettingsResponse as typeof SaveWeekPlanSettingsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /** Takes a picture out of the collection of the school; the tasks that have it keep it. INVALID_ARGUMENT "idempotency_key" or "picture_id"; NOT_FOUND "picture". */
+    removeWeekPlanPicture: {
+      name: "RemoveWeekPlanPicture",
+      requestType: RemoveWeekPlanPictureRequest as typeof RemoveWeekPlanPictureRequest,
+      requestStream: false,
+      responseType: RemoveWeekPlanPictureResponse as typeof RemoveWeekPlanPictureResponse,
+      responseStream: false,
+      options: {},
+    },
   },
 } as const;
+
+function bytesFromBase64(b64: string): Uint8Array {
+  const bin = globalThis.atob(b64);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; ++i) {
+    arr[i] = bin.charCodeAt(i);
+  }
+  return arr;
+}
+
+function base64FromBytes(arr: Uint8Array): string {
+  const bin: string[] = [];
+  arr.forEach((byte) => {
+    bin.push(globalThis.String.fromCharCode(byte));
+  });
+  return globalThis.btoa(bin.join(""));
+}
 
 type Builtin = Date | Function | Uint8Array | string | number | boolean | bigint | undefined;
 
