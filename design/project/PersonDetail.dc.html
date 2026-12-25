@@ -81,30 +81,25 @@ a{color:inherit}
       </div>
     </sc-if>
     <sc-if value="{{pGrade}}" hint-placeholder-val="{{ false }}">
-      <form class="sk-form" style="max-width: 720px" aria-label="Klassenstufe wechseln">
+      <form class="sk-form" style="max-width: 720px" aria-label="Schuljahr 2027/28">
         <section class="sk-card" style="display: flex; flex-direction: column; gap: 16px" aria-labelledby="pm-w">
-          <h2 class="sk-h3" id="pm-w">Klassenstufe wechseln</h2>
-          <dl class="sk-kv"><dt>Heute</dt><dd>4. Klasse</dd><dt>Nächstes Schuljahr</dt><dd>5. Klasse, ohne Wechsel</dd></dl>
+          <div class="sk-cluster"><h2 class="sk-h3" id="pm-w" style="flex: 1 1 160px">Schuljahr 2027/28</h2><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>In Vorbereitung</span></div>
           <div class="sk-fieldrow">
-            <div class="sk-field"><label class="sk-label" for="pm-to">Neue Klassenstufe</label><select class="sk-input" id="pm-to"><option selected>4. Klasse (wiederholt)</option><option>5. Klasse (wie geplant)</option><option>6. Klasse (überspringt)</option></select></div>
-            <div class="sk-field"><label class="sk-label" for="pm-from">Gültig ab</label><input class="sk-input" id="pm-from" type="text" autocomplete="off" value="16.08.2027" inputmode="numeric"><div class="sk-help">Bis dahin ändert sich nichts</div></div>
+            <div class="sk-field"><label class="sk-label" for="pm-to">Klassenstufe</label><select class="sk-input" id="pm-to"><option selected>6 · 4. Klasse (wiederholt)</option><option>7 · 5. Klasse (Vorschlag)</option><option>8 · 6. Klasse (überspringt)</option></select></div>
+            <div class="sk-field"><label class="sk-label" for="pm-kl">Klasse</label><select class="sk-input" id="pm-kl"><option selected>3./4. Klasse (Vorschlag)</option><option>5./6. Klasse</option></select></div>
           </div>
-          <p class="sk-sm" style="margin: 0">Ab diesem Tag gelten der Tarif und die Modulregeln der 4. Klasse. Das Schuljahr 2026/27 bleibt unverändert.</p>
+          <p class="sk-sm" style="margin: 0">Ab dem 16.08.2027 gelten Tarif und Modulregeln der 4. Klasse. Das Schuljahr 2026/27 bleibt unverändert.</p>
         </section>
-        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Eltern mit Sorgerecht, die Klassenlehrperson und der Coach werden informiert.</span></div>
-        <div class="sk-field"><label class="sk-label" for="pm-msg">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="pm-msg" style="min-height: 64px"></textarea></div>
-        <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary">Wechsel speichern</button></div>
+        <div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><span style="flex: 1; min-width: 0">Niemand wird benachrichtigt. Die Familie erfährt es, wenn das Schuljahr freigegeben wird.</span></div>
+        <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary">Speichern</button></div>
       </form>
     </sc-if>
     <sc-if value="{{pGraded}}" hint-placeholder-val="{{ false }}">
-      <div style="max-width: 720px"><div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Gespeichert. Mael wiederholt ab 16.08.2027 die 4. Klasse.</span></div></div>
       <section class="sk-card sk-vstack" style="max-width: 720px" aria-labelledby="pm-h">
-        <h2 class="sk-h3" id="pm-h">Laufbahn</h2>
-        <ul class="sk-list">
-          <li><span class="sk-list-main"><span class="sk-list-title">4. Klasse, wiederholt</span><span class="sk-list-meta sk-num">ab 16.08.2027 · Karin Tobler</span></span><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Geplant</span></li>
-          <li><span class="sk-list-main"><span class="sk-list-title">4. Klasse</span><span class="sk-list-meta sk-num">17.08.2026 bis 31.07.2027 · 3./4. Klasse</span></span><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gilt</span></li>
-        </ul>
-        <div class="sk-actions"><button type="button" class="sk-btn">Wechsel ändern</button><button type="button" class="sk-btn sk-btn--ghost">Wechsel aufheben</button></div>
+        <div class="sk-cluster"><h2 class="sk-h3" id="pm-h" style="flex: 1 1 160px">Schuljahr 2027/28</h2><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>In Vorbereitung</span></div>
+        <dl class="sk-kv"><dt>Klassenstufe</dt><dd>4. Klasse, wiederholt · von Hand</dd><dt>Klasse</dt><dd>3./4. Klasse</dd><dt>Coach</dt><dd>Lukas Meier</dd></dl>
+        <p class="sk-xs sk-muted sk-num" style="margin: 0">Karin Tobler, 20.05.2027, 10:12. Eltern und Kind sehen es noch nicht.</p>
+        <div class="sk-actions"><a class="sk-btn" href="YearStudents.dc.html">Ändern</a><button type="button" class="sk-btn sk-btn--ghost">Auf Vorschlag zurücksetzen</button></div>
       </section>
     </sc-if>
 </sc-if>
@@ -305,7 +300,7 @@ a{color:inherit}
             <h2 class="sk-h3" id="pd-more">Dokumente und Laufbahn</h2>
             <ul class="sk-list">
               <a href="StudentDocuments.dc.html"><span class="sk-list-main"><span class="sk-list-title">Dokumente</span><span class="sk-list-meta">Versionen, Downloads, Schulbestätigung</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
-              <a href="#klassenstufe"><span class="sk-list-main"><span class="sk-list-title">Klassenstufe wechseln</span><span class="sk-list-meta">Wiederholen oder überspringen, mit Datum</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+              <a href="YearStudents.dc.html"><span class="sk-list-main"><span class="sk-list-title">Schuljahr 2027/28</span><span class="sk-list-meta">In Vorbereitung: Klasse, Klassenstufe, Coach</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
               <a href="Withdrawal.dc.html"><span class="sk-list-main"><span class="sk-list-title">Austritt</span><span class="sk-list-meta">Letzter Schultag und Checkliste</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
             </ul>
           </section>
@@ -512,7 +507,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"module":{"editor":"enum","default":"mit Modulen","options":["mit Modulen","ohne Module"],"section":"Board state"},"beispiel":{"editor":"enum","default":"Schülerin","options":["Schülerin","Lehrperson","Sekretariat","Lehrperson liest Schülerin","Abholverbot","Klassenstufe wechseln","Klassenstufe gewechselt"],"section":"Board state"},"vorgang":{"editor":"enum","default":"Keiner","options":["Keiner","Wiederherstellung eröffnen","Wiederherstellung offen","Wiederherstellung bewilligen","Selbst eröffnet","Wiederherstellung bewilligt","Wiederherstellung abgelehnt","Rollen bearbeiten","Austritt planen","Nachfolge ohne Lehrrolle","Selbst Nachfolge","Austritt geplant","Zugang nicht beendet","Übergabe offen","Ausgetreten"],"section":"Board state"},"bereiche":{"editor":"enum","default":"Nur Kern und Module","options":["Nur Kern und Module","Mit Berichten und Notfallkarte"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1420}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"module":{"editor":"enum","default":"mit Modulen","options":["mit Modulen","ohne Module"],"section":"Board state"},"beispiel":{"editor":"enum","default":"Schülerin","options":["Schülerin","Lehrperson","Sekretariat","Lehrperson liest Schülerin","Abholverbot","Nächstes Schuljahr","Nächstes Schuljahr gespeichert"],"section":"Board state"},"vorgang":{"editor":"enum","default":"Keiner","options":["Keiner","Wiederherstellung eröffnen","Wiederherstellung offen","Wiederherstellung bewilligen","Selbst eröffnet","Wiederherstellung bewilligt","Wiederherstellung abgelehnt","Rollen bearbeiten","Austritt planen","Nachfolge ohne Lehrrolle","Selbst Nachfolge","Austritt geplant","Zugang nicht beendet","Übergabe offen","Ausgetreten"],"section":"Board state"},"bereiche":{"editor":"enum","default":"Nur Kern und Module","options":["Nur Kern und Module","Mit Berichten und Notfallkarte"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1420}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -575,10 +570,10 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      mael: ['Abholverbot', 'Klassenstufe wechseln', 'Klassenstufe gewechselt'].includes(this.props.beispiel ?? 'Schülerin'),
+      mael: ['Abholverbot', 'Nächstes Schuljahr', 'Nächstes Schuljahr gespeichert'].includes(this.props.beispiel ?? 'Schülerin'),
       pLock: ['Abholverbot'].includes(this.props.beispiel ?? 'Schülerin'),
-      pGrade: ['Klassenstufe wechseln'].includes(this.props.beispiel ?? 'Schülerin'),
-      pGraded: ['Klassenstufe gewechselt'].includes(this.props.beispiel ?? 'Schülerin'),
+      pGrade: ['Nächstes Schuljahr'].includes(this.props.beispiel ?? 'Schülerin'),
+      pGraded: ['Nächstes Schuljahr gespeichert'].includes(this.props.beispiel ?? 'Schülerin'),
       maelOff: ['Schülerin', 'Lehrperson', 'Sekretariat', 'Lehrperson liest Schülerin'].includes(this.props.beispiel ?? 'Schülerin'),
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1420px',
       meName: isAdmin ? 'Karin Tobler' : 'Andrea Brunner', meIni: isAdmin ? 'KT' : 'AB', meRole: isAdmin ? 'Schulleitung' : 'Sekretariat', isAdmin: isAdmin,

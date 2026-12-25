@@ -70,7 +70,7 @@ SECTIONS = [
         ('Consents', 'Consents'), ('StudentDocuments', 'Documents of a child'), ('DataExport', 'Data export'), ('PrivacyRequest', 'Correct or delete data'),
         ('Privacy', 'Data protection officer'), ('DataExportPdf', 'PDF: data export summary (A4)'), ('PrivacyNotice', 'Privacy notice'), ('ProcessingRegisterPdf', 'PDF: processing register (A4)')]),
     ('School year, release and operations', [
-        ('Rollover', 'School-year rollover'), ('ReEnrollment', 'Re-enrollment'), ('PupilListPdf', 'PDF: pupil list (A4)'), ('Incident', 'Suspected breach'), ('Maintenance', 'Maintenance and new version')]),
+        ('Rollover', 'The next school year'), ('YearStudents', 'Children of the next school year'), ('YearWeeks', 'Half-days and lunch of the next school year'), ('YearFamily', 'The next school year for a family'), ('ReEnrollment', 'Re-enrollment'), ('PupilListPdf', 'PDF: pupil list (A4)'), ('Incident', 'Suspected breach'), ('Maintenance', 'Maintenance and new version')]),
     ('Office: settings and governance', [
         ('SettingsSchool', 'School settings'), ('TimeWindows', 'Time windows'), ('AuditTrail', 'Audit trail'),
         ('Requests', 'Requests'), ('Exports', 'Exports')]),

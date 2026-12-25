@@ -111,6 +111,7 @@ a{color:inherit}
       <a class="sk-btn sk-btn--ghost" href="#import" aria-current="page">Import</a>
     </nav>
 
+    <div class="sk-field" style="max-width: 320px"><label class="sk-label" for="ri-year">Für welches Schuljahr?</label><select class="sk-input" id="ri-year"><option selected>2026/27, läuft</option><option>2027/28, in Vorbereitung</option></select><div class="sk-help">Ein Import für 2027/28 ändert heute nichts und benachrichtigt niemanden.</div></div>
     <ol class="sk-steps" aria-label="Schritte des Imports">
       <sc-for list="{{steps}}" as="s" hint-placeholder-count="3">
         <sc-if value="{{s.done}}" hint-placeholder-val="{{ false }}">

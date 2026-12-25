@@ -9,7 +9,7 @@ Schulkern is a self-hosted school operating system for **one Swiss private schoo
 
 | Layer | Go packages | Contents |
 | :--- | :--- | :--- |
-| Core (always on) | `internal/core/...` | Auth, `authz`, people, classes, enrollments, rooms, diet/allergen tags, settings and school theme, notifications (the list, email, preferences, push), iCal feeds, consents, documents, audit, retention/DSAR, outbox, jobs, PDF, i18n, adapters, override requests, billable lines, rollover |
+| Core (always on) | `internal/core/...` | Auth, `authz`, people, classes, enrollments, rooms, diet/allergen tags, settings and school theme, notifications (the list, email, preferences, push), iCal feeds, consents, documents, audit, retention/DSAR, outbox, jobs, PDF, i18n, adapters, override requests, billable lines, the preparation and release of the next school year ([SCHOOL-YEAR](SCHOOL-YEAR.md)) |
 | Features (switchable) | `internal/domain/<feature>` | `epochs` (first) · `schedules` · `learning` · `health` · `logins` (the children's logins for external services) · `absences` · `meals` · `bus` · `care` · `safety` · `comm` (announcements, threads, conferences) · `finance` · `payroll` · `admissions` · `m365` |
 | Adapters | `internal/core/adapters/<system>` | `RosterSource`, `ExportSink`, `BillingSink`; v1: CSV (upload, later a scheduled HTTPS fetch) + iCal |
 
@@ -31,7 +31,9 @@ flowchart LR
 | Need | Mechanism in core | Default when the owning feature is off |
 | :--- | :--- | :--- |
 | Read another feature's answer | Go interfaces `Presence` (`core/presence`: who attends when, who is away from when to when and since when the school knows it, from the sources of the enabled features, and what an absence means for them before it is saved; the only place that decides whether a child is expected), `Effects` (what a change of the half-days touches, given every week from its first day on: one line per feature in the reader's language; the fee of `FeePreview`, meals, trips, modules) and `Terms` (the next start of an epoch), all three in `internal/core/halfdays` (implemented by `schedules`; by every feature that a change touches, `epochs` and `meals`; by `epochs`), `CalendarSource`, `OfferingTexts` (what students attended in a school year and what was written about it, and the way back for a year summary, [YEAR-REPORT §3](YEAR-REPORT.md)), `YearReportFields` (whose year summary a report template takes over; implemented by `learning`), `PlanFacts` (the enrolment card of the dashboard, a student's plan with her target (band or individual target) on the person page, the follow-up of a coach move) | all half-days attended; no line; no epoch known; no entries; no texts, so no such blocks in the year report; no card, no plan row, nothing to follow |
-| Take part in a core operation (withdrawal, rollover, import, acceptance) | `Lifecycle{Preview,Apply}(tx)` | not called |
+| Take part in a core operation (withdrawal, import, acceptance) | `Lifecycle{Preview,Apply}(tx)` | not called |
+| Prepare its part of the next school year and write it at the release | `NextYear{Prepared,Save,Open,Release,Reset}(tx)` ([SCHOOL-YEAR §6](SCHOOL-YEAR.md)); every enabled feature implements it or declares that it keeps nothing per year | not asked; what it prepared stays |
+| Hear that a child who waited for her year is enrolled | `StudentEnrolled(tx)` ([SCHOOL-YEAR §6](SCHOOL-YEAR.md)) | not called |
 | Hand over what a staff member who leaves holds (her offerings and modules) | `people.Lifecycle{Units,HandOver}(tx)`, one savepoint per unit | not called |
 | React atomically to a fact (absence → meals, bus, care) | fact handlers `func(ctx, tx, ev)` run in the source transaction ([REALTIME §2](REALTIME-AND-TRANSPORT.md)) | not called |
 | Hand over money or a request | core tables `billable_lines`, `override_requests` | lines go to the `BillingSink` CSV |

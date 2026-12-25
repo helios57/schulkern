@@ -79,7 +79,10 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Schnupperlehre* | trial apprenticeship | An OS student's trial days at a company. |
 | *Schulbestätigung* | school confirmation | Official enrollment/attendance confirmation PDF. |
 | *Schulleitung* | leadership | The people who decide (leave, overrides, admissions). In Schulkern this is the `SCHOOL_ADMIN` role, not a separate one. |
-| *Schuljahreswechsel* | rollover | Transition to the next school year (promotion, graduation, roll-forward). |
+| *Schuljahreswechsel* | change of the school year | The next school year, prepared and released, takes effect on its first day by the calendar ([SCHOOL-YEAR](architecture/SCHOOL-YEAR.md)). |
+| *Schuljahr in Vorbereitung* · *freigeben* | year in preparation · release (`academic_years.released_at`) | The next school year between its creation and its release: a proposal with what the office set by hand, seen by the office only. The release makes it facts and tells each person once. |
+| *Plätze* (einer Klasse) | `classes.places` | How many children a class of a year in preparation should have at most; more of them warn. |
+| *Letzte Klassenstufe* | `school_settings.last_grade` | The grade after which a child finishes the school (default OS 9). |
 | *Selbstauftrag* | kind `TASKS` | Module with weekly assignments done at a time of the student's choice; no time window. |
 | *Selbstmodul* | kind `SELF` | Module the student designs (title, goals, commitments, workload), approved by the coach. |
 | *Selbstreflexion* | `self_reflection` | The student's own rating of a module's learning goals and short answers before the assessment, with a review after it (`REQ-CUST-ACAD-020`). |

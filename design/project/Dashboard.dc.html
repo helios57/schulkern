@@ -113,7 +113,13 @@ a{color:inherit}
           <li><a class="sk-row" href="ReEnrollment.dc.html" style="padding: 10px 12px; text-decoration: none"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-warn)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">3 Haushalte ohne Antwort zur Wiedereinschreibung</span><span class="sk-xs sk-muted sk-num" style="display: block">Ursula Aebi, Carla Bianchi, Stefan Bucher · Frist war der 30.04.2027</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
           </sc-if>
           <sc-if value="{{tRo}}" hint-placeholder-val="{{ false }}">
-          <li><a class="sk-row" href="Rollover.dc.html" style="padding: 10px 12px; text-decoration: none"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-warn)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">2 Kinder sind nicht im neuen Schuljahr</span><span class="sk-xs sk-muted" style="display: block">Finn Gerber, Lara Wenger · Vertrag verlängern oder austreten lassen</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
+          <li><a class="sk-row" href="Rollover.dc.html" style="padding: 10px 12px; text-decoration: none"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-primary-text)"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">Schuljahr 2027/28 freigeben</span><span class="sk-xs sk-muted sk-num" style="display: block">In Vorbereitung · 2 Punkte offen · erster Schultag 16.08.2027</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
+          </sc-if>
+          <sc-if value="{{tRoLeft}}" hint-placeholder-val="{{ false }}">
+          <li><a class="sk-row" href="Rollover.dc.html" style="padding: 10px 12px; text-decoration: none"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-warn)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">1 Kind ohne Klasse im Schuljahr 2027/28</span><span class="sk-xs sk-muted sk-num" style="display: block">Emma Vogel · nicht freigegeben, die Familie weiss noch nichts</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
+          </sc-if>
+          <sc-if value="{{tRoLate}}" hint-placeholder-val="{{ false }}">
+          <li><a class="sk-row" href="Rollover.dc.html" style="padding: 10px 12px; text-decoration: none; border: 2px solid var(--sk-danger); background: var(--sk-danger-soft)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block; color: var(--sk-danger)">Das Schuljahr 2027/28 ist noch nicht freigegeben</span><span class="sk-sm" style="display: block">Es hat heute begonnen. Bis zur Freigabe ist kein Kind eingeteilt.</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
           </sc-if>
 <sc-if value="{{tOld}}" hint-placeholder-val="{{ true }}">
           <li>
@@ -266,7 +272,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"aufgaben":{"editor":"enum","default":"Einschreibung","options":["Einschreibung","Halbtage, Wiederherstellung, Gesundheit","Familienänderungen","Nach der Wiedereinschreibung","Nach dem Schuljahreswechsel","Speicher fast voll"],"section":"Board state"},"alltag":{"editor":"enum","default":"aus","options":["aus","Präsenzkontrolle fehlt","Kind vermisst","Abholung bewilligen","Meldung mit Abholverbot","Niemand erreicht","Kind nicht im Bus","Kind noch im Bus","Kind im Hort nicht abgeholt","Kein Eintrag nach der Übernahme","Fahrt nicht beendet","Fahrt nicht gestartet","Niemand war beim Bus","Panne oder Unfall","Fremde Person im Haus","Kind draussen","Kind fehlt nach Alarm","Übung nicht beendet","Alarm ersetzt","Gabe nicht geklärt","Notfallkarte geöffnet","Name fehlt im Zugriffsprotokoll","Kein Gerät mit Push"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1240}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"aufgaben":{"editor":"enum","default":"Einschreibung","options":["Einschreibung","Halbtage, Wiederherstellung, Gesundheit","Familienänderungen","Nach der Wiedereinschreibung","Schuljahr in Vorbereitung","Kind nicht freigegeben","Schuljahr nicht freigegeben","Speicher fast voll"],"section":"Board state"},"alltag":{"editor":"enum","default":"aus","options":["aus","Präsenzkontrolle fehlt","Kind vermisst","Abholung bewilligen","Meldung mit Abholverbot","Niemand erreicht","Kind nicht im Bus","Kind noch im Bus","Kind im Hort nicht abgeholt","Kein Eintrag nach der Übernahme","Fahrt nicht beendet","Fahrt nicht gestartet","Niemand war beim Bus","Panne oder Unfall","Fremde Person im Haus","Kind draussen","Kind fehlt nach Alarm","Übung nicht beendet","Alarm ersetzt","Gabe nicht geklärt","Notfallkarte geöffnet","Name fehlt im Zugriffsprotokoll","Kein Gerät mit Push"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1240}}'>
 class Component extends DCLogic {
   renderVals() {
     const mode = this.props.scheme ?? 'light';
@@ -309,7 +315,9 @@ class Component extends DCLogic {
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       tFam: ['Familienänderungen'].includes(this.props.aufgaben ?? 'Einschreibung'),
       tRe: ['Nach der Wiedereinschreibung'].includes(this.props.aufgaben ?? 'Einschreibung'),
-      tRo: ['Nach dem Schuljahreswechsel'].includes(this.props.aufgaben ?? 'Einschreibung'),
+      tRo: ['Schuljahr in Vorbereitung'].includes(this.props.aufgaben ?? 'Einschreibung'),
+      tRoLeft: ['Kind nicht freigegeben'].includes(this.props.aufgaben ?? 'Einschreibung'),
+      tRoLate: ['Schuljahr nicht freigegeben'].includes(this.props.aufgaben ?? 'Einschreibung'),
       tDisk: ['Speicher fast voll'].includes(this.props.aufgaben ?? 'Einschreibung'),
       tOld: ['Einschreibung', 'Halbtage, Wiederherstellung, Gesundheit', 'Speicher fast voll'].includes(this.props.aufgaben ?? 'Einschreibung'),
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1240px',
@@ -317,7 +325,7 @@ class Component extends DCLogic {
       soft: so ? [{ what: so[0], text: so[1], href: so[2] }] : [],
       urgentCalls: uc ? [{ what: uc[0], text: uc[1], act: uc[3] || 'Ich übernehme', calls: uc[2].map((c) => ({ name: c[0], num: c[1] })) }] : [],
       urgent: u ? [{ what: u[0], text: u[1], href: u[2] }] : [],
-      today: { 'Familienänderungen': 'Freitag, 15.01.2027', 'Nach der Wiedereinschreibung': 'Montag, 03.05.2027', 'Nach dem Schuljahreswechsel': 'Montag, 14.06.2027' }[this.props.aufgaben] ?? 'Mittwoch, 07.10.2026',
+      today: { 'Familienänderungen': 'Freitag, 15.01.2027', 'Nach der Wiedereinschreibung': 'Montag, 03.05.2027', 'Schuljahr in Vorbereitung': 'Montag, 28.06.2027', 'Kind nicht freigegeben': 'Freitag, 02.07.2027', 'Schuljahr nicht freigegeben': 'Montag, 16.08.2027' }[this.props.aufgaben] ?? 'Mittwoch, 07.10.2026',
       audit: [
         au('Leo Keller in «Werken» eingeschrieben (in Vertretung)', 'Lukas Meier', '07.10.2026, 08:02'),
         au('Coach von Emma Vogel geändert: Daniel Ryser → Petra Lang', 'Karin Tobler', '06.10.2026, 16:40'),

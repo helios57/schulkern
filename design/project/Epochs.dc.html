@@ -38,7 +38,7 @@ a{color:inherit}
     <div class="sk-pagehead">
       <div>
         <a href="Catalog.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Angebote</a>
-        <div class="sk-over">Schuljahr 2026/27 · {{count}} Epochen</div>
+        <div class="sk-over">{{over}}</div>
         <h1 class="sk-h1">Epochen</h1>
       </div>
       <div class="sk-actions">
@@ -46,6 +46,12 @@ a{color:inherit}
       </div>
     </div>
 
+    <sc-if value="{{ahead}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-field"><span class="sk-label" id="ep-year">Schuljahr</span><div class="sk-seg" role="group" aria-labelledby="ep-year" style="display: flex; flex-wrap: wrap"><button type="button" aria-pressed="false">2026/27</button><button type="button" aria-pressed="true">2027/28 · In Vorbereitung</button></div></div>
+      <div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><span style="flex: 1; min-width: 0">Epochen und Angebote 2027/28 sehen erst nur die Mitarbeitenden. Die Einschreibung öffnet, wenn das Schuljahr freigegeben ist, auch wenn ihr Fenster früher beginnt.</span></div>
+      <section class="sk-card sk-vstack" aria-labelledby="ep-next"><div class="sk-cluster"><h2 class="sk-h3" id="ep-next" style="flex: 1 1 160px">Epoche 1</h2><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/></svg>Geplant</span></div><dl class="sk-kv"><dt>Dauer</dt><dd class="sk-num">16.08.–01.10.2027</dd><dt>Einschreibung</dt><dd class="sk-num">01.07.–09.07.2027, 12:00 · wartet auf die Freigabe</dd><dt>Angebote</dt><dd class="sk-num">1 freigegeben</dd></dl><button type="button" class="sk-btn" aria-label="Epoche 1 bearbeiten" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button></section>
+    </sc-if>
+    <sc-if value="{{current}}" hint-placeholder-val="{{ true }}">
     <!-- Date of the year planning (slice 2D.21): from this day every epoch whose window has not closed takes enrolments -->
     <section class="sk-card" aria-labelledby="ep-plan-title" style="max-width: 560px">
       <form class="sk-form" novalidate>
@@ -229,11 +235,12 @@ a{color:inherit}
         </section>
       </aside>
     </div>
+    </sc-if>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"edit","options":["edit","overlap"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1440}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"view":{"editor":"enum","default":"edit","options":["edit","overlap","year in preparation"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1440}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -323,7 +330,8 @@ class Component extends DCLogic {
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1440px',
-      count: st.eps.length,
+      count: st.eps.length, ahead: this.props.view === 'year in preparation', current: this.props.view !== 'year in preparation',
+      over: this.props.view === 'year in preparation' ? 'Schuljahr 2027/28 · 1 Epoche' : 'Schuljahr 2026/27 · ' + st.eps.length + ' Epochen',
       epochs: st.eps.map((e) => {
         const s = stateOf(e);
         const closingNow = s === 'running' && today >= e.clFrom && today <= e.clTo;

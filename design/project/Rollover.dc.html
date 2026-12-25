@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Schuljahreswechsel</title>
+<title>Schuljahr 2027/28</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="./sk.css">
 </head>
@@ -17,142 +17,153 @@ a{color:inherit}
 </helmet>
 <div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
 <div class="sk-app">
-
+<sc-if value="{{asKarin}}" hint-placeholder-val="{{ true }}">
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
-    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
     <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
     <div class="sk-vh" role="status" aria-live="polite"></div>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
     <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
-    <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="People.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
     <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
     <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
-    <a href="SettingsSchool.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
   </nav>
   <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></span></div>
-
+</sc-if>
+<sc-if value="{{asLukas}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Lukas Meier"><span class="sk-avatar" aria-hidden="true">LM</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="CoachPlans.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Coachees</a>
+    <a href="Modules.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">LM</span><span><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></span></div>
+</sc-if>
   <main class="sk-main">
-    <header class="sk-pagehead">
-      <div>
-        <a href="SettingsSchool.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Einstellungen</a>
-        <h1 class="sk-h1">Schuljahres&shy;wechsel</h1>
-        <p class="sk-sm sk-muted sk-num" style="margin: 0">2026/27 → 2027/28 · neues Schuljahr vom 16.08.2027 bis 31.07.2028</p>
-      </div>
-    </header>
-    <ol class="sk-steps" aria-label="Schritte" style="max-width: 860px"><li aria-current="{{st1}}">1 Vorschau</li><li aria-current="{{st2}}">2 Ausführen</li><li aria-current="{{st3}}">3 Bericht</li></ol>
-
-    <sc-if value="{{nums}}" hint-placeholder-val="{{ true }}">
-      <ul aria-label="Kinder in Zahlen" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px">
-        <li class="sk-card sk-stat"><span class="sk-over">Steigen auf</span><span class="sk-stat-value sk-num">{{up}}</span><span class="sk-xs sk-muted">davon 6 neu in die OS 7</span></li>
-        <li class="sk-card sk-stat"><span class="sk-over">Schliessen ab</span><span class="sk-stat-value sk-num">7</span><span class="sk-xs sk-muted sk-num">OS 9, am 31.07.2027</span></li>
-        <li class="sk-card sk-stat"><span class="sk-over">Wiederholen</span><span class="sk-stat-value sk-num">1</span><span class="sk-xs sk-muted">Mael Wyss bleibt in der 4. Klasse</span></li>
-        <sc-if value="{{v2}}" hint-placeholder-val="{{ false }}"><li class="sk-card sk-stat" style="border-color: var(--sk-warn)"><span class="sk-over" style="color: var(--sk-warn)">Zu klären</span><span class="sk-stat-value sk-num">2</span><span class="sk-xs sk-muted">Vertrag endet vorher</span></li></sc-if>
-      </ul>
-    </sc-if>
-
-    <sc-if value="{{v2}}" hint-placeholder-val="{{ false }}">
-      <section class="sk-vstack" aria-labelledby="ro-chk">
-        <h2 class="sk-h3" id="ro-chk">Zu klären: der Vertrag endet vor dem neuen Schuljahr</h2>
-        <ul class="sk-list">
-          <li style="flex-wrap: wrap"><span class="sk-list-main" style="flex: 1 1 180px"><span class="sk-list-title">Finn Gerber</span><span class="sk-list-meta sk-num">OS 8 · Vertrag bis 30.06.2027 · kein Austritt erfasst</span></span><span class="sk-cluster"><a class="sk-btn" href="Withdrawal.dc.html">Austreten</a><button type="button" class="sk-btn">Verlängern</button></span></li>
-          <li style="flex-wrap: wrap"><span class="sk-list-main" style="flex: 1 1 180px"><span class="sk-list-title">Lara Wenger</span><span class="sk-list-meta sk-num">OS 7 · Vertrag bis 31.07.2027 · kein Austritt erfasst</span></span><span class="sk-cluster"><a class="sk-btn" href="Withdrawal.dc.html">Austreten</a><button type="button" class="sk-btn">Verlängern</button></span></li>
-        </ul>
-        <div class="sk-banner" role="group"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px"><div>Du kannst auch ohne Entscheid weitergehen. Dann sind die 2 Kinder nicht im neuen Schuljahr und stehen im Bericht.</div><div class="sk-field"><label class="sk-label" for="ro-why">Begründung</label><textarea class="sk-input" id="ro-why" style="min-height: 44px">Familien antworten bis Ende Juni</textarea></div><div class="sk-actions"><button type="button" class="sk-btn" onClick="{{go_v3}}">Trotzdem weiter</button></div></div></div>
-      </section>
-    </sc-if>
-
-    <sc-if value="{{pre}}" hint-placeholder-val="{{ true }}">
-      <div class="sk-cols">
-        <section class="sk-vstack" style="flex: 1 1 420px; min-width: 0" aria-labelledby="ro-cls">
-          <h2 class="sk-h3" id="ro-cls">Klassen</h2>
-          <table class="sk-table sk-table--cards">
-            <thead><tr><th scope="col">Heute</th><th scope="col">Kinder</th><th scope="col">Im neuen Schuljahr</th></tr></thead>
-            <tbody><sc-for list="{{cls}}" as="x" hint-placeholder-count="5"><tr><td>{{x.a}}</td><td data-label="Kinder" class="sk-num">{{x.n}}</td><td data-label="Im neuen Schuljahr">{{x.b}}</td></tr></sc-for></tbody>
-          </table>
-          <a class="sk-btn" href="Classes.dc.html" style="align-self: flex-start">Klassen einzeln ansehen</a>
-        </section>
-        <section class="sk-vstack" style="flex: 1 1 380px; min-width: 0" aria-labelledby="ro-go">
-          <h2 class="sk-h3" id="ro-go">Das läuft mit</h2>
-          <ul class="sk-list"><sc-for list="{{goes}}" as="x" hint-placeholder-count="5"><li><span class="sk-list-main"><span class="sk-list-title">{{x.t}}</span><span class="sk-list-meta sk-num">{{x.s}}</span></span></li></sc-for></ul>
-          <h2 class="sk-h3">Änderungen ab 16.08.2027</h2>
-          <ul class="sk-list">
-            <li><span class="sk-list-main"><span class="sk-list-title">Leo Keller</span><span class="sk-list-meta">Zusätzlich Mittwochnachmittag, Wunsch der Familie</span></span><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Ausstehend</span></li>
-            <li><span class="sk-list-main"><span class="sk-list-title">Mael Wyss</span><span class="sk-list-meta">Wiederholt die 4. Klasse: Tarif und Modulregeln der 4. Klasse</span></span><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Festgelegt</span></li>
-          </ul>
-        </section>
-      </div>
-      <p class="sk-sm sk-muted" style="margin: 0">Die Vorschau ändert nichts.</p>
-    </sc-if>
-    <sc-if value="{{v1}}" hint-placeholder-val="{{ true }}"><div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn sk-btn--primary" onClick="{{go_v3}}">Weiter zum Ausführen</button></div></sc-if>
-
-    <sc-if value="{{v3}}" hint-placeholder-val="{{ false }}">
-      <section class="sk-card" style="display: flex; flex-direction: column; gap: 14px; max-width: 720px" aria-labelledby="ro-do">
-        <h2 class="sk-h2" id="ro-do">Schuljahr jetzt wechseln?</h2>
-        <p style="margin: 0">Alles wird zusammen gespeichert: ganz oder gar nicht. Bis zum 31.07.2027 bleibt alles, wie es ist; ab dem 16.08.2027 gelten die neuen Klassen, Verträge und Buchungen.</p>
-        <p style="margin: 0">Die Epochen 2026/27 lassen sich danach nicht mehr ändern.</p>
-        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Eltern mit Sorgerecht, die Klassenlehrpersonen und die Coaches werden über die neue Klasse und Klassenstufe informiert.</span></div>
-        <div class="sk-field"><label class="sk-label" for="ro-msg">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="ro-msg" style="min-height: 64px"></textarea></div>
-        <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{go_v1}}">Zurück zur Vorschau</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{go_v4}}">Schuljahr wechseln</button></div>
-      </section>
-    </sc-if>
-
-    <sc-if value="{{v4}}" hint-placeholder-val="{{ false }}">
-      <section class="sk-card sk-vstack" style="max-width: 860px; border-color: var(--sk-ok)" role="status" aria-labelledby="ro-ok">
-        <div class="sk-cluster"><h2 class="sk-h2" id="ro-ok" style="flex: 1 1 200px">Schuljahr gewechselt</h2><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Vollständig</span></div>
-        <p class="sk-sm sk-muted sk-num" style="margin: 0">14.06.2027, 09:20 · Karin Tobler</p>
-        <dl class="sk-kv"><dt>Aufgestiegen</dt><dd class="sk-num">45 Kinder</dd><dt>Abschluss</dt><dd class="sk-num">7 Kinder am 31.07.2027</dd><dt>Wiederholt</dt><dd>Mael Wyss, 4. Klasse</dd><dt>Nicht im neuen Jahr</dt><dd>Finn Gerber, Lara Wenger · «Familien antworten bis Ende Juni»</dd><dt>Microsoft 365</dt><dd class="sk-num">6 Anfragen zur Einwilligung vorbereitet, 7 Konten werden am 31.07.2027 entfernt</dd><dt>Archiviert</dt><dd class="sk-num">5 Epochen 2026/27 mit Plänen und Abschlüssen</dd></dl>
-        <p class="sk-sm" style="margin: 0">2 Kinder sind noch zu klären. Sie stehen in der Übersicht, bis du sie verlängerst oder austreten lässt.</p>
-        <div class="sk-actions"><a class="sk-btn" href="Dashboard.dc.html">Zur Übersicht</a><a class="sk-btn" href="CoachReports.dc.html">Archivierte Epochen ansehen</a></div>
-      </section>
-    </sc-if>
+<sc-if value="{{onVorschlagOrNochOffenOrKindOhneKlasseOrLehrpersonLiestOrFreig}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><div class="sk-over">16.08.2027 bis 07.07.2028</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Schuljahr 2027/28</h1><div class="sk-cluster"><sc-if value="{{preparing}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>In Vorbereitung</span>
+</sc-if><sc-if value="{{onFreigabeLauft}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Freigabe läuft</span>
+</sc-if><sc-if value="{{released}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Freigegeben</span>
+</sc-if><span class="sk-chip"><span class="sk-live" aria-hidden="true"></span>Live</span></div></div></header><nav class="sk-tabs" aria-label="Bereich Schuljahr"><a class="sk-btn sk-btn--soft" href="#rollover" aria-current="page">Übersicht</a><a class="sk-btn sk-btn--ghost" href="YearStudents.dc.html">Kinder</a><a class="sk-btn sk-btn--ghost" href="YearWeeks.dc.html">Halbtage und Mittagessen</a></nav>
+</sc-if><sc-if value="{{onVorschlagOrNochOffenOrKindOhneKlasseOrLehrpersonLiest}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><span style="flex: 1; min-width: 0">Eltern und Kinder sehen davon noch nichts, und niemand wird benachrichtigt. Alles gilt ab dem 16.08.2027.</span></div>
+</sc-if><sc-if value="{{onFreigabeLauft}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" role="status" aria-labelledby="ro-wait" style="max-width: 860px"><h2 class="sk-h2" id="ro-wait">Wird um 09:30 freigegeben</h2><p style="margin: 0">Karin Tobler hat um 09:00 freigegeben. Bis 09:30 weiss noch niemand davon, und nichts gilt. Danach bekommen 93 Eltern und Kinder ihre Mitteilung.</p><p class="sk-sm sk-muted" style="margin: 0">Möchtest du noch etwas ändern? Nimm die Freigabe zuerst zurück.</p><button type="button" class="sk-btn" onClick="{{goNochOffen}}" style="min-height: 64px; font-size: var(--sk-fs-md); align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a5 5 0 0 1 5 5"/></svg>Zurücknehmen</button></section>
+</sc-if><sc-if value="{{onNichtFreigegeben}}" hint-placeholder-val="{{ true }}">
+<div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Das Schuljahr wurde nicht freigegeben.</span> Seit 09:20 hat sich im laufenden Jahr etwas geändert: Coach von Samuel Rüegg, Ruth Ammann → Petra Lang. Keine Familie weiss etwas davon.</div><button type="button" class="sk-btn" onClick="{{goFreigeben}}" style="align-self: flex-start">Neu ansehen und freigeben</button></div></div>
+</sc-if><sc-if value="{{onVorschlag}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Das ist der Vorschlag aus dem laufenden Schuljahr. Er geht mit, wenn sich dort etwas ändert. Was du von Hand setzt, bleibt.</span></div><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg><span style="flex: 1; min-width: 0">Für Einschreibungen vor den Sommerferien bis etwa Mitte Juni freigeben. Das erste Fenster beginnt am 01.07.2027.</span></div>
+</sc-if><sc-if value="{{onFreigegeben}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="ro-rep" style="max-width: 860px"><h2 class="sk-h2" id="ro-rep">Das Schuljahr ist freigegeben</h2><dl class="sk-kv"><dt>Freigegeben</dt><dd><span class="sk-num">01.07.2027, 09:30</span> · Karin Tobler</dd><dt>Informiert</dt><dd><span class="sk-num">93 Eltern und Kinder, 6 Coaches und Klassenlehrpersonen</span></dd><dt>Begründung</dt><dd>Klasse OS 7/8 bleibt so</dd><dt>Ohne Klasse</dt><dd>niemand</dd></dl><p class="sk-sm" style="margin: 0">Bis am <span class="sk-num">02.07.2027</span> gilt alles wie bisher. Was du am neuen Schuljahr noch änderst, erfahren die Betroffenen.</p><a class="sk-btn" href="YearStudents.dc.html" style="align-self: flex-start">Kinder ansehen</a></section>
+</sc-if><sc-if value="{{onNochOffenOrKindOhneKlasse}}" hint-placeholder-val="{{ true }}">
+<section class="sk-vstack" aria-labelledby="ro-open"><h2 class="sk-h2" id="ro-open">Noch offen</h2><ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px"><sc-for list="{{open}}" as="o" hint-placeholder-count="2">
+<li><a class="sk-row" href="YearStudents.dc.html" style="text-decoration: none; min-height: 60px; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-warn)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">{{o.what}}</span><span class="sk-xs sk-muted" style="display: block">{{o.who}}</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
+</sc-for></ul><p class="sk-sm sk-muted" style="margin: 0">Nichts davon verhindert die Freigabe.</p></section>
+</sc-if><sc-if value="{{onVorschlagOrNochOffenOrKindOhneKlasseOrLehrpersonLiest}}" hint-placeholder-val="{{ true }}">
+<ul aria-label="Kinder in Zahlen" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px"><li class="sk-card sk-stat"><span class="sk-over">Kinder</span><span class="sk-stat-value sk-num">{{n.all}}</span><span class="sk-xs sk-muted">{{n.new}}</span></li><li class="sk-card sk-stat"><span class="sk-over">Steigen auf</span><span class="sk-stat-value sk-num">{{n.up}}</span><span class="sk-xs sk-muted">8 wechseln die Stufe</span></li><li class="sk-card sk-stat"><span class="sk-over">Wiederholen</span><span class="sk-stat-value sk-num">{{n.rep}}</span><span class="sk-xs sk-muted">{{n.repWho}}</span></li><li class="sk-card sk-stat"><span class="sk-over">Gehen</span><span class="sk-stat-value sk-num">{{n.go}}</span><span class="sk-xs sk-muted">{{n.goWho}}</span></li></ul>
+</sc-if><sc-if value="{{onVorschlagOrNochOffenOrKindOhneKlasseOrLehrpersonLiest}}" hint-placeholder-val="{{ true }}">
+<div class="sk-cols"><section class="sk-vstack" style="flex: 3 1 420px; min-width: 0" aria-labelledby="ro-grp"><h2 class="sk-h2" id="ro-grp">Wohin kommen die Kinder?</h2><ul class="sk-list"><sc-for list="{{groups}}" as="g" hint-placeholder-count="9">
+<li style="flex-wrap: wrap; align-items: center"><span class="sk-list-main" style="flex: 1 1 120px"><span class="sk-list-title">{{g.from}}</span><span class="sk-list-meta">{{g.meta}}</span><sc-if value="{{g.marked}}" hint-placeholder-val="{{ true }}">
+<span class="sk-cluster" style="margin-top: 4px"><span class="sk-chip sk-chip--warn">{{g.mark}}</span></span>
+</sc-if></span><sc-if value="{{canEdit}}" hint-placeholder-val="{{ true }}">
+<select class="sk-input" aria-label="{{g.label}}" value="{{g.to}}" style="flex: 1 1 150px; width: auto; max-width: 240px"><option value="Basisstufe">Basisstufe</option><option value="3./4. Klasse">3./4. Klasse</option><option value="5./6. Klasse">5./6. Klasse</option><option value="OS 7">OS 7</option><option value="OS 7/8">OS 7/8</option><option value="OS 8/9">OS 8/9</option><option value="OS 9">OS 9</option><option value="einzeln">einzeln entscheiden</option></select>
+</sc-if><sc-if value="{{readOnly}}" hint-placeholder-val="{{ true }}">
+<span class="sk-strong">{{g.to}}</span>
+</sc-if></li>
+</sc-for></ul><p class="sk-xs sk-muted" style="margin: 0">Die Klasse einer Gruppe steht seit dem Anlegen fest. Passt der Vorschlag nicht mehr, steht es hier.</p></section><section class="sk-vstack" style="flex: 2 1 320px; min-width: 0" aria-labelledby="ro-cls"><div class="sk-cluster"><h2 class="sk-h2" id="ro-cls" style="flex: 1 1 140px">Klassen</h2><sc-if value="{{canEdit}}" hint-placeholder-val="{{ true }}">
+<button type="button" class="sk-btn" aria-label="Klasse hinzufügen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Klasse</button>
+</sc-if></div><ul class="sk-list"><sc-for list="{{classes}}" as="c" hint-placeholder-count="5">
+<li><span class="sk-list-main"><span class="sk-list-title">{{c.name}}</span><span class="sk-list-meta">{{c.meta}}</span></span><sc-if value="{{c.full}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>zu gross</span>
+</sc-if><sc-if value="{{canEdit}}" hint-placeholder-val="{{ true }}">
+<button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{c.edit}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>
+</sc-if></li>
+</sc-for></ul></section></div>
+</sc-if><sc-if value="{{onVorschlagOrNochOffenOrKindOhneKlasse}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="ro-rel"><h2 class="sk-h2" id="ro-rel">Freigeben, wenn alles bereit ist</h2><p style="margin: 0">Dann bekommt jede Person eine einzige Mitteilung mit Klasse, Coach und Halbtagen ihrer Kinder. Ab dem 16.08.2027 gilt das neue Schuljahr.</p><div class="sk-actions"><button type="button" class="sk-btn sk-btn--ghost" onClick="{{goEinstellungen}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Einstellungen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goFreigeben}}">Schuljahr freigeben</button></div></section>
+</sc-if><sc-if value="{{onEinstellungen}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{goVorschlag}}" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Schuljahr 2027/28</button><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Einstellungen der Vorbereitung</h1></div></header><form class="sk-form" style="max-width: 640px"><section class="sk-card sk-vstack" aria-labelledby="ro-s1"><h2 class="sk-h3" id="ro-s1">Vorschlag</h2><div class="sk-field"><label class="sk-label" for="ro-last">Letzte Klassenstufe der Schule</label><select class="sk-input" id="ro-last"><option>8 · 6. Klasse</option><option selected>11 · OS 9</option><option>12 · 10. Schuljahr</option></select><div class="sk-help">Wer sie abschliesst, ist im nächsten Schuljahr nicht mehr eingeteilt.</div></div><fieldset style="border: 0; margin: 0; padding: 0"><legend class="sk-label">Coach, wenn ein Kind die Stufe wechselt</legend><label class="sk-check"><input type="radio" name="ro-co"><span>bleibt</span></label><label class="sk-check"><input type="radio" name="ro-co" checked><span>neu bestimmen</span></label></fieldset></section><section class="sk-card sk-vstack" aria-labelledby="ro-s2"><h2 class="sk-h3" id="ro-s2">Wer sieht die Vorbereitung?</h2><p class="sk-sm" style="margin: 0">Schulleitung und Sekretariat sehen und ändern sie.</p><label class="sk-check"><input type="checkbox"><span>Auch Lehr- und Betreuungspersonen, nur lesen</span></label></section><section class="sk-card sk-vstack" aria-labelledby="ro-s4"><h2 class="sk-h3" id="ro-s4">Vor und bei der Freigabe</h2><label class="sk-check"><input type="checkbox" checked><span>Halbtage und Mittagessen jedes Jahr bei jedem Kind prüfen</span></label><div class="sk-field"><label class="sk-label" for="ro-min">So lange lässt sich eine Freigabe zurücknehmen</label><select class="sk-input" id="ro-min"><option>gar nicht</option><option>10 Minuten</option><option selected>30 Minuten</option><option>2 Stunden</option><option>24 Stunden</option></select><div class="sk-help">Erst danach erfahren es die Familien.</div></div></section><div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn sk-btn--primary">Speichern</button></div></form><section class="sk-card sk-vstack" aria-labelledby="ro-s3" style="max-width: 640px"><h2 class="sk-h3" id="ro-s3">Von vorne beginnen</h2><p class="sk-sm" style="margin: 0">Nimmt alles zurück, was von Hand gesetzt wurde. Ferien, Epochen und Angebote bleiben.</p><button type="button" class="sk-btn sk-btn--danger" onClick="{{goZurucksetzen}}" style="align-self: flex-start">Vorbereitung zurücksetzen</button></section>
+</sc-if><sc-if value="{{onZurucksetzen}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{goEinstellungen}}" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Einstellungen</button><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Vorbereitung zurücksetzen?</h1></div></header><section class="sk-card sk-vstack" style="max-width: 640px" aria-labelledby="ro-r1"><h2 class="sk-h3" id="ro-r1">Das geht verloren</h2><ul style="margin: 0; padding-left: 18px"><li>was bei 8 Kindern von Hand gesetzt ist</li><li>die Klasse für 2 Gruppen</li><li>die Änderungen an den Klassen</li><li>die geprüften Halbtage und Mittagessen</li></ul><h2 class="sk-h3">Das bleibt</h2><ul style="margin: 0; padding-left: 18px"><li>Ferien, Epochen und Angebote 2027/28</li><li>1 Kind, das neu kommt</li></ul><p class="sk-sm sk-muted" style="margin: 0">Entfernen lässt sich das Schuljahr nicht, weil es Epochen und ein neues Kind hat.</p><div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{goEinstellungen}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--danger" onClick="{{goVorschlag}}">Zurücksetzen</button></div></section>
+</sc-if><sc-if value="{{onFreigebenOrInzwischenGeandert}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{goNochOffen}}" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Schuljahr 2027/28</button><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Schuljahr 2027/28 freigeben</h1></div></header><sc-if value="{{onInzwischenGeandert}}" hint-placeholder-val="{{ true }}">
+<div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Andrea Brunner hat um 08:58 noch etwas geändert.</span> Die Zahlen unten sind neu. Es wurde nichts freigegeben.</div></div></div>
+</sc-if><div class="sk-cols"><section class="sk-card sk-vstack" style="flex: 3 1 380px; min-width: 0" aria-labelledby="ro-do"><h2 class="sk-h3" id="ro-do">Das passiert</h2><dl class="sk-kv"><dt>Im neuen Schuljahr</dt><dd><span class="sk-num">46 Kinder</span></dd><dt>Nicht mehr eingeteilt</dt><dd><span class="sk-num">10 Kinder</span>, 9 schliessen ab</dd><dt>Informiert</dt><dd><span class="sk-num">93 Eltern und Kinder</span>, je eine Mitteilung; 6 Coaches und Klassenlehrpersonen</dd><dt>Gilt ab</dt><dd><span class="sk-num">16.08.2027</span></dd></dl><div class="sk-banner" role="group"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px"><div><span class="sk-strong">{{openCount}}</span> {{openText}}</div><div class="sk-field"><label class="sk-label" for="ro-why">Begründung</label><textarea class="sk-input" id="ro-why" style="min-height: 44px">Klasse OS 7/8 bleibt so</textarea></div></div></div><div class="sk-field"><label class="sk-label" for="ro-msg">Nachricht an alle Familien (freiwillig)</label><textarea class="sk-input" id="ro-msg" style="min-height: 64px">Wir freuen uns auf euch.</textarea></div><p class="sk-sm" style="margin: 0">Bis 09:30 lässt sich die Freigabe zurücknehmen. Dann gehen die Mitteilungen hinaus. Später kannst du weiter ändern, und wer betroffen ist, wird informiert.</p><div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{goNochOffen}}">Noch nicht</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goFreigabeLauft}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>Jetzt freigeben</button></div><p class="sk-xs sk-muted" style="margin: 0; text-align: right">Mit deinem zweiten Faktor</p></section><div style="flex: 2 1 300px; min-width: 0"><section class="sk-card sk-vstack" aria-labelledby="ro-ex"><span class="sk-over">Beispiel der Mitteilung</span><h2 class="sk-h3" id="ro-ex">Das Schuljahr 2027/28 ist bereit</h2><ul style="margin: 0; padding-left: 18px"><li>Nora: Klasse OS 9, Coach Lukas Meier, 10 Halbtage</li><li>Leo: 3./4. Klasse, Coach Lukas Meier, 7 Halbtage</li></ul><p class="sk-sm" style="margin: 0">«Wir freuen uns auf euch.»</p><p class="sk-xs sk-muted" style="margin: 0">So liest es Mirjam Keller im Portal. Das E-Mail nennt keine Namen.</p></section></div></div>
+</sc-if>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Vorschau","options":["Vorschau","Vorschau: Verträge prüfen","Ausführen","Ausgeführt"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1180}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Vorschlag","options":["Vorschlag","Noch offen","Kind ohne Klasse","Einstellungen","Zurücksetzen","Freigeben","Inzwischen geändert","Freigabe läuft","Nicht freigegeben","Freigegeben","Lehrperson liest"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1620}}'>
 class Component extends DCLogic {
-  constructor(props) {
-    super(props);
-    this.state = { view: '' };
-  }
+  constructor(props) { super(props); this.state = { view: '' }; }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
-    const V = {"Vorschau": "v1", "Vorschau: Verträge prüfen": "v2", "Ausführen": "v3", "Ausgeführt": "v4"};
-    const P = this.props.ansicht ?? 'Vorschau';
-    if (this._p !== P) { this._p = P; this.state.view = P; }
-    const now = V[this.state.view] || 'v1';
-    const out = {
+    const st = this.state;
+    const wanted = this.props.ansicht ?? "Vorschlag";
+    if (this._view !== wanted) { this._view = wanted; Object.assign(st, { view: wanted }); }
+    const V = st.view;
+    const is = (...v) => v.includes(V);
+    const go = (v) => () => this.setState({ view: v });
+    const role = ({"Vorschlag":"karin","Noch offen":"karin","Kind ohne Klasse":"karin","Einstellungen":"karin","Zurücksetzen":"karin","Freigeben":"karin","Inzwischen geändert":"karin","Freigabe läuft":"karin","Nicht freigegeben":"karin","Freigegeben":"karin","Lehrperson liest":"lukas"})[V];
+    const G = (from, meta, to, mark) => ({ from: from, meta: meta, to: to, mark: mark || '', marked: !!mark, label: 'Klasse im neuen Schuljahr für ' + from + ', ' + meta });
+    const late = !is('Vorschlag');
+    const single = is('Kind ohne Klasse');
+    const groups = [
+      G('Basisstufe', '1. Klasse · ' + (late ? 3 : 4) + ' Kinder', 'Basisstufe'), G('Basisstufe', '2. Klasse · ' + (late ? 2 : 3) + ' Kinder', 'Basisstufe'), G('Basisstufe', '3. Klasse · 3 Kinder', '3./4. Klasse'),
+      ...(late ? [G('3./4. Klasse', '1. Klasse · 1 Kind', '3./4. Klasse', 'Neue Gruppe')] : []),
+      G('3./4. Klasse', '4. Klasse · ' + (late ? 6 : 5) + ' Kinder', '3./4. Klasse'), G('3./4. Klasse', '5. Klasse · ' + (late ? 3 : 4) + ' Kinder', '5./6. Klasse'),
+      G('5./6. Klasse', '6. Klasse · 5 Kinder', '5./6. Klasse'), G('5./6. Klasse', 'OS 7 · 4 Kinder', single ? 'einzeln' : 'OS 7/8'),
+      G('OS 7/8', 'OS 8 · 9 Kinder', 'OS 7/8'), G('OS 7/8', 'OS 9 · 5 Kinder', late ? 'OS 9' : 'OS 8/9'), G('OS 8/9', 'OS 9 · 4 Kinder', late ? 'OS 9' : 'OS 8/9')];
+    const K = (name, teacher, n, places) => ({ name: name, meta: teacher + ' · ' + n + (places ? ' von ' + places : '') + ' Kinder', full: !!places && n > places, edit: name + ' bearbeiten' });
+    const classes = late
+      ? [K('Basisstufe', 'ohne Klassenlehrperson', 7), K('3./4. Klasse', 'Lukas Meier', 9), K('5./6. Klasse', 'Daniel Ryser', 8)].concat(single ? [K('OS 7', 'Petra Lang', 3), K('OS 7/8', 'Petra Lang', 9, 12)] : [K('OS 7/8', 'Petra Lang', 13, 12)], [K('OS 9', 'Simon Hunziker', 9, 12)])
+      : [K('Basisstufe', 'Miriam Hofer', 7), K('3./4. Klasse', 'Lukas Meier', 8), K('5./6. Klasse', 'Daniel Ryser', 9), K('OS 7/8', 'Petra Lang', 13), K('OS 8/9', 'Simon Hunziker', 9)];
+    return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1180px',
-      cls: [
-        {"a": "Basisstufe", "n": "10", "b": "Basisstufe, 3./4. Klasse"},
-        {"a": "3./4. Klasse", "n": "12", "b": "3./4. Klasse, 5./6. Klasse"},
-        {"a": "5./6. Klasse", "n": "11", "b": "5./6. Klasse, OS 7/8"},
-        {"a": "OS 7/8", "n": "12", "b": "OS 7/8, OS 8/9"},
-        {"a": "OS 8/9", "n": "10", "b": "OS 8/9, Abschluss"}
-      ],
-      goes: [
-        {"t": "Stundenpläne", "s": "laufen am 16.08.2027 weiter"},
-        {"t": "Verträge", "s": "laufen weiter, Mael Wyss mit dem Tarif der 4. Klasse"},
-        {"t": "Buchungen für Mittagstisch, Bus, Betreuung", "s": "31 laufen weiter, 1 Änderungswunsch"},
-        {"t": "Microsoft 365", "s": "6 Familien erhalten die Anfrage zur Einwilligung, 7 Konten werden am 31.07.2027 entfernt"},
-        {"t": "Epochen 2026/27", "s": "5 Epochen werden archiviert: lesbar in den Auswertungen, nicht mehr änderbar"}
-      ]
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1620px',
+      onFreigabeLauft: is("Freigabe läuft"),
+      onVorschlagOrNochOffenOrKindOhneKlasseOrLehrpersonLiestOrFreig: is("Vorschlag", "Noch offen", "Kind ohne Klasse", "Lehrperson liest", "Freigegeben", "Freigabe läuft", "Nicht freigegeben"),
+      onVorschlagOrNochOffenOrKindOhneKlasseOrLehrpersonLiest: is("Vorschlag", "Noch offen", "Kind ohne Klasse", "Lehrperson liest"),
+      goNochOffen: go("Noch offen"),
+      goFreigeben: go("Freigeben"),
+      onNichtFreigegeben: is("Nicht freigegeben"),
+      onVorschlag: is("Vorschlag"),
+      onFreigegeben: is("Freigegeben"),
+      onNochOffenOrKindOhneKlasse: is("Noch offen", "Kind ohne Klasse"),
+      goEinstellungen: go("Einstellungen"),
+      onVorschlagOrNochOffenOrKindOhneKlasse: is("Vorschlag", "Noch offen", "Kind ohne Klasse"),
+      goVorschlag: go("Vorschlag"),
+      goZurucksetzen: go("Zurücksetzen"),
+      onEinstellungen: is("Einstellungen"),
+      onZurucksetzen: is("Zurücksetzen"),
+      onInzwischenGeandert: is("Inzwischen geändert"),
+      goFreigabeLauft: go("Freigabe läuft"),
+      onFreigebenOrInzwischenGeandert: is("Freigeben", "Inzwischen geändert"),
+      asKarin: role === 'karin',
+      asLukas: role === 'lukas',
+      preparing: !is('Freigegeben', 'Freigabe läuft'), released: is('Freigegeben'), canEdit: role === 'karin', readOnly: role === 'lukas', groups: groups, classes: classes,
+      n: late ? { all: single ? '45' : '46', new: '1 kommt neu', up: '44', rep: '1', repWho: 'Mael Wyss', go: '10', goWho: '9 schliessen ab' } : { all: '46', new: 'niemand neu', up: '46', rep: '0', repWho: 'niemand', go: '9', goWho: 'schliessen ab' },
+      openCount: is('Inzwischen geändert') ? '3 Punkte' : '2 Punkte', openText: is('Inzwischen geändert') ? 'sind offen: Klasse zu gross, laufendes Jahr geändert, 1 Kind ohne Coach.' : 'sind offen: Klasse zu gross, laufendes Jahr geändert.',
+      open: (single ? [{ what: '1 Kind ohne Klasse', who: 'Emma Vogel. Wird nicht freigegeben, bis sie eine Klasse hat.' }] : [{ what: 'Klasse OS 7/8 zu gross', who: '13 Kinder, 12 Plätze' }]).concat([{ what: 'Laufendes Jahr hat sich geändert', who: 'Mara Egli ist neu in der 3./4. Klasse, von Hand steht Basisstufe' }])
     };
-    Object.keys(V).forEach((label) => { out[V[label]] = V[label] === now; out['go_' + V[label]] = () => this.setState({ view: label }); });
-    out.pre = ["v1", "v2"].includes(now);
-    out.nums = ["v1", "v2", "v3"].includes(now);
-    out.up = ({"v2": "45", "*": "47"})[now] ?? "47";
-    out.st1 = ({"v1": "step", "v2": "step", "*": "false"})[now] ?? "false";
-    out.st2 = ({"v3": "step", "*": "false"})[now] ?? "false";
-    out.st3 = ({"v4": "step", "*": "false"})[now] ?? "false";
-    return out;
   }
 }
 </script>

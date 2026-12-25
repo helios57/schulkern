@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Halbtage und Mittagessen 2027/28</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+<header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Andrea Brunner"><span class="sk-avatar" aria-hidden="true">AB</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Andrea Brunner</strong><span class="sk-xs sk-muted">Sekretariat</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">AB</span><span><strong>Andrea Brunner</strong><span class="sk-xs sk-muted">Sekretariat</span></span></div>
+  <main class="sk-main">
+<header class="sk-pagehead"><div><div class="sk-over">Schuljahr 2027/28</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Halbtage und Mittagessen</h1><div class="sk-cluster"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>In Vorbereitung</span><span class="sk-chip"><span class="sk-live" aria-hidden="true"></span>Live</span></div></div></header><nav class="sk-tabs" aria-label="Bereich Schuljahr"><a class="sk-btn sk-btn--ghost" href="Rollover.dc.html">Übersicht</a><a class="sk-btn sk-btn--ghost" href="YearStudents.dc.html">Kinder</a><a class="sk-btn sk-btn--soft" href="#yearweeks" aria-current="page">Halbtage und Mittagessen</a></nav><sc-if value="{{onGespeichert}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="status" style="padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Gespeichert um 10:04: 9 von 9 Kindern geprüft. Niemand wurde benachrichtigt.</span></div>
+</sc-if><sc-if value="{{onVonJemandAnderemGeandert}}" hint-placeholder-val="{{ true }}">
+<div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Karin Tobler hat Leo Keller um 10:02 geändert.</span> Von dieser Tabelle ist nichts gespeichert. Deine Angaben stehen noch da.</div><button type="button" class="sk-btn" onClick="{{goKlasse}}" style="align-self: flex-start">Neuen Stand laden</button></div></div>
+</sc-if><div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px"><div class="sk-field" style="flex: 1 1 200px; min-width: 0; max-width: 320px"><label class="sk-label" for="yw-c">Klasse</label><select class="sk-input" id="yw-c"><option>Basisstufe · 0 von 7 geprüft</option><option selected>{{pick}}</option><option>5./6. Klasse · 0 von 8 geprüft</option><option>OS 7/8 · 13 von 13 geprüft</option><option>OS 9 · 9 von 9 geprüft</option></select></div><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Alle als geprüft markieren</button></div><p class="sk-sm sk-muted" style="margin: 0">Am Anfang steht die Woche von heute. Vorm., Mittag, Nachm.: Das Kind ist da. Essen: Es isst hier.</p><ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 12px"><sc-for list="{{kids}}" as="k" hint-placeholder-count="6">
+<li class="sk-card sk-vstack" style="gap: 8px; padding: 12px 14px"><div class="sk-cluster"><h2 class="sk-h3" style="flex: 1 1 140px; margin: 0">{{k.name}}</h2><sc-if value="{{k.byHand}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip">von Hand</span>
+</sc-if><label class="sk-check"><input type="checkbox" checked="{{k.ok}}"><span>geprüft</span></label></div><div role="group" aria-label="{{k.label}}" style="display: grid; grid-template-columns: 58px repeat(5, minmax(0, 1fr)); align-items: center"><sc-for list="{{k.cells}}" as="c" hint-placeholder-count="24">
+<sc-if value="{{c.text}}" hint-placeholder-val="{{ true }}"><span class="sk-xs sk-strong" style="{{c.st}}">{{c.t}}</span></sc-if><sc-if value="{{c.box}}" hint-placeholder-val="{{ false }}"><label class="sk-check" style="justify-content: center; padding: 0; gap: 0"><input type="checkbox" checked="{{c.on}}"><span class="sk-vh">{{c.t}}</span></label></sc-if>
+</sc-for></div><p class="sk-xs sk-muted" style="margin: 0">{{k.was}}</p></li>
+</sc-for></ul><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><span style="flex: 1; min-width: 0">Niemand wird benachrichtigt. Heute bleibt alles, wie es ist.</span></div><div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goGespeichert}}">Ganze Klasse speichern</button></div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Klasse","options":["Klasse","Gespeichert","Von jemand anderem geändert"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1580}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { view: '' }; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const wanted = this.props.ansicht ?? "Klasse";
+    if (this._view !== wanted) { this._view = wanted; Object.assign(st, { view: wanted }); }
+    const V = st.view;
+    const is = (...v) => v.includes(V);
+    const go = (v) => () => this.setState({ view: v });
+    const role = ({"Klasse":"andrea","Gespeichert":"andrea","Von jemand anderem geändert":"andrea"})[V];
+    const D = ['Mo', 'Di', 'Mi', 'Do', 'Fr'], F = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag'];
+    const Kid = (name, am, noon, pm, food, was, hand) => {
+      const T = (t, c) => ({ text: true, box: false, on: false, t: t, st: c ? 'text-align: center' : '' });
+      const row = (label, long, v) => [T(label)].concat(v.split('').map((x, i) => ({ text: false, box: true, on: x === '1', t: F[i] + ' ' + long, st: '' })));
+      return { name: name, label: 'Woche von ' + name, was: was, byHand: !!hand, ok: is('Gespeichert') || !!hand, cells: [T('')].concat(D.map((d) => T(d, true)), row('Vorm.', 'Vormittag', am), row('Mittag', 'Mittag', noon), row('Nachm.', 'Nachmittag', pm), row('Essen', 'Mittagessen', food)) };
+    };
+    const same = 'wie bisher: alle zehn Halbtage, kein Mittagessen';
+    const kids = [Kid('Alina Tanner', '11111', '11111', '11111', '00000', same), Kid('Anna Nussbaum', '11111', '11111', '11111', '00000', same),
+      Kid('Lea Pfister', '11111', '11111', '11111', '00000', same), Kid('Leo Keller', '11110', '11110', '01110', '11010', 'bisher 6 Halbtage; Mittagessen Dienstag, Donnerstag', true),
+      Kid('Mael Wyss', '11111', '01010', '01010', '00000', 'wie bisher: 7 Halbtage, kein Mittagessen'), Kid('Max Lauber', '11111', '11111', '11111', '00000', same),
+      Kid('Nina Schär', '11111', '11111', '11111', '00000', same), Kid('Noel Christen', '11111', '11111', '11111', '00000', same), Kid('Zoe Hug', '11111', '11111', '11111', '00000', same)];
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1580px',
+      onGespeichert: is("Gespeichert"),
+      goKlasse: go("Klasse"),
+      onVonJemandAnderemGeandert: is("Von jemand anderem geändert"),
+      goGespeichert: go("Gespeichert"),
+      kids: kids, pick: is('Gespeichert') ? '3./4. Klasse · 9 von 9 geprüft' : '3./4. Klasse · 1 von 9 geprüft'
+    };
+  }
+}
+</script>
+</body>
+</html>

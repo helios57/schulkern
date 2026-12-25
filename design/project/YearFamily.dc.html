@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Schuljahr 2027/28</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+<sc-if value="{{asMirjam}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Mirjam Keller"><span class="sk-avatar" aria-hidden="true">MK</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Mirjam Keller</strong><span class="sk-xs sk-muted">Mutter von Nora und Leo</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Home.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">MK</span><span><strong>Mirjam Keller</strong><span class="sk-xs sk-muted">Mutter von Nora und Leo</span></span></div>
+</sc-if>
+<sc-if value="{{asNora}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Nora Keller"><span class="sk-avatar" aria-hidden="true">NK</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Nora Keller</strong><span class="sk-xs sk-muted">Schülerin, OS 8</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="MyWeek.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Planner.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">NK</span><span><strong>Nora Keller</strong><span class="sk-xs sk-muted">Schülerin, OS 8</span></span></div>
+</sc-if>
+<sc-if value="{{asDaniel}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Daniel Graf"><span class="sk-avatar" aria-hidden="true">DG</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Daniel Graf</strong><span class="sk-xs sk-muted">Vater von Lina, nur Information</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Guardians.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">DG</span><span><strong>Daniel Graf</strong><span class="sk-xs sk-muted">Vater von Lina, nur Information</span></span></div>
+</sc-if>
+  <main class="sk-main">
+<header class="sk-pagehead"><div><a class="sk-btn sk-btn--ghost sk-btn--flush" href="Home.dc.html" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Start</a><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Schuljahr 2027/28</h1><p class="sk-sm sk-muted" style="margin: 0">Erster Schultag: Montag, 16.08.2027</p></div></header><sc-if value="{{hasMessage}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l8 5V5L7 10zM18 9a4 4 0 0 1 0 6"/></svg><span style="flex: 1; min-width: 0">«Wir freuen uns auf euch.»<span class="sk-xs sk-muted" style="display: block">Karin Tobler, Schulleitung, 01.07.2027</span></span></div>
+</sc-if><sc-if value="{{onSchulerinMitEinschreibung}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="yf-e" style="max-width: 640px"><h2 class="sk-h3" id="yf-e">Einschreibung für Epoche 1</h2><p style="margin: 0">Offen bis Freitag, 09.07.2027, 12:00.</p><a class="sk-btn sk-btn--primary" href="Planner.dc.html" style="align-self: flex-start">Module wählen</a></section>
+</sc-if><ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px"><sc-for list="{{kids}}" as="k" hint-placeholder-count="2">
+<li class="sk-card sk-vstack"><div class="sk-cluster"><span class="sk-avatar" aria-hidden="true">{{k.ini}}</span><h2 class="sk-h2" style="flex: 1 1 160px; margin: 0">{{k.name}}</h2></div><sc-if value="{{k.stays}}" hint-placeholder-val="{{ true }}">
+<dl class="sk-kv"><dt>Klasse</dt><dd class="sk-strong">{{k.cls}}</dd><dt>Klassenstufe</dt><dd>{{k.grade}}</dd><dt>Coach</dt><dd class="sk-strong">{{k.coach}}</dd></dl><sc-if value="{{k.week}}" hint-placeholder-val="{{ true }}">
+<div><span class="sk-label" style="display: block">Halbtage</span><span>{{k.half}}</span></div>
+</sc-if><sc-if value="{{k.lunch}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row" style="flex-wrap: wrap; padding: 10px 12px"><span style="flex: 1 1 180px; min-width: 0"><span class="sk-strong" style="display: block">Mittagessen</span><span class="sk-sm">{{k.food}}</span><span class="sk-xs sk-muted" style="display: block">Bis zum ersten Schultag kostenlos ändern</span></span><a class="sk-btn" href="MealSubscription.dc.html" aria-label="Mittagessen von {{k.name}} ändern">Ändern</a></div>
+</sc-if>
+</sc-if><sc-if value="{{k.leaves}}" hint-placeholder-val="{{ true }}">
+<p style="margin: 0">{{k.text}}</p>
+</sc-if></li>
+</sc-for></ul><sc-if value="{{onEinKindFolgtSpater}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Zu Leo meldet sich die Schule noch.</span></div>
+</sc-if><section class="sk-card sk-vstack" aria-labelledby="yf-h" style="max-width: 640px"><h2 class="sk-h3" id="yf-h">Ferien</h2><ul style="list-style: none; margin: 0; padding: 0"><li class="sk-sm" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 8px 0"><span class="sk-strong">Herbstferien</span><span class="sk-num">11.10.–22.10.2027</span></li></ul></section><p class="sk-sm sk-muted" style="margin: 0">Bis am 02.07.2027 gilt alles wie heute. Stimmt etwas nicht? Schreib dem Schulbüro: buero@example.ch.</p>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Mutter","options":["Mutter","Schülerin mit Einschreibung","Ein Kind geht","Ein Kind schliesst ab","Ein Kind folgt später","Nur Information"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { view: '' }; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const wanted = this.props.ansicht ?? "Mutter";
+    if (this._view !== wanted) { this._view = wanted; Object.assign(st, { view: wanted }); }
+    const V = st.view;
+    const is = (...v) => v.includes(V);
+    const go = (v) => () => this.setState({ view: v });
+    const role = ({"Mutter":"mirjam","Schülerin mit Einschreibung":"nora","Ein Kind geht":"mirjam","Ein Kind schliesst ab":"mirjam","Ein Kind folgt später":"mirjam","Nur Information":"daniel"})[V];
+    const nora = { ini: 'NK', name: role === 'nora' ? 'Du' : 'Nora', cls: 'OS 9', grade: 'OS 9', coach: 'Lukas Meier', half: 'Alle zehn Halbtage', food: '', week: true, lunch: false, stays: true, leaves: false, text: '' };
+    const leo = { ini: 'LK', name: 'Leo', cls: '3./4. Klasse', grade: '4. Klasse', coach: 'Lukas Meier', half: '7 Halbtage: Montag bis Donnerstag am Vormittag, Dienstag bis Donnerstag am Nachmittag', food: 'Montag, Dienstag und Donnerstag, Standard', week: true, lunch: true, stays: true, leaves: false, text: '' };
+    const gone = Object.assign({}, nora, { stays: false, leaves: true, text: 'Nora ist im Schuljahr 2027/28 nicht mehr eingeteilt. Stimmt das nicht, melde dich bei der Schule.' });
+    const lina = { ini: 'LG', name: 'Lina', cls: 'Basisstufe', grade: '2. Kindergarten', coach: 'Petra Lang', half: '', food: '', week: false, lunch: false, stays: true, leaves: false, text: '' };
+    const kids = role === 'daniel' ? [lina] : role === 'nora' ? [nora] : is('Ein Kind geht') ? [gone, leo] : is('Ein Kind schliesst ab') ? [Object.assign({}, gone, { text: 'Nora schliesst die Schule ab.' }), leo] : is('Ein Kind folgt später') ? [nora] : [nora, leo];
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 900px',
+      onSchulerinMitEinschreibung: is("Schülerin mit Einschreibung"),
+      onEinKindFolgtSpater: is("Ein Kind folgt später"),
+      asMirjam: role === 'mirjam',
+      asNora: role === 'nora',
+      asDaniel: role === 'daniel',
+      hasMessage: role !== 'daniel', kids: kids
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -76,7 +76,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"rolle":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil","Elternteil (Einstellungen der Schule)","Lehrperson","Schulleitung","Personal (Lohn)","Elternteil (Stundenplan, Gesundheit, Berichte)","Elternteil (Austritt der Lehrperson)","Nachfolge (Austritt)","Schulleitung (Gesuche und Aufgaben)","Lehrperson (Berichte)","Elternteil (Post)","Lehrperson (Post)","Elternteil (Austritt und Datenschutz)","Elternteil (Wiedereinschreibung)","Elternteil (Rechte geändert)","Coach (Familienänderungen)"],"section":"Board state"},"liste":{"editor":"enum","default":"Mit Einträgen","options":["Mit Einträgen","Leer"],"section":"Board state"},"zeit":{"editor":"enum","default":"Laufende Epoche","options":["Laufende Epoche","Nach Epoche 2"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1320}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"rolle":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil","Elternteil (Einstellungen der Schule)","Lehrperson","Schulleitung","Personal (Lohn)","Elternteil (Stundenplan, Gesundheit, Berichte)","Elternteil (Austritt der Lehrperson)","Nachfolge (Austritt)","Schulleitung (Gesuche und Aufgaben)","Lehrperson (Berichte)","Elternteil (Post)","Lehrperson (Post)","Elternteil (Austritt und Datenschutz)","Elternteil (Wiedereinschreibung)","Elternteil (Schuljahr freigegeben)","Coach (Schuljahr freigegeben)","Elternteil (Änderung nach der Freigabe)","Schulleitung (Schuljahr nicht freigegeben)","Elternteil (Rechte geändert)","Coach (Familienänderungen)"],"section":"Board state"},"liste":{"editor":"enum","default":"Mit Einträgen","options":["Mit Einträgen","Leer"],"section":"Board state"},"zeit":{"editor":"enum","default":"Laufende Epoche","options":["Laufende Epoche","Nach Epoche 2"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1320}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -147,12 +147,26 @@ class Component extends DCLogic {
       'Elternteil (Wiedereinschreibung)': { who: 'Mirjam Keller', ini: 'MK', menu: family, items: [
         ['n1', 1, 'Heute, 08:00', 'Schuljahr 2027/28', 'Bleiben Leo und Nora? Bitte antworte bis am 30.04.2027.', 'Karin Tobler (Schulleitung)', '', 'Antworten', 'ReEnrollment.dc.html']
       ] },
+      'Elternteil (Schuljahr freigegeben)': { who: 'Mirjam Keller', ini: 'MK', menu: family, items: [
+        ['n1', 1, 'Heute, 09:30', 'Das Schuljahr 2027/28 ist bereit', 'Nora: Klasse OS 9, Coach Lukas Meier, 10 Halbtage. Leo: 3./4. Klasse, Coach Lukas Meier, 7 Halbtage', 'Karin Tobler (Schulleitung)', 'Wir freuen uns auf euch.', 'Zum neuen Schuljahr', 'YearFamily.dc.html']
+      ] },
+      'Coach (Schuljahr freigegeben)': { who: 'Lukas Meier', ini: 'LM', menu: [m('TeacherWeek.dc.html', 'home', 'Start'), m('CoachPlans.dc.html', 'people', 'Coachees'), m('Modules.dc.html', 'grid', 'Module'), m('Account.dc.html', 'user', 'Konto')], items: [
+        ['n1', 1, 'Heute, 09:30', 'Schuljahr 2027/28', '11 Coachees, 3 neu: Max Lauber, Noel Christen, Zoe Hug. Deine Klasse: 3./4. Klasse', 'Karin Tobler (Schulleitung)', 'Wir freuen uns auf euch.', 'Zu deinen Coachees', 'CoachPlans.dc.html']
+      ] },
+      'Elternteil (Änderung nach der Freigabe)': { who: 'Daniela Aeschlimann', ini: 'DA', menu: family, items: [
+        ['n0', 1, 'Heute, 14:05', 'Schuljahr 2027/28', 'Erster Schultag: 16.08.2027 → 18.08.2027', 'Karin Tobler (Schulleitung)', '', 'Zum neuen Schuljahr', 'YearFamily.dc.html'],
+        ['n1', 1, 'Heute, 10:20', 'Ben · Schuljahr 2027/28', 'Coach: Petra Lang → Miriam Hofer', 'Andrea Brunner (Sekretariat)', 'Auf Wunsch der Familie', 'Zum neuen Schuljahr', 'YearFamily.dc.html'],
+        ['n2', 0, '01.07.2027, 09:30', 'Das Schuljahr 2027/28 ist bereit', 'Ben: Basisstufe, Coach Miriam Hofer', 'Karin Tobler (Schulleitung)', 'Wir freuen uns auf euch.', 'Zum neuen Schuljahr', 'YearFamily.dc.html']
+      ] },
+      'Schulleitung (Schuljahr nicht freigegeben)': { who: 'Karin Tobler', ini: 'KT', menu: [m('Dashboard.dc.html', 'home', 'Übersicht'), m('People.dc.html', 'people', 'Personen'), m('Catalog.dc.html', 'grid', 'Module'), m('Exports.dc.html', 'down', 'Exporte'), m('SettingsSchool.dc.html', 'sliders', 'Einstellungen', 'Schule')], items: [
+        ['n0', 1, 'Heute, 09:50', 'Schuljahr 2027/28', 'Nicht freigegeben: Coach von Samuel Rüegg hat geändert. Keine Familie weiss etwas davon.', 'Schulkern', '', 'Neu ansehen', 'Rollover.dc.html'],
+        ['n1', 1, 'Heute, 07:00', 'Schuljahr 2027/28', 'Beginnt in 7 Tagen und ist noch nicht freigegeben. Die Familien wissen noch nichts.', 'Schulkern', '', 'Zum Schuljahr', 'Rollover.dc.html']
+      ] },
       'Elternteil (Rechte geändert)': { who: 'Reto Wyss', ini: 'RW', menu: [m('Guardians.dc.html', 'home', 'Start'), m('FamilyFinance.dc.html', 'grid', 'Rechnungen', 'Rechnung'), m('Account.dc.html', 'user', 'Konto')], items: [
         ['n1', 1, 'Heute, 08:15', 'Deine Rechte für Mael', 'Sorgerecht, Schulisches, Rechnungen, Abholen, Einwilligungen → Nur Information, Rechnungen', 'Karin Tobler (Schulleitung)', '', 'Zu deinen Rechten', 'Guardians.dc.html']
       ] },
       'Coach (Familienänderungen)': { who: 'Lukas Meier', ini: 'LM', menu: [m('TeacherWeek.dc.html', 'home', 'Start'), m('CoachPlans.dc.html', 'people', 'Coachees'), m('Modules.dc.html', 'grid', 'Module'), m('Account.dc.html', 'user', 'Konto')], items: [
-        ['n1', 1, 'Heute, 10:02', 'Mael Wyss · Klassenstufe', 'Aufstieg in die 5. Klasse → wiederholt die 4. Klasse ab 16.08.2027', 'Karin Tobler (Schulleitung)', '', 'Zur Person', 'PersonDetail.dc.html'],
-        ['n2', 0, '15.01.2027, 08:20', 'Nora Keller tritt aus', 'Letzter Schultag 12.02.2027. Ihre Einschreibungen enden an diesem Tag.', 'Karin Tobler (Schulleitung)', '', 'Zu Noras Plan', 'CoachPlans.dc.html']
+        ['n1', 1, '15.01.2027, 08:20', 'Nora Keller tritt aus', 'Letzter Schultag 12.02.2027. Ihre Einschreibungen enden an diesem Tag.', 'Karin Tobler (Schulleitung)', '', 'Zu Noras Plan', 'CoachPlans.dc.html']
       ] },
       'Lehrperson': { who: 'Lukas Meier', ini: 'LM', menu: [m('TeacherWeek.dc.html', 'home', 'Start'), m('CoachPlans.dc.html', 'people', 'Coachees'), m('Modules.dc.html', 'grid', 'Module'), m('Account.dc.html', 'user', 'Konto')], items: [
         ['n1', 1, 'Heute, 10:26', 'Module für Epoche 3', 'Importiert: 12 Angebote als Entwurf', 'Karin Tobler (Schulleitung)', 'Bitte prüfen und freigeben.', 'Zu meinen Modulen', 'Modules.dc.html'],

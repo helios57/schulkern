@@ -2505,8 +2505,8 @@
       "x": 0,
       "y": 91581,
       "w": 1280,
-      "h": 1180,
-      "title": "School-year rollover",
+      "h": 1620,
+      "title": "The next school year",
       "expand": "fill",
       "is_interactive": true
     },
@@ -2515,12 +2515,61 @@
       "y": 91581,
       "w": 390,
       "h": 844,
-      "title": "School-year rollover (phone)",
+      "title": "The next school year (phone)",
       "is_interactive": true
     },
-    "ReEnrollment.dc.html": {
+    "YearStudents.dc.html": {
       "x": 1950,
       "y": 91581,
+      "w": 1280,
+      "h": 1420,
+      "title": "Children of the next school year",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "YearStudentsPhone.dc.html": {
+      "x": 3310,
+      "y": 91581,
+      "w": 390,
+      "h": 844,
+      "title": "Children of the next school year (phone)",
+      "is_interactive": true
+    },
+    "YearWeeks.dc.html": {
+      "x": 3900,
+      "y": 91581,
+      "w": 1280,
+      "h": 1580,
+      "title": "Half-days and lunch of the next school year",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "YearWeeksPhone.dc.html": {
+      "x": 5260,
+      "y": 91581,
+      "w": 390,
+      "h": 844,
+      "title": "Half-days and lunch of the next school year (phone)",
+      "is_interactive": true
+    },
+    "YearFamily.dc.html": {
+      "x": 5850,
+      "y": 91581,
+      "w": 1280,
+      "h": 900,
+      "title": "The next school year for a family",
+      "expand": "fill"
+    },
+    "YearFamilyPhone.dc.html": {
+      "x": 7210,
+      "y": 91581,
+      "w": 390,
+      "h": 844,
+      "title": "The next school year for a family (phone)"
+    },
+    "ReEnrollment.dc.html": {
+      "x": 0,
+      "y": 93361,
       "w": 1280,
       "h": 1000,
       "title": "Re-enrollment",
@@ -2528,24 +2577,24 @@
       "is_interactive": true
     },
     "ReEnrollmentPhone.dc.html": {
-      "x": 3310,
-      "y": 91581,
+      "x": 1360,
+      "y": 93361,
       "w": 390,
       "h": 844,
       "title": "Re-enrollment (phone)",
       "is_interactive": true
     },
     "PupilListPdf.dc.html": {
-      "x": 3900,
-      "y": 91581,
+      "x": 1950,
+      "y": 93361,
       "w": 794,
       "h": 1123,
       "title": "PDF: pupil list (A4)",
       "paper": "a4"
     },
     "Incident.dc.html": {
-      "x": 4974,
-      "y": 91581,
+      "x": 3024,
+      "y": 93361,
       "w": 1280,
       "h": 1080,
       "title": "Suspected breach",
@@ -2553,31 +2602,31 @@
       "is_interactive": true
     },
     "IncidentPhone.dc.html": {
-      "x": 6334,
-      "y": 91581,
+      "x": 4384,
+      "y": 93361,
       "w": 390,
       "h": 844,
       "title": "Suspected breach (phone)",
       "is_interactive": true
     },
     "Maintenance.dc.html": {
-      "x": 0,
-      "y": 92921,
+      "x": 4974,
+      "y": 93361,
       "w": 1280,
       "h": 900,
       "title": "Maintenance and new version",
       "expand": "fill"
     },
     "MaintenancePhone.dc.html": {
-      "x": 1360,
-      "y": 92921,
+      "x": 6334,
+      "y": 93361,
       "w": 390,
       "h": 844,
       "title": "Maintenance and new version (phone)"
     },
     "SettingsSchool.dc.html": {
       "x": 0,
-      "y": 94541,
+      "y": 95204,
       "w": 1280,
       "h": 1800,
       "title": "School settings",
@@ -2586,7 +2635,7 @@
     },
     "SettingsSchoolPhone.dc.html": {
       "x": 1360,
-      "y": 94541,
+      "y": 95204,
       "w": 390,
       "h": 844,
       "title": "School settings (phone)",
@@ -2594,7 +2643,7 @@
     },
     "TimeWindows.dc.html": {
       "x": 1950,
-      "y": 94541,
+      "y": 95204,
       "w": 1280,
       "h": 1300,
       "title": "Time windows",
@@ -2603,7 +2652,7 @@
     },
     "TimeWindowsPhone.dc.html": {
       "x": 3310,
-      "y": 94541,
+      "y": 95204,
       "w": 390,
       "h": 844,
       "title": "Time windows (phone)",
@@ -2611,7 +2660,7 @@
     },
     "AuditTrail.dc.html": {
       "x": 3900,
-      "y": 94541,
+      "y": 95204,
       "w": 1280,
       "h": 1740,
       "title": "Audit trail",
@@ -2620,7 +2669,7 @@
     },
     "AuditTrailPhone.dc.html": {
       "x": 5260,
-      "y": 94541,
+      "y": 95204,
       "w": 390,
       "h": 844,
       "title": "Audit trail (phone)",
@@ -2628,7 +2677,7 @@
     },
     "Requests.dc.html": {
       "x": 5850,
-      "y": 94541,
+      "y": 95204,
       "w": 1280,
       "h": 1340,
       "title": "Requests",
@@ -2637,7 +2686,7 @@
     },
     "RequestsPhone.dc.html": {
       "x": 7210,
-      "y": 94541,
+      "y": 95204,
       "w": 390,
       "h": 844,
       "title": "Requests (phone)",
@@ -2645,7 +2694,7 @@
     },
     "Exports.dc.html": {
       "x": 0,
-      "y": 96501,
+      "y": 97164,
       "w": 1280,
       "h": 2240,
       "title": "Exports",
@@ -2654,7 +2703,7 @@
     },
     "ExportsPhone.dc.html": {
       "x": 1360,
-      "y": 96501,
+      "y": 97164,
       "w": 390,
       "h": 844,
       "title": "Exports (phone)",
@@ -2662,7 +2711,7 @@
     },
     "Logins.dc.html": {
       "x": 0,
-      "y": 99461,
+      "y": 100124,
       "w": 1280,
       "h": 1500,
       "title": "Logins of the children",
@@ -2671,7 +2720,7 @@
     },
     "LoginsPhone.dc.html": {
       "x": 1360,
-      "y": 99461,
+      "y": 100124,
       "w": 390,
       "h": 844,
       "title": "Logins of the children (phone)",
@@ -2679,7 +2728,7 @@
     },
     "LoginEntry.dc.html": {
       "x": 1950,
-      "y": 99461,
+      "y": 100124,
       "w": 1280,
       "h": 1000,
       "title": "Logins: enter for a class",
@@ -2688,7 +2737,7 @@
     },
     "LoginEntryPhone.dc.html": {
       "x": 3310,
-      "y": 99461,
+      "y": 100124,
       "w": 390,
       "h": 844,
       "title": "Logins: enter for a class (phone)",
@@ -2696,7 +2745,7 @@
     },
     "LoginServices.dc.html": {
       "x": 3900,
-      "y": 99461,
+      "y": 100124,
       "w": 1280,
       "h": 1040,
       "title": "Logins: the services of the school",
@@ -2705,7 +2754,7 @@
     },
     "LoginServicesPhone.dc.html": {
       "x": 5260,
-      "y": 99461,
+      "y": 100124,
       "w": 390,
       "h": 844,
       "title": "Logins: the services of the school (phone)",
@@ -2713,7 +2762,7 @@
     },
     "LoginLog.dc.html": {
       "x": 5850,
-      "y": 99461,
+      "y": 100124,
       "w": 1280,
       "h": 1100,
       "title": "Logins: the log",
@@ -2722,7 +2771,7 @@
     },
     "LoginLogPhone.dc.html": {
       "x": 7210,
-      "y": 99461,
+      "y": 100124,
       "w": 390,
       "h": 844,
       "title": "Logins: the log (phone)",
@@ -2730,7 +2779,7 @@
     },
     "LoginSlipPdf.dc.html": {
       "x": 0,
-      "y": 101121,
+      "y": 101784,
       "w": 794,
       "h": 1123,
       "title": "PDF: slip of a child (A4)",
@@ -2738,7 +2787,7 @@
     },
     "Dates.dc.html": {
       "x": 0,
-      "y": 102964,
+      "y": 103627,
       "w": 1280,
       "h": 1400,
       "title": "Dates of the school year",
@@ -2746,14 +2795,14 @@
     },
     "DatesPhone.dc.html": {
       "x": 1360,
-      "y": 102964,
+      "y": 103627,
       "w": 390,
       "h": 844,
       "title": "Dates of the school year (phone)"
     },
     "DateForm.dc.html": {
       "x": 1950,
-      "y": 102964,
+      "y": 103627,
       "w": 1280,
       "h": 1800,
       "title": "Dates: add or move",
@@ -2761,14 +2810,14 @@
     },
     "DateFormPhone.dc.html": {
       "x": 3310,
-      "y": 102964,
+      "y": 103627,
       "w": 390,
       "h": 844,
       "title": "Dates: add or move (phone)"
     },
     "DateKinds.dc.html": {
       "x": 3900,
-      "y": 102964,
+      "y": 103627,
       "w": 1280,
       "h": 1040,
       "title": "Dates: the kinds",
@@ -2776,14 +2825,14 @@
     },
     "DateKindsPhone.dc.html": {
       "x": 5260,
-      "y": 102964,
+      "y": 103627,
       "w": 390,
       "h": 844,
       "title": "Dates: the kinds (phone)"
     },
     "DateLetters.dc.html": {
       "x": 5850,
-      "y": 102964,
+      "y": 103627,
       "w": 1280,
       "h": 900,
       "title": "Dates: who has the letter",
@@ -2791,14 +2840,14 @@
     },
     "DateLettersPhone.dc.html": {
       "x": 7210,
-      "y": 102964,
+      "y": 103627,
       "w": 390,
       "h": 844,
       "title": "Dates: who has the letter (phone)"
     },
     "MealSubscription.dc.html": {
       "x": 0,
-      "y": 105484,
+      "y": 106147,
       "w": 1280,
       "h": 1620,
       "title": "Lunch subscription",
@@ -2807,7 +2856,7 @@
     },
     "MealSubscriptionPhone.dc.html": {
       "x": 1360,
-      "y": 105484,
+      "y": 106147,
       "w": 390,
       "h": 844,
       "title": "Lunch subscription (phone)",
@@ -2815,7 +2864,7 @@
     },
     "Kitchen.dc.html": {
       "x": 1950,
-      "y": 105484,
+      "y": 106147,
       "w": 1024,
       "h": 1080,
       "title": "Kitchen view (tablet)",
@@ -2823,7 +2872,7 @@
     },
     "KitchenPhone.dc.html": {
       "x": 3054,
-      "y": 105484,
+      "y": 106147,
       "w": 390,
       "h": 844,
       "title": "Kitchen view (tablet) (phone)",
@@ -2831,7 +2880,7 @@
     },
     "LunchList.dc.html": {
       "x": 3644,
-      "y": 105484,
+      "y": 106147,
       "w": 1280,
       "h": 1500,
       "title": "Lunch list",
@@ -2840,7 +2889,7 @@
     },
     "LunchListPhone.dc.html": {
       "x": 5004,
-      "y": 105484,
+      "y": 106147,
       "w": 390,
       "h": 844,
       "title": "Lunch list (phone)",
@@ -2848,7 +2897,7 @@
     },
     "LunchWeekPdf.dc.html": {
       "x": 5594,
-      "y": 105484,
+      "y": 106147,
       "w": 794,
       "h": 1123,
       "title": "PDF: lunch list of the week (A4)",
@@ -2856,7 +2905,7 @@
     },
     "MenuPlan.dc.html": {
       "x": 0,
-      "y": 107264,
+      "y": 107927,
       "w": 1280,
       "h": 1740,
       "title": "Weekly menu",
@@ -2865,7 +2914,7 @@
     },
     "MenuPlanPhone.dc.html": {
       "x": 1360,
-      "y": 107264,
+      "y": 107927,
       "w": 390,
       "h": 844,
       "title": "Weekly menu (phone)",
@@ -2873,7 +2922,7 @@
     },
     "StaffMeals.dc.html": {
       "x": 1950,
-      "y": 107264,
+      "y": 107927,
       "w": 1280,
       "h": 1210,
       "title": "Staff and guest meals",
@@ -2882,7 +2931,7 @@
     },
     "StaffMealsPhone.dc.html": {
       "x": 3310,
-      "y": 107264,
+      "y": 107927,
       "w": 390,
       "h": 844,
       "title": "Staff and guest meals (phone)",
@@ -2890,7 +2939,7 @@
     },
     "MealImport.dc.html": {
       "x": 3900,
-      "y": 107264,
+      "y": 107927,
       "w": 1280,
       "h": 1000,
       "title": "Import of the subscriptions (CSV)",
@@ -2899,7 +2948,7 @@
     },
     "MealImportPhone.dc.html": {
       "x": 5260,
-      "y": 107264,
+      "y": 107927,
       "w": 390,
       "h": 844,
       "title": "Import of the subscriptions (CSV) (phone)",
@@ -2907,7 +2956,7 @@
     },
     "Devices.dc.html": {
       "x": 5850,
-      "y": 107264,
+      "y": 107927,
       "w": 1280,
       "h": 940,
       "title": "Shared devices",
@@ -2916,7 +2965,7 @@
     },
     "DevicesPhone.dc.html": {
       "x": 7210,
-      "y": 107264,
+      "y": 107927,
       "w": 390,
       "h": 844,
       "title": "Shared devices (phone)",
@@ -2924,7 +2973,7 @@
     },
     "DevicePairing.dc.html": {
       "x": 0,
-      "y": 109164,
+      "y": 109827,
       "w": 1024,
       "h": 768,
       "title": "Pairing screen on the device",
@@ -2932,7 +2981,7 @@
     },
     "DevicePairingPhone.dc.html": {
       "x": 1104,
-      "y": 109164,
+      "y": 109827,
       "w": 390,
       "h": 844,
       "title": "Pairing screen on the device (phone)",
@@ -2940,7 +2989,7 @@
     },
     "BillingRun.dc.html": {
       "x": 0,
-      "y": 110728,
+      "y": 111391,
       "w": 1280,
       "h": 1460,
       "title": "Billing of a month",
@@ -2949,7 +2998,7 @@
     },
     "BillingRunPhone.dc.html": {
       "x": 1360,
-      "y": 110728,
+      "y": 111391,
       "w": 390,
       "h": 844,
       "title": "Billing of a month (phone)",
@@ -2957,7 +3006,7 @@
     },
     "Debtor.dc.html": {
       "x": 1950,
-      "y": 110728,
+      "y": 111391,
       "w": 1280,
       "h": 1460,
       "title": "Debtor account",
@@ -2966,7 +3015,7 @@
     },
     "DebtorPhone.dc.html": {
       "x": 3310,
-      "y": 110728,
+      "y": 111391,
       "w": 390,
       "h": 844,
       "title": "Debtor account (phone)",
@@ -2974,7 +3023,7 @@
     },
     "Payments.dc.html": {
       "x": 3900,
-      "y": 110728,
+      "y": 111391,
       "w": 1280,
       "h": 900,
       "title": "Payments",
@@ -2983,7 +3032,7 @@
     },
     "PaymentsPhone.dc.html": {
       "x": 5260,
-      "y": 110728,
+      "y": 111391,
       "w": 390,
       "h": 844,
       "title": "Payments (phone)",
@@ -2991,7 +3040,7 @@
     },
     "Dunning.dc.html": {
       "x": 5850,
-      "y": 110728,
+      "y": 111391,
       "w": 1280,
       "h": 1140,
       "title": "Dunning and statements",
@@ -3000,7 +3049,7 @@
     },
     "DunningPhone.dc.html": {
       "x": 7210,
-      "y": 110728,
+      "y": 111391,
       "w": 390,
       "h": 844,
       "title": "Dunning and statements (phone)",
@@ -3008,7 +3057,7 @@
     },
     "Tariffs.dc.html": {
       "x": 0,
-      "y": 112348,
+      "y": 113011,
       "w": 1280,
       "h": 1540,
       "title": "Tariffs, contracts, billing details",
@@ -3017,7 +3066,7 @@
     },
     "TariffsPhone.dc.html": {
       "x": 1360,
-      "y": 112348,
+      "y": 113011,
       "w": 390,
       "h": 844,
       "title": "Tariffs, contracts, billing details (phone)",
@@ -3025,7 +3074,7 @@
     },
     "FinanceExport.dc.html": {
       "x": 1950,
-      "y": 112348,
+      "y": 113011,
       "w": 1280,
       "h": 1980,
       "title": "Accounting export",
@@ -3034,7 +3083,7 @@
     },
     "FinanceExportPhone.dc.html": {
       "x": 3310,
-      "y": 112348,
+      "y": 113011,
       "w": 390,
       "h": 844,
       "title": "Accounting export (phone)",
@@ -3042,7 +3091,7 @@
     },
     "FamilyFinance.dc.html": {
       "x": 3900,
-      "y": 112348,
+      "y": 113011,
       "w": 1280,
       "h": 1320,
       "title": "Family: invoices",
@@ -3051,7 +3100,7 @@
     },
     "FamilyFinancePhone.dc.html": {
       "x": 5260,
-      "y": 112348,
+      "y": 113011,
       "w": 390,
       "h": 844,
       "title": "Family: invoices (phone)",
@@ -3059,7 +3108,7 @@
     },
     "QrBillPdf.dc.html": {
       "x": 5850,
-      "y": 112348,
+      "y": 113011,
       "w": 794,
       "h": 1123,
       "title": "PDF: invoice with QR-bill (A4)",
@@ -3067,7 +3116,7 @@
     },
     "CreditNotePdf.dc.html": {
       "x": 0,
-      "y": 114488,
+      "y": 115151,
       "w": 794,
       "h": 1123,
       "title": "PDF: credit note, storno, payout (A4)",
@@ -3075,7 +3124,7 @@
     },
     "StatementPdf.dc.html": {
       "x": 1074,
-      "y": 114488,
+      "y": 115151,
       "w": 794,
       "h": 1123,
       "title": "PDF: statement and dunning letter (A4)",
@@ -3385,6 +3434,12 @@
     "ProcessingRegisterPdf.dc.html",
     "Rollover.dc.html",
     "RolloverPhone.dc.html",
+    "YearStudents.dc.html",
+    "YearStudentsPhone.dc.html",
+    "YearWeeks.dc.html",
+    "YearWeeksPhone.dc.html",
+    "YearFamily.dc.html",
+    "YearFamilyPhone.dc.html",
     "ReEnrollment.dc.html",
     "ReEnrollmentPhone.dc.html",
     "PupilListPdf.dc.html",
@@ -3565,39 +3620,39 @@
       "y": 91281,
       "text": "School year, release and operations",
       "kind": "title1",
-      "maxW": 6724
+      "maxW": 7600
     },
     "t17": {
       "x": 0,
-      "y": 94241,
+      "y": 94904,
       "text": "Office: settings and governance",
       "kind": "title1",
       "maxW": 7600
     },
     "t18": {
       "x": 0,
-      "y": 99161,
+      "y": 99824,
       "text": "Logins for external services",
       "kind": "title1",
       "maxW": 7600
     },
     "t19": {
       "x": 0,
-      "y": 102664,
+      "y": 103327,
       "text": "Dates of the school year",
       "kind": "title1",
       "maxW": 7600
     },
     "t20": {
       "x": 0,
-      "y": 105184,
+      "y": 105847,
       "text": "Lunch: subscriptions, kitchen, shared devices",
       "kind": "title1",
       "maxW": 7600
     },
     "t21": {
       "x": 0,
-      "y": 110428,
+      "y": 111091,
       "text": "Finance: invoices, payments, dunning",
       "kind": "title1",
       "maxW": 7600

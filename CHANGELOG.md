@@ -2,6 +2,16 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-25: the next school year in preparation (issues 413 and 414, wish 401)
+
+The school admin creates the next school year while the current one runs, and it is in preparation (migrations 0510 to 0513). Schulkern copies the classes and proposes for every child whether she stays or finishes, her grade, class, level and coach, by the settings of the school. The proposal follows the current year by itself, and nothing of it stands where the rest of the program reads who is enrolled. A year created before this change that has no children yet is in preparation too.
+
+School admin and secretary change it over weeks: who goes, repeats or skips, class, level and coach, for one child or for many in one step with *Rückgängig*, where a group goes, the classes with their places, and children who enter. Two people at the same child do not overwrite each other. The whole preparation can be reset, and an empty year removed.
+
+Nobody else learns of it. For families, students, finance, kitchen, bus and the data protection officer the year does not exist; teachers and care staff read its epochs and offerings, as they plan them, and nothing about a child. Its dates and holidays are the office's until the release, which comes with issue 418: until then a prepared year cannot be released, and the current year stays the one of today.
+
+The demo always has a year in preparation.
+
 ## 2026-12-25: the lunch list (issue 411, wish 396)
 
 *Mittagsliste* shows the kitchen, the care staff, the teachers and the office who is registered for lunch, by level, then the staff, the guests and the visits, each with first name and initial, and who is there at midday with her own food. The week is what is registered and prints as a PDF without hints; the day takes absences, single days, trips and visits into account, live, and counts by the same function as the kitchen. Menus and consented allergy tags stand there for the kitchen and the care staff alone.
