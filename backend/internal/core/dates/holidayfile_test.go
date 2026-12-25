@@ -356,7 +356,7 @@ func TestDateLetter(t *testing.T) {
 		}
 	}
 
-	leo := &corev1.GetDateLetterRequest{StudentId: s.student("Leo Keller")}
+	leo := &corev1.GetDateLetterRequest{GuardianId: strings.ToUpper(s.guardian(mirjam))}
 	got, out := letter(leo)
 	if got != "Fest:Leo+Norah Abend-OS:Norah Abend-Primar:Leo Lager:Leo" || len(out.Children) != 2 || out.TextVersion != 1 || out.Text != "Liebe Eltern\n\nDas sind die Termine." || out.YearId != s.year || out.School == "" {
 		t.Errorf("the family Keller: %s, %v", got, out)
@@ -365,7 +365,7 @@ func TestDateLetter(t *testing.T) {
 		t.Error("the holidays are missing")
 	}
 	doc := paper(leo)
-	says(doc, true, "Termine des Schuljahres 2026/27", "Familie von Leo Keller (3./4. Klasse), Norah Keller (OS 7/8)", "Liebe Eltern", "Das sind die Termine.", "Fr, 04.09.2026", "17:00–22:00 · Schulwiese", "ab 19:00",
+	says(doc, true, "Termine des Schuljahres 2026/27", "Mirjam Keller", "Familie von Leo Keller (3./4. Klasse), Norah Keller (OS 7/8)", "Liebe Eltern", "Das sind die Termine.", "Fr, 04.09.2026", "17:00–22:00 · Schulwiese", "ab 19:00",
 		"Mit Frau Dvořák", "Für Norah", "Für Leo, Norah", "Mo, 31.05. – Fr, 04.06.2027", "verschoben vom 24.05.–28.05.")
 	says(doc, false, "Team", "Entwurf")
 
@@ -380,17 +380,44 @@ func TestDateLetter(t *testing.T) {
 		t.Errorf("the whole school: %s", got)
 	}
 
-	// Sandra becomes a guardian of Leo too: one family. A restriction that names her takes them apart again, so that her letter says nothing of Leo.
-	s.exec(`INSERT INTO student_guardians (student_id, guardian_id, custody, academic_view, billing, pickup, consent_authority, info_only, valid_period)
-		SELECT $1::uuid, guardian_id, true, true, false, false, false, false, '[2026-08-17,)' FROM guardians WHERE user_id = $2::uuid`, leo.StudentId, s.user(sandra))
-	mael := &corev1.GetDateLetterRequest{StudentId: s.student("Mael Wyss")}
-	if _, out := letter(mael); len(out.Children) != 3 {
-		t.Errorf("one family: %v", out.Children)
+	// Sandra becomes a guardian of Leo and Norah too: each letter names the children of its recipient, and nobody connects the families.
+	link := func(address string, students ...string) {
+		for _, x := range students {
+			s.exec(`INSERT INTO student_guardians (student_id, guardian_id, custody, academic_view, billing, pickup, consent_authority, info_only, valid_period)
+				SELECT $1::uuid, guardian_id, true, true, false, false, false, false, '[2026-08-17,)' FROM guardians WHERE user_id = $2::uuid`, s.student(x), s.user(address))
+		}
 	}
+	names := func(req *corev1.GetDateLetterRequest) string {
+		_, out := letter(req)
+		var list []string
+		for _, c := range out.Children {
+			list = append(list, c.Name)
+		}
+		return strings.Join(out.Guardians, "+") + ": " + strings.Join(list, "+")
+	}
+	link(sandra, "Leo Keller", "Norah Keller")
+	hers := &corev1.GetDateLetterRequest{GuardianId: s.guardian(sandra)}
+	if a, b := names(leo), names(hers); a != "Mirjam Keller: Leo Keller+Norah Keller" || b != "Sandra Wyss: Leo Keller+Mael Wyss+Norah Keller" {
+		t.Errorf("a letter each: %s, %s", a, b)
+	}
+	// A restriction for Leo that names her: his sister does not carry his name to her, neither on the page nor on the paper, also in one household with his mother.
 	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
-		SELECT $1::uuid, guardian_id, 'KESB 1', '[2027-03-01,)', $3 FROM guardians WHERE user_id = $2::uuid`, leo.StudentId, s.user(sandra), s.clock.Now())
-	if _, out := letter(mael); len(out.Children) != 1 {
-		t.Errorf("the letter of Mael's family names %v", out.Children)
+		SELECT $1::uuid, guardian_id, 'KESB 1', '[2027-03-01,)', $3 FROM guardians WHERE user_id = $2::uuid`, s.student("Leo Keller"), s.user(sandra), s.clock.Now())
+	s.exec(`WITH h AS (INSERT INTO households (postal_code, town, country_code) VALUES ('9998', 'Lernwil', 'CH') RETURNING household_id)
+		UPDATE guardians SET household_id = (SELECT household_id FROM h) WHERE user_id = ANY($1::uuid[])`, []string{s.user(mirjam), s.user(sandra)})
+	if a, b := names(leo), names(hers); a != "Mirjam Keller: Leo Keller+Norah Keller" || b != "Sandra Wyss: Mael Wyss+Norah Keller" {
+		t.Errorf("a restriction: %s, %s", a, b)
+	}
+	if doc := paper(hers); strings.Contains(doc, "Leo") {
+		t.Error("the paper names the child a restriction keeps from her")
+	}
+	// Two children from two relationships: the father of Leo alone reads nothing of Norah, though they live together.
+	s.exec(`DELETE FROM student_guardians WHERE guardian_id = $1::uuid AND student_id = $2::uuid`, s.guardian(sandra), s.student("Mael Wyss"))
+	if b := names(hers); b != "Sandra Wyss: Norah Keller" {
+		t.Errorf("the father of one: %s", b)
+	}
+	if doc := paper(hers); strings.Contains(doc, "Leo") {
+		t.Error("the paper for the parent of one names the other child")
 	}
 
 	for _, c := range []struct {
@@ -398,9 +425,10 @@ func TestDateLetter(t *testing.T) {
 		code codes.Code
 		why  string
 	}{
-		{&corev1.GetDateLetterRequest{StudentId: "x"}, codes.InvalidArgument, "student_id"}, {&corev1.GetDateLetterRequest{SiteId: "x"}, codes.InvalidArgument, "site_id"},
+		{&corev1.GetDateLetterRequest{StudentId: "x"}, codes.InvalidArgument, "student_id"}, {&corev1.GetDateLetterRequest{GuardianId: "x"}, codes.InvalidArgument, "guardian_id"},
+		{&corev1.GetDateLetterRequest{StudentId: s.student("Leo Keller")}, codes.NotFound, "letter"}, {&corev1.GetDateLetterRequest{SiteId: "x"}, codes.InvalidArgument, "site_id"},
 		{&corev1.GetDateLetterRequest{LevelId: "x"}, codes.InvalidArgument, "level_id"}, {&corev1.GetDateLetterRequest{YearId: "x"}, codes.InvalidArgument, "year_id"},
-		{&corev1.GetDateLetterRequest{StudentId: key()}, codes.NotFound, "student"}, {&corev1.GetDateLetterRequest{YearId: key()}, codes.NotFound, "year"},
+		{&corev1.GetDateLetterRequest{GuardianId: key()}, codes.NotFound, "letter"}, {&corev1.GetDateLetterRequest{YearId: key()}, codes.NotFound, "year"},
 	} {
 		_, err := s.svc.GetDateLetter(s.as(office), c.req)
 		s.refused(c.why, err, c.code, c.why)

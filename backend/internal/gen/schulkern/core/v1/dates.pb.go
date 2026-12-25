@@ -339,7 +339,11 @@ type SchoolDate struct {
 	// The last day it was announced for. The server sets it.
 	MovedFromLast *v1.LocalDate `protobuf:"bytes,17,opt,name=moved_from_last,json=movedFromLast,proto3" json:"moved_from_last,omitempty"`
 	// For a draft that changes a released holiday: the ID of that holiday, which holds until the release. The server sets it.
-	Replaces      string `protobuf:"bytes,18,opt,name=replaces,proto3" json:"replaces,omitempty"`
+	Replaces string `protobuf:"bytes,18,opt,name=replaces,proto3" json:"replaces,omitempty"`
+	// The holiday that this draft changes was changed since the draft was made: somebody chooses which one holds. The server sets it.
+	Outdated bool `protobuf:"varint,19,opt,name=outdated,proto3" json:"outdated,omitempty"`
+	// The draft came with others, by a copy or from a file: its release tells nobody. The server sets it.
+	Together      bool `protobuf:"varint,20,opt,name=together,proto3" json:"together,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -498,6 +502,20 @@ func (x *SchoolDate) GetReplaces() string {
 		return x.Replaces
 	}
 	return ""
+}
+
+func (x *SchoolDate) GetOutdated() bool {
+	if x != nil {
+		return x.Outdated
+	}
+	return false
+}
+
+func (x *SchoolDate) GetTogether() bool {
+	if x != nil {
+		return x.Together
+	}
+	return false
 }
 
 // A school year.
@@ -1138,7 +1156,9 @@ type ReleaseSchoolDatesRequest struct {
 	// The school year.
 	YearId string `protobuf:"bytes,2,opt,name=year_id,json=yearId,proto3" json:"year_id,omitempty"`
 	// The IDs of the drafts the page showed; one that is gone or released already is left out.
-	DateIds       []string `protobuf:"bytes,3,rep,name=date_ids,json=dateIds,proto3" json:"date_ids,omitempty"`
+	DateIds []string `protobuf:"bytes,3,rep,name=date_ids,json=dateIds,proto3" json:"date_ids,omitempty"`
+	// The IDs among them that replace a holiday although it was changed since (SchoolDate.outdated).
+	OverwriteIds  []string `protobuf:"bytes,4,rep,name=overwrite_ids,json=overwriteIds,proto3" json:"overwrite_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1190,6 +1210,13 @@ func (x *ReleaseSchoolDatesRequest) GetYearId() string {
 func (x *ReleaseSchoolDatesRequest) GetDateIds() []string {
 	if x != nil {
 		return x.DateIds
+	}
+	return nil
+}
+
+func (x *ReleaseSchoolDatesRequest) GetOverwriteIds() []string {
+	if x != nil {
+		return x.OverwriteIds
 	}
 	return nil
 }
@@ -2210,15 +2237,17 @@ func (x *ListDateLettersResponse) GetFamilies() []*LetterFamily {
 	return nil
 }
 
-// The children who share a guardian with custody or the academic view, and those guardians.
+// A letter: the guardians of a household who may read about the same children, and those children. No letter names a child to a guardian who may not read about her.
 type LetterFamily struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The children of the family at the school in the year, by first name.
+	// The children at the school in the year about whom each of the guardians may read, by first name.
 	Children []*LetterChild `protobuf:"bytes,1,rep,name=children,proto3" json:"children,omitempty"`
 	// The names of the guardians.
 	Guardians []string `protobuf:"bytes,2,rep,name=guardians,proto3" json:"guardians,omitempty"`
 	// The day the last of the children was ticked; unset while one of them is not: the family has not received the letter.
-	ReceivedOn    *v1.LocalDate `protobuf:"bytes,3,opt,name=received_on,json=receivedOn,proto3" json:"received_on,omitempty"`
+	ReceivedOn *v1.LocalDate `protobuf:"bytes,3,opt,name=received_on,json=receivedOn,proto3" json:"received_on,omitempty"`
+	// The IDs of the guardians; none for a child about whom no guardian may read.
+	GuardianIds   []string `protobuf:"bytes,4,rep,name=guardian_ids,json=guardianIds,proto3" json:"guardian_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2270,6 +2299,13 @@ func (x *LetterFamily) GetGuardians() []string {
 func (x *LetterFamily) GetReceivedOn() *v1.LocalDate {
 	if x != nil {
 		return x.ReceivedOn
+	}
+	return nil
+}
+
+func (x *LetterFamily) GetGuardianIds() []string {
+	if x != nil {
+		return x.GuardianIds
 	}
 	return nil
 }
@@ -2357,7 +2393,9 @@ type SetDateLetterRequest struct {
 	// The children of the family.
 	StudentIds []string `protobuf:"bytes,3,rep,name=student_ids,json=studentIds,proto3" json:"student_ids,omitempty"`
 	// The day, not after today; unset takes it back.
-	ReceivedOn    *v1.LocalDate `protobuf:"bytes,4,opt,name=received_on,json=receivedOn,proto3" json:"received_on,omitempty"`
+	ReceivedOn *v1.LocalDate `protobuf:"bytes,4,opt,name=received_on,json=receivedOn,proto3" json:"received_on,omitempty"`
+	// The guardians the letter goes to, as the list names them; none for a letter without a recipient.
+	GuardianIds   []string `protobuf:"bytes,5,rep,name=guardian_ids,json=guardianIds,proto3" json:"guardian_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2420,6 +2458,13 @@ func (x *SetDateLetterRequest) GetReceivedOn() *v1.LocalDate {
 	return nil
 }
 
+func (x *SetDateLetterRequest) GetGuardianIds() []string {
+	if x != nil {
+		return x.GuardianIds
+	}
+	return nil
+}
+
 // Empty answer: the day is noted.
 type SetDateLetterResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -2462,12 +2507,14 @@ type GetDateLetterRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The ID of the year; empty for the running one, in the summer the next one.
 	YearId string `protobuf:"bytes,1,opt,name=year_id,json=yearId,proto3" json:"year_id,omitempty"`
-	// A child of the family; empty for a site and a level.
+	// The child of a letter without a recipient; else empty.
 	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// The ID of the site; empty for every site.
 	SiteId string `protobuf:"bytes,3,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
 	// The ID of the level; empty for every level.
-	LevelId       string `protobuf:"bytes,4,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
+	LevelId string `protobuf:"bytes,4,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
+	// A guardian who gets the letter; empty for a site and a level.
+	GuardianId    string `protobuf:"bytes,5,opt,name=guardian_id,json=guardianId,proto3" json:"guardian_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2530,6 +2577,13 @@ func (x *GetDateLetterRequest) GetLevelId() string {
 	return ""
 }
 
+func (x *GetDateLetterRequest) GetGuardianId() string {
+	if x != nil {
+		return x.GuardianId
+	}
+	return ""
+}
+
 // The letter with the dates.
 type GetDateLetterResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2550,7 +2604,9 @@ type GetDateLetterResponse struct {
 	// The levels from the youngest.
 	Levels []*NamedPlace `protobuf:"bytes,8,rep,name=levels,proto3" json:"levels,omitempty"`
 	// The name of the school.
-	School        string `protobuf:"bytes,9,opt,name=school,proto3" json:"school,omitempty"`
+	School string `protobuf:"bytes,9,opt,name=school,proto3" json:"school,omitempty"`
+	// The names of the guardians the letter goes to.
+	Guardians     []string `protobuf:"bytes,10,rep,name=guardians,proto3" json:"guardians,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2646,6 +2702,13 @@ func (x *GetDateLetterResponse) GetSchool() string {
 		return x.School
 	}
 	return ""
+}
+
+func (x *GetDateLetterResponse) GetGuardians() []string {
+	if x != nil {
+		return x.Guardians
+	}
+	return nil
 }
 
 // Asks for the PDF of a letter.
@@ -2908,7 +2971,7 @@ const file_schulkern_core_v1_dates_proto_rawDesc = "" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x04 \x01(\tR\vdescription\x12\x17\n" +
 	"\aday_off\x18\x05 \x01(\bR\x06dayOff\x12\x18\n" +
-	"\aretired\x18\x06 \x01(\bR\aretired\"\x87\x05\n" +
+	"\aretired\x18\x06 \x01(\bR\aretired\"\xbf\x05\n" +
 	"\n" +
 	"SchoolDate\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
@@ -2931,7 +2994,9 @@ const file_schulkern_core_v1_dates_proto_rawDesc = "" +
 	"\n" +
 	"moved_from\x18\x10 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\tmovedFrom\x12F\n" +
 	"\x0fmoved_from_last\x18\x11 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\rmovedFromLast\x12\x1a\n" +
-	"\breplaces\x18\x12 \x01(\tR\breplaces\"\xe2\x01\n" +
+	"\breplaces\x18\x12 \x01(\tR\breplaces\x12\x1a\n" +
+	"\boutdated\x18\x13 \x01(\bR\boutdated\x12\x1a\n" +
+	"\btogether\x18\x14 \x01(\bR\btogether\"\xe2\x01\n" +
 	"\tDatesYear\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -2978,11 +3043,12 @@ const file_schulkern_core_v1_dates_proto_rawDesc = "" +
 	"\x06copied\x18\x01 \x01(\x05R\x06copied\x12\x18\n" +
 	"\aalready\x18\x02 \x01(\x05R\aalready\x12 \n" +
 	"\fnext_year_id\x18\x03 \x01(\tR\n" +
-	"nextYearId\"x\n" +
+	"nextYearId\"\x9d\x01\n" +
 	"\x19ReleaseSchoolDatesRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
 	"\ayear_id\x18\x02 \x01(\tR\x06yearId\x12\x19\n" +
-	"\bdate_ids\x18\x03 \x03(\tR\adateIds\"L\n" +
+	"\bdate_ids\x18\x03 \x03(\tR\adateIds\x12#\n" +
+	"\roverwrite_ids\x18\x04 \x03(\tR\foverwriteIds\"L\n" +
 	"\x1aReleaseSchoolDatesResponse\x12\x1a\n" +
 	"\breleased\x18\x01 \x01(\x05R\breleased\x12\x12\n" +
 	"\x04told\x18\x02 \x01(\x05R\x04told\"H\n" +
@@ -3044,33 +3110,37 @@ const file_schulkern_core_v1_dates_proto_rawDesc = "" +
 	"\x17ListDateLettersResponse\x122\n" +
 	"\x05years\x18\x01 \x03(\v2\x1c.schulkern.core.v1.DatesYearR\x05years\x12\x17\n" +
 	"\ayear_id\x18\x02 \x01(\tR\x06yearId\x12;\n" +
-	"\bfamilies\x18\x03 \x03(\v2\x1f.schulkern.core.v1.LetterFamilyR\bfamilies\"\xa9\x01\n" +
+	"\bfamilies\x18\x03 \x03(\v2\x1f.schulkern.core.v1.LetterFamilyR\bfamilies\"\xcc\x01\n" +
 	"\fLetterFamily\x12:\n" +
 	"\bchildren\x18\x01 \x03(\v2\x1e.schulkern.core.v1.LetterChildR\bchildren\x12\x1c\n" +
 	"\tguardians\x18\x02 \x03(\tR\tguardians\x12?\n" +
 	"\vreceived_on\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\n" +
-	"receivedOn\"\x91\x01\n" +
+	"receivedOn\x12!\n" +
+	"\fguardian_ids\x18\x04 \x03(\tR\vguardianIds\"\x91\x01\n" +
 	"\vLetterChild\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
 	"\n" +
 	"class_name\x18\x03 \x01(\tR\tclassName\x12?\n" +
 	"\vreceived_on\x18\x04 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\n" +
-	"receivedOn\"\xba\x01\n" +
+	"receivedOn\"\xdd\x01\n" +
 	"\x14SetDateLetterRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
 	"\ayear_id\x18\x02 \x01(\tR\x06yearId\x12\x1f\n" +
 	"\vstudent_ids\x18\x03 \x03(\tR\n" +
 	"studentIds\x12?\n" +
 	"\vreceived_on\x18\x04 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\n" +
-	"receivedOn\"\x17\n" +
-	"\x15SetDateLetterResponse\"\x82\x01\n" +
+	"receivedOn\x12!\n" +
+	"\fguardian_ids\x18\x05 \x03(\tR\vguardianIds\"\x17\n" +
+	"\x15SetDateLetterResponse\"\xa3\x01\n" +
 	"\x14GetDateLetterRequest\x12\x17\n" +
 	"\ayear_id\x18\x01 \x01(\tR\x06yearId\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x02 \x01(\tR\tstudentId\x12\x17\n" +
 	"\asite_id\x18\x03 \x01(\tR\x06siteId\x12\x19\n" +
-	"\blevel_id\x18\x04 \x01(\tR\alevelId\"\x90\x03\n" +
+	"\blevel_id\x18\x04 \x01(\tR\alevelId\x12\x1f\n" +
+	"\vguardian_id\x18\x05 \x01(\tR\n" +
+	"guardianId\"\xae\x03\n" +
 	"\x15GetDateLetterResponse\x122\n" +
 	"\x05years\x18\x01 \x03(\v2\x1c.schulkern.core.v1.DatesYearR\x05years\x12\x17\n" +
 	"\ayear_id\x18\x02 \x01(\tR\x06yearId\x12\x12\n" +
@@ -3080,7 +3150,9 @@ const file_schulkern_core_v1_dates_proto_rawDesc = "" +
 	"\x05dates\x18\x06 \x03(\v2\x1d.schulkern.core.v1.SchoolDateR\x05dates\x123\n" +
 	"\x05sites\x18\a \x03(\v2\x1d.schulkern.core.v1.NamedPlaceR\x05sites\x125\n" +
 	"\x06levels\x18\b \x03(\v2\x1d.schulkern.core.v1.NamedPlaceR\x06levels\x12\x16\n" +
-	"\x06school\x18\t \x01(\tR\x06school\"]\n" +
+	"\x06school\x18\t \x01(\tR\x06school\x12\x1c\n" +
+	"\tguardians\x18\n" +
+	" \x03(\tR\tguardians\"]\n" +
 	"\x1aExportDateLetterPdfRequest\x12?\n" +
 	"\x06letter\x18\x01 \x01(\v2'.schulkern.core.v1.GetDateLetterRequestR\x06letter\"N\n" +
 	"\x1bExportDateLetterPdfResponse\x12/\n" +

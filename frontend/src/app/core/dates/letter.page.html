@@ -33,7 +33,7 @@
         </select>
       </sk-field>
     }
-    @if (!of().studentId) {
+    @if (!family()) {
       @if (s.sites.length > 1) {
         <sk-field class="sk-place-pick" [label]="i18n.t('dates.letter.site')">
           <select skInput (change)="show({ siteId: value($event) })" data-e2e="letter.site">
@@ -101,6 +101,9 @@
       <div>
         <p class="sk-sm sk-muted sk-m0">{{ s.school }}</p>
         <h2 class="sk-h2 sk-m0">{{ i18n.t('dates.letter.title', { year: yearName() }) }}</h2>
+        @if (s.guardians.length > 0) {
+          <p class="sk-m0" data-e2e="letter.to">{{ s.guardians.join(', ') }}</p>
+        }
         @if (whom(); as text) {
           <p class="sk-strong sk-m0" data-e2e="letter.whom">{{ text }}</p>
         }
@@ -120,7 +123,7 @@
               @if (d.note) {
                 <span class="sk-sm sk-block sk-pre">{{ d.note }}</span>
               }
-              @if (of().studentId) {
+              @if (family()) {
                 <span class="sk-sm sk-muted sk-block" data-e2e="letter.for">{{
                   i18n.t('dates.for', { names: d.children.join(', ') })
                 }}</span>

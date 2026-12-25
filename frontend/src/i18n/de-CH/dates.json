@@ -85,7 +85,7 @@
   "works.help": "Bestimmt, welche Termine sie oder er sieht. An den übrigen Rechten ändert es nichts.",
   "works.edit": "Standorte und Stufen wählen",
   "letters.title": "Brief mit den Terminen",
-  "letters.lead": "Hak die Familien ab, die den Brief mit den Terminen des Schuljahres erhalten haben. Neue Familien stehen von selbst bei «Noch nicht erhalten».",
+  "letters.lead": "Hak ab, wer den Brief mit den Terminen des Schuljahres erhalten hat. Jeder Haushalt bekommt einen Brief mit den Kindern, über die alle dort lesen dürfen. Neue Familien stehen von selbst bei «Noch nicht erhalten».",
   "letters.day": "Erhalten am",
   "letters.wrongDay": "Bitte als TT.MM.JJJJ, spätestens heute.",
   "letters.show": "Welche Familien",
@@ -144,5 +144,8 @@
   "letter.family": "Familie von {names}",
   "letter.edit": "Begleittext bearbeiten",
   "letter.text": "Begleittext",
-  "letter.text.help": "Steht in jedem Brief dieses Schuljahres über den Terminen."
+  "letter.text.help": "Steht in jedem Brief dieses Schuljahres über den Terminen.",
+  "outdated": "«{title}» wurde geändert, seit dieser Entwurf eingelesen wurde. Was soll gelten?",
+  "outdated.take": "Entwurf übernehmen",
+  "outdated.keep": "Unsere Fassung behalten"
 }

@@ -108,8 +108,9 @@ func writeDemoDates(ctx context.Context, tx pgx.Tx, now time.Time) error {
 		return err
 	}
 	_, err := tx.Exec(ctx, `
-		INSERT INTO date_letters (student_id, academic_year_id, received_on)
-		SELECT DISTINCT e.student_id, $1::uuid, $2::date FROM student_enrollments e JOIN classes c USING (class_id) JOIN students s USING (student_id)
+		INSERT INTO date_letter_receipts (academic_year_id, student_id, guardian_id, received_on)
+		SELECT DISTINCT $1::uuid, e.student_id, sg.guardian_id, $2::date FROM student_enrollments e JOIN classes c USING (class_id) JOIN students s USING (student_id)
+		LEFT JOIN student_guardians sg ON sg.student_id = s.student_id AND NOT sg.info_only AND (sg.custody OR sg.academic_view)
 		WHERE c.academic_year_id = $1::uuid AND s.last_name <> $3`, year, command.ISO(day), demoWithoutLetter)
 	return err
 }

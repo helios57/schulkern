@@ -164,6 +164,10 @@ export interface SchoolDate {
     | undefined;
   /** For a draft that changes a released holiday: the ID of that holiday, which holds until the release. The server sets it. */
   replaces: string;
+  /** The holiday that this draft changes was changed since the draft was made: somebody chooses which one holds. The server sets it. */
+  outdated: boolean;
+  /** The draft came with others, by a copy or from a file: its release tells nobody. The server sets it. */
+  together: boolean;
 }
 
 /** A school year. */
@@ -282,6 +286,8 @@ export interface ReleaseSchoolDatesRequest {
   yearId: string;
   /** The IDs of the drafts the page showed; one that is gone or released already is left out. */
   dateIds: string[];
+  /** The IDs among them that replace a holiday although it was changed since (SchoolDate.outdated). */
+  overwriteIds: string[];
 }
 
 /** The answer to a release. */
@@ -446,14 +452,18 @@ export interface ListDateLettersResponse {
   families: LetterFamily[];
 }
 
-/** The children who share a guardian with custody or the academic view, and those guardians. */
+/** A letter: the guardians of a household who may read about the same children, and those children. No letter names a child to a guardian who may not read about her. */
 export interface LetterFamily {
-  /** The children of the family at the school in the year, by first name. */
+  /** The children at the school in the year about whom each of the guardians may read, by first name. */
   children: LetterChild[];
   /** The names of the guardians. */
   guardians: string[];
   /** The day the last of the children was ticked; unset while one of them is not: the family has not received the letter. */
-  receivedOn: LocalDate | undefined;
+  receivedOn:
+    | LocalDate
+    | undefined;
+  /** The IDs of the guardians; none for a child about whom no guardian may read. */
+  guardianIds: string[];
 }
 
 /** A child of a family on the list. */
@@ -477,7 +487,11 @@ export interface SetDateLetterRequest {
   /** The children of the family. */
   studentIds: string[];
   /** The day, not after today; unset takes it back. */
-  receivedOn: LocalDate | undefined;
+  receivedOn:
+    | LocalDate
+    | undefined;
+  /** The guardians the letter goes to, as the list names them; none for a letter without a recipient. */
+  guardianIds: string[];
 }
 
 /** Empty answer: the day is noted. */
@@ -488,12 +502,14 @@ export interface SetDateLetterResponse {
 export interface GetDateLetterRequest {
   /** The ID of the year; empty for the running one, in the summer the next one. */
   yearId: string;
-  /** A child of the family; empty for a site and a level. */
+  /** The child of a letter without a recipient; else empty. */
   studentId: string;
   /** The ID of the site; empty for every site. */
   siteId: string;
   /** The ID of the level; empty for every level. */
   levelId: string;
+  /** A guardian who gets the letter; empty for a site and a level. */
+  guardianId: string;
 }
 
 /** The letter with the dates. */
@@ -516,6 +532,8 @@ export interface GetDateLetterResponse {
   levels: NamedPlace[];
   /** The name of the school. */
   school: string;
+  /** The names of the guardians the letter goes to. */
+  guardians: string[];
 }
 
 /** Asks for the PDF of a letter. */
@@ -926,6 +944,8 @@ function createBaseSchoolDate(): SchoolDate {
     movedFrom: undefined,
     movedFromLast: undefined,
     replaces: "",
+    outdated: false,
+    together: false,
   };
 }
 
@@ -987,6 +1007,12 @@ export const SchoolDate: MessageFns<SchoolDate> = {
     }
     if (message.replaces !== "") {
       writer.uint32(146).string(message.replaces);
+    }
+    if (message.outdated !== false) {
+      writer.uint32(152).bool(message.outdated);
+    }
+    if (message.together !== false) {
+      writer.uint32(160).bool(message.together);
     }
     return writer;
   },
@@ -1148,6 +1174,22 @@ export const SchoolDate: MessageFns<SchoolDate> = {
             message.replaces = reader.string();
             continue;
           }
+          case 19: {
+            if (tag !== 152) {
+              break;
+            }
+
+            message.outdated = reader.bool();
+            continue;
+          }
+          case 20: {
+            if (tag !== 160) {
+              break;
+            }
+
+            message.together = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1224,6 +1266,8 @@ export const SchoolDate: MessageFns<SchoolDate> = {
         ? LocalDate.fromJSON(object.moved_from_last)
         : undefined,
       replaces: isSet(object.replaces) ? globalThis.String(object.replaces) : "",
+      outdated: isSet(object.outdated) ? globalThis.Boolean(object.outdated) : false,
+      together: isSet(object.together) ? globalThis.Boolean(object.together) : false,
     };
   },
 
@@ -1283,6 +1327,12 @@ export const SchoolDate: MessageFns<SchoolDate> = {
     if (message.replaces !== "") {
       obj.replaces = message.replaces;
     }
+    if (message.outdated !== false) {
+      obj.outdated = message.outdated;
+    }
+    if (message.together !== false) {
+      obj.together = message.together;
+    }
     return obj;
   },
 
@@ -1319,6 +1369,8 @@ export const SchoolDate: MessageFns<SchoolDate> = {
       ? LocalDate.fromPartial(object.movedFromLast)
       : undefined;
     message.replaces = object.replaces ?? "";
+    message.outdated = object.outdated ?? false;
+    message.together = object.together ?? false;
     return message;
   },
 };
@@ -2412,7 +2464,7 @@ export const CopySchoolDatesResponse: MessageFns<CopySchoolDatesResponse> = {
 };
 
 function createBaseReleaseSchoolDatesRequest(): ReleaseSchoolDatesRequest {
-  return { idempotencyKey: "", yearId: "", dateIds: [] };
+  return { idempotencyKey: "", yearId: "", dateIds: [], overwriteIds: [] };
 }
 
 export const ReleaseSchoolDatesRequest: MessageFns<ReleaseSchoolDatesRequest> = {
@@ -2425,6 +2477,9 @@ export const ReleaseSchoolDatesRequest: MessageFns<ReleaseSchoolDatesRequest> = 
     }
     for (const v of message.dateIds) {
       writer.uint32(26).string(v!);
+    }
+    for (const v of message.overwriteIds) {
+      writer.uint32(34).string(v!);
     }
     return writer;
   },
@@ -2466,6 +2521,14 @@ export const ReleaseSchoolDatesRequest: MessageFns<ReleaseSchoolDatesRequest> = 
             message.dateIds.push(reader.string());
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.overwriteIds.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2495,6 +2558,11 @@ export const ReleaseSchoolDatesRequest: MessageFns<ReleaseSchoolDatesRequest> = 
         : globalThis.Array.isArray(object?.date_ids)
         ? object.date_ids.map((e: any) => globalThis.String(e))
         : [],
+      overwriteIds: globalThis.Array.isArray(object?.overwriteIds)
+        ? object.overwriteIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.overwrite_ids)
+        ? object.overwrite_ids.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -2509,6 +2577,9 @@ export const ReleaseSchoolDatesRequest: MessageFns<ReleaseSchoolDatesRequest> = 
     if (message.dateIds?.length) {
       obj.dateIds = message.dateIds;
     }
+    if (message.overwriteIds?.length) {
+      obj.overwriteIds = message.overwriteIds;
+    }
     return obj;
   },
 
@@ -2520,6 +2591,7 @@ export const ReleaseSchoolDatesRequest: MessageFns<ReleaseSchoolDatesRequest> = 
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.yearId = object.yearId ?? "";
     message.dateIds = object.dateIds?.map((e) => e) || [];
+    message.overwriteIds = object.overwriteIds?.map((e) => e) || [];
     return message;
   },
 };
@@ -4211,7 +4283,7 @@ export const ListDateLettersResponse: MessageFns<ListDateLettersResponse> = {
 };
 
 function createBaseLetterFamily(): LetterFamily {
-  return { children: [], guardians: [], receivedOn: undefined };
+  return { children: [], guardians: [], receivedOn: undefined, guardianIds: [] };
 }
 
 export const LetterFamily: MessageFns<LetterFamily> = {
@@ -4224,6 +4296,9 @@ export const LetterFamily: MessageFns<LetterFamily> = {
     }
     if (message.receivedOn !== undefined) {
       LocalDate.encode(message.receivedOn, writer.uint32(26).fork()).join();
+    }
+    for (const v of message.guardianIds) {
+      writer.uint32(34).string(v!);
     }
     return writer;
   },
@@ -4265,6 +4340,14 @@ export const LetterFamily: MessageFns<LetterFamily> = {
             message.receivedOn = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.guardianIds.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4290,6 +4373,11 @@ export const LetterFamily: MessageFns<LetterFamily> = {
         : isSet(object.received_on)
         ? LocalDate.fromJSON(object.received_on)
         : undefined,
+      guardianIds: globalThis.Array.isArray(object?.guardianIds)
+        ? object.guardianIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.guardian_ids)
+        ? object.guardian_ids.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -4304,6 +4392,9 @@ export const LetterFamily: MessageFns<LetterFamily> = {
     if (message.receivedOn !== undefined) {
       obj.receivedOn = LocalDate.toJSON(message.receivedOn);
     }
+    if (message.guardianIds?.length) {
+      obj.guardianIds = message.guardianIds;
+    }
     return obj;
   },
 
@@ -4317,6 +4408,7 @@ export const LetterFamily: MessageFns<LetterFamily> = {
     message.receivedOn = (object.receivedOn !== undefined && object.receivedOn !== null)
       ? LocalDate.fromPartial(object.receivedOn)
       : undefined;
+    message.guardianIds = object.guardianIds?.map((e) => e) || [];
     return message;
   },
 };
@@ -4449,7 +4541,7 @@ export const LetterChild: MessageFns<LetterChild> = {
 };
 
 function createBaseSetDateLetterRequest(): SetDateLetterRequest {
-  return { idempotencyKey: "", yearId: "", studentIds: [], receivedOn: undefined };
+  return { idempotencyKey: "", yearId: "", studentIds: [], receivedOn: undefined, guardianIds: [] };
 }
 
 export const SetDateLetterRequest: MessageFns<SetDateLetterRequest> = {
@@ -4465,6 +4557,9 @@ export const SetDateLetterRequest: MessageFns<SetDateLetterRequest> = {
     }
     if (message.receivedOn !== undefined) {
       LocalDate.encode(message.receivedOn, writer.uint32(34).fork()).join();
+    }
+    for (const v of message.guardianIds) {
+      writer.uint32(42).string(v!);
     }
     return writer;
   },
@@ -4514,6 +4609,14 @@ export const SetDateLetterRequest: MessageFns<SetDateLetterRequest> = {
             message.receivedOn = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.guardianIds.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4548,6 +4651,11 @@ export const SetDateLetterRequest: MessageFns<SetDateLetterRequest> = {
         : isSet(object.received_on)
         ? LocalDate.fromJSON(object.received_on)
         : undefined,
+      guardianIds: globalThis.Array.isArray(object?.guardianIds)
+        ? object.guardianIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.guardian_ids)
+        ? object.guardian_ids.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -4565,6 +4673,9 @@ export const SetDateLetterRequest: MessageFns<SetDateLetterRequest> = {
     if (message.receivedOn !== undefined) {
       obj.receivedOn = LocalDate.toJSON(message.receivedOn);
     }
+    if (message.guardianIds?.length) {
+      obj.guardianIds = message.guardianIds;
+    }
     return obj;
   },
 
@@ -4579,6 +4690,7 @@ export const SetDateLetterRequest: MessageFns<SetDateLetterRequest> = {
     message.receivedOn = (object.receivedOn !== undefined && object.receivedOn !== null)
       ? LocalDate.fromPartial(object.receivedOn)
       : undefined;
+    message.guardianIds = object.guardianIds?.map((e) => e) || [];
     return message;
   },
 };
@@ -4636,7 +4748,7 @@ export const SetDateLetterResponse: MessageFns<SetDateLetterResponse> = {
 };
 
 function createBaseGetDateLetterRequest(): GetDateLetterRequest {
-  return { yearId: "", studentId: "", siteId: "", levelId: "" };
+  return { yearId: "", studentId: "", siteId: "", levelId: "", guardianId: "" };
 }
 
 export const GetDateLetterRequest: MessageFns<GetDateLetterRequest> = {
@@ -4652,6 +4764,9 @@ export const GetDateLetterRequest: MessageFns<GetDateLetterRequest> = {
     }
     if (message.levelId !== "") {
       writer.uint32(34).string(message.levelId);
+    }
+    if (message.guardianId !== "") {
+      writer.uint32(42).string(message.guardianId);
     }
     return writer;
   },
@@ -4701,6 +4816,14 @@ export const GetDateLetterRequest: MessageFns<GetDateLetterRequest> = {
             message.levelId = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.guardianId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4735,6 +4858,11 @@ export const GetDateLetterRequest: MessageFns<GetDateLetterRequest> = {
         : isSet(object.level_id)
         ? globalThis.String(object.level_id)
         : "",
+      guardianId: isSet(object.guardianId)
+        ? globalThis.String(object.guardianId)
+        : isSet(object.guardian_id)
+        ? globalThis.String(object.guardian_id)
+        : "",
     };
   },
 
@@ -4752,6 +4880,9 @@ export const GetDateLetterRequest: MessageFns<GetDateLetterRequest> = {
     if (message.levelId !== "") {
       obj.levelId = message.levelId;
     }
+    if (message.guardianId !== "") {
+      obj.guardianId = message.guardianId;
+    }
     return obj;
   },
 
@@ -4764,6 +4895,7 @@ export const GetDateLetterRequest: MessageFns<GetDateLetterRequest> = {
     message.studentId = object.studentId ?? "";
     message.siteId = object.siteId ?? "";
     message.levelId = object.levelId ?? "";
+    message.guardianId = object.guardianId ?? "";
     return message;
   },
 };
@@ -4779,6 +4911,7 @@ function createBaseGetDateLetterResponse(): GetDateLetterResponse {
     sites: [],
     levels: [],
     school: "",
+    guardians: [],
   };
 }
 
@@ -4813,6 +4946,9 @@ export const GetDateLetterResponse: MessageFns<GetDateLetterResponse> = {
     }
     if (message.school !== "") {
       writer.uint32(74).string(message.school);
+    }
+    for (const v of message.guardians) {
+      writer.uint32(82).string(v!);
     }
     return writer;
   },
@@ -4902,6 +5038,14 @@ export const GetDateLetterResponse: MessageFns<GetDateLetterResponse> = {
             message.school = reader.string();
             continue;
           }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.guardians.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4937,6 +5081,9 @@ export const GetDateLetterResponse: MessageFns<GetDateLetterResponse> = {
       sites: globalThis.Array.isArray(object?.sites) ? object.sites.map((e: any) => NamedPlace.fromJSON(e)) : [],
       levels: globalThis.Array.isArray(object?.levels) ? object.levels.map((e: any) => NamedPlace.fromJSON(e)) : [],
       school: isSet(object.school) ? globalThis.String(object.school) : "",
+      guardians: globalThis.Array.isArray(object?.guardians)
+        ? object.guardians.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -4969,6 +5116,9 @@ export const GetDateLetterResponse: MessageFns<GetDateLetterResponse> = {
     if (message.school !== "") {
       obj.school = message.school;
     }
+    if (message.guardians?.length) {
+      obj.guardians = message.guardians;
+    }
     return obj;
   },
 
@@ -4988,6 +5138,7 @@ export const GetDateLetterResponse: MessageFns<GetDateLetterResponse> = {
     message.sites = object.sites?.map((e) => NamedPlace.fromPartial(e)) || [];
     message.levels = object.levels?.map((e) => NamedPlace.fromPartial(e)) || [];
     message.school = object.school ?? "";
+    message.guardians = object.guardians?.map((e) => e) || [];
     return message;
   },
 };
@@ -5426,9 +5577,10 @@ export const SchoolDatesServiceDefinition = {
       options: {},
     },
     /**
-     * Releases drafts: from now on the families and the team see them. The first release of a school year tells nobody; a date released later tells everyone it
-     * is for. A draft of a day off becomes a holiday of the school's calendar without a notice, one that changes a holiday moves it and tells everyone.
-     * INVALID_ARGUMENT "year_id" or "date_ids"; FAILED_PRECONDITION "year_over" or "too_many".
+     * Releases drafts: from now on the families and the team see them. The common release of a school year and of what came by a copy or from a file tells nobody; a
+     * date released later tells everyone it is for. A draft of a day off becomes a holiday of the school's calendar without a notice, one that changes a holiday moves it and tells everyone.
+     * INVALID_ARGUMENT "year_id" or "date_ids"; FAILED_PRECONDITION "year_over" or "too_many"; ABORTED "stale" for a draft
+     * whose holiday was changed since and that overwrite_ids does not name.
      */
     releaseSchoolDates: {
       name: "ReleaseSchoolDates",
@@ -5516,8 +5668,8 @@ export const SchoolDatesServiceDefinition = {
       options: {},
     },
     /**
-     * Notes the day a family received the letter, or takes it back. Nobody is told. INVALID_ARGUMENT "year_id", "student_ids" or "received_on" (after today);
-     * NOT_FOUND "year" or "student".
+     * Notes the day a family received the letter, or takes it back. Nobody is told. INVALID_ARGUMENT "year_id", "student_ids", "guardian_ids" or "received_on" (after today);
+     * NOT_FOUND "year"; ABORTED "stale" when no letter goes to these guardians about these children any more.
      */
     setDateLetter: {
       name: "SetDateLetter",
@@ -5529,7 +5681,7 @@ export const SchoolDatesServiceDefinition = {
     },
     /**
      * Reads the letter with the dates as a family gets it, or for a site and a level: the text of the school year and the released dates for the parents.
-     * INVALID_ARGUMENT "year_id", "student_id", "site_id" or "level_id"; NOT_FOUND "year" or "student".
+     * INVALID_ARGUMENT "year_id", "guardian_id", "student_id", "site_id" or "level_id"; NOT_FOUND "year" or "letter".
      */
     getDateLetter: {
       name: "GetDateLetter",

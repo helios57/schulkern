@@ -25,9 +25,10 @@ import { StaleSave } from '../settings/stale';
 import { DatesApi } from './dates.api';
 import { daysText, movedDays, timeText } from './words';
 
-/** What a letter is of: a year, and a child of a family or a site and a level. */
+/** What a letter is of: a year, and who gets it (a guardian; the child of a letter without a recipient) or a site and a level. */
 interface Of {
   readonly yearId: string;
+  readonly guardianId: string;
   readonly studentId: string;
   readonly siteId: string;
   readonly levelId: string;
@@ -66,9 +67,10 @@ export class DateLetterPage {
     const stale = this.stale.text();
     return stale ? this.i18n.t(stale) : this.problem();
   });
-  /** What the address asks for, `?year=&child=`, and what is chosen since. */
+  /** What the address asks for, `?year=&to=&child=`, and what is chosen since. */
   protected readonly of = signal<Of>({
     yearId: this.asked.get('year') ?? '',
+    guardianId: this.asked.get('to') ?? '',
     studentId: this.asked.get('child') ?? '',
     siteId: '',
     levelId: '',
@@ -79,6 +81,8 @@ export class DateLetterPage {
   protected readonly editable = computed(
     () => this.session.view() === Role.ROLE_SCHOOL_ADMIN && this.year()?.over === false,
   );
+  /** The letter of a family; else the one of a site and a level. */
+  protected readonly family = computed(() => !!(this.of().guardianId || this.of().studentId));
   /** Whom the letter is for, as the paper says it. */
   protected readonly whom = computed(() => {
     const s = this.state()!;

@@ -160,7 +160,15 @@ test.describe('UJ-17 the holidays from a calendar file and the letter', () => {
       'Ändert «Herbstferien», bisher Mo, 11.10. – Fr, 22.10.2027. Es gilt erst nach der Freigabe.',
     );
     await expect(dateCard(page, 'Herbstferien')).toHaveCount(2);
-    await page.getByTestId('dates.releaseAll').click();
+    // Meanwhile somebody writes a remark at the holiday that holds: the draft does not overwrite it without a choice.
+    const held = dateCard(page, 'Herbstferien').filter({ hasNot: page.getByTestId('date.draft') });
+    await held.getByTestId('date.edit').click();
+    await page.getByTestId('date.form.note').fill('Der Hort ist offen.');
+    await page.getByTestId('date.form.save').click();
+    await expect(page.getByTestId('date.outdated')).toContainText('Was soll gelten?');
+    await expect(page.getByTestId('dates.releaseAll')).toBeDisabled();
+    await shot('UJ-17.S153', 'Dates');
+    await page.getByTestId('date.outdated.take').click();
     await expect(dateCard(page, 'Herbstferien')).toHaveCount(1);
     await expect(dateCard(page, 'Herbstferien').getByTestId('date.days')).toHaveText('Mo, 18.10. – Fr, 29.10.2027');
     await expect(dateCard(page, 'Herbstferien').getByTestId('date.moved')).toHaveText('verschoben vom 11.10.–22.10.');
@@ -210,7 +218,7 @@ test.describe('UJ-17 the holidays from a calendar file and the letter', () => {
         const { yearId } = await listDates(rpc);
         const idempotencyKey = crypto.randomUUID();
         const [m, send, file] = [dates.methods, rpc.transport, repeats.buffer];
-        const letter = { yearId, studentId: '', siteId: '', levelId: '' };
+        const letter = { yearId, guardianId: '', studentId: '', siteId: '', levelId: '' };
         const text = { idempotencyKey, yearId, text: 'x', textVersion: 0n };
         expect(await codeOf(firstValueFrom(send.request(dates, m.saveDateLetterText, text)))).toBe(denied);
         const office = [
@@ -299,6 +307,7 @@ test.describe('UJ-17 the holidays from a calendar file and the letter', () => {
       .getByTestId('letter')
       .filter({ has: page.getByTestId('letter.child').filter({ hasText: 'Leo Keller' }) });
     await family.getByTestId('letter.view').click();
+    await expect(page.getByTestId('letter.to')).toHaveText(mirjam.name);
     await expect(page.getByTestId('letter.whom')).toHaveText(
       'Familie von Leo Keller (3./4. Klasse), Norah Keller (OS 7/8)',
     );

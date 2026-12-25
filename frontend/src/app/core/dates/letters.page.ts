@@ -85,7 +85,7 @@ import { order } from './words';
       <sk-people-search [search]="search" [shown]="shown().length" [of]="of()" />
       <p class="sk-vh" role="status" data-e2e="letters.said">{{ said() }}</p>
       <ul class="sk-dt-list sk-dt-narrow">
-        @for (f of shown(); track f.children[0]!.id) {
+        @for (f of shown(); track f.guardianIds.join() || f.children[0]!.id) {
           <li class="sk-card sk-dt-kind" data-e2e="letter">
             <div class="sk-grow sk-min0">
               @for (c of f.children; track c.id) {
@@ -106,7 +106,11 @@ import { order } from './words';
               variant="ghost"
               [type]="null"
               routerLink="/dates/letters/view"
-              [queryParams]="{ year: s.yearId, child: f.children[0]!.id }"
+              [queryParams]="{
+                year: s.yearId,
+                to: f.guardianIds[0],
+                child: f.guardianIds[0] ? null : f.children[0]!.id,
+              }"
               data-e2e="letter.view"
               >{{ i18n.t('dates.letter.view') }}<span class="sk-vh">: {{ names(f) }}</span></a
             >
@@ -185,19 +189,16 @@ export class DateLettersPage {
   }
 
   protected names(f: LetterFamily): string {
-    return f.children.map((c) => c.name).join(', ');
+    const children = f.children.map((c) => c.name).join(', ');
+    return f.guardians.length > 0 ? `${f.guardians.join(', ')} (${children})` : children;
   }
 
-  /** Notes the day for every child of the family, or takes it back. */
+  /** Notes the day for this letter, or takes it back. */
   protected async tick(f: LetterFamily): Promise<void> {
     if (this.busy() || (!f.receivedOn && this.dayWrong())) return;
     this.busy.set(true);
     try {
-      await this.api.setLetter(
-        this.state()!.yearId,
-        f.children.map((c) => c.id),
-        f.receivedOn ? undefined : parseDate(this.day()),
-      );
+      await this.api.setLetter(this.state()!.yearId, f, f.receivedOn ? undefined : parseDate(this.day()));
       await this.load();
       this.said.set(this.i18n.t('dates.savedOne', { title: this.names(f) }));
     } catch (error) {

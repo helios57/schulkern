@@ -31,7 +31,7 @@ var visitorSettings = [][2]string{
 	{"school_date_imports", `INSERT INTO school_date_imports (academic_year_id, entry, date_id, title, first_day, last_day) SELECT academic_year_id, 'x', uuidv7(), 'x', '2026-11-02', '2026-11-02' FROM academic_years`},
 	{"school_date_places", `DELETE FROM school_date_places`},
 	{"staff_places", `DELETE FROM staff_places`},
-	{"date_letters", `DELETE FROM date_letters`},
+	{"date_letter_receipts", `DELETE FROM date_letter_receipts`},
 	{"sites", `INSERT INTO sites (name) VALUES ('Neuer Standort')`},
 	{"site_travel", `UPDATE site_travel SET minutes = 599`},
 	{"rooms", `INSERT INTO rooms (name) VALUES ('Neues Zimmer')`},

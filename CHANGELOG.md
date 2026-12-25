@@ -31,7 +31,7 @@ The demo has a form with a block of its own, one family that is half way and one
 
 School admin and secretary read the holidays of the canton from an .ics file (migration 0514). The preview says what is new, changed, unchanged or edited by the school; what is taken over is a draft that changes nothing until the school admin releases it. The same file twice adds nothing.
 
-*Brief ansehen* shows the letter with the dates for a family or for a site and a level, with a text the school admin writes once for a school year, and prints it. A family gets one letter that names the child at each date. *Zurücknehmen* is called *Haken entfernen*.
+*Brief ansehen* shows the letter with the dates for a family or for a site and a level, with a text the school admin writes once for a school year, and prints it. A household gets one letter that names the child at each date, and no letter names a child to somebody who may not read about her. *Zurücknehmen* is called *Haken entfernen*.
 
 A date that is entered after the dates of the year were released tells everyone it is for. When the day of a released date changes, *Termin verschieben* decides: with it the date says *verschoben vom* and everybody reads the old and the new day, without it the change is a correction. *Alle ins nächste Schuljahr kopieren* always stands there and says when the next school year is missing.
 

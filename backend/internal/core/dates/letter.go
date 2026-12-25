@@ -2,6 +2,7 @@ package dates
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -28,7 +29,7 @@ const MaxLetter = 4000
 func letter(ctx context.Context, tx pgx.Tx, now time.Time, req *corev1.GetDateLetterRequest) (*corev1.GetDateLetterResponse, Year, error) {
 	out := &corev1.GetDateLetterResponse{}
 	today := command.Today(now)
-	for field, id := range map[string]string{"student_id": req.GetStudentId(), "site_id": req.GetSiteId(), "level_id": req.GetLevelId()} {
+	for field, id := range map[string]string{"student_id": req.GetStudentId(), "guardian_id": req.GetGuardianId(), "site_id": req.GetSiteId(), "level_id": req.GetLevelId()} {
 		if id != "" && !command.IsUUID(id) {
 			return nil, Year{}, command.Invalid(field)
 		}
@@ -67,7 +68,7 @@ func letter(ctx context.Context, tx pgx.Tx, now time.Time, req *corev1.GetDateLe
 		return nil, y, err
 	}
 	all = slices.DeleteFunc(all, func(d Date) bool { return d.Draft || d.TeamOnly })
-	if req.GetStudentId() == "" {
+	if req.GetStudentId() == "" && req.GetGuardianId() == "" {
 		at := []Place{{Site: strings.ToLower(req.GetSiteId()), Level: strings.ToLower(req.GetLevelId())}}
 		for _, d := range all {
 			if meet(d.Places, at) {
@@ -76,27 +77,27 @@ func letter(ctx context.Context, tx pgx.Tx, now time.Time, req *corev1.GetDateLe
 		}
 		return out, y, nil
 	}
-	children, err := letterChildren(ctx, tx, y, today)
-	if err != nil {
-		return nil, y, err
-	}
-	of, err := families(ctx, tx, today, children)
+	of, err := letters(ctx, tx, y, today)
 	if err != nil {
 		return nil, y, err
 	}
 	at := slices.IndexFunc(of, func(f *corev1.LetterFamily) bool {
-		return slices.ContainsFunc(f.Children, func(c *corev1.LetterChild) bool { return strings.EqualFold(c.Id, req.GetStudentId()) })
+		if req.GetGuardianId() != "" {
+			return slices.ContainsFunc(f.GuardianIds, func(id string) bool { return strings.EqualFold(id, req.GetGuardianId()) })
+		}
+		return len(f.GuardianIds) == 0 && strings.EqualFold(f.Children[0].Id, req.GetStudentId())
 	})
 	if at < 0 {
-		return nil, y, command.Missing("student")
+		return nil, y, command.Missing("letter")
 	}
-	out.Children = of[at].Children
+	out.Children, out.Guardians = of[at].Children, of[at].Guardians
 	var ids []string
-	first := map[string]string{}
-	for _, c := range children {
-		if slices.ContainsFunc(out.Children, func(x *corev1.LetterChild) bool { return x.Id == c.ID }) {
-			ids, first[c.ID] = append(ids, c.ID), c.First
-		}
+	for _, c := range out.Children {
+		ids = append(ids, c.Id)
+	}
+	first, err := firstNames(ctx, tx, ids)
+	if err != nil {
+		return nil, y, err
 	}
 	whose, err := pupils(ctx, tx, y.ID, all, ids)
 	if err != nil {
@@ -114,6 +115,19 @@ func letter(ctx context.Context, tx pgx.Tx, now time.Time, req *corev1.GetDateLe
 		out.Dates = append(out.Dates, x)
 	}
 	return out, y, nil
+}
+
+func firstNames(ctx context.Context, tx pgx.Tx, ids []string) (map[string]string, error) {
+	rows, err := tx.Query(ctx, `SELECT student_id::text, first_name FROM students WHERE student_id = ANY($1::uuid[])`, ids)
+	if err != nil {
+		return nil, fmt.Errorf("dates: reading the names: %w", err)
+	}
+	out := map[string]string{}
+	var id, name string
+	if _, err := pgx.ForEachRow(rows, []any{&id, &name}, func() error { out[id] = name; return nil }); err != nil {
+		return nil, fmt.Errorf("dates: reading the names: %w", err)
+	}
+	return out, nil
 }
 
 // GetDateLetter reads the letter for the page.
@@ -213,6 +227,9 @@ func letterPages(look lists.Look, y Year, l *corev1.GetDateLetterResponse, req *
 				at -= letterLead / 2
 			}
 		}
+	}
+	if len(l.Guardians) > 0 {
+		paragraph(false, strings.Join(l.Guardians, ", "))
 	}
 	if who := letterFor(t, l, req); who != "" {
 		paragraph(true, who)

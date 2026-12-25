@@ -380,7 +380,8 @@ test.describe('UJ-17 the dates of the school year', () => {
       'Norah Keller · OS 7/8',
     ]);
     await expect(family('Leo Keller').getByTestId('letter.guardians')).toHaveText(mirjam.name);
-    await expect(family('Mael Wyss').getByTestId('letter.guardians')).toHaveText('Reto Wyss, Sandra Wyss');
+    // Mael's parents have no home in common: a letter each.
+    await expect(family('Mael Wyss').getByTestId('letter.guardians')).toHaveText(['Reto Wyss', 'Sandra Wyss']);
     await page.getByTestId('letters.day').fill('12.01.2027');
     await family('Leo Keller').getByTestId('letter.tick').click();
     await expect(page.getByRole('alert')).toHaveText('Bitte als TT.MM.JJJJ, spätestens heute.');
@@ -456,7 +457,9 @@ test.describe('UJ-17 the dates of the school year', () => {
           ),
           await call(firstValueFrom(send.request(dates, m.copySchoolDates, { idempotencyKey, yearId, dateId: '' }))),
           await call(
-            firstValueFrom(send.request(dates, m.releaseSchoolDates, { idempotencyKey, yearId, dateIds: [id!] })),
+            firstValueFrom(
+              send.request(dates, m.releaseSchoolDates, { idempotencyKey, yearId, dateIds: [id!], overwriteIds: [] }),
+            ),
           ),
           await call(firstValueFrom(send.request(dates, m.saveDateKind, { idempotencyKey, kind }))),
         ]).toEqual(Array(5).fill(GrpcStatus.PERMISSION_DENIED));

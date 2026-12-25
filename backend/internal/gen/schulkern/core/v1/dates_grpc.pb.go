@@ -64,9 +64,10 @@ type SchoolDatesServiceClient interface {
 	// Copies one date or every date of a school year into the next one, 52 weeks later on the same weekday, as drafts. Holidays and days off are not
 	// copied, nor what has a copy already. FAILED_PRECONDITION "no_next_year" while the next school year has no days; INVALID_ARGUMENT "year_id"; NOT_FOUND "year" or "date".
 	CopySchoolDates(ctx context.Context, in *CopySchoolDatesRequest, opts ...grpc.CallOption) (*CopySchoolDatesResponse, error)
-	// Releases drafts: from now on the families and the team see them. The first release of a school year tells nobody; a date released later tells everyone it
-	// is for. A draft of a day off becomes a holiday of the school's calendar without a notice, one that changes a holiday moves it and tells everyone.
-	// INVALID_ARGUMENT "year_id" or "date_ids"; FAILED_PRECONDITION "year_over" or "too_many".
+	// Releases drafts: from now on the families and the team see them. The common release of a school year and of what came by a copy or from a file tells nobody; a
+	// date released later tells everyone it is for. A draft of a day off becomes a holiday of the school's calendar without a notice, one that changes a holiday moves it and tells everyone.
+	// INVALID_ARGUMENT "year_id" or "date_ids"; FAILED_PRECONDITION "year_over" or "too_many"; ABORTED "stale" for a draft
+	// whose holiday was changed since and that overwrite_ids does not name.
 	ReleaseSchoolDates(ctx context.Context, in *ReleaseSchoolDatesRequest, opts ...grpc.CallOption) (*ReleaseSchoolDatesResponse, error)
 	// Compares a calendar file (iCalendar, .ics) with the holidays and days off of a school year, for the school admin and the secretary; nothing is written.
 	// Only all-day entries count. INVALID_ARGUMENT "file" (no calendar file), "file_size" (over 150 KB), "file_repeats" (an entry that repeats itself),
@@ -88,11 +89,11 @@ type SchoolDatesServiceClient interface {
 	SaveStaffPlaces(ctx context.Context, in *SaveStaffPlacesRequest, opts ...grpc.CallOption) (*SaveStaffPlacesResponse, error)
 	// Lists the families of a school year with the day each received the letter with the dates. INVALID_ARGUMENT "year_id"; NOT_FOUND "year".
 	ListDateLetters(ctx context.Context, in *ListDateLettersRequest, opts ...grpc.CallOption) (*ListDateLettersResponse, error)
-	// Notes the day a family received the letter, or takes it back. Nobody is told. INVALID_ARGUMENT "year_id", "student_ids" or "received_on" (after today);
-	// NOT_FOUND "year" or "student".
+	// Notes the day a family received the letter, or takes it back. Nobody is told. INVALID_ARGUMENT "year_id", "student_ids", "guardian_ids" or "received_on" (after today);
+	// NOT_FOUND "year"; ABORTED "stale" when no letter goes to these guardians about these children any more.
 	SetDateLetter(ctx context.Context, in *SetDateLetterRequest, opts ...grpc.CallOption) (*SetDateLetterResponse, error)
 	// Reads the letter with the dates as a family gets it, or for a site and a level: the text of the school year and the released dates for the parents.
-	// INVALID_ARGUMENT "year_id", "student_id", "site_id" or "level_id"; NOT_FOUND "year" or "student".
+	// INVALID_ARGUMENT "year_id", "guardian_id", "student_id", "site_id" or "level_id"; NOT_FOUND "year" or "letter".
 	GetDateLetter(ctx context.Context, in *GetDateLetterRequest, opts ...grpc.CallOption) (*GetDateLetterResponse, error)
 	// Makes the PDF of that letter. The errors of GetDateLetter.
 	ExportDateLetterPdf(ctx context.Context, in *ExportDateLetterPdfRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ExportDateLetterPdfResponse], error)
@@ -301,9 +302,10 @@ type SchoolDatesServiceServer interface {
 	// Copies one date or every date of a school year into the next one, 52 weeks later on the same weekday, as drafts. Holidays and days off are not
 	// copied, nor what has a copy already. FAILED_PRECONDITION "no_next_year" while the next school year has no days; INVALID_ARGUMENT "year_id"; NOT_FOUND "year" or "date".
 	CopySchoolDates(context.Context, *CopySchoolDatesRequest) (*CopySchoolDatesResponse, error)
-	// Releases drafts: from now on the families and the team see them. The first release of a school year tells nobody; a date released later tells everyone it
-	// is for. A draft of a day off becomes a holiday of the school's calendar without a notice, one that changes a holiday moves it and tells everyone.
-	// INVALID_ARGUMENT "year_id" or "date_ids"; FAILED_PRECONDITION "year_over" or "too_many".
+	// Releases drafts: from now on the families and the team see them. The common release of a school year and of what came by a copy or from a file tells nobody; a
+	// date released later tells everyone it is for. A draft of a day off becomes a holiday of the school's calendar without a notice, one that changes a holiday moves it and tells everyone.
+	// INVALID_ARGUMENT "year_id" or "date_ids"; FAILED_PRECONDITION "year_over" or "too_many"; ABORTED "stale" for a draft
+	// whose holiday was changed since and that overwrite_ids does not name.
 	ReleaseSchoolDates(context.Context, *ReleaseSchoolDatesRequest) (*ReleaseSchoolDatesResponse, error)
 	// Compares a calendar file (iCalendar, .ics) with the holidays and days off of a school year, for the school admin and the secretary; nothing is written.
 	// Only all-day entries count. INVALID_ARGUMENT "file" (no calendar file), "file_size" (over 150 KB), "file_repeats" (an entry that repeats itself),
@@ -325,11 +327,11 @@ type SchoolDatesServiceServer interface {
 	SaveStaffPlaces(context.Context, *SaveStaffPlacesRequest) (*SaveStaffPlacesResponse, error)
 	// Lists the families of a school year with the day each received the letter with the dates. INVALID_ARGUMENT "year_id"; NOT_FOUND "year".
 	ListDateLetters(context.Context, *ListDateLettersRequest) (*ListDateLettersResponse, error)
-	// Notes the day a family received the letter, or takes it back. Nobody is told. INVALID_ARGUMENT "year_id", "student_ids" or "received_on" (after today);
-	// NOT_FOUND "year" or "student".
+	// Notes the day a family received the letter, or takes it back. Nobody is told. INVALID_ARGUMENT "year_id", "student_ids", "guardian_ids" or "received_on" (after today);
+	// NOT_FOUND "year"; ABORTED "stale" when no letter goes to these guardians about these children any more.
 	SetDateLetter(context.Context, *SetDateLetterRequest) (*SetDateLetterResponse, error)
 	// Reads the letter with the dates as a family gets it, or for a site and a level: the text of the school year and the released dates for the parents.
-	// INVALID_ARGUMENT "year_id", "student_id", "site_id" or "level_id"; NOT_FOUND "year" or "student".
+	// INVALID_ARGUMENT "year_id", "guardian_id", "student_id", "site_id" or "level_id"; NOT_FOUND "year" or "letter".
 	GetDateLetter(context.Context, *GetDateLetterRequest) (*GetDateLetterResponse, error)
 	// Makes the PDF of that letter. The errors of GetDateLetter.
 	ExportDateLetterPdf(*ExportDateLetterPdfRequest, grpc.ServerStreamingServer[ExportDateLetterPdfResponse]) error

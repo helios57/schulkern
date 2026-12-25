@@ -484,7 +484,7 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 	w.ids = map[string][]string{
 		"student_id": student, "student_ids": student,
 		"id": {w.mael, w.sandra, w.retoGuardian, lukasID, offering, module, class}, "ids": {w.mael, w.sandra}, "person_id": {w.mael, w.sandra, w.sandraUser},
-		"user_id": {w.sandraUser, lukasID}, "user_ids": {w.sandraUser}, "guardian_id": {w.sandra}, "guardian_user_id": {w.sandraUser}, "target_id": student,
+		"user_id": {w.sandraUser, lukasID}, "user_ids": {w.sandraUser}, "guardian_id": {w.sandra}, "guardian_ids": {w.sandra}, "overwrite_ids": {}, "guardian_user_id": {w.sandraUser}, "target_id": student,
 		"epoch_id": {epoch}, "source_epoch_id": {epoch}, "target_epoch_id": {epoch}, "offering_id": {offering, personal}, "alternative_offering_id": {""}, "target_offering_id": {personal},
 		"linked_offering_ids": {offering}, "module_id": {module}, "enrolment_id": {enrolled.Enrolment.Id},
 		"replace_enrolment_id": {""}, "instead_enrolment_id": {enrolled.Enrolment.Id}, "enrolment_ids": {enrolled.Enrolment.Id}, "appointment_id": one(`SELECT appointment_id::text FROM coaching_appointments WHERE note = 'ZMARKCOACH'`),
@@ -529,7 +529,7 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		"suggestion_id"} {
 		w.ids[name] = []string{nobody}
 	}
-	w.neutral = map[string]string{"student_id": leo, "student_ids": leo, "guardian_id": w.text(`SELECT guardian_id::text FROM guardians g JOIN users u USING (user_id) WHERE u.email = 'mirjam@example.ch'`),
+	w.neutral = map[string]string{"student_id": leo, "student_ids": leo, "guardian_id": w.text(`SELECT guardian_id::text FROM guardians g JOIN users u USING (user_id) WHERE u.email = 'mirjam@example.ch'`), "guardian_ids": w.text(`SELECT guardian_id::text FROM guardians g JOIN users u USING (user_id) WHERE u.email = 'mirjam@example.ch'`),
 		"user_id": lukasID, "user_ids": lukasID, "teacher_id": lukasID, "coach_user_id": lukasID, "teacher_user_id": lukasID, "class_teacher_id": lukasID, "successor_user_id": w.userID(seed.TeacherNamed("Lang").Person()),
 		"driver_user_id": w.userID(seed.Beat), "offering_id": offering, "module_id": module, "class_id": class, "class_ids": class, "epoch_id": epoch, "room_id": room, "subject_id": subject,
 		"service_id": service, "field_id": field, "route_id": line.Route.Id, "grid_id": w.text(`SELECT time_grid_id::text FROM time_grids WHERE is_default`), "level_id": w.ids["level_ids"][0], "level_ids": w.ids["level_ids"][0],

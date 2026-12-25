@@ -10,6 +10,7 @@ import {
   GetStaffPlacesResponse,
   HolidayFileEntry,
   ImportHolidayFileResponse,
+  LetterFamily,
   ListDateLettersResponse,
   ListSchoolDatesResponse,
   PreviewHolidayFileResponse,
@@ -69,8 +70,8 @@ export class DatesApi {
     );
   }
 
-  release(yearId: string, dateIds: string[]): Promise<ReleaseSchoolDatesResponse> {
-    return this.commands.send('release', { yearId, dateIds }, (r) =>
+  release(yearId: string, dateIds: string[], overwriteIds: string[]): Promise<ReleaseSchoolDatesResponse> {
+    return this.commands.send('release', { yearId, dateIds, overwriteIds }, (r) =>
       this.transport.request(this.rpc, this.rpc.methods.releaseSchoolDates, r),
     );
   }
@@ -119,9 +120,11 @@ export class DatesApi {
     return firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.listDateLetters, { yearId }));
   }
 
-  /** Notes the day a family received the letter; without a day it takes it back. */
-  async setLetter(yearId: string, studentIds: string[], receivedOn: LocalDate | undefined): Promise<void> {
-    await this.commands.send('setLetter', { yearId, studentIds, receivedOn }, (r) =>
+  /** Notes the day the recipients of a letter received it; without a day it takes it back. */
+  async setLetter(yearId: string, letter: LetterFamily, receivedOn: LocalDate | undefined): Promise<void> {
+    const { guardianIds } = letter;
+    const studentIds = letter.children.map((c) => c.id);
+    await this.commands.send('setLetter', { yearId, studentIds, guardianIds, receivedOn }, (r) =>
       this.transport.request(this.rpc, this.rpc.methods.setDateLetter, r),
     );
   }

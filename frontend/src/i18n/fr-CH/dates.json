@@ -85,7 +85,7 @@
   "works.help": "Détermine quelles dates cette personne voit. Cela ne change rien à ses autres droits.",
   "works.edit": "Choisir les sites et les degrés",
   "letters.title": "Lettre avec les dates",
-  "letters.lead": "Coche les familles qui ont reçu la lettre avec les dates de l'année scolaire. Les nouvelles familles figurent d'elles-mêmes sous «Pas encore reçue».",
+  "letters.lead": "Coche qui a reçu la lettre avec les dates de l'année scolaire. Chaque ménage reçoit une lettre avec les enfants que toutes les personnes du ménage peuvent consulter. Les nouvelles familles figurent d'elles-mêmes sous «Pas encore reçue».",
   "letters.day": "Reçue le",
   "letters.wrongDay": "Sous la forme JJ.MM.AAAA, au plus tard aujourd'hui.",
   "letters.show": "Quelles familles",
@@ -144,5 +144,8 @@
   "letter.family": "Famille de {names}",
   "letter.edit": "Modifier le texte",
   "letter.text": "Texte d'accompagnement",
-  "letter.text.help": "Figure au-dessus des dates dans chaque lettre de cette année scolaire."
+  "letter.text.help": "Figure au-dessus des dates dans chaque lettre de cette année scolaire.",
+  "outdated": "«{title}» a été modifié depuis la lecture de ce brouillon. Qu'est-ce qui doit valoir?",
+  "outdated.take": "Prendre le brouillon",
+  "outdated.keep": "Garder notre version"
 }

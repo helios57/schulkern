@@ -78,8 +78,11 @@ type Date struct {
 	DayOff bool
 	// MovedFrom and MovedLast are the days it was announced for, zero while it did not move.
 	MovedFrom, MovedLast time.Time
-	// Replaces is the released holiday that this draft changes.
+	// Replaces is the released holiday that this draft changes, and Outdated says that somebody has changed that one since the draft was made.
 	Replaces string
+	Outdated bool
+	// Together: the draft came with others, by a copy or from a file, for the common release.
+	Together bool
 }
 
 // Year is a school year; Last is its last day.
@@ -129,7 +132,7 @@ func yearOf(list []Year, id string, today time.Time) (Year, error) {
 
 // HasDates reports whether a school year has a date or a letter with the dates: then it is not removed with a click (schoolyear.Keeps).
 func HasDates(ctx context.Context, db schoolyear.Querier, yearID string) (has bool, err error) {
-	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM school_dates WHERE academic_year_id = $1::uuid UNION ALL SELECT 1 FROM date_letters WHERE academic_year_id = $1::uuid
+	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM school_dates WHERE academic_year_id = $1::uuid UNION ALL SELECT 1 FROM date_letter_receipts WHERE academic_year_id = $1::uuid
 		UNION ALL SELECT 1 FROM school_date_years WHERE academic_year_id = $1::uuid AND letter_text <> '')`, yearID).Scan(&has); err != nil {
 		return false, fmt.Errorf("dates: looking for the dates of a year: %w", err)
 	}
@@ -152,7 +155,7 @@ func yearProto(y Year, today time.Time) *corev1.DatesYear {
 
 // telling reports whether a new date of the year and whether a draft that is released now tells everyone it is for (REQ-CUST-COMM-021). The dates with which a
 // year begins do not, each for itself: until its drafts were released together, and before its first school day, nobody hears of a new one. In a year that
-// has begun a new one tells, and so does a draft once other dates stand there.
+// has begun a new one tells, and so does a draft once other dates stand there. What came by a copy or from a file is silent whatever this says (Date.Together).
 func telling(ctx context.Context, tx pgx.Tx, y Year, today time.Time) (fresh, release bool, err error) {
 	if !y.Released || y.over(today) {
 		return false, false, nil
@@ -184,12 +187,13 @@ func parsePlaces(list []string) []Place {
 // dateColumns are what every reader of school_dates d takes, for scanDate.
 var dateColumns = `d.date_id::text, d.academic_year_id::text, d.kind_id::text, d.title, d.first_day, d.last_day,
 	coalesce(to_char(d.starts_at, 'HH24:MI'), ''), coalesce(to_char(d.ends_at, 'HH24:MI'), ''), d.place, d.note, d.team_only, d.draft, d.row_version,
-	(SELECT day_off FROM date_kinds k WHERE k.kind_id = d.kind_id), coalesce(d.moved_from, '0001-01-01'), coalesce(d.moved_from_last, '0001-01-01'), coalesce(d.replaces::text, ''), ` +
+	(SELECT day_off FROM date_kinds k WHERE k.kind_id = d.kind_id), coalesce(d.moved_from, '0001-01-01'), coalesce(d.moved_from_last, '0001-01-01'), coalesce(d.replaces::text, ''),
+	coalesce((SELECT h.row_version <> d.replaces_version FROM school_holidays h WHERE h.holiday_id = d.replaces), false), d.together, ` +
 	placesOf("school_date_places", "p.gone", "p.date_id = d.date_id")
 
 func scanDate(r pgx.CollectableRow) (d Date, err error) {
 	var places []string
-	err = r.Scan(&d.ID, &d.YearID, &d.KindID, &d.Title, &d.First, &d.Last, &d.Start, &d.End, &d.Place, &d.Note, &d.TeamOnly, &d.Draft, &d.Version, &d.DayOff, &d.MovedFrom, &d.MovedLast, &d.Replaces, &places)
+	err = r.Scan(&d.ID, &d.YearID, &d.KindID, &d.Title, &d.First, &d.Last, &d.Start, &d.End, &d.Place, &d.Note, &d.TeamOnly, &d.Draft, &d.Version, &d.DayOff, &d.MovedFrom, &d.MovedLast, &d.Replaces, &d.Outdated, &d.Together, &places)
 	d.Places = parsePlaces(places)
 	return d, err
 }
@@ -382,7 +386,7 @@ func placesProto(list []Place) []*corev1.SchoolPlace {
 
 func dateProto(d Date) *corev1.SchoolDate {
 	out := &corev1.SchoolDate{Id: d.ID, RowVersion: d.Version, KindId: d.KindID, Title: d.Title, FirstDay: command.WireDay(d.First), LastDay: command.WireDay(d.Last),
-		StartsAt: d.Start, EndsAt: d.End, Place: d.Place, Note: d.Note, Places: placesProto(d.Places), TeamOnly: d.TeamOnly, Draft: d.Draft, DayOff: d.DayOff, Replaces: d.Replaces}
+		StartsAt: d.Start, EndsAt: d.End, Place: d.Place, Note: d.Note, Places: placesProto(d.Places), TeamOnly: d.TeamOnly, Draft: d.Draft, DayOff: d.DayOff, Replaces: d.Replaces, Outdated: d.Outdated, Together: d.Together}
 	if !d.MovedFrom.IsZero() {
 		out.MovedFrom, out.MovedFromLast = command.WireDay(d.MovedFrom), command.WireDay(d.MovedLast)
 	}

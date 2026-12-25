@@ -117,8 +117,8 @@
             <button
               skButton
               class="sk-self-start"
-              [disabled]="busy()"
-              (click)="release(drafts())"
+              [disabled]="busy() || releasable().length === 0"
+              (click)="release(releasable())"
               data-e2e="dates.releaseAll"
             >
               <sk-icon name="check" />{{ i18n.t('dates.releaseAll') }}
@@ -153,6 +153,29 @@
                   <p class="sk-sm sk-m0" data-e2e="date.changes">
                     {{ i18n.t('dates.changes', { title: was.title, days: days(was) }) }}
                   </p>
+                }
+                @if (d.outdated) {
+                  <div class="sk-banner" role="note" data-e2e="date.outdated">
+                    <sk-icon name="alert" />
+                    <div class="sk-grow sk-min0 sk-vstack sk-vstack--tight">
+                      <p class="sk-m0">{{ i18n.t('dates.outdated', { title: changes(d)?.title ?? d.title }) }}</p>
+                      @if (editable()) {
+                        <div class="sk-actions">
+                          <button
+                            skButton
+                            [disabled]="busy()"
+                            (click)="release([d], true)"
+                            data-e2e="date.outdated.take"
+                          >
+                            {{ i18n.t('dates.outdated.take') }}
+                          </button>
+                          <button skButton [disabled]="busy()" (click)="remove(d)" data-e2e="date.outdated.keep">
+                            {{ i18n.t('dates.outdated.keep') }}
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  </div>
                 }
                 @if (d.note) {
                   <p class="sk-sm sk-m0 sk-pre" data-e2e="date.note">{{ d.note }}</p>
@@ -210,7 +233,7 @@
                     <button skButton variant="ghost" (click)="open(d)" data-e2e="date.edit">
                       <sk-icon name="edit" />{{ i18n.t('dates.edit') }}<span class="sk-vh">: {{ d.title }}</span>
                     </button>
-                    @if (d.draft) {
+                    @if (d.draft && !d.outdated) {
                       <button
                         skButton
                         variant="ghost"

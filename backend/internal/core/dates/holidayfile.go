@@ -262,16 +262,16 @@ func take(ctx context.Context, tx pgx.Tx, yearID string, r fileRow) error {
 	switch {
 	case r.has != nil && r.has.Draft:
 		id = r.has.ID
-		_, err = tx.Exec(ctx, `UPDATE school_dates SET title = $2, first_day = $3::date, last_day = $4::date, row_version = row_version + 1 WHERE date_id = $1::uuid`, id, r.Title, first, last)
+		_, err = tx.Exec(ctx, `UPDATE school_dates SET title = $2, first_day = $3::date, last_day = $4::date, together = true, row_version = row_version + 1 WHERE date_id = $1::uuid`, id, r.Title, first, last)
 	case r.has != nil:
 		err = tx.QueryRow(ctx, `
-			INSERT INTO school_dates (academic_year_id, kind_id, title, first_day, last_day, note, draft, replaces)
-			VALUES ($1::uuid, $2::uuid, $3, $4::date, $5::date, $6, true, $7::uuid) RETURNING date_id::text`,
-			yearID, r.has.KindID, r.Title, first, last, r.has.Note, r.has.ID).Scan(&id)
+			INSERT INTO school_dates (academic_year_id, kind_id, title, first_day, last_day, note, draft, together, replaces, replaces_version)
+			VALUES ($1::uuid, $2::uuid, $3, $4::date, $5::date, $6, true, true, $7::uuid, $8) RETURNING date_id::text`,
+			yearID, r.has.KindID, r.Title, first, last, r.has.Note, r.has.ID, r.has.Version).Scan(&id)
 	default:
 		err = tx.QueryRow(ctx, `
-			INSERT INTO school_dates (academic_year_id, kind_id, title, first_day, last_day, draft)
-			VALUES ($1::uuid, day_off_kind($3::date, $4::date), $2, $3::date, $4::date, true) RETURNING date_id::text`, yearID, r.Title, first, last).Scan(&id)
+			INSERT INTO school_dates (academic_year_id, kind_id, title, first_day, last_day, draft, together)
+			VALUES ($1::uuid, day_off_kind($3::date, $4::date), $2, $3::date, $4::date, true, true) RETURNING date_id::text`, yearID, r.Title, first, last).Scan(&id)
 	}
 	if err != nil {
 		return err

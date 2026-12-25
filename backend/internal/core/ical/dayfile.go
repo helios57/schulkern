@@ -43,15 +43,17 @@ func ReadDays(file []byte) (days []FileDay, skipped int, err error) {
 		return nil, 0, ErrFileSize
 	}
 	file = bytes.TrimPrefix(file, []byte("\xef\xbb\xbf"))
+	// A long line goes on in the next one, also within a letter: the bytes are put together before they are read as text.
+	for _, x := range [][2]string{{"\r\n", "\n"}, {"\r", "\n"}, {"\n ", ""}, {"\n\t", ""}} {
+		file = bytes.ReplaceAll(file, []byte(x[0]), []byte(x[1]))
+	}
 	if !utf8.Valid(file) {
 		return nil, 0, ErrNoCalendar
 	}
-	text := strings.NewReplacer("\r\n", "\n", "\r", "\n").Replace(string(file))
-	text = strings.NewReplacer("\n ", "", "\n\t", "").Replace(text) // a long line goes on in the next one
-	var inside []string                                             // the components the line is in
+	var inside []string // the components the line is in
 	calendar, entries := false, 0
 	var e map[string]string // the properties of the entry
-	for line := range strings.SplitSeq(text, "\n") {
+	for line := range strings.SplitSeq(string(file), "\n") {
 		name, value := property(line)
 		switch {
 		case name == "BEGIN":

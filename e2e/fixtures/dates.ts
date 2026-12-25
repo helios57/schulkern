@@ -72,6 +72,8 @@ export async function writeDates(admin: Page, server: Server, list: readonly Wri
             movedFrom: undefined,
             movedFromLast: undefined,
             replaces: '',
+            outdated: false,
+            together: false,
           },
           correction: false,
         }),

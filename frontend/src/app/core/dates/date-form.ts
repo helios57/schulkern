@@ -136,7 +136,7 @@ export class DateForm {
     const last = d && (parseDate(d.to) ?? parseDate(d.from));
     if (!last || d.draft || order(last) < this.today) return false;
     if (!this.date().id) return this.state().newTells;
-    return this.date().draft && !this.dayOff() && this.state().releaseTells;
+    return this.date().draft && !this.date().together && !this.dayOff() && this.state().releaseTells;
   });
   protected readonly errors = computed(() => {
     const d = this.draft();
@@ -216,6 +216,8 @@ export class DateForm {
         movedFrom: undefined,
         movedFromLast: undefined,
         replaces: '',
+        outdated: false,
+        together: false,
       };
       const answer = await this.api.save(this.state().yearId, date, this.moves() && !this.moved());
       this.saved.emit({ title: d.title.trim(), told: answer.told });

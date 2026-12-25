@@ -193,6 +193,10 @@ func (s *site) refused(what string, err error, code codes.Code, why string) {
 
 func has(list, one string) bool { return slices.Contains(strings.Fields(list), one) }
 
+func (s *site) guardian(address string) string {
+	return s.text(`SELECT guardian_id::text FROM guardians WHERE user_id = $1::uuid`, s.user(address))
+}
+
 // find returns a date as the school admin reads it.
 func (s *site) find(id string) *corev1.SchoolDate {
 	s.t.Helper()

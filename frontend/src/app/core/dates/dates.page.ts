@@ -201,6 +201,8 @@ export class DatesPage {
       movedFrom: undefined,
       movedFromLast: undefined,
       replaces: '',
+      outdated: false,
+      together: false,
     });
   }
 
@@ -260,11 +262,16 @@ export class DatesPage {
     });
   }
 
-  protected release(list: readonly SchoolDate[]): Promise<void> {
+  /** The drafts that are released together: one whose holiday was changed since waits until somebody chooses. */
+  protected readonly releasable = computed(() => this.drafts().filter((d) => !d.outdated));
+
+  /** Releases drafts; `over`: also one whose holiday was changed since. */
+  protected release(list: readonly SchoolDate[], over = false): Promise<void> {
     return this.act(async () => {
       const { released: n, told } = await this.api.release(
         this.state()!.yearId,
         list.map((d) => d.id),
+        over ? list.map((d) => d.id) : [],
       );
       this.saved.set(this.i18n.t(n === 1 ? 'dates.released.one' : 'dates.released.many', { n }) + this.told(told));
     });

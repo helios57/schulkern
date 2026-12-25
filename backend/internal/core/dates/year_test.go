@@ -293,17 +293,31 @@ func TestLetters(t *testing.T) {
 		}
 		return out
 	}
+	// The first letter about the child.
 	family := func(child string) *corev1.LetterFamily {
 		for _, f := range list("").GetFamilies() {
 			if slices.ContainsFunc(f.Children, func(c *corev1.LetterChild) bool { return c.Name == child }) {
 				return f
 			}
 		}
-		t.Fatalf("%s is in no family", child)
+		t.Fatalf("%s is in no letter", child)
 		return nil
 	}
+	letters := func(child string) (out []string) { // "Reto Wyss: Mael Wyss"
+		for _, f := range list("").GetFamilies() {
+			var names []string
+			for _, c := range f.Children {
+				names = append(names, c.Name)
+			}
+			if slices.Contains(names, child) {
+				out = append(out, strings.Join(f.Guardians, "+")+": "+strings.Join(names, "+"))
+			}
+		}
+		slices.Sort(out)
+		return out
+	}
 	set := func(on string, names ...string) error {
-		req := &corev1.SetDateLetterRequest{IdempotencyKey: key(), YearId: s.year}
+		req := &corev1.SetDateLetterRequest{IdempotencyKey: key(), YearId: s.year, GuardianIds: []string{s.guardian(mirjam)}}
 		for _, n := range names {
 			req.StudentIds = append(req.StudentIds, s.student(n))
 		}
@@ -317,12 +331,35 @@ func TestLetters(t *testing.T) {
 	if len(keller.Children) != 2 || keller.Children[1].Name != "Norah Keller" || keller.Children[1].ClassName != "OS 7/8" || !slices.Equal(keller.Guardians, []string{"Mirjam Keller"}) || keller.ReceivedOn != nil {
 		t.Errorf("the family Keller: %v", keller)
 	}
-	// Mael's mother becomes a guardian of Jonas: the two families are one.
-	before := len(list("").Families)
+	// Mael's parents live apart: a letter each. In one household they get one, until she reads about another child too.
+	want := func(what, child string, list ...string) {
+		t.Helper()
+		if got := letters(child); !slices.Equal(got, list) {
+			t.Errorf("%s: %q, want %q", what, got, list)
+		}
+	}
+	want("two homes", "Mael Wyss", "Reto Wyss: Mael Wyss", "Sandra Wyss: Mael Wyss")
+	s.exec(`WITH h AS (INSERT INTO households (postal_code, town, country_code) VALUES ('9998', 'Lernwil', 'CH') RETURNING household_id)
+		UPDATE guardians SET household_id = (SELECT household_id FROM h) WHERE guardian_id IN (SELECT guardian_id FROM student_guardians WHERE student_id = $1::uuid)`, s.student("Mael Wyss"))
+	want("one home", "Mael Wyss", "Reto Wyss+Sandra Wyss: Mael Wyss")
 	s.exec(`INSERT INTO student_guardians (student_id, guardian_id, custody, academic_view, billing, pickup, consent_authority, info_only, valid_period)
 		SELECT $1::uuid, guardian_id, true, true, false, false, false, false, '[2026-08-17,)' FROM guardians WHERE user_id = $2::uuid`, s.student("Jonas Flury"), s.user(sandra))
-	if f := family("Mael Wyss"); len(f.Children) != 2 || len(f.Guardians) != 4 || len(list("").Families) != before-1 {
-		t.Errorf("one family: %v", f)
+	want("her child from another relationship", "Mael Wyss", "Reto Wyss: Mael Wyss", "Sandra Wyss: Jonas Flury+Mael Wyss")
+	// The tick is of the letter: hers says nothing about his.
+	if _, err := s.svc.SetDateLetter(s.as(office), &corev1.SetDateLetterRequest{IdempotencyKey: key(), YearId: s.year, ReceivedOn: day("2027-01-08"), GuardianIds: []string{s.guardian(sandra)},
+		StudentIds: []string{s.student("Jonas Flury"), s.student("Mael Wyss")}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range list("").Families {
+		if hers := slices.Contains(f.Guardians, "Sandra Wyss"); (f.ReceivedOn != nil) != hers {
+			t.Errorf("only hers is received: %v", f)
+		}
+	}
+	// A child about whom no guardian may read has a letter without a recipient.
+	s.exec(`UPDATE student_guardians SET info_only = true, custody = false, academic_view = false, billing = false, pickup = false, consent_authority = false WHERE student_id = $1::uuid`, s.student("Lara Wenger"))
+	want("nobody", "Lara Wenger", ": Lara Wenger")
+	if _, err := s.svc.SetDateLetter(s.as(office), &corev1.SetDateLetterRequest{IdempotencyKey: key(), YearId: s.year, ReceivedOn: day("2027-01-08"), StudentIds: []string{s.student("Lara Wenger")}}); err != nil || family("Lara Wenger").ReceivedOn == nil {
+		t.Errorf("her letter: %v", err)
 	}
 	if err := set("2027-01-08", "Leo Keller"); err != nil || family("Leo Keller").ReceivedOn != nil {
 		t.Error("one child of two is ticked", err)
@@ -344,7 +381,9 @@ func TestLetters(t *testing.T) {
 	}{
 		{&corev1.SetDateLetterRequest{StudentIds: leo}, codes.InvalidArgument, "year_id"},
 		{&corev1.SetDateLetterRequest{YearId: key(), StudentIds: leo}, codes.NotFound, "year"},
-		{&corev1.SetDateLetterRequest{YearId: s.year, StudentIds: []string{key()}}, codes.NotFound, "student"},
+		{&corev1.SetDateLetterRequest{YearId: s.year, StudentIds: []string{key()}}, codes.Aborted, "stale"},
+		{&corev1.SetDateLetterRequest{YearId: s.year, StudentIds: leo, GuardianIds: []string{s.guardian(sandra)}}, codes.Aborted, "stale"},
+		{&corev1.SetDateLetterRequest{YearId: s.year, StudentIds: leo, GuardianIds: []string{"x"}}, codes.InvalidArgument, "guardian_ids"},
 		{&corev1.SetDateLetterRequest{YearId: s.year, StudentIds: leo, ReceivedOn: bad}, codes.InvalidArgument, "received_on"},
 	} {
 		c.req.IdempotencyKey = key()
@@ -390,12 +429,12 @@ func TestEveryStatement(t *testing.T) {
 	if _, err := s.take(s.year, icsFile("s Auffahrtsferien 2027-05-13 2027-05-14"), "Auffahrtsferien"); err != nil {
 		t.Fatal(err)
 	}
-	offDraft := s.titled(s.year, "Auffahrtsferien")
+	offDraft, hers := s.titled(s.year, "Auffahrtsferien"), s.guardian(mirjam)
 	second, cut := testfx.Faulty(t, s.pool)
 	s.with(second)
 	const state = `SELECT concat((SELECT string_agg(row_version || title || first_day, ',' ORDER BY date_id) FROM school_dates), (SELECT count(*) FROM school_date_places),
 		(SELECT string_agg(row_version || name || first_day, ',' ORDER BY holiday_id) FROM school_holidays), (SELECT count(*) FROM date_kinds), (SELECT count(*) FROM staff_places),
-		(SELECT count(*) FROM date_letters), (SELECT string_agg(dates_released || letter_text, ',') FROM school_date_years), (SELECT count(*) FROM school_date_imports), (SELECT count(*) FROM notifications), (SELECT count(*) FROM admin_audit_log), (SELECT count(*) FROM processed_commands),
+		(SELECT count(*) FROM date_letter_receipts), (SELECT string_agg(dates_released || letter_text, ',') FROM school_date_years), (SELECT count(*) FROM school_date_imports), (SELECT count(*) FROM notifications), (SELECT count(*) FROM admin_audit_log), (SELECT count(*) FROM processed_commands),
 		(SELECT version FROM school_settings), (SELECT count(*) FROM domain_events), (SELECT count(*) FROM background_jobs))`
 	save := func(d *corev1.SchoolDate) func(string) error {
 		return func(key string) error {
@@ -459,7 +498,7 @@ func TestEveryStatement(t *testing.T) {
 			return err
 		}},
 		{"the letter", func(string) error {
-			_, err := s.svc.GetDateLetter(admin, &corev1.GetDateLetterRequest{StudentId: leo})
+			_, err := s.svc.GetDateLetter(admin, &corev1.GetDateLetterRequest{GuardianId: hers})
 			return err
 		}},
 		{"the paper", func(string) error {
@@ -482,7 +521,7 @@ func TestEveryStatement(t *testing.T) {
 			return err
 		}},
 		{"a letter", func(key string) error {
-			_, err := s.svc.SetDateLetter(admin, &corev1.SetDateLetterRequest{IdempotencyKey: key, YearId: s.year, StudentIds: []string{leo}, ReceivedOn: day("2027-01-11")})
+			_, err := s.svc.SetDateLetter(admin, &corev1.SetDateLetterRequest{IdempotencyKey: key, YearId: s.year, StudentIds: []string{leo}, GuardianIds: []string{hers}, ReceivedOn: day("2027-01-11")})
 			return err
 		}},
 	} {

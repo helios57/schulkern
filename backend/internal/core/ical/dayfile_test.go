@@ -30,6 +30,7 @@ func TestReadDays(t *testing.T) {
 			want: "a|x|2028-05-01|2028-05-14 b|x|2028-05-02|2028-05-04"},
 		{name: "folded, escaped, with control characters, line ends of Unix and a byte order mark",
 			file: "\xef\xbb\xbfBEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:a\nDTSTART;X=\"a:b\":20280501\nSUMMARY:Ferien\\, lang\n  und\\nschön\x07\\; ja\nEND:VEVENT\nEND:VCALENDAR", want: "a|Ferien, lang und schön ; ja|2028-05-01|2028-05-01"},
+		{name: "a line that goes on within a letter", file: "BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:a\nDTSTART:20280501\nSUMMARY:Fr\xc3\r\n \xbchlingsferien\nEND:VEVENT\nEND:VCALENDAR", want: "a|Frühlingsferien|2028-05-01|2028-05-01"},
 		{name: "a time zone repeats itself, and an alarm has a title", file: string(dayFile("BEGIN:VTIMEZONE", "BEGIN:STANDARD", "DTSTART:19701025T030000", "RRULE:FREQ=YEARLY", "END:STANDARD", "END:VTIMEZONE",
 			dayEntry("UID:a", "DTSTART:20280501", "BEGIN:VALARM", "SUMMARY:Alarm", "END:VALARM", "SUMMARY:x"))), want: "a|x|2028-05-01|2028-05-01"},
 		{name: "a time, no title, no day, a bad end, a bad duration", skipped: 7, file: string(dayFile(dayEntry("UID:a", "DTSTART:20280501T080000Z", "SUMMARY:x"), dayEntry("UID:b", "DTSTART:20280501"), dayEntry("UID:c", "SUMMARY:x"),

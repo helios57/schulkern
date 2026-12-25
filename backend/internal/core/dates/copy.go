@@ -59,8 +59,8 @@ func (s *Service) CopySchoolDates(ctx context.Context, req *corev1.CopySchoolDat
 			var made bool
 			if err := tx.QueryRow(ctx, `
 				WITH made AS (
-					INSERT INTO school_dates (academic_year_id, kind_id, title, first_day, last_day, starts_at, ends_at, place, note, team_only, draft, copied_from)
-					SELECT $2::uuid, kind_id, title, first_day + $3::int, last_day + $3::int, starts_at, ends_at, place, note, team_only, true, date_id FROM school_dates WHERE date_id = $1::uuid
+					INSERT INTO school_dates (academic_year_id, kind_id, title, first_day, last_day, starts_at, ends_at, place, note, team_only, draft, together, copied_from)
+					SELECT $2::uuid, kind_id, title, first_day + $3::int, last_day + $3::int, starts_at, ends_at, place, note, team_only, true, true, date_id FROM school_dates WHERE date_id = $1::uuid
 					ON CONFLICT (copied_from) DO NOTHING RETURNING date_id),
 				places AS (INSERT INTO school_date_places (date_id, site_id, level_id) SELECT made.date_id, p.site_id, p.level_id FROM made, school_date_places p WHERE p.date_id = $1::uuid AND p.gone IS NULL)
 				SELECT EXISTS (SELECT 1 FROM made)`, d.ID, to.ID, oneYear).Scan(&made); err != nil {
@@ -85,12 +85,15 @@ func (s *Service) CopySchoolDates(ctx context.Context, req *corev1.CopySchoolDat
 	})
 }
 
-// settle notes that the drafts of a school year were released together, once none is left: a date that comes from now on tells whom it is for (telling).
+// settle notes that the drafts of a school year were released together: a date that comes from now on tells whom it is for (telling), and so does a draft
+// that was held back. A year in preparation is released to nobody.
 func settle(ctx context.Context, tx pgx.Tx, yearID string) error {
 	_, err := tx.Exec(ctx, `
 		INSERT INTO school_date_years (academic_year_id, dates_released)
-		SELECT $1::uuid, true WHERE NOT EXISTS (SELECT 1 FROM school_dates d JOIN date_kinds k USING (kind_id) WHERE d.academic_year_id = $1::uuid AND d.draft AND NOT k.day_off)
-		ON CONFLICT (academic_year_id) DO UPDATE SET dates_released = true WHERE NOT school_date_years.dates_released`, yearID)
+		VALUES ($1::uuid, true) ON CONFLICT (academic_year_id) DO UPDATE SET dates_released = true WHERE NOT school_date_years.dates_released`, yearID)
+	if err == nil {
+		_, err = tx.Exec(ctx, `UPDATE school_dates SET together = false WHERE academic_year_id = $1::uuid AND together`, yearID)
+	}
 	return err
 }
 
@@ -115,14 +118,17 @@ func (s *Service) ReleaseSchoolDates(ctx context.Context, req *corev1.ReleaseSch
 			return err
 		}
 		var plain, off []Date
+		together := false // the drafts of a copy or a file are among them: this is the common release, and it tells nobody
 		ids := []string{}
 		for _, d := range all {
 			switch {
 			case !d.Draft || !slices.ContainsFunc(req.GetDateIds(), func(id string) bool { return strings.EqualFold(id, d.ID) }):
+			case d.Outdated && !slices.ContainsFunc(req.GetOverwriteIds(), func(id string) bool { return strings.EqualFold(id, d.ID) }):
+				return command.Stale() // the holiday it changes was changed since: somebody chooses which one holds
 			case d.DayOff:
-				off = append(off, d)
+				off, together = append(off, d), together || d.Together
 			default:
-				plain, ids = append(plain, d), append(ids, d.ID)
+				plain, ids, together = append(plain, d), append(ids, d.ID), together || d.Together
 			}
 		}
 		if out.Released = int32(len(plain) + len(off)); out.Released == 0 {
@@ -130,15 +136,17 @@ func (s *Service) ReleaseSchoolDates(ctx context.Context, req *corev1.ReleaseSch
 		}
 		t := newTeller(p.UserID, now)
 		if len(plain) > 0 {
-			if _, err := tx.Exec(ctx, `UPDATE school_dates SET draft = false, row_version = row_version + 1 WHERE date_id = ANY($1::uuid[])`, ids); err != nil {
+			if _, err := tx.Exec(ctx, `UPDATE school_dates SET draft = false, together = false, row_version = row_version + 1 WHERE date_id = ANY($1::uuid[])`, ids); err != nil {
 				return err
 			}
-			if err := settle(ctx, tx, y.ID); err != nil {
-				return err
+			if y.Released && len(plain) > 1 {
+				if err := settle(ctx, tx, y.ID); err != nil {
+					return err
+				}
 			}
 			for _, d := range plain {
 				d.Draft = false
-				if err := t.about(ctx, tx, nil, &d, news); err != nil {
+				if err := t.about(ctx, tx, nil, &d, news && !together); err != nil {
 					return err
 				}
 			}

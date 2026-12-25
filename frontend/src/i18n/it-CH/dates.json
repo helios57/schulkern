@@ -85,7 +85,7 @@
   "works.help": "Determina quali date vede questa persona. Non cambia nulla negli altri diritti.",
   "works.edit": "Scegli sedi e livelli",
   "letters.title": "Lettera con le date",
-  "letters.lead": "Spunta le famiglie che hanno ricevuto la lettera con le date dell'anno scolastico. Le nuove famiglie compaiono da sole sotto «Non ancora ricevuta».",
+  "letters.lead": "Spunta chi ha ricevuto la lettera con le date dell'anno scolastico. Ogni economia domestica riceve una lettera con i bambini di cui tutti lì possono leggere. Le nuove famiglie compaiono da sole sotto «Non ancora ricevuta».",
   "letters.day": "Ricevuta il",
   "letters.wrongDay": "Come GG.MM.AAAA, al più tardi oggi.",
   "letters.show": "Quali famiglie",
@@ -144,5 +144,8 @@
   "letter.family": "Famiglia di {names}",
   "letter.edit": "Modifica il testo",
   "letter.text": "Testo di accompagnamento",
-  "letter.text.help": "Figura sopra le date in ogni lettera di quest'anno scolastico."
+  "letter.text.help": "Figura sopra le date in ogni lettera di quest'anno scolastico.",
+  "outdated": "«{title}» è stato modificato da quando questa bozza è stata letta. Che cosa deve valere?",
+  "outdated.take": "Prendi la bozza",
+  "outdated.keep": "Tieni la nostra versione"
 }

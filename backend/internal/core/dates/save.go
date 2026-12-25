@@ -227,7 +227,7 @@ func (s *Service) SaveSchoolDate(ctx context.Context, req *corev1.SaveSchoolDate
 				d.Draft = true
 			}
 			if old.Draft {
-				news = release
+				news = release && !old.Together
 			}
 			if req.GetCorrection() {
 				old = corrected(*old, &d)
@@ -247,11 +247,6 @@ func (s *Service) SaveSchoolDate(ctx context.Context, req *corev1.SaveSchoolDate
 			return err
 		}
 		out.Id = d.ID
-		if stored != nil && stored.Draft && !d.Draft {
-			if err := settle(ctx, tx, y.ID); err != nil {
-				return err
-			}
-		}
 		if out.Told, err = tell(ctx, tx, p.UserID, now, old, &d, news); err != nil {
 			return err
 		}

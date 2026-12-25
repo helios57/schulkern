@@ -85,7 +85,7 @@
   "works.help": "Decides which dates she or he sees. It changes no other right.",
   "works.edit": "Choose sites and levels",
   "letters.title": "Letter with the dates",
-  "letters.lead": "Tick the families that have received the letter with the dates of the school year. New families appear under “Not received yet” by themselves.",
+  "letters.lead": "Tick who has received the letter with the dates of the school year. Each household gets one letter with the children everybody there may read about. New families appear under “Not received yet” by themselves.",
   "letters.day": "Received on",
   "letters.wrongDay": "As DD.MM.YYYY, today at the latest.",
   "letters.show": "Which families",
@@ -144,5 +144,8 @@
   "letter.family": "Family of {names}",
   "letter.edit": "Edit the text",
   "letter.text": "Text of the letter",
-  "letter.text.help": "It stands above the dates in every letter of this school year."
+  "letter.text.help": "It stands above the dates in every letter of this school year.",
+  "outdated": "“{title}” was changed since this draft was read. Which one should hold?",
+  "outdated.take": "Take the draft",
+  "outdated.keep": "Keep our version"
 }
