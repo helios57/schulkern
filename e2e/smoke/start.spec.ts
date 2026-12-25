@@ -9,21 +9,10 @@ import { seed } from '../fixtures/seed';
 
 /**
  * Opens the app anew and answers with the JavaScript and the sheets that nobody had asked for before the app itself ran. What index.html and
- * boot.js ask for is noted when the document has been read: the browser runs the app's module only after that, so a file the app adds to the
+ * boot.js ask for is noted (beforeEach) when the document has been read: the browser runs the app's module only after that, so a file the app adds to the
  * page later, once it knows the session (core/start-files.ts), counts as found late.
  */
 async function foundLate(page: Page): Promise<string[]> {
-  await page.addInitScript(() => {
-    // Nothing of the pages behind this one is loaded ahead (core/shell/offline-ready.ts).
-    Object.defineProperty(navigator, 'connection', { value: { saveData: true } });
-    document.addEventListener('readystatechange', () => {
-      if (document.readyState !== 'interactive') return;
-      (window as unknown as { early: string[] }).early = [
-        ...[...document.querySelectorAll<HTMLLinkElement>('link[href]')].map((link) => link.href),
-        ...[...document.scripts].map((script) => script.src),
-      ];
-    });
-  });
   await page.goto('/');
   await expect(page.locator('main h1').first()).toBeVisible();
   return page.evaluate(() => {
@@ -38,6 +27,21 @@ async function foundLate(page: Page): Promise<string[]> {
 
 test.describe('the start pages load in one wave', () => {
   test.use({ features: 'epochs,meals' });
+
+  // Once for each test: every page load of it runs the script.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      // Nothing of the pages behind this one is loaded ahead (core/shell/offline-ready.ts).
+      Object.defineProperty(navigator, 'connection', { value: { saveData: true } });
+      document.addEventListener('readystatechange', () => {
+        if (document.readyState !== 'interactive') return;
+        (window as unknown as { early: string[] }).early = [
+          ...[...document.querySelectorAll<HTMLLinkElement>('link[href]')].map((link) => link.href),
+          ...[...document.scripts].map((script) => script.src),
+        ];
+      });
+    });
+  });
 
   for (const [who, start, url] of [
     ['karin', 'overview', '/overview'],
