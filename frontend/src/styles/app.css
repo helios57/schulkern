@@ -177,6 +177,10 @@ sk-icon {
   overflow-wrap: anywhere;
 }
 
+.sk-back[hidden] {
+  display: none;
+}
+
 .sk-main--fb {
   padding-bottom: 136px;
 }
@@ -537,4 +541,27 @@ sk-icon {
   min-height: 44px;
   color: var(--sk-primary-text);
   font-weight: 650;
+}
+
+/* The menu beside the page is as wide as its longest entry in the language of the reader (issue 504), or as somebody set it (menu.css). The school's name
+   and the person at its foot take the width there is. */
+@media (min-width: 700px) {
+  .sk-app:not(.sk-app--bare) {
+    grid-template-columns: var(--sk-menu-w, minmax(72px, max-content)) minmax(0, 1fr);
+  }
+
+  .sk-app > .sk-brand,
+  .sk-me {
+    contain: inline-size;
+  }
+}
+
+@media (min-width: 1024px) {
+  .sk-app:not(.sk-app--bare) {
+    grid-template-columns: var(--sk-menu-w, minmax(220px, max-content)) minmax(0, 1fr);
+  }
+
+  .sk-acct > summary {
+    width: var(--sk-menu-now, 220px);
+  }
 }

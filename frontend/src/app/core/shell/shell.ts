@@ -14,7 +14,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgComponentOutlet } from '@angular/common';
 import {
   ActivatedRoute,
   NavigationEnd,
@@ -26,6 +26,7 @@ import {
 } from '@angular/router';
 import assemblyCss from '../../../styles/assembly.css' with { loader: 'file' };
 import feedbackCss from '../../../styles/feedback.css' with { loader: 'file' };
+import menuCss from '../../../styles/menu.css' with { loader: 'file' };
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
@@ -38,6 +39,7 @@ import { FeedbackRoute } from '../feedback/feedback-route';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
+import { lazyCard } from '../lazy-card';
 import { loadStyles } from '../styles';
 import { ViewChosen, mealStaffView, officeView, staffMealView } from '../people/office';
 import { NotificationStore } from '../notifications/notifications.store';
@@ -50,6 +52,7 @@ import { NavigationNote } from '../navigation-note';
 import { NotOpened } from '../not-opened';
 import { SessionEnd } from '../session-end';
 import { Unsaved } from '../unsaved';
+import { BackLink } from '../back-link';
 import { WayBack } from '../way-back';
 import { OtherAccount } from './other-account';
 import { StepUpSheet } from './step-up.sheet';
@@ -108,6 +111,8 @@ const BAR_PLACES = 5;
 @Component({
   selector: 'sk-shell',
   imports: [
+    BackLink,
+    NgComponentOutlet,
     NotOpened,
     RouterOutlet,
     RouterLink,
@@ -154,7 +159,12 @@ export class Shell {
   /** The pages of the signed-in area. */
   private readonly pages = inject(ActivatedRoute).routeConfig?.children ?? [];
   private readonly moreButton = viewChild<ElementRef<HTMLButtonElement>>('moreButton');
-  private readonly wayBack = inject(WayBack);
+  protected readonly wayBack = inject(WayBack);
+  /** The handle of the menu comes after the frame (issue 504). */
+  protected readonly menuWidth = lazyCard(async () => {
+    const [{ MenuWidth }] = await Promise.all([import('./menu-width'), loadStyles(menuCss)]);
+    return MenuWidth;
+  });
   /** The address of the open page without its query, for *Mehr*. */
   private readonly address = signal('');
 

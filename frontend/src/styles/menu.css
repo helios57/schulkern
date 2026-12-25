@@ -1,0 +1,98 @@
+/* The menu with a width of its own (issue 504, core/shell/menu-width.ts). app.css has the width by the longest name; this sheet has the handle at the right
+   edge, the icons alone and the names beside the icons on a narrow window. Semantic tokens only. */
+.sk-menu-handle,
+.sk-menu-tip {
+  display: none;
+}
+
+@media (min-width: 700px) {
+  sk-menu-width {
+    display: contents;
+  }
+
+  .sk-menu-handle {
+    display: block;
+    z-index: 5;
+    grid-row: 1 / -1;
+    grid-column: 1;
+    justify-self: end;
+    width: 9px;
+    margin-right: -4px;
+    cursor: col-resize;
+    touch-action: none;
+  }
+
+  .sk-menu-handle:hover,
+  .sk-menu-handle:active {
+    background: linear-gradient(var(--sk-primary), var(--sk-primary)) center / 2px 100% no-repeat;
+  }
+
+  .sk-menu-handle:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .sk-menu-tip {
+    display: block;
+    position: fixed;
+    z-index: 30;
+    left: calc(var(--sk-menu-now, 72px) + 4px);
+    transform: translateY(-50%);
+    padding: 6px 10px;
+    border: 1px solid var(--sk-border);
+    border-radius: var(--sk-r);
+    background: var(--sk-surface);
+    box-shadow: var(--sk-shadow-2);
+    color: var(--sk-text);
+    font-size: var(--sk-fs-sm);
+    font-weight: 650;
+    pointer-events: none;
+  }
+
+  .sk-app--icons .sk-menu {
+    padding-inline: 6px;
+  }
+
+  .sk-app--icons .sk-menu a {
+    justify-content: center;
+    gap: 0;
+    min-height: 44px;
+    padding: 0;
+    font-size: 0;
+  }
+
+  .sk-app--names .sk-menu a {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 10px;
+    font-size: var(--sk-fs-sm);
+    text-align: left;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (min-width: 1024px) {
+  .sk-app--icons .sk-brand {
+    flex-direction: column;
+    padding: 12px 0 8px;
+  }
+
+  .sk-app--icons .sk-brand-name,
+  .sk-app--icons .sk-me > span:last-child {
+    display: none;
+  }
+
+  .sk-app--icons .sk-me {
+    justify-content: center;
+    padding-inline: 0;
+  }
+}
+
+@media print {
+  .sk-menu-handle,
+  .sk-menu-tip {
+    display: none;
+  }
+}
