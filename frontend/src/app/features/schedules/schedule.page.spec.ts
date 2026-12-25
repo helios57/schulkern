@@ -35,10 +35,12 @@ describe('the timetable of a child', () => {
     seesTimetable = true,
     address: Record<string, string> = {},
     askSchool = false,
+    held = false,
   ) {
     const changes = signal(0);
     const answer = { schedule, custody: true };
     const asked: string[] = [];
+    const previews: { answer: () => void; fail: () => void }[] = [];
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -67,7 +69,13 @@ describe('the timetable of a child', () => {
                 return Promise.reject(new GrpcError(GrpcStatus.NOT_FOUND, 'student'));
               return Promise.resolve(GetScheduleResponse.fromPartial(answer.schedule));
             },
-            preview: () => Promise.resolve(SchedulePreview.fromPartial({})),
+            preview: () => {
+              const p = SchedulePreview.fromPartial({ before: '1111001010', after: '1111001000' });
+              if (!held) return Promise.resolve(SchedulePreview.fromPartial({}));
+              return new Promise((answer, reject) =>
+                previews.push({ answer: () => answer(p), fail: () => reject(new Error('offline')) }),
+              );
+            },
           },
         },
       ],
@@ -92,6 +100,8 @@ describe('the timetable of a child', () => {
     return {
       at,
       asked,
+      previews,
+      settle,
       form: () => el.querySelector('form')?.textContent ?? '',
       week: () =>
         [...el.querySelectorAll('[data-e2e="halfdays.toggle"]')]
@@ -119,6 +129,26 @@ describe('the timetable of a child', () => {
       },
     };
   }
+
+  it('sends only what the preview has shown: the button waits for the newest one, and not for one that does not come', async () => {
+    const page = await render(LEO, true, {}, false, true);
+    const waits = () => (page.at('schedule.form.send') as HTMLButtonElement).disabled;
+    await page.click('schedule.ask');
+    expect(waits()).toBe(true);
+    page.previews.at(-1)!.answer();
+    await page.settle();
+    expect(waits()).toBe(false);
+    const first = page.previews.length;
+    await page.flip(8);
+    await page.flip(7);
+    expect(waits()).toBe(true);
+    page.previews[first]!.answer();
+    await page.settle();
+    expect(waits(), 'the answer to an older choice').toBe(true);
+    page.previews.at(-1)!.fail();
+    await page.settle();
+    expect(waits()).toBe(false);
+  });
 
   it('starts with the week that holds on the chosen day and keeps what was switched', async () => {
     const page = await render(LEO);

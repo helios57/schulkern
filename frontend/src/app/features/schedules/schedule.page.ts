@@ -93,6 +93,11 @@ export class SchedulePage {
   protected readonly reason = signal('');
   protected readonly tried = signal(false);
   protected readonly busy = signal(false);
+  /**
+   * The preview of what is chosen is on its way: *Gesuch einreichen* waits for it. So nobody sends what she has not seen, and the lines that come do
+   * not push the button away under a click.
+   */
+  protected readonly waiting = signal(false);
   protected readonly sendFailed = signal(false);
   protected readonly preview = signal<SchedulePreview | undefined>(undefined);
   private key = '';
@@ -263,13 +268,21 @@ export class SchedulePage {
       this.api.changes();
       const [open, id, week, from] = [this.editing(), this.studentId(), this.week(), dayOf(this.from())];
       const call = ++asked;
-      if (!open || !from || count(week) === 0) return;
+      const asks = open && !!from && count(week) > 0;
+      this.waiting.set(asks);
+      if (!asks) return;
       untracked(() =>
         this.api.preview(id, this.wished(week), from).then(
           (p) => {
-            if (call === asked) this.preview.set(p);
+            if (call !== asked) return;
+            this.preview.set(p);
+            this.waiting.set(false);
           },
-          (error: unknown) => console.warn('the preview did not load', error),
+          (error: unknown) => {
+            console.warn('the preview did not load', error);
+            // The request can be sent without it.
+            if (call === asked) this.waiting.set(false);
+          },
         ),
       );
     });
@@ -342,7 +355,7 @@ export class SchedulePage {
 
   protected async send(): Promise<void> {
     this.tried.set(true);
-    if (this.busy() || this.pickError() || this.dateError() || this.reasonError()) return;
+    if (this.busy() || this.waiting() || this.pickError() || this.dateError() || this.reasonError()) return;
     this.busy.set(true);
     this.sendFailed.set(false);
     try {

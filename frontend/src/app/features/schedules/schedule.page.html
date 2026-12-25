@@ -245,7 +245,7 @@
         <button skButton (click)="editing.set(false)" data-e2e="schedule.form.cancel">
           {{ i18n.t('schedules.cancel') }}
         </button>
-        <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="schedule.form.send">
+        <button skButton variant="primary" type="submit" [disabled]="busy() || waiting()" data-e2e="schedule.form.send">
           {{ i18n.t(warnings().length > 0 ? 'schedules.sendAnyway' : 'schedules.send') }}
         </button>
       </div>
