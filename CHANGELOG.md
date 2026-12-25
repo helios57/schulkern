@@ -6,6 +6,8 @@ The one document that keeps history besides the commit messages and the making-o
 
 The school admin puts *Organisatorisches* together for each level: which blocks, in which order, and blocks of the school's own with text, number, yes or no and choice. A guardian finds it on the start page filled with what the school knows, corrects field by field, goes on later, and confirms. The office sees old and new side by side and takes each field over or declines it with a reason; half-days and lunch begin with the new school year or on a day it chooses. The other parent reads what changes (migrations 0491 and 0530).
 
+Under each block stands who reads it. A phone number is agreed to for the readers of that day; other readers need a new yes. A week that breaks a rule of the school the secretary gives to the school admins.
+
 Every value stands once, where it always stood: a directory in core names what there is about a child, its kind and who reads it. The first language, the nationality and the answers to the school's own questions stand on the page of the child, each only for those who may read them.
 
 The demo has a form with a block of its own, one family that is half way and one whose changes wait.

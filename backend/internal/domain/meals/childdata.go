@@ -56,7 +56,8 @@ func lunchValue(days []int32, menu string) *corev1.ChildValue {
 	return &corev1.ChildValue{Value: &corev1.ChildValue_Lunch{Lunch: &corev1.ChildLunch{Weekdays: days, Menu: menu}}}
 }
 
-// takeLunch changes, begins or ends the lunch from a day on, as the office does it on the page of the child.
+// takeLunch changes, begins or ends the lunch from a day on, as the office does it on the page of the child. What is planned for later follows: the family sees
+// one lunch, and it wants this one from then on.
 func (s *Service) takeLunch(ctx context.Context, tx pgx.Tx, t childdata.Taking) error {
 	on := &Service{commands: tx, clock: s.clock, log: s.log, absences: s.absences}
 	r, err := readRules(ctx, tx, true)
@@ -67,34 +68,45 @@ func (s *Service) takeLunch(ctx context.Context, tx pgx.Tx, t childdata.Taking) 
 	if err != nil {
 		return err
 	}
-	// The subscription that holds on the day, else the first one that is planned after it.
-	i := slices.IndexFunc(st.subscriptions, func(x subscription) bool { return x.Last == nil || !x.Last.Before(t.From) })
-	key := uuid.New().String()
+	// The subscription that holds on the day, and those that are planned after it.
+	coming := slices.DeleteFunc(slices.Clone(st.subscriptions), func(x subscription) bool { return x.Last != nil && x.Last.Before(t.From) })
+	key := func() string { return uuid.New().String() }
 	if childdata.Empty(t.After) {
-		if i < 0 {
-			return nil // it ends by itself before
+		for _, x := range coming {
+			if x.First.Before(t.From) {
+				// The planned ones behind it go with its end.
+				_, err := on.EndMeals(ctx, &mealsv1.EndMealsRequest{IdempotencyKey: key(), StudentId: t.Student, LastDay: command.WireDay(t.From.AddDate(0, 0, -1))})
+				return err
+			}
+			if _, err := on.EndMeals(ctx, &mealsv1.EndMealsRequest{IdempotencyKey: key(), StudentId: t.Student, WithdrawSubscriptionId: x.ID}); err != nil {
+				return err
+			}
 		}
-		req := &mealsv1.EndMealsRequest{IdempotencyKey: key, StudentId: t.Student, LastDay: command.WireDay(t.From.AddDate(0, 0, -1))}
-		if !st.subscriptions[i].First.Before(t.From) {
-			req.LastDay, req.WithdrawSubscriptionId = nil, st.subscriptions[i].ID
-		}
-		_, err = on.EndMeals(ctx, req)
-		return err
+		return nil
 	}
 	menu := mealsv1.MealMenu(index(menuNames, t.After.GetLunch().GetMenu()))
-	plan := &mealsv1.MealPlan{Weekdays: t.After.GetLunch().GetWeekdays(), Menu: menu, FirstDay: command.WireDay(t.From)}
-	if i >= 0 {
-		old := st.subscriptions[i]
+	plan := func(first time.Time) *mealsv1.MealPlan {
+		return &mealsv1.MealPlan{Weekdays: t.After.GetLunch().GetWeekdays(), Menu: menu, FirstDay: command.WireDay(first)}
+	}
+	for _, old := range coming {
+		if slices.Equal(old.Weekdays.List(), t.After.GetLunch().GetWeekdays()) && old.Menu == t.After.GetLunch().GetMenu() {
+			continue
+		}
+		p := plan(t.From)
 		if old.First.After(t.From) {
-			plan.FirstDay = command.WireDay(old.First)
+			p.FirstDay = command.WireDay(old.First)
 		}
-		plan.Period = mealsv1.MealPeriod(index(periodNames, old.Kind))
-		plan.DiscountHundredths, plan.DiscountReason = int32(old.Discount), old.Reason
+		p.Period = mealsv1.MealPeriod(index(periodNames, old.Kind))
+		p.DiscountHundredths, p.DiscountReason = int32(old.Discount), old.Reason
 		if !authz.Allow(subject(t.Actor), authz.ActionMealsWaive) {
-			plan.DiscountHundredths = 0 // a secretary changes nothing about it, and it stays
+			p.DiscountHundredths = 0 // a secretary changes nothing about it, and it stays
 		}
-		_, err = on.ChangeMeals(ctx, &mealsv1.ChangeMealsRequest{IdempotencyKey: key, StudentId: t.Student, SubscriptionId: old.ID, Plan: plan})
-		return err
+		if _, err := on.ChangeMeals(ctx, &mealsv1.ChangeMealsRequest{IdempotencyKey: key(), StudentId: t.Student, SubscriptionId: old.ID, Plan: p}); err != nil {
+			return err
+		}
+	}
+	if len(coming) > 0 {
+		return nil
 	}
 	// As the last one was billed, else the first way the school offers.
 	kind := ""
@@ -103,7 +115,8 @@ func (s *Service) takeLunch(ctx context.Context, tx pgx.Tx, t childdata.Taking) 
 	} else if len(r.Periods) > 0 {
 		kind = r.Periods[0]
 	}
-	plan.Period = mealsv1.MealPeriod(index(periodNames, kind))
-	_, err = on.SubscribeMeals(ctx, &mealsv1.SubscribeMealsRequest{IdempotencyKey: key, StudentId: t.Student, Plan: plan})
+	p := plan(t.From)
+	p.Period = mealsv1.MealPeriod(index(periodNames, kind))
+	_, err = on.SubscribeMeals(ctx, &mealsv1.SubscribeMealsRequest{IdempotencyKey: key(), StudentId: t.Student, Plan: p})
 	return err
 }

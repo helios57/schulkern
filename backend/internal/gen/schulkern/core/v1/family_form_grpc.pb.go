@@ -52,7 +52,7 @@ type FamilyFormServiceClient interface {
 	SaveFamilyFormLevel(ctx context.Context, in *SaveFamilyFormLevelRequest, opts ...grpc.CallOption) (*SaveFamilyFormLevelResponse, error)
 	// Adds or changes a block of the school with its fields. INVALID_ARGUMENT names the field: "title", "note", "readers", "fields", "field_name",
 	// "field_kind", "options"; ALREADY_EXISTS "title"; FAILED_PRECONDITION "in_use" when a field or an option goes, or a field gets another kind, that a
-	// child has an answer to; NOT_FOUND "block" (also for a block that is not the school's own); ABORTED "stale".
+	// child has an answer to, or when the teachers would read one that was given to the office; NOT_FOUND "block" (also for a block that is not the school's own); ABORTED "stale".
 	SaveFamilyFormBlock(ctx context.Context, in *SaveFamilyFormBlockRequest, opts ...grpc.CallOption) (*SaveFamilyFormBlockResponse, error)
 	// Removes a block of the school. FAILED_PRECONDITION "in_use" when a child has an answer in it: then it is taken off the levels instead. NOT_FOUND
 	// "block".
@@ -73,9 +73,10 @@ type FamilyFormServiceClient interface {
 	// Reads the changes of a child that wait, each as it is and as it should be. PERMISSION_DENIED "student"; FAILED_PRECONDITION "STEP_UP_REQUIRED".
 	GetFamilyFormChanges(ctx context.Context, in *GetFamilyFormChangesRequest, opts ...grpc.CallOption) (*GetFamilyFormChangesResponse, error)
 	// Takes over a change or declines it with a reason, which the family reads. Until then what stood before holds. FAILED_PRECONDITION "STEP_UP_REQUIRED",
-	// "decided", "unreadable", "gone" when who asked has no custody any more, "reason_required" when a rule of the school needs one, or what the place
+	// "decided", "unreadable", "gone" when who asked has no custody any more, "reason_required" when a rule of the school needs one, "admin_only" when
+	// only a school admin leaves that rule aside (pass_on gives it to them; "nobody" when none can decide about the child), or what the place
 	// where it stands refuses ("not_enrolled", "open_request", "no_meals", "full"); INVALID_ARGUMENT "reason", "from_day" or what is wrong with the value;
-	// ABORTED "stale" when the value is another one than the office saw; PERMISSION_DENIED "student"; NOT_FOUND "change".
+	// ABORTED "stale" when the value is another one than the office saw, or is for other readers than the family agreed to; PERMISSION_DENIED "student"; NOT_FOUND "change".
 	DecideFamilyFormChange(ctx context.Context, in *DecideFamilyFormChangeRequest, opts ...grpc.CallOption) (*DecideFamilyFormChangeResponse, error)
 	// Reads the data of a child that the caller may read, as they hold now. PERMISSION_DENIED "student".
 	GetChildData(ctx context.Context, in *GetChildDataRequest, opts ...grpc.CallOption) (*GetChildDataResponse, error)
@@ -224,7 +225,7 @@ type FamilyFormServiceServer interface {
 	SaveFamilyFormLevel(context.Context, *SaveFamilyFormLevelRequest) (*SaveFamilyFormLevelResponse, error)
 	// Adds or changes a block of the school with its fields. INVALID_ARGUMENT names the field: "title", "note", "readers", "fields", "field_name",
 	// "field_kind", "options"; ALREADY_EXISTS "title"; FAILED_PRECONDITION "in_use" when a field or an option goes, or a field gets another kind, that a
-	// child has an answer to; NOT_FOUND "block" (also for a block that is not the school's own); ABORTED "stale".
+	// child has an answer to, or when the teachers would read one that was given to the office; NOT_FOUND "block" (also for a block that is not the school's own); ABORTED "stale".
 	SaveFamilyFormBlock(context.Context, *SaveFamilyFormBlockRequest) (*SaveFamilyFormBlockResponse, error)
 	// Removes a block of the school. FAILED_PRECONDITION "in_use" when a child has an answer in it: then it is taken off the levels instead. NOT_FOUND
 	// "block".
@@ -245,9 +246,10 @@ type FamilyFormServiceServer interface {
 	// Reads the changes of a child that wait, each as it is and as it should be. PERMISSION_DENIED "student"; FAILED_PRECONDITION "STEP_UP_REQUIRED".
 	GetFamilyFormChanges(context.Context, *GetFamilyFormChangesRequest) (*GetFamilyFormChangesResponse, error)
 	// Takes over a change or declines it with a reason, which the family reads. Until then what stood before holds. FAILED_PRECONDITION "STEP_UP_REQUIRED",
-	// "decided", "unreadable", "gone" when who asked has no custody any more, "reason_required" when a rule of the school needs one, or what the place
+	// "decided", "unreadable", "gone" when who asked has no custody any more, "reason_required" when a rule of the school needs one, "admin_only" when
+	// only a school admin leaves that rule aside (pass_on gives it to them; "nobody" when none can decide about the child), or what the place
 	// where it stands refuses ("not_enrolled", "open_request", "no_meals", "full"); INVALID_ARGUMENT "reason", "from_day" or what is wrong with the value;
-	// ABORTED "stale" when the value is another one than the office saw; PERMISSION_DENIED "student"; NOT_FOUND "change".
+	// ABORTED "stale" when the value is another one than the office saw, or is for other readers than the family agreed to; PERMISSION_DENIED "student"; NOT_FOUND "change".
 	DecideFamilyFormChange(context.Context, *DecideFamilyFormChangeRequest) (*DecideFamilyFormChangeResponse, error)
 	// Reads the data of a child that the caller may read, as they hold now. PERMISSION_DENIED "student".
 	GetChildData(context.Context, *GetChildDataRequest) (*GetChildDataResponse, error)

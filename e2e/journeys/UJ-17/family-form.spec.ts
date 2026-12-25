@@ -89,6 +89,9 @@ test('a mother corrects what is wrong, goes on later and confirms; the father re
   await signIn(page, server, mail, MONIKA!.email);
   await openForm(page, 'Noel');
   await expect(page.getByTestId('form.confirmed')).toHaveText('Noch nicht bestätigt');
+  await expect(page.getByTestId('form.block.readers').first()).toContainText(
+    'Die AHV-Nummer und die Nationalität lesen nur Sekretariat und Schulleitung.',
+  );
   await expect(page.getByTestId('form.confirm.summary')).toHaveText('Du hast nichts geändert.');
 
   const languages = field(page, 'core.languages');
@@ -217,6 +220,11 @@ test('on the page of a child everybody reads what is theirs to read @UJ-17.S163 
     'core.languages': codes('de', 'fr'),
     'core.nationalities': codes('CH', 'IT'),
   });
+  // His coach has the page of Leo open: what is taken over stands there at once.
+  const coach = await newPage();
+  await useSession(coach, 'lukas');
+  await coach.goto(`/student/${leo}`);
+  await expect(coach.getByTestId('childData.value').first()).toHaveText('keine Angabe');
   await page.goto(`/family-form/changes/${leo}`);
   await change(page, 'Personalien: Muttersprache').getByTestId('changes.take').click();
   await expect(page.getByTestId('changes.change')).toHaveCount(1);
@@ -230,9 +238,6 @@ test('on the page of a child everybody reads what is theirs to read @UJ-17.S163 
   await shot('UJ-17.S163', 'PersonDetail');
 
   // His coach reads the first language and nothing of the rest.
-  const coach = await newPage();
-  await useSession(coach, 'lukas');
-  await coach.goto(`/student/${leo}`);
   await expect(coach.getByTestId('childData.name')).toHaveText([
     'Muttersprache',
     'GA oder Halbtax',

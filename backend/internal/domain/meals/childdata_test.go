@@ -72,6 +72,14 @@ func TestChildData(t *testing.T) {
 	}
 	must("before a planned one", take(andrea, lunch("VEGAN", 1), 2026, 11, 16), "[1]VEGAN")
 	must("it ends", take(andrea, nil, 2026, 12, 1), "[]")
+	// Two are planned behind each other: the new days hold for both, and the end for both.
+	must("one", take(andrea, lunch("VEGAN", 1), 2027, 1, 11), "[1]VEGAN")
+	must("a later one", take(karin, lunch("VEGAN", 5), 2027, 2, 1), "[5]VEGAN")
+	must("from before both", take(andrea, lunch("STANDARD", 2, 3), 2027, 1, 18), "[2 3]STANDARD")
+	if got := l.one(`SELECT string_agg(first_day::text || ' ' || menu, ',' ORDER BY first_day) FROM meal_subscriptions WHERE first_day >= '2027-01-01'`); got != "2027-01-11 VEGAN,2027-01-18 STANDARD,2027-02-01 STANDARD" {
+		t.Errorf("the subscriptions: %s", got)
+	}
+	must("both end", take(andrea, nil, 2027, 1, 4), "[]")
 	must("a planned one goes", take(andrea, lunch("VEGAN", 5), 2027, 1, 11), "[5]VEGAN")
 	if err := take(andrea, nil, 2027, 1, 4); err != nil || l.one(`SELECT count(*)::text FROM meal_subscriptions WHERE first_day = '2027-01-11'`) != "0" {
 		t.Errorf("the planned one: %v", err)

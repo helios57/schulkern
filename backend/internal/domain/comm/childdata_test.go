@@ -35,13 +35,14 @@ func TestChildData(t *testing.T) {
 		}
 		return &corev1.ChildValue{Value: &corev1.ChildValue_Phones{Phones: out}}
 	}
+	terms := f.Terms
 	take := func(asker string, v *corev1.ChildValue) error {
 		return in(func(tx pgx.Tx) error {
 			v, err := f.Clean(context.Background(), tx, s.clock.Now(), mael, v)
 			if err != nil {
 				return err
 			}
-			return f.Take(context.Background(), tx, childdata.Taking{Now: s.clock.Now(), Asker: s.user(asker), Student: mael, After: v})
+			return f.Take(context.Background(), tx, childdata.Taking{Now: s.clock.Now(), Asker: s.user(asker), Student: mael, After: v, Terms: terms})
 		})
 	}
 	read := func() (out string) {
@@ -77,8 +78,8 @@ func TestChildData(t *testing.T) {
 		t.Fatal(err)
 	}
 	want(t, "no label", take(sandra, phones("", one)), codes.InvalidArgument, "label")
-	want(t, "no number", take(sandra, phones("Mami", "x")), codes.InvalidArgument, "number")
-	want(t, "twice", take(sandra, phones("Mami", one, "Papi", one)), codes.InvalidArgument, "number")
+	want(t, "no number", take(sandra, phones("Mami", "x")), codes.InvalidArgument, "phone_number")
+	want(t, "twice", take(sandra, phones("Mami", one, "Papi", one)), codes.InvalidArgument, "phone_number")
 	want(t, "too many", take(sandra, phones("a", one, "b", two, "c", "+41790005566", "d", "+41790007788")), codes.InvalidArgument, "full")
 	want(t, "somebody without custody", take(mirjam, phones("Mami", two)), codes.PermissionDenied, "student")
 	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
@@ -87,6 +88,14 @@ func TestChildData(t *testing.T) {
 	if err := take(sandra, nil); err == nil {
 		s.eq("nothing of hers is touched", get[string](s, `SELECT count(*)::text FROM phone_entries`), "1")
 	}
+	// She agreed to the parents of the level: when the list is for the class now, her number reaches nobody.
+	s.exec(`DELETE FROM pickup_restrictions`)
+	s.exec(`UPDATE comm_settings SET phone_list_per = CASE phone_list_per WHEN 'LEVEL' THEN 'CLASS' ELSE 'LEVEL' END`)
+	if fields()[0].Terms == terms || terms == "" {
+		t.Errorf("the terms of the list: %q", terms)
+	}
+	want(t, "for other readers", take(sandra, phones("Mami", two)), codes.Aborted, "stale")
+	s.eq("nothing is released", get[string](s, `SELECT count(*)::text FROM phone_entries WHERE number = $1`, two), "0")
 	s.exec(`UPDATE comm_settings SET phone_list = false`)
 	if len(fields()) != 0 {
 		t.Error("a school without the list has no such field")

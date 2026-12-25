@@ -7,7 +7,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"google.golang.org/grpc/status"
 
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/childdata"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
@@ -125,6 +127,13 @@ func (s *Service) takeWeek(ctx context.Context, tx pgx.Tx, t childdata.Taking) e
 	if err != nil {
 		return err
 	}
-	_, err = s.approve(ctx, tx, t.Now, t.Actor, r, nil, t.Reason)
+	// A week that breaks a rule of the school is for a school admin (PROFILES §3), whatever reason somebody else gives.
+	admin, reason := authz.Allow(authz.Subject{UserID: t.Actor.UserID, Roles: t.Actor.Roles}, authz.ActionScheduleDecide), t.Reason
+	if !admin {
+		reason = ""
+	}
+	if _, err = s.approve(ctx, tx, t.Now, t.Actor, r, nil, reason); !admin && status.Convert(err).Message() == "reason_required" {
+		return command.Refused("admin_only")
+	}
 	return err
 }

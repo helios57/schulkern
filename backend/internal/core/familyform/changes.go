@@ -12,6 +12,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/childdata"
 	"github.com/helios57/schulkern/backend/internal/core/command"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
@@ -20,16 +21,25 @@ import (
 // maxReason is the longest reason of a decision.
 const maxReason = 500
 
-// waitingOf are the children with changes that the office can decide about now, the oldest change first: not those for a field whose feature is off, nor those of
-// a child in except.
-func (s *Service) waitingOf(ctx context.Context, tx pgx.Tx, now time.Time, student string, except map[string]bool) ([]*corev1.FamilyFormChangesOf, error) {
+// keysOn are the keys of the fields that there are now: those of a feature that is off are missing.
+func (s *Service) keysOn(ctx context.Context, tx pgx.Tx) ([]string, error) {
 	fields, err := s.data.Fields(ctx, tx)
 	if err != nil {
 		return nil, err
 	}
-	var keys []string
+	keys := []string{}
 	for _, f := range fields {
 		keys = append(keys, f.Key)
+	}
+	return keys, nil
+}
+
+// waitingOf are the children with changes that the office can decide about now, the oldest change first: not those for a field whose feature is off, nor those of
+// a child in except.
+func (s *Service) waitingOf(ctx context.Context, tx pgx.Tx, now time.Time, student string, except map[string]bool) ([]*corev1.FamilyFormChangesOf, error) {
+	keys, err := s.keysOn(ctx, tx)
+	if err != nil {
+		return nil, err
 	}
 	rows, err := tx.Query(ctx, `
 		SELECT s.student_id::text, s.first_name || ' ' || s.last_name, coalesce((SELECT k.name FROM student_enrollments e JOIN classes k USING (class_id) WHERE e.student_id = s.student_id
@@ -131,7 +141,8 @@ func (s *Service) GetFamilyFormChanges(ctx context.Context, req *corev1.GetFamil
 		}
 		for _, x := range list {
 			out.Changes = append(out.Changes, &corev1.FamilyFormChange{Id: x.id, Field: x.field.Proto(), Before: x.now, After: x.after, Outdated: !x.unreadable && !childdata.Equal(x.now, x.before),
-				Unreadable: x.unreadable, ByName: x.askerName, At: timestamppb.New(x.at), Seen: x.seen(), BlockBuiltin: x.section.builtin, BlockTitle: x.section.title})
+				Unreadable: x.unreadable, ByName: x.askerName, At: timestamppb.New(x.at), Seen: x.seen(), BlockBuiltin: x.section.builtin, BlockTitle: x.section.title,
+				Lapsed: !x.unreadable && x.lapsed(x.field), PassedOn: x.passedOn})
 		}
 		all, err := s.waitingOf(ctx, tx, now, student, nil)
 		if err != nil {
@@ -181,7 +192,7 @@ func (s *Service) DecideFamilyFormChange(ctx context.Context, req *corev1.Decide
 		return nil, err
 	}
 	reason, err := command.Text("reason", req.GetReason(), maxReason)
-	if err != nil || reason == "" && !req.GetAccept() {
+	if err != nil || reason == "" && !req.GetAccept() && !req.GetPassOn() {
 		return nil, command.Invalid("reason")
 	}
 	out := &corev1.DecideFamilyFormChangeResponse{}
@@ -198,6 +209,9 @@ func (s *Service) DecideFamilyFormChange(ctx context.Context, req *corev1.Decide
 		x, err := s.held(ctx, tx, now, student, id)
 		if err != nil {
 			return err
+		}
+		if req.GetPassOn() {
+			return s.passOn(ctx, tx, now, p, x, out)
 		}
 		if req.GetAccept() {
 			if x.seen() != req.GetSeen() {
@@ -225,11 +239,45 @@ func (s *Service) DecideFamilyFormChange(ctx context.Context, req *corev1.Decide
 		for _, c := range all {
 			out.Waiting = c.Changes
 		}
+		if req.GetAccept() {
+			// The page of the child is open at her teachers, too; the event names nobody.
+			if err := people.AnnounceLists(ctx, tx, now); err != nil {
+				return err
+			}
+		}
 		if err := tellDecided(ctx, tx, now, p.UserID, x, req.GetAccept(), reason, out.Waiting == 0); err != nil {
 			return err
 		}
 		return announce(ctx, tx, now, student)
 	})
+}
+
+// passOn gives a change to the school admins, because only they leave the rule of the school aside that it breaks: it waits on, and they are told once.
+func (s *Service) passOn(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, x pending, out *corev1.DecideFamilyFormChangeResponse) error {
+	all, err := s.waitingOf(ctx, tx, now, x.student, nil)
+	if err != nil {
+		return err
+	}
+	for _, c := range all {
+		out.Waiting = c.Changes
+	}
+	if x.passedOn {
+		return nil
+	}
+	who, err := active(ctx, tx, now, x.student, authz.RoleSchoolAdmin)
+	if err != nil {
+		return err
+	}
+	if len(who) == 0 {
+		return command.Refused("nobody")
+	}
+	if _, err := tx.Exec(ctx, `UPDATE family_form_changes SET passed_on_at = $2 WHERE change_id = $1::uuid`, x.id, now); err != nil {
+		return err
+	}
+	if _, err := tell(ctx, tx, now, p.UserID, x.student, KindPassedOn, notify.Params{}, who...); err != nil {
+		return err
+	}
+	return announce(ctx, tx, now, x.student)
 }
 
 // held is a change that waits, under the lock of the child.
@@ -256,6 +304,10 @@ func (s *Service) take(ctx context.Context, tx pgx.Tx, now time.Time, p session.
 	if x.unreadable {
 		return command.Refused("unreadable")
 	}
+	// She agreed to other readers: nobody but she can say that these may read it, too.
+	if x.lapsed(x.field) {
+		return command.Stale()
+	}
 	of, err := custodyOf(ctx, tx, now, x.asker)
 	if err != nil {
 		return err
@@ -263,7 +315,7 @@ func (s *Service) take(ctx context.Context, tx pgx.Tx, now time.Time, p session.
 	if !of[x.student] {
 		return command.Refused("gone")
 	}
-	t := childdata.Taking{Now: now, Actor: p, Asker: x.asker, AskedAt: x.at, Student: x.student, Before: x.before, Reason: reason}
+	t := childdata.Taking{Now: now, Actor: p, Asker: x.asker, AskedAt: x.at, Student: x.student, Before: x.before, Terms: x.terms, Reason: reason}
 	// The rules may have changed since she asked.
 	if t.After, err = x.field.Clean(ctx, tx, now, x.student, x.after); err != nil {
 		return err

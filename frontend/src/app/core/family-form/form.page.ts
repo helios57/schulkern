@@ -33,7 +33,7 @@ import { FormApi, refused } from './form.api';
 import { problemKey } from './problems';
 import { ValueEdit } from './value-edit';
 import { ValueView } from './value-view';
-import { blockName, fieldName } from './values';
+import { blockName, fieldName, readersOf } from './values';
 
 /** What somebody types into a field, bound to what she saw when she opened it: a live change never resets it. */
 interface Draft {
@@ -90,6 +90,7 @@ export class FamilyFormPage {
       id: s.block!.id,
       title: blockName(this.i18n, s.block),
       hint: this.hint(s),
+      readers: readersOf(this.i18n, s.block),
       documents: s.block?.builtin === 'DIAGNOSES',
       items: s.items.map((item) => ({
         item,
@@ -161,6 +162,7 @@ export class FamilyFormPage {
       const form = await this.api.form(this.id());
       if (mine !== this.latest) return;
       this.failed.set(false);
+      this.withoutGone(form);
       this.form.set(form);
     } catch (error) {
       if (mine !== this.latest) return;
@@ -171,6 +173,17 @@ export class FamilyFormPage {
         this.missing.set(true);
       } else this.failed.set(true);
     }
+  }
+
+  /** What is typed for a field that the form does not hold any more goes, and she reads that: it would keep her from confirming. */
+  private withoutGone(form: GetFamilyFormResponse): void {
+    const now = new Set(form.sections.flatMap((s) => s.items).map((i) => i.field!.key));
+    const gone = Object.keys(this.drafts()).filter((key) => !now.has(key));
+    if (gone.length === 0) return;
+    const names = this.items().filter((i) => gone.includes(i.field!.key));
+    gone.forEach((key) => this.put(key, undefined));
+    const list = names.map((i) => fieldName(this.i18n, i.field)).join(', ');
+    this.problem.set(this.i18n.t('form.gone', { names: list }));
   }
 
   private hint(s: FamilyFormSection): string {
@@ -235,10 +248,10 @@ export class FamilyFormPage {
     if (await this.send(item.field!.key, answer, true)) this.focus(item.field!.key, 'button');
   }
 
-  /** She has seen what somebody else changed, and her answer stays. */
+  /** She has seen what somebody else changed, or who reads it now, and her answer stays. */
   protected async again(item: FamilyFormItem): Promise<void> {
-    if (this.saving() || !item.answer) return;
-    const { value, rowVersion } = item.answer;
+    if (this.saving()) return;
+    const { value, rowVersion } = item.answer ?? { value: item.waiting?.value, rowVersion: 0n };
     const answer = { value, seen: item.seen, rowVersion, key: crypto.randomUUID() };
     if (await this.send(item.field!.key, answer, false)) this.focus(item.field!.key, 'button');
   }

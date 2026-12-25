@@ -6,10 +6,11 @@ import {
   ChildValue,
   ChildWeek,
   FamilyFormBlock,
+  FamilyFormReaders,
 } from '../../../gen/schulkern/core/v1/family_form';
 import { weekdayList } from '../format/weekdays';
 import type { I18n, I18nKey } from '../i18n/i18n';
-import { formatPhone } from '../people/contact';
+import { Choice, countries, countryName, formatPhone, languageName, languages } from '../people/contact';
 import { numericDate } from '../people/labels';
 
 /** What the page needs to name a value: the texts and the language. */
@@ -45,6 +46,19 @@ const BLOCK_NAMES: Readonly<Record<string, I18nKey>> = {
   SKILLS: 'form.block.SKILLS',
 };
 
+/** Who reads what a family answers in a block of the program; the phone list says it with its text. */
+const READERS: Readonly<Record<string, I18nKey>> = {
+  PERSONAL: 'form.readers.PERSONAL',
+  OWN_CONTACT: 'form.readers.STAFF',
+  CONTACTS: 'form.readers.CONTACTS',
+  HALF_DAYS: 'form.readers.HALF_DAYS',
+  LUNCH: 'form.readers.LUNCH',
+  TRAVELCARD: 'form.readers.TEACHERS',
+  IMPORTANT: 'form.readers.IMPORTANT',
+  DIAGNOSES: 'form.readers.DIAGNOSES',
+  SKILLS: 'form.readers.TEACHERS',
+};
+
 const OPTION_NAMES: Readonly<Record<string, I18nKey>> = {
   GA: 'form.option.GA',
   HALF_FARE: 'form.option.HALF_FARE',
@@ -71,6 +85,13 @@ export function fieldName(i18n: Texts, field: ChildField | undefined): string {
 export function blockName(i18n: Texts, block: Pick<FamilyFormBlock, 'builtin' | 'title'> | undefined): string {
   const key = BLOCK_NAMES[block?.builtin ?? ''];
   return block?.title || (key ? i18n.t(key) : '');
+}
+
+/** Who reads the answers to a block, "" where its own text says it. */
+export function readersOf(i18n: Texts, block: Pick<FamilyFormBlock, 'builtin' | 'readers'> | undefined): string {
+  const teachers = block?.readers === FamilyFormReaders.FAMILY_FORM_READERS_TEACHERS;
+  const key = block?.builtin ? READERS[block.builtin] : teachers ? 'form.readers.TEACHERS' : 'form.readers.OFFICE';
+  return key ? i18n.t('form.readers', { who: i18n.t(key) }) : '';
 }
 
 export function optionName(i18n: Texts, option: ChildFieldOption): string {
@@ -108,34 +129,15 @@ export function togglePart(week: ChildWeek, day: number, part: WeekPart): ChildW
   return next;
 }
 
-/** The names of the codes of countries or languages, as the browser spells them in the language of the page. */
-function names(type: 'region' | 'language', locale: string): (code: string) => string {
-  const known = new Intl.DisplayNames([locale], { type, fallback: 'code' });
-  return (code) => known.of(code) ?? code;
-}
-
 export const isCountries = (field: Pick<ChildField, 'key'>) => field.key === 'core.nationalities';
 
 export function codeName(field: Pick<ChildField, 'key'>, locale: string): (code: string) => string {
-  return names(isCountries(field) ? 'region' : 'language', locale);
+  return (code) => (isCountries(field) ? countryName(code, locale) : languageName(code, locale));
 }
 
-/** Areas that are no country, and codes that the browser knows for tests or by their old name. */
-const NO_COUNTRY = /^(EU|EZ|UN|QO|X[ABK]|ZZ|AC|CP|DG|EA|IC|TA|CQ|AN|BU|CS|DD|FX|NT|SU|TP|YD|YU|ZR)$/;
-
-/** Every country or language with its name, sorted by the name. */
-export function allCodes(field: Pick<ChildField, 'key'>, locale: string): { code: string; name: string }[] {
-  const countries = isCountries(field);
-  const name = codeName(field, locale);
-  const letters = [...(countries ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' : 'abcdefghijklmnopqrstuvwxyz')];
-  const list = letters
-    .flatMap((a) => letters.map((b) => a + b))
-    .map((code) => ({ code, name: name(code) }))
-    .filter((c) => c.name !== c.code && !(countries && NO_COUNTRY.test(c.code)));
-  const order = new Intl.Collator(locale);
-  const seen = new Set<string>();
-  // An old code has the name of the new one; the first of both stays.
-  return list.filter((c) => !seen.has(c.name) && seen.add(c.name)).sort((a, b) => order.compare(a.name, b.name));
+/** Every country or language with its name: the same choices as on the page where the office edits a child. */
+export function allCodes(field: Pick<ChildField, 'key'>, locale: string): Choice[] {
+  return isCountries(field) ? countries(locale) : languages(locale);
 }
 
 /** What a value holds, by its kind; undefined for a question nobody has answered. */

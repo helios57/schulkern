@@ -41,6 +41,8 @@ type Taking struct {
 	Student string
 	// Before is what the guardian found, Now is not it when somebody changed it since; After what she wants.
 	Before, After *corev1.ChildValue
+	// Terms are those of the field when she agreed.
+	Terms string
 	// From is the day a dated field holds from; Reason why a rule of the school is left aside, "" for none.
 	From   time.Time
 	Reason string
@@ -59,6 +61,9 @@ type Field struct {
 	Protection corev1.ChildFieldProtection
 	// Choices reads the options where a setting of the school has them; nil: Options are all.
 	Choices func(ctx context.Context, tx pgx.Tx) ([]*corev1.ChildFieldOption, error)
+	// Terms says whom the value is for where a setting of the school decides it, with the version of the text that a guardian agrees to; "" when she agrees to
+	// nothing but the value. An answer for other terms holds no more (Taking.Terms).
+	Terms string
 	// Dated: a change holds from a day on. Personal: it is about the guardian who reads it, not about the child.
 	Dated, Personal bool
 	// ReadBy says whether somebody of the staff reads it of the child; it is never asked about a child of her own. A guardian with custody reads every field.

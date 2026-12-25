@@ -3,12 +3,14 @@ package comm
 import (
 	"context"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/childdata"
+	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
@@ -24,7 +26,7 @@ func (s PhoneListService) ChildData(ctx context.Context, tx pgx.Tx) ([]childdata
 	}
 	return []childdata.Field{{Key: "comm.phones", Block: "PHONES", Kind: corev1.ChildFieldKind_CHILD_FIELD_KIND_PHONES, Protection: corev1.ChildFieldProtection_CHILD_FIELD_PROTECTION_PLAIN,
 		// Whom the list is for: the text that a guardian agrees to says it.
-		Options: []*corev1.ChildFieldOption{{Builtin: r.phonePer}}, ReadBy: childdata.ByOffice,
+		Options: []*corev1.ChildFieldOption{{Builtin: r.phonePer}}, Terms: r.phoneTerms(), ReadBy: childdata.ByOffice,
 		Read: func(ctx context.Context, tx pgx.Tx, now time.Time, _, student string) (*corev1.ChildValue, error) {
 			list, err := shownPhones(ctx, tx, now, student)
 			if err != nil || len(list) == 0 {
@@ -45,7 +47,7 @@ func (s PhoneListService) ChildData(ctx context.Context, tx pgx.Tx) ([]childdata
 				}
 				number, ok := people.NormalizePhone(x.GetNumber())
 				if !ok || slices.ContainsFunc(out.Phones, func(o *corev1.ChildPhone) bool { return o.Number == number }) {
-					return nil, invalid("number")
+					return nil, invalid("phone_number")
 				}
 				out.Phones = append(out.Phones, &corev1.ChildPhone{Label: label, Number: number})
 			}
@@ -67,10 +69,16 @@ func shownPhones(ctx context.Context, tx pgx.Tx, now time.Time, student string) 
 	return slices.DeleteFunc(all[student], func(e phoneEntry) bool { return e.hidden }), err
 }
 
+// phoneTerms are what a guardian agrees to with a number: whom the list is for, and the version of the text that says it.
+func (r rules) phoneTerms() string { return r.phonePer + " " + strconv.Itoa(phoneText) }
+
 func (s PhoneListService) takePhones(ctx context.Context, tx pgx.Tx, t childdata.Taking) error {
 	r, err := readRules(ctx, tx, " FOR SHARE")
 	if err != nil {
 		return err
+	}
+	if t.Terms != r.phoneTerms() { // under the lock: somebody else may have changed the setting this moment
+		return command.Stale()
 	}
 	have, err := shownPhones(ctx, tx, t.Now, t.Student)
 	if err != nil {

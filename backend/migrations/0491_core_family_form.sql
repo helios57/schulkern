@@ -109,6 +109,7 @@ CREATE TABLE family_form_changes (
     decided_by     uuid        REFERENCES users (user_id) ON DELETE SET NULL,
     decided_at     timestamptz,
     reason_sealed  bytea       CHECK (octet_length(reason_sealed) > 14),
+    passed_on_at   timestamptz, -- when a secretary gave it to the school admins, whose rule it leaves aside
     UNIQUE (student_id, change_id), -- what the sealed values are bound to
     CHECK ((state = 'WAITING') = (payload_sealed IS NOT NULL)),
     CHECK ((state = 'WAITING') = (decided_at IS NULL))

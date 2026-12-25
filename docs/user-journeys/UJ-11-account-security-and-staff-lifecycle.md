@@ -48,7 +48,7 @@
 
 ### `UJ-11.S10` — Notification Choice per Topic
 1. **Action:** `UP-01` sets *Module und Einschreibung* from *Sofort* to *Portal*. Coach `UP-04` then confirms Nora's plan (`UJ-02.S10`) (screens: `Account`).
-2. **Expected:** *"Gespeichert: Module und Einschreibung · Nur im Portal"*. The portal shows the notification *Plan bestätigt* live; Mailpit gets no email for `UP-01`. Nora (still *Sofort*) gets the neutral email at once. Only topics of enabled features are listed.
+2. **Expected:** *"Gespeichert: Module und Einschreibung · Nur im Portal"*. The portal shows the notification *Plan bestätigt* live; Mailpit gets no email for `UP-01`. Nora (still *Sofort*) gets the neutral email at once. The topics of the core (*Termine der Schule*, *Formular «Organisatorisches»*) and of enabled features are listed, no other.
 
 ### `UJ-11.S11` — Family Calendar from the Account Page
 1. **Action:** `UP-01` downloads *.ics herunterladen* under *Kalender exportieren*, then creates the subscription link, fetches it, clicks *Link erneuern* and fetches both links (screens: `Account`).

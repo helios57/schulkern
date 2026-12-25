@@ -65,6 +65,23 @@ func TestChildData(t *testing.T) {
 	if got := s.text(`SELECT state || ' ' || effective_from FROM schedule_change_requests`); got != "APPROVED 2026-11-02" {
 		t.Errorf("the request: %s", got)
 	}
+	// Which rule is left aside only a school admin decides (PROFILES §3), also when the secretary gives a reason; a week that keeps them all she takes over.
+	andrea, _ := session.PrincipalFrom(s.as("Andrea Brunner"))
+	asSecretary := func(v *corev1.ChildValue, from time.Time) error {
+		return in(func(tx pgx.Tx) error {
+			return f.Take(s.as("Andrea Brunner"), tx, childdata.Taking{Now: s.clock.Now(), Actor: andrea, Asker: s.user("Mirjam Keller"), AskedAt: s.clock.Now().Add(-time.Hour), Student: leo, After: v, From: from, Reason: "So besprochen"})
+		})
+	}
+	want(t, asSecretary(week(leoLow, ""), day(2027, 1, 11)), codes.FailedPrecondition, "admin_only")
+	if got := s.text(`SELECT count(*)::text FROM schedule_change_requests`); got != "1" {
+		t.Errorf("a refused week leaves a request: %s", got)
+	}
+	if err := asSecretary(week(leoWeek, ""), day(2026, 12, 14)); err != nil {
+		t.Errorf("a week that keeps the rules: %v", err)
+	}
+	if err := take(week(leoPlus, ""), day(2026, 12, 14), ""); err != nil {
+		t.Fatal(err)
+	}
 	if err := take(week(leoLow, ""), day(2027, 1, 11), "Nach Rücksprache"); err != nil {
 		t.Errorf("with a reason: %v", err)
 	}

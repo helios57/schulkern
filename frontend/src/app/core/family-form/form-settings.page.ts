@@ -166,6 +166,14 @@ export class FormSettingsPage {
       this.data.set(data);
       const open = this.level();
       if (!open?.touched) this.show(open?.levelId ?? data.levels[0]?.levelId ?? '');
+      else {
+        // What she has chosen stays; a block that is gone goes from it, and a new one stands behind, not shown.
+        const kept = open.blocks.filter((b) => data.blocks.some((x) => x.id === b.id));
+        const added = data.blocks.filter((x) => !open.blocks.some((b) => b.id === x.id));
+        if (kept.length === open.blocks.length && added.length === 0) return;
+        const blocks = [...kept, ...added.map((x) => ({ id: x.id, shown: false }))];
+        this.level.set({ ...open, blocks, key: crypto.randomUUID() });
+      }
     } catch (error) {
       console.warn('the settings of the form did not load', error);
       if (mine === this.latest) this.failed.set(true);

@@ -146,11 +146,13 @@ func (x item) stands() *corev1.ChildValue {
 	return x.value
 }
 
-func (x item) seen() string { return code([]byte(x.field.Key), wire(x.value), []byte(x.over())) }
+func (x item) seen() string {
+	return code([]byte(x.field.Key), wire(x.value), []byte(x.over()), []byte(x.field.Terms))
+}
 
-// outdated reports whether the answer was given to something else than what holds and waits now.
+// outdated reports whether the answer was given to something else than what holds and waits now, or for other readers.
 func (x item) outdated() bool {
-	return x.answer != nil && (x.answer.unreadable || x.answer.over != x.over() || !childdata.Equal(x.answer.before, x.value))
+	return x.answer != nil && (x.answer.unreadable || x.answer.over != x.over() || x.answer.lapsed(x.field) || !childdata.Equal(x.answer.before, x.value))
 }
 
 // read reads one field of the form.
@@ -175,10 +177,10 @@ func (s *Service) read(ctx context.Context, tx pgx.Tx, now time.Time, f childdat
 func (x item) proto() *corev1.FamilyFormItem {
 	out := &corev1.FamilyFormItem{Field: x.field.Proto(), Value: x.value, Unreadable: x.unreadable, Declined: x.declined, Seen: x.seen()}
 	if w := x.waiting; w != nil {
-		out.Waiting = &corev1.FamilyFormWaiting{ChangeId: w.id, Value: w.after, ByName: w.askerName, At: timestamppb.New(w.at)}
+		out.Waiting = &corev1.FamilyFormWaiting{ChangeId: w.id, Value: w.after, ByName: w.askerName, At: timestamppb.New(w.at), Lapsed: !w.unreadable && w.lapsed(x.field)}
 	}
 	if a := x.answer; a != nil {
-		out.Answer = &corev1.FamilyFormAnswer{Value: a.after, RowVersion: a.version, Outdated: x.outdated()}
+		out.Answer = &corev1.FamilyFormAnswer{Value: a.after, RowVersion: a.version, Outdated: x.outdated(), Unreadable: a.unreadable, Lapsed: !a.unreadable && a.lapsed(x.field)}
 	}
 	return out
 }
@@ -257,16 +259,20 @@ func (s *Service) declined(ctx context.Context, tx pgx.Tx, student, user string)
 	return out, err
 }
 
-// states are the forms of children at a glance, for one of their guardians.
-func states(ctx context.Context, tx pgx.Tx, user string, students []string) ([]*corev1.FamilyFormState, error) {
+// states are the forms of children at a glance, for one of their guardians. A field whose feature is off counts nowhere, as in waitingOf.
+func (s *Service) states(ctx context.Context, tx pgx.Tx, user string, students []string) ([]*corev1.FamilyFormState, error) {
+	keys, err := s.keysOn(ctx, tx)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := tx.Query(ctx, `
 		SELECT s.student_id::text, s.first_name, c.confirmed_at, coalesce(u.first_name || ' ' || u.last_name, ''),
-		       (SELECT count(*) FROM family_form_answers a WHERE a.student_id = s.student_id AND a.user_id = $2::uuid)::int,
-		       (SELECT count(*) FROM family_form_changes w WHERE w.student_id = s.student_id AND w.state = 'WAITING' AND (w.owner IS NULL OR w.owner = $2::uuid))::int
+		       (SELECT count(*) FROM family_form_answers a WHERE a.student_id = s.student_id AND a.user_id = $2::uuid AND a.field_key = ANY($3::text[]))::int,
+		       (SELECT count(*) FROM family_form_changes w WHERE w.student_id = s.student_id AND w.state = 'WAITING' AND w.field_key = ANY($3::text[]) AND (w.owner IS NULL OR w.owner = $2::uuid))::int
 		FROM students s
 		LEFT JOIN LATERAL (SELECT confirmed_at, user_id FROM family_form_confirmations f WHERE f.student_id = s.student_id ORDER BY confirmed_at DESC LIMIT 1) c ON true
 		LEFT JOIN users u ON u.user_id = c.user_id
-		WHERE s.student_id = ANY($1::uuid[]) ORDER BY s.first_name, s.student_id`, students, user)
+		WHERE s.student_id = ANY($1::uuid[]) ORDER BY s.first_name, s.student_id`, students, user, keys)
 	if err != nil {
 		return nil, err
 	}
@@ -301,7 +307,7 @@ func (s *Service) ListFamilyForms(ctx context.Context, _ *corev1.ListFamilyForms
 		if err != nil {
 			return err
 		}
-		out.Forms, err = states(ctx, tx, p.UserID, slices.DeleteFunc(ids, func(id string) bool { _, gone := left[id]; return gone }))
+		out.Forms, err = s.states(ctx, tx, p.UserID, slices.DeleteFunc(ids, func(id string) bool { _, gone := left[id]; return gone }))
 		return err
 	})
 }
@@ -325,7 +331,7 @@ func (s *Service) GetFamilyForm(ctx context.Context, req *corev1.GetFamilyFormRe
 		if err != nil {
 			return err
 		}
-		all, err := states(ctx, tx, p.UserID, []string{student})
+		all, err := s.states(ctx, tx, p.UserID, []string{student})
 		if err != nil {
 			return err
 		}
@@ -416,12 +422,13 @@ func (s *Service) SaveFamilyFormAnswer(ctx context.Context, req *corev1.SaveFami
 			if a.after, err = x.field.Clean(ctx, tx, now, student, req.GetValue()); err != nil {
 				return err
 			}
-			a.before = x.value
+			a.before, a.terms = x.value, x.field.Terms
 			if out.Outdated = req.GetSeen() != x.seen(); out.Outdated {
 				// She answered something else than what holds now: until she has seen it, her answer stands beside it (item.outdated).
 				a.over = uuid.Nil().String()
 			} else {
-				drop = childdata.Equal(a.after, x.stands())
+				// What waits for other readers than those of now does not stand: she agrees anew.
+				drop = childdata.Equal(a.after, x.stands()) && (x.waiting == nil || !x.waiting.lapsed(x.field))
 			}
 		}
 		if drop {
@@ -489,7 +496,7 @@ func (s *Service) ConfirmFamilyForm(ctx context.Context, req *corev1.ConfirmFami
 			if x.field.Personal {
 				owner = p.UserID
 			}
-			sealed, err := s.seal(student, id, payload{x.value, x.answer.after})
+			sealed, err := s.seal(student, id, payload{x.value, x.answer.after, x.field.Terms})
 			if err != nil {
 				return err
 			}
@@ -527,7 +534,7 @@ func (s *Service) Example(ctx context.Context, tx pgx.Tx, now time.Time, user, s
 			return err
 		}
 		id := uuid.NewV7().String()
-		sealed, err := s.seal(student, id, payload{x.value, after})
+		sealed, err := s.seal(student, id, payload{x.value, after, x.field.Terms})
 		if err != nil {
 			return err
 		}

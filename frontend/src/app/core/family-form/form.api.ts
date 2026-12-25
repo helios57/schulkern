@@ -22,6 +22,8 @@ import { PEOPLE_EVENT } from '../people/people.api';
 import { EventStream } from '../rpc/events';
 
 const FORM_EVENT = 'schulkern.core.v1.FamilyFormChanged';
+/** Something that the staff reads of a child changed; it names nobody, and a teacher hears of a taken over value by it alone. */
+const LISTS_EVENT = 'schulkern.core.v1.ContactListsChanged';
 
 /** Whether the server refused with this code and, when it is given, this message. */
 export function refused(error: unknown, code: GrpcStatus, message?: string): boolean {
@@ -44,6 +46,7 @@ export class FormApi {
     const subscriptions = [
       events?.of(FORM_EVENT).subscribe((e) => moved(FamilyFormChanged.decode(e.payload).studentId)),
       events?.of(PEOPLE_EVENT).subscribe(() => moved('')),
+      events?.of(LISTS_EVENT).subscribe(() => moved('')),
       events?.snapshots.subscribe(() => moved('')),
     ];
     inject(DestroyRef).onDestroy(() => subscriptions.forEach((s) => s?.unsubscribe()));

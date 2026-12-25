@@ -312,7 +312,7 @@ func (s *Service) SaveFamilyFormBlock(ctx context.Context, req *corev1.SaveFamil
 		if err := lockSettings(ctx, tx); err != nil {
 			return err
 		}
-		before := ""
+		before, widened := "", false
 		if w.id != "" {
 			was, err := ownBlock(ctx, tx, w.id)
 			if err != nil {
@@ -321,7 +321,7 @@ func (s *Service) SaveFamilyFormBlock(ctx context.Context, req *corev1.SaveFamil
 			if was.version != w.version {
 				return command.Stale()
 			}
-			before = was.title
+			before, widened = was.title, was.readers == readersOffice && w.readers == readersTeachers
 			_, err = tx.Exec(ctx, `UPDATE family_form_blocks SET title = $2, note = $3, readers = $4, row_version = row_version + 1 WHERE block_id = $1::uuid`, w.id, w.title, w.note, w.readers)
 			if err != nil {
 				return titleTaken(err)
@@ -330,7 +330,7 @@ func (s *Service) SaveFamilyFormBlock(ctx context.Context, req *corev1.SaveFamil
 			w.title, w.note, w.readers).Scan(&w.id); err != nil {
 			return titleTaken(err)
 		}
-		if err := s.saveFields(ctx, tx, w); err != nil {
+		if err := s.saveFields(ctx, tx, w, widened); err != nil {
 			return err
 		}
 		out.BlockId = w.id
@@ -348,7 +348,7 @@ func titleTaken(err error) error {
 // ownBlock reads and holds a block of the school.
 func ownBlock(ctx context.Context, tx pgx.Tx, id string) (block, error) {
 	b := block{id: id}
-	err := tx.QueryRow(ctx, `SELECT title, row_version FROM family_form_blocks WHERE block_id = $1::uuid AND builtin IS NULL FOR UPDATE`, id).Scan(&b.title, &b.version)
+	err := tx.QueryRow(ctx, `SELECT title, readers, row_version FROM family_form_blocks WHERE block_id = $1::uuid AND builtin IS NULL FOR UPDATE`, id).Scan(&b.title, &b.readers, &b.version)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return b, command.Missing("block")
 	}
@@ -384,7 +384,8 @@ func readStored(ctx context.Context, tx pgx.Tx, blockID string) (map[string]stor
 
 // saveFields writes the fields of a block in the place of those it has. What a child has answered never goes: a field with an answer stays and keeps its
 // kind, and so do all its options, because the answers are sealed and nobody sees here which one was chosen.
-func (s *Service) saveFields(ctx context.Context, tx pgx.Tx, w wanted) error {
+// Nor does anybody read them whom the family was not told of: widened says that the block would get more readers.
+func (s *Service) saveFields(ctx context.Context, tx pgx.Tx, w wanted, widened bool) error {
 	// No answer is given while the fields change.
 	if _, err := tx.Exec(ctx, `LOCK TABLE child_field_values, family_form_answers, family_form_changes IN SHARE MODE`); err != nil {
 		return err
@@ -392,6 +393,11 @@ func (s *Service) saveFields(ctx context.Context, tx pgx.Tx, w wanted) error {
 	have, err := readStored(ctx, tx, w.id)
 	if err != nil {
 		return err
+	}
+	for _, f := range have {
+		if widened && f.used {
+			return command.Refused("in_use")
+		}
 	}
 	keep := []string{}
 	for i, f := range w.fields {
@@ -470,7 +476,7 @@ func (s *Service) RemoveFamilyFormBlock(ctx context.Context, req *corev1.RemoveF
 		if err != nil {
 			return err
 		}
-		if err := s.saveFields(ctx, tx, wanted{block: b}); err != nil {
+		if err := s.saveFields(ctx, tx, wanted{block: b}, false); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM family_form_blocks WHERE block_id = $1::uuid`, id); err != nil {

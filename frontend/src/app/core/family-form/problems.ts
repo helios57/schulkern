@@ -9,6 +9,7 @@ const REASONS: Readonly<Record<string, I18nKey>> = {
   ahv_number: 'form.problem.ahv',
   name: 'form.problem.name',
   phones: 'form.problem.phone',
+  phone_number: 'form.problem.phone',
   label: 'form.problem.label',
   relationship: 'form.problem.text',
   email: 'form.problem.email',
@@ -35,6 +36,7 @@ const REASONS: Readonly<Record<string, I18nKey>> = {
   restricted: 'form.problem.restricted',
   not_offered: 'form.problem.notOffered',
   from_day: 'form.problem.fromDay',
+  nobody: 'form.problem.nobody',
   no_midday: 'form.problem.halfDays',
   coming_billed: 'form.problem.billed',
 };

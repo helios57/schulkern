@@ -8464,6 +8464,10 @@
             "description": "A UUID that makes the command repeatable.",
             "type": "string"
           },
+          "passOn": {
+            "description": "Decides nothing: the change stays, and the school admins are told once that it waits for them.",
+            "type": "boolean"
+          },
           "reason": {
             "description": "Why it is declined, which the family reads; or why a rule of the school is left aside, which it does not read. At most 500 characters.",
             "type": "string"
@@ -8915,6 +8919,10 @@
       "schulkern.core.v1.FamilyFormAnswer": {
         "description": "An answer that is not confirmed yet.",
         "properties": {
+          "lapsed": {
+            "description": "Whom the value is for has changed since she answered; then it is outdated too.",
+            "type": "boolean"
+          },
           "outdated": {
             "description": "What holds or waits is another one than when she answered.",
             "type": "boolean"
@@ -8926,6 +8934,10 @@
               "string",
               "integer"
             ]
+          },
+          "unreadable": {
+            "description": "It does not open now, so it can only be forgotten.",
+            "type": "boolean"
           },
           "value": {
             "$ref": "#/components/schemas/schulkern.core.v1.ChildValue",
@@ -9015,8 +9027,16 @@
             "description": "The ID of the change.",
             "type": "string"
           },
+          "lapsed": {
+            "description": "Whom the value is for has changed since the family agreed: it can only be declined.",
+            "type": "boolean"
+          },
           "outdated": {
             "description": "What holds is another one than when the family asked.",
+            "type": "boolean"
+          },
+          "passedOn": {
+            "description": "The secretary has given it to the school admins.",
             "type": "boolean"
           },
           "seen": {
@@ -9201,6 +9221,10 @@
           "changeId": {
             "description": "The ID of the change.",
             "type": "string"
+          },
+          "lapsed": {
+            "description": "Whom the value is for has changed since: it can only be declined, or be asked for anew.",
+            "type": "boolean"
           },
           "value": {
             "$ref": "#/components/schemas/schulkern.core.v1.ChildValue",
@@ -51145,7 +51169,7 @@
     },
     "/api/v1/schulkern.core.v1.FamilyFormService/DecideFamilyFormChange": {
       "post": {
-        "description": "Takes over a change or declines it with a reason, which the family reads. Until then what stood before holds. FAILED_PRECONDITION \"STEP_UP_REQUIRED\", \"decided\", \"unreadable\", \"gone\" when who asked has no custody any more, \"reason_required\" when a rule of the school needs one, or what the place where it stands refuses (\"not_enrolled\", \"open_request\", \"no_meals\", \"full\"); INVALID_ARGUMENT \"reason\", \"from_day\" or what is wrong with the value; ABORTED \"stale\" when the value is another one than the office saw; PERMISSION_DENIED \"student\"; NOT_FOUND \"change\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Form of the families\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
+        "description": "Takes over a change or declines it with a reason, which the family reads. Until then what stood before holds. FAILED_PRECONDITION \"STEP_UP_REQUIRED\", \"decided\", \"unreadable\", \"gone\" when who asked has no custody any more, \"reason_required\" when a rule of the school needs one, \"admin_only\" when only a school admin leaves that rule aside (pass_on gives it to them; \"nobody\" when none can decide about the child), or what the place where it stands refuses (\"not_enrolled\", \"open_request\", \"no_meals\", \"full\"); INVALID_ARGUMENT \"reason\", \"from_day\" or what is wrong with the value; ABORTED \"stale\" when the value is another one than the office saw, or is for other readers than the family agreed to; PERMISSION_DENIED \"student\"; NOT_FOUND \"change\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Form of the families\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
         "operationId": "FamilyFormService_DecideFamilyFormChange",
         "parameters": [
           {
@@ -51172,7 +51196,8 @@
                   "month": "\u003cnumber\u003e",
                   "day": "\u003cnumber\u003e"
                 },
-                "seen": "\u003cseen\u003e"
+                "seen": "\u003cseen\u003e",
+                "passOn": "\u003ctrue or false: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.DecideFamilyFormChangeRequest"
@@ -51230,6 +51255,8 @@
           "unreadable",
           "gone",
           "reason_required",
+          "admin_only",
+          "nobody",
           "not_enrolled",
           "open_request",
           "no_meals",
@@ -51815,7 +51842,7 @@
     },
     "/api/v1/schulkern.core.v1.FamilyFormService/SaveFamilyFormBlock": {
       "post": {
-        "description": "Adds or changes a block of the school with its fields. INVALID_ARGUMENT names the field: \"title\", \"note\", \"readers\", \"fields\", \"field_name\", \"field_kind\", \"options\"; ALREADY_EXISTS \"title\"; FAILED_PRECONDITION \"in_use\" when a field or an option goes, or a field gets another kind, that a child has an answer to; NOT_FOUND \"block\" (also for a block that is not the school's own); ABORTED \"stale\".\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Adds or changes a block of the school with its fields. INVALID_ARGUMENT names the field: \"title\", \"note\", \"readers\", \"fields\", \"field_name\", \"field_kind\", \"options\"; ALREADY_EXISTS \"title\"; FAILED_PRECONDITION \"in_use\" when a field or an option goes, or a field gets another kind, that a child has an answer to, or when the teachers would read one that was given to the office; NOT_FOUND \"block\" (also for a block that is not the school's own); ABORTED \"stale\".\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "FamilyFormService_SaveFamilyFormBlock",
         "parameters": [
           {

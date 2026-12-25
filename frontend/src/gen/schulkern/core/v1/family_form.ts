@@ -493,7 +493,11 @@ export interface FamilyFormWaiting {
   /** Who asked for it. */
   byName: string;
   /** When. */
-  at: Date | undefined;
+  at:
+    | Date
+    | undefined;
+  /** Whom the value is for has changed since: it can only be declined, or be asked for anew. */
+  lapsed: boolean;
 }
 
 /** An answer that is not confirmed yet. */
@@ -506,6 +510,10 @@ export interface FamilyFormAnswer {
   rowVersion: bigint;
   /** What holds or waits is another one than when she answered. */
   outdated: boolean;
+  /** It does not open now, so it can only be forgotten. */
+  unreadable: boolean;
+  /** Whom the value is for has changed since she answered; then it is outdated too. */
+  lapsed: boolean;
 }
 
 /** A change that the office declined. */
@@ -646,6 +654,10 @@ export interface FamilyFormChange {
   blockBuiltin: string;
   /** The title of its block when it is one of the school. */
   blockTitle: string;
+  /** Whom the value is for has changed since the family agreed: it can only be declined. */
+  lapsed: boolean;
+  /** The secretary has given it to the school admins. */
+  passedOn: boolean;
 }
 
 /** The changes of a child. */
@@ -678,6 +690,8 @@ export interface DecideFamilyFormChangeRequest {
     | undefined;
   /** The code of what the office saw. */
   seen: string;
+  /** Decides nothing: the change stays, and the school admins are told once that it waits for them. */
+  passOn: boolean;
 }
 
 /** The decision. */
@@ -3251,7 +3265,7 @@ export const FamilyFormItem: MessageFns<FamilyFormItem> = {
 };
 
 function createBaseFamilyFormWaiting(): FamilyFormWaiting {
-  return { changeId: "", value: undefined, byName: "", at: undefined };
+  return { changeId: "", value: undefined, byName: "", at: undefined, lapsed: false };
 }
 
 export const FamilyFormWaiting: MessageFns<FamilyFormWaiting> = {
@@ -3267,6 +3281,9 @@ export const FamilyFormWaiting: MessageFns<FamilyFormWaiting> = {
     }
     if (message.at !== undefined) {
       Timestamp.encode(toTimestamp(message.at), writer.uint32(34).fork()).join();
+    }
+    if (message.lapsed !== false) {
+      writer.uint32(40).bool(message.lapsed);
     }
     return writer;
   },
@@ -3316,6 +3333,14 @@ export const FamilyFormWaiting: MessageFns<FamilyFormWaiting> = {
             message.at = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.lapsed = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3342,6 +3367,7 @@ export const FamilyFormWaiting: MessageFns<FamilyFormWaiting> = {
         ? globalThis.String(object.by_name)
         : "",
       at: isSet(object.at) ? fromJsonTimestamp(object.at) : undefined,
+      lapsed: isSet(object.lapsed) ? globalThis.Boolean(object.lapsed) : false,
     };
   },
 
@@ -3359,6 +3385,9 @@ export const FamilyFormWaiting: MessageFns<FamilyFormWaiting> = {
     if (message.at !== undefined) {
       obj.at = message.at.toISOString();
     }
+    if (message.lapsed !== false) {
+      obj.lapsed = message.lapsed;
+    }
     return obj;
   },
 
@@ -3373,12 +3402,13 @@ export const FamilyFormWaiting: MessageFns<FamilyFormWaiting> = {
       : undefined;
     message.byName = object.byName ?? "";
     message.at = object.at ?? undefined;
+    message.lapsed = object.lapsed ?? false;
     return message;
   },
 };
 
 function createBaseFamilyFormAnswer(): FamilyFormAnswer {
-  return { value: undefined, rowVersion: 0n, outdated: false };
+  return { value: undefined, rowVersion: 0n, outdated: false, unreadable: false, lapsed: false };
 }
 
 export const FamilyFormAnswer: MessageFns<FamilyFormAnswer> = {
@@ -3394,6 +3424,12 @@ export const FamilyFormAnswer: MessageFns<FamilyFormAnswer> = {
     }
     if (message.outdated !== false) {
       writer.uint32(24).bool(message.outdated);
+    }
+    if (message.unreadable !== false) {
+      writer.uint32(32).bool(message.unreadable);
+    }
+    if (message.lapsed !== false) {
+      writer.uint32(40).bool(message.lapsed);
     }
     return writer;
   },
@@ -3435,6 +3471,22 @@ export const FamilyFormAnswer: MessageFns<FamilyFormAnswer> = {
             message.outdated = reader.bool();
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.unreadable = reader.bool();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.lapsed = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3456,6 +3508,8 @@ export const FamilyFormAnswer: MessageFns<FamilyFormAnswer> = {
         ? BigInt(object.row_version)
         : 0n,
       outdated: isSet(object.outdated) ? globalThis.Boolean(object.outdated) : false,
+      unreadable: isSet(object.unreadable) ? globalThis.Boolean(object.unreadable) : false,
+      lapsed: isSet(object.lapsed) ? globalThis.Boolean(object.lapsed) : false,
     };
   },
 
@@ -3469,6 +3523,12 @@ export const FamilyFormAnswer: MessageFns<FamilyFormAnswer> = {
     }
     if (message.outdated !== false) {
       obj.outdated = message.outdated;
+    }
+    if (message.unreadable !== false) {
+      obj.unreadable = message.unreadable;
+    }
+    if (message.lapsed !== false) {
+      obj.lapsed = message.lapsed;
     }
     return obj;
   },
@@ -3485,6 +3545,8 @@ export const FamilyFormAnswer: MessageFns<FamilyFormAnswer> = {
       ? BigInt(object.rowVersion)
       : 0n;
     message.outdated = object.outdated ?? false;
+    message.unreadable = object.unreadable ?? false;
+    message.lapsed = object.lapsed ?? false;
     return message;
   },
 };
@@ -4596,6 +4658,8 @@ function createBaseFamilyFormChange(): FamilyFormChange {
     seen: "",
     blockBuiltin: "",
     blockTitle: "",
+    lapsed: false,
+    passedOn: false,
   };
 }
 
@@ -4633,6 +4697,12 @@ export const FamilyFormChange: MessageFns<FamilyFormChange> = {
     }
     if (message.blockTitle !== "") {
       writer.uint32(90).string(message.blockTitle);
+    }
+    if (message.lapsed !== false) {
+      writer.uint32(96).bool(message.lapsed);
+    }
+    if (message.passedOn !== false) {
+      writer.uint32(104).bool(message.passedOn);
     }
     return writer;
   },
@@ -4738,6 +4808,22 @@ export const FamilyFormChange: MessageFns<FamilyFormChange> = {
             message.blockTitle = reader.string();
             continue;
           }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.lapsed = reader.bool();
+            continue;
+          }
+          case 13: {
+            if (tag !== 104) {
+              break;
+            }
+
+            message.passedOn = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4775,6 +4861,12 @@ export const FamilyFormChange: MessageFns<FamilyFormChange> = {
         : isSet(object.block_title)
         ? globalThis.String(object.block_title)
         : "",
+      lapsed: isSet(object.lapsed) ? globalThis.Boolean(object.lapsed) : false,
+      passedOn: isSet(object.passedOn)
+        ? globalThis.Boolean(object.passedOn)
+        : isSet(object.passed_on)
+        ? globalThis.Boolean(object.passed_on)
+        : false,
     };
   },
 
@@ -4813,6 +4905,12 @@ export const FamilyFormChange: MessageFns<FamilyFormChange> = {
     if (message.blockTitle !== "") {
       obj.blockTitle = message.blockTitle;
     }
+    if (message.lapsed !== false) {
+      obj.lapsed = message.lapsed;
+    }
+    if (message.passedOn !== false) {
+      obj.passedOn = message.passedOn;
+    }
     return obj;
   },
 
@@ -4838,6 +4936,8 @@ export const FamilyFormChange: MessageFns<FamilyFormChange> = {
     message.seen = object.seen ?? "";
     message.blockBuiltin = object.blockBuiltin ?? "";
     message.blockTitle = object.blockTitle ?? "";
+    message.lapsed = object.lapsed ?? false;
+    message.passedOn = object.passedOn ?? false;
     return message;
   },
 };
@@ -4954,7 +5054,16 @@ export const GetFamilyFormChangesResponse: MessageFns<GetFamilyFormChangesRespon
 };
 
 function createBaseDecideFamilyFormChangeRequest(): DecideFamilyFormChangeRequest {
-  return { idempotencyKey: "", studentId: "", changeId: "", accept: false, reason: "", fromDay: undefined, seen: "" };
+  return {
+    idempotencyKey: "",
+    studentId: "",
+    changeId: "",
+    accept: false,
+    reason: "",
+    fromDay: undefined,
+    seen: "",
+    passOn: false,
+  };
 }
 
 export const DecideFamilyFormChangeRequest: MessageFns<DecideFamilyFormChangeRequest> = {
@@ -4979,6 +5088,9 @@ export const DecideFamilyFormChangeRequest: MessageFns<DecideFamilyFormChangeReq
     }
     if (message.seen !== "") {
       writer.uint32(58).string(message.seen);
+    }
+    if (message.passOn !== false) {
+      writer.uint32(64).bool(message.passOn);
     }
     return writer;
   },
@@ -5052,6 +5164,14 @@ export const DecideFamilyFormChangeRequest: MessageFns<DecideFamilyFormChangeReq
             message.seen = reader.string();
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.passOn = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5089,6 +5209,11 @@ export const DecideFamilyFormChangeRequest: MessageFns<DecideFamilyFormChangeReq
         ? LocalDate.fromJSON(object.from_day)
         : undefined,
       seen: isSet(object.seen) ? globalThis.String(object.seen) : "",
+      passOn: isSet(object.passOn)
+        ? globalThis.Boolean(object.passOn)
+        : isSet(object.pass_on)
+        ? globalThis.Boolean(object.pass_on)
+        : false,
     };
   },
 
@@ -5115,6 +5240,9 @@ export const DecideFamilyFormChangeRequest: MessageFns<DecideFamilyFormChangeReq
     if (message.seen !== "") {
       obj.seen = message.seen;
     }
+    if (message.passOn !== false) {
+      obj.passOn = message.passOn;
+    }
     return obj;
   },
 
@@ -5132,6 +5260,7 @@ export const DecideFamilyFormChangeRequest: MessageFns<DecideFamilyFormChangeReq
       ? LocalDate.fromPartial(object.fromDay)
       : undefined;
     message.seen = object.seen ?? "";
+    message.passOn = object.passOn ?? false;
     return message;
   },
 };
@@ -5555,7 +5684,7 @@ export const FamilyFormServiceDefinition = {
     /**
      * Adds or changes a block of the school with its fields. INVALID_ARGUMENT names the field: "title", "note", "readers", "fields", "field_name",
      * "field_kind", "options"; ALREADY_EXISTS "title"; FAILED_PRECONDITION "in_use" when a field or an option goes, or a field gets another kind, that a
-     * child has an answer to; NOT_FOUND "block" (also for a block that is not the school's own); ABORTED "stale".
+     * child has an answer to, or when the teachers would read one that was given to the office; NOT_FOUND "block" (also for a block that is not the school's own); ABORTED "stale".
      */
     saveFamilyFormBlock: {
       name: "SaveFamilyFormBlock",
@@ -5640,9 +5769,10 @@ export const FamilyFormServiceDefinition = {
     },
     /**
      * Takes over a change or declines it with a reason, which the family reads. Until then what stood before holds. FAILED_PRECONDITION "STEP_UP_REQUIRED",
-     * "decided", "unreadable", "gone" when who asked has no custody any more, "reason_required" when a rule of the school needs one, or what the place
+     * "decided", "unreadable", "gone" when who asked has no custody any more, "reason_required" when a rule of the school needs one, "admin_only" when
+     * only a school admin leaves that rule aside (pass_on gives it to them; "nobody" when none can decide about the child), or what the place
      * where it stands refuses ("not_enrolled", "open_request", "no_meals", "full"); INVALID_ARGUMENT "reason", "from_day" or what is wrong with the value;
-     * ABORTED "stale" when the value is another one than the office saw; PERMISSION_DENIED "student"; NOT_FOUND "change".
+     * ABORTED "stale" when the value is another one than the office saw, or is for other readers than the family agreed to; PERMISSION_DENIED "student"; NOT_FOUND "change".
      */
     decideFamilyFormChange: {
       name: "DecideFamilyFormChange",

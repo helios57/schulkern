@@ -77,6 +77,8 @@ export class FormChangesPage {
   protected readonly tried = signal(false);
   protected readonly problem = signal('');
   protected readonly done = signal('');
+  /** The change that only a school admin decides, as the server said. */
+  protected readonly adminOnly = signal('');
   private latest = 0;
 
   protected readonly name = computed(() => this.data()?.child?.name ?? '');
@@ -132,6 +134,7 @@ export class FormChangesPage {
     this.closed.set(false);
     this.stop();
     this.done.set('');
+    this.adminOnly.set('');
   }
 
   /** Reads the changes; only the newest answer counts. */
@@ -212,6 +215,7 @@ export class FormChangesPage {
       studentId,
       changeId: d.change.id,
       accept: d.accept,
+      passOn: false,
       reason: d.reason.trim(),
       fromDay: dated ? parseDate(d.day) : undefined,
       seen: d.change.seen,
@@ -232,6 +236,10 @@ export class FormChangesPage {
         this.decision.set({ ...d, needsReason: true });
         this.problem.set(this.i18n.t('form.problem.reasonRequired'));
         this.focus(d.change.id, 'textarea');
+      } else if (refused(error, GrpcStatus.FAILED_PRECONDITION, 'admin_only')) {
+        this.decision.set(undefined);
+        this.adminOnly.set(d.change.id);
+        this.focus(d.change.id, '[data-e2e="changes.passOn"]');
       } else if (
         refused(error, GrpcStatus.ABORTED) ||
         refused(error, GrpcStatus.NOT_FOUND) ||
@@ -245,6 +253,39 @@ export class FormChangesPage {
       // Without a day and a reason there is no form to send again: the two buttons come back.
       const left = this.decision();
       if (left?.key === d.key && !left.needsReason && !dated) this.decision.set(undefined);
+    }
+  }
+
+  /** Gives a change to the school admins; it waits on. */
+  protected async passOn(change: FamilyFormChange): Promise<void> {
+    const studentId = this.id();
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.problem.set('');
+    this.done.set('');
+    try {
+      const request = {
+        idempotencyKey: crypto.randomUUID(),
+        studentId,
+        changeId: change.id,
+        accept: false,
+        passOn: true,
+        reason: '',
+        fromDay: undefined,
+        seen: change.seen,
+      };
+      await this.stepUp.run(() => this.api.decide(request), 'form.office.stepUp');
+      if (studentId !== this.id()) return;
+      this.adminOnly.set('');
+      this.done.set(this.i18n.t('form.office.passed'));
+      await this.load(false);
+    } catch (error) {
+      if (studentId !== this.id() || error instanceof StepUpCancelled) return;
+      console.warn('a change was not given on', error);
+      await this.load(false);
+      this.problem.set(this.i18n.t(problemKey(error, 'form.office.failed')));
+    } finally {
+      this.busy.set(false);
     }
   }
 

@@ -138,6 +138,15 @@ describe('the values of a child', () => {
     const countries = allCodes({ key: 'core.nationalities' }, 'de-CH');
     expect(countries.find((c) => c.code === 'CH')?.name).toBe('Schweiz');
     expect(countries.some((c) => c.code === 'EU')).toBe(false);
+    // The codes of today, never an old one with the same name.
+    const code = (key: string, name: string) => allCodes({ key }, 'de-CH').find((c) => c.name === name)?.code;
+    expect(['Kosovo', 'Vietnam', 'Zimbabwe', 'Vanuatu'].map((n) => code('core.nationalities', n))).toEqual([
+      'XK',
+      'VN',
+      'ZW',
+      'VU',
+    ]);
+    expect(['Rumänisch', 'Jiddisch'].map((n) => code('core.languages', n))).toEqual(['ro', 'yi']);
     expect(new Set(countries.map((c) => c.name)).size).toBe(countries.length);
     expect(allCodes({ key: 'core.languages' }, 'de-CH').find((c) => c.code === 'it')?.name).toBe('Italienisch');
   });
@@ -146,6 +155,8 @@ describe('the values of a child', () => {
     const bad = (m: string) => problemKey(refusal(GrpcStatus.INVALID_ARGUMENT, m), 'form.problem.other');
     expect(bad('ahv_number')).toBe('form.problem.ahv');
     expect(bad('phone: too short')).toBe('form.problem.phone');
+    expect(bad('phone_number')).toBe('form.problem.phone');
+    expect(bad('number')).toBe('form.problem.number');
     expect(bad('whatever')).toBe('form.problem.other');
     expect(problemKey(refusal(GrpcStatus.UNAVAILABLE, 'name'), 'form.problem.other')).toBe('form.problem.other');
     expect(problemKey(new Error('name'), 'form.problem.other')).toBe('form.problem.other');
@@ -312,6 +323,43 @@ describe('the form', () => {
     expect(saved).toHaveBeenLastCalledWith(expect.objectContaining({ drop: true, rowVersion: 1n }));
   });
 
+  it('a value for other readers is agreed to anew, and every block says who reads it', async () => {
+    const saved = vi.fn(() => Promise.resolve({ rowVersion: 1n, outdated: false }));
+    const more = { value: undefined, waiting: { changeId: 'c', value: text('079'), byName: 'Mirjam', lapsed: true } };
+    const p = await render(FamilyFormPage, { form: () => Promise.resolve(answer(more)), answer: saved });
+    expect(p.texts('form.block.readers')).toEqual([
+      'Wer das liest: Sekretariat, Schulleitung, Coach und Lehrpersonen deines Kindes.',
+    ]);
+    expect(p.texts('form.field.waiting')[0]).toContain('Die Schule hat geändert, wer das liest.');
+    await p.click('form.field.renew');
+    expect(saved).toHaveBeenCalledWith(expect.objectContaining({ value: text('079'), rowVersion: 0n, drop: false }));
+  });
+
+  it('an answer that does not open can only be forgotten', async () => {
+    const saved = vi.fn(() => Promise.resolve({ rowVersion: 0n, outdated: false }));
+    const more = { answer: { rowVersion: 3n, outdated: true, unreadable: true } };
+    const p = await render(FamilyFormPage, { form: () => Promise.resolve(answer(more)), answer: saved });
+    expect(p.all('form.field.answer.unreadable')).toHaveLength(1);
+    expect(p.all('form.field.again')).toHaveLength(0);
+    expect(p.all('form.field.edit')).toHaveLength(0);
+    await p.click('form.field.drop');
+    expect(saved).toHaveBeenCalledWith(expect.objectContaining({ drop: true, rowVersion: 3n }));
+  });
+
+  it('what is typed for a block that the school took away goes, says so, and keeps nobody from confirming', async () => {
+    let now = answer();
+    const confirm = vi.fn(() => Promise.resolve({ changes: 0, toldNames: [] }));
+    const p = await render(FamilyFormPage, { form: () => Promise.resolve(now), confirm });
+    await p.click('form.field.edit');
+    await p.type('form.edit.text', 'Klettern');
+    now = GetFamilyFormResponse.fromPartial({ state: { studentId: 'leo', firstName: 'Leo' }, seen: 's9' });
+    p.changed.set({ studentId: '' });
+    await p.settle();
+    expect(p.texts('form.confirm.problem')[0]).toContain('Was du zu Kenntnisse und Hobbies der Eltern gerade');
+    await p.click('form.confirm.send');
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ seen: 's9' }));
+  });
+
   it('an unreadable value has no edit, and a right that ended leaves nothing on the screen', async () => {
     let ended = false;
     const p = await render(FamilyFormPage, {
@@ -388,6 +436,35 @@ describe('the changes for the office', () => {
     expect(p.all('changes.empty')).toHaveLength(1);
   });
 
+  it('a week against the rules goes from the secretary to the school admins and waits on', async () => {
+    const asked: { accept: boolean; passOn: boolean }[] = [];
+    let now = answer();
+    const p = await render(FormChangesPage, {
+      changesOf: () => Promise.resolve(now),
+      decide: (r: { accept: boolean; passOn: boolean }) => {
+        asked.push(r);
+        if (r.accept) return Promise.reject(refusal(GrpcStatus.FAILED_PRECONDITION, 'admin_only'));
+        now = answer({ passedOn: true });
+        return Promise.resolve({ waiting: 1 });
+      },
+    });
+    await p.click('changes.take');
+    await p.click('changes.send');
+    expect(p.texts('changes.adminOnly')[0]).toContain('Darüber entscheidet die Schulleitung.');
+    await p.click('changes.passOn');
+    expect(asked[1]).toMatchObject({ accept: false, passOn: true });
+    expect(p.texts('changes.done')[0]).toContain('Die Schulleitung ist informiert.');
+    expect(p.all('changes.passedOn')).toHaveLength(1);
+    expect(p.all('changes.passOn')).toHaveLength(0);
+  });
+
+  it('what the family agreed to for other readers can only be declined', async () => {
+    const p = await render(FormChangesPage, { changesOf: () => Promise.resolve(answer({ lapsed: true })) });
+    expect(p.all('changes.lapsed')).toHaveLength(1);
+    expect(p.all('changes.take')).toHaveLength(0);
+    expect(p.all('changes.decline')).toHaveLength(1);
+  });
+
   it('without the second factor nothing stands there', async () => {
     const p = await render(FormChangesPage, {
       changesOf: () => Promise.reject(refusal(GrpcStatus.FAILED_PRECONDITION, 'STEP_UP_REQUIRED')),
@@ -423,6 +500,20 @@ describe('the settings of the form', () => {
     expect(saveLevel).toHaveBeenCalledWith(expect.any(String), 'l1', 4n, ['c', 'b']);
     expect(p.texts('form.settings.failed')[0]).toContain('Es wurde nichts gespeichert');
     expect(p.texts('form.settings.block.name')[0]).toBe('Ausflüge');
+  });
+
+  it('a level can be saved after one of its blocks was removed, and a new block stands behind', async () => {
+    let now = settings();
+    const saveLevel = vi.fn(() => Promise.resolve());
+    const p = await render(FormSettingsPage, { settings: () => Promise.resolve(now), saveLevel });
+    await p.click('form.settings.block.shown', 2);
+    now = settings();
+    now.blocks = [...now.blocks.slice(0, 2), { ...now.blocks[2]!, id: 'd', title: 'Lager' }];
+    p.changed.set({ studentId: '' });
+    await p.settle();
+    expect(p.texts('form.settings.block.name')).toEqual(['Personalien', 'Kenntnisse und Hobbies der Eltern', 'Lager']);
+    await p.click('form.settings.save');
+    expect(saveLevel).toHaveBeenCalledWith(expect.any(String), 'l1', 4n, ['a', 'b']);
   });
 
   it('a block of the school with a choice; one that families answered cannot go', async () => {

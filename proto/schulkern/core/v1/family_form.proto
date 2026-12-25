@@ -23,7 +23,7 @@ service FamilyFormService {
   rpc SaveFamilyFormLevel(SaveFamilyFormLevelRequest) returns (SaveFamilyFormLevelResponse);
   // Adds or changes a block of the school with its fields. INVALID_ARGUMENT names the field: "title", "note", "readers", "fields", "field_name",
   // "field_kind", "options"; ALREADY_EXISTS "title"; FAILED_PRECONDITION "in_use" when a field or an option goes, or a field gets another kind, that a
-  // child has an answer to; NOT_FOUND "block" (also for a block that is not the school's own); ABORTED "stale".
+  // child has an answer to, or when the teachers would read one that was given to the office; NOT_FOUND "block" (also for a block that is not the school's own); ABORTED "stale".
   rpc SaveFamilyFormBlock(SaveFamilyFormBlockRequest) returns (SaveFamilyFormBlockResponse);
   // Removes a block of the school. FAILED_PRECONDITION "in_use" when a child has an answer in it: then it is taken off the levels instead. NOT_FOUND
   // "block".
@@ -46,9 +46,10 @@ service FamilyFormService {
   // Reads the changes of a child that wait, each as it is and as it should be. PERMISSION_DENIED "student"; FAILED_PRECONDITION "STEP_UP_REQUIRED".
   rpc GetFamilyFormChanges(GetFamilyFormChangesRequest) returns (GetFamilyFormChangesResponse);
   // Takes over a change or declines it with a reason, which the family reads. Until then what stood before holds. FAILED_PRECONDITION "STEP_UP_REQUIRED",
-  // "decided", "unreadable", "gone" when who asked has no custody any more, "reason_required" when a rule of the school needs one, or what the place
+  // "decided", "unreadable", "gone" when who asked has no custody any more, "reason_required" when a rule of the school needs one, "admin_only" when
+  // only a school admin leaves that rule aside (pass_on gives it to them; "nobody" when none can decide about the child), or what the place
   // where it stands refuses ("not_enrolled", "open_request", "no_meals", "full"); INVALID_ARGUMENT "reason", "from_day" or what is wrong with the value;
-  // ABORTED "stale" when the value is another one than the office saw; PERMISSION_DENIED "student"; NOT_FOUND "change".
+  // ABORTED "stale" when the value is another one than the office saw, or is for other readers than the family agreed to; PERMISSION_DENIED "student"; NOT_FOUND "change".
   rpc DecideFamilyFormChange(DecideFamilyFormChangeRequest) returns (DecideFamilyFormChangeResponse);
 
   // Reads the data of a child that the caller may read, as they hold now. PERMISSION_DENIED "student".
@@ -347,6 +348,8 @@ message FamilyFormWaiting {
   string by_name = 3;
   // When.
   google.protobuf.Timestamp at = 4;
+  // Whom the value is for has changed since: it can only be declined, or be asked for anew.
+  bool lapsed = 5;
 }
 
 // An answer that is not confirmed yet.
@@ -357,6 +360,10 @@ message FamilyFormAnswer {
   int64 row_version = 2;
   // What holds or waits is another one than when she answered.
   bool outdated = 3;
+  // It does not open now, so it can only be forgotten.
+  bool unreadable = 4;
+  // Whom the value is for has changed since she answered; then it is outdated too.
+  bool lapsed = 5;
 }
 
 // A change that the office declined.
@@ -482,6 +489,10 @@ message FamilyFormChange {
   string block_builtin = 10;
   // The title of its block when it is one of the school.
   string block_title = 11;
+  // Whom the value is for has changed since the family agreed: it can only be declined.
+  bool lapsed = 12;
+  // The secretary has given it to the school admins.
+  bool passed_on = 13;
 }
 
 // The changes of a child.
@@ -510,6 +521,8 @@ message DecideFamilyFormChangeRequest {
   schulkern.common.v1.LocalDate from_day = 6;
   // The code of what the office saw.
   string seen = 7;
+  // Decides nothing: the change stays, and the school admins are told once that it waits for them.
+  bool pass_on = 8;
 }
 
 // The decision.

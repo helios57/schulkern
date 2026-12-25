@@ -32,6 +32,9 @@
       @if (s.hint) {
         <p class="sk-help sk-wrap-anywhere sk-m0" data-e2e="form.block.hint">{{ s.hint }}</p>
       }
+      @if (s.readers) {
+        <p class="sk-help sk-m0" data-e2e="form.block.readers">{{ s.readers }}</p>
+      }
       @for (x of s.items; track x.key) {
         <div class="sk-ff-field" [attr.data-field]="x.key" data-e2e="form.field">
           @if (x.draft; as d) {
@@ -72,7 +75,7 @@
                   <sk-child-value [field]="x.field" [value]="x.item.value" data-e2e="form.field.value" />
                 }
               </div>
-              @if (!x.locked) {
+              @if (!x.locked && !x.item.answer?.unreadable) {
                 <button
                   skButton
                   [disabled]="!!saving()"
@@ -86,9 +89,25 @@
             </div>
             @if (x.item.waiting; as w) {
               <div class="sk-ff-note" data-e2e="form.field.waiting">
-                <span skChip tone="accent"><sk-icon name="clock" />{{ i18n.t('form.waits') }}</span>
+                @if (w.lapsed) {
+                  <span skChip tone="warn"><sk-icon name="alert" />{{ i18n.t('form.lapsed') }}</span>
+                  <span class="sk-sm">{{ i18n.t('form.lapsed.what') }}</span>
+                } @else {
+                  <span skChip tone="accent"><sk-icon name="clock" />{{ i18n.t('form.waits') }}</span>
+                }
                 <sk-child-value [field]="x.field" [value]="w.value" [before]="x.item.value" [compare]="true" />
                 <span class="sk-xs sk-muted sk-num">{{ x.by }}</span>
+                @if (w.lapsed && !x.item.answer) {
+                  <button
+                    skButton
+                    variant="primary"
+                    [disabled]="!!saving()"
+                    (click)="again(x.item)"
+                    data-e2e="form.field.renew"
+                  >
+                    {{ i18n.t('form.outdated.mine') }}
+                  </button>
+                }
               </div>
             }
             @if (x.item.declined; as no) {
@@ -102,24 +121,33 @@
             }
             @if (x.item.answer; as a) {
               <div class="sk-ff-note sk-ff-note--own" data-e2e="form.field.answer">
-                @if (a.outdated) {
+                @if (a.unreadable) {
+                  <p class="sk-error sk-m0" data-e2e="form.field.answer.unreadable">
+                    {{ i18n.t('form.answer.unreadable') }}
+                  </p>
+                } @else if (a.lapsed) {
+                  <span skChip tone="warn"><sk-icon name="alert" />{{ i18n.t('form.lapsed') }}</span>
+                  <span class="sk-sm">{{ i18n.t('form.lapsed.what') }}</span>
+                } @else if (a.outdated) {
                   <span skChip tone="warn"><sk-icon name="alert" />{{ i18n.t('form.outdated') }}</span>
                   <span class="sk-sm">{{ i18n.t('form.outdated.what') }}</span>
                 } @else {
                   <span skChip tone="primary"><sk-icon name="edit" />{{ i18n.t('form.new') }}</span>
                 }
-                <sk-child-value [field]="x.field" [value]="a.value" [before]="x.item.value" [compare]="true" />
+                @if (!a.unreadable) {
+                  <sk-child-value [field]="x.field" [value]="a.value" [before]="x.item.value" [compare]="true" />
+                }
                 <div class="sk-actions">
                   <button
                     skButton
                     [disabled]="!!saving()"
-                    [attr.aria-label]="a.outdated ? null : i18n.t('form.drop.of', { name: x.name })"
+                    [attr.aria-label]="a.outdated && !a.unreadable ? null : i18n.t('form.drop.of', { name: x.name })"
                     (click)="drop(x.item)"
                     data-e2e="form.field.drop"
                   >
-                    {{ i18n.t(a.outdated ? 'form.outdated.theirs' : 'form.drop') }}
+                    {{ i18n.t(a.outdated && !a.unreadable ? 'form.outdated.theirs' : 'form.drop') }}
                   </button>
-                  @if (a.outdated) {
+                  @if (a.outdated && !a.unreadable) {
                     <button
                       skButton
                       variant="primary"

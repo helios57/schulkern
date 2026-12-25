@@ -1,10 +1,12 @@
+import { firstValueFrom } from 'rxjs';
 import { expect, test } from '../../fixtures';
-import { blocks, change, field, idOf } from '../../fixtures/family-form';
+import { blocks, change, field, form, idOf } from '../../fixtures/family-form';
+import { withRpc } from '../../fixtures/health';
 import { MAEL, SANDRA_EMAIL } from '../../fixtures/lists';
 import { signIn, useSession } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
 
-// UJ-17.S164: what the form of the families asks for the features (slice 9B.18; REQ-CUST-GOV-074 to -076; boards FamilyForm, FormReview): each value stands
+// UJ-17.S164, E163: what the form of the families asks for the features (slice 9B.18; REQ-CUST-GOV-074 to -076; boards FamilyForm, FormReview): each value stands
 // where its feature keeps it, and the half-days and the lunch begin on a day. The blocks without a feature: family-form.spec.ts.
 
 const { andrea } = seed.people;
@@ -80,4 +82,75 @@ test('half-days, lunch and allergies go through the form to where they stand @UJ
   await page.getByTestId('week.halfDays').click();
   await expect(page.getByTestId('schedule.meta')).toContainText('Mael');
   await expect(page.getByRole('main')).toContainText('01.02.2027');
+});
+
+test('a week against the rules of the school is for a school admin: the secretary gives it on @UJ-17.E163', async ({
+  page,
+  server,
+  mail,
+  newPage,
+  shot,
+}) => {
+  await signIn(page, server, mail, SANDRA_EMAIL);
+  await page.goto('/');
+  await page.getByTestId('week.form').click();
+  const week = field(page, 'schedules.week');
+  await week.getByTestId('form.field.edit').click();
+  for (const day of ['Montag', 'Dienstag', 'Mittwoch'])
+    await week.getByRole('checkbox', { name: `${day}, Vormittag` }).uncheck();
+  await week.getByTestId('form.field.keep').click();
+  await expect(week.getByTestId('form.field.answer')).toBeVisible();
+  await page.getByTestId('form.confirm.send').click();
+  await expect(week.getByTestId('form.field.waiting')).toBeVisible();
+
+  const office = await newPage();
+  await useSession(office, 'andrea');
+  const mael = await idOf(office, server, MAEL.name);
+  await office.goto(`/family-form/changes/${mael}`);
+  const c = change(office, 'Belegung');
+  await c.getByTestId('changes.take').click();
+  await c.getByTestId('changes.day').fill('01.02.2027');
+  await c.getByTestId('changes.send').click();
+  await expect(c.getByTestId('changes.adminOnly')).toHaveText(
+    'Das weicht von den Regeln der Schule ab. Darüber entscheidet die Schulleitung.',
+  );
+  await shot('UJ-17.E163', 'FormReview', office);
+  // Nor does a reason help her past the page.
+  await withRpc(office, server, async (rpc) => {
+    const { changes } = await firstValueFrom(
+      rpc.transport.request(form, form.methods.getFamilyFormChanges, { studentId: mael }),
+    );
+    const refused = firstValueFrom(
+      rpc.transport.request(form, form.methods.decideFamilyFormChange, {
+        idempotencyKey: crypto.randomUUID(),
+        studentId: mael,
+        changeId: changes[0]!.id,
+        accept: true,
+        passOn: false,
+        reason: 'So besprochen',
+        fromDay: { year: 2027, month: 2, day: 1 },
+        seen: changes[0]!.seen,
+      }),
+    );
+    await expect(refused).rejects.toMatchObject({ code: 9, message: 'admin_only' });
+  });
+  await c.getByTestId('changes.passOn').click();
+  await expect(office.getByTestId('changes.done')).toContainText('Die Schulleitung ist informiert.');
+  await expect(c.getByTestId('changes.passedOn')).toHaveText('Bei der Schulleitung');
+
+  const admin = await newPage();
+  await useSession(admin, 'karin');
+  await admin.goto('/notifications');
+  const notice = admin.getByTestId('notifications.entry').filter({ hasText: 'weicht von einer Regel der Schule ab' });
+  await expect(notice).toHaveCount(1);
+  await notice.getByTestId('notifications.entry.open').click();
+  const hers = change(admin, 'Belegung');
+  await hers.getByTestId('changes.take').click();
+  await hers.getByTestId('changes.day').fill('01.02.2027');
+  await hers.getByTestId('changes.send').click();
+  await expect(admin.getByTestId('changes.problem')).toContainText('Begründe, warum es trotzdem geht.');
+  await hers.getByTestId('changes.reason').fill('Mit der Familie besprochen');
+  await hers.getByTestId('changes.send').click();
+  await expect(admin.getByTestId('changes.done')).toContainText('Alles ist entschieden.');
+  await expect(week.getByTestId('form.field.waiting')).toHaveCount(0);
 });

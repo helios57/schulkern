@@ -57,6 +57,14 @@
           ><sk-icon name="alert" />{{ i18n.t('form.office.outdated') }}</span
         >
       }
+      @if (r.change.passedOn) {
+        <span skChip tone="accent" data-e2e="changes.passedOn"
+          ><sk-icon name="clock" />{{ i18n.t('form.office.passedOn') }}</span
+        >
+      }
+      @if (r.change.lapsed) {
+        <p class="sk-sm sk-m0" data-e2e="changes.lapsed">{{ i18n.t('form.office.lapsed') }}</p>
+      }
       @if (r.change.unreadable) {
         <p class="sk-error sk-m0" data-e2e="changes.unreadable">{{ i18n.t('form.problem.unreadable') }}</p>
       } @else {
@@ -121,6 +129,21 @@
           }
         </form>
       } @else {
+        @if (adminOnly() === r.change.id) {
+          <p class="sk-error sk-m0" role="alert" data-e2e="changes.adminOnly">{{ i18n.t('form.office.adminOnly') }}</p>
+          @if (!r.change.passedOn) {
+            <button
+              skButton
+              variant="primary"
+              class="sk-self-start"
+              [disabled]="busy()"
+              (click)="passOn(r.change)"
+              data-e2e="changes.passOn"
+            >
+              {{ i18n.t('form.office.passOn') }}
+            </button>
+          }
+        }
         <div class="sk-actions">
           <button
             skButton
@@ -131,7 +154,7 @@
           >
             {{ i18n.t('form.office.decline') }}
           </button>
-          @if (!r.change.unreadable) {
+          @if (!r.change.unreadable && !r.change.lapsed) {
             <button
               skButton
               variant="primary"

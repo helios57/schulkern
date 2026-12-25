@@ -137,12 +137,18 @@ func office(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, 
 	return nil
 }
 
-// payload is what an answer or a change holds.
-type payload struct{ before, after *corev1.ChildValue }
+// payload is what an answer or a change holds; terms are those of the field that she agreed to (childdata.Field.Terms).
+type payload struct {
+	before, after *corev1.ChildValue
+	terms         string
+}
+
+// lapsed reports whether the value was meant for other readers than the field has now.
+func (p payload) lapsed(f childdata.Field) bool { return p.terms != f.Terms }
 
 // seal keeps both values as one, bound to the child and the row.
 func (s *Service) seal(student, id string, p payload) ([]byte, error) {
-	return s.sealed(student, id, &corev1.FamilyFormChange{Before: p.before, After: p.after})
+	return s.sealed(student, id, &corev1.FamilyFormChange{Before: p.before, After: p.after, Seen: p.terms})
 }
 
 func (s *Service) sealed(student, id string, m proto.Message) ([]byte, error) {
@@ -159,7 +165,7 @@ func (s *Service) sealed(student, id string, m proto.Message) ([]byte, error) {
 func (s *Service) open(student, id string, sealed []byte) (payload, error) {
 	both := &corev1.FamilyFormChange{}
 	err := s.unseal(student, id, sealed, both)
-	return payload{both.Before, both.After}, err
+	return payload{both.Before, both.After, both.Seen}, err
 }
 
 func (s *Service) unseal(student, id string, sealed []byte, into proto.Message) error {
@@ -193,13 +199,13 @@ type row struct {
 	id, student, key, asker, askerName string
 	at                                 time.Time
 	payload
-	unreadable bool
+	unreadable, passedOn bool
 }
 
 // waiting reads the changes of a child that wait, the oldest first.
 func (s *Service) waiting(ctx context.Context, tx pgx.Tx, student string) ([]row, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT c.change_id::text, c.student_id::text, c.field_key, c.asked_by::text, u.first_name || ' ' || u.last_name, c.asked_at, c.payload_sealed
+		SELECT c.change_id::text, c.student_id::text, c.field_key, c.asked_by::text, u.first_name || ' ' || u.last_name, c.asked_at, c.payload_sealed, c.passed_on_at IS NOT NULL
 		FROM family_form_changes c JOIN users u ON u.user_id = c.asked_by WHERE c.state = 'WAITING' AND c.student_id = $1::uuid
 		ORDER BY c.asked_at, c.change_id`, student)
 	if err != nil {
@@ -207,7 +213,7 @@ func (s *Service) waiting(ctx context.Context, tx pgx.Tx, student string) ([]row
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (x row, err error) {
 		var sealed []byte
-		if err := r.Scan(&x.id, &x.student, &x.key, &x.asker, &x.askerName, &x.at, &sealed); err != nil {
+		if err := r.Scan(&x.id, &x.student, &x.key, &x.asker, &x.askerName, &x.at, &sealed, &x.passedOn); err != nil {
 			return x, err
 		}
 		x.payload, err = s.open(x.student, x.id, sealed)

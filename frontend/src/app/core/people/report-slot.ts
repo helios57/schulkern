@@ -1,15 +1,6 @@
 import { NgComponentOutlet } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  Type,
-  computed,
-  effect,
-  inject,
-  input,
-  signal,
-  untracked,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, untracked } from '@angular/core';
+import { lazyCard } from '../lazy-card';
 import { SessionStore } from '../rpc/session.store';
 
 /**
@@ -30,17 +21,11 @@ export class ReportSlot {
   private readonly session = inject(SessionStore);
   readonly studentId = input('');
   protected readonly inputs = computed(() => (this.studentId() ? { studentId: this.studentId() } : {}));
-  protected readonly line = signal<Type<unknown> | null>(null);
-
-  constructor() {
-    effect(() => {
-      const on = this.session.features().includes('learning');
-      if (!on) this.line.set(null);
-      else if (!untracked(this.line)) {
-        if (untracked(this.studentId))
-          void import('../../features/learning/student-reports').then((m) => this.line.set(m.StudentReports));
-        else void import('../../features/learning/open-line').then((m) => this.line.set(m.OpenLine));
-      }
-    });
-  }
+  protected readonly line = lazyCard(
+    () =>
+      untracked(this.studentId)
+        ? import('../../features/learning/student-reports').then((m) => m.StudentReports)
+        : import('../../features/learning/open-line').then((m) => m.OpenLine),
+    () => this.session.features().includes('learning'),
+  );
 }

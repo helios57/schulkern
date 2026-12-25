@@ -1817,7 +1817,9 @@ type FamilyFormWaiting struct {
 	// Who asked for it.
 	ByName string `protobuf:"bytes,3,opt,name=by_name,json=byName,proto3" json:"by_name,omitempty"`
 	// When.
-	At            *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=at,proto3" json:"at,omitempty"`
+	At *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=at,proto3" json:"at,omitempty"`
+	// Whom the value is for has changed since: it can only be declined, or be asked for anew.
+	Lapsed        bool `protobuf:"varint,5,opt,name=lapsed,proto3" json:"lapsed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1880,6 +1882,13 @@ func (x *FamilyFormWaiting) GetAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *FamilyFormWaiting) GetLapsed() bool {
+	if x != nil {
+		return x.Lapsed
+	}
+	return false
+}
+
 // An answer that is not confirmed yet.
 type FamilyFormAnswer struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1888,7 +1897,11 @@ type FamilyFormAnswer struct {
 	// Its version, for the next save.
 	RowVersion int64 `protobuf:"varint,2,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
 	// What holds or waits is another one than when she answered.
-	Outdated      bool `protobuf:"varint,3,opt,name=outdated,proto3" json:"outdated,omitempty"`
+	Outdated bool `protobuf:"varint,3,opt,name=outdated,proto3" json:"outdated,omitempty"`
+	// It does not open now, so it can only be forgotten.
+	Unreadable bool `protobuf:"varint,4,opt,name=unreadable,proto3" json:"unreadable,omitempty"`
+	// Whom the value is for has changed since she answered; then it is outdated too.
+	Lapsed        bool `protobuf:"varint,5,opt,name=lapsed,proto3" json:"lapsed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1940,6 +1953,20 @@ func (x *FamilyFormAnswer) GetRowVersion() int64 {
 func (x *FamilyFormAnswer) GetOutdated() bool {
 	if x != nil {
 		return x.Outdated
+	}
+	return false
+}
+
+func (x *FamilyFormAnswer) GetUnreadable() bool {
+	if x != nil {
+		return x.Unreadable
+	}
+	return false
+}
+
+func (x *FamilyFormAnswer) GetLapsed() bool {
+	if x != nil {
+		return x.Lapsed
 	}
 	return false
 }
@@ -2627,7 +2654,11 @@ type FamilyFormChange struct {
 	// The builtin code or the title of its block.
 	BlockBuiltin string `protobuf:"bytes,10,opt,name=block_builtin,json=blockBuiltin,proto3" json:"block_builtin,omitempty"`
 	// The title of its block when it is one of the school.
-	BlockTitle    string `protobuf:"bytes,11,opt,name=block_title,json=blockTitle,proto3" json:"block_title,omitempty"`
+	BlockTitle string `protobuf:"bytes,11,opt,name=block_title,json=blockTitle,proto3" json:"block_title,omitempty"`
+	// Whom the value is for has changed since the family agreed: it can only be declined.
+	Lapsed bool `protobuf:"varint,12,opt,name=lapsed,proto3" json:"lapsed,omitempty"`
+	// The secretary has given it to the school admins.
+	PassedOn      bool `protobuf:"varint,13,opt,name=passed_on,json=passedOn,proto3" json:"passed_on,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2739,6 +2770,20 @@ func (x *FamilyFormChange) GetBlockTitle() string {
 	return ""
 }
 
+func (x *FamilyFormChange) GetLapsed() bool {
+	if x != nil {
+		return x.Lapsed
+	}
+	return false
+}
+
+func (x *FamilyFormChange) GetPassedOn() bool {
+	if x != nil {
+		return x.PassedOn
+	}
+	return false
+}
+
 // The changes of a child.
 type GetFamilyFormChangesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2819,7 +2864,9 @@ type DecideFamilyFormChangeRequest struct {
 	// The day from which a dated field holds; required for one.
 	FromDay *v1.LocalDate `protobuf:"bytes,6,opt,name=from_day,json=fromDay,proto3" json:"from_day,omitempty"`
 	// The code of what the office saw.
-	Seen          string `protobuf:"bytes,7,opt,name=seen,proto3" json:"seen,omitempty"`
+	Seen string `protobuf:"bytes,7,opt,name=seen,proto3" json:"seen,omitempty"`
+	// Decides nothing: the change stays, and the school admins are told once that it waits for them.
+	PassOn        bool `protobuf:"varint,8,opt,name=pass_on,json=passOn,proto3" json:"pass_on,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2901,6 +2948,13 @@ func (x *DecideFamilyFormChangeRequest) GetSeen() string {
 		return x.Seen
 	}
 	return ""
+}
+
+func (x *DecideFamilyFormChangeRequest) GetPassOn() bool {
+	if x != nil {
+		return x.PassOn
+	}
+	return false
 }
 
 // The decision.
@@ -3266,17 +3320,22 @@ const file_schulkern_core_v1_family_form_proto_rawDesc = "" +
 	"\awaiting\x18\x04 \x01(\v2$.schulkern.core.v1.FamilyFormWaitingR\awaiting\x12;\n" +
 	"\x06answer\x18\x05 \x01(\v2#.schulkern.core.v1.FamilyFormAnswerR\x06answer\x12A\n" +
 	"\bdeclined\x18\x06 \x01(\v2%.schulkern.core.v1.FamilyFormDeclinedR\bdeclined\x12\x12\n" +
-	"\x04seen\x18\a \x01(\tR\x04seen\"\xaa\x01\n" +
+	"\x04seen\x18\a \x01(\tR\x04seen\"\xc2\x01\n" +
 	"\x11FamilyFormWaiting\x12\x1b\n" +
 	"\tchange_id\x18\x01 \x01(\tR\bchangeId\x123\n" +
 	"\x05value\x18\x02 \x01(\v2\x1d.schulkern.core.v1.ChildValueR\x05value\x12\x17\n" +
 	"\aby_name\x18\x03 \x01(\tR\x06byName\x12*\n" +
-	"\x02at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\"\x84\x01\n" +
+	"\x02at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\x12\x16\n" +
+	"\x06lapsed\x18\x05 \x01(\bR\x06lapsed\"\xbc\x01\n" +
 	"\x10FamilyFormAnswer\x123\n" +
 	"\x05value\x18\x01 \x01(\v2\x1d.schulkern.core.v1.ChildValueR\x05value\x12\x1f\n" +
 	"\vrow_version\x18\x02 \x01(\x03R\n" +
 	"rowVersion\x12\x1a\n" +
-	"\boutdated\x18\x03 \x01(\bR\boutdated\"X\n" +
+	"\boutdated\x18\x03 \x01(\bR\boutdated\x12\x1e\n" +
+	"\n" +
+	"unreadable\x18\x04 \x01(\bR\n" +
+	"unreadable\x12\x16\n" +
+	"\x06lapsed\x18\x05 \x01(\bR\x06lapsed\"X\n" +
 	"\x12FamilyFormDeclined\x12\x16\n" +
 	"\x06reason\x18\x01 \x01(\tR\x06reason\x12*\n" +
 	"\x02at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\"\x86\x01\n" +
@@ -3323,7 +3382,7 @@ const file_schulkern_core_v1_family_form_proto_rawDesc = "" +
 	"\bchildren\x18\x01 \x03(\v2&.schulkern.core.v1.FamilyFormChangesOfR\bchildren\"<\n" +
 	"\x1bGetFamilyFormChangesRequest\x12\x1d\n" +
 	"\n" +
-	"student_id\x18\x01 \x01(\tR\tstudentId\"\x9e\x03\n" +
+	"student_id\x18\x01 \x01(\tR\tstudentId\"\xd3\x03\n" +
 	"\x10FamilyFormChange\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x123\n" +
 	"\x05field\x18\x02 \x01(\v2\x1d.schulkern.core.v1.ChildFieldR\x05field\x125\n" +
@@ -3339,11 +3398,13 @@ const file_schulkern_core_v1_family_form_proto_rawDesc = "" +
 	"\rblock_builtin\x18\n" +
 	" \x01(\tR\fblockBuiltin\x12\x1f\n" +
 	"\vblock_title\x18\v \x01(\tR\n" +
-	"blockTitle\"\xd8\x01\n" +
+	"blockTitle\x12\x16\n" +
+	"\x06lapsed\x18\f \x01(\bR\x06lapsed\x12\x1b\n" +
+	"\tpassed_on\x18\r \x01(\bR\bpassedOn\"\xd8\x01\n" +
 	"\x1cGetFamilyFormChangesResponse\x12<\n" +
 	"\x05child\x18\x01 \x01(\v2&.schulkern.core.v1.FamilyFormChangesOfR\x05child\x12=\n" +
 	"\achanges\x18\x02 \x03(\v2#.schulkern.core.v1.FamilyFormChangeR\achanges\x12;\n" +
-	"\tnext_year\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bnextYear\"\x83\x02\n" +
+	"\tnext_year\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bnextYear\"\x9c\x02\n" +
 	"\x1dDecideFamilyFormChangeRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
@@ -3352,7 +3413,8 @@ const file_schulkern_core_v1_family_form_proto_rawDesc = "" +
 	"\x06accept\x18\x04 \x01(\bR\x06accept\x12\x16\n" +
 	"\x06reason\x18\x05 \x01(\tR\x06reason\x129\n" +
 	"\bfrom_day\x18\x06 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\afromDay\x12\x12\n" +
-	"\x04seen\x18\a \x01(\tR\x04seen\":\n" +
+	"\x04seen\x18\a \x01(\tR\x04seen\x12\x17\n" +
+	"\apass_on\x18\b \x01(\bR\x06passOn\":\n" +
 	"\x1eDecideFamilyFormChangeResponse\x12\x18\n" +
 	"\awaiting\x18\x01 \x01(\x05R\awaiting\"4\n" +
 	"\x13GetChildDataRequest\x12\x1d\n" +
