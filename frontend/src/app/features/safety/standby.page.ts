@@ -18,7 +18,7 @@ const ASK_MS = 15_000;
   imports: [AssemblyList],
   template: `
     @for (view of desk.all(); track view.alarm.id) {
-      <sk-assembly-list [view]="view" [signedIn]="false" />
+      <sk-assembly-list class="sk-vstack" [view]="view" [signedIn]="false" />
     } @empty {
       <h1 class="sk-h1">{{ i18n.t('alarm.title') }}</h1>
     }

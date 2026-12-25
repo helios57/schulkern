@@ -222,7 +222,7 @@
     </ul>
   </section>
 }
-@if (!quiet()) {
+@if (signedIn() && !quiet()) {
   <button skButton class="sk-self-start" (click)="add.emit()" data-e2e="alarm.add">
     <sk-icon name="plus" />{{ i18n.t('alarm.add') }}
   </button>

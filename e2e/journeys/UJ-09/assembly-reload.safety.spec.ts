@@ -64,7 +64,8 @@ test('the phone drops the page without a network: the running alarm opens again 
   await tick(lukas, 'Emma V.');
   await expect(lukas.getByTestId('alarm.waiting')).toHaveText('3 Einträge warten.');
   await expect(lukas.getByTestId('alarm.open')).toHaveText(String(all - 3));
-  await expect(lukas.getByTestId('alarm.end')).toHaveCount(0);
+  // What needs the school is not offered here.
+  for (const needs of ['alarm.end', 'alarm.add']) await expect(lukas.getByTestId(needs)).toHaveCount(0);
   await shot('UJ-09.S90', 'AssemblyPoint', lukas);
 
   // Nothing else opens, and the page says so.

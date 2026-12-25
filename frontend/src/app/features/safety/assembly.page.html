@@ -1,7 +1,7 @@
 @if (ended(); as e) {
   <header class="sk-pagehead">
     <div>
-      <a sk-back skButton variant="ghost" class="sk-btn--flush" [type]="null" routerLink="/attendance">{{
+      <a sk-back skButton variant="ghost" class="sk-btn--flush sk-self-start" [type]="null" routerLink="/attendance">{{
         i18n.t('attendance.title')
       }}</a>
       <div class="sk-over">{{ e.over }}</div>

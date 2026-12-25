@@ -1,8 +1,14 @@
 <header class="sk-pagehead">
   <div>
-    <a sk-back skButton variant="ghost" class="sk-btn--flush" [type]="null" routerLink="/attendance/alarms">{{
-      i18n.t('alarm.logs')
-    }}</a>
+    <a
+      sk-back
+      skButton
+      variant="ghost"
+      class="sk-btn--flush sk-self-start"
+      [type]="null"
+      routerLink="/attendance/alarms"
+      >{{ i18n.t('alarm.logs') }}</a
+    >
     @if (log(); as l) {
       <div class="sk-over" data-e2e="alarm.log.over">{{ over(l) }}</div>
       <h1 class="sk-h1" data-e2e="alarm.log.title">{{ title(l) }}</h1>
