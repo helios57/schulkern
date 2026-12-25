@@ -71,6 +71,9 @@ func (c Calendar) span(a account) (Span, bool) {
 	case a.Kind == accountDay:
 		d, err := time.Parse(time.DateOnly, a.Start)
 		return Span{d, d}, err == nil
+	case a.Kind == accountFlat:
+		d, err := time.Parse("2006-01", a.Start)
+		return monthOf(d), err == nil
 	case Rolling(a.Kind):
 		m, err := time.Parse("2006-01", a.Start)
 		if err != nil {
@@ -107,6 +110,9 @@ func rounded(exact int64) int64 { return (exact + 25000) / 50000 * 5 }
 
 // target are the meal days of an account by what they cost and where they are eaten; asked counts although it is waived (the day whose waiver is being written).
 func (st *state) target(a account, span Span, asked time.Time) map[cell][]time.Time {
+	if a.Kind == accountFlat {
+		return st.month(span)
+	}
 	out := map[cell][]time.Time{}
 	for d := span.From; !d.After(span.To); d = d.AddDate(0, 0, 1) {
 		o := st.overrides[iso(d)]
@@ -118,16 +124,24 @@ func (st *state) target(a account, span Span, asked time.Time) map[cell][]time.T
 			// One that was cancelled before its cutoff is not billed. After an absence it leaves the bill when the day is over: whoever pays may be
 			// somebody who must not learn before that the child is away.
 			free := (o.HandAt != nil && !o.HandLate) || (o.AbsentAt != nil && !o.AbsentLate && d.Before(st.today))
-			if o.Extra && !eats && !free && st.lunch(o.Site, d) {
-				at := cell{rate{Unit: st.rules.price(d)}, o.Site}
-				out[at] = append(out[at], d)
+			if st.adult != nil {
+				free = st.free(d)
 			}
+			if o.Extra && !eats && !free && st.lunch(o.Site, d) {
+				if unit, billed := st.single(d); billed {
+					at := cell{rate{Unit: unit}, o.Site}
+					out[at] = append(out[at], d)
+				}
+			}
+			continue
+		}
+		if st.rules.mode(d).Name != modePerMeal || st.adult != nil && st.free(d) {
 			continue
 		}
 		if !eats || s.Kind != a.Kind || (a.Weekday != 0 && a.Weekday != isoWeekday(d)) {
 			continue
 		}
-		at := cell{rate{st.rules.price(d), s.Discount}, s.Site}
+		at := cell{rate{st.price(d), s.Discount}, s.Site}
 		out[at] = append(out[at], d)
 	}
 	return out
@@ -145,6 +159,8 @@ type balance struct {
 	payer map[cell]map[string]payer
 	ids   []string
 	fixed bool // one of the lines was exported, invoiced or is a waiver
+	// waived: one of them is a waiver.
+	waived bool
 }
 
 func (st *state) balance(a account) balance {
@@ -171,7 +187,7 @@ func (st *state) balance(a account) balance {
 		b.total += l.Amount
 		b.source[at] = l.SourceID
 		b.ids = append(b.ids, l.ID)
-		b.fixed = b.fixed || l.Consumed || l.Kind == LineGoodwill
+		b.fixed, b.waived = b.fixed || l.Consumed || l.Kind == LineGoodwill, b.waived || l.Kind == LineGoodwill
 	}
 	return b
 }
@@ -206,6 +222,9 @@ func moved(want []time.Time, billed map[string]int) bool {
 // due are the lines that bring an account to its target. waived is the day whose waiver is being written: the account is brought to the facts
 // without it first, then the waiver gets a line of its own, the last one.
 func (st *state) due(a account, span Span, b balance, waived time.Time) []newLine {
+	if a.Kind == accountFlat && !waived.IsZero() {
+		return st.takeBack(a, span, b)
+	}
 	want := st.target(a, span, waived)
 	var exact int64
 	for at, n := range b.meals {
@@ -235,7 +254,11 @@ func (st *state) due(a account, span Span, b balance, waived time.Time) []newLin
 		l := line{Kind: kind, Account: a.String(), SourceID: source, Site: at.Site, Period: span, Service: Span{days[0], days[n-1]}, Days: days, Quantity: n, Full: full,
 			Unit: int64(sign) * at.Unit, Discount: at.Discount, Amount: rounded(exact) - total, Payer: by}
 		total += l.Amount
-		out = append(out, newLine{line: l, studentID: st.id, text: text, calc: calculation(l)})
+		calc := calculation(l)
+		if a.Kind == accountFlat {
+			calc = st.flatText(days[0]) + calc
+		}
+		out = append(out, newLine{line: l, text: text, calc: calc})
 	}
 	cells := map[cell]bool{}
 	for at := range want {
@@ -263,6 +286,12 @@ func (st *state) due(a account, span Span, b balance, waived time.Time) []newLin
 			if a.Kind == accountDay {
 				kind = LineSingle
 			}
+			if st.adult != nil {
+				kind = LineStaff
+				if a.Kind == accountDay {
+					text = i18n.T(i18n.DeCH, i18n.MealBillStaff, nil)
+				}
+			}
 			add(kind, at, days, 1, full, source.ID, text)
 		default:
 			// The days that fall away, then the ones that are new: other days of the same number are two lines, so every line names its days.
@@ -282,7 +311,10 @@ func (st *state) due(a account, span Span, b balance, waived time.Time) []newLin
 	}
 	if !waived.IsZero() {
 		source := st.of(a, waived)
-		at := cell{rate{Unit: st.rules.price(waived)}, source.Site}
+		at := cell{rate{Unit: st.price(waived)}, source.Site}
+		if a.Kind == accountDay {
+			at.Unit, _ = st.single(waived)
+		}
 		if a.Kind != accountDay {
 			at.Discount = source.Discount
 		}
@@ -294,7 +326,11 @@ func (st *state) due(a account, span Span, b balance, waived time.Time) []newLin
 // of is the subscription that gives the meal of the day, or for a single meal its site.
 func (st *state) of(a account, d time.Time) subscription {
 	if a.Kind == accountDay {
-		return subscription{Site: st.overrides[iso(d)].Site}
+		s := subscription{Site: st.overrides[iso(d)].Site}
+		if st.adult != nil {
+			s.ID = st.overrides[iso(d)].ID // the booking, as the overview names it
+		}
+		return s
 	}
 	s, _ := st.on(d)
 	return s
@@ -333,6 +369,10 @@ func (st *state) accounts() (list []account, early map[account]bool) {
 		set[a.String()] = a
 	}
 	for _, s := range st.subscriptions {
+		until := later(st.today, s.First)
+		for month := monthOf(s.First); !month.From.After(until) && (s.Last == nil || !month.From.After(*s.Last)); month = monthOf(month.To.AddDate(0, 0, 1)) {
+			put(flatAccount(month.From), st.rules.mode(month.From).Name == modeFlat)
+		}
 		if !Rolling(s.Kind) {
 			// The school year is the one its days lie in: its first day may lie before a year that begins later now (followYear).
 			for _, y := range st.calendar.Years {
@@ -345,7 +385,6 @@ func (st *state) accounts() (list []account, early map[account]bool) {
 			}
 			continue
 		}
-		until := later(st.today, s.First)
 		for p, _ := st.calendar.Period(s.Kind, s.First); !p.From.After(until) && (s.Last == nil || !p.From.After(*s.Last)); p, _ = st.calendar.Period(s.Kind, p.To.AddDate(0, 0, 1)) {
 			put(st.calendar.account(s.Kind, p.From))
 		}
@@ -362,7 +401,7 @@ func (st *state) accounts() (list []account, early map[account]bool) {
 	}
 	for key, a := range set {
 		// Only a month or a quarter has a turn: the lines of a school year go when none of its days is left, never because no subscription was found.
-		if _, ok := due[key]; !ok && Rolling(a.Kind) {
+		if _, ok := due[key]; !ok && (Rolling(a.Kind) || a.Kind == accountFlat) {
 			early[a] = true
 		}
 	}
@@ -395,6 +434,11 @@ func settle(ctx context.Context, tx pgx.Tx, now time.Time, studentID string, r r
 	if st.lines, err = readLines(ctx, tx, studentID, " FOR UPDATE"); err != nil {
 		return false, err
 	}
+	return st.settle(ctx, tx, now, actor, waived)
+}
+
+// settle writes the lines that are due; the lines of the state are held.
+func (st *state) settle(ctx context.Context, tx pgx.Tx, now time.Time, actor string, waived time.Time) (bool, error) {
 	changed := false
 	list, early := st.accounts()
 	if on, ok := st.accountOf(waived); ok && !slices.Contains(list, on) {
@@ -408,6 +452,17 @@ func settle(ctx context.Context, tx pgx.Tx, now time.Time, studentID string, r r
 		if on, ok := st.accountOf(waived); ok && on == a {
 			day = waived
 		}
+		if a.Kind == accountFlat && day.IsZero() && st.rules.mode(span.From).Name == modeFlat && (b.waived || b.fixed && b.open()) {
+			// A month that has left is never changed, only taken back as a whole, and one that was taken back stays so.
+			continue
+		}
+		if (a.Kind == accountFlat || st.adult != nil) && day.IsZero() && !b.fixed && len(b.ids) > 0 && len(st.due(a, span, b, day)) > 0 {
+			// Until it leaves, a month at the flat rate or of the staff is written anew, not corrected.
+			if _, err := tx.Exec(ctx, `DELETE FROM billable_lines WHERE line_id = ANY($1::uuid[]) AND consumed_at IS NULL`, b.ids); err != nil {
+				return false, err
+			}
+			b, changed = st.balance(account{}), true
+		}
 		if len(b.ids) > 0 && !b.fixed && day.IsZero() && (early[a] || len(st.target(a, span, day)) == 0) {
 			// Nothing of it was exported, invoiced or waived, and nothing is left, or its turn comes later: the booking was taken back, and the
 			// bill does not mention it.
@@ -418,7 +473,14 @@ func settle(ctx context.Context, tx pgx.Tx, now time.Time, studentID string, r r
 			continue
 		}
 		for _, n := range st.due(a, span, b, day) {
-			n.actor = actor
+			n.actor, n.studentID = actor, st.id
+			if st.adult != nil {
+				// Whoever has a login pays her lunch herself; without one it goes to the cost centre, and the line names her.
+				n.studentID, n.debtor = "", st.id
+				if !st.adult.Login() {
+					n.debtor, n.costCentre, n.SourceID = "", st.adult.costCentre, st.id
+				}
+			}
 			if _, err := insertLine(ctx, tx, now, n); err != nil {
 				return false, err
 			}
@@ -433,20 +495,28 @@ func (st *state) accountOf(d time.Time) (account, bool) {
 	if d.IsZero() {
 		return account{}, false
 	}
+	if a, ok := st.billedMonth(d); ok {
+		return a, true
+	}
 	if s, ok := st.on(d); ok {
+		if st.rules.mode(d).Name != modePerMeal {
+			return account{}, false
+		}
 		return st.calendar.account(s.Kind, d)
 	}
 	if o := st.overrides[iso(d)]; o.Extra && st.lunch(o.Site, d) {
-		return account{Kind: accountDay, Start: iso(d)}, true
+		if _, billed := st.single(d); billed {
+			return account{Kind: accountDay, Start: iso(d)}, true
+		}
 	}
 	return account{}, false
 }
 
-// credit is what a waiver of the day would credit; ok is false when the day is not billed yet.
+// credit is what a waiver of the day would credit; ok is false when the day is not billed yet, or only with its month.
 func (st *state) credit(d time.Time) (int64, bool) {
 	a, ok := st.accountOf(d)
 	// A single meal that was cancelled in time leaves the bill by itself: a waiver would credit it a second time.
-	if v := st.dayFor(d); !ok || (a.Kind == accountDay && v.CancelledAt != nil && !v.Late) {
+	if v := st.dayFor(d); !ok || (a.Kind == accountFlat) || (a.Kind == accountDay && v.CancelledAt != nil && !v.Late) {
 		return 0, false
 	}
 	b := st.balance(a)
@@ -460,7 +530,7 @@ func (st *state) credit(d time.Time) (int64, bool) {
 
 // quote is what a subscription costs in the period in which it starts, alone.
 func (st *state) quote(s subscription) []line {
-	alone := &state{id: st.id, today: s.First, child: st.child, rules: st.rules, subscriptions: []subscription{s}, overrides: map[string]override{}}
+	alone := st.alone(s)
 	var out []line
 	list, _ := alone.accounts()
 	for _, a := range list {
@@ -470,4 +540,9 @@ func (st *state) quote(s subscription) []line {
 		}
 	}
 	return out
+}
+
+// alone is the state of somebody who has this subscription and nothing else, on its first day.
+func (st *state) alone(s subscription) *state {
+	return &state{id: st.id, today: s.First, child: st.child, rules: st.rules, adult: st.adult, subscriptions: []subscription{s}, overrides: map[string]override{}}
 }

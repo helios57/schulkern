@@ -87,7 +87,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Own staff meal and the meal of a guest: sign up, cancel (`REQ-CUST-OPS-014`; signed in personally, never on a paired device) | – | – | – | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | – | – | – |
 | Meal / bus / care bookings | ◐ (while a pickup restriction names her: bus and care neither live nor planned; lunch and bills read-only, as they were planned) | – | – | – | ◐ manifest in window | ✓ | R count; ✓ menu | ◐ manifest: aboard, off, handed over | ◐ care | ✓ meals; R bus and care billable | ✓ | – | – | – |
 | Meals: percentage reduction, *Kulanz* | – | – | – | – | – | – | – | – | – | ✓ | ✓ | – | – | – |
-| Meals: settings (prices, cutoff, periods, meal weekdays), one-time import | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
+| Meals: settings (prices, cutoff, periods, meal weekdays, who enters the weekdays, how the lunch is billed), one-time import | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Meals: weekly menu: write, publish / read (a draft only who writes it) | R | R | R | R | R | R | ✓ | R | R | R | ✓ | R | – | – |
 | Meals: staff and guest overview | – | – | – | – | – | ✓ | – | – | – | ✓ | ✓ | – | – | – |
 | Shared devices: pair, list, revoke (step-up to pair) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
@@ -333,7 +333,7 @@ Every change, decision, cancellation or override that affects other people write
 | Absence, leave or late arrival reported by a guardian whom a pickup restriction names, also by phone (`REQ-CUST-SAFE-012`); confirmed or declined | The secretary and every school admin (to-do list live and a notice), nobody else; confirmed: the other guardians with `custody` as in the row above; the person who reported it reads no decision |
 | Decision about such a report (`UJ-03.E8`) | Whoever made it, with the reason; confirmed: the other guardians as in the row above, never the reason; nobody else when the days count already by another report |
 | Report about days that are over taken back by the guardian who sent it (`UJ-03.E8`) | Nobody; the request leaves the to-do lists of the office live; what another guardian reported about the same days stays |
-| Meal, bus or care booking changed by staff; waitlist promotion; overbooking; meal reduction; *Kulanz* | The guardians of that booking (the reduction and the waiver: guardians with `billing`; never the reason; of the waiver of an absent child's lunch a guardian whom a pickup restriction names gets no notice: her page shows it when the day is over) |
+| Meal, bus or care booking changed by staff; waitlist promotion; overbooking; meal reduction; *Kulanz*, also for a month at the flat rate | The guardians of that booking (the reduction and the waiver: guardians with `billing`; never the reason; of the waiver of an absent child's lunch a guardian whom a pickup restriction names gets no notice: her page shows it when the day is over) |
 | A guardian's own meal subscription or single-day meal change; a staff or guest meal; the weekly menu published or changed; the lunch settings changed | Live only (the kitchen count and the other guardians' views follow) |
 | Shared device paired or revoked | Nobody (audit trail; the device shows it) |
 | A child's stored login for an external service changed or emptied (`REQ-CUST-GOV-060`) | The student (with an own login) and the guardians with `custody`, never one whom a pickup restriction names: that it changed and for which service, never a value |

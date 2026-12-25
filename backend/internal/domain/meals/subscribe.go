@@ -130,7 +130,13 @@ func (s *Service) QuoteMeals(ctx context.Context, req *mealsv1.QuoteMealsRequest
 		} else {
 			st.keepEnds(&sub, c)
 		}
+		if err := r.mayPlan(c, before, sub); err != nil {
+			return err
+		}
 		for _, l := range st.quote(sub) {
+			if a, ok := parseAccount(l.Account); ok && a.Kind == accountFlat {
+				continue
+			}
 			out.Meals += int32(l.Quantity)
 			// The amounts are for who pays them.
 			if c.billing {
@@ -138,9 +144,20 @@ func (s *Service) QuoteMeals(ctx context.Context, req *mealsv1.QuoteMealsRequest
 				out.TotalRappen += l.Amount
 			}
 		}
+		if amount, from := st.quoteFlat(sub); !from.IsZero() && c.billing {
+			out.FlatRappen, out.FlatFrom = amount, wireDay(from)
+		}
 		return nil
 	})
 	return out, err
+}
+
+// mayPlan refuses a guardian's plan in a school where the office alone enters the weekdays: she changes the menu of a subscription and nothing else.
+func (r rules) mayPlan(c caller, before *subscription, s subscription) error {
+	if c.staff || !r.ByOffice || before != nil && before.Weekdays == s.Weekdays && before.Kind == s.Kind {
+		return nil
+	}
+	return refused("weekdays_office")
 }
 
 // reduce takes the reduction of a plan: finance and the school admin set it with a reason, for anyone else it stays as it is.
@@ -261,7 +278,10 @@ func (s *Service) SubscribeMeals(ctx context.Context, req *mealsv1.SubscribeMeal
 		}
 		st.keepEnds(&sub, c)
 		sub.StudentID = st.id
-		if len(st.quote(sub)) == 0 {
+		if err := r.mayPlan(c, nil, sub); err != nil {
+			return err
+		}
+		if !st.eatsAtAll(sub) {
 			return refused("no_meals")
 		}
 		if err := start(ctx, tx, now, st, &sub, p.UserID); err != nil {

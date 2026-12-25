@@ -81,6 +81,9 @@ var visitorSettings = [][2]string{
 	{"coach_roles", `INSERT INTO coach_roles (user_id, given_at) SELECT user_id, now() FROM demo_personas LIMIT 1`},
 	{"meal_settings", `UPDATE meal_settings SET cutoff = '07:00', cost_centre = 'x'`},
 	{"meal_prices", `INSERT INTO meal_prices VALUES ('2026-12-01', 1200, 600)`},
+	{"meal_flat_rates", `WITH b AS (INSERT INTO meal_billing VALUES ('2027-09-01', 'FLAT') RETURNING valid_from) INSERT INTO meal_flat_rates SELECT valid_from, 1, 5, 5 FROM b`},
+	{"meal_billing", `INSERT INTO meal_billing VALUES ('2027-10-01', 'NONE')`},
+	{"staff_subscriptions", `INSERT INTO staff_subscriptions (user_id, weekdays, menu, first_day, created_at) SELECT user_id, 1, 'VEGAN', '2028-01-01', now() FROM users WHERE roles & 8 <> 0 LIMIT 1`},
 	{"meal_weekdays", `INSERT INTO meal_weekdays (weekdays) VALUES (1)`},
 	{"menu_dishes", `WITH m AS (INSERT INTO menus (week_start, updated_at) VALUES ('2026-11-02', now()) RETURNING week_start)
 		INSERT INTO menu_dishes (week_start, meal_date, menu, dish) SELECT week_start, week_start, 'VEGAN', 'x' FROM m`},

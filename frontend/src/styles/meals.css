@@ -288,3 +288,12 @@
     align-items: start;
   }
 }
+
+/* The flat rate: a row for each number of weekdays, the amounts of the pupils and of the staff. */
+.sk-ml-rates {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  max-width: 480px;
+}

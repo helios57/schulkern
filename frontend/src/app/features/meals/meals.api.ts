@@ -102,14 +102,19 @@ export class MealsApi {
     );
   }
 
-  /** Saves the settings; prices and weekdays hold from the day on, without one from the next open day. */
-  saveSettings(settings: MealSettings, validFrom: LocalDate | undefined): Promise<SaveMealSettingsResponse> {
-    return this.keys.send('saveMealSettings', { settings, validFrom }, (idempotencyKey) =>
+  /** Saves the settings; prices and weekdays hold from the day on, without one from the next open day, and the billing from the month on. */
+  saveSettings(
+    settings: MealSettings,
+    validFrom: LocalDate | undefined,
+    billingFrom: LocalDate | undefined,
+  ): Promise<SaveMealSettingsResponse> {
+    return this.keys.send('saveMealSettings', { settings, validFrom, billingFrom }, (idempotencyKey) =>
       firstValueFrom(
         this.transport.request(this.service, this.service.methods.saveMealSettings, {
           idempotencyKey,
           settings,
           validFrom,
+          billingFrom,
         }),
       ),
     );

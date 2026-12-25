@@ -42,7 +42,27 @@ const JobVisitRemind = "visits.remind"
 // Visits implements VisitService.
 type Visits struct {
 	corev1.UnimplementedVisitServiceServer
-	run command.Runner
+	run   command.Runner
+	hooks *Hooks
+}
+
+// WithHooks lets the features follow what changes (Hooks.AddFollower).
+func (s *Visits) WithHooks(h *Hooks) *Visits {
+	s.hooks = h
+	return s
+}
+
+// follow tells the features of the day of a visitor who eats along.
+func (s *Visits) follow(ctx context.Context, tx pgx.Tx, now time.Time, visits ...*visit) error {
+	for _, v := range visits {
+		if v == nil || !v.Eats {
+			continue
+		}
+		if err := s.hooks.follow(ctx, tx, now, Moved{First: v.Day, Last: v.Day}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // NewVisits returns the service. wake is the job runner's Wake (nil for none).
@@ -267,6 +287,9 @@ func (s *Visits) SaveVisit(ctx context.Context, req *corev1.SaveVisitRequest) (*
 		if err := remind(ctx, tx, p.UserID, now, v, false); err != nil {
 			return err
 		}
+		if err := s.follow(ctx, tx, now, was, &v); err != nil {
+			return err
+		}
 		return Announce(ctx, tx, now)
 	})
 	if err != nil {
@@ -294,6 +317,9 @@ func (s *Visits) CancelVisit(ctx context.Context, req *corev1.CancelVisitRequest
 			return err
 		}
 		if err := tellChanged(ctx, tx, p.UserID, now, was, nil); err != nil {
+			return err
+		}
+		if err := s.follow(ctx, tx, now, &was); err != nil {
 			return err
 		}
 		return Announce(ctx, tx, now)

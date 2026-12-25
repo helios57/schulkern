@@ -7,6 +7,7 @@ import {
   GetFamilyMealsResponse,
   GetKitchenDayResponse,
   KitchenTagState,
+  MealBillingMode,
   MealDayState,
   MealMenu,
   MealPeriod,
@@ -33,6 +34,7 @@ import { FamilyMealsPage } from './family.page';
 import { MenuPage } from './menu.page';
 import { MealSettingsCard } from './settings-card';
 import { StaffForm } from './staff-form';
+import { StaffWeekly } from './staff-weekly';
 import { StudentMealsView } from './student-meals';
 
 // The pages of the lunch while something else changes: what was typed stays, and what came of a button stands beside it.
@@ -65,6 +67,7 @@ const leo = (subscription?: MealSubscription) =>
     studentId: 'leo',
     firstName: 'Leo',
     siteId: 'a',
+    mayWeekdays: true,
     subscriptions: subscription ? [subscription] : [],
     days: [10, 12].map((d) => ({
       day: day(d),
@@ -182,6 +185,84 @@ describe('the pages of the lunch', () => {
     await settle();
     expect((at('staff.site') as HTMLSelectElement).value).toBe('b');
     expect((at('staff.guest.name') as HTMLInputElement).value).toBe('Frau Muster');
+  });
+
+  it('leaves a guardian the menu and the single days where the office enters the weekdays, and says what a month costs', async () => {
+    const flat = MealRules.fromPartial({
+      ...rules(),
+      weekdaysByOffice: true,
+      officePhone: '+41260000100',
+      billing: {
+        mode: MealBillingMode.MEAL_BILLING_MODE_FLAT,
+        rates: [
+          { weekdays: 0, priceRappen: 950n },
+          { weekdays: 2, priceRappen: 7500n },
+        ],
+      },
+      nextBilling: {
+        mode: MealBillingMode.MEAL_BILLING_MODE_PER_MEAL,
+        validFrom: { year: 2027, month: 2, day: 1 },
+      },
+    });
+    const hers = { ...leo(abo('one', [2, 4])), mayWeekdays: false, endDays: [day(30)], showsBilling: true };
+    const { el, at, fixture } = await render(StudentMealsView, MealsApi, {}, { student: hers, rules: flat });
+    expect(at('meals.byOffice')!.textContent).toContain('Die Wochentage trägt das Schulbüro ein.');
+    expect(at('meals.byOffice.call')!.getAttribute('href')).toBe('tel:+41260000100');
+    expect(at('meals.edit')!.textContent).toContain('Menü ändern');
+    expect(at('meals.end')).toBeNull();
+    expect(at('meals.subscription')!.textContent).toContain('CHF 75.00 pro Monat');
+    expect(at('meals.subscription')!.textContent).toContain('CHF 9.50 pro Mahlzeit');
+    expect(at('meals.extra.help')!.textContent).toContain('inbegriffen');
+    // Not billed in Schulkern: no price and no bill anywhere.
+    fixture.componentRef.setInput('rules', {
+      ...flat,
+      nextBilling: undefined,
+      billing: { mode: MealBillingMode.MEAL_BILLING_MODE_NONE, rates: [], validFrom: undefined },
+    });
+    await fixture.whenStable();
+    expect(el.textContent).not.toContain('CHF');
+    expect(at('meals.bill')).toBeNull();
+  });
+
+  it('keeps what is typed for one person and shows nothing of it for the next', async () => {
+    const lunch = (name: string) =>
+      GetMyStaffMealsResponse.fromPartial({
+        name,
+        rules: rules(),
+        mayWeekdays: true,
+        days: [{ day: day(10), weekly: true, open: true }],
+      });
+    const saved: unknown[] = [];
+    let refuse: Error | undefined = new GrpcError(GrpcStatus.ABORTED, 'stale');
+    const api = fakeMenu({
+      mine: (id = '') => lunch(id),
+      saveWeekly: (l: unknown) => {
+        saved.push(l);
+        return refuse ? Promise.reject(refuse) : Promise.resolve();
+      },
+    });
+    const { fixture, el, at, press, type, events, settle } = await render(StaffWeekly, MenuApi, api, {
+      personId: 'Mia Praktikum',
+    });
+    await press('staff.weekly.edit');
+    await press('staff.weekly.day-2');
+    await type('staff.weekly.first', '17.11.2026');
+    events.next({});
+    await settle();
+    expect((at('staff.weekly.first') as HTMLInputElement).value).toBe('17.11.2026');
+    await press('staff.weekly.save');
+    expect(at('staff.weekly.error')!.textContent).toContain('inzwischen');
+    expect((at('staff.weekly.day-2') as HTMLInputElement).checked).toBe(true);
+    refuse = undefined;
+    await press('staff.weekly.save');
+    expect(saved).toHaveLength(2);
+    expect(saved[1]).toMatchObject({ personId: 'Mia Praktikum', weekdays: [2], firstDay: day(17) });
+    expect(at('staff.weekly.form')).toBeNull();
+    await press('staff.weekly.edit');
+    fixture.componentRef.setInput('personId', 'Lukas Meier');
+    await settle();
+    expect(el.textContent).toContain('Lukas Meier');
+    expect(at('staff.weekly.form')).toBeNull();
   });
 
   it('says under the day what came of its button, and keeps the menu of a single meal', async () => {
@@ -697,6 +778,21 @@ describe('the pages of the lunch', () => {
     name = 'Seedorf';
     events.next({});
     await vi.waitFor(() => expect(el.textContent).toContain('Seedorf'));
+  });
+
+  it('opens an amount for every number of weekdays when the school chooses the flat rate', async () => {
+    const { fixture, el, at, press, events } = await render(MealSettingsCard, MenuApi, {});
+    const api = fixture.debugElement.injector.get(MealsApi);
+    const settings = MealSettings.fromPartial({ sites, cutoff: '08:00', nextMonth: { year: 2026, month: 12, day: 1 } });
+    vi.spyOn(api, 'settings').mockImplementation(() => Promise.resolve(settings));
+    events.next({});
+    await vi.waitFor(() => expect(el.textContent).toContain('Lernwil'));
+    await press('settings.meals.edit');
+    await press(`settings.meals.mode-${MealBillingMode.MEAL_BILLING_MODE_FLAT}`);
+    for (const n of [0, 1, 2, 3, 4, 5]) {
+      expect(at(`settings.meals.rate-${n}`)).not.toBeNull();
+      expect(at(`settings.meals.staffRate-${n}`)).not.toBeNull();
+    }
   });
 });
 

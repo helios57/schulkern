@@ -361,7 +361,14 @@ func TestStaff_subscribeAndCancelTellTheGuardians(t *testing.T) {
 	if list, err = l.svc.ListMealSubscriptions(thomas, &mealsv1.ListMealSubscriptionsRequest{}); err != nil || len(list.Rows) != 0 || !proto.Equal(list.Rules.FirstOpenDay, day(2027, 1, 11)) {
 		t.Errorf("in January: %v, %v", list, err)
 	}
+	months := meals.Renderers()[meals.KindWaivedMonth].Render(i18n.DeCH, notify.View{Kind: meals.KindWaivedMonth, Params: notify.Params{After: "2027-02"}, Student: &notify.Student{FirstName: "Leo", Keeps: true}})
+	if months.What != "Der Mittagstisch von Leo im Februar 2027 wird nicht verrechnet." || months.Link != "/meals/children" {
+		t.Errorf("a month taken back: %+v", months)
+	}
 	for kind, r := range meals.Renderers() {
+		if kind == meals.KindWaivedMonth || kind == meals.KindWeekly {
+			continue // about a month, and about no child
+		}
 		text := r.Render(i18n.DeCH, notify.View{Kind: kind, Params: notify.Params{After: "2026-11-03", Subject: "2026-11-03", Message: "Hallo"}, Student: &notify.Student{FirstName: "Leo", Keeps: true}})
 		if !strings.Contains(text.What, "Leo") || !strings.Contains(text.What, "03.11.2026") || !strings.HasSuffix(text.What, "Nachricht dazu: «Hallo»") || text.Link != "/meals/children" {
 			t.Errorf("%s: %+v", kind, text)

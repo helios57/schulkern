@@ -151,6 +151,116 @@ func (MealPeriod) EnumDescriptor() ([]byte, []int) {
 	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{1}
 }
 
+// Who enters the weekdays of the subscriptions, of the pupils and of the staff.
+type MealWeekdaysBy int32
+
+const (
+	// Not set; refused in a request.
+	MealWeekdaysBy_MEAL_WEEKDAYS_BY_UNSPECIFIED MealWeekdaysBy = 0
+	// The family and the office; a member of the staff her own.
+	MealWeekdaysBy_MEAL_WEEKDAYS_BY_FAMILY MealWeekdaysBy = 1
+	// The office alone.
+	MealWeekdaysBy_MEAL_WEEKDAYS_BY_OFFICE MealWeekdaysBy = 2
+)
+
+// Enum value maps for MealWeekdaysBy.
+var (
+	MealWeekdaysBy_name = map[int32]string{
+		0: "MEAL_WEEKDAYS_BY_UNSPECIFIED",
+		1: "MEAL_WEEKDAYS_BY_FAMILY",
+		2: "MEAL_WEEKDAYS_BY_OFFICE",
+	}
+	MealWeekdaysBy_value = map[string]int32{
+		"MEAL_WEEKDAYS_BY_UNSPECIFIED": 0,
+		"MEAL_WEEKDAYS_BY_FAMILY":      1,
+		"MEAL_WEEKDAYS_BY_OFFICE":      2,
+	}
+)
+
+func (x MealWeekdaysBy) Enum() *MealWeekdaysBy {
+	p := new(MealWeekdaysBy)
+	*p = x
+	return p
+}
+
+func (x MealWeekdaysBy) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (MealWeekdaysBy) Descriptor() protoreflect.EnumDescriptor {
+	return file_schulkern_meals_v1_meals_proto_enumTypes[2].Descriptor()
+}
+
+func (MealWeekdaysBy) Type() protoreflect.EnumType {
+	return &file_schulkern_meals_v1_meals_proto_enumTypes[2]
+}
+
+func (x MealWeekdaysBy) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use MealWeekdaysBy.Descriptor instead.
+func (MealWeekdaysBy) EnumDescriptor() ([]byte, []int) {
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{2}
+}
+
+// How the lunch is billed.
+type MealBillingMode int32
+
+const (
+	// Not set; refused in a request.
+	MealBillingMode_MEAL_BILLING_MODE_UNSPECIFIED MealBillingMode = 0
+	// Per meal.
+	MealBillingMode_MEAL_BILLING_MODE_PER_MEAL MealBillingMode = 1
+	// One amount per month by the number of weekdays.
+	MealBillingMode_MEAL_BILLING_MODE_FLAT MealBillingMode = 2
+	// Not in Schulkern: no line is written and no page shows a price.
+	MealBillingMode_MEAL_BILLING_MODE_NONE MealBillingMode = 3
+)
+
+// Enum value maps for MealBillingMode.
+var (
+	MealBillingMode_name = map[int32]string{
+		0: "MEAL_BILLING_MODE_UNSPECIFIED",
+		1: "MEAL_BILLING_MODE_PER_MEAL",
+		2: "MEAL_BILLING_MODE_FLAT",
+		3: "MEAL_BILLING_MODE_NONE",
+	}
+	MealBillingMode_value = map[string]int32{
+		"MEAL_BILLING_MODE_UNSPECIFIED": 0,
+		"MEAL_BILLING_MODE_PER_MEAL":    1,
+		"MEAL_BILLING_MODE_FLAT":        2,
+		"MEAL_BILLING_MODE_NONE":        3,
+	}
+)
+
+func (x MealBillingMode) Enum() *MealBillingMode {
+	p := new(MealBillingMode)
+	*p = x
+	return p
+}
+
+func (x MealBillingMode) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (MealBillingMode) Descriptor() protoreflect.EnumDescriptor {
+	return file_schulkern_meals_v1_meals_proto_enumTypes[3].Descriptor()
+}
+
+func (MealBillingMode) Type() protoreflect.EnumType {
+	return &file_schulkern_meals_v1_meals_proto_enumTypes[3]
+}
+
+func (x MealBillingMode) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use MealBillingMode.Descriptor instead.
+func (MealBillingMode) EnumDescriptor() ([]byte, []int) {
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{3}
+}
+
 // The 14 allergen groups of the Swiss food information ordinance (LIV), numbered in the order of the ordinance;
 // the texts of the app name them.
 type Allergen int32
@@ -237,11 +347,11 @@ func (x Allergen) String() string {
 }
 
 func (Allergen) Descriptor() protoreflect.EnumDescriptor {
-	return file_schulkern_meals_v1_meals_proto_enumTypes[2].Descriptor()
+	return file_schulkern_meals_v1_meals_proto_enumTypes[4].Descriptor()
 }
 
 func (Allergen) Type() protoreflect.EnumType {
-	return &file_schulkern_meals_v1_meals_proto_enumTypes[2]
+	return &file_schulkern_meals_v1_meals_proto_enumTypes[4]
 }
 
 func (x Allergen) Number() protoreflect.EnumNumber {
@@ -250,7 +360,7 @@ func (x Allergen) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Allergen.Descriptor instead.
 func (Allergen) EnumDescriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{2}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{4}
 }
 
 // What a consented tag means for the menu the person eats on the day.
@@ -298,11 +408,11 @@ func (x KitchenTagState) String() string {
 }
 
 func (KitchenTagState) Descriptor() protoreflect.EnumDescriptor {
-	return file_schulkern_meals_v1_meals_proto_enumTypes[3].Descriptor()
+	return file_schulkern_meals_v1_meals_proto_enumTypes[5].Descriptor()
 }
 
 func (KitchenTagState) Type() protoreflect.EnumType {
-	return &file_schulkern_meals_v1_meals_proto_enumTypes[3]
+	return &file_schulkern_meals_v1_meals_proto_enumTypes[5]
 }
 
 func (x KitchenTagState) Number() protoreflect.EnumNumber {
@@ -311,7 +421,7 @@ func (x KitchenTagState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use KitchenTagState.Descriptor instead.
 func (KitchenTagState) EnumDescriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{3}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{5}
 }
 
 // Whose meal it is.
@@ -355,11 +465,11 @@ func (x KitchenGuestKind) String() string {
 }
 
 func (KitchenGuestKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_schulkern_meals_v1_meals_proto_enumTypes[4].Descriptor()
+	return file_schulkern_meals_v1_meals_proto_enumTypes[6].Descriptor()
 }
 
 func (KitchenGuestKind) Type() protoreflect.EnumType {
-	return &file_schulkern_meals_v1_meals_proto_enumTypes[4]
+	return &file_schulkern_meals_v1_meals_proto_enumTypes[6]
 }
 
 func (x KitchenGuestKind) Number() protoreflect.EnumNumber {
@@ -368,7 +478,7 @@ func (x KitchenGuestKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use KitchenGuestKind.Descriptor instead.
 func (KitchenGuestKind) EnumDescriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{4}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{6}
 }
 
 // The state of one meal of a child.
@@ -412,11 +522,11 @@ func (x MealDayState) String() string {
 }
 
 func (MealDayState) Descriptor() protoreflect.EnumDescriptor {
-	return file_schulkern_meals_v1_meals_proto_enumTypes[5].Descriptor()
+	return file_schulkern_meals_v1_meals_proto_enumTypes[7].Descriptor()
 }
 
 func (MealDayState) Type() protoreflect.EnumType {
-	return &file_schulkern_meals_v1_meals_proto_enumTypes[5]
+	return &file_schulkern_meals_v1_meals_proto_enumTypes[7]
 }
 
 func (x MealDayState) Number() protoreflect.EnumNumber {
@@ -425,7 +535,7 @@ func (x MealDayState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use MealDayState.Descriptor instead.
 func (MealDayState) EnumDescriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{5}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{7}
 }
 
 // What a line on *Was verrechnet wird* is.
@@ -473,11 +583,11 @@ func (x MealLineKind) String() string {
 }
 
 func (MealLineKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_schulkern_meals_v1_meals_proto_enumTypes[6].Descriptor()
+	return file_schulkern_meals_v1_meals_proto_enumTypes[8].Descriptor()
 }
 
 func (MealLineKind) Type() protoreflect.EnumType {
-	return &file_schulkern_meals_v1_meals_proto_enumTypes[6]
+	return &file_schulkern_meals_v1_meals_proto_enumTypes[8]
 }
 
 func (x MealLineKind) Number() protoreflect.EnumNumber {
@@ -486,7 +596,7 @@ func (x MealLineKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use MealLineKind.Descriptor instead.
 func (MealLineKind) EnumDescriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{6}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{8}
 }
 
 // The weekdays on which a site serves lunch.
@@ -553,6 +663,134 @@ func (x *MealSite) GetWeekdays() []int32 {
 	return nil
 }
 
+// What the flat rate costs for a number of weekdays.
+type MealFlatRate struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The number of weekdays, 1 to 5; 0 is a single meal of somebody who has no subscription in the month.
+	Weekdays int32 `protobuf:"varint,1,opt,name=weekdays,proto3" json:"weekdays,omitempty"`
+	// The amount for a pupil in Rappen, a multiple of 5; for 0 also that of a guest, and free at 0.
+	PriceRappen int64 `protobuf:"varint,2,opt,name=price_rappen,json=priceRappen,proto3" json:"price_rappen,omitempty"`
+	// The amount for a member of the staff in Rappen, a multiple of 5.
+	StaffPriceRappen int64 `protobuf:"varint,3,opt,name=staff_price_rappen,json=staffPriceRappen,proto3" json:"staff_price_rappen,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *MealFlatRate) Reset() {
+	*x = MealFlatRate{}
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MealFlatRate) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MealFlatRate) ProtoMessage() {}
+
+func (x *MealFlatRate) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MealFlatRate.ProtoReflect.Descriptor instead.
+func (*MealFlatRate) Descriptor() ([]byte, []int) {
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *MealFlatRate) GetWeekdays() int32 {
+	if x != nil {
+		return x.Weekdays
+	}
+	return 0
+}
+
+func (x *MealFlatRate) GetPriceRappen() int64 {
+	if x != nil {
+		return x.PriceRappen
+	}
+	return 0
+}
+
+func (x *MealFlatRate) GetStaffPriceRappen() int64 {
+	if x != nil {
+		return x.StaffPriceRappen
+	}
+	return 0
+}
+
+// How the lunch is billed from the beginning of a month on.
+type MealBilling struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// How.
+	Mode MealBillingMode `protobuf:"varint,1,opt,name=mode,proto3,enum=schulkern.meals.v1.MealBillingMode" json:"mode,omitempty"`
+	// The amounts of the flat rate for 0 to 5 weekdays, in order; none for another mode.
+	Rates []*MealFlatRate `protobuf:"bytes,2,rep,name=rates,proto3" json:"rates,omitempty"`
+	// The first day of the month from which it holds, while that is still to come; unset when it holds already. Not read on a save.
+	ValidFrom     *v1.LocalDate `protobuf:"bytes,3,opt,name=valid_from,json=validFrom,proto3" json:"valid_from,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MealBilling) Reset() {
+	*x = MealBilling{}
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MealBilling) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MealBilling) ProtoMessage() {}
+
+func (x *MealBilling) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MealBilling.ProtoReflect.Descriptor instead.
+func (*MealBilling) Descriptor() ([]byte, []int) {
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *MealBilling) GetMode() MealBillingMode {
+	if x != nil {
+		return x.Mode
+	}
+	return MealBillingMode_MEAL_BILLING_MODE_UNSPECIFIED
+}
+
+func (x *MealBilling) GetRates() []*MealFlatRate {
+	if x != nil {
+		return x.Rates
+	}
+	return nil
+}
+
+func (x *MealBilling) GetValidFrom() *v1.LocalDate {
+	if x != nil {
+		return x.ValidFrom
+	}
+	return nil
+}
+
 // The rules of the school's lunch, from its settings.
 type MealRules struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -567,14 +805,22 @@ type MealRules struct {
 	// The sites by name with their meal weekdays, at least one entry; a page shows sites only from two on.
 	Sites []*MealSite `protobuf:"bytes,5,rep,name=sites,proto3" json:"sites,omitempty"`
 	// Where a guardian writes when she needs the office: the address of the secretary, else of the school admin; empty without one.
-	OfficeEmail   string `protobuf:"bytes,6,opt,name=office_email,json=officeEmail,proto3" json:"office_email,omitempty"`
+	OfficeEmail string `protobuf:"bytes,6,opt,name=office_email,json=officeEmail,proto3" json:"office_email,omitempty"`
+	// The office alone enters the weekdays.
+	WeekdaysByOffice bool `protobuf:"varint,7,opt,name=weekdays_by_office,json=weekdaysByOffice,proto3" json:"weekdays_by_office,omitempty"`
+	// The phone number of the office; empty without one.
+	OfficePhone string `protobuf:"bytes,8,opt,name=office_phone,json=officePhone,proto3" json:"office_phone,omitempty"`
+	// How the lunch is billed on the first open day.
+	Billing *MealBilling `protobuf:"bytes,9,opt,name=billing,proto3" json:"billing,omitempty"`
+	// How it will be billed after that; unset when nothing else is planned.
+	NextBilling   *MealBilling `protobuf:"bytes,10,opt,name=next_billing,json=nextBilling,proto3" json:"next_billing,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *MealRules) Reset() {
 	*x = MealRules{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[1]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -586,7 +832,7 @@ func (x *MealRules) String() string {
 func (*MealRules) ProtoMessage() {}
 
 func (x *MealRules) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[1]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -599,7 +845,7 @@ func (x *MealRules) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MealRules.ProtoReflect.Descriptor instead.
 func (*MealRules) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{1}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *MealRules) GetPriceRappen() int64 {
@@ -644,6 +890,34 @@ func (x *MealRules) GetOfficeEmail() string {
 	return ""
 }
 
+func (x *MealRules) GetWeekdaysByOffice() bool {
+	if x != nil {
+		return x.WeekdaysByOffice
+	}
+	return false
+}
+
+func (x *MealRules) GetOfficePhone() string {
+	if x != nil {
+		return x.OfficePhone
+	}
+	return ""
+}
+
+func (x *MealRules) GetBilling() *MealBilling {
+	if x != nil {
+		return x.Billing
+	}
+	return nil
+}
+
+func (x *MealRules) GetNextBilling() *MealBilling {
+	if x != nil {
+		return x.NextBilling
+	}
+	return nil
+}
+
 // One subscription of a child.
 type MealSubscription struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -680,7 +954,7 @@ type MealSubscription struct {
 
 func (x *MealSubscription) Reset() {
 	*x = MealSubscription{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[2]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -692,7 +966,7 @@ func (x *MealSubscription) String() string {
 func (*MealSubscription) ProtoMessage() {}
 
 func (x *MealSubscription) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[2]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -705,7 +979,7 @@ func (x *MealSubscription) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MealSubscription.ProtoReflect.Descriptor instead.
 func (*MealSubscription) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{2}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *MealSubscription) GetSubscriptionId() string {
@@ -828,7 +1102,7 @@ type MealDay struct {
 
 func (x *MealDay) Reset() {
 	*x = MealDay{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[3]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -840,7 +1114,7 @@ func (x *MealDay) String() string {
 func (*MealDay) ProtoMessage() {}
 
 func (x *MealDay) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[3]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -853,7 +1127,7 @@ func (x *MealDay) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MealDay.ProtoReflect.Descriptor instead.
 func (*MealDay) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{3}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *MealDay) GetDay() *v1.LocalDate {
@@ -955,14 +1229,18 @@ type MealLine struct {
 	// What the reduction takes off in Rappen, negative on a charge; 0 without one.
 	DiscountRappen int64 `protobuf:"varint,12,opt,name=discount_rappen,json=discountRappen,proto3" json:"discount_rappen,omitempty"`
 	// The last day of the subscription, on the credit for its end; unset otherwise.
-	EndsOn        *v1.LocalDate `protobuf:"bytes,13,opt,name=ends_on,json=endsOn,proto3" json:"ends_on,omitempty"`
+	EndsOn *v1.LocalDate `protobuf:"bytes,13,opt,name=ends_on,json=endsOn,proto3" json:"ends_on,omitempty"`
+	// The number of weekdays of a month at the flat rate; 0 for a line that bills meals.
+	FlatWeekdays int32 `protobuf:"varint,14,opt,name=flat_weekdays,json=flatWeekdays,proto3" json:"flat_weekdays,omitempty"`
+	// The caller can take back the whole month at the flat rate now (WaiveMeal with a day of the month).
+	CanWaive      bool `protobuf:"varint,15,opt,name=can_waive,json=canWaive,proto3" json:"can_waive,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *MealLine) Reset() {
 	*x = MealLine{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[4]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -974,7 +1252,7 @@ func (x *MealLine) String() string {
 func (*MealLine) ProtoMessage() {}
 
 func (x *MealLine) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[4]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -987,7 +1265,7 @@ func (x *MealLine) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MealLine.ProtoReflect.Descriptor instead.
 func (*MealLine) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{4}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *MealLine) GetKind() MealLineKind {
@@ -1081,6 +1359,20 @@ func (x *MealLine) GetEndsOn() *v1.LocalDate {
 	return nil
 }
 
+func (x *MealLine) GetFlatWeekdays() int32 {
+	if x != nil {
+		return x.FlatWeekdays
+	}
+	return 0
+}
+
+func (x *MealLine) GetCanWaive() bool {
+	if x != nil {
+		return x.CanWaive
+	}
+	return false
+}
+
 // The lunch of one child.
 type StudentMeals struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1109,14 +1401,16 @@ type StudentMeals struct {
 	// The next ends of a billing period that a guardian may choose as the last day; none while the last subscription ends by itself.
 	EndDays []*v1.LocalDate `protobuf:"bytes,12,rep,name=end_days,json=endDays,proto3" json:"end_days,omitempty"`
 	// The caller reads the lunch and changes nothing: the page says that the school does it with her by phone, never why (REQ-CUST-SAFE-012).
-	ByPhone       bool `protobuf:"varint,13,opt,name=by_phone,json=byPhone,proto3" json:"by_phone,omitempty"`
+	ByPhone bool `protobuf:"varint,13,opt,name=by_phone,json=byPhone,proto3" json:"by_phone,omitempty"`
+	// The caller may enter the weekdays, and begin and end a subscription.
+	MayWeekdays   bool `protobuf:"varint,14,opt,name=may_weekdays,json=mayWeekdays,proto3" json:"may_weekdays,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *StudentMeals) Reset() {
 	*x = StudentMeals{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[5]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1128,7 +1422,7 @@ func (x *StudentMeals) String() string {
 func (*StudentMeals) ProtoMessage() {}
 
 func (x *StudentMeals) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[5]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1141,7 +1435,7 @@ func (x *StudentMeals) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StudentMeals.ProtoReflect.Descriptor instead.
 func (*StudentMeals) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{5}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *StudentMeals) GetStudentId() string {
@@ -1235,6 +1529,13 @@ func (x *StudentMeals) GetByPhone() bool {
 	return false
 }
 
+func (x *StudentMeals) GetMayWeekdays() bool {
+	if x != nil {
+		return x.MayWeekdays
+	}
+	return false
+}
+
 // Asks for the lunch of the own children.
 type GetFamilyMealsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1246,7 +1547,7 @@ type GetFamilyMealsRequest struct {
 
 func (x *GetFamilyMealsRequest) Reset() {
 	*x = GetFamilyMealsRequest{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[6]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1258,7 +1559,7 @@ func (x *GetFamilyMealsRequest) String() string {
 func (*GetFamilyMealsRequest) ProtoMessage() {}
 
 func (x *GetFamilyMealsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[6]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1271,7 +1572,7 @@ func (x *GetFamilyMealsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFamilyMealsRequest.ProtoReflect.Descriptor instead.
 func (*GetFamilyMealsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{6}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetFamilyMealsRequest) GetView() v11.Role {
@@ -1294,7 +1595,7 @@ type GetFamilyMealsResponse struct {
 
 func (x *GetFamilyMealsResponse) Reset() {
 	*x = GetFamilyMealsResponse{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[7]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1306,7 +1607,7 @@ func (x *GetFamilyMealsResponse) String() string {
 func (*GetFamilyMealsResponse) ProtoMessage() {}
 
 func (x *GetFamilyMealsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[7]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1319,7 +1620,7 @@ func (x *GetFamilyMealsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFamilyMealsResponse.ProtoReflect.Descriptor instead.
 func (*GetFamilyMealsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{7}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetFamilyMealsResponse) GetRules() *MealRules {
@@ -1345,7 +1646,7 @@ type ListMealSubscriptionsRequest struct {
 
 func (x *ListMealSubscriptionsRequest) Reset() {
 	*x = ListMealSubscriptionsRequest{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[8]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1357,7 +1658,7 @@ func (x *ListMealSubscriptionsRequest) String() string {
 func (*ListMealSubscriptionsRequest) ProtoMessage() {}
 
 func (x *ListMealSubscriptionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[8]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1370,7 +1671,7 @@ func (x *ListMealSubscriptionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMealSubscriptionsRequest.ProtoReflect.Descriptor instead.
 func (*ListMealSubscriptionsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{8}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{10}
 }
 
 // One row of the list of subscriptions.
@@ -1392,7 +1693,7 @@ type MealSubscriptionRow struct {
 
 func (x *MealSubscriptionRow) Reset() {
 	*x = MealSubscriptionRow{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[9]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1404,7 +1705,7 @@ func (x *MealSubscriptionRow) String() string {
 func (*MealSubscriptionRow) ProtoMessage() {}
 
 func (x *MealSubscriptionRow) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[9]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1417,7 +1718,7 @@ func (x *MealSubscriptionRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MealSubscriptionRow.ProtoReflect.Descriptor instead.
 func (*MealSubscriptionRow) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{9}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *MealSubscriptionRow) GetStudentId() string {
@@ -1468,7 +1769,7 @@ type ListMealSubscriptionsResponse struct {
 
 func (x *ListMealSubscriptionsResponse) Reset() {
 	*x = ListMealSubscriptionsResponse{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[10]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1480,7 +1781,7 @@ func (x *ListMealSubscriptionsResponse) String() string {
 func (*ListMealSubscriptionsResponse) ProtoMessage() {}
 
 func (x *ListMealSubscriptionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[10]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1493,7 +1794,7 @@ func (x *ListMealSubscriptionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMealSubscriptionsResponse.ProtoReflect.Descriptor instead.
 func (*ListMealSubscriptionsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{10}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ListMealSubscriptionsResponse) GetRules() *MealRules {
@@ -1527,7 +1828,7 @@ type ConfirmWeekdaysRequest struct {
 
 func (x *ConfirmWeekdaysRequest) Reset() {
 	*x = ConfirmWeekdaysRequest{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[11]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1539,7 +1840,7 @@ func (x *ConfirmWeekdaysRequest) String() string {
 func (*ConfirmWeekdaysRequest) ProtoMessage() {}
 
 func (x *ConfirmWeekdaysRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[11]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1552,7 +1853,7 @@ func (x *ConfirmWeekdaysRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfirmWeekdaysRequest.ProtoReflect.Descriptor instead.
 func (*ConfirmWeekdaysRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{11}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ConfirmWeekdaysRequest) GetIdempotencyKey() string {
@@ -1594,7 +1895,7 @@ type ConfirmWeekdaysResponse struct {
 
 func (x *ConfirmWeekdaysResponse) Reset() {
 	*x = ConfirmWeekdaysResponse{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[12]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1606,7 +1907,7 @@ func (x *ConfirmWeekdaysResponse) String() string {
 func (*ConfirmWeekdaysResponse) ProtoMessage() {}
 
 func (x *ConfirmWeekdaysResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[12]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1619,7 +1920,7 @@ func (x *ConfirmWeekdaysResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfirmWeekdaysResponse.ProtoReflect.Descriptor instead.
 func (*ConfirmWeekdaysResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{12}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ConfirmWeekdaysResponse) GetStudent() *StudentMeals {
@@ -1642,7 +1943,7 @@ type GetStudentMealsRequest struct {
 
 func (x *GetStudentMealsRequest) Reset() {
 	*x = GetStudentMealsRequest{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[13]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1654,7 +1955,7 @@ func (x *GetStudentMealsRequest) String() string {
 func (*GetStudentMealsRequest) ProtoMessage() {}
 
 func (x *GetStudentMealsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[13]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1667,7 +1968,7 @@ func (x *GetStudentMealsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetStudentMealsRequest.ProtoReflect.Descriptor instead.
 func (*GetStudentMealsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{13}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *GetStudentMealsRequest) GetStudentId() string {
@@ -1697,7 +1998,7 @@ type GetStudentMealsResponse struct {
 
 func (x *GetStudentMealsResponse) Reset() {
 	*x = GetStudentMealsResponse{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[14]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1709,7 +2010,7 @@ func (x *GetStudentMealsResponse) String() string {
 func (*GetStudentMealsResponse) ProtoMessage() {}
 
 func (x *GetStudentMealsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[14]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1722,7 +2023,7 @@ func (x *GetStudentMealsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetStudentMealsResponse.ProtoReflect.Descriptor instead.
 func (*GetStudentMealsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{14}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetStudentMealsResponse) GetRules() *MealRules {
@@ -1762,7 +2063,7 @@ type MealPlan struct {
 
 func (x *MealPlan) Reset() {
 	*x = MealPlan{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[15]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1774,7 +2075,7 @@ func (x *MealPlan) String() string {
 func (*MealPlan) ProtoMessage() {}
 
 func (x *MealPlan) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[15]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1787,7 +2088,7 @@ func (x *MealPlan) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MealPlan.ProtoReflect.Descriptor instead.
 func (*MealPlan) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{15}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *MealPlan) GetWeekdays() []int32 {
@@ -1857,7 +2158,7 @@ type QuoteMealsRequest struct {
 
 func (x *QuoteMealsRequest) Reset() {
 	*x = QuoteMealsRequest{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[16]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1869,7 +2170,7 @@ func (x *QuoteMealsRequest) String() string {
 func (*QuoteMealsRequest) ProtoMessage() {}
 
 func (x *QuoteMealsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[16]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1882,7 +2183,7 @@ func (x *QuoteMealsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuoteMealsRequest.ProtoReflect.Descriptor instead.
 func (*QuoteMealsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{16}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *QuoteMealsRequest) GetStudentId() string {
@@ -1921,14 +2222,18 @@ type QuoteMealsResponse struct {
 	// Their sum in Rappen.
 	TotalRappen int64 `protobuf:"varint,2,opt,name=total_rappen,json=totalRappen,proto3" json:"total_rappen,omitempty"`
 	// The number of meals.
-	Meals         int32 `protobuf:"varint,3,opt,name=meals,proto3" json:"meals,omitempty"`
+	Meals int32 `protobuf:"varint,3,opt,name=meals,proto3" json:"meals,omitempty"`
+	// What a month at the flat rate costs, with the reduction; 0 where no month of the subscription has one, or for who does not pay.
+	FlatRappen int64 `protobuf:"varint,4,opt,name=flat_rappen,json=flatRappen,proto3" json:"flat_rappen,omitempty"`
+	// The first day of the first month at the flat rate.
+	FlatFrom      *v1.LocalDate `protobuf:"bytes,5,opt,name=flat_from,json=flatFrom,proto3" json:"flat_from,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *QuoteMealsResponse) Reset() {
 	*x = QuoteMealsResponse{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[17]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1940,7 +2245,7 @@ func (x *QuoteMealsResponse) String() string {
 func (*QuoteMealsResponse) ProtoMessage() {}
 
 func (x *QuoteMealsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[17]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1953,7 +2258,7 @@ func (x *QuoteMealsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuoteMealsResponse.ProtoReflect.Descriptor instead.
 func (*QuoteMealsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{17}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *QuoteMealsResponse) GetLines() []*MealLine {
@@ -1977,6 +2282,20 @@ func (x *QuoteMealsResponse) GetMeals() int32 {
 	return 0
 }
 
+func (x *QuoteMealsResponse) GetFlatRappen() int64 {
+	if x != nil {
+		return x.FlatRappen
+	}
+	return 0
+}
+
+func (x *QuoteMealsResponse) GetFlatFrom() *v1.LocalDate {
+	if x != nil {
+		return x.FlatFrom
+	}
+	return nil
+}
+
 // Subscribes a child.
 type SubscribeMealsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1996,7 +2315,7 @@ type SubscribeMealsRequest struct {
 
 func (x *SubscribeMealsRequest) Reset() {
 	*x = SubscribeMealsRequest{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[18]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2008,7 +2327,7 @@ func (x *SubscribeMealsRequest) String() string {
 func (*SubscribeMealsRequest) ProtoMessage() {}
 
 func (x *SubscribeMealsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[18]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2021,7 +2340,7 @@ func (x *SubscribeMealsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubscribeMealsRequest.ProtoReflect.Descriptor instead.
 func (*SubscribeMealsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{18}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SubscribeMealsRequest) GetIdempotencyKey() string {
@@ -2070,7 +2389,7 @@ type SubscribeMealsResponse struct {
 
 func (x *SubscribeMealsResponse) Reset() {
 	*x = SubscribeMealsResponse{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[19]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2082,7 +2401,7 @@ func (x *SubscribeMealsResponse) String() string {
 func (*SubscribeMealsResponse) ProtoMessage() {}
 
 func (x *SubscribeMealsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[19]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2095,7 +2414,7 @@ func (x *SubscribeMealsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubscribeMealsResponse.ProtoReflect.Descriptor instead.
 func (*SubscribeMealsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{19}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *SubscribeMealsResponse) GetStudent() *StudentMeals {
@@ -2126,7 +2445,7 @@ type ChangeMealsRequest struct {
 
 func (x *ChangeMealsRequest) Reset() {
 	*x = ChangeMealsRequest{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[20]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2138,7 +2457,7 @@ func (x *ChangeMealsRequest) String() string {
 func (*ChangeMealsRequest) ProtoMessage() {}
 
 func (x *ChangeMealsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[20]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2151,7 +2470,7 @@ func (x *ChangeMealsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangeMealsRequest.ProtoReflect.Descriptor instead.
 func (*ChangeMealsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{20}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ChangeMealsRequest) GetIdempotencyKey() string {
@@ -2207,7 +2526,7 @@ type ChangeMealsResponse struct {
 
 func (x *ChangeMealsResponse) Reset() {
 	*x = ChangeMealsResponse{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[21]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2219,7 +2538,7 @@ func (x *ChangeMealsResponse) String() string {
 func (*ChangeMealsResponse) ProtoMessage() {}
 
 func (x *ChangeMealsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[21]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2232,7 +2551,7 @@ func (x *ChangeMealsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangeMealsResponse.ProtoReflect.Descriptor instead.
 func (*ChangeMealsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{21}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ChangeMealsResponse) GetStudent() *StudentMeals {
@@ -2265,7 +2584,7 @@ type EndMealsRequest struct {
 
 func (x *EndMealsRequest) Reset() {
 	*x = EndMealsRequest{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[22]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2277,7 +2596,7 @@ func (x *EndMealsRequest) String() string {
 func (*EndMealsRequest) ProtoMessage() {}
 
 func (x *EndMealsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[22]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2290,7 +2609,7 @@ func (x *EndMealsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EndMealsRequest.ProtoReflect.Descriptor instead.
 func (*EndMealsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{22}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *EndMealsRequest) GetIdempotencyKey() string {
@@ -2353,7 +2672,7 @@ type EndMealsResponse struct {
 
 func (x *EndMealsResponse) Reset() {
 	*x = EndMealsResponse{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[23]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2365,7 +2684,7 @@ func (x *EndMealsResponse) String() string {
 func (*EndMealsResponse) ProtoMessage() {}
 
 func (x *EndMealsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[23]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2378,7 +2697,7 @@ func (x *EndMealsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EndMealsResponse.ProtoReflect.Descriptor instead.
 func (*EndMealsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{23}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *EndMealsResponse) GetStudent() *StudentMeals {
@@ -2397,7 +2716,7 @@ type ListMealStudentsRequest struct {
 
 func (x *ListMealStudentsRequest) Reset() {
 	*x = ListMealStudentsRequest{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[24]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2409,7 +2728,7 @@ func (x *ListMealStudentsRequest) String() string {
 func (*ListMealStudentsRequest) ProtoMessage() {}
 
 func (x *ListMealStudentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[24]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2422,7 +2741,7 @@ func (x *ListMealStudentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMealStudentsRequest.ProtoReflect.Descriptor instead.
 func (*ListMealStudentsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{24}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{26}
 }
 
 // A student to sign up.
@@ -2442,7 +2761,7 @@ type MealStudent struct {
 
 func (x *MealStudent) Reset() {
 	*x = MealStudent{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[25]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2454,7 +2773,7 @@ func (x *MealStudent) String() string {
 func (*MealStudent) ProtoMessage() {}
 
 func (x *MealStudent) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[25]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2467,7 +2786,7 @@ func (x *MealStudent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MealStudent.ProtoReflect.Descriptor instead.
 func (*MealStudent) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{25}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *MealStudent) GetStudentId() string {
@@ -2509,7 +2828,7 @@ type ListMealStudentsResponse struct {
 
 func (x *ListMealStudentsResponse) Reset() {
 	*x = ListMealStudentsResponse{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[26]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2521,7 +2840,7 @@ func (x *ListMealStudentsResponse) String() string {
 func (*ListMealStudentsResponse) ProtoMessage() {}
 
 func (x *ListMealStudentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[26]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2534,7 +2853,7 @@ func (x *ListMealStudentsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMealStudentsResponse.ProtoReflect.Descriptor instead.
 func (*ListMealStudentsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{26}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ListMealStudentsResponse) GetStudents() []*MealStudent {
@@ -2563,7 +2882,7 @@ type AddMealRequest struct {
 
 func (x *AddMealRequest) Reset() {
 	*x = AddMealRequest{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[27]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2575,7 +2894,7 @@ func (x *AddMealRequest) String() string {
 func (*AddMealRequest) ProtoMessage() {}
 
 func (x *AddMealRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[27]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2588,7 +2907,7 @@ func (x *AddMealRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddMealRequest.ProtoReflect.Descriptor instead.
 func (*AddMealRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{27}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *AddMealRequest) GetIdempotencyKey() string {
@@ -2637,7 +2956,7 @@ type AddMealResponse struct {
 
 func (x *AddMealResponse) Reset() {
 	*x = AddMealResponse{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[28]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2649,7 +2968,7 @@ func (x *AddMealResponse) String() string {
 func (*AddMealResponse) ProtoMessage() {}
 
 func (x *AddMealResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[28]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2662,7 +2981,7 @@ func (x *AddMealResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddMealResponse.ProtoReflect.Descriptor instead.
 func (*AddMealResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{28}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *AddMealResponse) GetStudent() *StudentMeals {
@@ -2689,7 +3008,7 @@ type CancelMealRequest struct {
 
 func (x *CancelMealRequest) Reset() {
 	*x = CancelMealRequest{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[29]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2701,7 +3020,7 @@ func (x *CancelMealRequest) String() string {
 func (*CancelMealRequest) ProtoMessage() {}
 
 func (x *CancelMealRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[29]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2714,7 +3033,7 @@ func (x *CancelMealRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelMealRequest.ProtoReflect.Descriptor instead.
 func (*CancelMealRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{29}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *CancelMealRequest) GetIdempotencyKey() string {
@@ -2756,7 +3075,7 @@ type CancelMealResponse struct {
 
 func (x *CancelMealResponse) Reset() {
 	*x = CancelMealResponse{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[30]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2768,7 +3087,7 @@ func (x *CancelMealResponse) String() string {
 func (*CancelMealResponse) ProtoMessage() {}
 
 func (x *CancelMealResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[30]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2781,7 +3100,7 @@ func (x *CancelMealResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelMealResponse.ProtoReflect.Descriptor instead.
 func (*CancelMealResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{30}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *CancelMealResponse) GetStudent() *StudentMeals {
@@ -2798,7 +3117,7 @@ type WaiveMealRequest struct {
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The student.
 	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	// The day of the meal.
+	// The day of the meal; with the flat rate a day of the month that is taken back whole.
 	Day *v1.LocalDate `protobuf:"bytes,3,opt,name=day,proto3" json:"day,omitempty"`
 	// Why; required, at most 500 characters. It goes to the audit trail only.
 	Reason string `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
@@ -2810,7 +3129,7 @@ type WaiveMealRequest struct {
 
 func (x *WaiveMealRequest) Reset() {
 	*x = WaiveMealRequest{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[31]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2822,7 +3141,7 @@ func (x *WaiveMealRequest) String() string {
 func (*WaiveMealRequest) ProtoMessage() {}
 
 func (x *WaiveMealRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[31]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2835,7 +3154,7 @@ func (x *WaiveMealRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WaiveMealRequest.ProtoReflect.Descriptor instead.
 func (*WaiveMealRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{31}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *WaiveMealRequest) GetIdempotencyKey() string {
@@ -2884,7 +3203,7 @@ type WaiveMealResponse struct {
 
 func (x *WaiveMealResponse) Reset() {
 	*x = WaiveMealResponse{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[32]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2896,7 +3215,7 @@ func (x *WaiveMealResponse) String() string {
 func (*WaiveMealResponse) ProtoMessage() {}
 
 func (x *WaiveMealResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[32]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2909,7 +3228,7 @@ func (x *WaiveMealResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WaiveMealResponse.ProtoReflect.Descriptor instead.
 func (*WaiveMealResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{32}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *WaiveMealResponse) GetStudent() *StudentMeals {
@@ -2932,7 +3251,7 @@ type GetKitchenDayRequest struct {
 
 func (x *GetKitchenDayRequest) Reset() {
 	*x = GetKitchenDayRequest{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[33]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2944,7 +3263,7 @@ func (x *GetKitchenDayRequest) String() string {
 func (*GetKitchenDayRequest) ProtoMessage() {}
 
 func (x *GetKitchenDayRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[33]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2957,7 +3276,7 @@ func (x *GetKitchenDayRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetKitchenDayRequest.ProtoReflect.Descriptor instead.
 func (*GetKitchenDayRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{33}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *GetKitchenDayRequest) GetDay() *v1.LocalDate {
@@ -2987,7 +3306,7 @@ type KitchenTag struct {
 
 func (x *KitchenTag) Reset() {
 	*x = KitchenTag{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[34]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2999,7 +3318,7 @@ func (x *KitchenTag) String() string {
 func (*KitchenTag) ProtoMessage() {}
 
 func (x *KitchenTag) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[34]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3012,7 +3331,7 @@ func (x *KitchenTag) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KitchenTag.ProtoReflect.Descriptor instead.
 func (*KitchenTag) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{34}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *KitchenTag) GetAllergen() Allergen {
@@ -3046,7 +3365,7 @@ type KitchenGuest struct {
 
 func (x *KitchenGuest) Reset() {
 	*x = KitchenGuest{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[35]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3058,7 +3377,7 @@ func (x *KitchenGuest) String() string {
 func (*KitchenGuest) ProtoMessage() {}
 
 func (x *KitchenGuest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[35]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3071,7 +3390,7 @@ func (x *KitchenGuest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KitchenGuest.ProtoReflect.Descriptor instead.
 func (*KitchenGuest) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{35}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *KitchenGuest) GetName() string {
@@ -3121,7 +3440,7 @@ type KitchenTotal struct {
 
 func (x *KitchenTotal) Reset() {
 	*x = KitchenTotal{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[36]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3133,7 +3452,7 @@ func (x *KitchenTotal) String() string {
 func (*KitchenTotal) ProtoMessage() {}
 
 func (x *KitchenTotal) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[36]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3146,7 +3465,7 @@ func (x *KitchenTotal) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KitchenTotal.ProtoReflect.Descriptor instead.
 func (*KitchenTotal) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{36}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *KitchenTotal) GetMenu() MealMenu {
@@ -3207,7 +3526,7 @@ type GetKitchenDayResponse struct {
 
 func (x *GetKitchenDayResponse) Reset() {
 	*x = GetKitchenDayResponse{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[37]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3219,7 +3538,7 @@ func (x *GetKitchenDayResponse) String() string {
 func (*GetKitchenDayResponse) ProtoMessage() {}
 
 func (x *GetKitchenDayResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[37]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3232,7 +3551,7 @@ func (x *GetKitchenDayResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetKitchenDayResponse.ProtoReflect.Descriptor instead.
 func (*GetKitchenDayResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{37}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *GetKitchenDayResponse) GetDay() *v1.LocalDate {
@@ -3295,7 +3614,7 @@ type StudentMealsChanged struct {
 
 func (x *StudentMealsChanged) Reset() {
 	*x = StudentMealsChanged{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[38]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3307,7 +3626,7 @@ func (x *StudentMealsChanged) String() string {
 func (*StudentMealsChanged) ProtoMessage() {}
 
 func (x *StudentMealsChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[38]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3320,7 +3639,7 @@ func (x *StudentMealsChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StudentMealsChanged.ProtoReflect.Descriptor instead.
 func (*StudentMealsChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{38}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *StudentMealsChanged) GetStudentId() string {
@@ -3343,7 +3662,7 @@ type KitchenChanged struct {
 
 func (x *KitchenChanged) Reset() {
 	*x = KitchenChanged{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[39]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3355,7 +3674,7 @@ func (x *KitchenChanged) String() string {
 func (*KitchenChanged) ProtoMessage() {}
 
 func (x *KitchenChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[39]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3368,7 +3687,7 @@ func (x *KitchenChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KitchenChanged.ProtoReflect.Descriptor instead.
 func (*KitchenChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{39}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *KitchenChanged) GetFirstDay() *v1.LocalDate {
@@ -3394,7 +3713,7 @@ type MealSettingsChanged struct {
 
 func (x *MealSettingsChanged) Reset() {
 	*x = MealSettingsChanged{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[40]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3406,7 +3725,7 @@ func (x *MealSettingsChanged) String() string {
 func (*MealSettingsChanged) ProtoMessage() {}
 
 func (x *MealSettingsChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[40]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3419,7 +3738,7 @@ func (x *MealSettingsChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MealSettingsChanged.ProtoReflect.Descriptor instead.
 func (*MealSettingsChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{40}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{42}
 }
 
 // The lunch settings of the school.
@@ -3440,14 +3759,20 @@ type MealSettings struct {
 	// The version of the settings: saving sends the one the form was opened with.
 	Version int64 `protobuf:"varint,7,opt,name=version,proto3" json:"version,omitempty"`
 	// The day from which the prices and weekdays shown hold, while it is still to come; unset when they hold already. Not read on a save.
-	ValidFrom     *v1.LocalDate `protobuf:"bytes,8,opt,name=valid_from,json=validFrom,proto3" json:"valid_from,omitempty"`
+	ValidFrom *v1.LocalDate `protobuf:"bytes,8,opt,name=valid_from,json=validFrom,proto3" json:"valid_from,omitempty"`
+	// Who enters the weekdays; unset on a save keeps what holds.
+	WeekdaysBy MealWeekdaysBy `protobuf:"varint,9,opt,name=weekdays_by,json=weekdaysBy,proto3,enum=schulkern.meals.v1.MealWeekdaysBy" json:"weekdays_by,omitempty"`
+	// How the lunch is billed in the end; unset on a save keeps what holds.
+	Billing *MealBilling `protobuf:"bytes,10,opt,name=billing,proto3" json:"billing,omitempty"`
+	// The first day of the first month from which the billing can change. Not read on a save.
+	NextMonth     *v1.LocalDate `protobuf:"bytes,11,opt,name=next_month,json=nextMonth,proto3" json:"next_month,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *MealSettings) Reset() {
 	*x = MealSettings{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[41]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3459,7 +3784,7 @@ func (x *MealSettings) String() string {
 func (*MealSettings) ProtoMessage() {}
 
 func (x *MealSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[41]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3472,7 +3797,7 @@ func (x *MealSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MealSettings.ProtoReflect.Descriptor instead.
 func (*MealSettings) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{41}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *MealSettings) GetPriceRappen() int64 {
@@ -3531,6 +3856,27 @@ func (x *MealSettings) GetValidFrom() *v1.LocalDate {
 	return nil
 }
 
+func (x *MealSettings) GetWeekdaysBy() MealWeekdaysBy {
+	if x != nil {
+		return x.WeekdaysBy
+	}
+	return MealWeekdaysBy_MEAL_WEEKDAYS_BY_UNSPECIFIED
+}
+
+func (x *MealSettings) GetBilling() *MealBilling {
+	if x != nil {
+		return x.Billing
+	}
+	return nil
+}
+
+func (x *MealSettings) GetNextMonth() *v1.LocalDate {
+	if x != nil {
+		return x.NextMonth
+	}
+	return nil
+}
+
 // Asks for the lunch settings.
 type GetMealSettingsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -3540,7 +3886,7 @@ type GetMealSettingsRequest struct {
 
 func (x *GetMealSettingsRequest) Reset() {
 	*x = GetMealSettingsRequest{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[42]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3552,7 +3898,7 @@ func (x *GetMealSettingsRequest) String() string {
 func (*GetMealSettingsRequest) ProtoMessage() {}
 
 func (x *GetMealSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[42]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3565,7 +3911,7 @@ func (x *GetMealSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMealSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetMealSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{42}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{44}
 }
 
 // The lunch settings.
@@ -3579,7 +3925,7 @@ type GetMealSettingsResponse struct {
 
 func (x *GetMealSettingsResponse) Reset() {
 	*x = GetMealSettingsResponse{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[43]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3591,7 +3937,7 @@ func (x *GetMealSettingsResponse) String() string {
 func (*GetMealSettingsResponse) ProtoMessage() {}
 
 func (x *GetMealSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[43]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3604,7 +3950,7 @@ func (x *GetMealSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMealSettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetMealSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{43}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *GetMealSettingsResponse) GetSettings() *MealSettings {
@@ -3623,14 +3969,17 @@ type SaveMealSettingsRequest struct {
 	Settings *MealSettings `protobuf:"bytes,2,opt,name=settings,proto3" json:"settings,omitempty"`
 	// The first day on which the prices and the weekdays hold; unset takes the first day whose cutoff has not passed. The days before it
 	// keep what held on them. Another day than the valid_from of the settings moves the change that is still to come. FAILED_PRECONDITION: first_day_past.
-	ValidFrom     *v1.LocalDate `protobuf:"bytes,3,opt,name=valid_from,json=validFrom,proto3" json:"valid_from,omitempty"`
+	ValidFrom *v1.LocalDate `protobuf:"bytes,3,opt,name=valid_from,json=validFrom,proto3" json:"valid_from,omitempty"`
+	// The first day of the month from which the billing holds; unset takes the month of a planned change, else the next one. A month that has begun keeps how it is billed. Another
+	// month than the valid_from of the billing moves the change that is still to come. FAILED_PRECONDITION: first_month_past.
+	BillingFrom   *v1.LocalDate `protobuf:"bytes,4,opt,name=billing_from,json=billingFrom,proto3" json:"billing_from,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SaveMealSettingsRequest) Reset() {
 	*x = SaveMealSettingsRequest{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[44]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3642,7 +3991,7 @@ func (x *SaveMealSettingsRequest) String() string {
 func (*SaveMealSettingsRequest) ProtoMessage() {}
 
 func (x *SaveMealSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[44]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3655,7 +4004,7 @@ func (x *SaveMealSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveMealSettingsRequest.ProtoReflect.Descriptor instead.
 func (*SaveMealSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{44}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *SaveMealSettingsRequest) GetIdempotencyKey() string {
@@ -3679,6 +4028,13 @@ func (x *SaveMealSettingsRequest) GetValidFrom() *v1.LocalDate {
 	return nil
 }
 
+func (x *SaveMealSettingsRequest) GetBillingFrom() *v1.LocalDate {
+	if x != nil {
+		return x.BillingFrom
+	}
+	return nil
+}
+
 // The settings as they are now.
 type SaveMealSettingsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -3692,7 +4048,7 @@ type SaveMealSettingsResponse struct {
 
 func (x *SaveMealSettingsResponse) Reset() {
 	*x = SaveMealSettingsResponse{}
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[45]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3704,7 +4060,7 @@ func (x *SaveMealSettingsResponse) String() string {
 func (*SaveMealSettingsResponse) ProtoMessage() {}
 
 func (x *SaveMealSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[45]
+	mi := &file_schulkern_meals_v1_meals_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3717,7 +4073,7 @@ func (x *SaveMealSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveMealSettingsResponse.ProtoReflect.Descriptor instead.
 func (*SaveMealSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{45}
+	return file_schulkern_meals_v1_meals_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *SaveMealSettingsResponse) GetSavedAt() *timestamppb.Timestamp {
@@ -3742,14 +4098,28 @@ const file_schulkern_meals_v1_meals_proto_rawDesc = "" +
 	"\bMealSite\x12\x17\n" +
 	"\asite_id\x18\x01 \x01(\tR\x06siteId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
-	"\bweekdays\x18\x03 \x03(\x05R\bweekdays\"\x9d\x02\n" +
+	"\bweekdays\x18\x03 \x03(\x05R\bweekdays\"{\n" +
+	"\fMealFlatRate\x12\x1a\n" +
+	"\bweekdays\x18\x01 \x01(\x05R\bweekdays\x12!\n" +
+	"\fprice_rappen\x18\x02 \x01(\x03R\vpriceRappen\x12,\n" +
+	"\x12staff_price_rappen\x18\x03 \x01(\x03R\x10staffPriceRappen\"\xbd\x01\n" +
+	"\vMealBilling\x127\n" +
+	"\x04mode\x18\x01 \x01(\x0e2#.schulkern.meals.v1.MealBillingModeR\x04mode\x126\n" +
+	"\x05rates\x18\x02 \x03(\v2 .schulkern.meals.v1.MealFlatRateR\x05rates\x12=\n" +
+	"\n" +
+	"valid_from\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\tvalidFrom\"\xed\x03\n" +
 	"\tMealRules\x12!\n" +
 	"\fprice_rappen\x18\x01 \x01(\x03R\vpriceRappen\x12\x16\n" +
 	"\x06cutoff\x18\x02 \x01(\tR\x06cutoff\x128\n" +
 	"\aperiods\x18\x03 \x03(\x0e2\x1e.schulkern.meals.v1.MealPeriodR\aperiods\x12D\n" +
 	"\x0efirst_open_day\x18\x04 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\ffirstOpenDay\x122\n" +
 	"\x05sites\x18\x05 \x03(\v2\x1c.schulkern.meals.v1.MealSiteR\x05sites\x12!\n" +
-	"\foffice_email\x18\x06 \x01(\tR\vofficeEmail\"\xed\x04\n" +
+	"\foffice_email\x18\x06 \x01(\tR\vofficeEmail\x12,\n" +
+	"\x12weekdays_by_office\x18\a \x01(\bR\x10weekdaysByOffice\x12!\n" +
+	"\foffice_phone\x18\b \x01(\tR\vofficePhone\x129\n" +
+	"\abilling\x18\t \x01(\v2\x1f.schulkern.meals.v1.MealBillingR\abilling\x12B\n" +
+	"\fnext_billing\x18\n" +
+	" \x01(\v2\x1f.schulkern.meals.v1.MealBillingR\vnextBilling\"\xed\x04\n" +
 	"\x10MealSubscription\x12'\n" +
 	"\x0fsubscription_id\x18\x01 \x01(\tR\x0esubscriptionId\x12\x1a\n" +
 	"\bweekdays\x18\x02 \x03(\x05R\bweekdays\x120\n" +
@@ -3777,7 +4147,7 @@ const file_schulkern_meals_v1_meals_proto_rawDesc = "" +
 	"\x05extra\x18\b \x01(\bR\x05extra\x12\x1e\n" +
 	"\vcan_sign_in\x18\t \x01(\bR\tcanSignIn\x12#\n" +
 	"\rcredit_rappen\x18\n" +
-	" \x01(\x03R\fcreditRappen\"\xba\x04\n" +
+	" \x01(\x03R\fcreditRappen\"\xfc\x04\n" +
 	"\bMealLine\x124\n" +
 	"\x04kind\x18\x01 \x01(\x0e2 .schulkern.meals.v1.MealLineKindR\x04kind\x126\n" +
 	"\x06period\x18\x02 \x01(\x0e2\x1e.schulkern.meals.v1.MealPeriodR\x06period\x12\x1a\n" +
@@ -3793,7 +4163,9 @@ const file_schulkern_meals_v1_meals_proto_rawDesc = "" +
 	" \x01(\x05R\fquantityFull\x12/\n" +
 	"\x13discount_hundredths\x18\v \x01(\x05R\x12discountHundredths\x12'\n" +
 	"\x0fdiscount_rappen\x18\f \x01(\x03R\x0ediscountRappen\x127\n" +
-	"\aends_on\x18\r \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x06endsOn\"\x95\x04\n" +
+	"\aends_on\x18\r \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x06endsOn\x12#\n" +
+	"\rflat_weekdays\x18\x0e \x01(\x05R\fflatWeekdays\x12\x1b\n" +
+	"\tcan_waive\x18\x0f \x01(\bR\bcanWaive\"\xb8\x04\n" +
 	"\fStudentMeals\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1d\n" +
@@ -3811,7 +4183,8 @@ const file_schulkern_meals_v1_meals_proto_rawDesc = "" +
 	" \x03(\tR\fbillingNames\x12\x17\n" +
 	"\asite_id\x18\v \x01(\tR\x06siteId\x129\n" +
 	"\bend_days\x18\f \x03(\v2\x1e.schulkern.common.v1.LocalDateR\aendDays\x12\x19\n" +
-	"\bby_phone\x18\r \x01(\bR\abyPhone\"R\n" +
+	"\bby_phone\x18\r \x01(\bR\abyPhone\x12!\n" +
+	"\fmay_weekdays\x18\x0e \x01(\bR\vmayWeekdays\"R\n" +
 	"\x15GetFamilyMealsRequest\x120\n" +
 	"\x04view\x18\x01 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
 	"\x05_view\"\x8b\x01\n" +
@@ -3862,11 +4235,14 @@ const file_schulkern_meals_v1_meals_proto_rawDesc = "" +
 	"\x04plan\x18\x02 \x01(\v2\x1c.schulkern.meals.v1.MealPlanR\x04plan\x12'\n" +
 	"\x0fsubscription_id\x18\x03 \x01(\tR\x0esubscriptionId\x120\n" +
 	"\x04view\x18\x04 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
-	"\x05_view\"\x81\x01\n" +
+	"\x05_view\"\xdf\x01\n" +
 	"\x12QuoteMealsResponse\x122\n" +
 	"\x05lines\x18\x01 \x03(\v2\x1c.schulkern.meals.v1.MealLineR\x05lines\x12!\n" +
 	"\ftotal_rappen\x18\x02 \x01(\x03R\vtotalRappen\x12\x14\n" +
-	"\x05meals\x18\x03 \x01(\x05R\x05meals\"\xe6\x01\n" +
+	"\x05meals\x18\x03 \x01(\x05R\x05meals\x12\x1f\n" +
+	"\vflat_rappen\x18\x04 \x01(\x03R\n" +
+	"flatRappen\x12;\n" +
+	"\tflat_from\x18\x05 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bflatFrom\"\xe6\x01\n" +
 	"\x15SubscribeMealsRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
@@ -3972,7 +4348,7 @@ const file_schulkern_meals_v1_meals_proto_rawDesc = "" +
 	"\x0eKitchenChanged\x12;\n" +
 	"\tfirst_day\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bfirstDay\x129\n" +
 	"\blast_day\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\"\x15\n" +
-	"\x13MealSettingsChanged\"\xdf\x02\n" +
+	"\x13MealSettingsChanged\"\x9e\x04\n" +
 	"\fMealSettings\x12!\n" +
 	"\fprice_rappen\x18\x01 \x01(\x03R\vpriceRappen\x12,\n" +
 	"\x12staff_price_rappen\x18\x02 \x01(\x03R\x10staffPriceRappen\x12\x16\n" +
@@ -3983,15 +4359,22 @@ const file_schulkern_meals_v1_meals_proto_rawDesc = "" +
 	"\x05sites\x18\x06 \x03(\v2\x1c.schulkern.meals.v1.MealSiteR\x05sites\x12\x18\n" +
 	"\aversion\x18\a \x01(\x03R\aversion\x12=\n" +
 	"\n" +
-	"valid_from\x18\b \x01(\v2\x1e.schulkern.common.v1.LocalDateR\tvalidFrom\"\x18\n" +
+	"valid_from\x18\b \x01(\v2\x1e.schulkern.common.v1.LocalDateR\tvalidFrom\x12C\n" +
+	"\vweekdays_by\x18\t \x01(\x0e2\".schulkern.meals.v1.MealWeekdaysByR\n" +
+	"weekdaysBy\x129\n" +
+	"\abilling\x18\n" +
+	" \x01(\v2\x1f.schulkern.meals.v1.MealBillingR\abilling\x12=\n" +
+	"\n" +
+	"next_month\x18\v \x01(\v2\x1e.schulkern.common.v1.LocalDateR\tnextMonth\"\x18\n" +
 	"\x16GetMealSettingsRequest\"W\n" +
 	"\x17GetMealSettingsResponse\x12<\n" +
-	"\bsettings\x18\x01 \x01(\v2 .schulkern.meals.v1.MealSettingsR\bsettings\"\xbf\x01\n" +
+	"\bsettings\x18\x01 \x01(\v2 .schulkern.meals.v1.MealSettingsR\bsettings\"\x82\x02\n" +
 	"\x17SaveMealSettingsRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12<\n" +
 	"\bsettings\x18\x02 \x01(\v2 .schulkern.meals.v1.MealSettingsR\bsettings\x12=\n" +
 	"\n" +
-	"valid_from\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\tvalidFrom\"\x8f\x01\n" +
+	"valid_from\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\tvalidFrom\x12A\n" +
+	"\fbilling_from\x18\x04 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\vbillingFrom\"\x8f\x01\n" +
 	"\x18SaveMealSettingsResponse\x125\n" +
 	"\bsaved_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\asavedAt\x12<\n" +
 	"\bsettings\x18\x01 \x01(\v2 .schulkern.meals.v1.MealSettingsR\bsettings*l\n" +
@@ -4007,7 +4390,16 @@ const file_schulkern_meals_v1_meals_proto_rawDesc = "" +
 	"\x1bMEAL_PERIOD_UNTIL_CHRISTMAS\x10\x02\x12\x1c\n" +
 	"\x18MEAL_PERIOD_UNTIL_EASTER\x10\x03\x12\x15\n" +
 	"\x11MEAL_PERIOD_MONTH\x10\x04\x12\x17\n" +
-	"\x13MEAL_PERIOD_QUARTER\x10\x05*\xdd\x02\n" +
+	"\x13MEAL_PERIOD_QUARTER\x10\x05*l\n" +
+	"\x0eMealWeekdaysBy\x12 \n" +
+	"\x1cMEAL_WEEKDAYS_BY_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17MEAL_WEEKDAYS_BY_FAMILY\x10\x01\x12\x1b\n" +
+	"\x17MEAL_WEEKDAYS_BY_OFFICE\x10\x02*\x8c\x01\n" +
+	"\x0fMealBillingMode\x12!\n" +
+	"\x1dMEAL_BILLING_MODE_UNSPECIFIED\x10\x00\x12\x1e\n" +
+	"\x1aMEAL_BILLING_MODE_PER_MEAL\x10\x01\x12\x1a\n" +
+	"\x16MEAL_BILLING_MODE_FLAT\x10\x02\x12\x1a\n" +
+	"\x16MEAL_BILLING_MODE_NONE\x10\x03*\xdd\x02\n" +
 	"\bAllergen\x12\x18\n" +
 	"\x14ALLERGEN_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10ALLERGEN_GROUP_1\x10\x01\x12\x14\n" +
@@ -4078,182 +4470,196 @@ func file_schulkern_meals_v1_meals_proto_rawDescGZIP() []byte {
 	return file_schulkern_meals_v1_meals_proto_rawDescData
 }
 
-var file_schulkern_meals_v1_meals_proto_enumTypes = make([]protoimpl.EnumInfo, 7)
-var file_schulkern_meals_v1_meals_proto_msgTypes = make([]protoimpl.MessageInfo, 46)
+var file_schulkern_meals_v1_meals_proto_enumTypes = make([]protoimpl.EnumInfo, 9)
+var file_schulkern_meals_v1_meals_proto_msgTypes = make([]protoimpl.MessageInfo, 48)
 var file_schulkern_meals_v1_meals_proto_goTypes = []any{
 	(MealMenu)(0),                         // 0: schulkern.meals.v1.MealMenu
 	(MealPeriod)(0),                       // 1: schulkern.meals.v1.MealPeriod
-	(Allergen)(0),                         // 2: schulkern.meals.v1.Allergen
-	(KitchenTagState)(0),                  // 3: schulkern.meals.v1.KitchenTagState
-	(KitchenGuestKind)(0),                 // 4: schulkern.meals.v1.KitchenGuestKind
-	(MealDayState)(0),                     // 5: schulkern.meals.v1.MealDayState
-	(MealLineKind)(0),                     // 6: schulkern.meals.v1.MealLineKind
-	(*MealSite)(nil),                      // 7: schulkern.meals.v1.MealSite
-	(*MealRules)(nil),                     // 8: schulkern.meals.v1.MealRules
-	(*MealSubscription)(nil),              // 9: schulkern.meals.v1.MealSubscription
-	(*MealDay)(nil),                       // 10: schulkern.meals.v1.MealDay
-	(*MealLine)(nil),                      // 11: schulkern.meals.v1.MealLine
-	(*StudentMeals)(nil),                  // 12: schulkern.meals.v1.StudentMeals
-	(*GetFamilyMealsRequest)(nil),         // 13: schulkern.meals.v1.GetFamilyMealsRequest
-	(*GetFamilyMealsResponse)(nil),        // 14: schulkern.meals.v1.GetFamilyMealsResponse
-	(*ListMealSubscriptionsRequest)(nil),  // 15: schulkern.meals.v1.ListMealSubscriptionsRequest
-	(*MealSubscriptionRow)(nil),           // 16: schulkern.meals.v1.MealSubscriptionRow
-	(*ListMealSubscriptionsResponse)(nil), // 17: schulkern.meals.v1.ListMealSubscriptionsResponse
-	(*ConfirmWeekdaysRequest)(nil),        // 18: schulkern.meals.v1.ConfirmWeekdaysRequest
-	(*ConfirmWeekdaysResponse)(nil),       // 19: schulkern.meals.v1.ConfirmWeekdaysResponse
-	(*GetStudentMealsRequest)(nil),        // 20: schulkern.meals.v1.GetStudentMealsRequest
-	(*GetStudentMealsResponse)(nil),       // 21: schulkern.meals.v1.GetStudentMealsResponse
-	(*MealPlan)(nil),                      // 22: schulkern.meals.v1.MealPlan
-	(*QuoteMealsRequest)(nil),             // 23: schulkern.meals.v1.QuoteMealsRequest
-	(*QuoteMealsResponse)(nil),            // 24: schulkern.meals.v1.QuoteMealsResponse
-	(*SubscribeMealsRequest)(nil),         // 25: schulkern.meals.v1.SubscribeMealsRequest
-	(*SubscribeMealsResponse)(nil),        // 26: schulkern.meals.v1.SubscribeMealsResponse
-	(*ChangeMealsRequest)(nil),            // 27: schulkern.meals.v1.ChangeMealsRequest
-	(*ChangeMealsResponse)(nil),           // 28: schulkern.meals.v1.ChangeMealsResponse
-	(*EndMealsRequest)(nil),               // 29: schulkern.meals.v1.EndMealsRequest
-	(*EndMealsResponse)(nil),              // 30: schulkern.meals.v1.EndMealsResponse
-	(*ListMealStudentsRequest)(nil),       // 31: schulkern.meals.v1.ListMealStudentsRequest
-	(*MealStudent)(nil),                   // 32: schulkern.meals.v1.MealStudent
-	(*ListMealStudentsResponse)(nil),      // 33: schulkern.meals.v1.ListMealStudentsResponse
-	(*AddMealRequest)(nil),                // 34: schulkern.meals.v1.AddMealRequest
-	(*AddMealResponse)(nil),               // 35: schulkern.meals.v1.AddMealResponse
-	(*CancelMealRequest)(nil),             // 36: schulkern.meals.v1.CancelMealRequest
-	(*CancelMealResponse)(nil),            // 37: schulkern.meals.v1.CancelMealResponse
-	(*WaiveMealRequest)(nil),              // 38: schulkern.meals.v1.WaiveMealRequest
-	(*WaiveMealResponse)(nil),             // 39: schulkern.meals.v1.WaiveMealResponse
-	(*GetKitchenDayRequest)(nil),          // 40: schulkern.meals.v1.GetKitchenDayRequest
-	(*KitchenTag)(nil),                    // 41: schulkern.meals.v1.KitchenTag
-	(*KitchenGuest)(nil),                  // 42: schulkern.meals.v1.KitchenGuest
-	(*KitchenTotal)(nil),                  // 43: schulkern.meals.v1.KitchenTotal
-	(*GetKitchenDayResponse)(nil),         // 44: schulkern.meals.v1.GetKitchenDayResponse
-	(*StudentMealsChanged)(nil),           // 45: schulkern.meals.v1.StudentMealsChanged
-	(*KitchenChanged)(nil),                // 46: schulkern.meals.v1.KitchenChanged
-	(*MealSettingsChanged)(nil),           // 47: schulkern.meals.v1.MealSettingsChanged
-	(*MealSettings)(nil),                  // 48: schulkern.meals.v1.MealSettings
-	(*GetMealSettingsRequest)(nil),        // 49: schulkern.meals.v1.GetMealSettingsRequest
-	(*GetMealSettingsResponse)(nil),       // 50: schulkern.meals.v1.GetMealSettingsResponse
-	(*SaveMealSettingsRequest)(nil),       // 51: schulkern.meals.v1.SaveMealSettingsRequest
-	(*SaveMealSettingsResponse)(nil),      // 52: schulkern.meals.v1.SaveMealSettingsResponse
-	(*v1.LocalDate)(nil),                  // 53: schulkern.common.v1.LocalDate
-	(*timestamppb.Timestamp)(nil),         // 54: google.protobuf.Timestamp
-	(v11.Role)(0),                         // 55: schulkern.core.v1.Role
+	(MealWeekdaysBy)(0),                   // 2: schulkern.meals.v1.MealWeekdaysBy
+	(MealBillingMode)(0),                  // 3: schulkern.meals.v1.MealBillingMode
+	(Allergen)(0),                         // 4: schulkern.meals.v1.Allergen
+	(KitchenTagState)(0),                  // 5: schulkern.meals.v1.KitchenTagState
+	(KitchenGuestKind)(0),                 // 6: schulkern.meals.v1.KitchenGuestKind
+	(MealDayState)(0),                     // 7: schulkern.meals.v1.MealDayState
+	(MealLineKind)(0),                     // 8: schulkern.meals.v1.MealLineKind
+	(*MealSite)(nil),                      // 9: schulkern.meals.v1.MealSite
+	(*MealFlatRate)(nil),                  // 10: schulkern.meals.v1.MealFlatRate
+	(*MealBilling)(nil),                   // 11: schulkern.meals.v1.MealBilling
+	(*MealRules)(nil),                     // 12: schulkern.meals.v1.MealRules
+	(*MealSubscription)(nil),              // 13: schulkern.meals.v1.MealSubscription
+	(*MealDay)(nil),                       // 14: schulkern.meals.v1.MealDay
+	(*MealLine)(nil),                      // 15: schulkern.meals.v1.MealLine
+	(*StudentMeals)(nil),                  // 16: schulkern.meals.v1.StudentMeals
+	(*GetFamilyMealsRequest)(nil),         // 17: schulkern.meals.v1.GetFamilyMealsRequest
+	(*GetFamilyMealsResponse)(nil),        // 18: schulkern.meals.v1.GetFamilyMealsResponse
+	(*ListMealSubscriptionsRequest)(nil),  // 19: schulkern.meals.v1.ListMealSubscriptionsRequest
+	(*MealSubscriptionRow)(nil),           // 20: schulkern.meals.v1.MealSubscriptionRow
+	(*ListMealSubscriptionsResponse)(nil), // 21: schulkern.meals.v1.ListMealSubscriptionsResponse
+	(*ConfirmWeekdaysRequest)(nil),        // 22: schulkern.meals.v1.ConfirmWeekdaysRequest
+	(*ConfirmWeekdaysResponse)(nil),       // 23: schulkern.meals.v1.ConfirmWeekdaysResponse
+	(*GetStudentMealsRequest)(nil),        // 24: schulkern.meals.v1.GetStudentMealsRequest
+	(*GetStudentMealsResponse)(nil),       // 25: schulkern.meals.v1.GetStudentMealsResponse
+	(*MealPlan)(nil),                      // 26: schulkern.meals.v1.MealPlan
+	(*QuoteMealsRequest)(nil),             // 27: schulkern.meals.v1.QuoteMealsRequest
+	(*QuoteMealsResponse)(nil),            // 28: schulkern.meals.v1.QuoteMealsResponse
+	(*SubscribeMealsRequest)(nil),         // 29: schulkern.meals.v1.SubscribeMealsRequest
+	(*SubscribeMealsResponse)(nil),        // 30: schulkern.meals.v1.SubscribeMealsResponse
+	(*ChangeMealsRequest)(nil),            // 31: schulkern.meals.v1.ChangeMealsRequest
+	(*ChangeMealsResponse)(nil),           // 32: schulkern.meals.v1.ChangeMealsResponse
+	(*EndMealsRequest)(nil),               // 33: schulkern.meals.v1.EndMealsRequest
+	(*EndMealsResponse)(nil),              // 34: schulkern.meals.v1.EndMealsResponse
+	(*ListMealStudentsRequest)(nil),       // 35: schulkern.meals.v1.ListMealStudentsRequest
+	(*MealStudent)(nil),                   // 36: schulkern.meals.v1.MealStudent
+	(*ListMealStudentsResponse)(nil),      // 37: schulkern.meals.v1.ListMealStudentsResponse
+	(*AddMealRequest)(nil),                // 38: schulkern.meals.v1.AddMealRequest
+	(*AddMealResponse)(nil),               // 39: schulkern.meals.v1.AddMealResponse
+	(*CancelMealRequest)(nil),             // 40: schulkern.meals.v1.CancelMealRequest
+	(*CancelMealResponse)(nil),            // 41: schulkern.meals.v1.CancelMealResponse
+	(*WaiveMealRequest)(nil),              // 42: schulkern.meals.v1.WaiveMealRequest
+	(*WaiveMealResponse)(nil),             // 43: schulkern.meals.v1.WaiveMealResponse
+	(*GetKitchenDayRequest)(nil),          // 44: schulkern.meals.v1.GetKitchenDayRequest
+	(*KitchenTag)(nil),                    // 45: schulkern.meals.v1.KitchenTag
+	(*KitchenGuest)(nil),                  // 46: schulkern.meals.v1.KitchenGuest
+	(*KitchenTotal)(nil),                  // 47: schulkern.meals.v1.KitchenTotal
+	(*GetKitchenDayResponse)(nil),         // 48: schulkern.meals.v1.GetKitchenDayResponse
+	(*StudentMealsChanged)(nil),           // 49: schulkern.meals.v1.StudentMealsChanged
+	(*KitchenChanged)(nil),                // 50: schulkern.meals.v1.KitchenChanged
+	(*MealSettingsChanged)(nil),           // 51: schulkern.meals.v1.MealSettingsChanged
+	(*MealSettings)(nil),                  // 52: schulkern.meals.v1.MealSettings
+	(*GetMealSettingsRequest)(nil),        // 53: schulkern.meals.v1.GetMealSettingsRequest
+	(*GetMealSettingsResponse)(nil),       // 54: schulkern.meals.v1.GetMealSettingsResponse
+	(*SaveMealSettingsRequest)(nil),       // 55: schulkern.meals.v1.SaveMealSettingsRequest
+	(*SaveMealSettingsResponse)(nil),      // 56: schulkern.meals.v1.SaveMealSettingsResponse
+	(*v1.LocalDate)(nil),                  // 57: schulkern.common.v1.LocalDate
+	(*timestamppb.Timestamp)(nil),         // 58: google.protobuf.Timestamp
+	(v11.Role)(0),                         // 59: schulkern.core.v1.Role
 }
 var file_schulkern_meals_v1_meals_proto_depIdxs = []int32{
-	1,  // 0: schulkern.meals.v1.MealRules.periods:type_name -> schulkern.meals.v1.MealPeriod
-	53, // 1: schulkern.meals.v1.MealRules.first_open_day:type_name -> schulkern.common.v1.LocalDate
-	7,  // 2: schulkern.meals.v1.MealRules.sites:type_name -> schulkern.meals.v1.MealSite
-	0,  // 3: schulkern.meals.v1.MealSubscription.menu:type_name -> schulkern.meals.v1.MealMenu
-	1,  // 4: schulkern.meals.v1.MealSubscription.period:type_name -> schulkern.meals.v1.MealPeriod
-	53, // 5: schulkern.meals.v1.MealSubscription.first_day:type_name -> schulkern.common.v1.LocalDate
-	53, // 6: schulkern.meals.v1.MealSubscription.last_day:type_name -> schulkern.common.v1.LocalDate
-	53, // 7: schulkern.meals.v1.MealSubscription.ended_on:type_name -> schulkern.common.v1.LocalDate
-	53, // 8: schulkern.meals.v1.MealDay.day:type_name -> schulkern.common.v1.LocalDate
-	0,  // 9: schulkern.meals.v1.MealDay.menu:type_name -> schulkern.meals.v1.MealMenu
-	5,  // 10: schulkern.meals.v1.MealDay.state:type_name -> schulkern.meals.v1.MealDayState
-	54, // 11: schulkern.meals.v1.MealDay.cancelled_at:type_name -> google.protobuf.Timestamp
-	6,  // 12: schulkern.meals.v1.MealLine.kind:type_name -> schulkern.meals.v1.MealLineKind
-	1,  // 13: schulkern.meals.v1.MealLine.period:type_name -> schulkern.meals.v1.MealPeriod
-	53, // 14: schulkern.meals.v1.MealLine.first_day:type_name -> schulkern.common.v1.LocalDate
-	53, // 15: schulkern.meals.v1.MealLine.last_day:type_name -> schulkern.common.v1.LocalDate
-	53, // 16: schulkern.meals.v1.MealLine.ends_on:type_name -> schulkern.common.v1.LocalDate
-	9,  // 17: schulkern.meals.v1.StudentMeals.subscriptions:type_name -> schulkern.meals.v1.MealSubscription
-	10, // 18: schulkern.meals.v1.StudentMeals.days:type_name -> schulkern.meals.v1.MealDay
-	11, // 19: schulkern.meals.v1.StudentMeals.lines:type_name -> schulkern.meals.v1.MealLine
-	53, // 20: schulkern.meals.v1.StudentMeals.end_days:type_name -> schulkern.common.v1.LocalDate
-	55, // 21: schulkern.meals.v1.GetFamilyMealsRequest.view:type_name -> schulkern.core.v1.Role
-	8,  // 22: schulkern.meals.v1.GetFamilyMealsResponse.rules:type_name -> schulkern.meals.v1.MealRules
-	12, // 23: schulkern.meals.v1.GetFamilyMealsResponse.children:type_name -> schulkern.meals.v1.StudentMeals
-	9,  // 24: schulkern.meals.v1.MealSubscriptionRow.subscription:type_name -> schulkern.meals.v1.MealSubscription
-	8,  // 25: schulkern.meals.v1.ListMealSubscriptionsResponse.rules:type_name -> schulkern.meals.v1.MealRules
-	16, // 26: schulkern.meals.v1.ListMealSubscriptionsResponse.rows:type_name -> schulkern.meals.v1.MealSubscriptionRow
-	55, // 27: schulkern.meals.v1.ConfirmWeekdaysRequest.view:type_name -> schulkern.core.v1.Role
-	12, // 28: schulkern.meals.v1.ConfirmWeekdaysResponse.student:type_name -> schulkern.meals.v1.StudentMeals
-	55, // 29: schulkern.meals.v1.GetStudentMealsRequest.view:type_name -> schulkern.core.v1.Role
-	8,  // 30: schulkern.meals.v1.GetStudentMealsResponse.rules:type_name -> schulkern.meals.v1.MealRules
-	12, // 31: schulkern.meals.v1.GetStudentMealsResponse.student:type_name -> schulkern.meals.v1.StudentMeals
-	0,  // 32: schulkern.meals.v1.MealPlan.menu:type_name -> schulkern.meals.v1.MealMenu
-	1,  // 33: schulkern.meals.v1.MealPlan.period:type_name -> schulkern.meals.v1.MealPeriod
-	53, // 34: schulkern.meals.v1.MealPlan.first_day:type_name -> schulkern.common.v1.LocalDate
-	22, // 35: schulkern.meals.v1.QuoteMealsRequest.plan:type_name -> schulkern.meals.v1.MealPlan
-	55, // 36: schulkern.meals.v1.QuoteMealsRequest.view:type_name -> schulkern.core.v1.Role
-	11, // 37: schulkern.meals.v1.QuoteMealsResponse.lines:type_name -> schulkern.meals.v1.MealLine
-	22, // 38: schulkern.meals.v1.SubscribeMealsRequest.plan:type_name -> schulkern.meals.v1.MealPlan
-	55, // 39: schulkern.meals.v1.SubscribeMealsRequest.view:type_name -> schulkern.core.v1.Role
-	12, // 40: schulkern.meals.v1.SubscribeMealsResponse.student:type_name -> schulkern.meals.v1.StudentMeals
-	22, // 41: schulkern.meals.v1.ChangeMealsRequest.plan:type_name -> schulkern.meals.v1.MealPlan
-	55, // 42: schulkern.meals.v1.ChangeMealsRequest.view:type_name -> schulkern.core.v1.Role
-	12, // 43: schulkern.meals.v1.ChangeMealsResponse.student:type_name -> schulkern.meals.v1.StudentMeals
-	53, // 44: schulkern.meals.v1.EndMealsRequest.last_day:type_name -> schulkern.common.v1.LocalDate
-	55, // 45: schulkern.meals.v1.EndMealsRequest.view:type_name -> schulkern.core.v1.Role
-	12, // 46: schulkern.meals.v1.EndMealsResponse.student:type_name -> schulkern.meals.v1.StudentMeals
-	32, // 47: schulkern.meals.v1.ListMealStudentsResponse.students:type_name -> schulkern.meals.v1.MealStudent
-	53, // 48: schulkern.meals.v1.AddMealRequest.day:type_name -> schulkern.common.v1.LocalDate
-	0,  // 49: schulkern.meals.v1.AddMealRequest.menu:type_name -> schulkern.meals.v1.MealMenu
-	55, // 50: schulkern.meals.v1.AddMealRequest.view:type_name -> schulkern.core.v1.Role
-	12, // 51: schulkern.meals.v1.AddMealResponse.student:type_name -> schulkern.meals.v1.StudentMeals
-	53, // 52: schulkern.meals.v1.CancelMealRequest.day:type_name -> schulkern.common.v1.LocalDate
-	55, // 53: schulkern.meals.v1.CancelMealRequest.view:type_name -> schulkern.core.v1.Role
-	12, // 54: schulkern.meals.v1.CancelMealResponse.student:type_name -> schulkern.meals.v1.StudentMeals
-	53, // 55: schulkern.meals.v1.WaiveMealRequest.day:type_name -> schulkern.common.v1.LocalDate
-	12, // 56: schulkern.meals.v1.WaiveMealResponse.student:type_name -> schulkern.meals.v1.StudentMeals
-	53, // 57: schulkern.meals.v1.GetKitchenDayRequest.day:type_name -> schulkern.common.v1.LocalDate
-	2,  // 58: schulkern.meals.v1.KitchenTag.allergen:type_name -> schulkern.meals.v1.Allergen
-	3,  // 59: schulkern.meals.v1.KitchenTag.state:type_name -> schulkern.meals.v1.KitchenTagState
-	0,  // 60: schulkern.meals.v1.KitchenGuest.menu:type_name -> schulkern.meals.v1.MealMenu
-	4,  // 61: schulkern.meals.v1.KitchenGuest.kind:type_name -> schulkern.meals.v1.KitchenGuestKind
-	41, // 62: schulkern.meals.v1.KitchenGuest.tags:type_name -> schulkern.meals.v1.KitchenTag
-	0,  // 63: schulkern.meals.v1.KitchenTotal.menu:type_name -> schulkern.meals.v1.MealMenu
-	2,  // 64: schulkern.meals.v1.KitchenTotal.allergens:type_name -> schulkern.meals.v1.Allergen
-	53, // 65: schulkern.meals.v1.GetKitchenDayResponse.day:type_name -> schulkern.common.v1.LocalDate
-	43, // 66: schulkern.meals.v1.GetKitchenDayResponse.totals:type_name -> schulkern.meals.v1.KitchenTotal
-	42, // 67: schulkern.meals.v1.GetKitchenDayResponse.guests:type_name -> schulkern.meals.v1.KitchenGuest
-	7,  // 68: schulkern.meals.v1.GetKitchenDayResponse.sites:type_name -> schulkern.meals.v1.MealSite
-	53, // 69: schulkern.meals.v1.GetKitchenDayResponse.current_day:type_name -> schulkern.common.v1.LocalDate
-	53, // 70: schulkern.meals.v1.KitchenChanged.first_day:type_name -> schulkern.common.v1.LocalDate
-	53, // 71: schulkern.meals.v1.KitchenChanged.last_day:type_name -> schulkern.common.v1.LocalDate
-	1,  // 72: schulkern.meals.v1.MealSettings.periods:type_name -> schulkern.meals.v1.MealPeriod
-	7,  // 73: schulkern.meals.v1.MealSettings.sites:type_name -> schulkern.meals.v1.MealSite
-	53, // 74: schulkern.meals.v1.MealSettings.valid_from:type_name -> schulkern.common.v1.LocalDate
-	48, // 75: schulkern.meals.v1.GetMealSettingsResponse.settings:type_name -> schulkern.meals.v1.MealSettings
-	48, // 76: schulkern.meals.v1.SaveMealSettingsRequest.settings:type_name -> schulkern.meals.v1.MealSettings
-	53, // 77: schulkern.meals.v1.SaveMealSettingsRequest.valid_from:type_name -> schulkern.common.v1.LocalDate
-	54, // 78: schulkern.meals.v1.SaveMealSettingsResponse.saved_at:type_name -> google.protobuf.Timestamp
-	48, // 79: schulkern.meals.v1.SaveMealSettingsResponse.settings:type_name -> schulkern.meals.v1.MealSettings
-	13, // 80: schulkern.meals.v1.MealService.GetFamilyMeals:input_type -> schulkern.meals.v1.GetFamilyMealsRequest
-	15, // 81: schulkern.meals.v1.MealService.ListMealSubscriptions:input_type -> schulkern.meals.v1.ListMealSubscriptionsRequest
-	20, // 82: schulkern.meals.v1.MealService.GetStudentMeals:input_type -> schulkern.meals.v1.GetStudentMealsRequest
-	23, // 83: schulkern.meals.v1.MealService.QuoteMeals:input_type -> schulkern.meals.v1.QuoteMealsRequest
-	25, // 84: schulkern.meals.v1.MealService.SubscribeMeals:input_type -> schulkern.meals.v1.SubscribeMealsRequest
-	27, // 85: schulkern.meals.v1.MealService.ChangeMeals:input_type -> schulkern.meals.v1.ChangeMealsRequest
-	29, // 86: schulkern.meals.v1.MealService.EndMeals:input_type -> schulkern.meals.v1.EndMealsRequest
-	31, // 87: schulkern.meals.v1.MealService.ListMealStudents:input_type -> schulkern.meals.v1.ListMealStudentsRequest
-	18, // 88: schulkern.meals.v1.MealService.ConfirmWeekdays:input_type -> schulkern.meals.v1.ConfirmWeekdaysRequest
-	34, // 89: schulkern.meals.v1.MealService.AddMeal:input_type -> schulkern.meals.v1.AddMealRequest
-	36, // 90: schulkern.meals.v1.MealService.CancelMeal:input_type -> schulkern.meals.v1.CancelMealRequest
-	38, // 91: schulkern.meals.v1.MealService.WaiveMeal:input_type -> schulkern.meals.v1.WaiveMealRequest
-	40, // 92: schulkern.meals.v1.MealService.GetKitchenDay:input_type -> schulkern.meals.v1.GetKitchenDayRequest
-	49, // 93: schulkern.meals.v1.MealService.GetMealSettings:input_type -> schulkern.meals.v1.GetMealSettingsRequest
-	51, // 94: schulkern.meals.v1.MealService.SaveMealSettings:input_type -> schulkern.meals.v1.SaveMealSettingsRequest
-	14, // 95: schulkern.meals.v1.MealService.GetFamilyMeals:output_type -> schulkern.meals.v1.GetFamilyMealsResponse
-	17, // 96: schulkern.meals.v1.MealService.ListMealSubscriptions:output_type -> schulkern.meals.v1.ListMealSubscriptionsResponse
-	21, // 97: schulkern.meals.v1.MealService.GetStudentMeals:output_type -> schulkern.meals.v1.GetStudentMealsResponse
-	24, // 98: schulkern.meals.v1.MealService.QuoteMeals:output_type -> schulkern.meals.v1.QuoteMealsResponse
-	26, // 99: schulkern.meals.v1.MealService.SubscribeMeals:output_type -> schulkern.meals.v1.SubscribeMealsResponse
-	28, // 100: schulkern.meals.v1.MealService.ChangeMeals:output_type -> schulkern.meals.v1.ChangeMealsResponse
-	30, // 101: schulkern.meals.v1.MealService.EndMeals:output_type -> schulkern.meals.v1.EndMealsResponse
-	33, // 102: schulkern.meals.v1.MealService.ListMealStudents:output_type -> schulkern.meals.v1.ListMealStudentsResponse
-	19, // 103: schulkern.meals.v1.MealService.ConfirmWeekdays:output_type -> schulkern.meals.v1.ConfirmWeekdaysResponse
-	35, // 104: schulkern.meals.v1.MealService.AddMeal:output_type -> schulkern.meals.v1.AddMealResponse
-	37, // 105: schulkern.meals.v1.MealService.CancelMeal:output_type -> schulkern.meals.v1.CancelMealResponse
-	39, // 106: schulkern.meals.v1.MealService.WaiveMeal:output_type -> schulkern.meals.v1.WaiveMealResponse
-	44, // 107: schulkern.meals.v1.MealService.GetKitchenDay:output_type -> schulkern.meals.v1.GetKitchenDayResponse
-	50, // 108: schulkern.meals.v1.MealService.GetMealSettings:output_type -> schulkern.meals.v1.GetMealSettingsResponse
-	52, // 109: schulkern.meals.v1.MealService.SaveMealSettings:output_type -> schulkern.meals.v1.SaveMealSettingsResponse
-	95, // [95:110] is the sub-list for method output_type
-	80, // [80:95] is the sub-list for method input_type
-	80, // [80:80] is the sub-list for extension type_name
-	80, // [80:80] is the sub-list for extension extendee
-	0,  // [0:80] is the sub-list for field type_name
+	3,   // 0: schulkern.meals.v1.MealBilling.mode:type_name -> schulkern.meals.v1.MealBillingMode
+	10,  // 1: schulkern.meals.v1.MealBilling.rates:type_name -> schulkern.meals.v1.MealFlatRate
+	57,  // 2: schulkern.meals.v1.MealBilling.valid_from:type_name -> schulkern.common.v1.LocalDate
+	1,   // 3: schulkern.meals.v1.MealRules.periods:type_name -> schulkern.meals.v1.MealPeriod
+	57,  // 4: schulkern.meals.v1.MealRules.first_open_day:type_name -> schulkern.common.v1.LocalDate
+	9,   // 5: schulkern.meals.v1.MealRules.sites:type_name -> schulkern.meals.v1.MealSite
+	11,  // 6: schulkern.meals.v1.MealRules.billing:type_name -> schulkern.meals.v1.MealBilling
+	11,  // 7: schulkern.meals.v1.MealRules.next_billing:type_name -> schulkern.meals.v1.MealBilling
+	0,   // 8: schulkern.meals.v1.MealSubscription.menu:type_name -> schulkern.meals.v1.MealMenu
+	1,   // 9: schulkern.meals.v1.MealSubscription.period:type_name -> schulkern.meals.v1.MealPeriod
+	57,  // 10: schulkern.meals.v1.MealSubscription.first_day:type_name -> schulkern.common.v1.LocalDate
+	57,  // 11: schulkern.meals.v1.MealSubscription.last_day:type_name -> schulkern.common.v1.LocalDate
+	57,  // 12: schulkern.meals.v1.MealSubscription.ended_on:type_name -> schulkern.common.v1.LocalDate
+	57,  // 13: schulkern.meals.v1.MealDay.day:type_name -> schulkern.common.v1.LocalDate
+	0,   // 14: schulkern.meals.v1.MealDay.menu:type_name -> schulkern.meals.v1.MealMenu
+	7,   // 15: schulkern.meals.v1.MealDay.state:type_name -> schulkern.meals.v1.MealDayState
+	58,  // 16: schulkern.meals.v1.MealDay.cancelled_at:type_name -> google.protobuf.Timestamp
+	8,   // 17: schulkern.meals.v1.MealLine.kind:type_name -> schulkern.meals.v1.MealLineKind
+	1,   // 18: schulkern.meals.v1.MealLine.period:type_name -> schulkern.meals.v1.MealPeriod
+	57,  // 19: schulkern.meals.v1.MealLine.first_day:type_name -> schulkern.common.v1.LocalDate
+	57,  // 20: schulkern.meals.v1.MealLine.last_day:type_name -> schulkern.common.v1.LocalDate
+	57,  // 21: schulkern.meals.v1.MealLine.ends_on:type_name -> schulkern.common.v1.LocalDate
+	13,  // 22: schulkern.meals.v1.StudentMeals.subscriptions:type_name -> schulkern.meals.v1.MealSubscription
+	14,  // 23: schulkern.meals.v1.StudentMeals.days:type_name -> schulkern.meals.v1.MealDay
+	15,  // 24: schulkern.meals.v1.StudentMeals.lines:type_name -> schulkern.meals.v1.MealLine
+	57,  // 25: schulkern.meals.v1.StudentMeals.end_days:type_name -> schulkern.common.v1.LocalDate
+	59,  // 26: schulkern.meals.v1.GetFamilyMealsRequest.view:type_name -> schulkern.core.v1.Role
+	12,  // 27: schulkern.meals.v1.GetFamilyMealsResponse.rules:type_name -> schulkern.meals.v1.MealRules
+	16,  // 28: schulkern.meals.v1.GetFamilyMealsResponse.children:type_name -> schulkern.meals.v1.StudentMeals
+	13,  // 29: schulkern.meals.v1.MealSubscriptionRow.subscription:type_name -> schulkern.meals.v1.MealSubscription
+	12,  // 30: schulkern.meals.v1.ListMealSubscriptionsResponse.rules:type_name -> schulkern.meals.v1.MealRules
+	20,  // 31: schulkern.meals.v1.ListMealSubscriptionsResponse.rows:type_name -> schulkern.meals.v1.MealSubscriptionRow
+	59,  // 32: schulkern.meals.v1.ConfirmWeekdaysRequest.view:type_name -> schulkern.core.v1.Role
+	16,  // 33: schulkern.meals.v1.ConfirmWeekdaysResponse.student:type_name -> schulkern.meals.v1.StudentMeals
+	59,  // 34: schulkern.meals.v1.GetStudentMealsRequest.view:type_name -> schulkern.core.v1.Role
+	12,  // 35: schulkern.meals.v1.GetStudentMealsResponse.rules:type_name -> schulkern.meals.v1.MealRules
+	16,  // 36: schulkern.meals.v1.GetStudentMealsResponse.student:type_name -> schulkern.meals.v1.StudentMeals
+	0,   // 37: schulkern.meals.v1.MealPlan.menu:type_name -> schulkern.meals.v1.MealMenu
+	1,   // 38: schulkern.meals.v1.MealPlan.period:type_name -> schulkern.meals.v1.MealPeriod
+	57,  // 39: schulkern.meals.v1.MealPlan.first_day:type_name -> schulkern.common.v1.LocalDate
+	26,  // 40: schulkern.meals.v1.QuoteMealsRequest.plan:type_name -> schulkern.meals.v1.MealPlan
+	59,  // 41: schulkern.meals.v1.QuoteMealsRequest.view:type_name -> schulkern.core.v1.Role
+	15,  // 42: schulkern.meals.v1.QuoteMealsResponse.lines:type_name -> schulkern.meals.v1.MealLine
+	57,  // 43: schulkern.meals.v1.QuoteMealsResponse.flat_from:type_name -> schulkern.common.v1.LocalDate
+	26,  // 44: schulkern.meals.v1.SubscribeMealsRequest.plan:type_name -> schulkern.meals.v1.MealPlan
+	59,  // 45: schulkern.meals.v1.SubscribeMealsRequest.view:type_name -> schulkern.core.v1.Role
+	16,  // 46: schulkern.meals.v1.SubscribeMealsResponse.student:type_name -> schulkern.meals.v1.StudentMeals
+	26,  // 47: schulkern.meals.v1.ChangeMealsRequest.plan:type_name -> schulkern.meals.v1.MealPlan
+	59,  // 48: schulkern.meals.v1.ChangeMealsRequest.view:type_name -> schulkern.core.v1.Role
+	16,  // 49: schulkern.meals.v1.ChangeMealsResponse.student:type_name -> schulkern.meals.v1.StudentMeals
+	57,  // 50: schulkern.meals.v1.EndMealsRequest.last_day:type_name -> schulkern.common.v1.LocalDate
+	59,  // 51: schulkern.meals.v1.EndMealsRequest.view:type_name -> schulkern.core.v1.Role
+	16,  // 52: schulkern.meals.v1.EndMealsResponse.student:type_name -> schulkern.meals.v1.StudentMeals
+	36,  // 53: schulkern.meals.v1.ListMealStudentsResponse.students:type_name -> schulkern.meals.v1.MealStudent
+	57,  // 54: schulkern.meals.v1.AddMealRequest.day:type_name -> schulkern.common.v1.LocalDate
+	0,   // 55: schulkern.meals.v1.AddMealRequest.menu:type_name -> schulkern.meals.v1.MealMenu
+	59,  // 56: schulkern.meals.v1.AddMealRequest.view:type_name -> schulkern.core.v1.Role
+	16,  // 57: schulkern.meals.v1.AddMealResponse.student:type_name -> schulkern.meals.v1.StudentMeals
+	57,  // 58: schulkern.meals.v1.CancelMealRequest.day:type_name -> schulkern.common.v1.LocalDate
+	59,  // 59: schulkern.meals.v1.CancelMealRequest.view:type_name -> schulkern.core.v1.Role
+	16,  // 60: schulkern.meals.v1.CancelMealResponse.student:type_name -> schulkern.meals.v1.StudentMeals
+	57,  // 61: schulkern.meals.v1.WaiveMealRequest.day:type_name -> schulkern.common.v1.LocalDate
+	16,  // 62: schulkern.meals.v1.WaiveMealResponse.student:type_name -> schulkern.meals.v1.StudentMeals
+	57,  // 63: schulkern.meals.v1.GetKitchenDayRequest.day:type_name -> schulkern.common.v1.LocalDate
+	4,   // 64: schulkern.meals.v1.KitchenTag.allergen:type_name -> schulkern.meals.v1.Allergen
+	5,   // 65: schulkern.meals.v1.KitchenTag.state:type_name -> schulkern.meals.v1.KitchenTagState
+	0,   // 66: schulkern.meals.v1.KitchenGuest.menu:type_name -> schulkern.meals.v1.MealMenu
+	6,   // 67: schulkern.meals.v1.KitchenGuest.kind:type_name -> schulkern.meals.v1.KitchenGuestKind
+	45,  // 68: schulkern.meals.v1.KitchenGuest.tags:type_name -> schulkern.meals.v1.KitchenTag
+	0,   // 69: schulkern.meals.v1.KitchenTotal.menu:type_name -> schulkern.meals.v1.MealMenu
+	4,   // 70: schulkern.meals.v1.KitchenTotal.allergens:type_name -> schulkern.meals.v1.Allergen
+	57,  // 71: schulkern.meals.v1.GetKitchenDayResponse.day:type_name -> schulkern.common.v1.LocalDate
+	47,  // 72: schulkern.meals.v1.GetKitchenDayResponse.totals:type_name -> schulkern.meals.v1.KitchenTotal
+	46,  // 73: schulkern.meals.v1.GetKitchenDayResponse.guests:type_name -> schulkern.meals.v1.KitchenGuest
+	9,   // 74: schulkern.meals.v1.GetKitchenDayResponse.sites:type_name -> schulkern.meals.v1.MealSite
+	57,  // 75: schulkern.meals.v1.GetKitchenDayResponse.current_day:type_name -> schulkern.common.v1.LocalDate
+	57,  // 76: schulkern.meals.v1.KitchenChanged.first_day:type_name -> schulkern.common.v1.LocalDate
+	57,  // 77: schulkern.meals.v1.KitchenChanged.last_day:type_name -> schulkern.common.v1.LocalDate
+	1,   // 78: schulkern.meals.v1.MealSettings.periods:type_name -> schulkern.meals.v1.MealPeriod
+	9,   // 79: schulkern.meals.v1.MealSettings.sites:type_name -> schulkern.meals.v1.MealSite
+	57,  // 80: schulkern.meals.v1.MealSettings.valid_from:type_name -> schulkern.common.v1.LocalDate
+	2,   // 81: schulkern.meals.v1.MealSettings.weekdays_by:type_name -> schulkern.meals.v1.MealWeekdaysBy
+	11,  // 82: schulkern.meals.v1.MealSettings.billing:type_name -> schulkern.meals.v1.MealBilling
+	57,  // 83: schulkern.meals.v1.MealSettings.next_month:type_name -> schulkern.common.v1.LocalDate
+	52,  // 84: schulkern.meals.v1.GetMealSettingsResponse.settings:type_name -> schulkern.meals.v1.MealSettings
+	52,  // 85: schulkern.meals.v1.SaveMealSettingsRequest.settings:type_name -> schulkern.meals.v1.MealSettings
+	57,  // 86: schulkern.meals.v1.SaveMealSettingsRequest.valid_from:type_name -> schulkern.common.v1.LocalDate
+	57,  // 87: schulkern.meals.v1.SaveMealSettingsRequest.billing_from:type_name -> schulkern.common.v1.LocalDate
+	58,  // 88: schulkern.meals.v1.SaveMealSettingsResponse.saved_at:type_name -> google.protobuf.Timestamp
+	52,  // 89: schulkern.meals.v1.SaveMealSettingsResponse.settings:type_name -> schulkern.meals.v1.MealSettings
+	17,  // 90: schulkern.meals.v1.MealService.GetFamilyMeals:input_type -> schulkern.meals.v1.GetFamilyMealsRequest
+	19,  // 91: schulkern.meals.v1.MealService.ListMealSubscriptions:input_type -> schulkern.meals.v1.ListMealSubscriptionsRequest
+	24,  // 92: schulkern.meals.v1.MealService.GetStudentMeals:input_type -> schulkern.meals.v1.GetStudentMealsRequest
+	27,  // 93: schulkern.meals.v1.MealService.QuoteMeals:input_type -> schulkern.meals.v1.QuoteMealsRequest
+	29,  // 94: schulkern.meals.v1.MealService.SubscribeMeals:input_type -> schulkern.meals.v1.SubscribeMealsRequest
+	31,  // 95: schulkern.meals.v1.MealService.ChangeMeals:input_type -> schulkern.meals.v1.ChangeMealsRequest
+	33,  // 96: schulkern.meals.v1.MealService.EndMeals:input_type -> schulkern.meals.v1.EndMealsRequest
+	35,  // 97: schulkern.meals.v1.MealService.ListMealStudents:input_type -> schulkern.meals.v1.ListMealStudentsRequest
+	22,  // 98: schulkern.meals.v1.MealService.ConfirmWeekdays:input_type -> schulkern.meals.v1.ConfirmWeekdaysRequest
+	38,  // 99: schulkern.meals.v1.MealService.AddMeal:input_type -> schulkern.meals.v1.AddMealRequest
+	40,  // 100: schulkern.meals.v1.MealService.CancelMeal:input_type -> schulkern.meals.v1.CancelMealRequest
+	42,  // 101: schulkern.meals.v1.MealService.WaiveMeal:input_type -> schulkern.meals.v1.WaiveMealRequest
+	44,  // 102: schulkern.meals.v1.MealService.GetKitchenDay:input_type -> schulkern.meals.v1.GetKitchenDayRequest
+	53,  // 103: schulkern.meals.v1.MealService.GetMealSettings:input_type -> schulkern.meals.v1.GetMealSettingsRequest
+	55,  // 104: schulkern.meals.v1.MealService.SaveMealSettings:input_type -> schulkern.meals.v1.SaveMealSettingsRequest
+	18,  // 105: schulkern.meals.v1.MealService.GetFamilyMeals:output_type -> schulkern.meals.v1.GetFamilyMealsResponse
+	21,  // 106: schulkern.meals.v1.MealService.ListMealSubscriptions:output_type -> schulkern.meals.v1.ListMealSubscriptionsResponse
+	25,  // 107: schulkern.meals.v1.MealService.GetStudentMeals:output_type -> schulkern.meals.v1.GetStudentMealsResponse
+	28,  // 108: schulkern.meals.v1.MealService.QuoteMeals:output_type -> schulkern.meals.v1.QuoteMealsResponse
+	30,  // 109: schulkern.meals.v1.MealService.SubscribeMeals:output_type -> schulkern.meals.v1.SubscribeMealsResponse
+	32,  // 110: schulkern.meals.v1.MealService.ChangeMeals:output_type -> schulkern.meals.v1.ChangeMealsResponse
+	34,  // 111: schulkern.meals.v1.MealService.EndMeals:output_type -> schulkern.meals.v1.EndMealsResponse
+	37,  // 112: schulkern.meals.v1.MealService.ListMealStudents:output_type -> schulkern.meals.v1.ListMealStudentsResponse
+	23,  // 113: schulkern.meals.v1.MealService.ConfirmWeekdays:output_type -> schulkern.meals.v1.ConfirmWeekdaysResponse
+	39,  // 114: schulkern.meals.v1.MealService.AddMeal:output_type -> schulkern.meals.v1.AddMealResponse
+	41,  // 115: schulkern.meals.v1.MealService.CancelMeal:output_type -> schulkern.meals.v1.CancelMealResponse
+	43,  // 116: schulkern.meals.v1.MealService.WaiveMeal:output_type -> schulkern.meals.v1.WaiveMealResponse
+	48,  // 117: schulkern.meals.v1.MealService.GetKitchenDay:output_type -> schulkern.meals.v1.GetKitchenDayResponse
+	54,  // 118: schulkern.meals.v1.MealService.GetMealSettings:output_type -> schulkern.meals.v1.GetMealSettingsResponse
+	56,  // 119: schulkern.meals.v1.MealService.SaveMealSettings:output_type -> schulkern.meals.v1.SaveMealSettingsResponse
+	105, // [105:120] is the sub-list for method output_type
+	90,  // [90:105] is the sub-list for method input_type
+	90,  // [90:90] is the sub-list for extension type_name
+	90,  // [90:90] is the sub-list for extension extendee
+	0,   // [0:90] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_meals_v1_meals_proto_init() }
@@ -4261,22 +4667,22 @@ func file_schulkern_meals_v1_meals_proto_init() {
 	if File_schulkern_meals_v1_meals_proto != nil {
 		return
 	}
-	file_schulkern_meals_v1_meals_proto_msgTypes[6].OneofWrappers = []any{}
-	file_schulkern_meals_v1_meals_proto_msgTypes[11].OneofWrappers = []any{}
+	file_schulkern_meals_v1_meals_proto_msgTypes[8].OneofWrappers = []any{}
 	file_schulkern_meals_v1_meals_proto_msgTypes[13].OneofWrappers = []any{}
-	file_schulkern_meals_v1_meals_proto_msgTypes[16].OneofWrappers = []any{}
+	file_schulkern_meals_v1_meals_proto_msgTypes[15].OneofWrappers = []any{}
 	file_schulkern_meals_v1_meals_proto_msgTypes[18].OneofWrappers = []any{}
 	file_schulkern_meals_v1_meals_proto_msgTypes[20].OneofWrappers = []any{}
 	file_schulkern_meals_v1_meals_proto_msgTypes[22].OneofWrappers = []any{}
-	file_schulkern_meals_v1_meals_proto_msgTypes[27].OneofWrappers = []any{}
+	file_schulkern_meals_v1_meals_proto_msgTypes[24].OneofWrappers = []any{}
 	file_schulkern_meals_v1_meals_proto_msgTypes[29].OneofWrappers = []any{}
+	file_schulkern_meals_v1_meals_proto_msgTypes[31].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_meals_v1_meals_proto_rawDesc), len(file_schulkern_meals_v1_meals_proto_rawDesc)),
-			NumEnums:      7,
-			NumMessages:   46,
+			NumEnums:      9,
+			NumMessages:   48,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

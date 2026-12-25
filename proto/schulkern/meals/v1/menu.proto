@@ -26,18 +26,28 @@ service MenuService {
 
 // The meals of the staff and their guests. Authorization rows (PROFILES §3): "Own staff meal and the meal of a guest: sign up, cancel" ◐ own
 // for every staff role but the DPO, each for herself and her guests; "Meals: staff and guest overview" ✓ secretary, finance and
-// school admin.
+// school admin; "Lunch subscription of the staff" ✓ secretary and school admin for everybody, ◐ each her own single days, and her own
+// weekdays unless only the office enters them.
 service StaffMealService {
-  // The caller's own coming bookings, hers and her guests', with what the form needs. Every staff role but the DPO; a guardian or a student gets PERMISSION_DENIED.
+  // The caller's own coming bookings, hers and her guests', her weekly lunch and what the form needs. Every staff role but the DPO; a guardian or a
+  // student gets PERMISSION_DENIED. The secretary and the school admin read those of another person: INVALID_ARGUMENT "person_id", NOT_FOUND "person";
+  // PERMISSION_DENIED "person" for anyone else.
   rpc GetMyStaffMeals(GetMyStaffMealsRequest) returns (GetMyStaffMealsResponse);
   // Books a meal for the caller, for a guest, or both, on one day. The caller's meal is billed to her at the staff price, the guest's to
   // the school's cost centre at the meal price. INVALID_ARGUMENT "day", "site_id", "menu", "guest" (over 80 characters) or "nobody" when
-  // neither is asked for; FAILED_PRECONDITION "day_past", "after_cutoff", "no_lunch_day", "weekday_not_served" and "already_booked" for a
-  // second own meal on the day. PERMISSION_DENIED for anyone who may not book.
+  // neither is asked for; FAILED_PRECONDITION "day_past", "after_cutoff", "no_lunch_day", "weekday_not_served", "away" while she is
+  // away in the staff plan, and "already_booked" for a second own meal on the day. A cancelled day of the weekly lunch is hers again. The secretary and the school admin
+  // book for another person, never a guest: PERMISSION_DENIED "person" for anyone else.
   rpc BookStaffMeals(BookStaffMealsRequest) returns (BookStaffMealsResponse);
-  // Cancels one of the caller's bookings: before the cutoff its line goes, after it the line stays. INVALID_ARGUMENT "staff_meal_id";
+  // Cancels one of the caller's bookings, or a day of her weekly lunch: before the cutoff its line goes, after it the line stays. The secretary and
+  // the school admin cancel those of another person. INVALID_ARGUMENT "staff_meal_id" or "day"; FAILED_PRECONDITION "no_meal" for a day without her lunch;
   // NOT_FOUND "staff_meal" for a booking that is not hers or is cancelled; FAILED_PRECONDITION "day_past".
   rpc CancelStaffMeal(CancelStaffMealRequest) returns (CancelStaffMealResponse);
+  // Enters the weekly lunch of a person from a day on: the weekdays, the menu and the site; what was planned for later goes, and no weekday ends it.
+  // INVALID_ARGUMENT "person_id", "weekdays", "menu", "site_id" or "first_day"; NOT_FOUND "person"; FAILED_PRECONDITION "first_day_past",
+  // "weekday_not_served", and "weekdays_office" for the own lunch where the office alone enters it; ABORTED "stale" when it changed since the form was
+  // opened. PERMISSION_DENIED "person" for the lunch of somebody else by anyone but the secretary and the school admin, who tell her with it.
+  rpc SaveStaffSubscription(SaveStaffSubscriptionRequest) returns (SaveStaffSubscriptionResponse);
   // The staff and guest meals of a month that are billed, by date, limited to a site or not. Secretary, finance and school admin; others
   // get PERMISSION_DENIED. INVALID_ARGUMENT "month" or "site_id".
   rpc GetStaffMealOverview(GetStaffMealOverviewRequest) returns (GetStaffMealOverviewResponse);
@@ -131,23 +141,58 @@ message StaffMeal {
   string payer = 8;
   // The cost centre that pays a guest meal; empty for a staff meal.
   string cost_centre = 9;
-  // Cancelled after the cutoff: billed all the same.
+  // Cancelled; after the cutoff it is billed all the same.
   bool cancelled = 10;
+  // The meal is one of the weekly lunch; staff_meal_id is empty then.
+  bool weekly = 11;
+  // She is away in the staff plan: the kitchen does not count her.
+  bool away = 12;
+  // The caller can change the day now.
+  bool open = 13;
+}
+
+// The lunch of an adult by weekday.
+message StaffSubscription {
+  // The ID.
+  string subscription_id = 1;
+  // The weekdays, 1 Monday … 5 Friday, in order.
+  repeated int32 weekdays = 2;
+  // The menu.
+  MealMenu menu = 3;
+  // The site; empty in a school without sites.
+  string site_id = 4;
+  // The first day.
+  schulkern.common.v1.LocalDate first_day = 5;
+  // The last day; unset while it goes on.
+  schulkern.common.v1.LocalDate last_day = 6;
 }
 
 // Asks for the caller's bookings.
-message GetMyStaffMealsRequest {}
+message GetMyStaffMealsRequest {
+  // Somebody else, by the secretary or the school admin; empty for the caller.
+  string person_id = 1;
+}
 
 // The caller's bookings.
 message GetMyStaffMealsResponse {
   // The rules of the school.
   MealRules rules = 1;
-  // The price of a staff meal in Rappen.
+  // What a single meal of hers costs on the first open day, in Rappen; 0 when it is free, included or not billed here.
   int64 staff_price_rappen = 2;
   // The coming bookings by date.
   repeated StaffMeal meals = 3;
   // The caller's name, for the guest's label.
   string name = 4;
+  // Her weekly lunch, by first day: the one that runs or comes next, then what is planned after it.
+  repeated StaffSubscription subscriptions = 5;
+  // The days of the weekly lunch in the coming four weeks, by date, also those she cancelled or on which she is away.
+  repeated StaffMeal days = 6;
+  // The caller may enter the weekdays.
+  bool may_weekdays = 7;
+  // The person has no login: her lunch is booked to the cost centre.
+  bool without_login = 8;
+  // What the meal of a guest costs on the first open day, in Rappen.
+  int64 guest_price_rappen = 9;
 }
 
 // Books meals for one day.
@@ -164,6 +209,8 @@ message BookStaffMealsRequest {
   MealMenu guest_menu = 5;
   // What the kitchen reads for the guest.
   string guest = 6;
+  // Somebody else, by the secretary or the school admin; empty for the caller.
+  string person_id = 7;
 }
 
 // The caller's bookings after the booking.
@@ -176,14 +223,56 @@ message BookStaffMealsResponse {
 message CancelStaffMealRequest {
   // A UUID made by the client: repeating the request with it changes nothing.
   string idempotency_key = 1;
-  // The booking.
+  // The booking; empty for a day of the weekly lunch.
   string staff_meal_id = 2;
+  // The day of the weekly lunch.
+  schulkern.common.v1.LocalDate day = 3;
+  // Somebody else, by the secretary or the school admin; empty for the caller.
+  string person_id = 4;
 }
 
 // The caller's bookings after the cancellation.
 message CancelStaffMealResponse {
   // The coming bookings by date.
   repeated StaffMeal meals = 1;
+}
+
+// Enters the weekly lunch of a person.
+message SaveStaffSubscriptionRequest {
+  // A UUID made by the client: repeating the request with it changes nothing.
+  string idempotency_key = 1;
+  // The person; empty for the caller.
+  string person_id = 2;
+  // The weekdays, 1 Monday … 5 Friday; none ends the lunch on the day before first_day.
+  repeated int32 weekdays = 3;
+  // The menu.
+  MealMenu menu = 4;
+  // The site; empty in a school without sites.
+  string site_id = 5;
+  // The first day.
+  schulkern.common.v1.LocalDate first_day = 6;
+  // The IDs of the subscriptions that the form was opened with.
+  repeated string seen_subscription_ids = 7;
+}
+
+// The weekly lunch afterwards.
+message SaveStaffSubscriptionResponse {
+  // By first day.
+  repeated StaffSubscription subscriptions = 1;
+}
+
+// An adult of the school with her weekly lunch.
+message StaffMealPerson {
+  // Her account, or the member of the staff plan.
+  string person_id = 1;
+  // First and last name.
+  string name = 2;
+  // She has no login.
+  bool without_login = 3;
+  // Her weekly lunch that runs or comes, by first day; empty without one.
+  repeated StaffSubscription subscriptions = 4;
+  // What her weekly lunch costs in the month asked for, in Rappen.
+  int64 amount_rappen = 5;
 }
 
 // Asks for the overview.
@@ -204,6 +293,12 @@ message GetStaffMealOverviewResponse {
   repeated MealSite sites = 3;
   // The months to choose from: those with a booking, and the current one, latest first.
   repeated schulkern.common.v1.LocalDate months = 4;
+  // Everybody of the staff by name, those of the staff plan without a login too.
+  repeated StaffMealPerson people = 5;
+  // The caller may enter the weekly lunch of everybody.
+  bool may_enter = 6;
+  // How the lunch is billed in the month.
+  MealBillingMode billing = 7;
 }
 
 // The live event of a change of the staff and guest meals, to the person who booked, the office and finance: the client reads again.

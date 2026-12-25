@@ -37,7 +37,14 @@ const (
 // Service implements StaffPlanService.
 type Service struct {
 	corev1.UnimplementedStaffPlanServiceServer
-	run command.Runner
+	run   command.Runner
+	hooks *Hooks
+}
+
+// WithHooks lets the features follow what changes (Hooks.AddFollower).
+func (s *Service) WithHooks(h *Hooks) *Service {
+	s.hooks = h
+	return s
 }
 
 // NewService returns the service. wake is the job runner's Wake (nil for none).
@@ -718,6 +725,18 @@ func (s *Service) SaveStaffAbsence(ctx context.Context, req *corev1.SaveStaffAbs
 		if err := tellAway(ctx, tx, p, now, who, was, &is); err != nil {
 			return err
 		}
+		moved := Moved{PersonID: who.ID, First: is.first, Last: is.last}
+		if was != nil {
+			if was.first.Before(moved.First) {
+				moved.First = was.first
+			}
+			if was.last.After(moved.Last) {
+				moved.Last = was.last
+			}
+		}
+		if err := s.hooks.follow(ctx, tx, now, moved); err != nil {
+			return err
+		}
 		return changed(ctx, tx, now, who.MemberID, who.Version, account(who))
 	})
 	if err != nil {
@@ -753,6 +772,9 @@ func (s *Service) RemoveStaffAbsence(ctx context.Context, req *corev1.RemoveStaf
 			return err
 		}
 		if err := tellAway(ctx, tx, p, now, who, &was, nil); err != nil {
+			return err
+		}
+		if err := s.hooks.follow(ctx, tx, now, Moved{PersonID: who.ID, First: was.first, Last: was.last}); err != nil {
 			return err
 		}
 		return changed(ctx, tx, now, who.MemberID, who.Version, account(who))

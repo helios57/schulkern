@@ -12,6 +12,9 @@ import {
   Allergen,
   allergenFromJSON,
   allergenToJSON,
+  MealBillingMode,
+  mealBillingModeFromJSON,
+  mealBillingModeToJSON,
   MealMenu,
   mealMenuFromJSON,
   mealMenuToJSON,
@@ -127,12 +130,38 @@ export interface StaffMeal {
   payer: string;
   /** The cost centre that pays a guest meal; empty for a staff meal. */
   costCentre: string;
-  /** Cancelled after the cutoff: billed all the same. */
+  /** Cancelled; after the cutoff it is billed all the same. */
   cancelled: boolean;
+  /** The meal is one of the weekly lunch; staff_meal_id is empty then. */
+  weekly: boolean;
+  /** She is away in the staff plan: the kitchen does not count her. */
+  away: boolean;
+  /** The caller can change the day now. */
+  open: boolean;
+}
+
+/** The lunch of an adult by weekday. */
+export interface StaffSubscription {
+  /** The ID. */
+  subscriptionId: string;
+  /** The weekdays, 1 Monday … 5 Friday, in order. */
+  weekdays: number[];
+  /** The menu. */
+  menu: MealMenu;
+  /** The site; empty in a school without sites. */
+  siteId: string;
+  /** The first day. */
+  firstDay:
+    | LocalDate
+    | undefined;
+  /** The last day; unset while it goes on. */
+  lastDay: LocalDate | undefined;
 }
 
 /** Asks for the caller's bookings. */
 export interface GetMyStaffMealsRequest {
+  /** Somebody else, by the secretary or the school admin; empty for the caller. */
+  personId: string;
 }
 
 /** The caller's bookings. */
@@ -141,12 +170,22 @@ export interface GetMyStaffMealsResponse {
   rules:
     | MealRules
     | undefined;
-  /** The price of a staff meal in Rappen. */
+  /** What a single meal of hers costs on the first open day, in Rappen; 0 when it is free, included or not billed here. */
   staffPriceRappen: bigint;
   /** The coming bookings by date. */
   meals: StaffMeal[];
   /** The caller's name, for the guest's label. */
   name: string;
+  /** Her weekly lunch, by first day: the one that runs or comes next, then what is planned after it. */
+  subscriptions: StaffSubscription[];
+  /** The days of the weekly lunch in the coming four weeks, by date, also those she cancelled or on which she is away. */
+  days: StaffMeal[];
+  /** The caller may enter the weekdays. */
+  mayWeekdays: boolean;
+  /** The person has no login: her lunch is booked to the cost centre. */
+  withoutLogin: boolean;
+  /** What the meal of a guest costs on the first open day, in Rappen. */
+  guestPriceRappen: bigint;
 }
 
 /** Books meals for one day. */
@@ -165,6 +204,8 @@ export interface BookStaffMealsRequest {
   guestMenu: MealMenu;
   /** What the kitchen reads for the guest. */
   guest: string;
+  /** Somebody else, by the secretary or the school admin; empty for the caller. */
+  personId: string;
 }
 
 /** The caller's bookings after the booking. */
@@ -177,14 +218,60 @@ export interface BookStaffMealsResponse {
 export interface CancelStaffMealRequest {
   /** A UUID made by the client: repeating the request with it changes nothing. */
   idempotencyKey: string;
-  /** The booking. */
+  /** The booking; empty for a day of the weekly lunch. */
   staffMealId: string;
+  /** The day of the weekly lunch. */
+  day:
+    | LocalDate
+    | undefined;
+  /** Somebody else, by the secretary or the school admin; empty for the caller. */
+  personId: string;
 }
 
 /** The caller's bookings after the cancellation. */
 export interface CancelStaffMealResponse {
   /** The coming bookings by date. */
   meals: StaffMeal[];
+}
+
+/** Enters the weekly lunch of a person. */
+export interface SaveStaffSubscriptionRequest {
+  /** A UUID made by the client: repeating the request with it changes nothing. */
+  idempotencyKey: string;
+  /** The person; empty for the caller. */
+  personId: string;
+  /** The weekdays, 1 Monday … 5 Friday; none ends the lunch on the day before first_day. */
+  weekdays: number[];
+  /** The menu. */
+  menu: MealMenu;
+  /** The site; empty in a school without sites. */
+  siteId: string;
+  /** The first day. */
+  firstDay:
+    | LocalDate
+    | undefined;
+  /** The IDs of the subscriptions that the form was opened with. */
+  seenSubscriptionIds: string[];
+}
+
+/** The weekly lunch afterwards. */
+export interface SaveStaffSubscriptionResponse {
+  /** By first day. */
+  subscriptions: StaffSubscription[];
+}
+
+/** An adult of the school with her weekly lunch. */
+export interface StaffMealPerson {
+  /** Her account, or the member of the staff plan. */
+  personId: string;
+  /** First and last name. */
+  name: string;
+  /** She has no login. */
+  withoutLogin: boolean;
+  /** Her weekly lunch that runs or comes, by first day; empty without one. */
+  subscriptions: StaffSubscription[];
+  /** What her weekly lunch costs in the month asked for, in Rappen. */
+  amountRappen: bigint;
 }
 
 /** Asks for the overview. */
@@ -209,6 +296,12 @@ export interface GetStaffMealOverviewResponse {
   sites: MealSite[];
   /** The months to choose from: those with a booking, and the current one, latest first. */
   months: LocalDate[];
+  /** Everybody of the staff by name, those of the staff plan without a login too. */
+  people: StaffMealPerson[];
+  /** The caller may enter the weekly lunch of everybody. */
+  mayEnter: boolean;
+  /** How the lunch is billed in the month. */
+  billing: MealBillingMode;
 }
 
 /** The live event of a change of the staff and guest meals, to the person who booked, the office and finance: the client reads again. */
@@ -944,6 +1037,9 @@ function createBaseStaffMeal(): StaffMeal {
     payer: "",
     costCentre: "",
     cancelled: false,
+    weekly: false,
+    away: false,
+    open: false,
   };
 }
 
@@ -981,6 +1077,15 @@ export const StaffMeal: MessageFns<StaffMeal> = {
     }
     if (message.cancelled !== false) {
       writer.uint32(80).bool(message.cancelled);
+    }
+    if (message.weekly !== false) {
+      writer.uint32(88).bool(message.weekly);
+    }
+    if (message.away !== false) {
+      writer.uint32(96).bool(message.away);
+    }
+    if (message.open !== false) {
+      writer.uint32(104).bool(message.open);
     }
     return writer;
   },
@@ -1078,6 +1183,30 @@ export const StaffMeal: MessageFns<StaffMeal> = {
             message.cancelled = reader.bool();
             continue;
           }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.weekly = reader.bool();
+            continue;
+          }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.away = reader.bool();
+            continue;
+          }
+          case 13: {
+            if (tag !== 104) {
+              break;
+            }
+
+            message.open = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1118,6 +1247,9 @@ export const StaffMeal: MessageFns<StaffMeal> = {
         ? globalThis.String(object.cost_centre)
         : "",
       cancelled: isSet(object.cancelled) ? globalThis.Boolean(object.cancelled) : false,
+      weekly: isSet(object.weekly) ? globalThis.Boolean(object.weekly) : false,
+      away: isSet(object.away) ? globalThis.Boolean(object.away) : false,
+      open: isSet(object.open) ? globalThis.Boolean(object.open) : false,
     };
   },
 
@@ -1153,6 +1285,15 @@ export const StaffMeal: MessageFns<StaffMeal> = {
     if (message.cancelled !== false) {
       obj.cancelled = message.cancelled;
     }
+    if (message.weekly !== false) {
+      obj.weekly = message.weekly;
+    }
+    if (message.away !== false) {
+      obj.away = message.away;
+    }
+    if (message.open !== false) {
+      obj.open = message.open;
+    }
     return obj;
   },
 
@@ -1173,16 +1314,205 @@ export const StaffMeal: MessageFns<StaffMeal> = {
     message.payer = object.payer ?? "";
     message.costCentre = object.costCentre ?? "";
     message.cancelled = object.cancelled ?? false;
+    message.weekly = object.weekly ?? false;
+    message.away = object.away ?? false;
+    message.open = object.open ?? false;
+    return message;
+  },
+};
+
+function createBaseStaffSubscription(): StaffSubscription {
+  return { subscriptionId: "", weekdays: [], menu: 0, siteId: "", firstDay: undefined, lastDay: undefined };
+}
+
+export const StaffSubscription: MessageFns<StaffSubscription> = {
+  encode(message: StaffSubscription, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.subscriptionId !== "") {
+      writer.uint32(10).string(message.subscriptionId);
+    }
+    if (message.weekdays.length !== 0) {
+      writer.uint32(18).fork();
+      for (const v of message.weekdays) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    if (message.menu !== 0) {
+      writer.uint32(24).int32(message.menu);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(34).string(message.siteId);
+    }
+    if (message.firstDay !== undefined) {
+      LocalDate.encode(message.firstDay, writer.uint32(42).fork()).join();
+    }
+    if (message.lastDay !== undefined) {
+      LocalDate.encode(message.lastDay, writer.uint32(50).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): StaffSubscription {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseStaffSubscription();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.subscriptionId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag === 16) {
+              message.weekdays.push(reader.int32());
+
+              continue;
+            }
+
+            if (tag === 18) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.weekdays.push(reader.int32());
+              }
+
+              continue;
+            }
+
+            break;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.menu = reader.int32() as any;
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.firstDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.lastDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): StaffSubscription {
+    return {
+      subscriptionId: isSet(object.subscriptionId)
+        ? globalThis.String(object.subscriptionId)
+        : isSet(object.subscription_id)
+        ? globalThis.String(object.subscription_id)
+        : "",
+      weekdays: globalThis.Array.isArray(object?.weekdays) ? object.weekdays.map((e: any) => globalThis.Number(e)) : [],
+      menu: isSet(object.menu) ? mealMenuFromJSON(object.menu) : 0,
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+      firstDay: isSet(object.firstDay)
+        ? LocalDate.fromJSON(object.firstDay)
+        : isSet(object.first_day)
+        ? LocalDate.fromJSON(object.first_day)
+        : undefined,
+      lastDay: isSet(object.lastDay)
+        ? LocalDate.fromJSON(object.lastDay)
+        : isSet(object.last_day)
+        ? LocalDate.fromJSON(object.last_day)
+        : undefined,
+    };
+  },
+
+  toJSON(message: StaffSubscription): unknown {
+    const obj: any = {};
+    if (message.subscriptionId !== "") {
+      obj.subscriptionId = message.subscriptionId;
+    }
+    if (message.weekdays?.length) {
+      obj.weekdays = message.weekdays.map((e) => Math.round(e));
+    }
+    if (message.menu !== 0) {
+      obj.menu = mealMenuToJSON(message.menu);
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    if (message.firstDay !== undefined) {
+      obj.firstDay = LocalDate.toJSON(message.firstDay);
+    }
+    if (message.lastDay !== undefined) {
+      obj.lastDay = LocalDate.toJSON(message.lastDay);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<StaffSubscription>): StaffSubscription {
+    return StaffSubscription.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<StaffSubscription>): StaffSubscription {
+    const message = createBaseStaffSubscription();
+    message.subscriptionId = object.subscriptionId ?? "";
+    message.weekdays = object.weekdays?.map((e) => e) || [];
+    message.menu = object.menu ?? 0;
+    message.siteId = object.siteId ?? "";
+    message.firstDay = (object.firstDay !== undefined && object.firstDay !== null)
+      ? LocalDate.fromPartial(object.firstDay)
+      : undefined;
+    message.lastDay = (object.lastDay !== undefined && object.lastDay !== null)
+      ? LocalDate.fromPartial(object.lastDay)
+      : undefined;
     return message;
   },
 };
 
 function createBaseGetMyStaffMealsRequest(): GetMyStaffMealsRequest {
-  return {};
+  return { personId: "" };
 }
 
 export const GetMyStaffMealsRequest: MessageFns<GetMyStaffMealsRequest> = {
-  encode(_: GetMyStaffMealsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+  encode(message: GetMyStaffMealsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.personId !== "") {
+      writer.uint32(10).string(message.personId);
+    }
     return writer;
   },
 
@@ -1199,6 +1529,14 @@ export const GetMyStaffMealsRequest: MessageFns<GetMyStaffMealsRequest> = {
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.personId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1211,26 +1549,46 @@ export const GetMyStaffMealsRequest: MessageFns<GetMyStaffMealsRequest> = {
     }
   },
 
-  fromJSON(_: any): GetMyStaffMealsRequest {
-    return {};
+  fromJSON(object: any): GetMyStaffMealsRequest {
+    return {
+      personId: isSet(object.personId)
+        ? globalThis.String(object.personId)
+        : isSet(object.person_id)
+        ? globalThis.String(object.person_id)
+        : "",
+    };
   },
 
-  toJSON(_: GetMyStaffMealsRequest): unknown {
+  toJSON(message: GetMyStaffMealsRequest): unknown {
     const obj: any = {};
+    if (message.personId !== "") {
+      obj.personId = message.personId;
+    }
     return obj;
   },
 
   create(base?: DeepPartial<GetMyStaffMealsRequest>): GetMyStaffMealsRequest {
     return GetMyStaffMealsRequest.fromPartial(base ?? {});
   },
-  fromPartial(_: DeepPartial<GetMyStaffMealsRequest>): GetMyStaffMealsRequest {
+  fromPartial(object: DeepPartial<GetMyStaffMealsRequest>): GetMyStaffMealsRequest {
     const message = createBaseGetMyStaffMealsRequest();
+    message.personId = object.personId ?? "";
     return message;
   },
 };
 
 function createBaseGetMyStaffMealsResponse(): GetMyStaffMealsResponse {
-  return { rules: undefined, staffPriceRappen: 0n, meals: [], name: "" };
+  return {
+    rules: undefined,
+    staffPriceRappen: 0n,
+    meals: [],
+    name: "",
+    subscriptions: [],
+    days: [],
+    mayWeekdays: false,
+    withoutLogin: false,
+    guestPriceRappen: 0n,
+  };
 }
 
 export const GetMyStaffMealsResponse: MessageFns<GetMyStaffMealsResponse> = {
@@ -1249,6 +1607,24 @@ export const GetMyStaffMealsResponse: MessageFns<GetMyStaffMealsResponse> = {
     }
     if (message.name !== "") {
       writer.uint32(34).string(message.name);
+    }
+    for (const v of message.subscriptions) {
+      StaffSubscription.encode(v!, writer.uint32(42).fork()).join();
+    }
+    for (const v of message.days) {
+      StaffMeal.encode(v!, writer.uint32(50).fork()).join();
+    }
+    if (message.mayWeekdays !== false) {
+      writer.uint32(56).bool(message.mayWeekdays);
+    }
+    if (message.withoutLogin !== false) {
+      writer.uint32(64).bool(message.withoutLogin);
+    }
+    if (message.guestPriceRappen !== 0n) {
+      if (BigInt.asIntN(64, message.guestPriceRappen) !== message.guestPriceRappen) {
+        throw new globalThis.Error("value provided for field message.guestPriceRappen of type int64 too large");
+      }
+      writer.uint32(72).int64(message.guestPriceRappen);
     }
     return writer;
   },
@@ -1298,6 +1674,46 @@ export const GetMyStaffMealsResponse: MessageFns<GetMyStaffMealsResponse> = {
             message.name = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.subscriptions.push(StaffSubscription.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.days.push(StaffMeal.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.mayWeekdays = reader.bool();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.withoutLogin = reader.bool();
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.guestPriceRappen = reader.int64() as bigint;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1320,6 +1736,25 @@ export const GetMyStaffMealsResponse: MessageFns<GetMyStaffMealsResponse> = {
         : 0n,
       meals: globalThis.Array.isArray(object?.meals) ? object.meals.map((e: any) => StaffMeal.fromJSON(e)) : [],
       name: isSet(object.name) ? globalThis.String(object.name) : "",
+      subscriptions: globalThis.Array.isArray(object?.subscriptions)
+        ? object.subscriptions.map((e: any) => StaffSubscription.fromJSON(e))
+        : [],
+      days: globalThis.Array.isArray(object?.days) ? object.days.map((e: any) => StaffMeal.fromJSON(e)) : [],
+      mayWeekdays: isSet(object.mayWeekdays)
+        ? globalThis.Boolean(object.mayWeekdays)
+        : isSet(object.may_weekdays)
+        ? globalThis.Boolean(object.may_weekdays)
+        : false,
+      withoutLogin: isSet(object.withoutLogin)
+        ? globalThis.Boolean(object.withoutLogin)
+        : isSet(object.without_login)
+        ? globalThis.Boolean(object.without_login)
+        : false,
+      guestPriceRappen: isSet(object.guestPriceRappen)
+        ? BigInt(object.guestPriceRappen)
+        : isSet(object.guest_price_rappen)
+        ? BigInt(object.guest_price_rappen)
+        : 0n,
     };
   },
 
@@ -1337,6 +1772,21 @@ export const GetMyStaffMealsResponse: MessageFns<GetMyStaffMealsResponse> = {
     if (message.name !== "") {
       obj.name = message.name;
     }
+    if (message.subscriptions?.length) {
+      obj.subscriptions = message.subscriptions.map((e) => StaffSubscription.toJSON(e));
+    }
+    if (message.days?.length) {
+      obj.days = message.days.map((e) => StaffMeal.toJSON(e));
+    }
+    if (message.mayWeekdays !== false) {
+      obj.mayWeekdays = message.mayWeekdays;
+    }
+    if (message.withoutLogin !== false) {
+      obj.withoutLogin = message.withoutLogin;
+    }
+    if (message.guestPriceRappen !== 0n) {
+      obj.guestPriceRappen = message.guestPriceRappen.toString();
+    }
     return obj;
   },
 
@@ -1353,12 +1803,19 @@ export const GetMyStaffMealsResponse: MessageFns<GetMyStaffMealsResponse> = {
       : 0n;
     message.meals = object.meals?.map((e) => StaffMeal.fromPartial(e)) || [];
     message.name = object.name ?? "";
+    message.subscriptions = object.subscriptions?.map((e) => StaffSubscription.fromPartial(e)) || [];
+    message.days = object.days?.map((e) => StaffMeal.fromPartial(e)) || [];
+    message.mayWeekdays = object.mayWeekdays ?? false;
+    message.withoutLogin = object.withoutLogin ?? false;
+    message.guestPriceRappen = (object.guestPriceRappen !== undefined && object.guestPriceRappen !== null)
+      ? BigInt(object.guestPriceRappen)
+      : 0n;
     return message;
   },
 };
 
 function createBaseBookStaffMealsRequest(): BookStaffMealsRequest {
-  return { idempotencyKey: "", day: undefined, siteId: "", ownMenu: 0, guestMenu: 0, guest: "" };
+  return { idempotencyKey: "", day: undefined, siteId: "", ownMenu: 0, guestMenu: 0, guest: "", personId: "" };
 }
 
 export const BookStaffMealsRequest: MessageFns<BookStaffMealsRequest> = {
@@ -1380,6 +1837,9 @@ export const BookStaffMealsRequest: MessageFns<BookStaffMealsRequest> = {
     }
     if (message.guest !== "") {
       writer.uint32(50).string(message.guest);
+    }
+    if (message.personId !== "") {
+      writer.uint32(58).string(message.personId);
     }
     return writer;
   },
@@ -1445,6 +1905,14 @@ export const BookStaffMealsRequest: MessageFns<BookStaffMealsRequest> = {
             message.guest = reader.string();
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.personId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1481,6 +1949,11 @@ export const BookStaffMealsRequest: MessageFns<BookStaffMealsRequest> = {
         ? mealMenuFromJSON(object.guest_menu)
         : 0,
       guest: isSet(object.guest) ? globalThis.String(object.guest) : "",
+      personId: isSet(object.personId)
+        ? globalThis.String(object.personId)
+        : isSet(object.person_id)
+        ? globalThis.String(object.person_id)
+        : "",
     };
   },
 
@@ -1504,6 +1977,9 @@ export const BookStaffMealsRequest: MessageFns<BookStaffMealsRequest> = {
     if (message.guest !== "") {
       obj.guest = message.guest;
     }
+    if (message.personId !== "") {
+      obj.personId = message.personId;
+    }
     return obj;
   },
 
@@ -1518,6 +1994,7 @@ export const BookStaffMealsRequest: MessageFns<BookStaffMealsRequest> = {
     message.ownMenu = object.ownMenu ?? 0;
     message.guestMenu = object.guestMenu ?? 0;
     message.guest = object.guest ?? "";
+    message.personId = object.personId ?? "";
     return message;
   },
 };
@@ -1592,7 +2069,7 @@ export const BookStaffMealsResponse: MessageFns<BookStaffMealsResponse> = {
 };
 
 function createBaseCancelStaffMealRequest(): CancelStaffMealRequest {
-  return { idempotencyKey: "", staffMealId: "" };
+  return { idempotencyKey: "", staffMealId: "", day: undefined, personId: "" };
 }
 
 export const CancelStaffMealRequest: MessageFns<CancelStaffMealRequest> = {
@@ -1602,6 +2079,12 @@ export const CancelStaffMealRequest: MessageFns<CancelStaffMealRequest> = {
     }
     if (message.staffMealId !== "") {
       writer.uint32(18).string(message.staffMealId);
+    }
+    if (message.day !== undefined) {
+      LocalDate.encode(message.day, writer.uint32(26).fork()).join();
+    }
+    if (message.personId !== "") {
+      writer.uint32(34).string(message.personId);
     }
     return writer;
   },
@@ -1635,6 +2118,22 @@ export const CancelStaffMealRequest: MessageFns<CancelStaffMealRequest> = {
             message.staffMealId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.day = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.personId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1659,6 +2158,12 @@ export const CancelStaffMealRequest: MessageFns<CancelStaffMealRequest> = {
         : isSet(object.staff_meal_id)
         ? globalThis.String(object.staff_meal_id)
         : "",
+      day: isSet(object.day) ? LocalDate.fromJSON(object.day) : undefined,
+      personId: isSet(object.personId)
+        ? globalThis.String(object.personId)
+        : isSet(object.person_id)
+        ? globalThis.String(object.person_id)
+        : "",
     };
   },
 
@@ -1670,6 +2175,12 @@ export const CancelStaffMealRequest: MessageFns<CancelStaffMealRequest> = {
     if (message.staffMealId !== "") {
       obj.staffMealId = message.staffMealId;
     }
+    if (message.day !== undefined) {
+      obj.day = LocalDate.toJSON(message.day);
+    }
+    if (message.personId !== "") {
+      obj.personId = message.personId;
+    }
     return obj;
   },
 
@@ -1680,6 +2191,8 @@ export const CancelStaffMealRequest: MessageFns<CancelStaffMealRequest> = {
     const message = createBaseCancelStaffMealRequest();
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.staffMealId = object.staffMealId ?? "";
+    message.day = (object.day !== undefined && object.day !== null) ? LocalDate.fromPartial(object.day) : undefined;
+    message.personId = object.personId ?? "";
     return message;
   },
 };
@@ -1749,6 +2262,438 @@ export const CancelStaffMealResponse: MessageFns<CancelStaffMealResponse> = {
   fromPartial(object: DeepPartial<CancelStaffMealResponse>): CancelStaffMealResponse {
     const message = createBaseCancelStaffMealResponse();
     message.meals = object.meals?.map((e) => StaffMeal.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseSaveStaffSubscriptionRequest(): SaveStaffSubscriptionRequest {
+  return {
+    idempotencyKey: "",
+    personId: "",
+    weekdays: [],
+    menu: 0,
+    siteId: "",
+    firstDay: undefined,
+    seenSubscriptionIds: [],
+  };
+}
+
+export const SaveStaffSubscriptionRequest: MessageFns<SaveStaffSubscriptionRequest> = {
+  encode(message: SaveStaffSubscriptionRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.personId !== "") {
+      writer.uint32(18).string(message.personId);
+    }
+    if (message.weekdays.length !== 0) {
+      writer.uint32(26).fork();
+      for (const v of message.weekdays) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    if (message.menu !== 0) {
+      writer.uint32(32).int32(message.menu);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(42).string(message.siteId);
+    }
+    if (message.firstDay !== undefined) {
+      LocalDate.encode(message.firstDay, writer.uint32(50).fork()).join();
+    }
+    for (const v of message.seenSubscriptionIds) {
+      writer.uint32(58).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveStaffSubscriptionRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveStaffSubscriptionRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.personId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag === 24) {
+              message.weekdays.push(reader.int32());
+
+              continue;
+            }
+
+            if (tag === 26) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.weekdays.push(reader.int32());
+              }
+
+              continue;
+            }
+
+            break;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.menu = reader.int32() as any;
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.firstDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.seenSubscriptionIds.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveStaffSubscriptionRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      personId: isSet(object.personId)
+        ? globalThis.String(object.personId)
+        : isSet(object.person_id)
+        ? globalThis.String(object.person_id)
+        : "",
+      weekdays: globalThis.Array.isArray(object?.weekdays) ? object.weekdays.map((e: any) => globalThis.Number(e)) : [],
+      menu: isSet(object.menu) ? mealMenuFromJSON(object.menu) : 0,
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+      firstDay: isSet(object.firstDay)
+        ? LocalDate.fromJSON(object.firstDay)
+        : isSet(object.first_day)
+        ? LocalDate.fromJSON(object.first_day)
+        : undefined,
+      seenSubscriptionIds: globalThis.Array.isArray(object?.seenSubscriptionIds)
+        ? object.seenSubscriptionIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.seen_subscription_ids)
+        ? object.seen_subscription_ids.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: SaveStaffSubscriptionRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.personId !== "") {
+      obj.personId = message.personId;
+    }
+    if (message.weekdays?.length) {
+      obj.weekdays = message.weekdays.map((e) => Math.round(e));
+    }
+    if (message.menu !== 0) {
+      obj.menu = mealMenuToJSON(message.menu);
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    if (message.firstDay !== undefined) {
+      obj.firstDay = LocalDate.toJSON(message.firstDay);
+    }
+    if (message.seenSubscriptionIds?.length) {
+      obj.seenSubscriptionIds = message.seenSubscriptionIds;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveStaffSubscriptionRequest>): SaveStaffSubscriptionRequest {
+    return SaveStaffSubscriptionRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveStaffSubscriptionRequest>): SaveStaffSubscriptionRequest {
+    const message = createBaseSaveStaffSubscriptionRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.personId = object.personId ?? "";
+    message.weekdays = object.weekdays?.map((e) => e) || [];
+    message.menu = object.menu ?? 0;
+    message.siteId = object.siteId ?? "";
+    message.firstDay = (object.firstDay !== undefined && object.firstDay !== null)
+      ? LocalDate.fromPartial(object.firstDay)
+      : undefined;
+    message.seenSubscriptionIds = object.seenSubscriptionIds?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseSaveStaffSubscriptionResponse(): SaveStaffSubscriptionResponse {
+  return { subscriptions: [] };
+}
+
+export const SaveStaffSubscriptionResponse: MessageFns<SaveStaffSubscriptionResponse> = {
+  encode(message: SaveStaffSubscriptionResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.subscriptions) {
+      StaffSubscription.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveStaffSubscriptionResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveStaffSubscriptionResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.subscriptions.push(StaffSubscription.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveStaffSubscriptionResponse {
+    return {
+      subscriptions: globalThis.Array.isArray(object?.subscriptions)
+        ? object.subscriptions.map((e: any) => StaffSubscription.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: SaveStaffSubscriptionResponse): unknown {
+    const obj: any = {};
+    if (message.subscriptions?.length) {
+      obj.subscriptions = message.subscriptions.map((e) => StaffSubscription.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveStaffSubscriptionResponse>): SaveStaffSubscriptionResponse {
+    return SaveStaffSubscriptionResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveStaffSubscriptionResponse>): SaveStaffSubscriptionResponse {
+    const message = createBaseSaveStaffSubscriptionResponse();
+    message.subscriptions = object.subscriptions?.map((e) => StaffSubscription.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseStaffMealPerson(): StaffMealPerson {
+  return { personId: "", name: "", withoutLogin: false, subscriptions: [], amountRappen: 0n };
+}
+
+export const StaffMealPerson: MessageFns<StaffMealPerson> = {
+  encode(message: StaffMealPerson, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.personId !== "") {
+      writer.uint32(10).string(message.personId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.withoutLogin !== false) {
+      writer.uint32(24).bool(message.withoutLogin);
+    }
+    for (const v of message.subscriptions) {
+      StaffSubscription.encode(v!, writer.uint32(34).fork()).join();
+    }
+    if (message.amountRappen !== 0n) {
+      if (BigInt.asIntN(64, message.amountRappen) !== message.amountRappen) {
+        throw new globalThis.Error("value provided for field message.amountRappen of type int64 too large");
+      }
+      writer.uint32(40).int64(message.amountRappen);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): StaffMealPerson {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseStaffMealPerson();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.personId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.withoutLogin = reader.bool();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.subscriptions.push(StaffSubscription.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.amountRappen = reader.int64() as bigint;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): StaffMealPerson {
+    return {
+      personId: isSet(object.personId)
+        ? globalThis.String(object.personId)
+        : isSet(object.person_id)
+        ? globalThis.String(object.person_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      withoutLogin: isSet(object.withoutLogin)
+        ? globalThis.Boolean(object.withoutLogin)
+        : isSet(object.without_login)
+        ? globalThis.Boolean(object.without_login)
+        : false,
+      subscriptions: globalThis.Array.isArray(object?.subscriptions)
+        ? object.subscriptions.map((e: any) => StaffSubscription.fromJSON(e))
+        : [],
+      amountRappen: isSet(object.amountRappen)
+        ? BigInt(object.amountRappen)
+        : isSet(object.amount_rappen)
+        ? BigInt(object.amount_rappen)
+        : 0n,
+    };
+  },
+
+  toJSON(message: StaffMealPerson): unknown {
+    const obj: any = {};
+    if (message.personId !== "") {
+      obj.personId = message.personId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.withoutLogin !== false) {
+      obj.withoutLogin = message.withoutLogin;
+    }
+    if (message.subscriptions?.length) {
+      obj.subscriptions = message.subscriptions.map((e) => StaffSubscription.toJSON(e));
+    }
+    if (message.amountRappen !== 0n) {
+      obj.amountRappen = message.amountRappen.toString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<StaffMealPerson>): StaffMealPerson {
+    return StaffMealPerson.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<StaffMealPerson>): StaffMealPerson {
+    const message = createBaseStaffMealPerson();
+    message.personId = object.personId ?? "";
+    message.name = object.name ?? "";
+    message.withoutLogin = object.withoutLogin ?? false;
+    message.subscriptions = object.subscriptions?.map((e) => StaffSubscription.fromPartial(e)) || [];
+    message.amountRappen = (object.amountRappen !== undefined && object.amountRappen !== null)
+      ? BigInt(object.amountRappen)
+      : 0n;
     return message;
   },
 };
@@ -1845,7 +2790,7 @@ export const GetStaffMealOverviewRequest: MessageFns<GetStaffMealOverviewRequest
 };
 
 function createBaseGetStaffMealOverviewResponse(): GetStaffMealOverviewResponse {
-  return { month: undefined, meals: [], sites: [], months: [] };
+  return { month: undefined, meals: [], sites: [], months: [], people: [], mayEnter: false, billing: 0 };
 }
 
 export const GetStaffMealOverviewResponse: MessageFns<GetStaffMealOverviewResponse> = {
@@ -1861,6 +2806,15 @@ export const GetStaffMealOverviewResponse: MessageFns<GetStaffMealOverviewRespon
     }
     for (const v of message.months) {
       LocalDate.encode(v!, writer.uint32(34).fork()).join();
+    }
+    for (const v of message.people) {
+      StaffMealPerson.encode(v!, writer.uint32(42).fork()).join();
+    }
+    if (message.mayEnter !== false) {
+      writer.uint32(48).bool(message.mayEnter);
+    }
+    if (message.billing !== 0) {
+      writer.uint32(56).int32(message.billing);
     }
     return writer;
   },
@@ -1910,6 +2864,30 @@ export const GetStaffMealOverviewResponse: MessageFns<GetStaffMealOverviewRespon
             message.months.push(LocalDate.decode(reader, reader.uint32()));
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.people.push(StaffMealPerson.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.mayEnter = reader.bool();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.billing = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1928,6 +2906,15 @@ export const GetStaffMealOverviewResponse: MessageFns<GetStaffMealOverviewRespon
       meals: globalThis.Array.isArray(object?.meals) ? object.meals.map((e: any) => StaffMeal.fromJSON(e)) : [],
       sites: globalThis.Array.isArray(object?.sites) ? object.sites.map((e: any) => MealSite.fromJSON(e)) : [],
       months: globalThis.Array.isArray(object?.months) ? object.months.map((e: any) => LocalDate.fromJSON(e)) : [],
+      people: globalThis.Array.isArray(object?.people)
+        ? object.people.map((e: any) => StaffMealPerson.fromJSON(e))
+        : [],
+      mayEnter: isSet(object.mayEnter)
+        ? globalThis.Boolean(object.mayEnter)
+        : isSet(object.may_enter)
+        ? globalThis.Boolean(object.may_enter)
+        : false,
+      billing: isSet(object.billing) ? mealBillingModeFromJSON(object.billing) : 0,
     };
   },
 
@@ -1945,6 +2932,15 @@ export const GetStaffMealOverviewResponse: MessageFns<GetStaffMealOverviewRespon
     if (message.months?.length) {
       obj.months = message.months.map((e) => LocalDate.toJSON(e));
     }
+    if (message.people?.length) {
+      obj.people = message.people.map((e) => StaffMealPerson.toJSON(e));
+    }
+    if (message.mayEnter !== false) {
+      obj.mayEnter = message.mayEnter;
+    }
+    if (message.billing !== 0) {
+      obj.billing = mealBillingModeToJSON(message.billing);
+    }
     return obj;
   },
 
@@ -1959,6 +2955,9 @@ export const GetStaffMealOverviewResponse: MessageFns<GetStaffMealOverviewRespon
     message.meals = object.meals?.map((e) => StaffMeal.fromPartial(e)) || [];
     message.sites = object.sites?.map((e) => MealSite.fromPartial(e)) || [];
     message.months = object.months?.map((e) => LocalDate.fromPartial(e)) || [];
+    message.people = object.people?.map((e) => StaffMealPerson.fromPartial(e)) || [];
+    message.mayEnter = object.mayEnter ?? false;
+    message.billing = object.billing ?? 0;
     return message;
   },
 };
@@ -2056,14 +3055,19 @@ export const MenuServiceDefinition = {
 /**
  * The meals of the staff and their guests. Authorization rows (PROFILES §3): "Own staff meal and the meal of a guest: sign up, cancel" ◐ own
  * for every staff role but the DPO, each for herself and her guests; "Meals: staff and guest overview" ✓ secretary, finance and
- * school admin.
+ * school admin; "Lunch subscription of the staff" ✓ secretary and school admin for everybody, ◐ each her own single days, and her own
+ * weekdays unless only the office enters them.
  */
 export type StaffMealServiceDefinition = typeof StaffMealServiceDefinition;
 export const StaffMealServiceDefinition = {
   name: "StaffMealService",
   fullName: "schulkern.meals.v1.StaffMealService",
   methods: {
-    /** The caller's own coming bookings, hers and her guests', with what the form needs. Every staff role but the DPO; a guardian or a student gets PERMISSION_DENIED. */
+    /**
+     * The caller's own coming bookings, hers and her guests', her weekly lunch and what the form needs. Every staff role but the DPO; a guardian or a
+     * student gets PERMISSION_DENIED. The secretary and the school admin read those of another person: INVALID_ARGUMENT "person_id", NOT_FOUND "person";
+     * PERMISSION_DENIED "person" for anyone else.
+     */
     getMyStaffMeals: {
       name: "GetMyStaffMeals",
       requestType: GetMyStaffMealsRequest as typeof GetMyStaffMealsRequest,
@@ -2075,8 +3079,9 @@ export const StaffMealServiceDefinition = {
     /**
      * Books a meal for the caller, for a guest, or both, on one day. The caller's meal is billed to her at the staff price, the guest's to
      * the school's cost centre at the meal price. INVALID_ARGUMENT "day", "site_id", "menu", "guest" (over 80 characters) or "nobody" when
-     * neither is asked for; FAILED_PRECONDITION "day_past", "after_cutoff", "no_lunch_day", "weekday_not_served" and "already_booked" for a
-     * second own meal on the day. PERMISSION_DENIED for anyone who may not book.
+     * neither is asked for; FAILED_PRECONDITION "day_past", "after_cutoff", "no_lunch_day", "weekday_not_served", "away" while she is
+     * away in the staff plan, and "already_booked" for a second own meal on the day. A cancelled day of the weekly lunch is hers again. The secretary and the school admin
+     * book for another person, never a guest: PERMISSION_DENIED "person" for anyone else.
      */
     bookStaffMeals: {
       name: "BookStaffMeals",
@@ -2087,7 +3092,8 @@ export const StaffMealServiceDefinition = {
       options: {},
     },
     /**
-     * Cancels one of the caller's bookings: before the cutoff its line goes, after it the line stays. INVALID_ARGUMENT "staff_meal_id";
+     * Cancels one of the caller's bookings, or a day of her weekly lunch: before the cutoff its line goes, after it the line stays. The secretary and
+     * the school admin cancel those of another person. INVALID_ARGUMENT "staff_meal_id" or "day"; FAILED_PRECONDITION "no_meal" for a day without her lunch;
      * NOT_FOUND "staff_meal" for a booking that is not hers or is cancelled; FAILED_PRECONDITION "day_past".
      */
     cancelStaffMeal: {
@@ -2095,6 +3101,20 @@ export const StaffMealServiceDefinition = {
       requestType: CancelStaffMealRequest as typeof CancelStaffMealRequest,
       requestStream: false,
       responseType: CancelStaffMealResponse as typeof CancelStaffMealResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Enters the weekly lunch of a person from a day on: the weekdays, the menu and the site; what was planned for later goes, and no weekday ends it.
+     * INVALID_ARGUMENT "person_id", "weekdays", "menu", "site_id" or "first_day"; NOT_FOUND "person"; FAILED_PRECONDITION "first_day_past",
+     * "weekday_not_served", and "weekdays_office" for the own lunch where the office alone enters it; ABORTED "stale" when it changed since the form was
+     * opened. PERMISSION_DENIED "person" for the lunch of somebody else by anyone but the secretary and the school admin, who tell her with it.
+     */
+    saveStaffSubscription: {
+      name: "SaveStaffSubscription",
+      requestType: SaveStaffSubscriptionRequest as typeof SaveStaffSubscriptionRequest,
+      requestStream: false,
+      responseType: SaveStaffSubscriptionResponse as typeof SaveStaffSubscriptionResponse,
       responseStream: false,
       options: {},
     },

@@ -581,6 +581,10 @@ const ActionMenuWrite Action = "meals.menu.write"
 // meal and the meal of a guest", ◐ own for every staff role but the DPO; always the caller's own bookings.
 const ActionStaffMeals Action = "meals.staff"
 
+// ActionStaffMealsKeep is keeping the lunch of every adult (StaffMealService with a person_id, slice 7B.6): the row "Lunch subscription of the staff", ✓
+// secretary and school admin; everybody else her own alone, which the service checks.
+const ActionStaffMealsKeep Action = "meals.staff.keep"
+
 // ActionStaffMealsOverview is the overview of the staff and guest meals (StaffMealService.GetStaffMealOverview): the row "Meals: staff and
 // guest overview", ✓ secretary, finance and school admin.
 const ActionStaffMealsOverview Action = "meals.staff.overview"
@@ -880,6 +884,8 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleGuardian|RoleFinanceAdmin|Office) != 0
 	case ActionStaffMeals:
 		return s.Roles&(staffRoles&^RoleDPOAuditor) != 0
+	case ActionStaffMealsKeep:
+		return s.Roles&Office != 0
 	case ActionMealsOverview, ActionStaffMealsOverview, ActionBillingExport:
 		return s.Roles&(RoleFinanceAdmin|Office) != 0
 	case ActionMealsWaive:

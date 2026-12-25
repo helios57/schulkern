@@ -1,6 +1,7 @@
 @if (failed()) {
   <p class="sk-error" role="alert">{{ i18n.t('meals.error.load') }}</p>
 }
+<sk-staff-weekly />
 @if (data(); as d) {
   <div class="sk-cols">
     <section class="sk-card sk-ml-card" aria-labelledby="ml-t-staff">
@@ -52,9 +53,9 @@
                   </button>
                 }
               </div>
-              <p class="sk-help sk-ml-note">
-                {{ i18n.t('meals.staff.own.price', { price: chf(d.staffPriceRappen) }) }}
-              </p>
+              @if (ownPrice(); as text) {
+                <p class="sk-help sk-ml-note" data-e2e="staff.own.price">{{ text }}</p>
+              }
             </div>
           }
         </fieldset>
@@ -93,7 +94,9 @@
                   </button>
                 }
               </div>
-              <p class="sk-help sk-ml-note">{{ i18n.t('meals.staff.guest.price') }}</p>
+              @if (billed()) {
+                <p class="sk-help sk-ml-note">{{ i18n.t('meals.staff.guest.price') }}</p>
+              }
             </div>
           }
         </fieldset>
@@ -107,7 +110,7 @@
     </section>
     <section class="sk-card sk-ml-card" aria-labelledby="ml-t-mine">
       <h2 class="sk-h3" id="ml-t-mine">{{ i18n.t('meals.staff.list') }}</h2>
-      <p class="sk-help">{{ i18n.t('meals.staff.list.help', { cutoff: d.rules!.cutoff }) }}</p>
+      <p class="sk-help">{{ help() }}</p>
       <ul class="sk-ml-list">
         @for (m of d.meals; track m.staffMealId) {
           <li data-e2e="staff.meal">

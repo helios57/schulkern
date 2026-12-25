@@ -14,16 +14,18 @@ import (
 
 // guest is a person who eats on a day, as the kitchen knows her; StudentID only finds her tags and is never sent.
 type guest struct {
-	Name, LastName, Menu, Site, StudentID string
-	Kind                                  mealsv1.KitchenGuestKind
+	Name, FirstName, LastName, Menu, Site, StudentID string
+	// PersonID is the account of a member of the staff or her row of the staff plan, for her own meal.
+	PersonID string
+	Kind     mealsv1.KitchenGuestKind
 }
 
 // eaters are the people who eat on the day: pupils with a subscription on the weekday or a single meal, enrolled, and the staff with
-// their guests, none of them cancelled. The caller checks that their site serves lunch.
+// their guests, none of them cancelled and nobody of the staff who is away. The caller checks that their site serves lunch.
 func eaters(ctx context.Context, db querier, day time.Time) ([]guest, error) {
 	bit := int16(1) << ((int(day.Weekday()) + 6) % 7)
 	rows, err := db.Query(ctx, `
-		SELECT s.first_name || ' ' || s.last_name, s.last_name, x.menu, coalesce(x.site_id::text, ''), s.student_id::text, 1
+		SELECT s.first_name || ' ' || s.last_name, s.first_name, s.last_name, x.menu, coalesce(x.site_id::text, ''), s.student_id::text, '', 1
 		FROM (SELECT m.student_id, m.menu, m.site_id FROM meal_subscriptions m
 		      WHERE m.first_day <= $1 AND (m.last_day IS NULL OR m.last_day >= $1) AND m.weekdays & $2 <> 0
 		        AND NOT EXISTS (SELECT 1 FROM meal_day_overrides o WHERE o.student_id = m.student_id AND o.meal_date = $1)
@@ -32,13 +34,23 @@ func eaters(ctx context.Context, db querier, day time.Time) ([]guest, error) {
 		JOIN students s USING (student_id)
 		WHERE EXISTS (SELECT 1 FROM student_enrollments e WHERE e.student_id = x.student_id AND e.active_period @> $1::date)
 		UNION ALL
-		SELECT coalesce(m.guest_name, u.first_name || ' ' || u.last_name), u.last_name, m.menu, coalesce(m.site_id::text, ''), '', CASE WHEN m.kind = 'STAFF' THEN 2 ELSE 3 END
-		FROM staff_meals m JOIN users u USING (user_id) WHERE m.meal_date = $1 AND m.cancelled_at IS NULL`,
+		SELECT coalesce(m.guest_name, coalesce(u.first_name, p.first_name) || ' ' || coalesce(u.last_name, p.last_name)), coalesce(m.guest_name, u.first_name, p.first_name),
+		       coalesce(u.last_name, p.last_name), m.menu, coalesce(m.site_id::text, ''), '', CASE WHEN m.kind = 'STAFF' THEN coalesce(m.user_id, m.member_id)::text ELSE '' END,
+		       CASE WHEN m.kind = 'STAFF' THEN 2 ELSE 3 END
+		FROM staff_meals m LEFT JOIN users u USING (user_id) LEFT JOIN staff_members p ON p.member_id = m.member_id WHERE m.meal_date = $1 AND m.cancelled_at IS NULL`,
 		day, bit)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, pgx.RowToStructByPos[guest])
+	list, err := pgx.CollectRows(rows, pgx.RowToStructByPos[guest])
+	if err != nil {
+		return nil, err
+	}
+	weekly, err := weeklyEaters(ctx, db, day)
+	if err != nil {
+		return nil, err
+	}
+	return notAway(ctx, db, day, append(list, weekly...))
 }
 
 // tags are a pupil's consented tags with what they mean for the dish she eats.

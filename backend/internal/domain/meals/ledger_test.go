@@ -29,7 +29,7 @@ func (l *lunch) taken() string {
 // account credits more than it billed (REQ-CUST-OPS-004). Each seed is another story of 120 events from November into the next school year, with
 // children who leave and come back, and a school that gets its sites in the middle of it.
 func TestLedger_anyOrderOfEvents(t *testing.T) {
-	for seed := range uint64(8) {
+	for seed := range uint64(12) {
 		t.Run(fmt.Sprint(seed), func(t *testing.T) {
 			t.Parallel()
 			l := newLunch(t)
@@ -201,6 +201,46 @@ func TestLedger_anyOrderOfEvents(t *testing.T) {
 					l.clock.Advance(time.Duration(dice.IntN([]int{3, 9, 45}[dice.IntN(3)]*24)) * time.Hour)
 					return nil
 				}},
+			}
+			// The last schools change how they bill, too: per meal, a flat rate with other amounts, or not in Schulkern.
+			if seed >= 8 {
+				bill := func() error {
+					n := l.today()
+					from := time.Date(n.Year(), n.Month()+time.Month(1+dice.IntN(3)), 1, 0, 0, 0, 0, time.UTC)
+					is, mode := billedAs{from: from, mode: "PER_MEAL"}, mealsv1.MealBillingMode_MEAL_BILLING_MODE_PER_MEAL
+					w := &mealsv1.MealBilling{}
+					switch dice.IntN(5) {
+					case 0:
+					case 1:
+						is.mode, mode = "NONE", mealsv1.MealBillingMode_MEAL_BILLING_MODE_NONE
+					default:
+						is.mode, mode = "FLAT", mealsv1.MealBillingMode_MEAL_BILLING_MODE_FLAT
+						for n := range is.rates {
+							is.rates[n] = int64(5 * dice.IntN(3000) * min(1, dice.IntN(6)))
+							w.Rates = append(w.Rates, &mealsv1.MealFlatRate{Weekdays: int32(n), PriceRappen: is.rates[n]})
+						}
+					}
+					w.Mode = mode
+					set := l.settings()
+					// Whatever is planned for later than this month goes with it.
+					set.Billing = w
+					planned := set.ValidFrom
+					_, err := l.svc.SaveMealSettings(l.as(karin), &mealsv1.SaveMealSettingsRequest{IdempotencyKey: key(), Settings: set, ValidFrom: planned, BillingFrom: day(from.Year(), int(from.Month()), 1)})
+					if err == nil {
+						// A planned change is moved, whichever of the two days is the later one.
+						if len(rec.modes) > 0 && rec.modes[0].from.After(l.today()) {
+							rec.modes = rec.modes[1:]
+						}
+						rec.bill(is)
+					}
+					return err
+				}
+				for _, name := range []string{"billed another way", "billed yet another way"} {
+					events = append(events, struct {
+						name string
+						do   func() error
+					}{name, bill})
+				}
 			}
 			for i := range 120 {
 				// Half of the story plays before the summer, the end in the next school year.

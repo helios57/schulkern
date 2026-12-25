@@ -43315,7 +43315,7 @@
    "warnings": false,
    "rights": {
     "action": "meals.settings",
-    "row": "Meals: settings (prices, cutoff, periods, meal weekdays), one-time import",
+    "row": "Meals: settings (prices, cutoff, periods, meal weekdays, who enters the weekdays, how the lunch is billed), one-time import",
     "roles": [
      "SCHOOL_ADMIN"
     ],
@@ -43382,7 +43382,7 @@
    "warnings": false,
    "rights": {
     "action": "meals.settings",
-    "row": "Meals: settings (prices, cutoff, periods, meal weekdays), one-time import",
+    "row": "Meals: settings (prices, cutoff, periods, meal weekdays, who enters the weekdays, how the lunch is billed), one-time import",
     "roles": [
      "SCHOOL_ADMIN"
     ],
@@ -43667,7 +43667,7 @@
    "path": "/api/v1/schulkern.meals.v1.MealService/ChangeMeals",
    "feature": "meals",
    "summary": "Changes a subscription from the first day of the plan on: the weekdays, the menu, the billing period or, by staff, the site.",
-   "description": "Changes a subscription from the first day of the plan on: the weekdays, the menu, the billing period or, by staff, the site. The meals that fall away are credited and the new ones billed, pro rata. The errors of SubscribeMeals and NOT_FOUND \"subscription\"; FAILED_PRECONDITION \"subscription_over\" for a day after its end. In a billing period that runs (a meal is past its cutoff or a line has been exported) a guardian changes the menu and adds weekdays from any open day, and swaps weekdays from a Monday on, at least as many as before; as many other weekdays than an import chose from any day. Everything else there is the office's: \"mid_period:2026-12-01\" names the first day of the next period, \"mid_period\" that the lunch ends with this one, and \"short_week:2027-03-25\" the last day of a part of a week in which other weekdays would be fewer meals. The change holds until a subscription begins that is planned after it, and keeps the end and the reduction the subscription has. By staff the guardians are told.",
+   "description": "Changes a subscription from the first day of the plan on: the weekdays, the menu, the billing period or, by staff, the site. The meals that fall away are credited and the new ones billed, pro rata. The errors of SubscribeMeals and NOT_FOUND \"subscription\"; FAILED_PRECONDITION \"subscription_over\" for a day after its end. In a billing period that runs (a meal is past its cutoff or a line has been exported) a guardian changes the menu and adds weekdays from any open day, and swaps weekdays from a Monday on, at least as many as before; as many other weekdays than an import chose from any day. Everything else there is the office's: \"mid_period:2026-12-01\" names the first day of the next period, \"mid_period\" that the lunch ends with this one, and \"short_week:2027-03-25\" the last day of a part of a week in which other weekdays would be fewer meals. The change holds until a subscription begins that is planned after it, and keeps the end and the reduction the subscription has. Where the office alone enters the weekdays a guardian changes the menu only, everything else is \"weekdays_office\". By staff the guardians are told.",
    "command": true,
    "template": true,
    "notes": [],
@@ -43693,7 +43693,8 @@
    "reasons": [
     "subscription",
     "subscription_over",
-    "mid_period"
+    "mid_period",
+    "weekdays_office"
    ],
    "warningCodes": [],
    "request": {
@@ -43796,7 +43797,7 @@
    "path": "/api/v1/schulkern.meals.v1.MealService/ConfirmWeekdays",
    "feature": "meals",
    "summary": "Confirms the weekdays of an imported subscription (a guardian for her own child, finance and the office).",
-   "description": "Confirms the weekdays of an imported subscription (a guardian for her own child, finance and the office). NOT_FOUND: subscription.",
+   "description": "Confirms the weekdays of an imported subscription (a guardian for her own child, finance and the office). NOT_FOUND: subscription. FAILED_PRECONDITION: weekdays_office for a guardian where the office alone enters them.",
    "command": true,
    "template": true,
    "notes": [],
@@ -43816,7 +43817,8 @@
     "stepUp": false
    },
    "codes": [
-    "NOT_FOUND"
+    "NOT_FOUND",
+    "FAILED_PRECONDITION"
    ],
    "reasons": [],
    "warningCodes": [],
@@ -43892,7 +43894,7 @@
    "path": "/api/v1/schulkern.meals.v1.MealService/EndMeals",
    "feature": "meals",
    "summary": "Ends the lunch subscription of a child on a day, inclusive; a subscription that would start later is gone with it, but never one that was exported already: \"coming_billed:2026-12-01\" names its first day.",
-   "description": "Ends the lunch subscription of a child on a day, inclusive; a subscription that would start later is gone with it, but never one that was exported already: \"coming_billed:2026-12-01\" names its first day. The billed meals that fall away are credited. INVALID_ARGUMENT \"student_id\", \"last_day\" or \"message\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"no_subscription\" when no subscription runs that long, and \"not_period_end\" for a guardian who chooses another day than the end of a billing period per month or quarter: an earlier end is the office's. With the ID of a planned subscription it takes that one back instead, and the one before it goes on; \"subscription_begun\" when it has begun, and for a guardian also once it was exported or the running billing period would lose meals (ChangeMeals). NOT_FOUND \"subscription\". With the ID of an ended subscription staff take back its end: PERMISSION_DENIED \"end\" for a guardian, FAILED_PRECONDITION \"not_ended\" for one that goes on or is over. By staff the guardians are told.",
+   "description": "Ends the lunch subscription of a child on a day, inclusive; a subscription that would start later is gone with it, but never one that was exported already: \"coming_billed:2026-12-01\" names its first day. The billed meals that fall away are credited. INVALID_ARGUMENT \"student_id\", \"last_day\" or \"message\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"no_subscription\" when no subscription runs that long, and \"not_period_end\" for a guardian who chooses another day than the end of a billing period per month or quarter: an earlier end is the office's. With the ID of a planned subscription it takes that one back instead, and the one before it goes on; \"subscription_begun\" when it has begun, and for a guardian also once it was exported or the running billing period would lose meals (ChangeMeals). NOT_FOUND \"subscription\". With the ID of an ended subscription staff take back its end: PERMISSION_DENIED \"end\" for a guardian, FAILED_PRECONDITION \"not_ended\" for one that goes on or is over. Where the office alone enters the weekdays a guardian takes back only a planned change of the menu, anything else is \"weekdays_office\". By staff the guardians are told.",
    "command": true,
    "template": true,
    "notes": [],
@@ -43927,7 +43929,8 @@
     "subscription_begun",
     "subscription",
     "end",
-    "not_ended"
+    "not_ended",
+    "weekdays_office"
    ],
    "warningCodes": [],
    "request": {
@@ -44227,7 +44230,7 @@
    "warnings": false,
    "rights": {
     "action": "meals.settings",
-    "row": "Meals: settings (prices, cutoff, periods, meal weekdays), one-time import",
+    "row": "Meals: settings (prices, cutoff, periods, meal weekdays, who enters the weekdays, how the lunch is billed), one-time import",
     "roles": [
      "SCHOOL_ADMIN"
     ],
@@ -44565,6 +44568,18 @@
       "json": "meals",
       "type": "int32",
       "description": "The number of meals."
+     },
+     {
+      "name": "flat_rappen",
+      "json": "flatRappen",
+      "type": "int64 (as a string)",
+      "description": "What a month at the flat rate costs, with the reduction; 0 where no month of the subscription has one, or for who does not pay."
+     },
+     {
+      "name": "flat_from",
+      "json": "flatFrom",
+      "type": "LocalDate",
+      "description": "The first day of the first month at the flat rate."
      }
     ]
    },
@@ -44597,7 +44612,7 @@
    "path": "/api/v1/schulkern.meals.v1.MealService/SaveMealSettings",
    "feature": "meals",
    "summary": "Saves the lunch settings, one audit row.",
-   "description": "Saves the lunch settings, one audit row. Subscriptions stay as they are; the lines follow when a site serves other weekdays. INVALID_ARGUMENT \"price\", \"staff_price\", \"cutoff\", \"periods\", \"cost_centre\" or \"sites\"; ABORTED \"stale\" when someone else saved since the form was opened. The school admin alone; others get PERMISSION_DENIED.",
+   "description": "Saves the lunch settings, one audit row. Subscriptions stay as they are; the lines follow when a site serves other weekdays. INVALID_ARGUMENT \"price\", \"staff_price\", \"cutoff\", \"periods\", \"cost_centre\", \"sites\", \"weekdays_by\", \"billing\", \"rates\" or \"billing_from\"; FAILED_PRECONDITION \"first_day_past\", and \"first_month_past\" for a month that has begun; ABORTED \"stale\" when someone else saved since the form was opened. The school admin alone; others get PERMISSION_DENIED.",
    "command": true,
    "template": true,
    "notes": [],
@@ -44605,7 +44620,7 @@
    "warnings": false,
    "rights": {
     "action": "meals.settings",
-    "row": "Meals: settings (prices, cutoff, periods, meal weekdays), one-time import",
+    "row": "Meals: settings (prices, cutoff, periods, meal weekdays, who enters the weekdays, how the lunch is billed), one-time import",
     "roles": [
      "SCHOOL_ADMIN"
     ],
@@ -44615,6 +44630,7 @@
    },
    "codes": [
     "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION",
     "ABORTED",
     "PERMISSION_DENIED"
    ],
@@ -44625,6 +44641,12 @@
     "periods",
     "cost_centre",
     "sites",
+    "weekdays_by",
+    "billing",
+    "rates",
+    "billing_from",
+    "first_day_past",
+    "first_month_past",
     "stale"
    ],
    "warningCodes": [],
@@ -44650,6 +44672,12 @@
       "json": "validFrom",
       "type": "LocalDate",
       "description": "The first day on which the prices and the weekdays hold; unset takes the first day whose cutoff has not passed. The days before it keep what held on them. Another day than the valid_from of the settings moves the change that is still to come. FAILED_PRECONDITION: first_day_past."
+     },
+     {
+      "name": "billing_from",
+      "json": "billingFrom",
+      "type": "LocalDate",
+      "description": "The first day of the month from which the billing holds; unset takes the month of a planned change, else the next one. A month that has begun keeps how it is billed. Another month than the valid_from of the billing moves the change that is still to come. FAILED_PRECONDITION: first_month_past."
      }
     ]
    },
@@ -44696,15 +44724,29 @@
       "year": "\u003cnumber\u003e",
       "month": "\u003cnumber\u003e",
       "day": "\u003cnumber\u003e"
+     },
+     "weekdaysBy": "\u003cone of: MEAL_WEEKDAYS_BY_FAMILY, MEAL_WEEKDAYS_BY_OFFICE\u003e",
+     "billing": {
+      "mode": "\u003cone of: MEAL_BILLING_MODE_PER_MEAL, MEAL_BILLING_MODE_FLAT, MEAL_BILLING_MODE_NONE\u003e"
+     },
+     "nextMonth": {
+      "year": "\u003cnumber\u003e",
+      "month": "\u003cnumber\u003e",
+      "day": "\u003cnumber\u003e"
      }
     },
     "validFrom": {
      "year": "\u003cnumber\u003e",
      "month": "\u003cnumber\u003e",
      "day": "\u003cnumber\u003e"
+    },
+    "billingFrom": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
     }
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"settings\":{\"priceRappen\":\"\u003cnumber\u003e\",\"staffPriceRappen\":\"\u003cnumber\u003e\",\"cutoff\":\"\u003ccutoff\u003e\",\"periods\":[\"\u003cone of: MEAL_PERIOD_YEAR, MEAL_PERIOD_UNTIL_CHRISTMAS, MEAL_PERIOD_UNTIL_EASTER, MEAL_PERIOD_MONTH, MEAL_PERIOD_QUARTER\u003e\"],\"costCentre\":\"\u003ccost centre\u003e\",\"sites\":[{\"siteId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"weekdays\":[\"\u003cnumber\u003e\"]}],\"version\":\"\u003cnumber\u003e\",\"validFrom\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}},\"validFrom\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.MealService/SaveMealSettings"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"settings\":{\"priceRappen\":\"\u003cnumber\u003e\",\"staffPriceRappen\":\"\u003cnumber\u003e\",\"cutoff\":\"\u003ccutoff\u003e\",\"periods\":[\"\u003cone of: MEAL_PERIOD_YEAR, MEAL_PERIOD_UNTIL_CHRISTMAS, MEAL_PERIOD_UNTIL_EASTER, MEAL_PERIOD_MONTH, MEAL_PERIOD_QUARTER\u003e\"],\"costCentre\":\"\u003ccost centre\u003e\",\"sites\":[{\"siteId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"weekdays\":[\"\u003cnumber\u003e\"]}],\"version\":\"\u003cnumber\u003e\",\"validFrom\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"weekdaysBy\":\"\u003cone of: MEAL_WEEKDAYS_BY_FAMILY, MEAL_WEEKDAYS_BY_OFFICE\u003e\",\"billing\":{\"mode\":\"\u003cone of: MEAL_BILLING_MODE_PER_MEAL, MEAL_BILLING_MODE_FLAT, MEAL_BILLING_MODE_NONE\u003e\"},\"nextMonth\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}},\"validFrom\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"billingFrom\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.MealService/SaveMealSettings"
   },
   {
    "service": "MealService",
@@ -44713,7 +44755,7 @@
    "path": "/api/v1/schulkern.meals.v1.MealService/SubscribeMeals",
    "feature": "meals",
    "summary": "Subscribes a child to lunch and bills the first period in advance.",
-   "description": "Subscribes a child to lunch and bills the first period in advance. INVALID_ARGUMENT \"student_id\", \"weekdays\", \"menu\", \"period\", \"first_day\" or \"message\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"period_not_offered\" for a period the school does not offer, \"period_over\" for one that ends before the first day, \"outside_year\" for a first day in no school year, \"first_day_past\" for a guardian's first day whose cutoff has passed, \"already_subscribed\" while another subscription covers one of the days, INVALID_ARGUMENT \"discount\" for a reduction outside 0 to 100 percent and \"discount_reason_required\" for one without a reason, PERMISSION_DENIED \"discount\" for a reduction by anyone but finance and the school admin, FAILED_PRECONDITION \"weekday_not_served\" for a weekday on which the site serves no lunch, INVALID_ARGUMENT \"site_id\" for an unknown site, and \"no_meals\" when no meal day is left in the period. By staff the guardians are told.",
+   "description": "Subscribes a child to lunch and bills the first period in advance. INVALID_ARGUMENT \"student_id\", \"weekdays\", \"menu\", \"period\", \"first_day\" or \"message\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"period_not_offered\" for a period the school does not offer, \"period_over\" for one that ends before the first day, \"outside_year\" for a first day in no school year, \"first_day_past\" for a guardian's first day whose cutoff has passed, \"already_subscribed\" while another subscription covers one of the days, INVALID_ARGUMENT \"discount\" for a reduction outside 0 to 100 percent and \"discount_reason_required\" for one without a reason, PERMISSION_DENIED \"discount\" for a reduction by anyone but finance and the school admin, FAILED_PRECONDITION \"weekday_not_served\" for a weekday on which the site serves no lunch, INVALID_ARGUMENT \"site_id\" for an unknown site, and \"no_meals\" when no meal day is left in the period, and \"weekdays_office\" for a guardian in a school where the office alone enters the weekdays. By staff the guardians are told.",
    "command": true,
    "template": true,
    "notes": [],
@@ -44754,7 +44796,8 @@
     "discount_reason_required",
     "weekday_not_served",
     "site_id",
-    "no_meals"
+    "no_meals",
+    "weekdays_office"
    ],
    "warningCodes": [],
    "request": {
@@ -44850,7 +44893,7 @@
    "path": "/api/v1/schulkern.meals.v1.MealService/WaiveMeal",
    "feature": "meals",
    "summary": "Waives a cancelled meal (*Kulanz*): a credit line, an audit entry with the reason, and a notice to the guardians with billing, never with the reason.",
-   "description": "Waives a cancelled meal (*Kulanz*): a credit line, an audit entry with the reason, and a notice to the guardians with billing, never with the reason. Finance and the school admin; others get PERMISSION_DENIED. INVALID_ARGUMENT \"student_id\", \"day\", \"message\" or \"reason_required\"; FAILED_PRECONDITION \"not_cancelled\", \"already_waived\" or \"not_billed\".",
+   "description": "Waives a cancelled meal (*Kulanz*): a credit line, an audit entry with the reason, and a notice to the guardians with billing, never with the reason. Finance and the school admin; others get PERMISSION_DENIED. INVALID_ARGUMENT \"student_id\", \"day\", \"message\" or \"reason_required\"; FAILED_PRECONDITION \"not_cancelled\", \"already_waived\" or \"not_billed\". With the flat rate it takes back the whole month of the day, whether a meal of it was cancelled or not.",
    "command": true,
    "template": true,
    "notes": [],
@@ -44903,7 +44946,7 @@
       "name": "day",
       "json": "day",
       "type": "LocalDate",
-      "description": "The day of the meal."
+      "description": "The day of the meal; with the flat rate a day of the month that is taken back whole."
      },
      {
       "name": "reason",
@@ -45159,7 +45202,7 @@
    "path": "/api/v1/schulkern.meals.v1.StaffMealService/BookStaffMeals",
    "feature": "meals",
    "summary": "Books a meal for the caller, for a guest, or both, on one day.",
-   "description": "Books a meal for the caller, for a guest, or both, on one day. The caller's meal is billed to her at the staff price, the guest's to the school's cost centre at the meal price. INVALID_ARGUMENT \"day\", \"site_id\", \"menu\", \"guest\" (over 80 characters) or \"nobody\" when neither is asked for; FAILED_PRECONDITION \"day_past\", \"after_cutoff\", \"no_lunch_day\", \"weekday_not_served\" and \"already_booked\" for a second own meal on the day. PERMISSION_DENIED for anyone who may not book.",
+   "description": "Books a meal for the caller, for a guest, or both, on one day. The caller's meal is billed to her at the staff price, the guest's to the school's cost centre at the meal price. INVALID_ARGUMENT \"day\", \"site_id\", \"menu\", \"guest\" (over 80 characters) or \"nobody\" when neither is asked for; FAILED_PRECONDITION \"day_past\", \"after_cutoff\", \"no_lunch_day\", \"weekday_not_served\", \"away\" while she is away in the staff plan, and \"already_booked\" for a second own meal on the day. A cancelled day of the weekly lunch is hers again. The secretary and the school admin book for another person, never a guest: PERMISSION_DENIED \"person\" for anyone else.",
    "command": true,
    "template": true,
    "notes": [],
@@ -45196,7 +45239,9 @@
     "after_cutoff",
     "no_lunch_day",
     "weekday_not_served",
-    "already_booked"
+    "away",
+    "already_booked",
+    "person"
    ],
    "warningCodes": [],
    "request": {
@@ -45251,6 +45296,12 @@
       "json": "guest",
       "type": "string",
       "description": "What the kitchen reads for the guest."
+     },
+     {
+      "name": "person_id",
+      "json": "personId",
+      "type": "string",
+      "description": "Somebody else, by the secretary or the school admin; empty for the caller."
      }
     ]
    },
@@ -45277,9 +45328,10 @@
     "siteId": "\u003cid from a List... answer\u003e",
     "ownMenu": "\u003cone of: MEAL_MENU_STANDARD, MEAL_MENU_VEGETARIAN, MEAL_MENU_VEGAN\u003e",
     "guestMenu": "\u003cone of: MEAL_MENU_STANDARD, MEAL_MENU_VEGETARIAN, MEAL_MENU_VEGAN\u003e",
-    "guest": "\u003cguest\u003e"
+    "guest": "\u003cguest\u003e",
+    "personId": "\u003cid from a List... answer\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"day\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"siteId\":\"\u003cid from a List... answer\u003e\",\"ownMenu\":\"\u003cone of: MEAL_MENU_STANDARD, MEAL_MENU_VEGETARIAN, MEAL_MENU_VEGAN\u003e\",\"guestMenu\":\"\u003cone of: MEAL_MENU_STANDARD, MEAL_MENU_VEGETARIAN, MEAL_MENU_VEGAN\u003e\",\"guest\":\"\u003cguest\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.StaffMealService/BookStaffMeals"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"day\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"siteId\":\"\u003cid from a List... answer\u003e\",\"ownMenu\":\"\u003cone of: MEAL_MENU_STANDARD, MEAL_MENU_VEGETARIAN, MEAL_MENU_VEGAN\u003e\",\"guestMenu\":\"\u003cone of: MEAL_MENU_STANDARD, MEAL_MENU_VEGETARIAN, MEAL_MENU_VEGAN\u003e\",\"guest\":\"\u003cguest\u003e\",\"personId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.StaffMealService/BookStaffMeals"
   },
   {
    "service": "StaffMealService",
@@ -45287,8 +45339,8 @@
    "name": "CancelStaffMeal",
    "path": "/api/v1/schulkern.meals.v1.StaffMealService/CancelStaffMeal",
    "feature": "meals",
-   "summary": "Cancels one of the caller's bookings: before the cutoff its line goes, after it the line stays.",
-   "description": "Cancels one of the caller's bookings: before the cutoff its line goes, after it the line stays. INVALID_ARGUMENT \"staff_meal_id\"; NOT_FOUND \"staff_meal\" for a booking that is not hers or is cancelled; FAILED_PRECONDITION \"day_past\".",
+   "summary": "Cancels one of the caller's bookings, or a day of her weekly lunch: before the cutoff its line goes, after it the line stays.",
+   "description": "Cancels one of the caller's bookings, or a day of her weekly lunch: before the cutoff its line goes, after it the line stays. The secretary and the school admin cancel those of another person. INVALID_ARGUMENT \"staff_meal_id\" or \"day\"; FAILED_PRECONDITION \"no_meal\" for a day without her lunch; NOT_FOUND \"staff_meal\" for a booking that is not hers or is cancelled; FAILED_PRECONDITION \"day_past\".",
    "command": true,
    "template": true,
    "notes": [],
@@ -45312,11 +45364,13 @@
    },
    "codes": [
     "INVALID_ARGUMENT",
-    "NOT_FOUND",
-    "FAILED_PRECONDITION"
+    "FAILED_PRECONDITION",
+    "NOT_FOUND"
    ],
    "reasons": [
     "staff_meal_id",
+    "day",
+    "no_meal",
     "staff_meal",
     "day_past"
    ],
@@ -45336,7 +45390,19 @@
       "name": "staff_meal_id",
       "json": "staffMealId",
       "type": "string",
-      "description": "The booking."
+      "description": "The booking; empty for a day of the weekly lunch."
+     },
+     {
+      "name": "day",
+      "json": "day",
+      "type": "LocalDate",
+      "description": "The day of the weekly lunch."
+     },
+     {
+      "name": "person_id",
+      "json": "personId",
+      "type": "string",
+      "description": "Somebody else, by the secretary or the school admin; empty for the caller."
      }
     ]
    },
@@ -45355,9 +45421,15 @@
    },
    "example": {
     "idempotencyKey": "\u003cnew UUID per change\u003e",
-    "staffMealId": "\u003cid from a List... answer\u003e"
+    "staffMealId": "\u003cid from a List... answer\u003e",
+    "day": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "personId": "\u003cid from a List... answer\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"staffMealId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.StaffMealService/CancelStaffMeal"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"staffMealId\":\"\u003cid from a List... answer\u003e\",\"day\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"personId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.StaffMealService/CancelStaffMeal"
   },
   {
    "service": "StaffMealService",
@@ -45365,8 +45437,8 @@
    "name": "GetMyStaffMeals",
    "path": "/api/v1/schulkern.meals.v1.StaffMealService/GetMyStaffMeals",
    "feature": "meals",
-   "summary": "The caller's own coming bookings, hers and her guests', with what the form needs.",
-   "description": "The caller's own coming bookings, hers and her guests', with what the form needs. Every staff role but the DPO; a guardian or a student gets PERMISSION_DENIED.",
+   "summary": "The caller's own coming bookings, hers and her guests', her weekly lunch and what the form needs.",
+   "description": "The caller's own coming bookings, hers and her guests', her weekly lunch and what the form needs. Every staff role but the DPO; a guardian or a student gets PERMISSION_DENIED. The secretary and the school admin read those of another person: INVALID_ARGUMENT \"person_id\", NOT_FOUND \"person\"; PERMISSION_DENIED \"person\" for anyone else.",
    "command": false,
    "template": false,
    "notes": [],
@@ -45389,15 +45461,27 @@
     "stepUp": false
    },
    "codes": [
-    "PERMISSION_DENIED"
+    "PERMISSION_DENIED",
+    "INVALID_ARGUMENT",
+    "NOT_FOUND"
    ],
-   "reasons": [],
+   "reasons": [
+    "person_id",
+    "person"
+   ],
    "warningCodes": [],
    "request": {
     "name": "GetMyStaffMealsRequest",
     "fullName": "schulkern.meals.v1.GetMyStaffMealsRequest",
     "description": "Asks for the caller's bookings.",
-    "fields": []
+    "fields": [
+     {
+      "name": "person_id",
+      "json": "personId",
+      "type": "string",
+      "description": "Somebody else, by the secretary or the school admin; empty for the caller."
+     }
+    ]
    },
    "response": {
     "name": "GetMyStaffMealsResponse",
@@ -45414,7 +45498,7 @@
       "name": "staff_price_rappen",
       "json": "staffPriceRappen",
       "type": "int64 (as a string)",
-      "description": "The price of a staff meal in Rappen."
+      "description": "What a single meal of hers costs on the first open day, in Rappen; 0 when it is free, included or not billed here."
      },
      {
       "name": "meals",
@@ -45427,11 +45511,43 @@
       "json": "name",
       "type": "string",
       "description": "The caller's name, for the guest's label."
+     },
+     {
+      "name": "subscriptions",
+      "json": "subscriptions",
+      "type": "StaffSubscription[]",
+      "description": "Her weekly lunch, by first day: the one that runs or comes next, then what is planned after it."
+     },
+     {
+      "name": "days",
+      "json": "days",
+      "type": "StaffMeal[]",
+      "description": "The days of the weekly lunch in the coming four weeks, by date, also those she cancelled or on which she is away."
+     },
+     {
+      "name": "may_weekdays",
+      "json": "mayWeekdays",
+      "type": "bool",
+      "description": "The caller may enter the weekdays."
+     },
+     {
+      "name": "without_login",
+      "json": "withoutLogin",
+      "type": "bool",
+      "description": "The person has no login: her lunch is booked to the cost centre."
+     },
+     {
+      "name": "guest_price_rappen",
+      "json": "guestPriceRappen",
+      "type": "int64 (as a string)",
+      "description": "What the meal of a guest costs on the first open day, in Rappen."
      }
     ]
    },
-   "example": {},
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.StaffMealService/GetMyStaffMeals"
+   "example": {
+    "personId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"personId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.StaffMealService/GetMyStaffMeals"
   },
   {
    "service": "StaffMealService",
@@ -45514,6 +45630,30 @@
       "json": "months",
       "type": "LocalDate[]",
       "description": "The months to choose from: those with a booking, and the current one, latest first."
+     },
+     {
+      "name": "people",
+      "json": "people",
+      "type": "StaffMealPerson[]",
+      "description": "Everybody of the staff by name, those of the staff plan without a login too."
+     },
+     {
+      "name": "may_enter",
+      "json": "mayEnter",
+      "type": "bool",
+      "description": "The caller may enter the weekly lunch of everybody."
+     },
+     {
+      "name": "billing",
+      "json": "billing",
+      "type": "MealBillingMode",
+      "description": "How the lunch is billed in the month.",
+      "values": [
+       "MEAL_BILLING_MODE_UNSPECIFIED",
+       "MEAL_BILLING_MODE_PER_MEAL",
+       "MEAL_BILLING_MODE_FLAT",
+       "MEAL_BILLING_MODE_NONE"
+      ]
      }
     ]
    },
@@ -45526,6 +45666,142 @@
     "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
    "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"month\":{\"year\":2027,\"month\":1,\"day\":11},\"siteId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.StaffMealService/GetStaffMealOverview"
+  },
+  {
+   "service": "StaffMealService",
+   "package": "schulkern.meals.v1",
+   "name": "SaveStaffSubscription",
+   "path": "/api/v1/schulkern.meals.v1.StaffMealService/SaveStaffSubscription",
+   "feature": "meals",
+   "summary": "Enters the weekly lunch of a person from a day on: the weekdays, the menu and the site; what was planned for later goes, and no weekday ends it.",
+   "description": "Enters the weekly lunch of a person from a day on: the weekdays, the menu and the site; what was planned for later goes, and no weekday ends it. INVALID_ARGUMENT \"person_id\", \"weekdays\", \"menu\", \"site_id\" or \"first_day\"; NOT_FOUND \"person\"; FAILED_PRECONDITION \"first_day_past\", \"weekday_not_served\", and \"weekdays_office\" for the own lunch where the office alone enters it; ABORTED \"stale\" when it changed since the form was opened. PERMISSION_DENIED \"person\" for the lunch of somebody else by anyone but the secretary and the school admin, who tell her with it.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "meals.staff",
+    "row": "Own staff meal and the meal of a guest: sign up, cancel",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "KITCHEN_STAFF",
+     "CARE_STAFF",
+     "BUS_DRIVER",
+     "FINANCE_ADMIN",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "ABORTED",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "person_id",
+    "weekdays",
+    "menu",
+    "site_id",
+    "first_day",
+    "person",
+    "first_day_past",
+    "weekday_not_served",
+    "weekdays_office",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveStaffSubscriptionRequest",
+    "fullName": "schulkern.meals.v1.SaveStaffSubscriptionRequest",
+    "description": "Enters the weekly lunch of a person.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID made by the client: repeating the request with it changes nothing."
+     },
+     {
+      "name": "person_id",
+      "json": "personId",
+      "type": "string",
+      "description": "The person; empty for the caller."
+     },
+     {
+      "name": "weekdays",
+      "json": "weekdays",
+      "type": "int32[]",
+      "description": "The weekdays, 1 Monday … 5 Friday; none ends the lunch on the day before first_day."
+     },
+     {
+      "name": "menu",
+      "json": "menu",
+      "type": "MealMenu",
+      "description": "The menu.",
+      "values": [
+       "MEAL_MENU_UNSPECIFIED",
+       "MEAL_MENU_STANDARD",
+       "MEAL_MENU_VEGETARIAN",
+       "MEAL_MENU_VEGAN"
+      ]
+     },
+     {
+      "name": "site_id",
+      "json": "siteId",
+      "type": "string",
+      "description": "The site; empty in a school without sites."
+     },
+     {
+      "name": "first_day",
+      "json": "firstDay",
+      "type": "LocalDate",
+      "description": "The first day."
+     },
+     {
+      "name": "seen_subscription_ids",
+      "json": "seenSubscriptionIds",
+      "type": "string[]",
+      "description": "The IDs of the subscriptions that the form was opened with."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveStaffSubscriptionResponse",
+    "fullName": "schulkern.meals.v1.SaveStaffSubscriptionResponse",
+    "description": "The weekly lunch afterwards.",
+    "fields": [
+     {
+      "name": "subscriptions",
+      "json": "subscriptions",
+      "type": "StaffSubscription[]",
+      "description": "By first day."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "personId": "\u003cid from a List... answer\u003e",
+    "weekdays": [
+     "\u003cnumber\u003e"
+    ],
+    "menu": "\u003cone of: MEAL_MENU_STANDARD, MEAL_MENU_VEGETARIAN, MEAL_MENU_VEGAN\u003e",
+    "siteId": "\u003cid from a List... answer\u003e",
+    "firstDay": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "seenSubscriptionIds": [
+     "\u003cid from a List... answer\u003e"
+    ]
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"personId\":\"\u003cid from a List... answer\u003e\",\"weekdays\":[\"\u003cnumber\u003e\"],\"menu\":\"\u003cone of: MEAL_MENU_STANDARD, MEAL_MENU_VEGETARIAN, MEAL_MENU_VEGAN\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"firstDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"seenSubscriptionIds\":[\"\u003cid from a List... answer\u003e\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.StaffMealService/SaveStaffSubscription"
   },
   {
    "service": "AttendanceService",

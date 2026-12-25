@@ -1,16 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { LocalDate } from '../../../gen/schulkern/common/v1/types';
-import { GetStaffMealOverviewResponse, StaffMeal } from '../../../gen/schulkern/meals/v1/menu';
+import { MealBillingMode } from '../../../gen/schulkern/meals/v1/meals';
+import { GetStaffMealOverviewResponse, StaffMeal, StaffMealPerson } from '../../../gen/schulkern/meals/v1/menu';
 import { I18n } from '../../core/i18n/i18n';
 import { mealStaffView } from '../../core/people/office';
 import { numericDate, parseDate, value } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
 import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
-import { chf, dayText, menuName, monthYear, siteName } from './labels';
+import { chf, dayText, menuName, monthYear, shortNames, siteName } from './labels';
 import { MealsTabs } from './meals-tabs';
 import { MenuApi } from './menu.api';
 import { StaffForm } from './staff-form';
+import { StaffWeekly } from './staff-weekly';
 
 /**
  * The staff and guest meals (board StaffMeals; slice 3A.4, UJ-03.S9, E17): every staff member books for herself and a guest; finance and the
@@ -18,7 +20,7 @@ import { StaffForm } from './staff-form';
  */
 @Component({
   selector: 'sk-staff-meals-page',
-  imports: [Chip, Field, Input, MealsTabs, StaffForm],
+  imports: [Chip, Field, Input, MealsTabs, StaffForm, StaffWeekly],
   templateUrl: './staff.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,6 +45,27 @@ export class StaffMealsPage {
     const name = this.site() ? siteName(this.sites(), this.site()) : '';
     return name ? this.i18n.t('meals.staff.empty.site', { site: name }) : this.i18n.t('meals.staff.empty');
   });
+  /** The person whose weekly lunch is open. */
+  protected readonly person = signal('');
+  private readonly people = computed(() => this.data()?.people ?? []);
+  protected readonly eaters = computed(() => this.people().filter((p) => p.subscriptions.length > 0));
+  protected readonly others = computed(() => this.people().filter((p) => p.subscriptions.length === 0));
+  protected readonly priced = computed(() => this.data()?.billing !== MealBillingMode.MEAL_BILLING_MODE_NONE);
+
+  /** "Di, Do · Lernwil · Vegetarisch". */
+  protected weekly(p: StaffMealPerson): string {
+    const one = (s: StaffMealPerson['subscriptions'][number]) =>
+      [shortNames(this.i18n, s.weekdays), siteName(this.sites(), s.siteId), menuName(this.i18n, s.menu)]
+        .filter((part) => part !== '')
+        .join(' · ');
+    return p.subscriptions.map(one).join('; ');
+  }
+
+  /** What the weekly lunch costs in the month shown; empty for nothing. */
+  protected costs(p: StaffMealPerson): string {
+    return p.amountRappen === 0n ? '' : chf(p.amountRappen);
+  }
+
   private asked = 0;
 
   constructor() {
@@ -91,6 +114,6 @@ export class StaffMealsPage {
   }
 
   protected payer(m: StaffMeal): string {
-    return m.guest ? this.i18n.t('meals.staff.costCentre', { name: m.costCentre }) : m.payer;
+    return m.costCentre ? this.i18n.t('meals.staff.costCentre', { name: m.costCentre }) : m.payer;
   }
 }

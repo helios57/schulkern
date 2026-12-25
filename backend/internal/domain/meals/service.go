@@ -233,6 +233,9 @@ type rules struct {
 	Version    int64
 	Sites      []site // by name, never empty
 	Office     string // the address a guardian writes to
+	Phone      string // the phone number of the office
+	ByOffice   bool   // the office alone enters the weekdays
+	modes      []mode // by day, the last one first
 }
 
 // tariff is what holds on the day. The first entry has no beginning, so every day has one.
@@ -252,11 +255,14 @@ func (r rules) staffPrice(d time.Time) int64 { return r.tariff(d).Staff }
 // readRules reads the settings; with lock they stay as they are until the transaction ends. The settings are always locked before a
 // student (lockStudent), so a change of the settings and a command never wait for each other.
 func readRules(ctx context.Context, db querier, lock bool) (r rules, err error) {
-	sql := `SELECT to_char(cutoff, 'HH24:MI'), periods, cost_centre, row_version FROM meal_settings`
+	sql := `SELECT to_char(cutoff, 'HH24:MI'), periods, cost_centre, row_version, weekdays_by = 'OFFICE' FROM meal_settings`
 	if lock {
 		sql += ` FOR SHARE`
 	}
-	if err = db.QueryRow(ctx, sql).Scan(&r.Cutoff, &r.Periods, &r.CostCentre, &r.Version); err != nil {
+	if err = db.QueryRow(ctx, sql).Scan(&r.Cutoff, &r.Periods, &r.CostCentre, &r.Version, &r.ByOffice); err != nil {
+		return r, err
+	}
+	if r.modes, err = readModes(ctx, db); err != nil {
 		return r, err
 	}
 	rows, err := db.Query(ctx, `SELECT valid_from, price_rappen, staff_price_rappen FROM meal_prices ORDER BY valid_from DESC`)
@@ -296,8 +302,8 @@ func readRules(ctx context.Context, db querier, lock bool) (r rules, err error) 
 	}
 	err = db.QueryRow(ctx, `
 		SELECT coalesce((SELECT email::text FROM users WHERE roles & $1 <> 0 AND status = 'ACTIVE'
-		                 ORDER BY roles & $2 <> 0 DESC, created_at, user_id LIMIT 1), '')`,
-		int32(authz.Office), int32(authz.RoleSecretary)).Scan(&r.Office)
+		                 ORDER BY roles & $2 <> 0 DESC, created_at, user_id LIMIT 1), ''), coalesce((SELECT phone FROM school_settings), '')`,
+		int32(authz.Office), int32(authz.RoleSecretary)).Scan(&r.Office, &r.Phone)
 	return r, err
 }
 
@@ -367,7 +373,12 @@ func (r rules) openDay(now time.Time) time.Time {
 }
 
 func (r rules) wire(now time.Time) *mealsv1.MealRules {
-	out := &mealsv1.MealRules{PriceRappen: r.price(r.openDay(now)), Cutoff: r.Cutoff, FirstOpenDay: wireDay(r.openDay(now)), OfficeEmail: r.Office}
+	open := r.openDay(now)
+	out := &mealsv1.MealRules{PriceRappen: r.price(open), Cutoff: r.Cutoff, FirstOpenDay: wireDay(open), OfficeEmail: r.Office, OfficePhone: r.Phone, WeekdaysByOffice: r.ByOffice,
+		Billing: r.mode(open).wire(open)}
+	if next, ok := r.next(open); ok {
+		out.NextBilling = next.wire(open)
+	}
 	for _, p := range r.Periods {
 		out.Periods = append(out.Periods, wirePeriod(p))
 	}

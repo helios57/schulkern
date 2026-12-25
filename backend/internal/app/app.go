@@ -420,10 +420,13 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	corev1.RegisterGovernanceServiceServer(rpc, auditrpc.NewService(a.pool, a.log).WithKeys(sessions, a.clock))
 	// The chore lists (slice 1D.1): an assignment's notices mail through the job runner.
 	corev1.RegisterChoreServiceServer(rpc, chores.NewService(a.pool, a.clock, a.log, a.jobs.Wake))
+	// Who is expected and who is where: the features register what they know at start.
+	who := &presence.Hooks{}
+	there := onsite.NewHooks(who)
 	// The staff plan (slice 7B.2): the settings keep the sites and levels it names.
-	corev1.RegisterStaffPlanServiceServer(rpc, onsite.NewService(a.pool, a.clock, a.log, a.jobs.Wake))
+	corev1.RegisterStaffPlanServiceServer(rpc, onsite.NewService(a.pool, a.clock, a.log, a.jobs.Wake).WithHooks(there))
 	// The announced visits (slice 7B.8): their team is reminded by a job, and the night deletes them after their day.
-	visits := onsite.NewVisits(a.pool, a.clock, a.log, a.jobs.Wake)
+	visits := onsite.NewVisits(a.pool, a.clock, a.log, a.jobs.Wake).WithHooks(there)
 	corev1.RegisterVisitServiceServer(rpc, visits)
 	a.jobs.Register(onsite.JobVisitRemind, visits.Remind)
 	usages.Add(onsite.Uses{})
@@ -477,10 +480,9 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 		})
 	}
 	// The enabled features (slice K7): services, jobs, routes, fact handlers, notices, import kinds.
-	who := &presence.Hooks{}
 	who.SetAttends(presence.ByWeek(halfDays))
 	who.SetMiddays(presence.MiddaysByWeek(halfDays))
-	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides, Calendar: calendar, Topics: topics, HalfDays: halfDays, Presence: who, Onsite: onsite.NewHooks(who), Billing: invoices,
+	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides, Calendar: calendar, Topics: topics, HalfDays: halfDays, Presence: who, Onsite: there, Billing: invoices,
 		FieldKeys: cfg.FieldKeys, Duty: dutyHooks, Blobs: a.blobs, Person: person, Around: around, Wake: a.jobs.Wake}, rpc, a.jobs); err != nil {
 		return nil, fmt.Errorf("app: %w", err)
 	}

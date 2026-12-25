@@ -9,6 +9,47 @@
     <p class="sk-error" role="alert" data-e2e="staff.failed">{{ i18n.t('meals.error.load') }}</p>
   }
   @if (data(); as d) {
+    <section class="sk-ml-listcol" aria-labelledby="ml-t-people" data-e2e="staff.people">
+      <h2 class="sk-h3" id="ml-t-people">{{ i18n.t('meals.weekly.people') }}</h2>
+      <ul class="sk-ml-list">
+        @for (p of eaters(); track p.personId) {
+          <li data-e2e="staff.people.row">
+            <span class="sk-ml-main">
+              <span class="sk-sm sk-strong">{{ p.name }}</span>
+              <span class="sk-xs sk-muted">{{ weekly(p) }}</span>
+            </span>
+            @if (costs(p); as amount) {
+              <span class="sk-sm sk-num" data-e2e="staff.people.amount">{{ amount }}</span>
+            }
+            @if (d.mayEnter) {
+              <button
+                skButton
+                [attr.aria-label]="i18n.t('meals.weekly.open.label', { name: p.name })"
+                (click)="person.set(p.personId)"
+                data-e2e="staff.people.open"
+              >
+                {{ i18n.t('meals.weekly.open') }}
+              </button>
+            }
+          </li>
+        } @empty {
+          <li class="sk-muted sk-sm">{{ i18n.t('meals.weekly.nobody') }}</li>
+        }
+      </ul>
+      @if (d.mayEnter) {
+        <sk-field [label]="i18n.t('meals.weekly.add')">
+          <select skInput (change)="person.set(value($event))" data-e2e="staff.people.add">
+            <option value="" [selected]="person() === ''">{{ i18n.t('meals.weekly.choose') }}</option>
+            @for (p of others(); track p.personId) {
+              <option [value]="p.personId" [selected]="p.personId === person()">{{ p.name }}</option>
+            }
+          </select>
+        </sk-field>
+        @if (person(); as id) {
+          <sk-staff-weekly [personId]="id" (closed)="person.set('')" />
+        }
+      }
+    </section>
     <section class="sk-ml-listcol" aria-labelledby="ml-t-overview">
       <h2 class="sk-h3" id="ml-t-overview">{{ i18n.t('meals.staff.overview') }}</h2>
       <div class="sk-fieldrow">
@@ -40,8 +81,10 @@
               @if (sites().length > 0) {
                 <th scope="col">{{ i18n.t('meals.site') }}</th>
               }
-              <th scope="col">{{ i18n.t('meals.staff.payer') }}</th>
-              <th scope="col">{{ i18n.t('meals.staff.amount') }}</th>
+              @if (priced()) {
+                <th scope="col">{{ i18n.t('meals.staff.payer') }}</th>
+                <th scope="col">{{ i18n.t('meals.staff.amount') }}</th>
+              }
             </tr>
           </thead>
           <tbody>
@@ -61,8 +104,10 @@
                 @if (sites().length > 0) {
                   <td [attr.data-label]="i18n.t('meals.site')">{{ siteOf(m) }}</td>
                 }
-                <td [attr.data-label]="i18n.t('meals.staff.payer')">{{ payer(m) }}</td>
-                <td class="sk-num" [attr.data-label]="i18n.t('meals.staff.amount')">{{ chf(m.amountRappen) }}</td>
+                @if (priced()) {
+                  <td [attr.data-label]="i18n.t('meals.staff.payer')">{{ payer(m) }}</td>
+                  <td class="sk-num" [attr.data-label]="i18n.t('meals.staff.amount')">{{ chf(m.amountRappen) }}</td>
+                }
               </tr>
             }
           </tbody>

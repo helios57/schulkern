@@ -37,7 +37,11 @@ func (r rules) since() time.Time {
 // settings are what the form shows: the values that hold in the end, with the day from which they do when it is still to come.
 func (r rules) settings(now time.Time) *mealsv1.MealSettings {
 	w := r.wire(now)
-	out := &mealsv1.MealSettings{PriceRappen: r.tariffs[0].Price, StaffPriceRappen: r.tariffs[0].Staff, Cutoff: r.Cutoff, Periods: w.Periods, CostCentre: r.CostCentre, Sites: w.Sites, Version: r.Version}
+	out := &mealsv1.MealSettings{PriceRappen: r.tariffs[0].Price, StaffPriceRappen: r.tariffs[0].Staff, Cutoff: r.Cutoff, Periods: w.Periods, CostCentre: r.CostCentre, Sites: w.Sites, Version: r.Version,
+		WeekdaysBy: mealsv1.MealWeekdaysBy_MEAL_WEEKDAYS_BY_FAMILY, Billing: r.modes[0].wire(dayOf(now)), NextMonth: wireDay(nextMonth(dayOf(now)))}
+	if r.ByOffice {
+		out.WeekdaysBy = mealsv1.MealWeekdaysBy_MEAL_WEEKDAYS_BY_OFFICE
+	}
 	if since := r.since(); since.After(dayOf(now)) {
 		out.ValidFrom = wireDay(since)
 	}
@@ -82,6 +86,16 @@ func clean(w *mealsv1.MealSettings) (rules, error) {
 	if len(r.Periods) == 0 {
 		return r, invalid("periods")
 	}
+	if by := w.GetWeekdaysBy(); by < 0 || by > mealsv1.MealWeekdaysBy_MEAL_WEEKDAYS_BY_OFFICE {
+		return r, invalid("weekdays_by")
+	}
+	if w.GetBilling() != nil {
+		m, err := cleanMode(w.GetBilling())
+		if err != nil {
+			return r, err
+		}
+		r.modes = []mode{m}
+	}
 	if r.CostCentre == "" || utf8.RuneCountInString(r.CostCentre) > 60 {
 		return r, invalid("cost_centre")
 	}
@@ -94,7 +108,16 @@ func (r rules) audited() string {
 	for _, s := range r.Sites {
 		sites[s.Name] = weekdayList(s.Days)
 	}
-	b, _ := json.Marshal(map[string]any{"price": CHF(r.tariffs[0].Price), "staff_price": CHF(r.tariffs[0].Staff), "cutoff": r.Cutoff, "periods": r.Periods, "cost_centre": r.CostCentre, "weekdays": sites})
+	billing := map[string]any{"mode": r.modes[0].Name}
+	if r.modes[0].Name == modeFlat {
+		billing["from"] = iso(r.modes[0].Day)
+		var pupils, staff []string
+		for _, a := range r.modes[0].Rates {
+			pupils, staff = append(pupils, CHF(a.Pupil)), append(staff, CHF(a.Staff))
+		}
+		billing["rates"], billing["staff_rates"] = pupils, staff
+	}
+	b, _ := json.Marshal(map[string]any{"weekdays_by_office": r.ByOffice, "billing": billing, "price": CHF(r.tariffs[0].Price), "staff_price": CHF(r.tariffs[0].Staff), "cutoff": r.Cutoff, "periods": r.Periods, "cost_centre": r.CostCentre, "weekdays": sites})
 	return string(b)
 }
 
@@ -137,10 +160,20 @@ func (s *Service) SaveMealSettings(ctx context.Context, req *mealsv1.SaveMealSet
 		if !planned.After(dayOf(now)) || planned.Equal(valid) {
 			planned = time.Time{}
 		}
+		by := map[mealsv1.MealWeekdaysBy]string{mealsv1.MealWeekdaysBy_MEAL_WEEKDAYS_BY_FAMILY: "FAMILY", mealsv1.MealWeekdaysBy_MEAL_WEEKDAYS_BY_OFFICE: "OFFICE"}[req.GetSettings().GetWeekdaysBy()]
 		if _, err := tx.Exec(ctx, `
-			UPDATE meal_settings SET cutoff = $1::text::time, periods = $2, cost_centre = $3, row_version = row_version + 1`,
-			next.Cutoff, next.Periods, next.CostCentre); err != nil {
+			UPDATE meal_settings SET cutoff = $1::text::time, periods = $2, cost_centre = $3, weekdays_by = coalesce(NULLIF($4, ''), weekdays_by), row_version = row_version + 1`,
+			next.Cutoff, next.Periods, next.CostCentre, by); err != nil {
 			return err
+		}
+		if len(next.modes) > 0 {
+			from, movedFrom, err := before.billingFrom(req, dayOf(now))
+			if err != nil {
+				return err
+			}
+			if err := setMode(ctx, tx, before, next.modes[0], from, movedFrom); err != nil {
+				return err
+			}
 		}
 		if err := setTariff(ctx, tx, before, next.tariffs[0], valid, planned); err != nil {
 			return err
@@ -159,7 +192,7 @@ func (s *Service) SaveMealSettings(ctx context.Context, req *mealsv1.SaveMealSet
 		if err != nil {
 			return err
 		}
-		if after.audited() != before.audited() || !after.since().Equal(before.since()) {
+		if after.audited() != before.audited() || !after.since().Equal(before.since()) || !after.modes[0].Day.Equal(before.modes[0].Day) {
 			if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged,
 				SubjectKind: audit.KindSchool, SubjectID: audit.SchoolID, Field: "meals", Before: before.audited(), After: after.audited()}); err != nil {
 				return err

@@ -137,6 +137,99 @@ export function mealPeriodToJSON(object: MealPeriod): string {
   }
 }
 
+/** Who enters the weekdays of the subscriptions, of the pupils and of the staff. */
+export enum MealWeekdaysBy {
+  /** MEAL_WEEKDAYS_BY_UNSPECIFIED - Not set; refused in a request. */
+  MEAL_WEEKDAYS_BY_UNSPECIFIED = 0,
+  /** MEAL_WEEKDAYS_BY_FAMILY - The family and the office; a member of the staff her own. */
+  MEAL_WEEKDAYS_BY_FAMILY = 1,
+  /** MEAL_WEEKDAYS_BY_OFFICE - The office alone. */
+  MEAL_WEEKDAYS_BY_OFFICE = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function mealWeekdaysByFromJSON(object: any): MealWeekdaysBy {
+  switch (object) {
+    case 0:
+    case "MEAL_WEEKDAYS_BY_UNSPECIFIED":
+      return MealWeekdaysBy.MEAL_WEEKDAYS_BY_UNSPECIFIED;
+    case 1:
+    case "MEAL_WEEKDAYS_BY_FAMILY":
+      return MealWeekdaysBy.MEAL_WEEKDAYS_BY_FAMILY;
+    case 2:
+    case "MEAL_WEEKDAYS_BY_OFFICE":
+      return MealWeekdaysBy.MEAL_WEEKDAYS_BY_OFFICE;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return MealWeekdaysBy.UNRECOGNIZED;
+  }
+}
+
+export function mealWeekdaysByToJSON(object: MealWeekdaysBy): string {
+  switch (object) {
+    case MealWeekdaysBy.MEAL_WEEKDAYS_BY_UNSPECIFIED:
+      return "MEAL_WEEKDAYS_BY_UNSPECIFIED";
+    case MealWeekdaysBy.MEAL_WEEKDAYS_BY_FAMILY:
+      return "MEAL_WEEKDAYS_BY_FAMILY";
+    case MealWeekdaysBy.MEAL_WEEKDAYS_BY_OFFICE:
+      return "MEAL_WEEKDAYS_BY_OFFICE";
+    case MealWeekdaysBy.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/** How the lunch is billed. */
+export enum MealBillingMode {
+  /** MEAL_BILLING_MODE_UNSPECIFIED - Not set; refused in a request. */
+  MEAL_BILLING_MODE_UNSPECIFIED = 0,
+  /** MEAL_BILLING_MODE_PER_MEAL - Per meal. */
+  MEAL_BILLING_MODE_PER_MEAL = 1,
+  /** MEAL_BILLING_MODE_FLAT - One amount per month by the number of weekdays. */
+  MEAL_BILLING_MODE_FLAT = 2,
+  /** MEAL_BILLING_MODE_NONE - Not in Schulkern: no line is written and no page shows a price. */
+  MEAL_BILLING_MODE_NONE = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function mealBillingModeFromJSON(object: any): MealBillingMode {
+  switch (object) {
+    case 0:
+    case "MEAL_BILLING_MODE_UNSPECIFIED":
+      return MealBillingMode.MEAL_BILLING_MODE_UNSPECIFIED;
+    case 1:
+    case "MEAL_BILLING_MODE_PER_MEAL":
+      return MealBillingMode.MEAL_BILLING_MODE_PER_MEAL;
+    case 2:
+    case "MEAL_BILLING_MODE_FLAT":
+      return MealBillingMode.MEAL_BILLING_MODE_FLAT;
+    case 3:
+    case "MEAL_BILLING_MODE_NONE":
+      return MealBillingMode.MEAL_BILLING_MODE_NONE;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return MealBillingMode.UNRECOGNIZED;
+  }
+}
+
+export function mealBillingModeToJSON(object: MealBillingMode): string {
+  switch (object) {
+    case MealBillingMode.MEAL_BILLING_MODE_UNSPECIFIED:
+      return "MEAL_BILLING_MODE_UNSPECIFIED";
+    case MealBillingMode.MEAL_BILLING_MODE_PER_MEAL:
+      return "MEAL_BILLING_MODE_PER_MEAL";
+    case MealBillingMode.MEAL_BILLING_MODE_FLAT:
+      return "MEAL_BILLING_MODE_FLAT";
+    case MealBillingMode.MEAL_BILLING_MODE_NONE:
+      return "MEAL_BILLING_MODE_NONE";
+    case MealBillingMode.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 /**
  * The 14 allergen groups of the Swiss food information ordinance (LIV), numbered in the order of the ordinance;
  * the texts of the app name them.
@@ -491,6 +584,26 @@ export interface MealSite {
   weekdays: number[];
 }
 
+/** What the flat rate costs for a number of weekdays. */
+export interface MealFlatRate {
+  /** The number of weekdays, 1 to 5; 0 is a single meal of somebody who has no subscription in the month. */
+  weekdays: number;
+  /** The amount for a pupil in Rappen, a multiple of 5; for 0 also that of a guest, and free at 0. */
+  priceRappen: bigint;
+  /** The amount for a member of the staff in Rappen, a multiple of 5. */
+  staffPriceRappen: bigint;
+}
+
+/** How the lunch is billed from the beginning of a month on. */
+export interface MealBilling {
+  /** How. */
+  mode: MealBillingMode;
+  /** The amounts of the flat rate for 0 to 5 weekdays, in order; none for another mode. */
+  rates: MealFlatRate[];
+  /** The first day of the month from which it holds, while that is still to come; unset when it holds already. Not read on a save. */
+  validFrom: LocalDate | undefined;
+}
+
 /** The rules of the school's lunch, from its settings. */
 export interface MealRules {
   /** The price of one meal of a pupil in Rappen. */
@@ -507,6 +620,16 @@ export interface MealRules {
   sites: MealSite[];
   /** Where a guardian writes when she needs the office: the address of the secretary, else of the school admin; empty without one. */
   officeEmail: string;
+  /** The office alone enters the weekdays. */
+  weekdaysByOffice: boolean;
+  /** The phone number of the office; empty without one. */
+  officePhone: string;
+  /** How the lunch is billed on the first open day. */
+  billing:
+    | MealBilling
+    | undefined;
+  /** How it will be billed after that; unset when nothing else is planned. */
+  nextBilling: MealBilling | undefined;
 }
 
 /** One subscription of a child. */
@@ -608,7 +731,13 @@ export interface MealLine {
   /** What the reduction takes off in Rappen, negative on a charge; 0 without one. */
   discountRappen: bigint;
   /** The last day of the subscription, on the credit for its end; unset otherwise. */
-  endsOn: LocalDate | undefined;
+  endsOn:
+    | LocalDate
+    | undefined;
+  /** The number of weekdays of a month at the flat rate; 0 for a line that bills meals. */
+  flatWeekdays: number;
+  /** The caller can take back the whole month at the flat rate now (WaiveMeal with a day of the month). */
+  canWaive: boolean;
 }
 
 /** The lunch of one child. */
@@ -639,6 +768,8 @@ export interface StudentMeals {
   endDays: LocalDate[];
   /** The caller reads the lunch and changes nothing: the page says that the school does it with her by phone, never why (REQ-CUST-SAFE-012). */
   byPhone: boolean;
+  /** The caller may enter the weekdays, and begin and end a subscription. */
+  mayWeekdays: boolean;
 }
 
 /** Asks for the lunch of the own children. */
@@ -766,6 +897,10 @@ export interface QuoteMealsResponse {
   totalRappen: bigint;
   /** The number of meals. */
   meals: number;
+  /** What a month at the flat rate costs, with the reduction; 0 where no month of the subscription has one, or for who does not pay. */
+  flatRappen: bigint;
+  /** The first day of the first month at the flat rate. */
+  flatFrom: LocalDate | undefined;
 }
 
 /** Subscribes a child. */
@@ -910,7 +1045,7 @@ export interface WaiveMealRequest {
   idempotencyKey: string;
   /** The student. */
   studentId: string;
-  /** The day of the meal. */
+  /** The day of the meal; with the flat rate a day of the month that is taken back whole. */
   day:
     | LocalDate
     | undefined;
@@ -1027,7 +1162,17 @@ export interface MealSettings {
   /** The version of the settings: saving sends the one the form was opened with. */
   version: bigint;
   /** The day from which the prices and weekdays shown hold, while it is still to come; unset when they hold already. Not read on a save. */
-  validFrom: LocalDate | undefined;
+  validFrom:
+    | LocalDate
+    | undefined;
+  /** Who enters the weekdays; unset on a save keeps what holds. */
+  weekdaysBy: MealWeekdaysBy;
+  /** How the lunch is billed in the end; unset on a save keeps what holds. */
+  billing:
+    | MealBilling
+    | undefined;
+  /** The first day of the first month from which the billing can change. Not read on a save. */
+  nextMonth: LocalDate | undefined;
 }
 
 /** Asks for the lunch settings. */
@@ -1052,7 +1197,14 @@ export interface SaveMealSettingsRequest {
    * The first day on which the prices and the weekdays hold; unset takes the first day whose cutoff has not passed. The days before it
    * keep what held on them. Another day than the valid_from of the settings moves the change that is still to come. FAILED_PRECONDITION: first_day_past.
    */
-  validFrom: LocalDate | undefined;
+  validFrom:
+    | LocalDate
+    | undefined;
+  /**
+   * The first day of the month from which the billing holds; unset takes the month of a planned change, else the next one. A month that has begun keeps how it is billed. Another
+   * month than the valid_from of the billing moves the change that is still to come. FAILED_PRECONDITION: first_month_past.
+   */
+  billingFrom: LocalDate | undefined;
 }
 
 /** The settings as they are now. */
@@ -1184,8 +1336,245 @@ export const MealSite: MessageFns<MealSite> = {
   },
 };
 
+function createBaseMealFlatRate(): MealFlatRate {
+  return { weekdays: 0, priceRappen: 0n, staffPriceRappen: 0n };
+}
+
+export const MealFlatRate: MessageFns<MealFlatRate> = {
+  encode(message: MealFlatRate, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.weekdays !== 0) {
+      writer.uint32(8).int32(message.weekdays);
+    }
+    if (message.priceRappen !== 0n) {
+      if (BigInt.asIntN(64, message.priceRappen) !== message.priceRappen) {
+        throw new globalThis.Error("value provided for field message.priceRappen of type int64 too large");
+      }
+      writer.uint32(16).int64(message.priceRappen);
+    }
+    if (message.staffPriceRappen !== 0n) {
+      if (BigInt.asIntN(64, message.staffPriceRappen) !== message.staffPriceRappen) {
+        throw new globalThis.Error("value provided for field message.staffPriceRappen of type int64 too large");
+      }
+      writer.uint32(24).int64(message.staffPriceRappen);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MealFlatRate {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseMealFlatRate();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.weekdays = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.priceRappen = reader.int64() as bigint;
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.staffPriceRappen = reader.int64() as bigint;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): MealFlatRate {
+    return {
+      weekdays: isSet(object.weekdays) ? globalThis.Number(object.weekdays) : 0,
+      priceRappen: isSet(object.priceRappen)
+        ? BigInt(object.priceRappen)
+        : isSet(object.price_rappen)
+        ? BigInt(object.price_rappen)
+        : 0n,
+      staffPriceRappen: isSet(object.staffPriceRappen)
+        ? BigInt(object.staffPriceRappen)
+        : isSet(object.staff_price_rappen)
+        ? BigInt(object.staff_price_rappen)
+        : 0n,
+    };
+  },
+
+  toJSON(message: MealFlatRate): unknown {
+    const obj: any = {};
+    if (message.weekdays !== 0) {
+      obj.weekdays = Math.round(message.weekdays);
+    }
+    if (message.priceRappen !== 0n) {
+      obj.priceRappen = message.priceRappen.toString();
+    }
+    if (message.staffPriceRappen !== 0n) {
+      obj.staffPriceRappen = message.staffPriceRappen.toString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<MealFlatRate>): MealFlatRate {
+    return MealFlatRate.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<MealFlatRate>): MealFlatRate {
+    const message = createBaseMealFlatRate();
+    message.weekdays = object.weekdays ?? 0;
+    message.priceRappen = (object.priceRappen !== undefined && object.priceRappen !== null)
+      ? BigInt(object.priceRappen)
+      : 0n;
+    message.staffPriceRappen = (object.staffPriceRappen !== undefined && object.staffPriceRappen !== null)
+      ? BigInt(object.staffPriceRappen)
+      : 0n;
+    return message;
+  },
+};
+
+function createBaseMealBilling(): MealBilling {
+  return { mode: 0, rates: [], validFrom: undefined };
+}
+
+export const MealBilling: MessageFns<MealBilling> = {
+  encode(message: MealBilling, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.mode !== 0) {
+      writer.uint32(8).int32(message.mode);
+    }
+    for (const v of message.rates) {
+      MealFlatRate.encode(v!, writer.uint32(18).fork()).join();
+    }
+    if (message.validFrom !== undefined) {
+      LocalDate.encode(message.validFrom, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MealBilling {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseMealBilling();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.mode = reader.int32() as any;
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.rates.push(MealFlatRate.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.validFrom = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): MealBilling {
+    return {
+      mode: isSet(object.mode) ? mealBillingModeFromJSON(object.mode) : 0,
+      rates: globalThis.Array.isArray(object?.rates) ? object.rates.map((e: any) => MealFlatRate.fromJSON(e)) : [],
+      validFrom: isSet(object.validFrom)
+        ? LocalDate.fromJSON(object.validFrom)
+        : isSet(object.valid_from)
+        ? LocalDate.fromJSON(object.valid_from)
+        : undefined,
+    };
+  },
+
+  toJSON(message: MealBilling): unknown {
+    const obj: any = {};
+    if (message.mode !== 0) {
+      obj.mode = mealBillingModeToJSON(message.mode);
+    }
+    if (message.rates?.length) {
+      obj.rates = message.rates.map((e) => MealFlatRate.toJSON(e));
+    }
+    if (message.validFrom !== undefined) {
+      obj.validFrom = LocalDate.toJSON(message.validFrom);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<MealBilling>): MealBilling {
+    return MealBilling.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<MealBilling>): MealBilling {
+    const message = createBaseMealBilling();
+    message.mode = object.mode ?? 0;
+    message.rates = object.rates?.map((e) => MealFlatRate.fromPartial(e)) || [];
+    message.validFrom = (object.validFrom !== undefined && object.validFrom !== null)
+      ? LocalDate.fromPartial(object.validFrom)
+      : undefined;
+    return message;
+  },
+};
+
 function createBaseMealRules(): MealRules {
-  return { priceRappen: 0n, cutoff: "", periods: [], firstOpenDay: undefined, sites: [], officeEmail: "" };
+  return {
+    priceRappen: 0n,
+    cutoff: "",
+    periods: [],
+    firstOpenDay: undefined,
+    sites: [],
+    officeEmail: "",
+    weekdaysByOffice: false,
+    officePhone: "",
+    billing: undefined,
+    nextBilling: undefined,
+  };
 }
 
 export const MealRules: MessageFns<MealRules> = {
@@ -1214,6 +1603,18 @@ export const MealRules: MessageFns<MealRules> = {
     }
     if (message.officeEmail !== "") {
       writer.uint32(50).string(message.officeEmail);
+    }
+    if (message.weekdaysByOffice !== false) {
+      writer.uint32(56).bool(message.weekdaysByOffice);
+    }
+    if (message.officePhone !== "") {
+      writer.uint32(66).string(message.officePhone);
+    }
+    if (message.billing !== undefined) {
+      MealBilling.encode(message.billing, writer.uint32(74).fork()).join();
+    }
+    if (message.nextBilling !== undefined) {
+      MealBilling.encode(message.nextBilling, writer.uint32(82).fork()).join();
     }
     return writer;
   },
@@ -1289,6 +1690,38 @@ export const MealRules: MessageFns<MealRules> = {
             message.officeEmail = reader.string();
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.weekdaysByOffice = reader.bool();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.officePhone = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.billing = MealBilling.decode(reader, reader.uint32());
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.nextBilling = MealBilling.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1321,6 +1754,22 @@ export const MealRules: MessageFns<MealRules> = {
         : isSet(object.office_email)
         ? globalThis.String(object.office_email)
         : "",
+      weekdaysByOffice: isSet(object.weekdaysByOffice)
+        ? globalThis.Boolean(object.weekdaysByOffice)
+        : isSet(object.weekdays_by_office)
+        ? globalThis.Boolean(object.weekdays_by_office)
+        : false,
+      officePhone: isSet(object.officePhone)
+        ? globalThis.String(object.officePhone)
+        : isSet(object.office_phone)
+        ? globalThis.String(object.office_phone)
+        : "",
+      billing: isSet(object.billing) ? MealBilling.fromJSON(object.billing) : undefined,
+      nextBilling: isSet(object.nextBilling)
+        ? MealBilling.fromJSON(object.nextBilling)
+        : isSet(object.next_billing)
+        ? MealBilling.fromJSON(object.next_billing)
+        : undefined,
     };
   },
 
@@ -1344,6 +1793,18 @@ export const MealRules: MessageFns<MealRules> = {
     if (message.officeEmail !== "") {
       obj.officeEmail = message.officeEmail;
     }
+    if (message.weekdaysByOffice !== false) {
+      obj.weekdaysByOffice = message.weekdaysByOffice;
+    }
+    if (message.officePhone !== "") {
+      obj.officePhone = message.officePhone;
+    }
+    if (message.billing !== undefined) {
+      obj.billing = MealBilling.toJSON(message.billing);
+    }
+    if (message.nextBilling !== undefined) {
+      obj.nextBilling = MealBilling.toJSON(message.nextBilling);
+    }
     return obj;
   },
 
@@ -1362,6 +1823,14 @@ export const MealRules: MessageFns<MealRules> = {
       : undefined;
     message.sites = object.sites?.map((e) => MealSite.fromPartial(e)) || [];
     message.officeEmail = object.officeEmail ?? "";
+    message.weekdaysByOffice = object.weekdaysByOffice ?? false;
+    message.officePhone = object.officePhone ?? "";
+    message.billing = (object.billing !== undefined && object.billing !== null)
+      ? MealBilling.fromPartial(object.billing)
+      : undefined;
+    message.nextBilling = (object.nextBilling !== undefined && object.nextBilling !== null)
+      ? MealBilling.fromPartial(object.nextBilling)
+      : undefined;
     return message;
   },
 };
@@ -1979,6 +2448,8 @@ function createBaseMealLine(): MealLine {
     discountHundredths: 0,
     discountRappen: 0n,
     endsOn: undefined,
+    flatWeekdays: 0,
+    canWaive: false,
   };
 }
 
@@ -2035,6 +2506,12 @@ export const MealLine: MessageFns<MealLine> = {
     }
     if (message.endsOn !== undefined) {
       LocalDate.encode(message.endsOn, writer.uint32(106).fork()).join();
+    }
+    if (message.flatWeekdays !== 0) {
+      writer.uint32(112).int32(message.flatWeekdays);
+    }
+    if (message.canWaive !== false) {
+      writer.uint32(120).bool(message.canWaive);
     }
     return writer;
   },
@@ -2166,6 +2643,22 @@ export const MealLine: MessageFns<MealLine> = {
             message.endsOn = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 14: {
+            if (tag !== 112) {
+              break;
+            }
+
+            message.flatWeekdays = reader.int32();
+            continue;
+          }
+          case 15: {
+            if (tag !== 120) {
+              break;
+            }
+
+            message.canWaive = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2225,6 +2718,16 @@ export const MealLine: MessageFns<MealLine> = {
         : isSet(object.ends_on)
         ? LocalDate.fromJSON(object.ends_on)
         : undefined,
+      flatWeekdays: isSet(object.flatWeekdays)
+        ? globalThis.Number(object.flatWeekdays)
+        : isSet(object.flat_weekdays)
+        ? globalThis.Number(object.flat_weekdays)
+        : 0,
+      canWaive: isSet(object.canWaive)
+        ? globalThis.Boolean(object.canWaive)
+        : isSet(object.can_waive)
+        ? globalThis.Boolean(object.can_waive)
+        : false,
     };
   },
 
@@ -2269,6 +2772,12 @@ export const MealLine: MessageFns<MealLine> = {
     if (message.endsOn !== undefined) {
       obj.endsOn = LocalDate.toJSON(message.endsOn);
     }
+    if (message.flatWeekdays !== 0) {
+      obj.flatWeekdays = Math.round(message.flatWeekdays);
+    }
+    if (message.canWaive !== false) {
+      obj.canWaive = message.canWaive;
+    }
     return obj;
   },
 
@@ -2302,6 +2811,8 @@ export const MealLine: MessageFns<MealLine> = {
     message.endsOn = (object.endsOn !== undefined && object.endsOn !== null)
       ? LocalDate.fromPartial(object.endsOn)
       : undefined;
+    message.flatWeekdays = object.flatWeekdays ?? 0;
+    message.canWaive = object.canWaive ?? false;
     return message;
   },
 };
@@ -2321,6 +2832,7 @@ function createBaseStudentMeals(): StudentMeals {
     siteId: "",
     endDays: [],
     byPhone: false,
+    mayWeekdays: false,
   };
 }
 
@@ -2367,6 +2879,9 @@ export const StudentMeals: MessageFns<StudentMeals> = {
     }
     if (message.byPhone !== false) {
       writer.uint32(104).bool(message.byPhone);
+    }
+    if (message.mayWeekdays !== false) {
+      writer.uint32(112).bool(message.mayWeekdays);
     }
     return writer;
   },
@@ -2488,6 +3003,14 @@ export const StudentMeals: MessageFns<StudentMeals> = {
             message.byPhone = reader.bool();
             continue;
           }
+          case 14: {
+            if (tag !== 112) {
+              break;
+            }
+
+            message.mayWeekdays = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2559,6 +3082,11 @@ export const StudentMeals: MessageFns<StudentMeals> = {
         : isSet(object.by_phone)
         ? globalThis.Boolean(object.by_phone)
         : false,
+      mayWeekdays: isSet(object.mayWeekdays)
+        ? globalThis.Boolean(object.mayWeekdays)
+        : isSet(object.may_weekdays)
+        ? globalThis.Boolean(object.may_weekdays)
+        : false,
     };
   },
 
@@ -2603,6 +3131,9 @@ export const StudentMeals: MessageFns<StudentMeals> = {
     if (message.byPhone !== false) {
       obj.byPhone = message.byPhone;
     }
+    if (message.mayWeekdays !== false) {
+      obj.mayWeekdays = message.mayWeekdays;
+    }
     return obj;
   },
 
@@ -2626,6 +3157,7 @@ export const StudentMeals: MessageFns<StudentMeals> = {
     message.siteId = object.siteId ?? "";
     message.endDays = object.endDays?.map((e) => LocalDate.fromPartial(e)) || [];
     message.byPhone = object.byPhone ?? false;
+    message.mayWeekdays = object.mayWeekdays ?? false;
     return message;
   },
 };
@@ -3783,7 +4315,7 @@ export const QuoteMealsRequest: MessageFns<QuoteMealsRequest> = {
 };
 
 function createBaseQuoteMealsResponse(): QuoteMealsResponse {
-  return { lines: [], totalRappen: 0n, meals: 0 };
+  return { lines: [], totalRappen: 0n, meals: 0, flatRappen: 0n, flatFrom: undefined };
 }
 
 export const QuoteMealsResponse: MessageFns<QuoteMealsResponse> = {
@@ -3799,6 +4331,15 @@ export const QuoteMealsResponse: MessageFns<QuoteMealsResponse> = {
     }
     if (message.meals !== 0) {
       writer.uint32(24).int32(message.meals);
+    }
+    if (message.flatRappen !== 0n) {
+      if (BigInt.asIntN(64, message.flatRappen) !== message.flatRappen) {
+        throw new globalThis.Error("value provided for field message.flatRappen of type int64 too large");
+      }
+      writer.uint32(32).int64(message.flatRappen);
+    }
+    if (message.flatFrom !== undefined) {
+      LocalDate.encode(message.flatFrom, writer.uint32(42).fork()).join();
     }
     return writer;
   },
@@ -3840,6 +4381,22 @@ export const QuoteMealsResponse: MessageFns<QuoteMealsResponse> = {
             message.meals = reader.int32();
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.flatRappen = reader.int64() as bigint;
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.flatFrom = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3861,6 +4418,16 @@ export const QuoteMealsResponse: MessageFns<QuoteMealsResponse> = {
         ? BigInt(object.total_rappen)
         : 0n,
       meals: isSet(object.meals) ? globalThis.Number(object.meals) : 0,
+      flatRappen: isSet(object.flatRappen)
+        ? BigInt(object.flatRappen)
+        : isSet(object.flat_rappen)
+        ? BigInt(object.flat_rappen)
+        : 0n,
+      flatFrom: isSet(object.flatFrom)
+        ? LocalDate.fromJSON(object.flatFrom)
+        : isSet(object.flat_from)
+        ? LocalDate.fromJSON(object.flat_from)
+        : undefined,
     };
   },
 
@@ -3875,6 +4442,12 @@ export const QuoteMealsResponse: MessageFns<QuoteMealsResponse> = {
     if (message.meals !== 0) {
       obj.meals = Math.round(message.meals);
     }
+    if (message.flatRappen !== 0n) {
+      obj.flatRappen = message.flatRappen.toString();
+    }
+    if (message.flatFrom !== undefined) {
+      obj.flatFrom = LocalDate.toJSON(message.flatFrom);
+    }
     return obj;
   },
 
@@ -3888,6 +4461,12 @@ export const QuoteMealsResponse: MessageFns<QuoteMealsResponse> = {
       ? BigInt(object.totalRappen)
       : 0n;
     message.meals = object.meals ?? 0;
+    message.flatRappen = (object.flatRappen !== undefined && object.flatRappen !== null)
+      ? BigInt(object.flatRappen)
+      : 0n;
+    message.flatFrom = (object.flatFrom !== undefined && object.flatFrom !== null)
+      ? LocalDate.fromPartial(object.flatFrom)
+      : undefined;
     return message;
   },
 };
@@ -6309,6 +6888,9 @@ function createBaseMealSettings(): MealSettings {
     sites: [],
     version: 0n,
     validFrom: undefined,
+    weekdaysBy: 0,
+    billing: undefined,
+    nextMonth: undefined,
   };
 }
 
@@ -6350,6 +6932,15 @@ export const MealSettings: MessageFns<MealSettings> = {
     }
     if (message.validFrom !== undefined) {
       LocalDate.encode(message.validFrom, writer.uint32(66).fork()).join();
+    }
+    if (message.weekdaysBy !== 0) {
+      writer.uint32(72).int32(message.weekdaysBy);
+    }
+    if (message.billing !== undefined) {
+      MealBilling.encode(message.billing, writer.uint32(82).fork()).join();
+    }
+    if (message.nextMonth !== undefined) {
+      LocalDate.encode(message.nextMonth, writer.uint32(90).fork()).join();
     }
     return writer;
   },
@@ -6441,6 +7032,30 @@ export const MealSettings: MessageFns<MealSettings> = {
             message.validFrom = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.weekdaysBy = reader.int32() as any;
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.billing = MealBilling.decode(reader, reader.uint32());
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.nextMonth = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6479,6 +7094,17 @@ export const MealSettings: MessageFns<MealSettings> = {
         : isSet(object.valid_from)
         ? LocalDate.fromJSON(object.valid_from)
         : undefined,
+      weekdaysBy: isSet(object.weekdaysBy)
+        ? mealWeekdaysByFromJSON(object.weekdaysBy)
+        : isSet(object.weekdays_by)
+        ? mealWeekdaysByFromJSON(object.weekdays_by)
+        : 0,
+      billing: isSet(object.billing) ? MealBilling.fromJSON(object.billing) : undefined,
+      nextMonth: isSet(object.nextMonth)
+        ? LocalDate.fromJSON(object.nextMonth)
+        : isSet(object.next_month)
+        ? LocalDate.fromJSON(object.next_month)
+        : undefined,
     };
   },
 
@@ -6508,6 +7134,15 @@ export const MealSettings: MessageFns<MealSettings> = {
     if (message.validFrom !== undefined) {
       obj.validFrom = LocalDate.toJSON(message.validFrom);
     }
+    if (message.weekdaysBy !== 0) {
+      obj.weekdaysBy = mealWeekdaysByToJSON(message.weekdaysBy);
+    }
+    if (message.billing !== undefined) {
+      obj.billing = MealBilling.toJSON(message.billing);
+    }
+    if (message.nextMonth !== undefined) {
+      obj.nextMonth = LocalDate.toJSON(message.nextMonth);
+    }
     return obj;
   },
 
@@ -6529,6 +7164,13 @@ export const MealSettings: MessageFns<MealSettings> = {
     message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
     message.validFrom = (object.validFrom !== undefined && object.validFrom !== null)
       ? LocalDate.fromPartial(object.validFrom)
+      : undefined;
+    message.weekdaysBy = object.weekdaysBy ?? 0;
+    message.billing = (object.billing !== undefined && object.billing !== null)
+      ? MealBilling.fromPartial(object.billing)
+      : undefined;
+    message.nextMonth = (object.nextMonth !== undefined && object.nextMonth !== null)
+      ? LocalDate.fromPartial(object.nextMonth)
       : undefined;
     return message;
   },
@@ -6656,7 +7298,7 @@ export const GetMealSettingsResponse: MessageFns<GetMealSettingsResponse> = {
 };
 
 function createBaseSaveMealSettingsRequest(): SaveMealSettingsRequest {
-  return { idempotencyKey: "", settings: undefined, validFrom: undefined };
+  return { idempotencyKey: "", settings: undefined, validFrom: undefined, billingFrom: undefined };
 }
 
 export const SaveMealSettingsRequest: MessageFns<SaveMealSettingsRequest> = {
@@ -6669,6 +7311,9 @@ export const SaveMealSettingsRequest: MessageFns<SaveMealSettingsRequest> = {
     }
     if (message.validFrom !== undefined) {
       LocalDate.encode(message.validFrom, writer.uint32(26).fork()).join();
+    }
+    if (message.billingFrom !== undefined) {
+      LocalDate.encode(message.billingFrom, writer.uint32(34).fork()).join();
     }
     return writer;
   },
@@ -6710,6 +7355,14 @@ export const SaveMealSettingsRequest: MessageFns<SaveMealSettingsRequest> = {
             message.validFrom = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.billingFrom = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6735,6 +7388,11 @@ export const SaveMealSettingsRequest: MessageFns<SaveMealSettingsRequest> = {
         : isSet(object.valid_from)
         ? LocalDate.fromJSON(object.valid_from)
         : undefined,
+      billingFrom: isSet(object.billingFrom)
+        ? LocalDate.fromJSON(object.billingFrom)
+        : isSet(object.billing_from)
+        ? LocalDate.fromJSON(object.billing_from)
+        : undefined,
     };
   },
 
@@ -6748,6 +7406,9 @@ export const SaveMealSettingsRequest: MessageFns<SaveMealSettingsRequest> = {
     }
     if (message.validFrom !== undefined) {
       obj.validFrom = LocalDate.toJSON(message.validFrom);
+    }
+    if (message.billingFrom !== undefined) {
+      obj.billingFrom = LocalDate.toJSON(message.billingFrom);
     }
     return obj;
   },
@@ -6763,6 +7424,9 @@ export const SaveMealSettingsRequest: MessageFns<SaveMealSettingsRequest> = {
       : undefined;
     message.validFrom = (object.validFrom !== undefined && object.validFrom !== null)
       ? LocalDate.fromPartial(object.validFrom)
+      : undefined;
+    message.billingFrom = (object.billingFrom !== undefined && object.billingFrom !== null)
+      ? LocalDate.fromPartial(object.billingFrom)
       : undefined;
     return message;
   },
@@ -6927,7 +7591,8 @@ export const MealServiceDefinition = {
      * INVALID_ARGUMENT "discount" for a reduction outside 0 to 100 percent and "discount_reason_required" for one without a reason,
      * PERMISSION_DENIED "discount" for a reduction by anyone but finance and the school admin,
      * FAILED_PRECONDITION "weekday_not_served" for a weekday on which the site serves no lunch, INVALID_ARGUMENT "site_id" for an unknown site, and
-     * "no_meals" when no meal day is left in the period. By staff the guardians are told.
+     * "no_meals" when no meal day is left in the period, and "weekdays_office" for a guardian in a school where the office alone enters the
+     * weekdays. By staff the guardians are told.
      */
     subscribeMeals: {
       name: "SubscribeMeals",
@@ -6945,7 +7610,8 @@ export const MealServiceDefinition = {
      * on, at least as many as before; as many other weekdays than an import chose from any day. Everything else there is the office's:
      * "mid_period:2026-12-01" names the first day of the next period, "mid_period" that the lunch ends with this one, and
      * "short_week:2027-03-25" the last day of a part of a week in which other weekdays would be fewer meals. The change
-     * holds until a subscription begins that is planned after it, and keeps the end and the reduction the subscription has. By staff the guardians are told.
+     * holds until a subscription begins that is planned after it, and keeps the end and the reduction the subscription has. Where the office alone
+     * enters the weekdays a guardian changes the menu only, everything else is "weekdays_office". By staff the guardians are told.
      */
     changeMeals: {
       name: "ChangeMeals",
@@ -6962,7 +7628,8 @@ export const MealServiceDefinition = {
      * day than the end of a billing period per month or quarter: an earlier end is the office's. With the ID of a planned
      * subscription it takes that one back instead, and the one before it goes on; "subscription_begun" when it has begun, and for a
      * guardian also once it was exported or the running billing period would lose meals (ChangeMeals). NOT_FOUND "subscription". With the ID of an ended
-     * subscription staff take back its end: PERMISSION_DENIED "end" for a guardian, FAILED_PRECONDITION "not_ended" for one that goes on or is over. By staff the guardians are told.
+     * subscription staff take back its end: PERMISSION_DENIED "end" for a guardian, FAILED_PRECONDITION "not_ended" for one that goes on or is over. Where the
+     * office alone enters the weekdays a guardian takes back only a planned change of the menu, anything else is "weekdays_office". By staff the guardians are told.
      */
     endMeals: {
       name: "EndMeals",
@@ -6981,7 +7648,10 @@ export const MealServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** Confirms the weekdays of an imported subscription (a guardian for her own child, finance and the office). NOT_FOUND: subscription. */
+    /**
+     * Confirms the weekdays of an imported subscription (a guardian for her own child, finance and the office). NOT_FOUND: subscription.
+     * FAILED_PRECONDITION: weekdays_office for a guardian where the office alone enters them.
+     */
     confirmWeekdays: {
       name: "ConfirmWeekdays",
       requestType: ConfirmWeekdaysRequest as typeof ConfirmWeekdaysRequest,
@@ -7022,7 +7692,8 @@ export const MealServiceDefinition = {
     /**
      * Waives a cancelled meal (*Kulanz*): a credit line, an audit entry with the reason, and a notice to the guardians
      * with billing, never with the reason. Finance and the school admin; others get PERMISSION_DENIED. INVALID_ARGUMENT "student_id",
-     * "day", "message" or "reason_required"; FAILED_PRECONDITION "not_cancelled", "already_waived" or "not_billed".
+     * "day", "message" or "reason_required"; FAILED_PRECONDITION "not_cancelled", "already_waived" or "not_billed". With the flat rate it takes back
+     * the whole month of the day, whether a meal of it was cancelled or not.
      */
     waiveMeal: {
       name: "WaiveMeal",
@@ -7055,7 +7726,8 @@ export const MealServiceDefinition = {
     },
     /**
      * Saves the lunch settings, one audit row. Subscriptions stay as they are; the lines follow when a site serves other weekdays.
-     * INVALID_ARGUMENT "price", "staff_price", "cutoff", "periods", "cost_centre" or "sites"; ABORTED "stale" when someone else saved
+     * INVALID_ARGUMENT "price", "staff_price", "cutoff", "periods", "cost_centre", "sites", "weekdays_by", "billing", "rates" or "billing_from";
+     * FAILED_PRECONDITION "first_day_past", and "first_month_past" for a month that has begun; ABORTED "stale" when someone else saved
      * since the form was opened. The school admin alone; others get PERMISSION_DENIED.
      */
     saveMealSettings: {

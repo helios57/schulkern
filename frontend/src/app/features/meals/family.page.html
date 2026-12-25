@@ -40,7 +40,7 @@
     @if (c.subscriptions.length === 0 && !form()) {
       <div class="sk-empty" data-e2e="meals.none">
         <span>{{ i18n.t('meals.none', { name: c.firstName }) }}</span>
-        @if (!c.byPhone) {
+        @if (c.mayWeekdays) {
           <button skButton variant="primary" (click)="edit()" data-e2e="meals.subscribe">
             {{ i18n.t('meals.subscribe', { name: c.firstName }) }}
           </button>

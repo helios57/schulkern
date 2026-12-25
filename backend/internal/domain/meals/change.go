@@ -95,6 +95,9 @@ func (st *state) firm(s subscription, day, open time.Time) (out []Span) {
 		last = *s.Last
 	}
 	for p, ok := st.calendar.Period(s.Kind, day); ok && !p.From.After(last); p, ok = st.calendar.Period(s.Kind, p.To.AddDate(0, 0, 1)) {
+		if st.rules.mode(later(p.From, day)).Name != modePerMeal {
+			continue // no bill counts these meals
+		}
 		if _, runs := st.running(s.Kind, p.From, open); runs {
 			out = append(out, Span{later(p.From, day), p.To})
 		}
@@ -256,12 +259,15 @@ func (s *Service) ChangeMeals(ctx context.Context, req *mealsv1.ChangeMealsReque
 		// The end somebody set stays, and so does a subscription that is planned after this one: the change holds until the day before it.
 		keepEnd(&sub, old)
 		st.bound(&sub, old.ID)
+		if err := r.mayPlan(c, &old, sub); err != nil {
+			return err
+		}
 		if !c.staff {
 			if err := st.allows(old, sub, r.openDay(now)); err != nil {
 				return err
 			}
 		}
-		if len(st.quote(sub)) == 0 {
+		if !st.eatsAtAll(sub) {
 			return refused("no_meals")
 		}
 		if err := st.stop(ctx, tx, old, sub.First.AddDate(0, 0, -1)); err != nil {
@@ -324,6 +330,9 @@ func (st *state) canWithdraw(s subscription, r rules, now time.Time, c caller) b
 	}
 	if c.staff {
 		return true
+	}
+	if r.ByOffice && (!goesOn || r.mayPlan(c, &before, s) != nil) {
+		return false
 	}
 	if st.exported(s) {
 		return false
@@ -437,6 +446,9 @@ func (s *Service) EndMeals(ctx context.Context, req *mealsv1.EndMealsRequest) (*
 			if sub, err = st.find(req.GetWithdrawSubscriptionId()); err != nil {
 				return err
 			}
+			if before, ok := st.resumes(sub); !c.staff && r.ByOffice && (!ok || r.mayPlan(c, &before, sub) != nil) {
+				return refused("weekdays_office")
+			}
 			if !st.canWithdraw(sub, r, now, c) {
 				return refused("subscription_begun")
 			}
@@ -445,6 +457,9 @@ func (s *Service) EndMeals(ctx context.Context, req *mealsv1.EndMealsRequest) (*
 				return err
 			}
 		} else {
+			if !c.staff && r.ByOffice {
+				return refused("weekdays_office")
+			}
 			// The subscription that runs on the day ends there; the planned ones after it are gone.
 			i := slices.IndexFunc(st.subscriptions, func(s subscription) bool {
 				// The day before a planned one begins is an end, too: the planned one goes.

@@ -46,6 +46,10 @@ func Feature() feature.Feature {
 				r.Presence.AddEffects(s.absences)
 				r.Presence.SetLunch(Lunching)
 			}
+			// The lunch of the staff who are away, and the visitors who eat along (REQ-CUST-OPS-014, REQ-CUST-OPS-005).
+			if r.Onsite != nil {
+				r.Onsite.AddFollower(s.StaffAway)
+			}
 			r.OnFact(presence.FactAbsencesFollow, s.AbsencesFollow)
 			r.OnFact(presence.FactAbsenceChanged, s.AbsenceChanged)
 			RegisterTopics()

@@ -11,6 +11,7 @@ import {
   untracked,
 } from '@angular/core';
 import {
+  MealBillingMode,
   MealMenu,
   MealPeriod,
   MealPlan,
@@ -32,6 +33,7 @@ import {
   errorText,
   laterDay,
   menuName,
+  monthYear,
   notServed,
   ordinal,
   parsePercent,
@@ -41,7 +43,9 @@ import {
   siteOf,
   toldText,
   weekdayName,
+  weekdayNames,
 } from './labels';
+import { modeOf } from './billing';
 import { MealsApi } from './meals.api';
 import { NotServed } from './not-served';
 
@@ -122,7 +126,12 @@ export class MealForm {
     return own === undefined || offered.includes(own) ? offered : [...offered, own];
   });
   protected readonly sites = computed(() => (this.staff() && this.rules().sites.length > 1 ? this.rules().sites : []));
-  protected readonly keepsMeals = computed(() => !this.staff() && this.opened().runs);
+  protected readonly keepsMeals = computed(
+    () => !this.staff() && this.opened().runs && this.mayWeekdays() && this.perMeal(),
+  );
+  /** Where the office alone enters the weekdays, a guardian chooses the menu. */
+  protected readonly mayWeekdays = computed(() => this.student().mayWeekdays);
+  protected readonly perMeal = computed(() => modeOf(this.rules()) === MealBillingMode.MEAL_BILLING_MODE_PER_MEAL);
   /** The day before the subscription that is planned after this change: it holds until then. */
   protected readonly until = computed(() => {
     const first = parseDate(this.first());
@@ -181,6 +190,18 @@ export class MealForm {
         this.cost.set(week);
         return;
       }
+      const flat = q.flatFrom
+        ? [
+            this.i18n.t('meals.form.flat', {
+              price: chf(q.flatRappen),
+              month: monthYear(this.i18n, q.flatFrom),
+            }),
+          ]
+        : [];
+      if (q.lines.length === 0) {
+        this.cost.set([week, ...flat].join(' · '));
+        return;
+      }
       const total = this.i18n.t('meals.form.cost', {
         period: periodName(this.i18n, plan.period),
         n: q.meals,
@@ -196,7 +217,7 @@ export class MealForm {
         const reduced = percent(discount);
         parts.push(this.i18n.t('meals.form.reduced', { percent: reduced, total: chf(q.totalRappen) }));
       }
-      this.cost.set(parts.join(' · '));
+      this.cost.set([...parts, ...flat].join(' · '));
     } catch (error) {
       if (n === this.asked) this.fail(error);
     }
@@ -215,6 +236,10 @@ export class MealForm {
     this.weekdays.update((list) =>
       list.includes(weekday) ? list.filter((d) => d !== weekday) : [...list, weekday].sort((a, b) => a - b),
     );
+  }
+
+  protected chosen(): string {
+    return weekdayNames(this.i18n, this.weekdays());
   }
 
   protected dayName(weekday: number): string {

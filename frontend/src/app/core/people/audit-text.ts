@@ -219,6 +219,7 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   MEAL_SUBSCRIPTION_CHANGED: 'people.trail.action.MEAL_SUBSCRIPTION_CHANGED',
   MEAL_SUBSCRIPTION_ENDED: 'people.trail.action.MEAL_SUBSCRIPTION_ENDED',
   MEAL_REDUCTION_SET: 'people.trail.action.MEAL_REDUCTION_SET',
+  STAFF_LUNCH_SAVED: 'people.trail.action.STAFF_LUNCH_SAVED',
 };
 
 /** The choices of the action filter: the overrides, then the actions in groups (UJ-17.S25). */

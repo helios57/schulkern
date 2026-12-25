@@ -29,6 +29,10 @@ const (
 	KindAdded = "meals.added"
 	// KindWaived: a cancelled meal is not billed (After the day).
 	KindWaived = "meals.waived"
+	// KindWaivedMonth: a month at the flat rate is not billed (After the month "2027-02").
+	KindWaivedMonth = "meals.waived_month"
+	// KindWeekly: the office entered the weekly lunch of a member of the staff (Before and After the weekdays, Subject the first day); for her.
+	KindWeekly = "meals.weekly"
 	// KindWithdrawn: staff took back a subscription that had not begun (After its first day).
 	KindWithdrawn = "meals.withdrawn"
 	// KindResumed: staff took back the end of the lunch (After the day it would have ended).
@@ -49,6 +53,18 @@ const Path = "/meals"
 
 // ChildrenPath leads a guardian to the lunch of her children, also one who is a teacher too, whose own page is Path.
 const ChildrenPath = Path + "/children"
+
+// OwnPath is *Mein Essen* of the staff.
+const OwnPath = Path + "/staff"
+
+// monthName writes a stored month "2027-02" as "Februar 2027".
+func monthName(l i18n.Locale, stored string) string {
+	d, err := time.Parse("2006-01", stored)
+	if err != nil {
+		return stored
+	}
+	return i18n.T(l, i18n.MealMonth(int(d.Month())), nil) + " " + d.Format("2006")
+}
 
 // tell writes the notice of a change by staff to the student's guardians: those with billing, or those who keep her lunch, without the
 // silent ones.
@@ -95,6 +111,9 @@ func Renderers() map[string]notify.Renderer {
 					text, args["days"] = i18n.NoticeMealMovedDays, weekdayNames(l, v.Params.Before)
 				}
 			}
+			if v.Kind == KindWaivedMonth {
+				args["after"] = monthName(l, v.Params.After)
+			}
 			if v.Kind == KindHalfDays {
 				args["after"] = weekdayNames(l, v.Params.After)
 				if v.Params.Before == withMidday {
@@ -118,7 +137,7 @@ func Renderers() map[string]notify.Renderer {
 			if v.Student != nil && v.Student.Keeps {
 				link = ChildrenPath
 			}
-			if v.Kind == KindReduced || v.Kind == KindWaived {
+			if v.Kind == KindReduced || v.Kind == KindWaived || v.Kind == KindWaivedMonth {
 				// A guardian who only pays keeps no lunch: the page would show her nothing.
 				if v.Student != nil && !v.Student.Keeps {
 					link = "/"
@@ -127,20 +146,33 @@ func Renderers() map[string]notify.Renderer {
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicMeals, nil), What: what, Link: link}
 		}}
 	}
+	weekly := notify.Renderer{Render: func(l i18n.Locale, v notify.View) notify.Text {
+		text := i18n.NoticeMealWeekly
+		switch {
+		case v.Params.After == "":
+			text = i18n.NoticeMealWeeklyEnds
+		case v.Params.Before != "" && v.Params.Before != v.Params.After:
+			text = i18n.NoticeMealWeeklyChanged
+		}
+		return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicMeals, nil), Link: OwnPath,
+			What: i18n.T(l, text, map[string]string{"before": weekdayNames(l, v.Params.Before), "after": weekdayNames(l, v.Params.After), "subject": shortDay(l, v.Params.Subject)})}
+	}}
 	return map[string]notify.Renderer{
-		KindSubscribed: render(i18n.NoticeMealSubscribed),
-		KindCancelled:  render(i18n.NoticeMealCancelled),
-		KindChanged:    render(i18n.NoticeMealChanged),
-		KindEnded:      render(i18n.NoticeMealEnded),
-		KindReduced:    render(i18n.NoticeMealReduced),
-		KindAdded:      render(i18n.NoticeMealAdded),
-		KindWaived:     render(i18n.NoticeMealWaived),
-		KindWithdrawn:  render(i18n.NoticeMealWithdrawn),
-		KindResumed:    render(i18n.NoticeMealResumed),
-		KindMoved:      render(i18n.NoticeMealMoved),
-		KindYearFirst:  render(i18n.NoticeMealYearFirst),
-		KindYear:       render(i18n.NoticeMealYear),
-		KindHalfDays:   render(i18n.NoticeMealHalfDays),
+		KindWaivedMonth: render(i18n.NoticeMealWaivedMonth),
+		KindWeekly:      weekly,
+		KindSubscribed:  render(i18n.NoticeMealSubscribed),
+		KindCancelled:   render(i18n.NoticeMealCancelled),
+		KindChanged:     render(i18n.NoticeMealChanged),
+		KindEnded:       render(i18n.NoticeMealEnded),
+		KindReduced:     render(i18n.NoticeMealReduced),
+		KindAdded:       render(i18n.NoticeMealAdded),
+		KindWaived:      render(i18n.NoticeMealWaived),
+		KindWithdrawn:   render(i18n.NoticeMealWithdrawn),
+		KindResumed:     render(i18n.NoticeMealResumed),
+		KindMoved:       render(i18n.NoticeMealMoved),
+		KindYearFirst:   render(i18n.NoticeMealYearFirst),
+		KindYear:        render(i18n.NoticeMealYear),
+		KindHalfDays:    render(i18n.NoticeMealHalfDays),
 	}
 }
 

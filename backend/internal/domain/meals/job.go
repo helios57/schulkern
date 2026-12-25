@@ -89,6 +89,9 @@ func (s *Service) settleJob(ctx context.Context, _ jobs.Job) error {
 		if err := s.settleStaff(ctx, tx, now, r); err != nil {
 			return err
 		}
+		if err := s.settleWeekly(ctx, tx, now, r); err != nil {
+			return err
+		}
 		// A new day: a kitchen list that stays open over night shows it.
 		return announceKitchen(ctx, tx, now, dayOf(now), dayOf(now))
 	}); err != nil {

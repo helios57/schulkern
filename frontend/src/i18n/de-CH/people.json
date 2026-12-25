@@ -1382,5 +1382,7 @@
   "audit.diagnoses.years": "löschen nach {n} Jahren",
   "audit.diagnoses.never": "nichts löschen",
   "trail.action.DIAGNOSES_PRINTED": "Diagnosen als PDF",
-  "trail.action.DIAGNOSIS_SETTINGS_CHANGED": "Einstellungen der Diagnosen"
+  "trail.action.DIAGNOSIS_SETTINGS_CHANGED": "Einstellungen der Diagnosen",
+  "trail.action.STAFF_LUNCH_SAVED": "Mittagessen des Personals",
+  "trail.change.mealMonthWaived": "Mittagstisch {month}, Pauschale nicht verrechnet ({amount})"
 }

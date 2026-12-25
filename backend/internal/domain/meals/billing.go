@@ -194,8 +194,12 @@ func billText(a account, span Span) string {
 	switch a.Kind {
 	case accountDay:
 		return i18n.T(i18n.DeCH, i18n.MealBillSingle, nil)
-	case PeriodMonth:
-		return i18n.T(i18n.DeCH, i18n.MealBillMonth, map[string]string{"year": strconv.Itoa(span.From.Year()), "month": i18n.T(i18n.DeCH, i18n.MealMonth(int(span.From.Month())), nil)})
+	case PeriodMonth, accountFlat:
+		text := i18n.MealBillMonth
+		if a.Kind == accountFlat {
+			text = i18n.MealBillFlat
+		}
+		return i18n.T(i18n.DeCH, text, map[string]string{"year": strconv.Itoa(span.From.Year()), "month": i18n.T(i18n.DeCH, i18n.MealMonth(int(span.From.Month())), nil)})
 	case PeriodQuarter:
 		return i18n.T(i18n.DeCH, i18n.MealBillQuarter, map[string]string{"year": strconv.Itoa(span.From.Year()), "quarter": strconv.Itoa((int(span.From.Month())-1)/3 + 1)})
 	}

@@ -2,6 +2,14 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-25: lunch by weekday through the office, a flat rate, and the lunch of the staff (issue 410, wish 396)
+
+The school sets who enters the weekdays of a lunch, the families and the office or the office alone; single days stay with the families until the cutoff. From the first day of a month on it bills per meal, a flat rate per month by the number of weekdays, or not at all. With the flat rate a month costs what the weekdays on its first lunch day cost, whatever happens in it, new weekdays count from the next month, and *Kulanz* takes back the whole month. A month that has begun keeps its way of billing.
+
+The staff eat by weekday too, also people of the staff plan without a login, whose meals go to the cost centre. An absence in the staff plan takes the lunch off its days by itself (migration 0418).
+
+The demo bills a flat rate since the beginning of the month, its office enters the weekdays, and a teacher eats every week.
+
 ## 2026-12-25: the assembly point, a child missing after an alarm, and both without a network (issues 407 to 409, wish 395)
 
 Teachers, care and the office start a drill or an emergency for their site from *Wer ist da*. Everybody concerned is told and sees a red bar on every page; they tick off together and live, the missing stand on top, and a tick is a fact with the time of the tap, so the list is the same in whatever order the ticks arrive. Ending needs an answer about everybody who is open. A list nobody ends reminds every half hour, and the next start closes it. The log is for the office and the school admin (migration 0416).

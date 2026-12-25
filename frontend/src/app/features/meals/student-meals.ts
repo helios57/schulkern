@@ -1,5 +1,7 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import {
+  MealBillingMode,
   MealDay,
   MealDayState,
   MealLine,
@@ -10,6 +12,7 @@ import {
 } from '../../../gen/schulkern/meals/v1/meals';
 import { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { I18n } from '../../core/i18n/i18n';
+import { formatPhone } from '../../core/people/contact';
 import { numericDate, parseDate, value } from '../../core/people/labels';
 import { SaveNote } from '../../core/settings/save-note';
 import { Button } from '../../ui/button';
@@ -37,6 +40,7 @@ import {
   weekdayName,
   weekdayNames,
 } from './labels';
+import { daysHelp, modeOf, priceFacts, singleHelp } from './billing';
 import { MealsApi } from './meals.api';
 import { NotServed } from './not-served';
 
@@ -49,7 +53,7 @@ const SHORT_LIST = 5;
  */
 @Component({
   selector: 'sk-student-meals',
-  imports: [Button, Chip, Field, Icon, Input, NotServed, SaveNote],
+  imports: [Button, Chip, Field, Icon, Input, NgTemplateOutlet, NotServed, SaveNote],
   templateUrl: './student-meals.html',
   host: { class: 'sk-vstack' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,6 +71,24 @@ export class StudentMealsView {
   readonly edit = output<MealSubscription>();
 
   protected readonly value = value;
+  private readonly mode = computed(() => modeOf(this.rules()));
+  protected readonly help = computed(() => daysHelp(this.i18n, this.rules()));
+  protected readonly singleHelp = computed(() =>
+    singleHelp(this.i18n, this.rules(), this.student().subscriptions.length > 0),
+  );
+  protected readonly flat = computed(() => this.mode() === MealBillingMode.MEAL_BILLING_MODE_FLAT);
+  /** What is billed; where Schulkern bills nothing only staff still read the lines of before. */
+  protected readonly bill = computed(
+    () =>
+      this.student().showsBilling &&
+      (this.mode() !== MealBillingMode.MEAL_BILLING_MODE_NONE || (this.staff() && this.student().lines.length > 0)),
+  );
+  /** The office alone enters the weekdays: a guardian reads whom to call. */
+  protected readonly byOffice = computed(
+    () => !this.staff() && this.rules().weekdaysByOffice && !this.student().byPhone,
+  );
+  protected readonly phone = computed(() => this.rules().officePhone);
+  protected readonly formatPhone = formatPhone;
   protected readonly chf = chf;
   protected readonly states = MealDayState;
   protected readonly all = signal(false);
@@ -87,7 +109,9 @@ export class StudentMealsView {
   protected readonly endNote = signal('');
   protected readonly endFailed = signal('');
   /** *Abo beenden* is there while something can end: for a guardian a subscription that goes on, for staff any that has not ended. */
-  protected readonly canEnd = computed(() => this.staff() || this.student().endDays.length > 0);
+  protected readonly canEnd = computed(
+    () => this.staff() || (this.student().mayWeekdays && this.student().endDays.length > 0),
+  );
   /** The date typed for a single meal, its menu, and what is wrong with it. */
   protected readonly extra = signal('');
   protected readonly menus = MENUS;
@@ -119,9 +143,11 @@ export class StudentMealsView {
       },
       { key: t.t('meals.kv.menu'), value: menuName(t, s.menu) },
       ...(site ? [{ key: t.t('meals.site'), value: site }] : []),
-      { key: t.t('meals.kv.period'), value: periodName(t, s.period) },
+      ...(this.mode() === MealBillingMode.MEAL_BILLING_MODE_PER_MEAL
+        ? [{ key: t.t('meals.kv.period'), value: periodName(t, s.period) }]
+        : []),
       { key: t.t('meals.kv.duration'), value: duration(t, s) },
-      { key: t.t('meals.kv.price'), value: t.t('meals.kv.priceEach', { price: chf(this.rules().priceRappen) }) },
+      ...priceFacts(t, this.rules(), s),
       ...(s.discountHundredths > 0
         ? [
             {
@@ -140,7 +166,9 @@ export class StudentMealsView {
   /** What came of a day that is no longer in the list: an extra meal that was cancelled. */
   protected readonly gone = computed(() => {
     const { at, saved } = this.result();
-    return at === 'extra' || at === 'confirm' || this.days().some((d) => this.id(d) === at) ? '' : saved;
+    return at === 'extra' || at === 'confirm' || at.startsWith('month ') || this.days().some((d) => this.id(d) === at)
+      ? ''
+      : saved;
   });
 
   protected failed(at: string): string {
@@ -317,12 +345,36 @@ export class StudentMealsView {
     this.message.set('');
   }
 
-  protected async waive(day: MealDay): Promise<void> {
+  /** *Kulanz* for a month at the flat rate: it goes back as a whole. */
+  protected openMonth(line: MealLine): void {
+    this.openWaiver(undefined);
+    this.waiving.set(this.monthId(line));
+  }
+
+  protected monthId(line: MealLine): string {
+    return `month ${numericDate(line.firstDay)}`;
+  }
+
+  /** What came of taking a month back stands at its line, not at its credit. */
+  protected monthNote(line: MealLine): boolean {
+    const at = this.monthId(line);
+    return line.flatWeekdays > 0 && line.amountRappen > 0n && (this.failed(at) || this.saved(at)) !== '';
+  }
+
+  protected waive(day: MealDay): Promise<void> {
+    return this.credit(this.id(day), day.day!, this.i18n.t('meals.waive.done'));
+  }
+
+  protected waiveMonth(line: MealLine): Promise<void> {
+    return this.credit(this.monthId(line), line.firstDay!, this.i18n.t('meals.waive.month.done'));
+  }
+
+  private async credit(at: string, day: LocalDate, done: string): Promise<void> {
     const reason = this.reason().trim();
     this.reasonMissing.set(!reason);
     if (!reason) return;
-    const act = () => this.api.waive(this.student().studentId, day.day!, reason, this.message().trim());
-    if (await this.run(this.id(day), act, this.i18n.t('meals.waive.done'))) this.openWaiver(undefined);
+    const act = () => this.api.waive(this.student().studentId, day, reason, this.message().trim());
+    if (await this.run(at, act, done)) this.openWaiver(undefined);
   }
 
   /** Sends a command and says at the button what came of it; false when it was refused or did not reach the server. */

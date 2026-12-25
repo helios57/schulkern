@@ -30,6 +30,19 @@ export interface StaffBooking {
   ownMenu: MealMenu;
   guestMenu: MealMenu;
   guest: string;
+  /** Somebody else, by the office; '' for herself. */
+  personId?: string;
+}
+
+/** The weekly lunch of a person from a day on. */
+export interface WeeklyLunch {
+  personId: string;
+  weekdays: number[];
+  menu: MealMenu;
+  siteId: string;
+  firstDay: LocalDate;
+  /** The subscriptions the form was opened with. */
+  seenSubscriptionIds: string[];
 }
 
 /**
@@ -63,14 +76,40 @@ export class MenuApi {
     return answer.week!;
   }
 
-  mine(): Promise<GetMyStaffMealsResponse> {
-    return firstValueFrom(this.transport.request(this.staff, this.staff.methods.getMyStaffMeals, {}));
+  mine(personId = ''): Promise<GetMyStaffMealsResponse> {
+    return firstValueFrom(this.transport.request(this.staff, this.staff.methods.getMyStaffMeals, { personId }));
+  }
+
+  async saveWeekly(lunch: WeeklyLunch): Promise<void> {
+    await this.keys.send('saveStaffSubscription', lunch, (idempotencyKey) =>
+      firstValueFrom(
+        this.transport.request(this.staff, this.staff.methods.saveStaffSubscription, { idempotencyKey, ...lunch }),
+      ),
+    );
+  }
+
+  /** Takes a day out of the weekly lunch. */
+  async without(personId: string, day: LocalDate): Promise<void> {
+    await this.keys.send('withoutLunch', { personId, day }, (idempotencyKey) =>
+      firstValueFrom(
+        this.transport.request(this.staff, this.staff.methods.cancelStaffMeal, {
+          idempotencyKey,
+          personId,
+          day,
+          staffMealId: '',
+        }),
+      ),
+    );
   }
 
   async book(booking: StaffBooking): Promise<StaffMeal[]> {
     const answer = await this.keys.send('bookStaffMeals', booking, (idempotencyKey) =>
       firstValueFrom(
-        this.transport.request(this.staff, this.staff.methods.bookStaffMeals, { idempotencyKey, ...booking }),
+        this.transport.request(this.staff, this.staff.methods.bookStaffMeals, {
+          personId: '',
+          idempotencyKey,
+          ...booking,
+        }),
       ),
     );
     return answer.meals;
@@ -79,7 +118,12 @@ export class MenuApi {
   async cancel(staffMealId: string): Promise<StaffMeal[]> {
     const answer = await this.keys.send('cancelStaffMeal', { staffMealId }, (idempotencyKey) =>
       firstValueFrom(
-        this.transport.request(this.staff, this.staff.methods.cancelStaffMeal, { idempotencyKey, staffMealId }),
+        this.transport.request(this.staff, this.staff.methods.cancelStaffMeal, {
+          idempotencyKey,
+          staffMealId,
+          personId: '',
+          day: undefined,
+        }),
       ),
     );
     return answer.meals;

@@ -14,24 +14,30 @@
     }
     <fieldset class="sk-ml-set">
       <legend class="sk-label">{{ i18n.t('meals.form.weekdays') }}</legend>
-      <div class="sk-ml-days">
-        @for (day of allWeekdays; track day) {
-          <label class="sk-check">
-            <input
-              type="checkbox"
-              [checked]="weekdays().includes(day)"
-              (change)="toggle(day)"
-              [attr.data-e2e]="`meals.form.day-${day}`"
-            />
-            <span
-              >{{ dayName(day) }}
-              @if (!isServed(day)) {
-                <span class="sk-xs sk-muted sk-block">{{ i18n.t('meals.form.notServed') }}</span>
-              }
-            </span>
-          </label>
-        }
-      </div>
+      @if (!mayWeekdays()) {
+        <p class="sk-m0" data-e2e="meals.form.weekdays.office">
+          <strong>{{ chosen() }}</strong>. {{ i18n.t('meals.byOffice') }}
+        </p>
+      } @else {
+        <div class="sk-ml-days">
+          @for (day of allWeekdays; track day) {
+            <label class="sk-check">
+              <input
+                type="checkbox"
+                [checked]="weekdays().includes(day)"
+                (change)="toggle(day)"
+                [attr.data-e2e]="`meals.form.day-${day}`"
+              />
+              <span
+                >{{ dayName(day) }}
+                @if (!isServed(day)) {
+                  <span class="sk-xs sk-muted sk-block">{{ i18n.t('meals.form.notServed') }}</span>
+                }
+              </span>
+            </label>
+          }
+        </div>
+      }
       @if (keepsMeals()) {
         <p class="sk-help" data-e2e="meals.form.rule">{{ i18n.t('meals.form.rule') }}</p>
       }
@@ -67,13 +73,15 @@
           data-e2e="meals.form.first"
         />
       </sk-field>
-      <sk-field [label]="i18n.t('meals.form.period')">
-        <select skInput (change)="pickPeriod($event)" data-e2e="meals.form.period">
-          @for (p of periods(); track p) {
-            <option [value]="p" [selected]="p === period()">{{ periodLabel(p) }}</option>
-          }
-        </select>
-      </sk-field>
+      @if (mayWeekdays()) {
+        <sk-field [label]="i18n.t(perMeal() ? 'meals.form.period' : 'meals.kv.duration')">
+          <select skInput (change)="pickPeriod($event)" data-e2e="meals.form.period">
+            @for (p of periods(); track p) {
+              <option [value]="p" [selected]="p === period()">{{ periodLabel(p) }}</option>
+            }
+          </select>
+        </sk-field>
+      }
     </div>
     @if (until(); as day) {
       <p class="sk-help sk-num" data-e2e="meals.form.until">{{ i18n.t('meals.form.until', { day }) }}</p>

@@ -181,10 +181,11 @@ var MenuService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	StaffMealService_GetMyStaffMeals_FullMethodName      = "/schulkern.meals.v1.StaffMealService/GetMyStaffMeals"
-	StaffMealService_BookStaffMeals_FullMethodName       = "/schulkern.meals.v1.StaffMealService/BookStaffMeals"
-	StaffMealService_CancelStaffMeal_FullMethodName      = "/schulkern.meals.v1.StaffMealService/CancelStaffMeal"
-	StaffMealService_GetStaffMealOverview_FullMethodName = "/schulkern.meals.v1.StaffMealService/GetStaffMealOverview"
+	StaffMealService_GetMyStaffMeals_FullMethodName       = "/schulkern.meals.v1.StaffMealService/GetMyStaffMeals"
+	StaffMealService_BookStaffMeals_FullMethodName        = "/schulkern.meals.v1.StaffMealService/BookStaffMeals"
+	StaffMealService_CancelStaffMeal_FullMethodName       = "/schulkern.meals.v1.StaffMealService/CancelStaffMeal"
+	StaffMealService_SaveStaffSubscription_FullMethodName = "/schulkern.meals.v1.StaffMealService/SaveStaffSubscription"
+	StaffMealService_GetStaffMealOverview_FullMethodName  = "/schulkern.meals.v1.StaffMealService/GetStaffMealOverview"
 )
 
 // StaffMealServiceClient is the client API for StaffMealService service.
@@ -193,18 +194,28 @@ const (
 //
 // The meals of the staff and their guests. Authorization rows (PROFILES §3): "Own staff meal and the meal of a guest: sign up, cancel" ◐ own
 // for every staff role but the DPO, each for herself and her guests; "Meals: staff and guest overview" ✓ secretary, finance and
-// school admin.
+// school admin; "Lunch subscription of the staff" ✓ secretary and school admin for everybody, ◐ each her own single days, and her own
+// weekdays unless only the office enters them.
 type StaffMealServiceClient interface {
-	// The caller's own coming bookings, hers and her guests', with what the form needs. Every staff role but the DPO; a guardian or a student gets PERMISSION_DENIED.
+	// The caller's own coming bookings, hers and her guests', her weekly lunch and what the form needs. Every staff role but the DPO; a guardian or a
+	// student gets PERMISSION_DENIED. The secretary and the school admin read those of another person: INVALID_ARGUMENT "person_id", NOT_FOUND "person";
+	// PERMISSION_DENIED "person" for anyone else.
 	GetMyStaffMeals(ctx context.Context, in *GetMyStaffMealsRequest, opts ...grpc.CallOption) (*GetMyStaffMealsResponse, error)
 	// Books a meal for the caller, for a guest, or both, on one day. The caller's meal is billed to her at the staff price, the guest's to
 	// the school's cost centre at the meal price. INVALID_ARGUMENT "day", "site_id", "menu", "guest" (over 80 characters) or "nobody" when
-	// neither is asked for; FAILED_PRECONDITION "day_past", "after_cutoff", "no_lunch_day", "weekday_not_served" and "already_booked" for a
-	// second own meal on the day. PERMISSION_DENIED for anyone who may not book.
+	// neither is asked for; FAILED_PRECONDITION "day_past", "after_cutoff", "no_lunch_day", "weekday_not_served", "away" while she is
+	// away in the staff plan, and "already_booked" for a second own meal on the day. A cancelled day of the weekly lunch is hers again. The secretary and the school admin
+	// book for another person, never a guest: PERMISSION_DENIED "person" for anyone else.
 	BookStaffMeals(ctx context.Context, in *BookStaffMealsRequest, opts ...grpc.CallOption) (*BookStaffMealsResponse, error)
-	// Cancels one of the caller's bookings: before the cutoff its line goes, after it the line stays. INVALID_ARGUMENT "staff_meal_id";
+	// Cancels one of the caller's bookings, or a day of her weekly lunch: before the cutoff its line goes, after it the line stays. The secretary and
+	// the school admin cancel those of another person. INVALID_ARGUMENT "staff_meal_id" or "day"; FAILED_PRECONDITION "no_meal" for a day without her lunch;
 	// NOT_FOUND "staff_meal" for a booking that is not hers or is cancelled; FAILED_PRECONDITION "day_past".
 	CancelStaffMeal(ctx context.Context, in *CancelStaffMealRequest, opts ...grpc.CallOption) (*CancelStaffMealResponse, error)
+	// Enters the weekly lunch of a person from a day on: the weekdays, the menu and the site; what was planned for later goes, and no weekday ends it.
+	// INVALID_ARGUMENT "person_id", "weekdays", "menu", "site_id" or "first_day"; NOT_FOUND "person"; FAILED_PRECONDITION "first_day_past",
+	// "weekday_not_served", and "weekdays_office" for the own lunch where the office alone enters it; ABORTED "stale" when it changed since the form was
+	// opened. PERMISSION_DENIED "person" for the lunch of somebody else by anyone but the secretary and the school admin, who tell her with it.
+	SaveStaffSubscription(ctx context.Context, in *SaveStaffSubscriptionRequest, opts ...grpc.CallOption) (*SaveStaffSubscriptionResponse, error)
 	// The staff and guest meals of a month that are billed, by date, limited to a site or not. Secretary, finance and school admin; others
 	// get PERMISSION_DENIED. INVALID_ARGUMENT "month" or "site_id".
 	GetStaffMealOverview(ctx context.Context, in *GetStaffMealOverviewRequest, opts ...grpc.CallOption) (*GetStaffMealOverviewResponse, error)
@@ -248,6 +259,16 @@ func (c *staffMealServiceClient) CancelStaffMeal(ctx context.Context, in *Cancel
 	return out, nil
 }
 
+func (c *staffMealServiceClient) SaveStaffSubscription(ctx context.Context, in *SaveStaffSubscriptionRequest, opts ...grpc.CallOption) (*SaveStaffSubscriptionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveStaffSubscriptionResponse)
+	err := c.cc.Invoke(ctx, StaffMealService_SaveStaffSubscription_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *staffMealServiceClient) GetStaffMealOverview(ctx context.Context, in *GetStaffMealOverviewRequest, opts ...grpc.CallOption) (*GetStaffMealOverviewResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetStaffMealOverviewResponse)
@@ -264,18 +285,28 @@ func (c *staffMealServiceClient) GetStaffMealOverview(ctx context.Context, in *G
 //
 // The meals of the staff and their guests. Authorization rows (PROFILES §3): "Own staff meal and the meal of a guest: sign up, cancel" ◐ own
 // for every staff role but the DPO, each for herself and her guests; "Meals: staff and guest overview" ✓ secretary, finance and
-// school admin.
+// school admin; "Lunch subscription of the staff" ✓ secretary and school admin for everybody, ◐ each her own single days, and her own
+// weekdays unless only the office enters them.
 type StaffMealServiceServer interface {
-	// The caller's own coming bookings, hers and her guests', with what the form needs. Every staff role but the DPO; a guardian or a student gets PERMISSION_DENIED.
+	// The caller's own coming bookings, hers and her guests', her weekly lunch and what the form needs. Every staff role but the DPO; a guardian or a
+	// student gets PERMISSION_DENIED. The secretary and the school admin read those of another person: INVALID_ARGUMENT "person_id", NOT_FOUND "person";
+	// PERMISSION_DENIED "person" for anyone else.
 	GetMyStaffMeals(context.Context, *GetMyStaffMealsRequest) (*GetMyStaffMealsResponse, error)
 	// Books a meal for the caller, for a guest, or both, on one day. The caller's meal is billed to her at the staff price, the guest's to
 	// the school's cost centre at the meal price. INVALID_ARGUMENT "day", "site_id", "menu", "guest" (over 80 characters) or "nobody" when
-	// neither is asked for; FAILED_PRECONDITION "day_past", "after_cutoff", "no_lunch_day", "weekday_not_served" and "already_booked" for a
-	// second own meal on the day. PERMISSION_DENIED for anyone who may not book.
+	// neither is asked for; FAILED_PRECONDITION "day_past", "after_cutoff", "no_lunch_day", "weekday_not_served", "away" while she is
+	// away in the staff plan, and "already_booked" for a second own meal on the day. A cancelled day of the weekly lunch is hers again. The secretary and the school admin
+	// book for another person, never a guest: PERMISSION_DENIED "person" for anyone else.
 	BookStaffMeals(context.Context, *BookStaffMealsRequest) (*BookStaffMealsResponse, error)
-	// Cancels one of the caller's bookings: before the cutoff its line goes, after it the line stays. INVALID_ARGUMENT "staff_meal_id";
+	// Cancels one of the caller's bookings, or a day of her weekly lunch: before the cutoff its line goes, after it the line stays. The secretary and
+	// the school admin cancel those of another person. INVALID_ARGUMENT "staff_meal_id" or "day"; FAILED_PRECONDITION "no_meal" for a day without her lunch;
 	// NOT_FOUND "staff_meal" for a booking that is not hers or is cancelled; FAILED_PRECONDITION "day_past".
 	CancelStaffMeal(context.Context, *CancelStaffMealRequest) (*CancelStaffMealResponse, error)
+	// Enters the weekly lunch of a person from a day on: the weekdays, the menu and the site; what was planned for later goes, and no weekday ends it.
+	// INVALID_ARGUMENT "person_id", "weekdays", "menu", "site_id" or "first_day"; NOT_FOUND "person"; FAILED_PRECONDITION "first_day_past",
+	// "weekday_not_served", and "weekdays_office" for the own lunch where the office alone enters it; ABORTED "stale" when it changed since the form was
+	// opened. PERMISSION_DENIED "person" for the lunch of somebody else by anyone but the secretary and the school admin, who tell her with it.
+	SaveStaffSubscription(context.Context, *SaveStaffSubscriptionRequest) (*SaveStaffSubscriptionResponse, error)
 	// The staff and guest meals of a month that are billed, by date, limited to a site or not. Secretary, finance and school admin; others
 	// get PERMISSION_DENIED. INVALID_ARGUMENT "month" or "site_id".
 	GetStaffMealOverview(context.Context, *GetStaffMealOverviewRequest) (*GetStaffMealOverviewResponse, error)
@@ -297,6 +328,9 @@ func (UnimplementedStaffMealServiceServer) BookStaffMeals(context.Context, *Book
 }
 func (UnimplementedStaffMealServiceServer) CancelStaffMeal(context.Context, *CancelStaffMealRequest) (*CancelStaffMealResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CancelStaffMeal not implemented")
+}
+func (UnimplementedStaffMealServiceServer) SaveStaffSubscription(context.Context, *SaveStaffSubscriptionRequest) (*SaveStaffSubscriptionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveStaffSubscription not implemented")
 }
 func (UnimplementedStaffMealServiceServer) GetStaffMealOverview(context.Context, *GetStaffMealOverviewRequest) (*GetStaffMealOverviewResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetStaffMealOverview not implemented")
@@ -376,6 +410,24 @@ func _StaffMealService_CancelStaffMeal_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _StaffMealService_SaveStaffSubscription_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveStaffSubscriptionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(StaffMealServiceServer).SaveStaffSubscription(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: StaffMealService_SaveStaffSubscription_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(StaffMealServiceServer).SaveStaffSubscription(ctx, req.(*SaveStaffSubscriptionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _StaffMealService_GetStaffMealOverview_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetStaffMealOverviewRequest)
 	if err := dec(in); err != nil {
@@ -412,6 +464,10 @@ var StaffMealService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CancelStaffMeal",
 			Handler:    _StaffMealService_CancelStaffMeal_Handler,
+		},
+		{
+			MethodName: "SaveStaffSubscription",
+			Handler:    _StaffMealService_SaveStaffSubscription_Handler,
 		},
 		{
 			MethodName: "GetStaffMealOverview",

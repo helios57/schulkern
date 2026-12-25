@@ -90,8 +90,9 @@ type Places interface {
 
 // Hooks are what the enabled features registered, once at start; read-only afterwards.
 type Hooks struct {
-	presence *presence.Hooks
-	places   []Places
+	presence  *presence.Hooks
+	places    []Places
+	followers []Follower
 }
 
 // NewHooks returns the hooks over the presence of the children.

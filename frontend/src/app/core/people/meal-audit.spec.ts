@@ -11,6 +11,19 @@ describe('mealChange', () => {
     );
   });
 
+  it('names the month of a flat rate that is taken back, and the weekly lunch of the staff', () => {
+    expect(mealChange(i18n, { action: 'MEAL_WAIVED', before: '2027-02', after: '-7500' })).toBe(
+      'change.mealMonthWaived{"month":"02.2027","amount":"−CHF 75.00"}',
+    );
+    const staff = (before: string, after: string) => mealChange(i18n, { action: 'STAFF_LUNCH_SAVED', before, after });
+    expect(staff('', 'days=2,4; from=2027-01-12')).toBe(
+      'change.mealChanged{"from":"12.01.2027","plan":"offering.day.2, offering.day.4","before":"–"}',
+    );
+    expect(staff('2', 'days=; from=2027-02-01')).toBe(
+      'change.mealChanged{"from":"01.02.2027","plan":"–","before":"offering.day.2"}',
+    );
+  });
+
   it('writes a subscription in words', () => {
     const after = 'days=2,4; menu=VEGETARIAN; period=MONTH; from=2026-11-17';
     expect(mealChange(i18n, { action: 'MEAL_SUBSCRIBED', before: '', after })).toBe(

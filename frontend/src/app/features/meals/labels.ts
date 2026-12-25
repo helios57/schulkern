@@ -165,6 +165,7 @@ export function lineTitle(i18n: I18n, line: MealLine): string {
   // The subscription was replaced on its first day: the text of the invoice says what the line was for.
   if (line.text) return line.text;
   const first = line.firstDay!;
+  if (line.flatWeekdays > 0) return i18n.t('meals.line.flat', { month: monthYear(i18n, first) });
   const day = weekdayNames(i18n, line.weekdays);
   switch (line.period) {
     case MealPeriod.MEAL_PERIOD_MONTH:
@@ -187,6 +188,11 @@ function together(line: MealLine): boolean {
 
 /** How a line came about: "03.11.2026–15.12.2026 · 7 × CHF 9.50". */
 export function lineCalculation(i18n: I18n, line: MealLine): string {
+  if (line.flatWeekdays > 0) {
+    const n = line.flatWeekdays;
+    if (line.kind !== MealLineKind.MEAL_LINE_KIND_SUBSCRIPTION) return monthYear(i18n, line.firstDay!);
+    return `${i18n.t(n === 1 ? 'meals.flatDays.one' : 'meals.flatDays.many', { n })} · ${chf(line.unitRappen)}`;
+  }
   const single = numericDate(line.firstDay) === numericDate(line.lastDay);
   const when = single
     ? dayText(i18n, line.firstDay)
@@ -262,6 +268,11 @@ const ERRORS: Readonly<Record<string, I18nKey>> = {
   subscription_over: 'meals.error.subscription_over',
   subscription: 'meals.error.replaced',
   not_ended: 'meals.error.not_ended',
+  weekdays_office: 'meals.error.weekdays_office',
+  away: 'meals.error.away',
+  stale: 'meals.error.replaced',
+  first_month_past: 'meals.error.first_month_past',
+  not_billed: 'meals.error.not_billed',
 };
 
 /** The refusals that name a day after a colon: "mid_period:2026-12-01". */

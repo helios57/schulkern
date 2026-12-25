@@ -487,8 +487,14 @@ type StaffMeal struct {
 	Payer string `protobuf:"bytes,8,opt,name=payer,proto3" json:"payer,omitempty"`
 	// The cost centre that pays a guest meal; empty for a staff meal.
 	CostCentre string `protobuf:"bytes,9,opt,name=cost_centre,json=costCentre,proto3" json:"cost_centre,omitempty"`
-	// Cancelled after the cutoff: billed all the same.
-	Cancelled     bool `protobuf:"varint,10,opt,name=cancelled,proto3" json:"cancelled,omitempty"`
+	// Cancelled; after the cutoff it is billed all the same.
+	Cancelled bool `protobuf:"varint,10,opt,name=cancelled,proto3" json:"cancelled,omitempty"`
+	// The meal is one of the weekly lunch; staff_meal_id is empty then.
+	Weekly bool `protobuf:"varint,11,opt,name=weekly,proto3" json:"weekly,omitempty"`
+	// She is away in the staff plan: the kitchen does not count her.
+	Away bool `protobuf:"varint,12,opt,name=away,proto3" json:"away,omitempty"`
+	// The caller can change the day now.
+	Open          bool `protobuf:"varint,13,opt,name=open,proto3" json:"open,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -593,16 +599,130 @@ func (x *StaffMeal) GetCancelled() bool {
 	return false
 }
 
+func (x *StaffMeal) GetWeekly() bool {
+	if x != nil {
+		return x.Weekly
+	}
+	return false
+}
+
+func (x *StaffMeal) GetAway() bool {
+	if x != nil {
+		return x.Away
+	}
+	return false
+}
+
+func (x *StaffMeal) GetOpen() bool {
+	if x != nil {
+		return x.Open
+	}
+	return false
+}
+
+// The lunch of an adult by weekday.
+type StaffSubscription struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID.
+	SubscriptionId string `protobuf:"bytes,1,opt,name=subscription_id,json=subscriptionId,proto3" json:"subscription_id,omitempty"`
+	// The weekdays, 1 Monday … 5 Friday, in order.
+	Weekdays []int32 `protobuf:"varint,2,rep,packed,name=weekdays,proto3" json:"weekdays,omitempty"`
+	// The menu.
+	Menu MealMenu `protobuf:"varint,3,opt,name=menu,proto3,enum=schulkern.meals.v1.MealMenu" json:"menu,omitempty"`
+	// The site; empty in a school without sites.
+	SiteId string `protobuf:"bytes,4,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
+	// The first day.
+	FirstDay *v1.LocalDate `protobuf:"bytes,5,opt,name=first_day,json=firstDay,proto3" json:"first_day,omitempty"`
+	// The last day; unset while it goes on.
+	LastDay       *v1.LocalDate `protobuf:"bytes,6,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StaffSubscription) Reset() {
+	*x = StaffSubscription{}
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StaffSubscription) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StaffSubscription) ProtoMessage() {}
+
+func (x *StaffSubscription) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StaffSubscription.ProtoReflect.Descriptor instead.
+func (*StaffSubscription) Descriptor() ([]byte, []int) {
+	return file_schulkern_meals_v1_menu_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *StaffSubscription) GetSubscriptionId() string {
+	if x != nil {
+		return x.SubscriptionId
+	}
+	return ""
+}
+
+func (x *StaffSubscription) GetWeekdays() []int32 {
+	if x != nil {
+		return x.Weekdays
+	}
+	return nil
+}
+
+func (x *StaffSubscription) GetMenu() MealMenu {
+	if x != nil {
+		return x.Menu
+	}
+	return MealMenu_MEAL_MENU_UNSPECIFIED
+}
+
+func (x *StaffSubscription) GetSiteId() string {
+	if x != nil {
+		return x.SiteId
+	}
+	return ""
+}
+
+func (x *StaffSubscription) GetFirstDay() *v1.LocalDate {
+	if x != nil {
+		return x.FirstDay
+	}
+	return nil
+}
+
+func (x *StaffSubscription) GetLastDay() *v1.LocalDate {
+	if x != nil {
+		return x.LastDay
+	}
+	return nil
+}
+
 // Asks for the caller's bookings.
 type GetMyStaffMealsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Somebody else, by the secretary or the school admin; empty for the caller.
+	PersonId      string `protobuf:"bytes,1,opt,name=person_id,json=personId,proto3" json:"person_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetMyStaffMealsRequest) Reset() {
 	*x = GetMyStaffMealsRequest{}
-	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[8]
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -614,7 +734,7 @@ func (x *GetMyStaffMealsRequest) String() string {
 func (*GetMyStaffMealsRequest) ProtoMessage() {}
 
 func (x *GetMyStaffMealsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[8]
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -627,7 +747,14 @@ func (x *GetMyStaffMealsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyStaffMealsRequest.ProtoReflect.Descriptor instead.
 func (*GetMyStaffMealsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_menu_proto_rawDescGZIP(), []int{8}
+	return file_schulkern_meals_v1_menu_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *GetMyStaffMealsRequest) GetPersonId() string {
+	if x != nil {
+		return x.PersonId
+	}
+	return ""
 }
 
 // The caller's bookings.
@@ -635,19 +762,29 @@ type GetMyStaffMealsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The rules of the school.
 	Rules *MealRules `protobuf:"bytes,1,opt,name=rules,proto3" json:"rules,omitempty"`
-	// The price of a staff meal in Rappen.
+	// What a single meal of hers costs on the first open day, in Rappen; 0 when it is free, included or not billed here.
 	StaffPriceRappen int64 `protobuf:"varint,2,opt,name=staff_price_rappen,json=staffPriceRappen,proto3" json:"staff_price_rappen,omitempty"`
 	// The coming bookings by date.
 	Meals []*StaffMeal `protobuf:"bytes,3,rep,name=meals,proto3" json:"meals,omitempty"`
 	// The caller's name, for the guest's label.
-	Name          string `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Name string `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	// Her weekly lunch, by first day: the one that runs or comes next, then what is planned after it.
+	Subscriptions []*StaffSubscription `protobuf:"bytes,5,rep,name=subscriptions,proto3" json:"subscriptions,omitempty"`
+	// The days of the weekly lunch in the coming four weeks, by date, also those she cancelled or on which she is away.
+	Days []*StaffMeal `protobuf:"bytes,6,rep,name=days,proto3" json:"days,omitempty"`
+	// The caller may enter the weekdays.
+	MayWeekdays bool `protobuf:"varint,7,opt,name=may_weekdays,json=mayWeekdays,proto3" json:"may_weekdays,omitempty"`
+	// The person has no login: her lunch is booked to the cost centre.
+	WithoutLogin bool `protobuf:"varint,8,opt,name=without_login,json=withoutLogin,proto3" json:"without_login,omitempty"`
+	// What the meal of a guest costs on the first open day, in Rappen.
+	GuestPriceRappen int64 `protobuf:"varint,9,opt,name=guest_price_rappen,json=guestPriceRappen,proto3" json:"guest_price_rappen,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *GetMyStaffMealsResponse) Reset() {
 	*x = GetMyStaffMealsResponse{}
-	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[9]
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -659,7 +796,7 @@ func (x *GetMyStaffMealsResponse) String() string {
 func (*GetMyStaffMealsResponse) ProtoMessage() {}
 
 func (x *GetMyStaffMealsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[9]
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -672,7 +809,7 @@ func (x *GetMyStaffMealsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyStaffMealsResponse.ProtoReflect.Descriptor instead.
 func (*GetMyStaffMealsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_menu_proto_rawDescGZIP(), []int{9}
+	return file_schulkern_meals_v1_menu_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetMyStaffMealsResponse) GetRules() *MealRules {
@@ -703,6 +840,41 @@ func (x *GetMyStaffMealsResponse) GetName() string {
 	return ""
 }
 
+func (x *GetMyStaffMealsResponse) GetSubscriptions() []*StaffSubscription {
+	if x != nil {
+		return x.Subscriptions
+	}
+	return nil
+}
+
+func (x *GetMyStaffMealsResponse) GetDays() []*StaffMeal {
+	if x != nil {
+		return x.Days
+	}
+	return nil
+}
+
+func (x *GetMyStaffMealsResponse) GetMayWeekdays() bool {
+	if x != nil {
+		return x.MayWeekdays
+	}
+	return false
+}
+
+func (x *GetMyStaffMealsResponse) GetWithoutLogin() bool {
+	if x != nil {
+		return x.WithoutLogin
+	}
+	return false
+}
+
+func (x *GetMyStaffMealsResponse) GetGuestPriceRappen() int64 {
+	if x != nil {
+		return x.GuestPriceRappen
+	}
+	return 0
+}
+
 // Books meals for one day.
 type BookStaffMealsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -717,14 +889,16 @@ type BookStaffMealsRequest struct {
 	// The guest's menu; unspecified without a guest.
 	GuestMenu MealMenu `protobuf:"varint,5,opt,name=guest_menu,json=guestMenu,proto3,enum=schulkern.meals.v1.MealMenu" json:"guest_menu,omitempty"`
 	// What the kitchen reads for the guest.
-	Guest         string `protobuf:"bytes,6,opt,name=guest,proto3" json:"guest,omitempty"`
+	Guest string `protobuf:"bytes,6,opt,name=guest,proto3" json:"guest,omitempty"`
+	// Somebody else, by the secretary or the school admin; empty for the caller.
+	PersonId      string `protobuf:"bytes,7,opt,name=person_id,json=personId,proto3" json:"person_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *BookStaffMealsRequest) Reset() {
 	*x = BookStaffMealsRequest{}
-	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[10]
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -736,7 +910,7 @@ func (x *BookStaffMealsRequest) String() string {
 func (*BookStaffMealsRequest) ProtoMessage() {}
 
 func (x *BookStaffMealsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[10]
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -749,7 +923,7 @@ func (x *BookStaffMealsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BookStaffMealsRequest.ProtoReflect.Descriptor instead.
 func (*BookStaffMealsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_menu_proto_rawDescGZIP(), []int{10}
+	return file_schulkern_meals_v1_menu_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *BookStaffMealsRequest) GetIdempotencyKey() string {
@@ -794,6 +968,13 @@ func (x *BookStaffMealsRequest) GetGuest() string {
 	return ""
 }
 
+func (x *BookStaffMealsRequest) GetPersonId() string {
+	if x != nil {
+		return x.PersonId
+	}
+	return ""
+}
+
 // The caller's bookings after the booking.
 type BookStaffMealsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -805,7 +986,7 @@ type BookStaffMealsResponse struct {
 
 func (x *BookStaffMealsResponse) Reset() {
 	*x = BookStaffMealsResponse{}
-	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[11]
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -817,7 +998,7 @@ func (x *BookStaffMealsResponse) String() string {
 func (*BookStaffMealsResponse) ProtoMessage() {}
 
 func (x *BookStaffMealsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[11]
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -830,7 +1011,7 @@ func (x *BookStaffMealsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BookStaffMealsResponse.ProtoReflect.Descriptor instead.
 func (*BookStaffMealsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_menu_proto_rawDescGZIP(), []int{11}
+	return file_schulkern_meals_v1_menu_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *BookStaffMealsResponse) GetMeals() []*StaffMeal {
@@ -845,15 +1026,19 @@ type CancelStaffMealRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A UUID made by the client: repeating the request with it changes nothing.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	// The booking.
-	StaffMealId   string `protobuf:"bytes,2,opt,name=staff_meal_id,json=staffMealId,proto3" json:"staff_meal_id,omitempty"`
+	// The booking; empty for a day of the weekly lunch.
+	StaffMealId string `protobuf:"bytes,2,opt,name=staff_meal_id,json=staffMealId,proto3" json:"staff_meal_id,omitempty"`
+	// The day of the weekly lunch.
+	Day *v1.LocalDate `protobuf:"bytes,3,opt,name=day,proto3" json:"day,omitempty"`
+	// Somebody else, by the secretary or the school admin; empty for the caller.
+	PersonId      string `protobuf:"bytes,4,opt,name=person_id,json=personId,proto3" json:"person_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CancelStaffMealRequest) Reset() {
 	*x = CancelStaffMealRequest{}
-	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[12]
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -865,7 +1050,7 @@ func (x *CancelStaffMealRequest) String() string {
 func (*CancelStaffMealRequest) ProtoMessage() {}
 
 func (x *CancelStaffMealRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[12]
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -878,7 +1063,7 @@ func (x *CancelStaffMealRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelStaffMealRequest.ProtoReflect.Descriptor instead.
 func (*CancelStaffMealRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_menu_proto_rawDescGZIP(), []int{12}
+	return file_schulkern_meals_v1_menu_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *CancelStaffMealRequest) GetIdempotencyKey() string {
@@ -895,6 +1080,20 @@ func (x *CancelStaffMealRequest) GetStaffMealId() string {
 	return ""
 }
 
+func (x *CancelStaffMealRequest) GetDay() *v1.LocalDate {
+	if x != nil {
+		return x.Day
+	}
+	return nil
+}
+
+func (x *CancelStaffMealRequest) GetPersonId() string {
+	if x != nil {
+		return x.PersonId
+	}
+	return ""
+}
+
 // The caller's bookings after the cancellation.
 type CancelStaffMealResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -906,7 +1105,7 @@ type CancelStaffMealResponse struct {
 
 func (x *CancelStaffMealResponse) Reset() {
 	*x = CancelStaffMealResponse{}
-	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[13]
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -918,7 +1117,7 @@ func (x *CancelStaffMealResponse) String() string {
 func (*CancelStaffMealResponse) ProtoMessage() {}
 
 func (x *CancelStaffMealResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[13]
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -931,7 +1130,7 @@ func (x *CancelStaffMealResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelStaffMealResponse.ProtoReflect.Descriptor instead.
 func (*CancelStaffMealResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_menu_proto_rawDescGZIP(), []int{13}
+	return file_schulkern_meals_v1_menu_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *CancelStaffMealResponse) GetMeals() []*StaffMeal {
@@ -939,6 +1138,234 @@ func (x *CancelStaffMealResponse) GetMeals() []*StaffMeal {
 		return x.Meals
 	}
 	return nil
+}
+
+// Enters the weekly lunch of a person.
+type SaveStaffSubscriptionRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID made by the client: repeating the request with it changes nothing.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The person; empty for the caller.
+	PersonId string `protobuf:"bytes,2,opt,name=person_id,json=personId,proto3" json:"person_id,omitempty"`
+	// The weekdays, 1 Monday … 5 Friday; none ends the lunch on the day before first_day.
+	Weekdays []int32 `protobuf:"varint,3,rep,packed,name=weekdays,proto3" json:"weekdays,omitempty"`
+	// The menu.
+	Menu MealMenu `protobuf:"varint,4,opt,name=menu,proto3,enum=schulkern.meals.v1.MealMenu" json:"menu,omitempty"`
+	// The site; empty in a school without sites.
+	SiteId string `protobuf:"bytes,5,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
+	// The first day.
+	FirstDay *v1.LocalDate `protobuf:"bytes,6,opt,name=first_day,json=firstDay,proto3" json:"first_day,omitempty"`
+	// The IDs of the subscriptions that the form was opened with.
+	SeenSubscriptionIds []string `protobuf:"bytes,7,rep,name=seen_subscription_ids,json=seenSubscriptionIds,proto3" json:"seen_subscription_ids,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *SaveStaffSubscriptionRequest) Reset() {
+	*x = SaveStaffSubscriptionRequest{}
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveStaffSubscriptionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveStaffSubscriptionRequest) ProtoMessage() {}
+
+func (x *SaveStaffSubscriptionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveStaffSubscriptionRequest.ProtoReflect.Descriptor instead.
+func (*SaveStaffSubscriptionRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_meals_v1_menu_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *SaveStaffSubscriptionRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *SaveStaffSubscriptionRequest) GetPersonId() string {
+	if x != nil {
+		return x.PersonId
+	}
+	return ""
+}
+
+func (x *SaveStaffSubscriptionRequest) GetWeekdays() []int32 {
+	if x != nil {
+		return x.Weekdays
+	}
+	return nil
+}
+
+func (x *SaveStaffSubscriptionRequest) GetMenu() MealMenu {
+	if x != nil {
+		return x.Menu
+	}
+	return MealMenu_MEAL_MENU_UNSPECIFIED
+}
+
+func (x *SaveStaffSubscriptionRequest) GetSiteId() string {
+	if x != nil {
+		return x.SiteId
+	}
+	return ""
+}
+
+func (x *SaveStaffSubscriptionRequest) GetFirstDay() *v1.LocalDate {
+	if x != nil {
+		return x.FirstDay
+	}
+	return nil
+}
+
+func (x *SaveStaffSubscriptionRequest) GetSeenSubscriptionIds() []string {
+	if x != nil {
+		return x.SeenSubscriptionIds
+	}
+	return nil
+}
+
+// The weekly lunch afterwards.
+type SaveStaffSubscriptionResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// By first day.
+	Subscriptions []*StaffSubscription `protobuf:"bytes,1,rep,name=subscriptions,proto3" json:"subscriptions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveStaffSubscriptionResponse) Reset() {
+	*x = SaveStaffSubscriptionResponse{}
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveStaffSubscriptionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveStaffSubscriptionResponse) ProtoMessage() {}
+
+func (x *SaveStaffSubscriptionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveStaffSubscriptionResponse.ProtoReflect.Descriptor instead.
+func (*SaveStaffSubscriptionResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_meals_v1_menu_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *SaveStaffSubscriptionResponse) GetSubscriptions() []*StaffSubscription {
+	if x != nil {
+		return x.Subscriptions
+	}
+	return nil
+}
+
+// An adult of the school with her weekly lunch.
+type StaffMealPerson struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Her account, or the member of the staff plan.
+	PersonId string `protobuf:"bytes,1,opt,name=person_id,json=personId,proto3" json:"person_id,omitempty"`
+	// First and last name.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// She has no login.
+	WithoutLogin bool `protobuf:"varint,3,opt,name=without_login,json=withoutLogin,proto3" json:"without_login,omitempty"`
+	// Her weekly lunch that runs or comes, by first day; empty without one.
+	Subscriptions []*StaffSubscription `protobuf:"bytes,4,rep,name=subscriptions,proto3" json:"subscriptions,omitempty"`
+	// What her weekly lunch costs in the month asked for, in Rappen.
+	AmountRappen  int64 `protobuf:"varint,5,opt,name=amount_rappen,json=amountRappen,proto3" json:"amount_rappen,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StaffMealPerson) Reset() {
+	*x = StaffMealPerson{}
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StaffMealPerson) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StaffMealPerson) ProtoMessage() {}
+
+func (x *StaffMealPerson) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StaffMealPerson.ProtoReflect.Descriptor instead.
+func (*StaffMealPerson) Descriptor() ([]byte, []int) {
+	return file_schulkern_meals_v1_menu_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *StaffMealPerson) GetPersonId() string {
+	if x != nil {
+		return x.PersonId
+	}
+	return ""
+}
+
+func (x *StaffMealPerson) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *StaffMealPerson) GetWithoutLogin() bool {
+	if x != nil {
+		return x.WithoutLogin
+	}
+	return false
+}
+
+func (x *StaffMealPerson) GetSubscriptions() []*StaffSubscription {
+	if x != nil {
+		return x.Subscriptions
+	}
+	return nil
+}
+
+func (x *StaffMealPerson) GetAmountRappen() int64 {
+	if x != nil {
+		return x.AmountRappen
+	}
+	return 0
 }
 
 // Asks for the overview.
@@ -954,7 +1381,7 @@ type GetStaffMealOverviewRequest struct {
 
 func (x *GetStaffMealOverviewRequest) Reset() {
 	*x = GetStaffMealOverviewRequest{}
-	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[14]
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -966,7 +1393,7 @@ func (x *GetStaffMealOverviewRequest) String() string {
 func (*GetStaffMealOverviewRequest) ProtoMessage() {}
 
 func (x *GetStaffMealOverviewRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[14]
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -979,7 +1406,7 @@ func (x *GetStaffMealOverviewRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetStaffMealOverviewRequest.ProtoReflect.Descriptor instead.
 func (*GetStaffMealOverviewRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_menu_proto_rawDescGZIP(), []int{14}
+	return file_schulkern_meals_v1_menu_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *GetStaffMealOverviewRequest) GetMonth() *v1.LocalDate {
@@ -1006,14 +1433,20 @@ type GetStaffMealOverviewResponse struct {
 	// The sites by name.
 	Sites []*MealSite `protobuf:"bytes,3,rep,name=sites,proto3" json:"sites,omitempty"`
 	// The months to choose from: those with a booking, and the current one, latest first.
-	Months        []*v1.LocalDate `protobuf:"bytes,4,rep,name=months,proto3" json:"months,omitempty"`
+	Months []*v1.LocalDate `protobuf:"bytes,4,rep,name=months,proto3" json:"months,omitempty"`
+	// Everybody of the staff by name, those of the staff plan without a login too.
+	People []*StaffMealPerson `protobuf:"bytes,5,rep,name=people,proto3" json:"people,omitempty"`
+	// The caller may enter the weekly lunch of everybody.
+	MayEnter bool `protobuf:"varint,6,opt,name=may_enter,json=mayEnter,proto3" json:"may_enter,omitempty"`
+	// How the lunch is billed in the month.
+	Billing       MealBillingMode `protobuf:"varint,7,opt,name=billing,proto3,enum=schulkern.meals.v1.MealBillingMode" json:"billing,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetStaffMealOverviewResponse) Reset() {
 	*x = GetStaffMealOverviewResponse{}
-	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[15]
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1025,7 +1458,7 @@ func (x *GetStaffMealOverviewResponse) String() string {
 func (*GetStaffMealOverviewResponse) ProtoMessage() {}
 
 func (x *GetStaffMealOverviewResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[15]
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1038,7 +1471,7 @@ func (x *GetStaffMealOverviewResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetStaffMealOverviewResponse.ProtoReflect.Descriptor instead.
 func (*GetStaffMealOverviewResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_menu_proto_rawDescGZIP(), []int{15}
+	return file_schulkern_meals_v1_menu_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *GetStaffMealOverviewResponse) GetMonth() *v1.LocalDate {
@@ -1069,6 +1502,27 @@ func (x *GetStaffMealOverviewResponse) GetMonths() []*v1.LocalDate {
 	return nil
 }
 
+func (x *GetStaffMealOverviewResponse) GetPeople() []*StaffMealPerson {
+	if x != nil {
+		return x.People
+	}
+	return nil
+}
+
+func (x *GetStaffMealOverviewResponse) GetMayEnter() bool {
+	if x != nil {
+		return x.MayEnter
+	}
+	return false
+}
+
+func (x *GetStaffMealOverviewResponse) GetBilling() MealBillingMode {
+	if x != nil {
+		return x.Billing
+	}
+	return MealBillingMode_MEAL_BILLING_MODE_UNSPECIFIED
+}
+
 // The live event of a change of the staff and guest meals, to the person who booked, the office and finance: the client reads again.
 type StaffMealsChanged struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1078,7 +1532,7 @@ type StaffMealsChanged struct {
 
 func (x *StaffMealsChanged) Reset() {
 	*x = StaffMealsChanged{}
-	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[16]
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1090,7 +1544,7 @@ func (x *StaffMealsChanged) String() string {
 func (*StaffMealsChanged) ProtoMessage() {}
 
 func (x *StaffMealsChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[16]
+	mi := &file_schulkern_meals_v1_menu_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1103,7 +1557,7 @@ func (x *StaffMealsChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StaffMealsChanged.ProtoReflect.Descriptor instead.
 func (*StaffMealsChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_meals_v1_menu_proto_rawDescGZIP(), []int{16}
+	return file_schulkern_meals_v1_menu_proto_rawDescGZIP(), []int{20}
 }
 
 var File_schulkern_meals_v1_menu_proto protoreflect.FileDescriptor
@@ -1138,7 +1592,7 @@ const file_schulkern_meals_v1_menu_proto_rawDesc = "" +
 	"\x14SaveMenuWeekResponse\x120\n" +
 	"\x04week\x18\x01 \x01(\v2\x1c.schulkern.meals.v1.MenuWeekR\x04week\"E\n" +
 	"\vMenuChanged\x126\n" +
-	"\x06monday\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x06monday\"\xd0\x02\n" +
+	"\x06monday\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x06monday\"\x90\x03\n" +
 	"\tStaffMeal\x12\"\n" +
 	"\rstaff_meal_id\x18\x01 \x01(\tR\vstaffMealId\x120\n" +
 	"\x03day\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03day\x12\x12\n" +
@@ -1151,13 +1605,29 @@ const file_schulkern_meals_v1_menu_proto_rawDesc = "" +
 	"\vcost_centre\x18\t \x01(\tR\n" +
 	"costCentre\x12\x1c\n" +
 	"\tcancelled\x18\n" +
-	" \x01(\bR\tcancelled\"\x18\n" +
-	"\x16GetMyStaffMealsRequest\"\xc5\x01\n" +
+	" \x01(\bR\tcancelled\x12\x16\n" +
+	"\x06weekly\x18\v \x01(\bR\x06weekly\x12\x12\n" +
+	"\x04away\x18\f \x01(\bR\x04away\x12\x12\n" +
+	"\x04open\x18\r \x01(\bR\x04open\"\x9b\x02\n" +
+	"\x11StaffSubscription\x12'\n" +
+	"\x0fsubscription_id\x18\x01 \x01(\tR\x0esubscriptionId\x12\x1a\n" +
+	"\bweekdays\x18\x02 \x03(\x05R\bweekdays\x120\n" +
+	"\x04menu\x18\x03 \x01(\x0e2\x1c.schulkern.meals.v1.MealMenuR\x04menu\x12\x17\n" +
+	"\asite_id\x18\x04 \x01(\tR\x06siteId\x12;\n" +
+	"\tfirst_day\x18\x05 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bfirstDay\x129\n" +
+	"\blast_day\x18\x06 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\"5\n" +
+	"\x16GetMyStaffMealsRequest\x12\x1b\n" +
+	"\tperson_id\x18\x01 \x01(\tR\bpersonId\"\xbb\x03\n" +
 	"\x17GetMyStaffMealsResponse\x123\n" +
 	"\x05rules\x18\x01 \x01(\v2\x1d.schulkern.meals.v1.MealRulesR\x05rules\x12,\n" +
 	"\x12staff_price_rappen\x18\x02 \x01(\x03R\x10staffPriceRappen\x123\n" +
 	"\x05meals\x18\x03 \x03(\v2\x1d.schulkern.meals.v1.StaffMealR\x05meals\x12\x12\n" +
-	"\x04name\x18\x04 \x01(\tR\x04name\"\x97\x02\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\x12K\n" +
+	"\rsubscriptions\x18\x05 \x03(\v2%.schulkern.meals.v1.StaffSubscriptionR\rsubscriptions\x121\n" +
+	"\x04days\x18\x06 \x03(\v2\x1d.schulkern.meals.v1.StaffMealR\x04days\x12!\n" +
+	"\fmay_weekdays\x18\a \x01(\bR\vmayWeekdays\x12#\n" +
+	"\rwithout_login\x18\b \x01(\bR\fwithoutLogin\x12,\n" +
+	"\x12guest_price_rappen\x18\t \x01(\x03R\x10guestPriceRappen\"\xb4\x02\n" +
 	"\x15BookStaffMealsRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x120\n" +
 	"\x03day\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03day\x12\x17\n" +
@@ -1165,30 +1635,53 @@ const file_schulkern_meals_v1_menu_proto_rawDesc = "" +
 	"\bown_menu\x18\x04 \x01(\x0e2\x1c.schulkern.meals.v1.MealMenuR\aownMenu\x12;\n" +
 	"\n" +
 	"guest_menu\x18\x05 \x01(\x0e2\x1c.schulkern.meals.v1.MealMenuR\tguestMenu\x12\x14\n" +
-	"\x05guest\x18\x06 \x01(\tR\x05guest\"M\n" +
+	"\x05guest\x18\x06 \x01(\tR\x05guest\x12\x1b\n" +
+	"\tperson_id\x18\a \x01(\tR\bpersonId\"M\n" +
 	"\x16BookStaffMealsResponse\x123\n" +
-	"\x05meals\x18\x01 \x03(\v2\x1d.schulkern.meals.v1.StaffMealR\x05meals\"e\n" +
+	"\x05meals\x18\x01 \x03(\v2\x1d.schulkern.meals.v1.StaffMealR\x05meals\"\xb4\x01\n" +
 	"\x16CancelStaffMealRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\"\n" +
-	"\rstaff_meal_id\x18\x02 \x01(\tR\vstaffMealId\"N\n" +
+	"\rstaff_meal_id\x18\x02 \x01(\tR\vstaffMealId\x120\n" +
+	"\x03day\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03day\x12\x1b\n" +
+	"\tperson_id\x18\x04 \x01(\tR\bpersonId\"N\n" +
 	"\x17CancelStaffMealResponse\x123\n" +
-	"\x05meals\x18\x01 \x03(\v2\x1d.schulkern.meals.v1.StaffMealR\x05meals\"l\n" +
+	"\x05meals\x18\x01 \x03(\v2\x1d.schulkern.meals.v1.StaffMealR\x05meals\"\xbc\x02\n" +
+	"\x1cSaveStaffSubscriptionRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1b\n" +
+	"\tperson_id\x18\x02 \x01(\tR\bpersonId\x12\x1a\n" +
+	"\bweekdays\x18\x03 \x03(\x05R\bweekdays\x120\n" +
+	"\x04menu\x18\x04 \x01(\x0e2\x1c.schulkern.meals.v1.MealMenuR\x04menu\x12\x17\n" +
+	"\asite_id\x18\x05 \x01(\tR\x06siteId\x12;\n" +
+	"\tfirst_day\x18\x06 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bfirstDay\x122\n" +
+	"\x15seen_subscription_ids\x18\a \x03(\tR\x13seenSubscriptionIds\"l\n" +
+	"\x1dSaveStaffSubscriptionResponse\x12K\n" +
+	"\rsubscriptions\x18\x01 \x03(\v2%.schulkern.meals.v1.StaffSubscriptionR\rsubscriptions\"\xd9\x01\n" +
+	"\x0fStaffMealPerson\x12\x1b\n" +
+	"\tperson_id\x18\x01 \x01(\tR\bpersonId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12#\n" +
+	"\rwithout_login\x18\x03 \x01(\bR\fwithoutLogin\x12K\n" +
+	"\rsubscriptions\x18\x04 \x03(\v2%.schulkern.meals.v1.StaffSubscriptionR\rsubscriptions\x12#\n" +
+	"\ramount_rappen\x18\x05 \x01(\x03R\famountRappen\"l\n" +
 	"\x1bGetStaffMealOverviewRequest\x124\n" +
 	"\x05month\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x05month\x12\x17\n" +
-	"\asite_id\x18\x02 \x01(\tR\x06siteId\"\xf5\x01\n" +
+	"\asite_id\x18\x02 \x01(\tR\x06siteId\"\x8e\x03\n" +
 	"\x1cGetStaffMealOverviewResponse\x124\n" +
 	"\x05month\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x05month\x123\n" +
 	"\x05meals\x18\x02 \x03(\v2\x1d.schulkern.meals.v1.StaffMealR\x05meals\x122\n" +
 	"\x05sites\x18\x03 \x03(\v2\x1c.schulkern.meals.v1.MealSiteR\x05sites\x126\n" +
-	"\x06months\x18\x04 \x03(\v2\x1e.schulkern.common.v1.LocalDateR\x06months\"\x13\n" +
+	"\x06months\x18\x04 \x03(\v2\x1e.schulkern.common.v1.LocalDateR\x06months\x12;\n" +
+	"\x06people\x18\x05 \x03(\v2#.schulkern.meals.v1.StaffMealPersonR\x06people\x12\x1b\n" +
+	"\tmay_enter\x18\x06 \x01(\bR\bmayEnter\x12=\n" +
+	"\abilling\x18\a \x01(\x0e2#.schulkern.meals.v1.MealBillingModeR\abilling\"\x13\n" +
 	"\x11StaffMealsChanged2\xd0\x01\n" +
 	"\vMenuService\x12^\n" +
 	"\vGetMenuWeek\x12&.schulkern.meals.v1.GetMenuWeekRequest\x1a'.schulkern.meals.v1.GetMenuWeekResponse\x12a\n" +
-	"\fSaveMenuWeek\x12'.schulkern.meals.v1.SaveMenuWeekRequest\x1a(.schulkern.meals.v1.SaveMenuWeekResponse2\xce\x03\n" +
+	"\fSaveMenuWeek\x12'.schulkern.meals.v1.SaveMenuWeekRequest\x1a(.schulkern.meals.v1.SaveMenuWeekResponse2\xcc\x04\n" +
 	"\x10StaffMealService\x12j\n" +
 	"\x0fGetMyStaffMeals\x12*.schulkern.meals.v1.GetMyStaffMealsRequest\x1a+.schulkern.meals.v1.GetMyStaffMealsResponse\x12g\n" +
 	"\x0eBookStaffMeals\x12).schulkern.meals.v1.BookStaffMealsRequest\x1a*.schulkern.meals.v1.BookStaffMealsResponse\x12j\n" +
-	"\x0fCancelStaffMeal\x12*.schulkern.meals.v1.CancelStaffMealRequest\x1a+.schulkern.meals.v1.CancelStaffMealResponse\x12y\n" +
+	"\x0fCancelStaffMeal\x12*.schulkern.meals.v1.CancelStaffMealRequest\x1a+.schulkern.meals.v1.CancelStaffMealResponse\x12|\n" +
+	"\x15SaveStaffSubscription\x120.schulkern.meals.v1.SaveStaffSubscriptionRequest\x1a1.schulkern.meals.v1.SaveStaffSubscriptionResponse\x12y\n" +
 	"\x14GetStaffMealOverview\x12/.schulkern.meals.v1.GetStaffMealOverviewRequest\x1a0.schulkern.meals.v1.GetStaffMealOverviewResponseBOZMgithub.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1;mealsv1b\x06proto3"
 
 var (
@@ -1203,77 +1696,96 @@ func file_schulkern_meals_v1_menu_proto_rawDescGZIP() []byte {
 	return file_schulkern_meals_v1_menu_proto_rawDescData
 }
 
-var file_schulkern_meals_v1_menu_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_schulkern_meals_v1_menu_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
 var file_schulkern_meals_v1_menu_proto_goTypes = []any{
-	(*MenuDish)(nil),                     // 0: schulkern.meals.v1.MenuDish
-	(*GetMenuWeekRequest)(nil),           // 1: schulkern.meals.v1.GetMenuWeekRequest
-	(*MenuWeek)(nil),                     // 2: schulkern.meals.v1.MenuWeek
-	(*GetMenuWeekResponse)(nil),          // 3: schulkern.meals.v1.GetMenuWeekResponse
-	(*SaveMenuWeekRequest)(nil),          // 4: schulkern.meals.v1.SaveMenuWeekRequest
-	(*SaveMenuWeekResponse)(nil),         // 5: schulkern.meals.v1.SaveMenuWeekResponse
-	(*MenuChanged)(nil),                  // 6: schulkern.meals.v1.MenuChanged
-	(*StaffMeal)(nil),                    // 7: schulkern.meals.v1.StaffMeal
-	(*GetMyStaffMealsRequest)(nil),       // 8: schulkern.meals.v1.GetMyStaffMealsRequest
-	(*GetMyStaffMealsResponse)(nil),      // 9: schulkern.meals.v1.GetMyStaffMealsResponse
-	(*BookStaffMealsRequest)(nil),        // 10: schulkern.meals.v1.BookStaffMealsRequest
-	(*BookStaffMealsResponse)(nil),       // 11: schulkern.meals.v1.BookStaffMealsResponse
-	(*CancelStaffMealRequest)(nil),       // 12: schulkern.meals.v1.CancelStaffMealRequest
-	(*CancelStaffMealResponse)(nil),      // 13: schulkern.meals.v1.CancelStaffMealResponse
-	(*GetStaffMealOverviewRequest)(nil),  // 14: schulkern.meals.v1.GetStaffMealOverviewRequest
-	(*GetStaffMealOverviewResponse)(nil), // 15: schulkern.meals.v1.GetStaffMealOverviewResponse
-	(*StaffMealsChanged)(nil),            // 16: schulkern.meals.v1.StaffMealsChanged
-	(*v1.LocalDate)(nil),                 // 17: schulkern.common.v1.LocalDate
-	(MealMenu)(0),                        // 18: schulkern.meals.v1.MealMenu
-	(Allergen)(0),                        // 19: schulkern.meals.v1.Allergen
-	(v11.Role)(0),                        // 20: schulkern.core.v1.Role
-	(*MealRules)(nil),                    // 21: schulkern.meals.v1.MealRules
-	(*MealSite)(nil),                     // 22: schulkern.meals.v1.MealSite
+	(*MenuDish)(nil),                      // 0: schulkern.meals.v1.MenuDish
+	(*GetMenuWeekRequest)(nil),            // 1: schulkern.meals.v1.GetMenuWeekRequest
+	(*MenuWeek)(nil),                      // 2: schulkern.meals.v1.MenuWeek
+	(*GetMenuWeekResponse)(nil),           // 3: schulkern.meals.v1.GetMenuWeekResponse
+	(*SaveMenuWeekRequest)(nil),           // 4: schulkern.meals.v1.SaveMenuWeekRequest
+	(*SaveMenuWeekResponse)(nil),          // 5: schulkern.meals.v1.SaveMenuWeekResponse
+	(*MenuChanged)(nil),                   // 6: schulkern.meals.v1.MenuChanged
+	(*StaffMeal)(nil),                     // 7: schulkern.meals.v1.StaffMeal
+	(*StaffSubscription)(nil),             // 8: schulkern.meals.v1.StaffSubscription
+	(*GetMyStaffMealsRequest)(nil),        // 9: schulkern.meals.v1.GetMyStaffMealsRequest
+	(*GetMyStaffMealsResponse)(nil),       // 10: schulkern.meals.v1.GetMyStaffMealsResponse
+	(*BookStaffMealsRequest)(nil),         // 11: schulkern.meals.v1.BookStaffMealsRequest
+	(*BookStaffMealsResponse)(nil),        // 12: schulkern.meals.v1.BookStaffMealsResponse
+	(*CancelStaffMealRequest)(nil),        // 13: schulkern.meals.v1.CancelStaffMealRequest
+	(*CancelStaffMealResponse)(nil),       // 14: schulkern.meals.v1.CancelStaffMealResponse
+	(*SaveStaffSubscriptionRequest)(nil),  // 15: schulkern.meals.v1.SaveStaffSubscriptionRequest
+	(*SaveStaffSubscriptionResponse)(nil), // 16: schulkern.meals.v1.SaveStaffSubscriptionResponse
+	(*StaffMealPerson)(nil),               // 17: schulkern.meals.v1.StaffMealPerson
+	(*GetStaffMealOverviewRequest)(nil),   // 18: schulkern.meals.v1.GetStaffMealOverviewRequest
+	(*GetStaffMealOverviewResponse)(nil),  // 19: schulkern.meals.v1.GetStaffMealOverviewResponse
+	(*StaffMealsChanged)(nil),             // 20: schulkern.meals.v1.StaffMealsChanged
+	(*v1.LocalDate)(nil),                  // 21: schulkern.common.v1.LocalDate
+	(MealMenu)(0),                         // 22: schulkern.meals.v1.MealMenu
+	(Allergen)(0),                         // 23: schulkern.meals.v1.Allergen
+	(v11.Role)(0),                         // 24: schulkern.core.v1.Role
+	(*MealRules)(nil),                     // 25: schulkern.meals.v1.MealRules
+	(*MealSite)(nil),                      // 26: schulkern.meals.v1.MealSite
+	(MealBillingMode)(0),                  // 27: schulkern.meals.v1.MealBillingMode
 }
 var file_schulkern_meals_v1_menu_proto_depIdxs = []int32{
-	17, // 0: schulkern.meals.v1.MenuDish.day:type_name -> schulkern.common.v1.LocalDate
-	18, // 1: schulkern.meals.v1.MenuDish.menu:type_name -> schulkern.meals.v1.MealMenu
-	19, // 2: schulkern.meals.v1.MenuDish.allergens:type_name -> schulkern.meals.v1.Allergen
-	17, // 3: schulkern.meals.v1.GetMenuWeekRequest.day:type_name -> schulkern.common.v1.LocalDate
-	20, // 4: schulkern.meals.v1.GetMenuWeekRequest.view:type_name -> schulkern.core.v1.Role
-	17, // 5: schulkern.meals.v1.MenuWeek.monday:type_name -> schulkern.common.v1.LocalDate
-	17, // 6: schulkern.meals.v1.MenuWeek.days:type_name -> schulkern.common.v1.LocalDate
+	21, // 0: schulkern.meals.v1.MenuDish.day:type_name -> schulkern.common.v1.LocalDate
+	22, // 1: schulkern.meals.v1.MenuDish.menu:type_name -> schulkern.meals.v1.MealMenu
+	23, // 2: schulkern.meals.v1.MenuDish.allergens:type_name -> schulkern.meals.v1.Allergen
+	21, // 3: schulkern.meals.v1.GetMenuWeekRequest.day:type_name -> schulkern.common.v1.LocalDate
+	24, // 4: schulkern.meals.v1.GetMenuWeekRequest.view:type_name -> schulkern.core.v1.Role
+	21, // 5: schulkern.meals.v1.MenuWeek.monday:type_name -> schulkern.common.v1.LocalDate
+	21, // 6: schulkern.meals.v1.MenuWeek.days:type_name -> schulkern.common.v1.LocalDate
 	0,  // 7: schulkern.meals.v1.MenuWeek.dishes:type_name -> schulkern.meals.v1.MenuDish
 	2,  // 8: schulkern.meals.v1.GetMenuWeekResponse.week:type_name -> schulkern.meals.v1.MenuWeek
-	17, // 9: schulkern.meals.v1.SaveMenuWeekRequest.monday:type_name -> schulkern.common.v1.LocalDate
+	21, // 9: schulkern.meals.v1.SaveMenuWeekRequest.monday:type_name -> schulkern.common.v1.LocalDate
 	0,  // 10: schulkern.meals.v1.SaveMenuWeekRequest.dishes:type_name -> schulkern.meals.v1.MenuDish
 	2,  // 11: schulkern.meals.v1.SaveMenuWeekResponse.week:type_name -> schulkern.meals.v1.MenuWeek
-	17, // 12: schulkern.meals.v1.MenuChanged.monday:type_name -> schulkern.common.v1.LocalDate
-	17, // 13: schulkern.meals.v1.StaffMeal.day:type_name -> schulkern.common.v1.LocalDate
-	18, // 14: schulkern.meals.v1.StaffMeal.menu:type_name -> schulkern.meals.v1.MealMenu
-	21, // 15: schulkern.meals.v1.GetMyStaffMealsResponse.rules:type_name -> schulkern.meals.v1.MealRules
-	7,  // 16: schulkern.meals.v1.GetMyStaffMealsResponse.meals:type_name -> schulkern.meals.v1.StaffMeal
-	17, // 17: schulkern.meals.v1.BookStaffMealsRequest.day:type_name -> schulkern.common.v1.LocalDate
-	18, // 18: schulkern.meals.v1.BookStaffMealsRequest.own_menu:type_name -> schulkern.meals.v1.MealMenu
-	18, // 19: schulkern.meals.v1.BookStaffMealsRequest.guest_menu:type_name -> schulkern.meals.v1.MealMenu
-	7,  // 20: schulkern.meals.v1.BookStaffMealsResponse.meals:type_name -> schulkern.meals.v1.StaffMeal
-	7,  // 21: schulkern.meals.v1.CancelStaffMealResponse.meals:type_name -> schulkern.meals.v1.StaffMeal
-	17, // 22: schulkern.meals.v1.GetStaffMealOverviewRequest.month:type_name -> schulkern.common.v1.LocalDate
-	17, // 23: schulkern.meals.v1.GetStaffMealOverviewResponse.month:type_name -> schulkern.common.v1.LocalDate
-	7,  // 24: schulkern.meals.v1.GetStaffMealOverviewResponse.meals:type_name -> schulkern.meals.v1.StaffMeal
-	22, // 25: schulkern.meals.v1.GetStaffMealOverviewResponse.sites:type_name -> schulkern.meals.v1.MealSite
-	17, // 26: schulkern.meals.v1.GetStaffMealOverviewResponse.months:type_name -> schulkern.common.v1.LocalDate
-	1,  // 27: schulkern.meals.v1.MenuService.GetMenuWeek:input_type -> schulkern.meals.v1.GetMenuWeekRequest
-	4,  // 28: schulkern.meals.v1.MenuService.SaveMenuWeek:input_type -> schulkern.meals.v1.SaveMenuWeekRequest
-	8,  // 29: schulkern.meals.v1.StaffMealService.GetMyStaffMeals:input_type -> schulkern.meals.v1.GetMyStaffMealsRequest
-	10, // 30: schulkern.meals.v1.StaffMealService.BookStaffMeals:input_type -> schulkern.meals.v1.BookStaffMealsRequest
-	12, // 31: schulkern.meals.v1.StaffMealService.CancelStaffMeal:input_type -> schulkern.meals.v1.CancelStaffMealRequest
-	14, // 32: schulkern.meals.v1.StaffMealService.GetStaffMealOverview:input_type -> schulkern.meals.v1.GetStaffMealOverviewRequest
-	3,  // 33: schulkern.meals.v1.MenuService.GetMenuWeek:output_type -> schulkern.meals.v1.GetMenuWeekResponse
-	5,  // 34: schulkern.meals.v1.MenuService.SaveMenuWeek:output_type -> schulkern.meals.v1.SaveMenuWeekResponse
-	9,  // 35: schulkern.meals.v1.StaffMealService.GetMyStaffMeals:output_type -> schulkern.meals.v1.GetMyStaffMealsResponse
-	11, // 36: schulkern.meals.v1.StaffMealService.BookStaffMeals:output_type -> schulkern.meals.v1.BookStaffMealsResponse
-	13, // 37: schulkern.meals.v1.StaffMealService.CancelStaffMeal:output_type -> schulkern.meals.v1.CancelStaffMealResponse
-	15, // 38: schulkern.meals.v1.StaffMealService.GetStaffMealOverview:output_type -> schulkern.meals.v1.GetStaffMealOverviewResponse
-	33, // [33:39] is the sub-list for method output_type
-	27, // [27:33] is the sub-list for method input_type
-	27, // [27:27] is the sub-list for extension type_name
-	27, // [27:27] is the sub-list for extension extendee
-	0,  // [0:27] is the sub-list for field type_name
+	21, // 12: schulkern.meals.v1.MenuChanged.monday:type_name -> schulkern.common.v1.LocalDate
+	21, // 13: schulkern.meals.v1.StaffMeal.day:type_name -> schulkern.common.v1.LocalDate
+	22, // 14: schulkern.meals.v1.StaffMeal.menu:type_name -> schulkern.meals.v1.MealMenu
+	22, // 15: schulkern.meals.v1.StaffSubscription.menu:type_name -> schulkern.meals.v1.MealMenu
+	21, // 16: schulkern.meals.v1.StaffSubscription.first_day:type_name -> schulkern.common.v1.LocalDate
+	21, // 17: schulkern.meals.v1.StaffSubscription.last_day:type_name -> schulkern.common.v1.LocalDate
+	25, // 18: schulkern.meals.v1.GetMyStaffMealsResponse.rules:type_name -> schulkern.meals.v1.MealRules
+	7,  // 19: schulkern.meals.v1.GetMyStaffMealsResponse.meals:type_name -> schulkern.meals.v1.StaffMeal
+	8,  // 20: schulkern.meals.v1.GetMyStaffMealsResponse.subscriptions:type_name -> schulkern.meals.v1.StaffSubscription
+	7,  // 21: schulkern.meals.v1.GetMyStaffMealsResponse.days:type_name -> schulkern.meals.v1.StaffMeal
+	21, // 22: schulkern.meals.v1.BookStaffMealsRequest.day:type_name -> schulkern.common.v1.LocalDate
+	22, // 23: schulkern.meals.v1.BookStaffMealsRequest.own_menu:type_name -> schulkern.meals.v1.MealMenu
+	22, // 24: schulkern.meals.v1.BookStaffMealsRequest.guest_menu:type_name -> schulkern.meals.v1.MealMenu
+	7,  // 25: schulkern.meals.v1.BookStaffMealsResponse.meals:type_name -> schulkern.meals.v1.StaffMeal
+	21, // 26: schulkern.meals.v1.CancelStaffMealRequest.day:type_name -> schulkern.common.v1.LocalDate
+	7,  // 27: schulkern.meals.v1.CancelStaffMealResponse.meals:type_name -> schulkern.meals.v1.StaffMeal
+	22, // 28: schulkern.meals.v1.SaveStaffSubscriptionRequest.menu:type_name -> schulkern.meals.v1.MealMenu
+	21, // 29: schulkern.meals.v1.SaveStaffSubscriptionRequest.first_day:type_name -> schulkern.common.v1.LocalDate
+	8,  // 30: schulkern.meals.v1.SaveStaffSubscriptionResponse.subscriptions:type_name -> schulkern.meals.v1.StaffSubscription
+	8,  // 31: schulkern.meals.v1.StaffMealPerson.subscriptions:type_name -> schulkern.meals.v1.StaffSubscription
+	21, // 32: schulkern.meals.v1.GetStaffMealOverviewRequest.month:type_name -> schulkern.common.v1.LocalDate
+	21, // 33: schulkern.meals.v1.GetStaffMealOverviewResponse.month:type_name -> schulkern.common.v1.LocalDate
+	7,  // 34: schulkern.meals.v1.GetStaffMealOverviewResponse.meals:type_name -> schulkern.meals.v1.StaffMeal
+	26, // 35: schulkern.meals.v1.GetStaffMealOverviewResponse.sites:type_name -> schulkern.meals.v1.MealSite
+	21, // 36: schulkern.meals.v1.GetStaffMealOverviewResponse.months:type_name -> schulkern.common.v1.LocalDate
+	17, // 37: schulkern.meals.v1.GetStaffMealOverviewResponse.people:type_name -> schulkern.meals.v1.StaffMealPerson
+	27, // 38: schulkern.meals.v1.GetStaffMealOverviewResponse.billing:type_name -> schulkern.meals.v1.MealBillingMode
+	1,  // 39: schulkern.meals.v1.MenuService.GetMenuWeek:input_type -> schulkern.meals.v1.GetMenuWeekRequest
+	4,  // 40: schulkern.meals.v1.MenuService.SaveMenuWeek:input_type -> schulkern.meals.v1.SaveMenuWeekRequest
+	9,  // 41: schulkern.meals.v1.StaffMealService.GetMyStaffMeals:input_type -> schulkern.meals.v1.GetMyStaffMealsRequest
+	11, // 42: schulkern.meals.v1.StaffMealService.BookStaffMeals:input_type -> schulkern.meals.v1.BookStaffMealsRequest
+	13, // 43: schulkern.meals.v1.StaffMealService.CancelStaffMeal:input_type -> schulkern.meals.v1.CancelStaffMealRequest
+	15, // 44: schulkern.meals.v1.StaffMealService.SaveStaffSubscription:input_type -> schulkern.meals.v1.SaveStaffSubscriptionRequest
+	18, // 45: schulkern.meals.v1.StaffMealService.GetStaffMealOverview:input_type -> schulkern.meals.v1.GetStaffMealOverviewRequest
+	3,  // 46: schulkern.meals.v1.MenuService.GetMenuWeek:output_type -> schulkern.meals.v1.GetMenuWeekResponse
+	5,  // 47: schulkern.meals.v1.MenuService.SaveMenuWeek:output_type -> schulkern.meals.v1.SaveMenuWeekResponse
+	10, // 48: schulkern.meals.v1.StaffMealService.GetMyStaffMeals:output_type -> schulkern.meals.v1.GetMyStaffMealsResponse
+	12, // 49: schulkern.meals.v1.StaffMealService.BookStaffMeals:output_type -> schulkern.meals.v1.BookStaffMealsResponse
+	14, // 50: schulkern.meals.v1.StaffMealService.CancelStaffMeal:output_type -> schulkern.meals.v1.CancelStaffMealResponse
+	16, // 51: schulkern.meals.v1.StaffMealService.SaveStaffSubscription:output_type -> schulkern.meals.v1.SaveStaffSubscriptionResponse
+	19, // 52: schulkern.meals.v1.StaffMealService.GetStaffMealOverview:output_type -> schulkern.meals.v1.GetStaffMealOverviewResponse
+	46, // [46:53] is the sub-list for method output_type
+	39, // [39:46] is the sub-list for method input_type
+	39, // [39:39] is the sub-list for extension type_name
+	39, // [39:39] is the sub-list for extension extendee
+	0,  // [0:39] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_meals_v1_menu_proto_init() }
@@ -1289,7 +1801,7 @@ func file_schulkern_meals_v1_menu_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_meals_v1_menu_proto_rawDesc), len(file_schulkern_meals_v1_menu_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   17,
+			NumMessages:   21,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

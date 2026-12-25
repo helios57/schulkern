@@ -53,6 +53,8 @@ type state struct {
 	overrides     map[string]override // by day
 	lines         []line
 	site          string // of the student's class
+	// adult is whose lunch it is when it is no pupil's (weekly.go).
+	adult *adult
 	// hidden are the days whose absence the reader must not learn of (readFor); nil for whoever may know all of it.
 	hidden map[string]bool
 }
@@ -158,7 +160,7 @@ func (st *state) meal(d time.Time) (meal, bool) {
 
 func (st *state) wire(now time.Time, r rules, c caller) *mealsv1.StudentMeals {
 	today := dayOf(now)
-	out := &mealsv1.StudentMeals{StudentId: st.id, FirstName: st.firstName, LastName: st.lastName, ShowsBilling: c.billing, SiteId: st.site}
+	out := &mealsv1.StudentMeals{StudentId: st.id, FirstName: st.firstName, LastName: st.lastName, ShowsBilling: c.billing, SiteId: st.site, MayWeekdays: (c.staff || !r.ByOffice) && !c.byPhone}
 	list := st.coming(today)
 	for _, x := range list {
 		w := wireSubscription(x)
@@ -166,13 +168,14 @@ func (st *state) wire(now time.Time, r rules, c caller) *mealsv1.StudentMeals {
 		if c.staff {
 			w.DiscountReason, w.NotServedWeekdays = x.Reason, notServed(r, x, today).List()
 		}
+		w.WeekdaysUnconfirmed = w.WeekdaysUnconfirmed && (c.staff || !r.ByOffice)
 		if !c.billing {
 			// What the lunch costs is for who pays it: neither the reduction nor a waiver shows to anyone else.
 			w.DiscountHundredths = 0
 		}
 		out.Subscriptions = append(out.Subscriptions, w)
 	}
-	if len(list) > 0 && list[len(list)-1].Last == nil {
+	if len(list) > 0 && list[len(list)-1].Last == nil && (c.staff || !r.ByOffice) {
 		out.EndDays = st.endDays(list[len(list)-1], r.openDay(now))
 	}
 	for d := today.AddDate(0, 0, -daysBack); !d.After(today.AddDate(0, 0, daysAhead)); d = d.AddDate(0, 0, 1) {
@@ -196,7 +199,7 @@ func (st *state) wire(now time.Time, r rules, c caller) *mealsv1.StudentMeals {
 		out.Days = append(out.Days, day)
 	}
 	if c.billing {
-		out.Lines, out.TotalRappen = st.wireLines(today)
+		out.Lines, out.TotalRappen = st.wireLines(today, c.waives)
 	}
 	if c.byPhone {
 		out.ByPhone, out.EndDays = true, nil
@@ -221,13 +224,18 @@ func (st *state) endDays(s subscription, open time.Time) (out []*commonv1.LocalD
 }
 
 // wireLines are the lines since the school year before the one of today ended, with their sum.
-func (st *state) wireLines(today time.Time) (out []*mealsv1.MealLine, total int64) {
+func (st *state) wireLines(today time.Time, waives bool) (out []*mealsv1.MealLine, total int64) {
 	floor := st.floor(today)
 	for _, l := range st.lines {
 		if l.Service.To.Before(floor) {
 			continue
 		}
-		out = append(out, st.wireLine(l))
+		w := st.wireLine(l)
+		if w.FlatWeekdays > 0 && l.Unit > 0 && l.Kind == LineSubscription {
+			_, open := st.billedMonth(l.Service.From)
+			w.CanWaive = waives && open
+		}
+		out = append(out, w)
 		total += l.Amount
 	}
 	return out, total
@@ -250,6 +258,11 @@ func (st *state) wireLine(l line) *mealsv1.MealLine {
 		w.Kind = mealsv1.MealLineKind_MEAL_LINE_KIND_SINGLE
 	}
 	a, ok := parseAccount(l.Account)
+	if ok && a.Kind == accountFlat {
+		w.Period = mealsv1.MealPeriod_MEAL_PERIOD_MONTH
+		w.FlatWeekdays = int32(max(1, st.flatDays(l.Service.From)))
+		return w
+	}
 	if !ok || a.Kind == accountDay || l.Kind == LineGoodwill {
 		return w
 	}

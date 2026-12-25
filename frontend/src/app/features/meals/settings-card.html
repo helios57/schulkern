@@ -78,6 +78,84 @@
           </sk-field>
         </div>
         <fieldset class="sk-ml-set">
+          <legend class="sk-label">{{ i18n.t('meals.set.by.ask') }}</legend>
+          <div class="sk-ml-days">
+            @for (o of enteredBy; track o.id) {
+              <label class="sk-check">
+                <input
+                  type="radio"
+                  name="ml-by"
+                  [checked]="d.weekdaysBy === o.id"
+                  (change)="set({ weekdaysBy: o.id })"
+                  [attr.data-e2e]="`settings.meals.by-${o.id}`"
+                />
+                {{ i18n.t(o.key) }}
+              </label>
+            }
+          </div>
+          <p class="sk-help">{{ i18n.t('meals.set.by.help') }}</p>
+        </fieldset>
+        <fieldset class="sk-ml-set">
+          <legend class="sk-label">{{ i18n.t('meals.set.mode') }}</legend>
+          <div class="sk-ml-days">
+            @for (o of modes; track o.id) {
+              <label class="sk-check">
+                <input
+                  type="radio"
+                  name="ml-mode"
+                  [checked]="d.mode === o.id"
+                  (change)="set({ mode: o.id })"
+                  [attr.data-e2e]="`settings.meals.mode-${o.id}`"
+                />
+                {{ i18n.t(o.key) }}
+              </label>
+            }
+          </div>
+          @if (d.mode === Mode.MEAL_BILLING_MODE_FLAT) {
+            <div class="sk-ml-rates" role="group" [attr.aria-label]="i18n.t('meals.set.mode.flat')">
+              <span></span>
+              <span class="sk-xs sk-muted">{{ i18n.t('meals.set.rate.pupil') }}</span>
+              <span class="sk-xs sk-muted">{{ i18n.t('meals.set.rate.staff') }}</span>
+              @for (r of d.rates; track $index) {
+                <span class="sk-sm">{{ rateLabel($index) }}</span>
+                <input
+                  class="sk-input sk-num"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  [attr.aria-label]="entryLabel($index, false)"
+                  [value]="r.price"
+                  (input)="setRate($index, { price: value($event) })"
+                  [attr.data-e2e]="`settings.meals.rate-${$index}`"
+                />
+                <input
+                  class="sk-input sk-num"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  [attr.aria-label]="entryLabel($index, true)"
+                  [value]="r.staff"
+                  (input)="setRate($index, { staff: value($event) })"
+                  [attr.data-e2e]="`settings.meals.staffRate-${$index}`"
+                />
+              }
+            </div>
+            @if (errors().rates; as key) {
+              <p class="sk-error" role="alert"><sk-icon name="alert" />{{ i18n.t(key) }}</p>
+            }
+            <p class="sk-help">{{ i18n.t('meals.set.mode.flat.help') }}</p>
+          } @else if (d.mode === Mode.MEAL_BILLING_MODE_NONE) {
+            <p class="sk-help" data-e2e="settings.meals.mode.none.help">{{ i18n.t('meals.set.mode.none.help') }}</p>
+          }
+          <sk-field [label]="i18n.t('meals.set.mode.month')" [help]="i18n.t('meals.set.mode.month.help')">
+            <select skInput (change)="set({ billingFrom: value($event) })" data-e2e="settings.meals.billingFrom">
+              @for (m of months(); track m.id) {
+                <option [value]="m.id" [selected]="m.id === d.billingFrom">{{ m.text }}</option>
+              }
+            </select>
+          </sk-field>
+        </fieldset>
+        <fieldset class="sk-ml-set">
           <legend class="sk-label">{{ i18n.t('meals.set.periods.pick') }}</legend>
           <div class="sk-ml-days">
             @for (p of allPeriods; track p) {

@@ -57,6 +57,17 @@ const (
 	// MealBillMonth takes {month} and {year}, MealBillQuarter {quarter} and {year}.
 	MealBillMonth   Key = "meals.bill.month"
 	MealBillQuarter Key = "meals.bill.quarter"
+	// MealBillFlat takes {month} and {year}: a month at the flat rate. MealBillFlatDay and MealBillFlatDays ({n}) are its weekdays.
+	MealBillFlat     Key = "meals.bill.flat"
+	MealBillFlatDay  Key = "meals.bill.flat_day"
+	MealBillFlatDays Key = "meals.bill.flat_days"
+	// NoticeMealWaivedMonth takes {student} and {after} (the month).
+	NoticeMealWaivedMonth Key = "notice.meals.waived_month"
+	// NoticeMealWeekly and NoticeMealWeeklyEnds take {after} (the weekdays) and {subject} (the first day), NoticeMealWeeklyChanged also {before}: the
+	// lunch of a member of the staff.
+	NoticeMealWeekly        Key = "notice.meals.weekly"
+	NoticeMealWeeklyChanged Key = "notice.meals.weekly_changed"
+	NoticeMealWeeklyEnds    Key = "notice.meals.weekly_ends"
 	// MealBillGoodwill is a waived meal.
 	MealBillGoodwill Key = "meals.bill.goodwill"
 	// MealBillSingle is a single meal outside a subscription.
@@ -169,6 +180,13 @@ var mealCatalogs = map[Locale]map[Key]string{
 		MealBillEaster:             "Mittagstisch {day} bis Ostern",
 		MealBillMonth:              "Mittagstisch {month} {year}",
 		MealBillQuarter:            "Mittagstisch {quarter}. Quartal {year}",
+		MealBillFlat:               "Mittagstisch Pauschale {month} {year}",
+		MealBillFlatDay:            "1 Wochentag",
+		MealBillFlatDays:           "{n} Wochentage",
+		NoticeMealWaivedMonth:      "Der Mittagstisch von {student} im {after} wird nicht verrechnet.",
+		NoticeMealWeekly:           "Du bist ab {subject} jede Woche für das Mittagessen angemeldet: {after}.",
+		NoticeMealWeeklyChanged:    "Dein Mittagessen ändert ab {subject}: {after} statt {before}.",
+		NoticeMealWeeklyEnds:       "Dein wöchentliches Mittagessen endet, ab {subject} bist du nicht mehr angemeldet.",
 		MealBillGoodwill:           "Mittagstisch, Kulanz",
 		MealBillMore:               "{line}, zusätzliche Mahlzeiten",
 		MealBillFewer:              "{line}, Gutschrift",
@@ -211,6 +229,13 @@ var mealCatalogs = map[Locale]map[Key]string{
 		MealBillEaster:             "Repas de midi {day} jusqu’à Pâques",
 		MealBillMonth:              "Repas de midi {month} {year}",
 		MealBillQuarter:            "Repas de midi, trimestre {quarter} {year}",
+		MealBillFlat:               "Repas de midi, forfait {month} {year}",
+		MealBillFlatDay:            "1 jour par semaine",
+		MealBillFlatDays:           "{n} jours par semaine",
+		NoticeMealWaivedMonth:      "Les repas de midi de {student} en {after} ne sont pas facturés.",
+		NoticeMealWeekly:           "Dès le {subject}, tu es inscrit·e au repas de midi chaque semaine : {after}.",
+		NoticeMealWeeklyChanged:    "Ton repas de midi change dès le {subject} : {after} au lieu de {before}.",
+		NoticeMealWeeklyEnds:       "Ton repas de midi hebdomadaire prend fin : dès le {subject}, tu n’es plus inscrit·e.",
 		MealBillGoodwill:           "Repas de midi, remise à bien plaire",
 		MealBillMore:               "{line}, repas supplémentaires",
 		MealBillFewer:              "{line}, avoir",
@@ -253,6 +278,13 @@ var mealCatalogs = map[Locale]map[Key]string{
 		MealBillEaster:             "Mensa {day} fino a Pasqua",
 		MealBillMonth:              "Mensa {month} {year}",
 		MealBillQuarter:            "Mensa, {quarter}º trimestre {year}",
+		MealBillFlat:               "Mensa, forfait {month} {year}",
+		MealBillFlatDay:            "1 giorno alla settimana",
+		MealBillFlatDays:           "{n} giorni alla settimana",
+		NoticeMealWaivedMonth:      "La mensa di {student} in {after} non viene fatturata.",
+		NoticeMealWeekly:           "Dal {subject} il tuo pranzo è iscritto ogni settimana: {after}.",
+		NoticeMealWeeklyChanged:    "Il tuo pranzo cambia dal {subject}: {after} invece di {before}.",
+		NoticeMealWeeklyEnds:       "Il tuo pranzo settimanale termina: dal {subject} non c’è più un’iscrizione.",
 		MealBillGoodwill:           "Mensa, condono",
 		MealBillMore:               "{line}, pasti aggiuntivi",
 		MealBillFewer:              "{line}, accredito",
@@ -295,6 +327,13 @@ var mealCatalogs = map[Locale]map[Key]string{
 		MealBillEaster:             "Lunch {day} until Easter",
 		MealBillMonth:              "Lunch {month} {year}",
 		MealBillQuarter:            "Lunch, quarter {quarter} {year}",
+		MealBillFlat:               "Lunch, flat rate {month} {year}",
+		MealBillFlatDay:            "1 weekday",
+		MealBillFlatDays:           "{n} weekdays",
+		NoticeMealWaivedMonth:      "{student}’s lunch in {after} is not billed.",
+		NoticeMealWeekly:           "From {subject} you are signed up for lunch every week: {after}.",
+		NoticeMealWeeklyChanged:    "Your lunch changes from {subject}: {after} instead of {before}.",
+		NoticeMealWeeklyEnds:       "Your weekly lunch ends: from {subject} you are no longer signed up.",
 		MealBillGoodwill:           "Lunch, goodwill",
 		MealBillMore:               "{line}, more meals",
 		MealBillFewer:              "{line}, credit",

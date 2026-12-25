@@ -69,7 +69,8 @@ type MealServiceClient interface {
 	// INVALID_ARGUMENT "discount" for a reduction outside 0 to 100 percent and "discount_reason_required" for one without a reason,
 	// PERMISSION_DENIED "discount" for a reduction by anyone but finance and the school admin,
 	// FAILED_PRECONDITION "weekday_not_served" for a weekday on which the site serves no lunch, INVALID_ARGUMENT "site_id" for an unknown site, and
-	// "no_meals" when no meal day is left in the period. By staff the guardians are told.
+	// "no_meals" when no meal day is left in the period, and "weekdays_office" for a guardian in a school where the office alone enters the
+	// weekdays. By staff the guardians are told.
 	SubscribeMeals(ctx context.Context, in *SubscribeMealsRequest, opts ...grpc.CallOption) (*SubscribeMealsResponse, error)
 	// Changes a subscription from the first day of the plan on: the weekdays, the menu, the billing period or, by staff, the site. The
 	// meals that fall away are credited and the new ones billed, pro rata. The errors of SubscribeMeals and NOT_FOUND "subscription";
@@ -78,7 +79,8 @@ type MealServiceClient interface {
 	// on, at least as many as before; as many other weekdays than an import chose from any day. Everything else there is the office's:
 	// "mid_period:2026-12-01" names the first day of the next period, "mid_period" that the lunch ends with this one, and
 	// "short_week:2027-03-25" the last day of a part of a week in which other weekdays would be fewer meals. The change
-	// holds until a subscription begins that is planned after it, and keeps the end and the reduction the subscription has. By staff the guardians are told.
+	// holds until a subscription begins that is planned after it, and keeps the end and the reduction the subscription has. Where the office alone
+	// enters the weekdays a guardian changes the menu only, everything else is "weekdays_office". By staff the guardians are told.
 	ChangeMeals(ctx context.Context, in *ChangeMealsRequest, opts ...grpc.CallOption) (*ChangeMealsResponse, error)
 	// Ends the lunch subscription of a child on a day, inclusive; a subscription that would start later is gone with it, but never one that
 	// was exported already: "coming_billed:2026-12-01" names its first day. The billed meals that fall away are credited. INVALID_ARGUMENT "student_id", "last_day" or "message"; PERMISSION_DENIED "student";
@@ -86,11 +88,13 @@ type MealServiceClient interface {
 	// day than the end of a billing period per month or quarter: an earlier end is the office's. With the ID of a planned
 	// subscription it takes that one back instead, and the one before it goes on; "subscription_begun" when it has begun, and for a
 	// guardian also once it was exported or the running billing period would lose meals (ChangeMeals). NOT_FOUND "subscription". With the ID of an ended
-	// subscription staff take back its end: PERMISSION_DENIED "end" for a guardian, FAILED_PRECONDITION "not_ended" for one that goes on or is over. By staff the guardians are told.
+	// subscription staff take back its end: PERMISSION_DENIED "end" for a guardian, FAILED_PRECONDITION "not_ended" for one that goes on or is over. Where the
+	// office alone enters the weekdays a guardian takes back only a planned change of the menu, anything else is "weekdays_office". By staff the guardians are told.
 	EndMeals(ctx context.Context, in *EndMealsRequest, opts ...grpc.CallOption) (*EndMealsResponse, error)
 	// The students of the school, enrolled today or later, for finance and the office, who sign a child up. Others get PERMISSION_DENIED.
 	ListMealStudents(ctx context.Context, in *ListMealStudentsRequest, opts ...grpc.CallOption) (*ListMealStudentsResponse, error)
 	// Confirms the weekdays of an imported subscription (a guardian for her own child, finance and the office). NOT_FOUND: subscription.
+	// FAILED_PRECONDITION: weekdays_office for a guardian where the office alone enters them.
 	ConfirmWeekdays(ctx context.Context, in *ConfirmWeekdaysRequest, opts ...grpc.CallOption) (*ConfirmWeekdaysResponse, error)
 	// Adds a single meal on a day without one, billed as one meal, or signs the child in again for a cancelled day. INVALID_ARGUMENT
 	// "student_id", "day" or "menu"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "day_past", "after_cutoff" (a guardian after the
@@ -105,7 +109,8 @@ type MealServiceClient interface {
 	CancelMeal(ctx context.Context, in *CancelMealRequest, opts ...grpc.CallOption) (*CancelMealResponse, error)
 	// Waives a cancelled meal (*Kulanz*): a credit line, an audit entry with the reason, and a notice to the guardians
 	// with billing, never with the reason. Finance and the school admin; others get PERMISSION_DENIED. INVALID_ARGUMENT "student_id",
-	// "day", "message" or "reason_required"; FAILED_PRECONDITION "not_cancelled", "already_waived" or "not_billed".
+	// "day", "message" or "reason_required"; FAILED_PRECONDITION "not_cancelled", "already_waived" or "not_billed". With the flat rate it takes back
+	// the whole month of the day, whether a meal of it was cancelled or not.
 	WaiveMeal(ctx context.Context, in *WaiveMealRequest, opts ...grpc.CallOption) (*WaiveMealResponse, error)
 	// The kitchen list of one day: the totals per menu and who eats, by name. Never a reason, an address or an amount. Kitchen staff and
 	// the school admin; others get PERMISSION_DENIED. INVALID_ARGUMENT "day" or "site_id".
@@ -113,7 +118,8 @@ type MealServiceClient interface {
 	// The lunch settings of the school. The school admin alone (row "Meals: settings"); others get PERMISSION_DENIED.
 	GetMealSettings(ctx context.Context, in *GetMealSettingsRequest, opts ...grpc.CallOption) (*GetMealSettingsResponse, error)
 	// Saves the lunch settings, one audit row. Subscriptions stay as they are; the lines follow when a site serves other weekdays.
-	// INVALID_ARGUMENT "price", "staff_price", "cutoff", "periods", "cost_centre" or "sites"; ABORTED "stale" when someone else saved
+	// INVALID_ARGUMENT "price", "staff_price", "cutoff", "periods", "cost_centre", "sites", "weekdays_by", "billing", "rates" or "billing_from";
+	// FAILED_PRECONDITION "first_day_past", and "first_month_past" for a month that has begun; ABORTED "stale" when someone else saved
 	// since the form was opened. The school admin alone; others get PERMISSION_DENIED.
 	SaveMealSettings(ctx context.Context, in *SaveMealSettingsRequest, opts ...grpc.CallOption) (*SaveMealSettingsResponse, error)
 }
@@ -305,7 +311,8 @@ type MealServiceServer interface {
 	// INVALID_ARGUMENT "discount" for a reduction outside 0 to 100 percent and "discount_reason_required" for one without a reason,
 	// PERMISSION_DENIED "discount" for a reduction by anyone but finance and the school admin,
 	// FAILED_PRECONDITION "weekday_not_served" for a weekday on which the site serves no lunch, INVALID_ARGUMENT "site_id" for an unknown site, and
-	// "no_meals" when no meal day is left in the period. By staff the guardians are told.
+	// "no_meals" when no meal day is left in the period, and "weekdays_office" for a guardian in a school where the office alone enters the
+	// weekdays. By staff the guardians are told.
 	SubscribeMeals(context.Context, *SubscribeMealsRequest) (*SubscribeMealsResponse, error)
 	// Changes a subscription from the first day of the plan on: the weekdays, the menu, the billing period or, by staff, the site. The
 	// meals that fall away are credited and the new ones billed, pro rata. The errors of SubscribeMeals and NOT_FOUND "subscription";
@@ -314,7 +321,8 @@ type MealServiceServer interface {
 	// on, at least as many as before; as many other weekdays than an import chose from any day. Everything else there is the office's:
 	// "mid_period:2026-12-01" names the first day of the next period, "mid_period" that the lunch ends with this one, and
 	// "short_week:2027-03-25" the last day of a part of a week in which other weekdays would be fewer meals. The change
-	// holds until a subscription begins that is planned after it, and keeps the end and the reduction the subscription has. By staff the guardians are told.
+	// holds until a subscription begins that is planned after it, and keeps the end and the reduction the subscription has. Where the office alone
+	// enters the weekdays a guardian changes the menu only, everything else is "weekdays_office". By staff the guardians are told.
 	ChangeMeals(context.Context, *ChangeMealsRequest) (*ChangeMealsResponse, error)
 	// Ends the lunch subscription of a child on a day, inclusive; a subscription that would start later is gone with it, but never one that
 	// was exported already: "coming_billed:2026-12-01" names its first day. The billed meals that fall away are credited. INVALID_ARGUMENT "student_id", "last_day" or "message"; PERMISSION_DENIED "student";
@@ -322,11 +330,13 @@ type MealServiceServer interface {
 	// day than the end of a billing period per month or quarter: an earlier end is the office's. With the ID of a planned
 	// subscription it takes that one back instead, and the one before it goes on; "subscription_begun" when it has begun, and for a
 	// guardian also once it was exported or the running billing period would lose meals (ChangeMeals). NOT_FOUND "subscription". With the ID of an ended
-	// subscription staff take back its end: PERMISSION_DENIED "end" for a guardian, FAILED_PRECONDITION "not_ended" for one that goes on or is over. By staff the guardians are told.
+	// subscription staff take back its end: PERMISSION_DENIED "end" for a guardian, FAILED_PRECONDITION "not_ended" for one that goes on or is over. Where the
+	// office alone enters the weekdays a guardian takes back only a planned change of the menu, anything else is "weekdays_office". By staff the guardians are told.
 	EndMeals(context.Context, *EndMealsRequest) (*EndMealsResponse, error)
 	// The students of the school, enrolled today or later, for finance and the office, who sign a child up. Others get PERMISSION_DENIED.
 	ListMealStudents(context.Context, *ListMealStudentsRequest) (*ListMealStudentsResponse, error)
 	// Confirms the weekdays of an imported subscription (a guardian for her own child, finance and the office). NOT_FOUND: subscription.
+	// FAILED_PRECONDITION: weekdays_office for a guardian where the office alone enters them.
 	ConfirmWeekdays(context.Context, *ConfirmWeekdaysRequest) (*ConfirmWeekdaysResponse, error)
 	// Adds a single meal on a day without one, billed as one meal, or signs the child in again for a cancelled day. INVALID_ARGUMENT
 	// "student_id", "day" or "menu"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "day_past", "after_cutoff" (a guardian after the
@@ -341,7 +351,8 @@ type MealServiceServer interface {
 	CancelMeal(context.Context, *CancelMealRequest) (*CancelMealResponse, error)
 	// Waives a cancelled meal (*Kulanz*): a credit line, an audit entry with the reason, and a notice to the guardians
 	// with billing, never with the reason. Finance and the school admin; others get PERMISSION_DENIED. INVALID_ARGUMENT "student_id",
-	// "day", "message" or "reason_required"; FAILED_PRECONDITION "not_cancelled", "already_waived" or "not_billed".
+	// "day", "message" or "reason_required"; FAILED_PRECONDITION "not_cancelled", "already_waived" or "not_billed". With the flat rate it takes back
+	// the whole month of the day, whether a meal of it was cancelled or not.
 	WaiveMeal(context.Context, *WaiveMealRequest) (*WaiveMealResponse, error)
 	// The kitchen list of one day: the totals per menu and who eats, by name. Never a reason, an address or an amount. Kitchen staff and
 	// the school admin; others get PERMISSION_DENIED. INVALID_ARGUMENT "day" or "site_id".
@@ -349,7 +360,8 @@ type MealServiceServer interface {
 	// The lunch settings of the school. The school admin alone (row "Meals: settings"); others get PERMISSION_DENIED.
 	GetMealSettings(context.Context, *GetMealSettingsRequest) (*GetMealSettingsResponse, error)
 	// Saves the lunch settings, one audit row. Subscriptions stay as they are; the lines follow when a site serves other weekdays.
-	// INVALID_ARGUMENT "price", "staff_price", "cutoff", "periods", "cost_centre" or "sites"; ABORTED "stale" when someone else saved
+	// INVALID_ARGUMENT "price", "staff_price", "cutoff", "periods", "cost_centre", "sites", "weekdays_by", "billing", "rates" or "billing_from";
+	// FAILED_PRECONDITION "first_day_past", and "first_month_past" for a month that has begun; ABORTED "stale" when someone else saved
 	// since the form was opened. The school admin alone; others get PERMISSION_DENIED.
 	SaveMealSettings(context.Context, *SaveMealSettingsRequest) (*SaveMealSettingsResponse, error)
 	mustEmbedUnimplementedMealServiceServer()

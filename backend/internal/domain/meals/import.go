@@ -192,7 +192,7 @@ func evaluate(ctx context.Context, tx pgx.Tx, now time.Time, csv []byte, lock bo
 		case slices.ContainsFunc(st.subscriptions, func(x subscription) bool { return x.Last == nil || !x.Last.Before(first) }):
 			out.problem(row.Line, "", "exists", name, "")
 			taken[id] = true
-		case len(st.quote(sub)) == 0:
+		case !st.eatsAtAll(sub):
 			out.problem(row.Line, "", "no_meals", name, "")
 		default:
 			taken[id] = true
@@ -491,6 +491,9 @@ func (s *Service) ConfirmWeekdays(ctx context.Context, req *mealsv1.ConfirmWeekd
 		r, err := readRules(ctx, tx, true)
 		if err != nil {
 			return err
+		}
+		if !c.staff && r.ByOffice {
+			return refused("weekdays_office")
 		}
 		if err := lockStudent(ctx, tx, req.GetStudentId()); err != nil {
 			return err

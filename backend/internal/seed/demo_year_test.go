@@ -690,7 +690,7 @@ func TestReset_afterTheLunchWasUsed(t *testing.T) {
 	// The same lunch as on a demo nobody used: the families, the kitchen's weeks, the staff and what is billed.
 	fresh := testfx.NewPool(t)
 	resetAt(t, fresh, now.AddDate(0, 0, 1))
-	for table, seeded := range map[string]bool{"meal_subscriptions": true, "meal_day_overrides": true, "billable_lines": true, "staff_meals": true, "menus": true, "menu_dishes": true,
+	for table, seeded := range map[string]bool{"meal_subscriptions": true, "meal_day_overrides": true, "billable_lines": true, "staff_meals": true, "staff_subscriptions": true, "meal_billing": true, "meal_flat_rates": true, "menus": true, "menu_dishes": true,
 		"meal_weekdays": false, "export_runs": false, "sync_runs": false, "sync_issues": false} {
 		count := `SELECT count(*)::int FROM ` + table
 		if n, want := one[int](t, pool, count), one[int](t, fresh, count); n != want || (want > 0) != seeded {
@@ -705,7 +705,7 @@ func TestReset_afterTheLunchWasUsed(t *testing.T) {
 	if n := one[int](t, pool, `SELECT count(*)::int FROM notifications WHERE kind LIKE 'meals.%'`); n != 0 {
 		t.Errorf("%d notices of the lunch", n)
 	}
-	if got := one[string](t, pool, `SELECT (SELECT string_agg(price_rappen || ' ' || staff_price_rappen, ',') FROM meal_prices) || ' ' || to_char(cutoff, 'HH24:MI') || ' ' || cardinality(periods) || ' ' || cost_centre FROM meal_settings`); got != "950 475 08:00 3 Verpflegung" {
+	if got := one[string](t, pool, `SELECT (SELECT string_agg(price_rappen || ' ' || staff_price_rappen, ',') FROM meal_prices) || ' ' || to_char(cutoff, 'HH24:MI') || ' ' || cardinality(periods) || ' ' || cost_centre || ' ' || weekdays_by FROM meal_settings`); got != "950 475 08:00 3 Verpflegung OFFICE" {
 		t.Errorf("the settings of the lunch: %s", got)
 	}
 }

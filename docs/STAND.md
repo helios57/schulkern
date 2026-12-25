@@ -116,9 +116,12 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 
 ### Mittagstisch (grösster Teil)
 
-Auf der Demo ist dieser Teil eingeschaltet, mit erfundenen Abos, Abmeldungen und einem Menüplan für diese und die nächste Woche. Beim Menüplan fehlt noch eine Bezeichnung.
+Auf der Demo ist dieser Teil eingeschaltet, mit erfundenen Abos, Abmeldungen, einer Pauschale pro Monat und einem Menüplan für diese und die nächste Woche. Die Wochentage trägt dort das Büro ein. Beim Menüplan fehlt noch eine Bezeichnung.
 
 - **Abos:** Eltern melden ihr Kind pro Wochentag an, melden einzelne Tage ab oder an und sehen, was es kostet. Das Büro kann ein Abo ändern, einen Rabatt geben oder ein abgemeldetes Essen nicht verrechnen und schreibt den Grund dazu.
+- **Wer die Wochentage einträgt:** Die Schule stellt ein, ob die Familien die Wochentage selbst wählen oder nur das Büro. Einzelne Tage melden die Eltern immer selbst ab oder an.
+- **Verrechnung:** pro Mahlzeit, als Pauschale pro Monat nach der Anzahl Wochentage oder gar nicht in Schulkern. Bei der Pauschale ändern Absenzen, Ferien und einzelne Tage nichts am Betrag.
+- **Personal:** Mitarbeitende essen an festen Wochentagen und melden einzelne Tage selbst ab. Wer im Einsatzplan abwesend ist, ist auch vom Mittagessen abgemeldet. Das geht auch für Personen ohne Login; ihr Essen geht auf eine Kostenstelle.
 - **Küche:** Die Küchenliste zeigt, wer isst, auch auf einem Tablet, das ohne Person angemeldet ist.
 - **Buchhaltung:** Die Mittagessen eines Monats lassen sich als Datei herunterladen, jede Zeile genau einmal. Die Abos der bisherigen Liste werden einmal eingelesen.
 

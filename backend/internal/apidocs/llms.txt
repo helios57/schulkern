@@ -704,9 +704,10 @@
 ### StaffMealService
 
 - /api/v1/schulkern.meals.v1.StaffMealService/BookStaffMeals  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Books a meal for the caller, for a guest, or both, on one day.
-- /api/v1/schulkern.meals.v1.StaffMealService/CancelStaffMeal  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Cancels one of the caller's bookings: before the cutoff its line goes, after it the line stays.
-- /api/v1/schulkern.meals.v1.StaffMealService/GetMyStaffMeals  [read only; roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: The caller's own coming bookings, hers and her guests', with what the form needs.
+- /api/v1/schulkern.meals.v1.StaffMealService/CancelStaffMeal  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Cancels one of the caller's bookings, or a day of her weekly lunch: before the cutoff its line goes, after it the line stays.
+- /api/v1/schulkern.meals.v1.StaffMealService/GetMyStaffMeals  [read only; roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: The caller's own coming bookings, hers and her guests', her weekly lunch and what the form needs.
 - /api/v1/schulkern.meals.v1.StaffMealService/GetStaffMealOverview  [read only; roles SECRETARY,FINANCE_ADMIN,SCHOOL_ADMIN]: The staff and guest meals of a month that are billed, by date, limited to a site or not.
+- /api/v1/schulkern.meals.v1.StaffMealService/SaveStaffSubscription  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Enters the weekly lunch of a person from a day on: the weekdays, the menu and the site; what was planned for later goes, and no weekday ends it.
 
 ### AttendanceService
 

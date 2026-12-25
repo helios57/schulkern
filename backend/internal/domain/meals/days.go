@@ -12,6 +12,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/session"
 	mealsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 )
 
@@ -265,6 +266,12 @@ func (s *Service) WaiveMeal(ctx context.Context, req *mealsv1.WaiveMealRequest) 
 		if err != nil {
 			return err
 		}
+		if month, ok := st.billedMonth(day); ok {
+			return s.waiveMonth(ctx, tx, now, st, r, p, month, reason, message, func() (err error) {
+				out.Student, err = answer(ctx, tx, now, r, c, st.id)
+				return err
+			})
+		}
 		v, o := st.dayFor(day), st.overrides[iso(day)]
 		switch {
 		case v.CancelledAt == nil:
@@ -314,4 +321,24 @@ func (s *Service) WaiveMeal(ctx context.Context, req *mealsv1.WaiveMealRequest) 
 		return nil, err
 	}
 	return out, nil
+}
+
+// waiveMonth takes a month at the flat rate back as a whole. It is about no day, so nobody learns of an absence by it.
+func (s *Service) waiveMonth(ctx context.Context, tx pgx.Tx, now time.Time, st *state, r rules, p session.Principal, month account, reason, message string, answer func() error) error {
+	b := st.balance(month)
+	span, _ := st.calendar.span(month)
+	if _, err := s.settle(ctx, tx, now, st.id, r, p.UserID, span.From); err != nil {
+		return err
+	}
+	if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.MealWaived, SubjectKind: audit.KindStudent,
+		SubjectID: st.id, Field: "meal", Before: month.Start[:len("2006-01")], After: strconv.FormatInt(-b.total, 10), Reason: reason, Override: true}); err != nil {
+		return err
+	}
+	if err := tell(ctx, tx, now, p.UserID, st.id, KindWaivedMonth, notify.Params{After: month.Start, Message: message}, true); err != nil {
+		return err
+	}
+	if err := announce(ctx, tx, now, st.id, span.From, span.To); err != nil {
+		return err
+	}
+	return answer()
 }

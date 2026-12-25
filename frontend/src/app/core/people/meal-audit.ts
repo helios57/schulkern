@@ -64,6 +64,9 @@ export function mealChange(
 ): string | undefined {
   switch (entry.action) {
     case 'MEAL_WAIVED':
+      // A month at the flat rate: "2027-02".
+      if (entry.before.length === 7)
+        return i18n.t('people.trail.change.mealMonthWaived', { month: day(entry.before), amount: chf(entry.after) });
       return i18n.t('people.trail.change.mealWaived', { day: day(entry.before), amount: chf(entry.after) });
     case 'MEAL_LINES_EXPORTED': {
       const p = pairs(entry.after);
@@ -92,6 +95,15 @@ export function mealChange(
     case 'MEAL_SUBSCRIBED': {
       const p = pairs(entry.after);
       return i18n.t('people.trail.change.mealSubscribed', { from: day(p['from'] ?? ''), plan: plan(i18n, p) });
+    }
+    // The weekly lunch of a member of the staff, entered by the office (slice 7B.6): the weekdays, none is the end of it.
+    case 'STAFF_LUNCH_SAVED': {
+      const p = pairs(entry.after);
+      return i18n.t('people.trail.change.mealChanged', {
+        from: day(p['from'] ?? ''),
+        plan: plan(i18n, p) || '–',
+        before: plan(i18n, { days: entry.before }) || '–',
+      });
     }
     case 'MEAL_SUBSCRIPTION_CHANGED': {
       const p = pairs(entry.after);

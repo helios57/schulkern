@@ -169,7 +169,7 @@
 
 ### `UJ-03.S90` — The Lunch of the Staff, by Weekday
 1. **Action:** Under *Mittagstisch → Personal und Gäste* `UP-12` enters for `UP-04` lunch on Tuesday and Thursday at *Lernwil*, vegetarian. He cancels Thursday himself and adds the Friday; for the week after he is entered as away in the staff plan (screens: `StaffMeals`, `Kitchen`).
-2. **Expected:** `UP-04` is told and reads his weekdays under *Mein Essen*, with the cutoff; the kitchen counts him on Tuesday and Friday, not on Thursday, and in the week after on no day. He pays the staff price, or the staff flat rate of the month.
+2. **Expected:** `UP-04` is told and reads his weekdays under *Mein Essen*, with the cutoff; the kitchen counts him on Tuesday and Friday, not on Thursday, and in the week after on no day. He pays the staff price for the days on which he eats, or the staff flat rate of the month. The weekdays are the office's: his own call to change them is refused.
 
 ## Edge Cases
 

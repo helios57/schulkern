@@ -1,0 +1,144 @@
+@if (failed()) {
+  <p class="sk-error" role="alert">{{ i18n.t('meals.error.load') }}</p>
+}
+@if (data(); as d) {
+  @if (d.subscriptions.length > 0 || d.mayWeekdays) {
+    <section class="sk-card sk-ml-card" aria-labelledby="ml-t-weekly" data-e2e="staff.weekly">
+      <h2 class="sk-h3" id="ml-t-weekly">
+        {{ own() ? i18n.t('meals.weekly.title') : i18n.t('meals.weekly.title.of', { name: d.name }) }}
+      </h2>
+      @for (l of lines(); track l.id) {
+        <p class="sk-m0 sk-strong" data-e2e="staff.weekly.line">{{ l.text }}</p>
+      } @empty {
+        <p class="sk-m0 sk-muted">{{ i18n.t('meals.weekly.none') }}</p>
+      }
+      <p class="sk-help">
+        @if (!d.mayWeekdays) {
+          {{ i18n.t('meals.byOffice') }}
+        }
+        {{ i18n.t('meals.weekly.away') }}
+        @if (d.withoutLogin) {
+          {{ i18n.t('meals.weekly.costCentre') }}
+        }
+      </p>
+      @if (draft(); as f) {
+        <form class="sk-form" (submit)="save($event)" data-e2e="staff.weekly.form">
+          <fieldset class="sk-ml-set">
+            <legend class="sk-label">{{ i18n.t('meals.form.weekdays') }}</legend>
+            <div class="sk-ml-days">
+              @for (day of allWeekdays; track day) {
+                <label class="sk-check"
+                  ><input
+                    type="checkbox"
+                    [checked]="f.weekdays.includes(day)"
+                    (change)="toggle(day)"
+                    [attr.data-e2e]="`staff.weekly.day-${day}`"
+                  />{{ dayName(day) }}</label
+                >
+              }
+            </div>
+          </fieldset>
+          <div class="sk-seg sk-ml-seg" role="group" [attr.aria-label]="i18n.t('meals.form.menu')">
+            @for (m of menus; track m) {
+              <button
+                type="button"
+                [attr.aria-pressed]="f.menu === m"
+                (click)="set({ menu: m })"
+                [attr.data-e2e]="`staff.weekly.menu-${m}`"
+              >
+                {{ menuLabel(m) }}
+              </button>
+            }
+          </div>
+          <div class="sk-fieldrow">
+            @if (sites().length > 0) {
+              <sk-field [label]="i18n.t('meals.site')">
+                <select skInput (change)="set({ siteId: value($event) })" data-e2e="staff.weekly.site">
+                  @for (s of sites(); track s.siteId) {
+                    <option [value]="s.siteId" [selected]="s.siteId === f.siteId">{{ s.name }}</option>
+                  }
+                </select>
+              </sk-field>
+            }
+            <sk-field [label]="i18n.t('meals.form.from')" [error]="dateError()">
+              <input
+                skInput
+                class="sk-num"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [value]="f.first"
+                (input)="set({ first: value($event) })"
+                data-e2e="staff.weekly.first"
+              />
+            </sk-field>
+          </div>
+          @if (refused()) {
+            <sk-not-served [rules]="d.rules!" [siteId]="f.siteId" />
+          }
+          @if (!own() && !d.withoutLogin) {
+            <div class="sk-notice-line" role="note" data-e2e="staff.weekly.told">
+              <sk-icon name="bell" /><span>{{ i18n.t('meals.told.one', { names: d.name }) }}</span>
+            </div>
+          }
+          <div class="sk-actions">
+            <button skButton (click)="draft.set(undefined)" data-e2e="staff.weekly.cancel">
+              {{ i18n.t('meals.cancel') }}
+            </button>
+            <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="staff.weekly.save">
+              {{ i18n.t('meals.save') }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        <div class="sk-actions">
+          @if (d.mayWeekdays) {
+            <button skButton (click)="open()" data-e2e="staff.weekly.edit">
+              <sk-icon name="edit" />{{ i18n.t('meals.weekly.edit') }}
+            </button>
+          }
+          @if (!own()) {
+            <button skButton variant="ghost" (click)="closed.emit()" data-e2e="staff.weekly.close">
+              {{ i18n.t('meals.weekly.close') }}
+            </button>
+          }
+        </div>
+        @if (d.days.length > 0) {
+          <ul class="sk-ml-list">
+            @for (m of days(); track title(m)) {
+              <li data-e2e="staff.weekly.meal">
+                <span class="sk-ml-main"
+                  ><span class="sk-sm sk-strong sk-num">{{ title(m) }}</span></span
+                >
+                @if (m.away) {
+                  <span skChip>{{ i18n.t('meals.weekly.isAway') }}</span>
+                } @else if (m.cancelled) {
+                  <span skChip><sk-icon name="minus" />{{ i18n.t('meals.days.off') }}</span>
+                }
+                @if ((m.open || !own()) && !m.away) {
+                  <button
+                    skButton
+                    [disabled]="busy()"
+                    [attr.aria-label]="
+                      i18n.t(m.cancelled ? 'meals.days.signIn.label' : 'meals.days.cancel.label', { day: title(m) })
+                    "
+                    (click)="m.cancelled ? again(m) : without(m)"
+                    data-e2e="staff.weekly.toggle"
+                  >
+                    {{ i18n.t(m.cancelled ? 'meals.days.signIn' : 'meals.days.cancel') }}
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+          @if (hidden() > 0) {
+            <button skButton variant="ghost" (click)="all.set(true)" data-e2e="staff.weekly.more">
+              {{ i18n.t(hidden() === 1 ? 'meals.days.more.one' : 'meals.days.more', { n: hidden() }) }}
+            </button>
+          }
+        }
+      }
+      <sk-save-note okId="staff.weekly.note" badId="staff.weekly.error" [saved]="note()" [failed]="error()" />
+    </section>
+  }
+}

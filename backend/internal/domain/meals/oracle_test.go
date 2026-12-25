@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"math/bits"
 	"slices"
 	"strings"
 	"testing"
@@ -66,6 +67,29 @@ type record struct {
 	price  timeline
 	school timeline            // the weekdays while the school has no site, as bits
 	sites  map[string]timeline // by site; the oldest is the first ID
+	modes  []billedAs          // how the lunch is billed, by month, the last one first; empty for per meal
+}
+
+// billedAs is how the lunch is billed from the beginning of a month on: "FLAT" with the amounts for 0 to 5 weekdays, "NONE" or "PER_MEAL".
+type billedAs struct {
+	from  time.Time
+	mode  string
+	rates [6]int64
+}
+
+func (r *record) mode(d time.Time) billedAs {
+	for _, m := range r.modes {
+		if !m.from.After(d) {
+			return m
+		}
+	}
+	return billedAs{mode: "PER_MEAL"}
+}
+
+// bill records another way to bill from a month on, in place of whatever was planned for later.
+func (r *record) bill(m billedAs) {
+	r.modes = slices.DeleteFunc(r.modes, func(x billedAs) bool { return !x.from.Before(m.from) })
+	r.modes = append([]billedAs{m}, r.modes...)
 }
 
 func newRecord() *record {
@@ -197,7 +221,9 @@ func (l *lunch) balanced(r *record, what string) {
 		Credit        bool
 		From, To      time.Time
 		Days          []time.Time
-	}](l, `SELECT account_key, coalesce(site_id::text, ''), quantity, unit_rappen, amount_rappen, kind = 'meals.goodwill' OR unit_rappen < 0, service_from, service_to, service_days
+		Kept          bool
+	}](l, `SELECT account_key, coalesce(site_id::text, ''), quantity, unit_rappen, amount_rappen, kind = 'meals.goodwill' OR unit_rappen < 0, service_from, service_to, service_days,
+		       kind = 'meals.goodwill' OR consumed_at IS NOT NULL
 		FROM billable_lines WHERE student_id = $1::uuid`, l.leo)
 	in := func(list []spanOf, d time.Time) (spanOf, bool) {
 		i := slices.IndexFunc(list, func(s spanOf) bool { return s.holds(d) })
@@ -213,9 +239,9 @@ func (l *lunch) balanced(r *record, what string) {
 			floor = y.From
 		}
 	}
-	known := map[string]bool{}
+	known, kept := map[string]bool{}, map[string]bool{}
 	for _, x := range lines {
-		known[x.Account] = true
+		known[x.Account], kept[x.Account] = true, kept[x.Account] || x.Kept
 	}
 	want := map[string]*cost{}
 	add := func(key, site string, d time.Time, price, share int64) {
@@ -232,6 +258,51 @@ func (l *lunch) balanced(r *record, what string) {
 		}
 	}
 	closed := func(end time.Time) bool { return end.Before(floor) }
+	// first is the first day with a meal of a subscription in the month of the day: it alone decides what a month at the flat rate costs.
+	eats := func(d time.Time) (int, int, bool) {
+		_, ok := in(years, d)
+		_, off := in(holidays, d)
+		_, there := in(enrolled, d)
+		weekday := (int(d.Weekday()) + 6) % 7
+		if !ok || off || !there || weekday > 4 {
+			return 0, 0, false
+		}
+		for i, s := range subs {
+			if served := s.Weekdays & r.weekdays(s.Site).at(d); s.holds(d) && served&(1<<weekday) != 0 {
+				return i, bits.OnesCount64(uint64(served)), true
+			}
+		}
+		return 0, 0, false
+	}
+	first := func(month time.Time) (time.Time, int, int) {
+		for d := month; d.Month() == month.Month(); d = d.AddDate(0, 0, 1) {
+			if i, n, ok := eats(d); ok {
+				return d, i, n
+			}
+		}
+		return time.Time{}, 0, 0
+	}
+	for month := horizon.AddDate(0, 0, 1-horizon.Day()); index(month) < horizonDays-31; month = month.AddDate(0, 1, 0) {
+		if r.mode(month).mode != "FLAT" || month.Before(horizon) {
+			continue
+		}
+		key := "FLAT:" + month.Format("2006-01")
+		d, i, n := first(month)
+		if d.IsZero() || r.mode(month).rates[n] == 0 || closed(month.AddDate(0, 1, -1)) {
+			continue
+		}
+		if begun := slices.ContainsFunc(subs, func(s struct {
+			Weekdays int64
+			Kind     string
+			spanOf
+			Site     string
+			Discount int64
+		}) bool {
+			return !month.After(s.To) && !month.AddDate(0, 1, -1).Before(s.From) && (!month.After(today) || !month.After(s.From))
+		}); begun || known[key] {
+			want[key] = &cost{exact: r.mode(month).rates[n] * (10000 - subs[i].Discount), meals: map[string]int{r.site(subs[i].Site): 1}, days: map[string]int{d.Format(time.DateOnly): 1}}
+		}
+	}
 	for d := horizon; index(d) < horizonDays; d = d.AddDate(0, 0, 1) {
 		year, ok := in(years, d)
 		_, off := in(holidays, d)
@@ -246,6 +317,9 @@ func (l *lunch) balanced(r *record, what string) {
 				continue
 			}
 			eaten = true
+			if r.mode(d).mode != "PER_MEAL" {
+				continue
+			}
 			key, begins, ends := fmt.Sprintf("%s:%d:%d", s.Kind, year.From.Year(), weekday+1), year.From, year.To
 			if s.Kind == "MONTH" || s.Kind == "QUARTER" {
 				begins = time.Date(d.Year(), d.Month(), 1, 0, 0, 0, 0, time.UTC)
@@ -262,7 +336,17 @@ func (l *lunch) balanced(r *record, what string) {
 			}
 		}
 		if o := single[d.Format(time.DateOnly)]; o.Extra && !eaten && !closed(d) && r.weekdays(o.Site).at(d)&(1<<weekday) != 0 {
-			add("DAY:"+d.Format(time.DateOnly), r.site(o.Site), d, r.price.at(d), 10000)
+			price := r.price.at(d)
+			switch m := r.mode(d); m.mode {
+			case "NONE":
+				continue
+			case "FLAT":
+				if with, _, _ := first(d.AddDate(0, 0, 1-d.Day())); !with.IsZero() || m.rates[0] == 0 {
+					continue
+				}
+				price = m.rates[0]
+			}
+			add("DAY:"+d.Format(time.DateOnly), r.site(o.Site), d, price, 10000)
 		}
 	}
 	type bill struct {
@@ -299,7 +383,7 @@ func (l *lunch) balanced(r *record, what string) {
 		for _, d := range x.Days {
 			parts := strings.Split(x.Account, ":")
 			weekday := fmt.Sprint((int(d.Weekday())+6)%7 + 1)
-			if parts[0] == "DAY" && parts[1] != d.Format(time.DateOnly) || parts[0] == "MONTH" && parts[1] != d.Format("2006-01") || len(parts) == 3 && parts[2] != weekday {
+			if parts[0] == "DAY" && parts[1] != d.Format(time.DateOnly) || (parts[0] == "MONTH" || parts[0] == "FLAT") && parts[1] != d.Format("2006-01") || len(parts) == 3 && parts[2] != weekday {
 				fail("%s names the %s", x.Account, d.Format(time.DateOnly))
 			}
 		}
@@ -307,6 +391,12 @@ func (l *lunch) balanced(r *record, what string) {
 	for key, b := range got {
 		if b.amount < 0 {
 			fail("%s credits %d", key, -b.amount)
+		}
+		if parts := strings.Split(key, ":"); parts[0] == "FLAT" && kept[key] {
+			if m, _ := time.Parse("2006-01", parts[1]); r.mode(m).mode == "FLAT" {
+				delete(want, key) // a month that has left stays as it is, or is taken back as a whole
+				continue
+			}
 		}
 		if w := want[key]; w == nil {
 			if parts := strings.Split(key, ":"); len(parts[1]) == 4 && parts[1] < fmt.Sprint(floor.Year()) || len(parts[1]) > 4 && parts[1] < floor.Format(time.DateOnly)[:len(parts[1])] {
