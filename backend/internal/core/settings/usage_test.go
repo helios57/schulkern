@@ -82,9 +82,13 @@ func TestUsages_countAndFill(t *testing.T) {
 	}
 
 	// A site a feature uses is not taken off the list; one nobody uses is, and a new one comes.
+	// The first site of a school is the one of every class without a site, so it is in use whatever the features say: the order counts.
 	var used, free string
-	for name, id := range map[string]*string{"Spielhausen": &used, "Lernwil": &free} {
-		if err := pool.QueryRow(ctx, `INSERT INTO sites (name) VALUES ($1) RETURNING site_id::text`, name).Scan(id); err != nil {
+	for _, site := range []struct {
+		name string
+		id   *string
+	}{{"Spielhausen", &used}, {"Lernwil", &free}} {
+		if err := pool.QueryRow(ctx, `INSERT INTO sites (name) VALUES ($1) RETURNING site_id::text`, site.name).Scan(site.id); err != nil {
 			t.Fatal(err)
 		}
 	}
