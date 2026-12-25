@@ -539,7 +539,7 @@ describe('messages', () => {
       expect(parseQuiet(a!, b!, true)).toBeUndefined();
   });
 
-  it('gives the care nothing before it has a duty', () => {
-    expect(tabsOf(Role.ROLE_CARE_STAFF)).toEqual([]);
+  it('gives the care the conferences and no messages', () => {
+    expect(tabsOf(Role.ROLE_CARE_STAFF).map((t) => t.path)).toEqual(['conferences']);
   });
 });

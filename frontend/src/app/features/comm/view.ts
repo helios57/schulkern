@@ -36,5 +36,6 @@ export function tabsOf(role: Role): PostTab[] {
     return [announcements, messages, conferences, { path: 'consents', key: 'comm.consents' }, phones];
   if (staffView(role)) return [announcements, messages, conferences, phones];
   if (role === Role.ROLE_STUDENT_OS) return [announcements, calendar, messages];
+  if (role === Role.ROLE_CARE_STAFF) return [conferences];
   return WRITERS.includes(role) ? [messages] : [];
 }

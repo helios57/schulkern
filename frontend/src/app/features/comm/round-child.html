@@ -1,0 +1,196 @@
+<section class="sk-sheet sk-vstack" aria-labelledby="rc-title" data-e2e="round.child">
+  <div>
+    <h2 class="sk-h2" id="rc-title">{{ row().studentName }}</h2>
+    <p class="sk-m0 sk-cluster">
+      <span skChip [tone]="statusTone(row().status)">{{ i18n.t(statusKey(row().status)) }}</span>
+      @if (when(); as text) {
+        <span class="sk-num" data-e2e="round.child.when">{{ text }}</span>
+      }
+      <span class="sk-sm sk-muted">{{ row().guardianNames.join(', ') }}</span>
+    </p>
+  </div>
+  @if (error(); as text) {
+    <p class="sk-error" role="alert" data-e2e="round.child.error"><sk-icon name="alert" />{{ text }}</p>
+  }
+  @if (wantsOther()) {
+    <div class="sk-banner" role="note" data-e2e="round.child.other">
+      <sk-icon name="message" />
+      <div class="sk-grow">
+        <strong class="sk-block">{{ i18n.t('rounds.other') }}</strong>
+        @if (row().note) {
+          <span class="sk-wrap-anywhere">«{{ row().note }}»</span>
+        }
+      </div>
+    </div>
+  }
+  @if (slots()) {
+    <section class="sk-vstack" aria-labelledby="rc-slot">
+      <h3 class="sk-h3" id="rc-slot">{{ i18n.t('rounds.slot') }}</h3>
+      @if (times(); as list) {
+        @if (list.length > 0) {
+          <sk-field [label]="i18n.t('rounds.slot.choose')">
+            <select skInput (change)="chooseSlot(value($event))" data-e2e="round.child.time">
+              <option value="">–</option>
+              @for (t of list; track t.slotId) {
+                <option [value]="t.slotId" [selected]="t.slotId === slot()">{{ timeText(t) }}</option>
+              }
+            </select>
+          </sk-field>
+          @if (warned()) {
+            <div class="sk-banner" role="alert" data-e2e="round.child.warned">
+              <sk-icon name="alert" /><span class="sk-grow">{{ i18n.t('rounds.slot.busy') }}</span>
+            </div>
+          }
+          <button
+            skButton
+            variant="primary"
+            class="sk-self-start"
+            [disabled]="busy() || !slot()"
+            (click)="enter()"
+            data-e2e="round.child.enter"
+          >
+            {{ i18n.t(warned() ? 'rounds.slot.anyway' : row().bookingId ? 'rounds.slot.move' : 'rounds.slot.enter') }}
+          </button>
+        } @else {
+          <p class="sk-m0" data-e2e="round.child.noTime">{{ i18n.t('rounds.slot.none') }}</p>
+        }
+      }
+      @if (wantsOther() || row().bookingId) {
+        <sk-field [label]="i18n.t('rounds.message')">
+          <textarea
+            skInput
+            rows="2"
+            maxlength="500"
+            [value]="message()"
+            (input)="message.set(value($event))"
+            data-e2e="round.child.message"
+          ></textarea>
+        </sk-field>
+      }
+      @if (wantsOther()) {
+        <p class="sk-sm sk-muted sk-m0">{{ i18n.t('rounds.other.tell') }}</p>
+        <div class="sk-actions">
+          <button skButton [disabled]="busy()" (click)="decline()" data-e2e="round.child.decline">
+            {{ i18n.t('rounds.other.no') }}
+          </button>
+          <a
+            skButton
+            variant="soft"
+            routerLink="/post/conferences"
+            [queryParams]="{ round: round().roundId, student: row().studentId }"
+            data-e2e="round.child.own"
+            >{{ i18n.t('rounds.other.own') }}</a
+          >
+        </div>
+      }
+      @if (row().bookingId) {
+        <button
+          skButton
+          variant="danger"
+          class="sk-self-start"
+          [disabled]="busy()"
+          (click)="cancel()"
+          data-e2e="round.child.cancel"
+        >
+          {{ i18n.t('rounds.slot.off') }}
+        </button>
+      }
+    </section>
+  }
+  @if (row().manage) {
+    <section class="sk-vstack" aria-labelledby="rc-team">
+      <h3 class="sk-h3" id="rc-team">{{ i18n.t('rounds.team') }}</h3>
+      <ul class="sk-cm-plain">
+        @for (m of team(); track m.userId) {
+          <li class="sk-row sk-cm-file" data-e2e="round.child.member">
+            <span class="sk-grow">{{ m.name }}</span>
+            <button
+              skButton
+              variant="ghost"
+              class="sk-btn--icon"
+              [attr.aria-label]="i18n.t('rounds.team.remove', { name: m.name })"
+              (click)="remove(m.userId)"
+              data-e2e="round.child.remove"
+            >
+              <sk-icon name="close" />
+            </button>
+          </li>
+        }
+      </ul>
+      <sk-field [label]="i18n.t('rounds.team.add')" [help]="i18n.t('rounds.team.first')">
+        <select #pick skInput (change)="add(value($event)); pick.value = ''" data-e2e="round.child.add">
+          <option value="">–</option>
+          @for (s of others(); track s.userId) {
+            <option [value]="s.userId">{{ s.name }}</option>
+          }
+        </select>
+      </sk-field>
+      <label class="sk-check"
+        ><input
+          type="checkbox"
+          [checked]="separate()"
+          (change)="separate.set(checked($event))"
+          data-e2e="round.child.separate"
+        />{{ i18n.t('rounds.separate') }}</label
+      >
+      @if (!round().open || notInvited()) {
+        <label class="sk-check"
+          ><input
+            type="checkbox"
+            [checked]="excluded()"
+            (change)="excluded.set(checked($event))"
+            data-e2e="round.child.exclude"
+          />{{ i18n.t('rounds.exclude') }}</label
+        >
+        @if (excluded()) {
+          <sk-field [label]="i18n.t('rounds.reason')">
+            <textarea
+              skInput
+              rows="2"
+              maxlength="500"
+              [value]="reason()"
+              (input)="reason.set(value($event))"
+              data-e2e="round.child.reason"
+            ></textarea>
+          </sk-field>
+        }
+      }
+      <button
+        skButton
+        variant="primary"
+        class="sk-self-start"
+        [disabled]="busy()"
+        (click)="save()"
+        data-e2e="round.child.save"
+      >
+        {{ i18n.t('rounds.save') }}
+      </button>
+    </section>
+  }
+  @if (row().inside) {
+    <section class="sk-vstack">
+      <sk-field [label]="i18n.t('rounds.remark')">
+        <textarea
+          skInput
+          rows="3"
+          maxlength="500"
+          [value]="remark()"
+          (input)="remark.set(value($event))"
+          data-e2e="round.child.remark"
+        ></textarea>
+      </sk-field>
+      <button
+        skButton
+        class="sk-self-start"
+        [disabled]="busy()"
+        (click)="saveRemark()"
+        data-e2e="round.child.remark.save"
+      >
+        {{ i18n.t('rounds.remark.save') }}
+      </button>
+    </section>
+  }
+  <button skButton variant="ghost" class="sk-self-start" (click)="closed.emit()" data-e2e="round.child.back">
+    {{ i18n.t('rounds.back') }}
+  </button>
+</section>

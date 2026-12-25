@@ -148,6 +148,12 @@
   min-width: 0;
 }
 
+/* The text of a row with buttons beside it: they go below it where it would get narrower than this (a phone). */
+.sk-cm-main {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
 /* The slots of a teacher: a radio group of times. */
 .sk-cm-slots {
   display: grid;
@@ -376,4 +382,28 @@
 
 .sk-cm-callrow > :first-child {
   flex: 1 1 200px;
+}
+
+/* The rounds of conferences (board ConferenceRounds): the filter and the fields of a level wrap, one under the other on a phone. */
+.sk-cm-filter {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 10px 14px;
+  align-items: end;
+}
+
+.sk-cm-group {
+  padding-top: 14px;
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-cm-short {
+  max-width: 260px;
+}
+
+.sk-cm-more > summary {
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+  font-weight: 600;
 }

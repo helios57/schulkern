@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, ou
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import {
   BookConferenceResponse,
+  ConferenceAnswer,
   ConferenceWarning,
   FamilyBooking,
   FamilyConference,
   FamilySlot,
 } from '../../../gen/schulkern/comm/v1/conferences';
-import { I18n } from '../../core/i18n/i18n';
+import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { numericDate, value } from '../../core/people/labels';
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
@@ -87,6 +88,25 @@ export class ConferenceCard {
     const key = left.length === 1 ? 'comm.conferences.lost.one' : 'comm.conferences.lost.two';
     return `${taken} ${this.i18n.t(key, { a: left[0]!.startsAt, b: left[1]?.startsAt ?? '' })}`;
   });
+  /** The round these slots belong to; undefined for those a teacher offers by herself. */
+  protected readonly round = computed(() => this.conference().round);
+  /** What the family said instead of choosing a slot. */
+  protected readonly answered = computed<I18nKey | undefined>(() => {
+    const answer = this.round()?.answer;
+    if (answer === ConferenceAnswer.CONFERENCE_ANSWER_OTHER) return 'rounds.family.said.other';
+    return answer === ConferenceAnswer.CONFERENCE_ANSWER_NONE ? 'rounds.family.said.none' : undefined;
+  });
+  protected readonly roundText = computed(() => {
+    const r = this.round();
+    if (!r) return '';
+    const day = numericDate(r.until);
+    if (r.over) return this.i18n.t('rounds.family.over');
+    if (!r.forAll) return this.i18n.t('rounds.family.free', { day });
+    const until = this.i18n.t('rounds.family.until', { day });
+    return r.assign ? `${until} ${this.i18n.t('rounds.family.assign')}` : until;
+  });
+  protected readonly ANSWER = ConferenceAnswer;
+
   protected readonly gone = computed(() => {
     const off = this.conference().cancelled;
     if (!off) return '';
@@ -213,6 +233,22 @@ export class ConferenceCard {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** Tells the school what the family wants instead of a slot, or takes it back. */
+  protected async answer(answer: ConferenceAnswer): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      const { seriesId, studentId } = this.conference();
+      await this.api.answer(seriesId, studentId, answer, answer ? this.note() : '');
+    } catch (error) {
+      this.error.set(conferenceRefusal(this.i18n, error));
+    } finally {
+      this.busy.set(false);
+    }
+    this.outdated.emit();
   }
 
   private joinable: FamilyBooking | undefined;

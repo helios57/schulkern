@@ -3,6 +3,7 @@ import {
   FamilyBooking,
   FamilyConference,
   ListFamilyConferencesResponse,
+  SiblingSlots,
 } from '../../../gen/schulkern/comm/v1/conferences';
 import { I18n } from '../../core/i18n/i18n';
 import { Button } from '../../ui/button';
@@ -100,6 +101,33 @@ export class FamilyConferencesPage {
     this.moving.set('');
     await this.load();
   };
+
+  /** "Lina 08:50 · Timo 09:15". */
+  protected slotsText(s: SiblingSlots): string {
+    return s.slots.map((x) => `${x.studentName} ${x.startsAt}`).join(' · ');
+  }
+
+  /** The button says to a screen reader which times it takes. */
+  protected takeLabel(s: SiblingSlots): string {
+    return `${this.i18n.t('rounds.family.together.take')}: ${this.slotsText(s)}`;
+  }
+
+  /** Signs the brothers and sisters up one after the other; when somebody was faster, the ones before stay and she reads what happened. */
+  protected async take(s: SiblingSlots): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set('together');
+    this.error.set('');
+    try {
+      for (const x of s.slots) await this.api.book(x.slotId, x.studentId, '', false);
+      const slots = this.slotsText(s);
+      await this.done({ text: this.i18n.t('rounds.family.together.done', { slots }), bookingId: '' });
+    } catch (error) {
+      this.error.set(conferenceRefusal(this.i18n, error));
+      await this.load();
+    } finally {
+      this.busy.set('');
+    }
+  }
 
   protected async cancel(b: FamilyBooking): Promise<void> {
     if (this.busy()) return;

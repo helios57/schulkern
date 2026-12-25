@@ -48,6 +48,7 @@ import {
 import { StepUpCancelled } from '../auth/step-up';
 import { ChildDataSlot } from '../family-form/data-slot';
 import { HealthSlot } from './health-slot';
+import { ConferenceSlot } from './conference-slot';
 import { ReportSlot } from './report-slot';
 import { isGone } from './gone';
 import { PeopleApi } from './people.api';
@@ -86,6 +87,7 @@ import { StudentLevelPanel } from './student-level';
     ChildDataSlot,
     HealthSlot,
     ReportSlot,
+    ConferenceSlot,
     RestrictionBanner,
     StaffExitPanel,
     StaffPlaces,

@@ -1,0 +1,291 @@
+<sk-leave />
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1" data-e2e="setup.title">{{ i18n.t('rounds.setup') }}</h1>
+  </div>
+  <a skButton routerLink="/post/conferences/rounds" data-e2e="setup.list">{{ i18n.t('rounds.list') }}</a>
+</header>
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="setup.failed"><sk-icon name="alert" />{{ i18n.t('rounds.error.load') }}</p>
+}
+@if (note(); as text) {
+  <div class="sk-row sk-row--info sk-strong sk-cm-wide" role="status" data-e2e="setup.note">
+    <sk-icon name="check" /><span class="sk-grow">{{ text }}</span>
+  </div>
+}
+@if (draft(); as d) {
+  <form class="sk-form sk-card sk-cm-wide" novalidate [inert]="busy()" (submit)="save($event)" data-e2e="setup.form">
+    <h2 class="sk-h2">{{ title() }}</h2>
+    <sk-field [label]="i18n.t('rounds.name')">
+      <input
+        skInput
+        type="text"
+        autocomplete="off"
+        maxlength="80"
+        [value]="d.name"
+        (input)="name(value($event))"
+        data-e2e="setup.name"
+      />
+    </sk-field>
+    @for (g of d.groups; track $index; let at = $index, many = $count) {
+      <fieldset class="sk-cm-set sk-cm-group sk-vstack" data-e2e="setup.group">
+        <legend class="sk-h3">{{ groupName(g) }}</legend>
+        <div class="sk-cm-filter">
+          <sk-field [label]="i18n.t('rounds.level')">
+            <select skInput [disabled]="d.open" (change)="set(at, { levelId: value($event) })" data-e2e="setup.level">
+              <option value="">{{ i18n.t('rounds.levels.all') }}</option>
+              @for (l of data()?.levels ?? []; track l.id) {
+                <option [value]="l.id" [selected]="l.id === g.levelId">{{ l.name }}</option>
+              }
+            </select>
+          </sk-field>
+          @if ((data()?.sites ?? []).length > 1) {
+            <sk-field [label]="i18n.t('rounds.site')">
+              <select skInput [disabled]="d.open" (change)="set(at, { siteId: value($event) })" data-e2e="setup.site">
+                <option value="">{{ i18n.t('rounds.sites.all') }}</option>
+                @for (s of data()?.sites ?? []; track s.id) {
+                  <option [value]="s.id" [selected]="s.id === g.siteId">{{ s.name }}</option>
+                }
+              </select>
+            </sk-field>
+          }
+          <sk-field [label]="i18n.t('rounds.mode')">
+            <select
+              skInput
+              [disabled]="d.open"
+              (change)="set(at, { forAll: value($event) === 'all', assign: value($event) === 'all' })"
+              data-e2e="setup.mode"
+            >
+              <option value="all" [selected]="g.forAll">{{ i18n.t('rounds.mode.all') }}</option>
+              <option value="free" [selected]="!g.forAll">{{ i18n.t('rounds.mode.free') }}</option>
+            </select>
+          </sk-field>
+        </div>
+        @if (d.what === 'round') {
+          <div class="sk-cm-filter">
+            <sk-field [label]="i18n.t('rounds.date')">
+              <select skInput [disabled]="d.open" (change)="pickDate(at, value($event))" data-e2e="setup.date">
+                <option value="">–</option>
+                @if (!known(g.dateId)) {
+                  <option [value]="g.dateId" selected>{{ g.deadline }} +</option>
+                }
+                @for (x of data()?.dates ?? []; track x.dateId) {
+                  <option [value]="x.dateId" [selected]="x.dateId === g.dateId">{{ dateText(x) }}</option>
+                }
+              </select>
+            </sk-field>
+            <sk-field [label]="i18n.t('rounds.deadline')">
+              <input
+                skInput
+                skDate
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [value]="g.deadline"
+                (input)="set(at, { deadline: value($event) })"
+                data-e2e="setup.deadline"
+              />
+            </sk-field>
+          </div>
+        } @else {
+          <sk-field class="sk-cm-short" [label]="i18n.t('rounds.deadlineDays')">
+            <input
+              skInput
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              [value]="g.deadlineDays"
+              (input)="set(at, { deadlineDays: value($event) })"
+              data-e2e="setup.deadlineDays"
+            />
+          </sk-field>
+        }
+        <sk-field class="sk-cm-short" [label]="i18n.t('rounds.minutes')">
+          <input
+            skInput
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            [disabled]="d.open"
+            [value]="g.minutes"
+            (input)="set(at, { minutes: value($event) })"
+            data-e2e="setup.minutes"
+          />
+        </sk-field>
+        <details class="sk-cm-more">
+          <summary data-e2e="setup.sum">{{ i18n.t('rounds.count') }}</summary>
+          <div class="sk-cm-filter">
+            <sk-field [label]="i18n.t('rounds.count.first')">
+              <input
+                skInput
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [value]="sum(at).first"
+                (input)="setSum(at, { first: value($event) })"
+                data-e2e="setup.sum.first"
+              />
+            </sk-field>
+            <sk-field [label]="i18n.t('rounds.count.pause')">
+              <input
+                skInput
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [value]="sum(at).pause"
+                (input)="setSum(at, { pause: value($event) })"
+                data-e2e="setup.sum.pause"
+              />
+            </sk-field>
+            <sk-field [label]="i18n.t('rounds.count.n')">
+              <input
+                skInput
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [value]="sum(at).count"
+                (input)="setSum(at, { count: value($event) })"
+                data-e2e="setup.sum.count"
+              />
+            </sk-field>
+          </div>
+          <button skButton (click)="work(at)" data-e2e="setup.sum.work">{{ i18n.t('rounds.count') }}</button>
+        </details>
+        <sk-field [label]="i18n.t('rounds.starts')" [help]="i18n.t('rounds.starts.help')">
+          <textarea
+            skInput
+            rows="2"
+            [value]="g.starts"
+            (input)="set(at, { starts: value($event) })"
+            data-e2e="setup.starts"
+          ></textarea>
+        </sk-field>
+        <label class="sk-check"
+          ><input
+            type="checkbox"
+            [checked]="g.remind"
+            (change)="set(at, { remind: checked($event) })"
+            data-e2e="setup.remind"
+          />{{ i18n.t('rounds.remind') }}</label
+        >
+        @if (g.remind) {
+          <sk-field class="sk-cm-short" [label]="i18n.t('rounds.remindDays')">
+            <input
+              skInput
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              [value]="g.remindDays"
+              (input)="set(at, { remindDays: value($event) })"
+              data-e2e="setup.remindDays"
+            />
+          </sk-field>
+          <details class="sk-cm-more">
+            <summary data-e2e="setup.texts">{{ i18n.t('rounds.texts') }}</summary>
+            <p class="sk-sm sk-muted">{{ i18n.t('rounds.texts.help') }}</p>
+            @for (l of LANGUAGES; track l.locale; let n = $index) {
+              <sk-field [label]="i18n.t(l.key)">
+                <textarea
+                  skInput
+                  rows="2"
+                  maxlength="500"
+                  [attr.placeholder]="builtin(g, n)"
+                  [value]="g.texts[n]"
+                  (input)="text(at, n, value($event))"
+                  [attr.data-e2e]="`setup.text.${l.locale}`"
+                ></textarea>
+              </sk-field>
+            }
+          </details>
+        }
+        @if (g.forAll) {
+          <label class="sk-check"
+            ><input
+              type="checkbox"
+              [checked]="g.assign"
+              (change)="set(at, { assign: checked($event) })"
+              data-e2e="setup.assign"
+            />{{ i18n.t('rounds.assign') }}</label
+          >
+        }
+        @if (many > 1 && !d.open) {
+          <button skButton variant="ghost" class="sk-self-start" (click)="remove(at)" data-e2e="setup.group.remove">
+            <sk-icon name="trash" />{{ i18n.t('rounds.groups.remove', { name: groupName(g) }) }}
+          </button>
+        }
+      </fieldset>
+    }
+    @if (!d.open) {
+      <button skButton class="sk-self-start" (click)="add()" data-e2e="setup.group.add">
+        <sk-icon name="plus" />{{ i18n.t('rounds.groups.add') }}
+      </button>
+    }
+    @if (error(); as text) {
+      <p class="sk-error" role="alert" data-e2e="setup.error"><sk-icon name="alert" />{{ text }}</p>
+    }
+    <div class="sk-actions">
+      <button skButton (click)="back()" data-e2e="setup.back">{{ i18n.t('rounds.back') }}</button>
+      @if (d.id && !d.open) {
+        <button skButton variant="danger" [disabled]="busy()" (click)="discard()" data-e2e="setup.remove">
+          {{ i18n.t(d.what === 'plan' ? 'rounds.plans.remove' : 'rounds.rounds.remove') }}
+        </button>
+      }
+      <button skButton type="submit" variant="primary" [disabled]="busy()" data-e2e="setup.save">
+        {{ i18n.t('rounds.save') }}
+      </button>
+    </div>
+  </form>
+} @else if (data(); as s) {
+  <section class="sk-vstack sk-cm-wide" aria-labelledby="rs-rounds">
+    <h2 class="sk-h2" id="rs-rounds">{{ i18n.t('rounds.rounds') }}</h2>
+    @for (r of rounds(); track r.roundId) {
+      <article class="sk-card sk-cluster" data-e2e="setup.round">
+        <span class="sk-cm-main sk-cm-lines">
+          <strong>{{ r.name }}</strong>
+          <span class="sk-sm sk-muted">{{ roundLine(r) }}</span>
+        </span>
+        <span skChip [tone]="r.open ? 'ok' : 'neutral'">{{
+          i18n.t(r.open ? 'rounds.rounds.open' : 'rounds.rounds.ready')
+        }}</span>
+        <button
+          skButton
+          [attr.aria-label]="i18n.t('rounds.edit.label', { student: r.name })"
+          (click)="editRound(r)"
+          data-e2e="setup.round.edit"
+        >
+          {{ i18n.t('rounds.edit') }}
+        </button>
+      </article>
+    } @empty {
+      <p class="sk-card sk-empty">{{ i18n.t('rounds.none') }}</p>
+    }
+  </section>
+  <section class="sk-vstack sk-cm-wide" aria-labelledby="rs-plans">
+    <h2 class="sk-h2" id="rs-plans">{{ i18n.t('rounds.plans') }}</h2>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('rounds.plans.help') }}</p>
+    @for (p of s.plans; track p.planId) {
+      <article class="sk-card sk-cluster" data-e2e="setup.plan">
+        <span class="sk-cm-main sk-cm-lines">
+          <strong>{{ p.name }}</strong>
+          <span class="sk-sm sk-muted">{{ planLine(p) }}</span>
+        </span>
+        <button
+          skButton
+          [attr.aria-label]="i18n.t('rounds.edit.label', { student: p.name })"
+          (click)="editPlan(p)"
+          data-e2e="setup.plan.edit"
+        >
+          {{ i18n.t('rounds.edit') }}
+        </button>
+        <button skButton variant="primary" (click)="use(p)" data-e2e="setup.plan.use">
+          {{ i18n.t('rounds.plans.use') }}
+        </button>
+      </article>
+    } @empty {
+      <p class="sk-card sk-empty">{{ i18n.t('rounds.plans.none') }}</p>
+    }
+    <button skButton class="sk-self-start" (click)="newPlan()" data-e2e="setup.plan.new">
+      <sk-icon name="plus" />{{ i18n.t('rounds.plans.new') }}
+    </button>
+  </section>
+}

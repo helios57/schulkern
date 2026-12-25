@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { AudienceKind } from '../../../gen/schulkern/comm/v1/announcements';
 import { GetConferenceFormResponse } from '../../../gen/schulkern/comm/v1/conferences';
 import { I18n } from '../../core/i18n/i18n';
@@ -26,6 +26,7 @@ interface Draft {
   pause: string;
   separate: boolean;
   message: string;
+  round: string;
 }
 
 const number = (text: string) => (/^\d{1,3}$/.test(text.trim()) ? Number(text) : NaN);
@@ -37,12 +38,15 @@ const number = (text: string) => (/^\d{1,3}$/.test(text.trim()) ? Number(text) :
   templateUrl: './conference-form.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ConferenceForm {
+export class ConferenceForm implements OnInit {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(ConferencesApi);
   private readonly session = inject(SessionStore);
   /** The office chooses the teacher first. */
   readonly office = input(false);
+  /** The round and the child of a family that asked for another date: the form is about her alone. */
+  readonly round = input('');
+  readonly student = input('');
   readonly published = output<void>();
   readonly cancelled = output<void>();
 
@@ -64,6 +68,7 @@ export class ConferenceForm {
     pause: '0',
     separate: true,
     message: '',
+    round: '',
   });
   protected readonly tried = signal(false);
   protected readonly busy = signal(false);
@@ -104,7 +109,7 @@ export class ConferenceForm {
     };
   });
 
-  constructor() {
+  ngOnInit(): void {
     void this.load();
   }
 
@@ -115,6 +120,10 @@ export class ConferenceForm {
       this.search.set('');
       this.set({ separate: form.separateParents });
       this.audience(form.kinds[0] ?? AudienceKind.AUDIENCE_KIND_UNSPECIFIED);
+      const child = form.students.find((s) => s.id === this.student());
+      if (child) this.audience(AudienceKind.AUDIENCE_KIND_GROUP);
+      if (child) this.set({ ids: [child.id], group: child.name, count: '1', first: '17:00' });
+      if (form.rounds.some((r) => r.id === this.round())) this.set({ round: this.round() });
       this.failed.set(false);
     } catch {
       this.failed.set(true);
@@ -162,6 +171,7 @@ export class ConferenceForm {
         roomId: d.room,
         separateParents: d.separate,
         message: d.message,
+        roundId: d.round,
       });
       this.published.emit();
     } catch (error) {

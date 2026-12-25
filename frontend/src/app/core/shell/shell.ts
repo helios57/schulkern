@@ -282,11 +282,14 @@ export class Shell {
   );
   /** A teacher's view has *Module* while epochs is on: her own modules and the catalog (slice 2A.2). */
   protected readonly teacher = computed(() => this.session.view() === Role.ROLE_TEACHER);
-  /** *Post* while the comm feature is on (slice 8A.1): the families, teachers, the office, and finance for the messages (8A.3). */
+  /** *Post* while the comm feature is on (slice 8A.1): the families, teachers, the office, finance for the messages (8A.3), and the care for the conferences. */
   protected readonly post = computed(
     () =>
       this.session.features().includes('comm') &&
-      (this.planner() || this.teacher() || this.office() || this.session.view() === Role.ROLE_FINANCE_ADMIN),
+      (this.planner() ||
+        this.teacher() ||
+        this.office() ||
+        [Role.ROLE_FINANCE_ADMIN, Role.ROLE_CARE_STAFF].includes(this.session.view())),
   );
   /** *Mittagstisch* while the meals feature is on (slice 3A.1): a teacher, finance, the office, and a guardian unless it is a tab of *Alltag*. */
   protected readonly meals = computed(

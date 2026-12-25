@@ -27,6 +27,7 @@ const REFUSED: Readonly<Record<string, I18nKey>> = {
   pause: 'comm.conferences.error.pause',
   guardians: 'comm.conferences.error.guardians',
   stale: 'comm.conferences.error.moved',
+  deadline: 'rounds.family.over',
 };
 
 /** Why the server refused, in the words of the conferences. */

@@ -1307,6 +1307,15 @@ UJ-16.E102	9	9B	9B.24	playwright
 UJ-16.E103	9	9B	9B.24	go
 UJ-15.S90	9	9B	9B.24	playwright
 UJ-15.S91	9	9B	9B.24	playwright
+UJ-04.S90	9	9B	9B.40	playwright
+UJ-04.S91	9	9B	9B.40	playwright
+UJ-04.S92	9	9B	9B.40	playwright
+UJ-04.S93	9	9B	9B.40	playwright
+UJ-04.S94	9	9B	9B.40	playwright
+UJ-04.E90	9	9B	9B.40	go
+UJ-04.E91	9	9B	9B.40	go
+UJ-04.E92	9	9B	9B.40	playwright
+UJ-04.E93	9	9B	9B.40	playwright
 UJ-06.S2	10	10A	10A.1	playwright
 UJ-06.E9	10	10A	10A.1	go
 UJ-06.E4	10	10A	10A.1	playwright

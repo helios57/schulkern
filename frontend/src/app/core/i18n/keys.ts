@@ -25,6 +25,7 @@ import type plan from '../../../i18n/de-CH/plan.json';
 import type people from '../../../i18n/de-CH/people.json';
 import type reflection from '../../../i18n/de-CH/reflection.json';
 import type reports from '../../../i18n/de-CH/reports.json';
+import type rounds from '../../../i18n/de-CH/rounds.json';
 import type requests from '../../../i18n/de-CH/requests.json';
 import type schoolyear from '../../../i18n/de-CH/schoolyear.json';
 import type schedules from '../../../i18n/de-CH/schedules.json';
@@ -66,6 +67,7 @@ interface Dictionaries {
   reflection: typeof reflection;
   reports: typeof reports;
   requests: typeof requests;
+  rounds: typeof rounds;
   schedules: typeof schedules;
   visits: typeof visits;
   weekplans: typeof weekplans;

@@ -3,26 +3,47 @@ import { Routes } from '@angular/router';
 import commCss from '../../../styles/comm.css' with { loader: 'file' };
 import listsCss from '../../../styles/lists.css' with { loader: 'file' };
 import personCalendarsCss from '../../../styles/person-calendars.css' with { loader: 'file' };
+import { afterLoading } from '../../core/after-loading';
 import { I18n } from '../../core/i18n/i18n';
-import { asGuardian, guardianOnly, officeOnly, officeOrTeacher, officeView, viewIs } from '../../core/people/office';
+import {
+  asGuardian,
+  guardianOnly,
+  officeOnly,
+  officeOrTeacher,
+  officeView,
+  viewFor,
+  viewIs,
+} from '../../core/people/office';
 import { ListsApi } from '../../core/lists/lists.api';
 import { listsDictionary } from '../../core/lists/lists.i18n';
 import { SessionStore } from '../../core/rpc/session.store';
+import { Role } from '../../../gen/schulkern/core/v1/session';
 import { loadStyles } from '../../core/styles';
 import { CommApi } from './comm.api';
-import { commDictionary } from './comm.i18n';
+import { commDictionary, roundsDictionary } from './comm.i18n';
 import { ConferencesApi } from './conferences.api';
 import { Files } from './files';
 import { ConsentsApi } from './consents.api';
 import { MessagesApi } from './messages.api';
 import { PhoneApi } from './phone.api';
+import type { RoundSetupPage } from './round-setup.page';
+import { RoundsApi } from './rounds.api';
 import { staffView, tabsOf } from './view';
 
 /** *Post* for whoever has it (PROFILES §3): the families, teachers and the office. */
 const postOnly = viewIs((role) => tabsOf(role).length > 0);
 
+/** The rounds of conferences: whoever can be in a team. */
+const roundReaders = viewFor((role) => staffView(role) || role === Role.ROLE_CARE_STAFF);
+
 /** The conferences: the families book, the staff keep the slots. */
 const conferences = viewIs((role) => tabsOf(role).some((t) => t.path === 'conferences'));
+
+/** The texts of the rounds, with every page of the conferences. */
+const roundTexts = { rounds: () => inject(I18n).register('rounds', roundsDictionary) };
+
+/** The templates with something typed ask before it is lost. */
+const mayLeave = afterLoading((page: RoundSetupPage | null) => page?.mayLeave() ?? true);
 
 /** The announcements: the families, teachers and the office. */
 const announcements = viewIs((role) => tabsOf(role).some((t) => t.path === 'announcements'));
@@ -81,16 +102,48 @@ export const commRoutes: Routes = [
         canMatch: [announcements],
         loadComponent: () => import('./detail.page').then((m) => m.AnnouncementPage),
       },
+      // The care reads the rounds alone, in whose teams she is.
+      {
+        path: 'conferences',
+        canMatch: [viewIs((role) => role === Role.ROLE_CARE_STAFF)],
+        providers: [RoundsApi],
+        resolve: roundTexts,
+        loadComponent: () => import('./rounds.page').then((m) => m.RoundsPage),
+      },
+      {
+        path: 'conferences/setup',
+        canMatch: [officeOnly],
+        canDeactivate: [mayLeave],
+        providers: [RoundsApi],
+        resolve: roundTexts,
+        loadComponent: () => import('./round-setup.page').then((m) => m.RoundSetupPage),
+      },
+      {
+        path: 'conferences/rounds',
+        canMatch: [roundReaders],
+        providers: [RoundsApi],
+        resolve: roundTexts,
+        loadComponent: () => import('./rounds.page').then((m) => m.RoundsPage),
+      },
+      {
+        path: 'conferences/rounds/:id',
+        canMatch: [roundReaders],
+        providers: [RoundsApi],
+        resolve: roundTexts,
+        loadComponent: () => import('./rounds.page').then((m) => m.RoundsPage),
+      },
       {
         path: 'conferences',
         canMatch: [viewIs(staffView)],
         providers: [ConferencesApi],
+        resolve: roundTexts,
         loadComponent: () => import('./teacher-conferences.page').then((m) => m.TeacherConferencesPage),
       },
       {
         path: 'conferences',
         canMatch: [conferences],
         providers: [ConferencesApi],
+        resolve: roundTexts,
         loadComponent: () => import('./family-conferences.page').then((m) => m.FamilyConferencesPage),
       },
       // The consents are two pages: the office's in its view, a guardian's in every other view of hers, the teacher's too.

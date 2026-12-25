@@ -226,7 +226,7 @@ describe('Shell', () => {
         ['exports', 'daily', 'weekPlans', 'weekTasks', 'post', 'dates', 'logins', 'settings'],
       ],
       [Role.ROLE_KITCHEN_STAFF, ['kitchen', 'menu', 'lunch', 'dates'], []],
-      [Role.ROLE_CARE_STAFF, ['pickup', 'daily', 'lists', 'reports'], ['weekTasks', 'dates']],
+      [Role.ROLE_CARE_STAFF, ['pickup', 'daily', 'lists', 'reports'], ['weekTasks'], ['post', 'dates']],
       [Role.ROLE_FINANCE_ADMIN, ['start', 'meals', 'exports', 'post', 'dates'], []],
       [Role.ROLE_DPO_AUDITOR, ['start', 'dates', 'logins', 'access', 'audit'], []],
     ];

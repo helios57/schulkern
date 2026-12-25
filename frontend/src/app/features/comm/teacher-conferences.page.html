@@ -4,9 +4,12 @@
     <sk-post-tabs />
   </div>
   @if (!creating() && !asked()) {
-    <button skButton variant="primary" (click)="creating.set(true)" data-e2e="conferences.create">
-      <sk-icon name="plus" />{{ i18n.t('comm.conferences.create') }}
-    </button>
+    <div class="sk-actions">
+      <a skButton routerLink="/post/conferences/rounds" data-e2e="conferences.rounds">{{ i18n.t('rounds.title') }}</a>
+      <button skButton variant="primary" (click)="creating.set(true)" data-e2e="conferences.create">
+        <sk-icon name="plus" />{{ i18n.t('comm.conferences.create') }}
+      </button>
+    </div>
   }
 </header>
 @if (failed()) {
@@ -18,6 +21,8 @@
   <sk-conference-form
     class="sk-cm-wide sk-block"
     [office]="office()"
+    [round]="round"
+    [student]="child"
     (published)="published()"
     (cancelled)="creating.set(false)"
   />
@@ -126,7 +131,7 @@
           <li class="sk-cluster sk-cm-slotrow" data-e2e="conferences.row">
             <span class="sk-num sk-strong sk-cm-time">{{ s.startsAt }}</span>
             @if (s.bookingId) {
-              <span class="sk-grow sk-cm-lines">
+              <span class="sk-cm-main sk-cm-lines">
                 <span class="sk-strong">{{ s.studentName }}</span>
                 <span class="sk-sm sk-muted">{{ s.guardianNames.join(', ') }}</span>
                 @if (s.note) {

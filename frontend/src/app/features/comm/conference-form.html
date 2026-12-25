@@ -190,6 +190,16 @@
       <div class="sk-notice-line" role="note">
         <sk-icon name="bell" /><span>{{ i18n.t('comm.conferences.tell') }}</span>
       </div>
+      @if (f.rounds.length > 0) {
+        <sk-field [label]="i18n.t('rounds.form.round')" [help]="i18n.t('rounds.form.round.help')">
+          <select skInput (change)="set({ round: value($event) })" data-e2e="conferences.form.round">
+            <option value="">{{ i18n.t('rounds.form.round.none') }}</option>
+            @for (r of f.rounds; track r.id) {
+              <option [value]="r.id" [selected]="r.id === draft().round">{{ r.name }}</option>
+            }
+          </select>
+        </sk-field>
+      }
       <sk-field [label]="i18n.t('comm.message')">
         <textarea
           skInput

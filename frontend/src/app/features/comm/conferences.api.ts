@@ -3,6 +3,7 @@ import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import {
   BookConferenceResponse,
+  ConferenceAnswer,
   ConferenceServiceDefinition,
   EnterConferenceResponse,
   GetConferenceFormResponse,
@@ -45,6 +46,13 @@ export class ConferencesApi {
   book(slotId: string, studentId: string, note: string, acceptOverlap: boolean): Promise<BookConferenceResponse> {
     return this.commands.send('bookConference', { slotId, studentId, note, acceptOverlap }, (r) =>
       this.transport.request(this.service, this.service.methods.bookConference, r),
+    );
+  }
+
+  /** What the family wants instead of a slot of a round; unspecified takes it back. */
+  async answer(seriesId: string, studentId: string, answer: ConferenceAnswer, note: string): Promise<void> {
+    await this.commands.send('answerConference', { seriesId, studentId, answer, note }, (r) =>
+      this.transport.request(this.service, this.service.methods.answerConference, r),
     );
   }
 

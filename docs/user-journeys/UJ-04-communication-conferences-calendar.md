@@ -120,7 +120,7 @@
 
 ### `UJ-04.S90` — A Template and a Round
 1. **Action:** The secretary (`UP-12`) opens *Gespräche* › *Gesprächsrunden* › *Runden und Vorlagen*, makes the template *1. Elterngespräch* for the *Primarschule* (20 minutes; *Zeiten berechnen* from `08:00` with 5 minutes of pause gives 12 beginnings, she removes one for a break; for all, deadline 14 days before, reminder 3 days before, automatic assignment, a German text of her own) and a voluntary one for the *Orientierungsschule*. She makes a round from it and takes the date *Elterngespräche* of `2027-02-10` for both (screens: `ConferenceRounds`).
-2. **Expected:** The deadline stands there as `27.01.2027`, worked out from the template. The round is *in Vorbereitung*; the template stays for the next year. A time that overlaps another one is refused with the reason, and what she typed stays.
+2. **Expected:** The deadline stands there as `27.01.2027`, worked out from the template. The round is *in Vorbereitung*; the template stays for the next year. A time that overlaps another one is refused with the reason, and what she typed stays. Leaving the page with something unsaved asks first.
 
 ### `UJ-04.S91` — The Teams, the Blocked Times and the Invitation
 1. **Action:** Lukas (`UP-04`) opens the round from his notice, takes Claudia (`UP-07`) into Leo's team and blocks `08:00–09:00` for himself; Claudia opens the round in the view of the care and blocks `09:00–10:00`. The secretary excludes Mael with a reason, then she opens the slots (screens: `ConferenceRounds`, `Notifications`).

@@ -13,6 +13,7 @@ import { CURRICULA, SEXES, addressLine, countryName, formatPhone, phoneKey } fro
 import { gradeInCount, numericDate } from './labels';
 import { ChildDataSlot } from '../family-form/data-slot';
 import { HealthSlot } from './health-slot';
+import { ConferenceSlot } from './conference-slot';
 import { ReportSlot } from './report-slot';
 import { isGone } from './gone';
 import { PeopleApi } from './people.api';
@@ -26,7 +27,7 @@ import { levelLine, nextLine } from './student-level';
  */
 @Component({
   selector: 'sk-person-read-page',
-  imports: [BackLink, Button, Chip, ChildDataSlot, HealthSlot, ReportSlot, Icon, RouterLink],
+  imports: [BackLink, Button, Chip, ChildDataSlot, HealthSlot, ReportSlot, ConferenceSlot, Icon, RouterLink],
   templateUrl: './person-read.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

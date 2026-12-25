@@ -20,6 +20,27 @@
     </h2>
     <p class="sk-sm sk-muted sk-num sk-m0" data-e2e="conferences.offer.info">{{ info() }}</p>
   </div>
+  @if (round(); as r) {
+    <p class="sk-m0" data-e2e="conferences.round">
+      <strong>{{ r.name }}.</strong> {{ roundText() }}
+    </p>
+  }
+  @if (answered(); as said) {
+    <div class="sk-row sk-row--info" role="status" data-e2e="conferences.said">
+      <sk-icon name="check" /><span class="sk-grow">{{ i18n.t(said) }}</span>
+    </div>
+    @if (!round()!.over) {
+      <button
+        skButton
+        class="sk-self-start"
+        [disabled]="busy()"
+        (click)="answer(ANSWER.CONFERENCE_ANSWER_UNSPECIFIED)"
+        data-e2e="conferences.said.undo"
+      >
+        {{ i18n.t('rounds.family.undo') }}
+      </button>
+    }
+  }
   @if (conference().separate) {
     <p class="sk-sm sk-muted sk-m0" data-e2e="conferences.offer.apart">{{ i18n.t('comm.conferences.apart') }}</p>
   }
@@ -28,36 +49,43 @@
       <sk-icon name="alert" /><span>{{ text }}</span>
     </p>
   }
-  <div
-    class="sk-cm-slots"
-    role="radiogroup"
-    [attr.aria-label]="i18n.t('comm.conferences.pick')"
-    tabindex="-1"
-    (keydown)="move($event)"
-  >
-    @for (s of conference().slots; track s.slotId) {
-      @if (s.free) {
-        <button
-          type="button"
-          role="radio"
-          class="sk-row sk-cm-slot"
-          [attr.aria-checked]="s.slotId === slot()?.slotId"
-          [attr.tabindex]="tab(s)"
-          [attr.data-slot]="s.slotId"
-          (click)="pick(s)"
-          data-e2e="conferences.slot"
-        >
-          <span class="sk-num sk-strong">{{ s.startsAt }}</span>
-        </button>
-      } @else {
-        <div class="sk-row sk-cm-slot sk-cm-taken" data-e2e="conferences.taken">
-          <span class="sk-num">{{ s.startsAt }}</span>
-          <span class="sk-xs">{{ i18n.t('comm.conferences.taken') }}</span>
-        </div>
+  @if (!answered()) {
+    <div
+      class="sk-cm-slots"
+      role="radiogroup"
+      [attr.aria-label]="i18n.t('comm.conferences.pick')"
+      tabindex="-1"
+      (keydown)="move($event)"
+    >
+      @for (s of conference().slots; track s.slotId) {
+        @if (s.free) {
+          <button
+            type="button"
+            role="radio"
+            class="sk-row sk-cm-slot"
+            [attr.aria-checked]="s.slotId === slot()?.slotId"
+            [attr.tabindex]="tab(s)"
+            [attr.data-slot]="s.slotId"
+            (click)="pick(s)"
+            data-e2e="conferences.slot"
+          >
+            <span class="sk-num sk-strong">{{ s.startsAt }}</span>
+            @if (s.beside) {
+              <span class="sk-xs" data-e2e="conferences.beside">{{
+                i18n.t('rounds.family.beside', { name: s.beside })
+              }}</span>
+            }
+          </button>
+        } @else {
+          <div class="sk-row sk-cm-slot sk-cm-taken" data-e2e="conferences.taken">
+            <span class="sk-num">{{ s.startsAt }}</span>
+            <span class="sk-xs">{{ i18n.t('comm.conferences.taken') }}</span>
+          </div>
+        }
       }
-    }
-  </div>
-  @if (full() && !lost() && conference().slots.length > 0) {
+    </div>
+  }
+  @if (full() && !lost() && (round() ? !round()!.over && !answered() : conference().slots.length > 0)) {
     <p class="sk-m0" data-e2e="conferences.full">{{ i18n.t('comm.conferences.full') }}</p>
   }
   @if (overlap()) {
@@ -110,7 +138,7 @@
     <p class="sk-sm sk-muted sk-m0">
       {{ i18n.t('comm.conferences.own', { teacher: conference().teacherName }) }}
     </p>
-  } @else if (!full()) {
+  } @else if (!full() && !answered()) {
     @if (!moving()) {
       <sk-field [label]="i18n.t('comm.conferences.note')">
         <input
@@ -142,6 +170,30 @@
         }}
       </button>
     </div>
+  }
+  @if (round() && !round()!.over && !answered() && !moving()) {
+    <details class="sk-cm-more">
+      <summary data-e2e="conferences.instead">{{ i18n.t('rounds.family.instead') }}</summary>
+      <div class="sk-vstack">
+        <p class="sk-sm sk-muted sk-m0">{{ i18n.t('rounds.family.other.help') }}</p>
+        <button
+          skButton
+          [disabled]="busy()"
+          (click)="answer(ANSWER.CONFERENCE_ANSWER_OTHER)"
+          data-e2e="conferences.answer.other"
+        >
+          {{ i18n.t('rounds.family.other') }}
+        </button>
+        <button
+          skButton
+          [disabled]="busy()"
+          (click)="answer(ANSWER.CONFERENCE_ANSWER_NONE)"
+          data-e2e="conferences.answer.none"
+        >
+          {{ i18n.t('rounds.family.none') }}
+        </button>
+      </div>
+    </details>
   }
   @if (moving()) {
     <button skButton variant="ghost" class="sk-self-start" (click)="stopped.emit()" data-e2e="conferences.move.stop">

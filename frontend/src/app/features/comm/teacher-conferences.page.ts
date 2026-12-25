@@ -5,6 +5,7 @@ import {
   TeacherConference,
   TeacherSlot,
 } from '../../../gen/schulkern/comm/v1/conferences';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { PeopleSearch } from '../../core/lists/people-search';
 import { ListSearch } from '../../core/lists/search';
@@ -54,7 +55,7 @@ const ASK = {
  */
 @Component({
   selector: 'sk-teacher-conferences-page',
-  imports: [Button, Chip, ConferenceForm, Field, Icon, Input, PeopleSearch, PostTabs],
+  imports: [Button, Chip, ConferenceForm, Field, Icon, Input, PeopleSearch, PostTabs, RouterLink],
   templateUrl: './teacher-conferences.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,6 +70,11 @@ export class TeacherConferencesPage {
   protected readonly value = value;
   protected readonly search = new ListSearch();
   protected readonly checked = checked;
+
+  /** From a round: a date of its own for this child. */
+  private readonly asks = inject(ActivatedRoute).snapshot.queryParamMap;
+  protected readonly round = this.asks.get('round') ?? '';
+  protected readonly child = this.asks.get('student') ?? '';
 
   protected readonly list = signal<TeacherConference[] | undefined>(undefined);
   /** The conferences with the families whom the search finds; a free slot has nobody to find. */
@@ -85,7 +91,7 @@ export class TeacherConferencesPage {
   protected readonly found = computed(() => this.booked(this.shown()));
   protected readonly of = computed(() => this.booked(this.list() ?? []));
   protected readonly failed = signal(false);
-  protected readonly creating = signal(false);
+  protected readonly creating = signal(this.child !== '');
   protected readonly asked = signal<Asked | undefined>(undefined);
   protected readonly message = signal('');
   protected readonly removeSlot = signal(true);
