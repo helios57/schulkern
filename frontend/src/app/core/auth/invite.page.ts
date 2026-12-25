@@ -12,10 +12,11 @@ import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { SchoolLogo } from '../school-logo';
 import { Field, Input } from '../../ui/field';
-import { AuthService, Invitation, PASSWORD_MAX, PASSWORD_MIN, Person, SignInMethod, homeOf } from './auth.service';
+import { AuthService, Person, homeOf } from './auth.service';
 import { PasskeySetup } from './passkey-setup';
 import { Passkeys } from './passkeys';
 import { RecoveryCodes } from './recovery-codes';
+import { Invitation, PASSWORD_MAX, PASSWORD_MIN, SignIn, SignInMethod } from './sign-in';
 
 type State = 'checking' | 'invite' | 'accepted' | 'password' | 'passkey' | 'codes' | 'expired' | 'failed';
 
@@ -96,6 +97,7 @@ export class InvitePage {
   protected readonly i18n = inject(I18n);
   protected readonly school = inject(School);
   private readonly auth = inject(AuthService);
+  private readonly signIn = inject(SignIn);
   private readonly navigation = inject(NavigationNote);
   private readonly appearance = inject(Appearance);
   private readonly document = inject(DOCUMENT);
@@ -157,7 +159,7 @@ export class InvitePage {
 
   private async check(token: string): Promise<void> {
     try {
-      const inv = token ? await this.auth.checkInvitation(token) : null;
+      const inv = token ? await this.signIn.checkInvitation(token) : null;
       // Another link was opened meanwhile: its check decides.
       if (token !== this.token) return;
       if (!inv) {
@@ -183,7 +185,7 @@ export class InvitePage {
     if (this.busy()) return;
     this.busy.set(true);
     try {
-      const person = await this.auth.acceptInvitation(this.token, this.i18n.locale());
+      const person = await this.signIn.acceptInvitation(this.token, this.i18n.locale());
       if (person) {
         this.person = person;
         // The new account starts in the school's default scheme, on this device from now on (UJ-11.S15).
@@ -248,7 +250,7 @@ export class InvitePage {
     this.busy.set(true);
     this.passwordProblem.set(null);
     try {
-      const answer = await this.auth.setPassword(this.password());
+      const answer = await this.signIn.setPassword(this.password());
       if (answer === 'too_short' || answer === 'too_long') {
         this.passwordProblem.set(answer);
         return;

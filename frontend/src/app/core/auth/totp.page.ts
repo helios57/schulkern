@@ -19,6 +19,7 @@ import { Icon } from '../../ui/icon';
 import { AuthService } from './auth.service';
 import { FactorWay, Way } from './factor-way';
 import { Passkeys } from './passkeys';
+import { SignIn } from './sign-in';
 
 type Problem =
   | { kind: 'wrong' }
@@ -43,6 +44,7 @@ type Problem =
 export class TotpPage {
   protected readonly i18n = inject(I18n);
   protected readonly auth = inject(AuthService);
+  private readonly signIn = inject(SignIn);
   protected readonly school = inject(School);
   protected readonly navigation = inject(NavigationNote);
 
@@ -106,7 +108,7 @@ export class TotpPage {
     this.busy.set(true);
     this.problem.set(null);
     try {
-      const answer = await this.auth.verifyCode(this.code().trim(), this.recovery());
+      const answer = await this.signIn.verifyCode(this.code().trim(), this.recovery());
       if (answer.ok) {
         this.done.set(true);
         await this.navigation.goTo('/', { replaceUrl: true });

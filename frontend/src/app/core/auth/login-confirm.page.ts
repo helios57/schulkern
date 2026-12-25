@@ -6,7 +6,8 @@ import { School } from '../school';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { SchoolLogo } from '../school-logo';
-import { AuthService, Person, homeOf } from './auth.service';
+import { Person, homeOf } from './auth.service';
+import { SignIn } from './sign-in';
 
 type State = 'checking' | 'confirm' | 'expired' | 'failed';
 
@@ -26,7 +27,7 @@ type State = 'checking' | 'confirm' | 'expired' | 'failed';
 export class LoginConfirmPage implements OnInit {
   protected readonly i18n = inject(I18n);
   protected readonly school = inject(School);
-  private readonly auth = inject(AuthService);
+  private readonly signIn = inject(SignIn);
   protected readonly navigation = inject(NavigationNote);
   private readonly route = inject(ActivatedRoute).snapshot;
   private readonly token = this.route.fragment ?? '';
@@ -44,7 +45,7 @@ export class LoginConfirmPage implements OnInit {
 
   private async check(): Promise<void> {
     try {
-      const person = this.token ? await this.auth.checkLink(this.token) : null;
+      const person = this.token ? await this.signIn.checkLink(this.token) : null;
       this.person.set(person);
       this.state.set(person ? 'confirm' : 'expired');
     } catch {
@@ -57,7 +58,7 @@ export class LoginConfirmPage implements OnInit {
     if (this.signingIn()) return;
     this.signingIn.set(true);
     try {
-      const person = await this.auth.confirmLink(this.token);
+      const person = await this.signIn.confirmLink(this.token);
       if (person) {
         this.done.set(true);
         // A staff session goes on to its second factor (UJ-01.S3, S9).

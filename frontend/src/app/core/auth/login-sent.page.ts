@@ -6,6 +6,7 @@ import { NavigationNote } from '../navigation-note';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { AuthService, LinkAnswer } from './auth.service';
+import { SignIn } from './sign-in';
 
 /** The status line under "send again": which text, with which values. */
 export interface ResendStatus {
@@ -41,6 +42,7 @@ export function resendStatus(answer: LinkAnswer): ResendStatus {
 export class LoginSentPage implements OnInit {
   protected readonly i18n = inject(I18n);
   private readonly auth = inject(AuthService);
+  private readonly signIn = inject(SignIn);
   private readonly navigation = inject(NavigationNote);
 
   protected readonly email = computed(() => this.auth.pending()?.email ?? '');
@@ -71,7 +73,7 @@ export class LoginSentPage implements OnInit {
     if (this.sending()) return;
     this.sending.set(true);
     try {
-      this.reported.set(await this.auth.requestLink(this.email()));
+      this.reported.set(await this.signIn.requestLink(this.email()));
     } catch {
       this.reported.set('failed');
     } finally {

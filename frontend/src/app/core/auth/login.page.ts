@@ -14,8 +14,9 @@ import { Icon } from '../../ui/icon';
 import { KeptForOwner, PageOwner } from '../page-owner';
 import { SchoolLogo } from '../school-logo';
 import { SessionEnd } from '../session-end';
-import { AuthError, AuthService, Person, homeOf } from './auth.service';
+import { AuthError, Person, homeOf } from './auth.service';
 import { Passkeys } from './passkeys';
+import { SignIn } from './sign-in';
 
 /** How long an offer of passkeys waits before a new one takes its place: a minute less than the server keeps it. */
 const OFFER_MS = 4 * 60 * 1000;
@@ -46,7 +47,7 @@ const ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export class LoginPage {
   protected readonly i18n = inject(I18n);
   protected readonly school = inject(School);
-  private readonly auth = inject(AuthService);
+  private readonly signIn = inject(SignIn);
   private readonly navigation = inject(NavigationNote);
   private readonly appearance = inject(Appearance);
   protected readonly passkeys = inject(Passkeys);
@@ -171,9 +172,9 @@ export class LoginPage {
     this.problem.set(null);
     try {
       if (this.withPassword()) {
-        await this.signIn(address);
+        await this.passwordSignIn(address);
       } else {
-        await this.auth.requestLink(address);
+        await this.signIn.requestLink(address);
         await this.navigation.goTo('/login/sent');
       }
     } catch (error) {
@@ -184,8 +185,8 @@ export class LoginPage {
     }
   }
 
-  private async signIn(address: string): Promise<void> {
-    const answer = await this.auth.signInWithPassword(address, this.password());
+  private async passwordSignIn(address: string): Promise<void> {
+    const answer = await this.signIn.signInWithPassword(address, this.password());
     if (answer.ok) {
       await this.enter(answer.person);
       return;

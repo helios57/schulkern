@@ -7,7 +7,8 @@ import { SchoolLogo } from '../school-logo';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { NavigationNote } from '../navigation-note';
 import { School } from '../school';
-import { AuthError, AuthService, DemoProfile } from './auth.service';
+import { AuthError } from './auth.service';
+import { DemoProfile, SignIn } from './sign-in';
 
 /** The label of each role name the server sends (the shell's texts, loaded before the first render). */
 const ROLE_LABELS: Readonly<Record<string, I18nKey>> = {
@@ -38,7 +39,7 @@ const ROLE_LABELS: Readonly<Record<string, I18nKey>> = {
 export class DemoPage implements OnInit {
   protected readonly i18n = inject(I18n);
   protected readonly school = inject(School);
-  private readonly auth = inject(AuthService);
+  private readonly signIn = inject(SignIn);
   private readonly navigation = inject(NavigationNote);
 
   /** The profiles; null while they load. */
@@ -52,7 +53,7 @@ export class DemoPage implements OnInit {
 
   private async load(): Promise<void> {
     try {
-      this.profiles.set(await this.auth.demoProfiles());
+      this.profiles.set(await this.signIn.demoProfiles());
     } catch (error) {
       console.warn('The demo profiles could not be loaded', error);
       this.profiles.set([]);
@@ -78,13 +79,13 @@ export class DemoPage implements OnInit {
     this.busy.set(profile.persona);
     this.failed.set(false);
     try {
-      const person = await this.auth.demoSignIn(profile.persona);
+      const person = await this.signIn.demoSignIn(profile.persona);
       if (person) {
         await this.navigation.goTo('/');
         return;
       }
       // The profile is gone (a reset is under way): the list is read again.
-      this.profiles.set(await this.auth.demoProfiles());
+      this.profiles.set(await this.signIn.demoProfiles());
     } catch (error) {
       this.failed.set(error instanceof AuthError);
     } finally {

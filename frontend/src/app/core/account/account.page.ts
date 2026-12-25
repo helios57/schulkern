@@ -16,7 +16,7 @@ import { Card } from '../../ui/card';
 import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
-import { AuthService, PASSWORD_MAX, PASSWORD_MIN } from '../auth/auth.service';
+import { PASSWORD_MAX, PASSWORD_MIN, SignIn } from '../auth/sign-in';
 import { StepUpCancelled } from '../auth/step-up';
 import { zurichDay, zurichTime } from '../format/zurich-time';
 import { I18n, I18nKey, Locale } from '../i18n/i18n';
@@ -88,7 +88,7 @@ export class AccountPage {
   protected readonly i18n = inject(I18n);
   protected readonly session = inject(SessionStore);
   protected readonly school = inject(School);
-  private readonly auth = inject(AuthService);
+  private readonly signIn = inject(SignIn);
   private readonly api = inject(AccountApi);
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
 
@@ -236,7 +236,7 @@ export class AccountPage {
     this.busy.set(true);
     this.problem.set(null);
     try {
-      const answer = await this.auth.setPassword(password, this.current());
+      const answer = await this.signIn.setPassword(password, this.current());
       if (typeof answer === 'object') {
         this.freeAt.set(answer.limited ? zurichTime(answer.limited) : '');
         this.problem.set('limited');

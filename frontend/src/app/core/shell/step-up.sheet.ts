@@ -20,6 +20,7 @@ import { SessionStore } from '../rpc/session.store';
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
+import { SignIn } from '../auth/sign-in';
 
 type Problem =
   | { kind: 'wrong' }
@@ -46,6 +47,7 @@ export class StepUpSheet {
   protected readonly i18n = inject(I18n);
   protected readonly session = inject(SessionStore);
   private readonly auth = inject(AuthService);
+  private readonly signIn = inject(SignIn);
 
   readonly prompt = input.required<StepUpPrompt>();
 
@@ -109,7 +111,7 @@ export class StepUpSheet {
     this.busy.set(true);
     this.problem.set(null);
     try {
-      const answer = await this.auth.stepUp(this.code().trim(), this.recovery());
+      const answer = await this.signIn.stepUp(this.code().trim(), this.recovery());
       if (answer.ok) {
         this.done.set(true);
         this.prompt().confirmed();

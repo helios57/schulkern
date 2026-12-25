@@ -6,10 +6,11 @@ import { NavigationNote } from '../navigation-note';
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
-import { AuthService, TotpSetup } from './auth.service';
+import { AuthService } from './auth.service';
 import { PasskeySetup } from './passkey-setup';
 import { Passkeys } from './passkeys';
 import { RecoveryCodes } from './recovery-codes';
+import { SignIn, TotpSetup } from './sign-in';
 import { StepUp, StepUpCancelled } from './step-up';
 
 type State = 'loading' | 'presence' | 'setup' | 'passkey' | 'codes' | 'failed';
@@ -33,6 +34,7 @@ type Problem = { kind: 'wrong' } | { kind: 'wrongPassword' } | { kind: 'limited'
 export class SecondFactorSetupPage implements OnInit {
   protected readonly i18n = inject(I18n);
   protected readonly auth = inject(AuthService);
+  private readonly signIn = inject(SignIn);
   protected readonly passkeys = inject(Passkeys);
   private readonly stepUp = inject(StepUp);
   private readonly navigation = inject(NavigationNote);
@@ -62,7 +64,7 @@ export class SecondFactorSetupPage implements OnInit {
     this.problem.set(null);
     try {
       const answer = await this.stepUp.run(
-        () => this.auth.startTotpSetup(this.current()),
+        () => this.signIn.startTotpSetup(this.current()),
         'shell.stepUp.action.factor',
       );
       if (answer.ok) {
@@ -134,7 +136,7 @@ export class SecondFactorSetupPage implements OnInit {
     this.problem.set(null);
     try {
       const answer = await this.stepUp.run(
-        () => this.auth.activateTotp(this.code().trim(), this.current()),
+        () => this.signIn.activateTotp(this.code().trim(), this.current()),
         'shell.stepUp.action.factor',
       );
       if (answer.ok) {

@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { AuthService } from '../auth/auth.service';
+import { SignIn } from '../auth/sign-in';
 import { I18n } from '../i18n/i18n';
 import { School } from '../school';
 
@@ -25,6 +26,7 @@ export class DevicePage {
   protected readonly i18n = inject(I18n);
   protected readonly school = inject(School);
   private readonly auth = inject(AuthService);
+  private readonly signIn = inject(SignIn);
   private readonly location = inject(DOCUMENT).location;
   /** The device was paired before: revoked, or too long without use. */
   protected readonly ended = signal(inject(ActivatedRoute).snapshot.queryParamMap.has('ended'));
@@ -51,7 +53,7 @@ export class DevicePage {
     this.stop();
     const turn = this.turn;
     this.asking = setTimeout(() => {
-      void this.auth.deviceState().then((state) => {
+      void this.signIn.deviceState().then((state) => {
         if (turn !== this.turn) return;
         if (state === 'waiting') this.ask();
         // A new page load: what this tab held of a person before is gone.
@@ -74,7 +76,7 @@ export class DevicePage {
 
   protected async renew(): Promise<void> {
     try {
-      const answer = await this.auth.deviceCode();
+      const answer = await this.signIn.deviceCode();
       if ('paired' in answer) {
         // Paired already (a bookmark, Back): the view, not a new code.
         this.location.assign('/');

@@ -6,6 +6,7 @@ import { fakeDocument } from '../page-owner.testing';
 import { SessionEnd } from '../session-end';
 import { AuthError, AuthService, NoAnswer, homeOf } from './auth.service';
 import { Passkeys } from './passkeys';
+import { SignIn } from './sign-in';
 
 // The test page is served by the Vitest server, which has none of the /auth/ endpoints: every
 // request is answered with an error. That covers how the service reports a server that does not do
@@ -13,14 +14,15 @@ import { Passkeys } from './passkeys';
 describe('AuthService', () => {
   it('reports a request without its answer as UNAVAILABLE and keeps no state from it', async () => {
     const auth = TestBed.inject(AuthService);
+    const signIn = TestBed.inject(SignIn);
 
-    const failed = await auth.requestLink('mirjam@example.ch').catch((error: unknown) => error);
+    const failed = await signIn.requestLink('mirjam@example.ch').catch((error: unknown) => error);
     expect(failed).toBeInstanceOf(AuthError);
     expect((failed as AuthError).code).toBe('UNAVAILABLE');
     expect(auth.pending()).toBeNull();
 
-    await expect(auth.checkLink('token')).rejects.toBeInstanceOf(AuthError);
-    await expect(auth.confirmLink('token')).rejects.toBeInstanceOf(AuthError);
+    await expect(signIn.checkLink('token')).rejects.toBeInstanceOf(AuthError);
+    await expect(signIn.confirmLink('token')).rejects.toBeInstanceOf(AuthError);
     await expect(auth.session()).rejects.toBeInstanceOf(AuthError);
     expect(auth.person()).toBeNull();
   });
@@ -92,9 +94,10 @@ describe('AuthService', () => {
 
   it('reports demo profiles without their answer as UNAVAILABLE and signs nobody in', async () => {
     const auth = TestBed.inject(AuthService);
-    await expect(auth.demoProfiles()).rejects.toBeInstanceOf(AuthError);
+    const signIn = TestBed.inject(SignIn);
+    await expect(signIn.demoProfiles()).rejects.toBeInstanceOf(AuthError);
     // The Vitest server answers 404, as a server answers for a profile that is gone: nobody signs in.
-    expect(await auth.demoSignIn('UP-09')).toBeNull();
+    expect(await signIn.demoSignIn('UP-09')).toBeNull();
     expect(auth.person()).toBeNull();
   });
 
@@ -108,17 +111,19 @@ describe('AuthService', () => {
 
   it('reports a password step without its answer as UNAVAILABLE and signs nobody in', async () => {
     const auth = TestBed.inject(AuthService);
-    await expect(auth.signInWithPassword('mirjam@example.ch', 'Sonnenblume-2027')).rejects.toBeInstanceOf(AuthError);
-    await expect(auth.setPassword('Sonnenblume-2027')).rejects.toBeInstanceOf(AuthError);
+    const signIn = TestBed.inject(SignIn);
+    await expect(signIn.signInWithPassword('mirjam@example.ch', 'Sonnenblume-2027')).rejects.toBeInstanceOf(AuthError);
+    await expect(signIn.setPassword('Sonnenblume-2027')).rejects.toBeInstanceOf(AuthError);
     expect(auth.person()).toBeNull();
   });
 
   it('reports a second-factor step without its answer as UNAVAILABLE and keeps the person', async () => {
     const auth = TestBed.inject(AuthService);
-    await expect(auth.startTotpSetup()).rejects.toBeInstanceOf(AuthError);
-    await expect(auth.activateTotp('123456')).rejects.toBeInstanceOf(AuthError);
-    await expect(auth.verifyCode('123456', false)).rejects.toBeInstanceOf(AuthError);
-    await expect(auth.verifyCode('ABCD-EFGH', true)).rejects.toBeInstanceOf(AuthError);
+    const signIn = TestBed.inject(SignIn);
+    await expect(signIn.startTotpSetup()).rejects.toBeInstanceOf(AuthError);
+    await expect(signIn.activateTotp('123456')).rejects.toBeInstanceOf(AuthError);
+    await expect(signIn.verifyCode('123456', false)).rejects.toBeInstanceOf(AuthError);
+    await expect(signIn.verifyCode('ABCD-EFGH', true)).rejects.toBeInstanceOf(AuthError);
     expect(auth.person()).toBeNull();
   });
 
@@ -128,8 +133,8 @@ describe('AuthService', () => {
     const asked: Record<string, (auth: AuthService) => Promise<unknown>> = {
       'the session': (auth) => auth.session(),
       'the use of a shared tablet': (auth) => auth.stillSignedIn(),
-      'a code of the authenticator app': (auth) => auth.stepUp('123456', false),
-      'a sign-in': (auth) => auth.signInWithPassword('sandra@example.ch', 'x'),
+      'a code of the authenticator app': () => TestBed.inject(SignIn).stepUp('123456', false),
+      'a sign-in': () => TestBed.inject(SignIn).signInWithPassword('sandra@example.ch', 'x'),
       'a passkey': () => {
         const passkeys = TestBed.inject(Passkeys);
         Object.assign(passkeys, { use: async () => ({ ok: true, person: sandra }) });
