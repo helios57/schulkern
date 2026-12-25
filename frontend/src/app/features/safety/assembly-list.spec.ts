@@ -115,6 +115,11 @@ describe('AssemblyList', () => {
     await show();
     await tap(0);
     expect(ticks).toEqual([`Ben ${THERE}`]);
+    // The note about the network pushes everybody down.
+    connected.set(false);
+    await show();
+    await tap(1);
+    expect(ticks).toHaveLength(1);
     // While she taps, what a colleague does moves nothing.
     set('Cleo', THERE);
     await show();

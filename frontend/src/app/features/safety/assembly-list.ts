@@ -158,7 +158,15 @@ export class AssemblyList {
 
   constructor() {
     effect(() => {
-      const order = PLACES.flatMap((place) => this.in(place).map((x) => `${place} ${x.id}`));
+      // A note that comes or goes above the list moves every row.
+      const above = [
+        this.desk.connected(),
+        this.quiet(),
+        this.unsettled() > 0,
+        this.refused() !== '',
+        this.asking(),
+      ].join();
+      const order = PLACES.flatMap((place) => this.in(place).map((x) => `${above}${place} ${x.id}`));
       const { before } = this;
       this.before = order;
       const moved = order.filter((x, n) => before.length > 0 && before[n] !== x).map((x) => x.split(' ')[1]!);
