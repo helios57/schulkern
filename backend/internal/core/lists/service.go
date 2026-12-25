@@ -385,12 +385,13 @@ func (s *Service) ExportPhoneList(req *corev1.ExportPhoneListRequest, stream grp
 	if err != nil {
 		return s.done("exporting the telephone list", err)
 	}
-	return pieces(data, func(b []byte) error {
+	return Pieces(data, func(b []byte) error {
 		return stream.Send(&corev1.ExportPhoneListResponse{File: &corev1.ListFile{FileName: name, Data: b}})
 	})
 }
 
-func pieces(data []byte, send func([]byte) error) error {
+// Pieces sends a file in the pieces that a message holds.
+func Pieces(data []byte, send func([]byte) error) error {
 	for piece := range slices.Chunk(data, bytesPerPiece) {
 		if err := send(piece); err != nil {
 			return err

@@ -9,7 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { focusAfterRender } from '../focus';
 import { CalendarKind } from '../../../gen/schulkern/account/v1/calendar';
@@ -29,7 +29,7 @@ import { SaveNote } from '../settings/save-note';
 import { StaleSave } from '../settings/stale';
 import { DateForm } from './date-form';
 import { DatesApi } from './dates.api';
-import { daysText, holdsFor, order, placesText, timeText } from './words';
+import { daysText, holdsFor, movedDays, order, placesText, timeText } from './words';
 
 /** The dates of one month. */
 interface Month {
@@ -59,7 +59,8 @@ export class DatesPage {
 
   protected readonly state = signal<ListSchoolDatesResponse | null>(null);
   protected readonly failed = signal(false);
-  private readonly yearId = signal('');
+  /** The year of the address (`?year=`), from where the drafts were made, and the one she picks: the way to the calendar file leads there also while it loads. */
+  protected readonly yearId = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('year') ?? '');
   protected readonly choice = signal<PlaceChoice>({ siteId: '', levelId: '' });
   /** The dates that are over are shown too. */
   protected readonly past = signal(false);
@@ -85,6 +86,12 @@ export class DatesPage {
   protected readonly editable = computed(
     () => this.session.view() === Role.ROLE_SCHOOL_ADMIN && this.year()?.over === false,
   );
+  /** Why all dates cannot be copied: the next school year is missing, or it is over too. */
+  protected readonly noCopy = computed(() => {
+    const s = this.state();
+    if (!s || s.hasNextYear) return undefined;
+    return s.years[0]?.id === s.yearId ? 'missing' : 'over';
+  });
   protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
   protected readonly calendarKind = computed(() =>
     this.session.view() === Role.ROLE_GUARDIAN
@@ -143,6 +150,15 @@ export class DatesPage {
     return daysText(this.i18n, d);
   }
 
+  protected moved(d: SchoolDate): string {
+    return movedDays(d);
+  }
+
+  /** The holiday that a draft of the calendar file changes. */
+  protected changes(d: SchoolDate): SchoolDate | undefined {
+    return d.replaces ? this.state()?.dates.find((x) => x.id === d.replaces) : undefined;
+  }
+
   protected whenWhere(d: SchoolDate): string {
     return [timeText(this.i18n, d), d.place].filter(Boolean).join(' · ');
   }
@@ -182,12 +198,15 @@ export class DatesPage {
       draft: false,
       dayOff: false,
       children: [],
+      movedFrom: undefined,
+      movedFromLast: undefined,
+      replaces: '',
     });
   }
 
   /** A date like this one on another day: for a second evening of conferences. */
   protected another(d: SchoolDate): void {
-    this.open({ ...d, id: '', rowVersion: 0n, firstDay: undefined, lastDay: undefined });
+    this.open({ ...d, id: '', rowVersion: 0n, firstDay: undefined, lastDay: undefined, movedFrom: undefined });
   }
 
   protected open(d: SchoolDate): void {
@@ -243,11 +262,11 @@ export class DatesPage {
 
   protected release(list: readonly SchoolDate[]): Promise<void> {
     return this.act(async () => {
-      const n = await this.api.release(
+      const { released: n, told } = await this.api.release(
         this.state()!.yearId,
         list.map((d) => d.id),
       );
-      this.saved.set(this.i18n.t(n === 1 ? 'dates.released.one' : 'dates.released.many', { n }));
+      this.saved.set(this.i18n.t(n === 1 ? 'dates.released.one' : 'dates.released.many', { n }) + this.told(told));
     });
   }
 

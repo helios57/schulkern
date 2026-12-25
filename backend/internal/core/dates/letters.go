@@ -52,25 +52,35 @@ func (s *Service) ListDateLetters(ctx context.Context, req *corev1.ListDateLette
 			out.Years = append(out.Years, yearProto(x, today))
 		}
 		out.YearId = y.ID
-		rows, err := tx.Query(ctx, `
-			SELECT DISTINCT ON (s.student_id) s.student_id::text, s.first_name, s.last_name, c.name, l.received_on
-			FROM students s JOIN student_enrollments e USING (student_id) JOIN classes c USING (class_id)
-			LEFT JOIN date_letters l ON l.student_id = s.student_id AND l.academic_year_id = c.academic_year_id
-			WHERE c.academic_year_id = $1::uuid AND upper(e.active_period) > $2::date
-			ORDER BY s.student_id, lower(e.active_period)`, y.ID, command.ISO(letterDay(y, today)))
+		children, err := letterChildren(ctx, tx, y, today)
 		if err != nil {
-			return fmt.Errorf("dates: reading the children: %w", err)
-		}
-		children, err := pgx.CollectRows(rows, pgx.RowToStructByPos[letterChild])
-		if err != nil {
-			return fmt.Errorf("dates: reading the children: %w", err)
+			return err
 		}
 		out.Families, err = families(ctx, tx, today, children)
 		return err
 	})
 }
 
-// families puts the children who share a guardian with custody or the academic view together; a child without one is a family alone.
+// letterChildren are the children of the year for whom a letter counts, with the day each was ticked.
+func letterChildren(ctx context.Context, tx pgx.Tx, y Year, today time.Time) ([]letterChild, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT DISTINCT ON (s.student_id) s.student_id::text, s.first_name, s.last_name, c.name, l.received_on
+		FROM students s JOIN student_enrollments e USING (student_id) JOIN classes c USING (class_id)
+		LEFT JOIN date_letters l ON l.student_id = s.student_id AND l.academic_year_id = c.academic_year_id
+		WHERE c.academic_year_id = $1::uuid AND upper(e.active_period) > $2::date
+		ORDER BY s.student_id, lower(e.active_period)`, y.ID, command.ISO(letterDay(y, today)))
+	if err != nil {
+		return nil, fmt.Errorf("dates: reading the children: %w", err)
+	}
+	children, err := pgx.CollectRows(rows, pgx.RowToStructByPos[letterChild])
+	if err != nil {
+		return nil, fmt.Errorf("dates: reading the children: %w", err)
+	}
+	return children, nil
+}
+
+// families puts the children who share a guardian with custody or the academic view together; a child without one is a family alone. A
+// guardian whom a pickup restriction names is none here: her letter would name the child, and the day and place of its dates (REQ-CUST-SAFE-012).
 func families(ctx context.Context, tx pgx.Tx, today time.Time, children []letterChild) ([]*corev1.LetterFamily, error) {
 	ids := make([]string, 0, len(children))
 	of := map[string]int{} // the family of a child or a guardian
@@ -83,6 +93,7 @@ func families(ctx context.Context, tx pgx.Tx, today time.Time, children []letter
 		SELECT sg.student_id::text, g.guardian_id::text, u.first_name || ' ' || u.last_name
 		FROM student_guardians sg JOIN guardians g USING (guardian_id) JOIN users u ON u.user_id = g.user_id
 		WHERE sg.student_id = ANY($1::uuid[]) AND sg.valid_period @> $2::date AND NOT sg.info_only AND (sg.custody OR sg.academic_view)
+		  AND NOT pickup_restricted(sg.student_id, g.user_id, daterange($2::date, NULL))
 		ORDER BY u.first_name, u.last_name, g.guardian_id`, ids, command.ISO(today))
 	if err != nil {
 		return nil, fmt.Errorf("dates: reading the families: %w", err)

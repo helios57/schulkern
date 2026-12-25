@@ -1,19 +1,26 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, toArray } from 'rxjs';
 import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import {
   CopySchoolDatesResponse,
   DateKind,
+  GetDateLetterRequest,
+  GetDateLetterResponse,
   GetStaffPlacesResponse,
+  HolidayFileEntry,
+  ImportHolidayFileResponse,
   ListDateLettersResponse,
   ListSchoolDatesResponse,
+  PreviewHolidayFileResponse,
+  ReleaseSchoolDatesResponse,
   SaveSchoolDateResponse,
   SchoolDate,
   SchoolDatesServiceDefinition,
   SchoolPlace,
 } from '../../../gen/schulkern/core/v1/dates';
 import { Role } from '../../../gen/schulkern/core/v1/session';
+import { pdfOf } from '../lists/lists.api';
 import { Commands } from '../rpc/attempt';
 import { EventStream } from '../rpc/events';
 
@@ -41,8 +48,9 @@ export class DatesApi {
     return firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.listSchoolDates, { yearId, view }));
   }
 
-  save(yearId: string, date: SchoolDate): Promise<SaveSchoolDateResponse> {
-    return this.commands.send('save', { yearId, date }, (r) =>
+  /** correction: the day was typed wrong and did not move, so nobody hears of it. */
+  save(yearId: string, date: SchoolDate, correction: boolean): Promise<SaveSchoolDateResponse> {
+    return this.commands.send('save', { yearId, date, correction }, (r) =>
       this.transport.request(this.rpc, this.rpc.methods.saveSchoolDate, r),
     );
   }
@@ -61,11 +69,27 @@ export class DatesApi {
     );
   }
 
-  async release(yearId: string, dateIds: string[]): Promise<number> {
-    const answer = await this.commands.send('release', { yearId, dateIds }, (r) =>
+  release(yearId: string, dateIds: string[]): Promise<ReleaseSchoolDatesResponse> {
+    return this.commands.send('release', { yearId, dateIds }, (r) =>
       this.transport.request(this.rpc, this.rpc.methods.releaseSchoolDates, r),
     );
-    return answer.released;
+  }
+
+  /** Compares a calendar file with the holidays of a school year; nothing is written. */
+  holidayFile(yearId: string, file: Uint8Array): Promise<PreviewHolidayFileResponse> {
+    return firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.previewHolidayFile, { yearId, file }));
+  }
+
+  /** Takes the chosen entries of the preview over as drafts. */
+  takeHolidays(
+    yearId: string,
+    file: Uint8Array,
+    chosen: readonly HolidayFileEntry[],
+  ): Promise<ImportHolidayFileResponse> {
+    const choices = chosen.map(({ key, state, rowVersion }) => ({ key, state, rowVersion }));
+    return this.commands.send('import', { yearId, file, choices }, (r) =>
+      this.transport.request(this.rpc, this.rpc.methods.importHolidayFile, r),
+    );
   }
 
   async saveKind(kind: DateKind): Promise<void> {
@@ -99,6 +123,24 @@ export class DatesApi {
   async setLetter(yearId: string, studentIds: string[], receivedOn: LocalDate | undefined): Promise<void> {
     await this.commands.send('setLetter', { yearId, studentIds, receivedOn }, (r) =>
       this.transport.request(this.rpc, this.rpc.methods.setDateLetter, r),
+    );
+  }
+
+  /** The letter with the dates, of a family or of a site and a level. */
+  letter(of: GetDateLetterRequest): Promise<GetDateLetterResponse> {
+    return firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.getDateLetter, of));
+  }
+
+  async letterPdf(letter: GetDateLetterRequest) {
+    const pieces = await firstValueFrom(
+      this.transport.request(this.rpc, this.rpc.methods.exportDateLetterPdf, { letter }).pipe(toArray()),
+    );
+    return pdfOf(pieces.map((p) => p.file!));
+  }
+
+  async saveLetterText(yearId: string, text: string, textVersion: bigint): Promise<void> {
+    await this.commands.send('letterText', { yearId, text, textVersion }, (r) =>
+      this.transport.request(this.rpc, this.rpc.methods.saveDateLetterText, r),
     );
   }
 }

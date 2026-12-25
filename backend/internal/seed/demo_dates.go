@@ -45,6 +45,9 @@ var demoWorks = [][2]string{{"Spielhausen", "Mittelstufe"}, {"Lernwil", "Oberstu
 // demoWithoutLetter is the child whose family has not received the letter with the dates yet.
 const demoWithoutLetter = "Lauber"
 
+// demoLetter is what stands above the dates in the letter.
+const demoLetter = "Liebe Eltern\n\nHier sind die Termine des Schuljahres für eure Kinder. Bitte tragt sie in euren Kalender ein. Wenn sich etwas ändert, bekommt ihr eine Mitteilung.\n\nHerzliche Grüsse\nKarin Tobler, Schulleitung"
+
 // resetDates takes back what a visitor made of the dates; the dates themselves went with the school years.
 func resetDates(ctx context.Context, tx pgx.Tx) error {
 	if _, err := tx.Exec(ctx, `DELETE FROM staff_places`); err != nil {
@@ -96,6 +99,13 @@ func writeDemoDates(ctx context.Context, tx pgx.Tx, now time.Time) error {
 	day := from.AddDate(0, 0, 4)
 	if today := command.Today(now); today.Before(day) {
 		day = today
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO school_date_years (academic_year_id, letter_text, letter_version) VALUES ($1::uuid, $2, 1)`, year, demoLetter); err != nil {
+		return err
+	}
+	// The closing party moved by a week.
+	if _, err := tx.Exec(ctx, `UPDATE school_dates SET moved_from = first_day - 7, moved_from_last = last_day - 7 WHERE academic_year_id = $1::uuid AND title = 'Abschlussfest'`, year); err != nil {
+		return err
 	}
 	_, err := tx.Exec(ctx, `
 		INSERT INTO date_letters (student_id, academic_year_id, received_on)

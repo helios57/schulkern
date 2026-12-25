@@ -192,3 +192,14 @@ func (s *site) refused(what string, err error, code codes.Code, why string) {
 }
 
 func has(list, one string) bool { return slices.Contains(strings.Fields(list), one) }
+
+// find returns a date as the school admin reads it.
+func (s *site) find(id string) *corev1.SchoolDate {
+	s.t.Helper()
+	list := s.list(karin, "").GetDates()
+	i := slices.IndexFunc(list, func(d *corev1.SchoolDate) bool { return d.Id == id })
+	if i < 0 {
+		s.t.Fatalf("the date %s is not there", id)
+	}
+	return list[i]
+}

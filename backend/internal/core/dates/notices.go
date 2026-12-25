@@ -1,8 +1,10 @@
 package dates
 
 import (
+	"cmp"
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -18,10 +20,11 @@ import (
 // Category is the topic of the notices, for which a person chooses how the email comes (REQ-CUST-COMM-011).
 const Category = "dates"
 
-// The kinds of notices about a date (PROFILES §3, *Changes and who is informed*): KindMoved when it has another day, time or place (Params.Before and
-// After as encode writes them), KindCancelled when it is removed or no longer holds for the reader (Before). Params.Subject is the title. Both are about the
+// The kinds of notices about a date (PROFILES §3, *Changes and who is informed*): KindNew for one that comes after the release of the others
+// (Params.After as encode writes it), KindMoved when it has another day, time or place (Before and After), KindCancelled when it is removed or no longer holds for the reader (Before). Params.Subject is the title. Both are about the
 // reader's own account and name no child.
 const (
+	KindNew       = Category + ".new"
 	KindMoved     = Category + ".moved"
 	KindCancelled = Category + ".cancelled"
 )
@@ -39,24 +42,40 @@ func newTeller(actor string, now time.Time) *teller {
 }
 
 // tell is a teller for one date; it returns how many people got a notice.
-func tell(ctx context.Context, tx pgx.Tx, actor string, now time.Time, before, after *Date) (int32, error) {
+func tell(ctx context.Context, tx pgx.Tx, actor string, now time.Time, before, after *Date, news bool) (int32, error) {
 	t := newTeller(actor, now)
-	if err := t.about(ctx, tx, before, after); err != nil {
+	if err := t.about(ctx, tx, before, after, news); err != nil {
 		return 0, err
 	}
 	return t.told, t.batch.Close(ctx, tx)
 }
 
-// about tells whom a date concerned that it moved or is cancelled; before is nil for a new date, after for a removed one. A new date and a released
-// draft tell nobody, nor does what is over.
-func (t *teller) about(ctx context.Context, tx pgx.Tx, before, after *Date) error {
-	if before == nil || before.Draft {
+// about tells whom a date concerns that it is new, moved or is cancelled; before is nil for a new date, after for a removed one. news: a date tells those
+// it is newly for, all of them for a new date or a released draft (telling). What is over tells nobody.
+func (t *teller) about(ctx context.Context, tx pgx.Tx, before, after *Date, news bool) error {
+	if before != nil && before.Draft {
+		before = nil
+	}
+	if after != nil && after.Draft {
+		after = nil
+	}
+	if before == nil && (after == nil || !news) {
 		return nil
 	}
 	// Of a school year in preparation nobody hears (REQ-CUST-GOV-062).
 	var released bool
-	if err := tx.QueryRow(ctx, `SELECT year_released($1::uuid)`, before.YearID).Scan(&released); err != nil || !released {
+	if err := tx.QueryRow(ctx, `SELECT year_released($1::uuid)`, cmp.Or(before, after).YearID).Scan(&released); err != nil || !released {
 		return err
+	}
+	if before == nil {
+		if after.Last.Before(t.today) {
+			return nil
+		}
+		who, err := t.concerned(ctx, tx, *after)
+		if err != nil {
+			return err
+		}
+		return t.add(ctx, tx, KindNew, notify.Params{Subject: after.Title, After: encode(*after)}, slices.Collect(maps.Keys(who)))
 	}
 	moved := after != nil && encode(*before) != encode(*after)
 	if !moved && after != nil && before.TeamOnly == after.TeamOnly && slices.Equal(before.Places, after.Places) {
@@ -76,7 +95,7 @@ func (t *teller) about(ctx context.Context, tx pgx.Tx, before, after *Date) erro
 			return err
 		}
 	}
-	var still, no []string
+	var still, no, yes []string
 	for id := range was {
 		if is[id] {
 			still = append(still, id)
@@ -84,8 +103,18 @@ func (t *teller) about(ctx context.Context, tx pgx.Tx, before, after *Date) erro
 			no = append(no, id)
 		}
 	}
+	for id := range is {
+		if news && !was[id] {
+			yes = append(yes, id)
+		}
+	}
 	if moved {
 		if err := t.add(ctx, tx, KindMoved, notify.Params{Subject: after.Title, Before: encode(*before), After: encode(*after)}, still); err != nil {
+			return err
+		}
+	}
+	if after != nil && !after.Last.Before(t.today) {
+		if err := t.add(ctx, tx, KindNew, notify.Params{Subject: after.Title, After: encode(*after)}, yes); err != nil {
 			return err
 		}
 	}
@@ -96,6 +125,9 @@ func (t *teller) about(ctx context.Context, tx pgx.Tx, before, after *Date) erro
 }
 
 func (t *teller) add(ctx context.Context, tx pgx.Tx, kind string, params notify.Params, who []string) error {
+	if len(who) == 0 {
+		return nil
+	}
 	got, err := t.batch.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectAccount, Params: params}, who...)
 	t.told += int32(len(got))
 	return err
@@ -182,7 +214,7 @@ func when(d Date) string {
 // Register names the topic of the notices for the choice of the email and registers their texts.
 func Register(notices *notify.Registry, topics *notify.Topics) {
 	topics.Register(Category, i18n.NoticeTopicDates)
-	for kind, key := range map[string]i18n.Key{KindMoved: i18n.NoticeDateMoved, KindCancelled: i18n.NoticeDateCancelled} {
+	for kind, key := range map[string]i18n.Key{KindNew: i18n.NoticeDateNew, KindMoved: i18n.NoticeDateMoved, KindCancelled: i18n.NoticeDateCancelled} {
 		notify.RegisterTopic(kind, i18n.NoticeTopicDates)
 		notices.Register(kind, notify.Renderer{Render: func(l i18n.Locale, v notify.View) notify.Text {
 			args := map[string]string{"title": v.Params.Subject, "before": when(decode(v.Params.Before))}

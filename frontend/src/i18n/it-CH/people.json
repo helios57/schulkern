@@ -1281,6 +1281,8 @@
   "trail.action.SCHOOL_DATE_CHANGED": "Date modificate",
   "trail.action.STAFF_PLACES_CHANGED": "Luogo di lavoro modificato",
   "trail.change.dateAdded": "Nuova data: {after}",
+  "trail.change.datesImported": "Vacanze da un file di calendario riprese come bozze: {after}",
+  "trail.change.dateLetter": "Testo della lettera con le date modificato: {after}",
   "trail.change.dateChanged": "Data: {before} → {after}",
   "trail.change.dateRemoved": "Data eliminata: {before}",
   "trail.change.dateKindAdded": "Nuovo tipo di data: {after}",

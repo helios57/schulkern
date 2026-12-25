@@ -27,6 +27,8 @@ export function dateChange(
   if (entry.action !== 'SCHOOL_DATE_CHANGED') return undefined;
   if (entry.field === 'copy') return i18n.t('people.trail.change.datesCopied', { before, after });
   if (entry.field === 'release') return i18n.t('people.trail.change.datesReleased', { after });
+  if (entry.field === 'import') return i18n.t('people.trail.change.datesImported', { after });
+  if (entry.field === 'letter') return i18n.t('people.trail.change.dateLetter', { after });
   const keys = CHANGES[entry.field];
   return keys && i18n.t(!before ? keys.added : !after ? keys.removed : keys.changed, { before, after });
 }

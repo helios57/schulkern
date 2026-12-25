@@ -78,7 +78,7 @@ SECTIONS = [
         ('Logins', 'Logins of the children'), ('LoginEntry', 'Logins: enter for a class'), ('LoginServices', 'Logins: the services of the school'), ('LoginLog', 'Logins: the log'),
         ('LoginSlipPdf', 'PDF: slip of a child (A4)')]),
     ('Dates of the school year', [
-        ('Dates', 'Dates of the school year'), ('DateForm', 'Dates: add or move'), ('DateKinds', 'Dates: the kinds'), ('DateLetters', 'Dates: who has the letter')]),
+        ('Dates', 'Dates of the school year'), ('DateForm', 'Dates: add or move'), ('DateKinds', 'Dates: the kinds'), ('DateLetters', 'Dates: who has the letter'), ('DateLetter', 'Dates: the letter'), ('DateImport', 'Dates: holidays from a calendar file')]),
     ('The form of the families', [
         ('FormSettings', 'Form of the families: put together'), ('FamilyForms', 'Form: the children of a guardian'), ('FamilyForm', 'Form of a child'), ('FormChanges', 'Office: families that wait'),
         ('FormReview', 'Office: old beside new')]),

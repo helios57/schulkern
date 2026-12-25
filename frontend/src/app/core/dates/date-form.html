@@ -56,6 +56,22 @@
         />
       </sk-field>
     </div>
+    @if (moves()) {
+      <div class="sk-dt-set" data-e2e="date.form.moves">
+        <label class="sk-check"
+          ><input
+            type="checkbox"
+            [checked]="moved()"
+            (change)="moved.set(checked($event))"
+            aria-describedby="dt-moved"
+            data-e2e="date.form.moved"
+          />{{ i18n.t('dates.form.moved') }}</label
+        >
+        <p class="sk-help sk-m0" id="dt-moved" role="status" data-e2e="date.form.movedHelp">
+          {{ moved() ? i18n.t('dates.form.moved.on', { days: was() }) : i18n.t('dates.form.moved.off') }}
+        </p>
+      </div>
+    }
     @if (!dayOff()) {
       <div class="sk-fieldrow">
         <sk-field [label]="i18n.t('dates.form.start')" [error]="texts().startsAt">
@@ -145,7 +161,13 @@
         >
       }
     }
-    @if (tells()) {
+    @if (dayOff() && date().draft) {
+      <p class="sk-help sk-m0" data-e2e="date.form.staysDraft">{{ i18n.t('dates.form.staysDraft') }}</p>
+    }
+    @if (announces()) {
+      <p class="sk-help sk-m0" data-e2e="date.form.announces">{{ i18n.t('dates.form.announces') }}</p>
+    }
+    @if (tells() && !moves()) {
       <p class="sk-help sk-m0" data-e2e="date.form.tells">{{ i18n.t('dates.form.tells') }}</p>
     }
     <div class="sk-actions">

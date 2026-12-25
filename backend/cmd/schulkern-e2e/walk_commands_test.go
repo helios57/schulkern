@@ -364,6 +364,11 @@ var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Messag
 	yearService + "SaveYearClass": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
 		return []proto.Message{&corev1.SaveYearClassRequest{IdempotencyKey: uuid.New().String(), YearId: w.prepared(), Fields: &corev1.YearClassFields{Name: "Rundgang"}}}
 	},
+	"/schulkern.core.v1.SchoolDatesService/ImportHolidayFile": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
+		file := []byte("BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:rundgang\nSUMMARY:Rundgang\nDTSTART;VALUE=DATE:20270615\nEND:VEVENT\nEND:VCALENDAR\n")
+		return []proto.Message{&corev1.ImportHolidayFileRequest{IdempotencyKey: uuid.New().String(), YearId: w.neutral["year_id"], File: file,
+			Choices: []*corev1.HolidayFileChoice{{Key: "rundgang", State: corev1.HolidayFileState_HOLIDAY_FILE_STATE_NEW}}}}
+	},
 	"/schulkern.core.v1.SchoolDatesService/SaveSchoolDate": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
 		return []proto.Message{&corev1.SaveSchoolDateRequest{IdempotencyKey: uuid.New().String(), YearId: w.neutral["year_id"], Date: &corev1.SchoolDate{KindId: w.neutral["kind_id"], Title: "Rundgang",
 			FirstDay: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 3}, LastDay: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 3}}}}

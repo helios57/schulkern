@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -11,6 +12,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
 
@@ -83,28 +85,116 @@ func (s *Service) CopySchoolDates(ctx context.Context, req *corev1.CopySchoolDat
 	})
 }
 
-// ReleaseSchoolDates shows drafts to the families and the team they are for.
+// settle notes that the drafts of a school year were released together, once none is left: a date that comes from now on tells whom it is for (telling).
+func settle(ctx context.Context, tx pgx.Tx, yearID string) error {
+	_, err := tx.Exec(ctx, `
+		INSERT INTO school_date_years (academic_year_id, dates_released)
+		SELECT $1::uuid, true WHERE NOT EXISTS (SELECT 1 FROM school_dates d JOIN date_kinds k USING (kind_id) WHERE d.academic_year_id = $1::uuid AND d.draft AND NOT k.day_off)
+		ON CONFLICT (academic_year_id) DO UPDATE SET dates_released = true WHERE NOT school_date_years.dates_released`, yearID)
+	return err
+}
+
+// ReleaseSchoolDates shows drafts to the families and the team they are for. A draft of a day off becomes a holiday of the school's calendar.
 func (s *Service) ReleaseSchoolDates(ctx context.Context, req *corev1.ReleaseSchoolDatesRequest) (*corev1.ReleaseSchoolDatesResponse, error) {
 	if n := len(req.GetDateIds()); n == 0 || n > MaxDates || slices.ContainsFunc(req.GetDateIds(), func(id string) bool { return !command.IsUUID(id) }) {
 		return nil, command.Invalid("date_ids")
 	}
 	out := &corev1.ReleaseSchoolDatesResponse{}
 	return out, s.change(ctx, req.GetIdempotencyKey(), "ReleaseSchoolDates", out, func(tx pgx.Tx, now time.Time, p session.Principal) error {
-		y, err := openYear(ctx, tx, req.GetYearId(), command.Today(now))
+		today := command.Today(now)
+		y, err := openYear(ctx, tx, req.GetYearId(), today)
 		if err != nil {
 			return err
 		}
-		tag, err := tx.Exec(ctx, `
-			UPDATE school_dates SET draft = false, row_version = row_version + 1 WHERE academic_year_id = $1::uuid AND draft AND date_id = ANY($2::uuid[])`, y.ID, req.GetDateIds())
+		_, news, err := telling(ctx, tx, y, today)
 		if err != nil {
 			return err
 		}
-		if out.Released = int32(tag.RowsAffected()); out.Released == 0 {
+		all, err := read(ctx, tx, y.ID, "")
+		if err != nil {
+			return err
+		}
+		var plain, off []Date
+		ids := []string{}
+		for _, d := range all {
+			switch {
+			case !d.Draft || !slices.ContainsFunc(req.GetDateIds(), func(id string) bool { return strings.EqualFold(id, d.ID) }):
+			case d.DayOff:
+				off = append(off, d)
+			default:
+				plain, ids = append(plain, d), append(ids, d.ID)
+			}
+		}
+		if out.Released = int32(len(plain) + len(off)); out.Released == 0 {
 			return nil
+		}
+		t := newTeller(p.UserID, now)
+		if len(plain) > 0 {
+			if _, err := tx.Exec(ctx, `UPDATE school_dates SET draft = false, row_version = row_version + 1 WHERE date_id = ANY($1::uuid[])`, ids); err != nil {
+				return err
+			}
+			if err := settle(ctx, tx, y.ID); err != nil {
+				return err
+			}
+			for _, d := range plain {
+				d.Draft = false
+				if err := t.about(ctx, tx, nil, &d, news); err != nil {
+					return err
+				}
+			}
+		}
+		if len(off) > 0 {
+			if err := s.releaseDaysOff(ctx, tx, p, t, y, all, off); err != nil {
+				return err
+			}
+		}
+		out.Told = t.told
+		if err := t.batch.Close(ctx, tx); err != nil {
+			return err
 		}
 		if err := audited(ctx, tx, now, p, "release", "", y.Name+" · "+strconv.Itoa(int(out.Released))); err != nil {
 			return err
 		}
 		return changed(ctx, tx, now, events.ScopeSchool)
+	})
+}
+
+// releaseDaysOff makes the drafts holidays of the school's calendar, each under its ID; one that changes a holiday changes that one. A new holiday has no
+// notice of its own (head of the partner school, 2026-12-25), one that moves tells everyone like any other date.
+func (s *Service) releaseDaysOff(ctx context.Context, tx pgx.Tx, p session.Principal, t *teller, y Year, all, list []Date) error {
+	return s.calendar.ChangeCalendar(ctx, tx, p, t.now, func() error {
+		for _, d := range list {
+			if _, err := tx.Exec(ctx, `DELETE FROM school_dates WHERE date_id = $1::uuid`, d.ID); err != nil {
+				return err
+			}
+			at := slices.IndexFunc(all, func(o Date) bool { return d.Replaces != "" && o.ID == d.Replaces })
+			if at < 0 {
+				if err := room(ctx, tx, "school_holidays", y.ID, 1, MaxDaysOff); err != nil {
+					return err
+				}
+				if _, err := tx.Exec(ctx, `
+					INSERT INTO school_holidays (holiday_id, academic_year_id, name, first_day, last_day, kind_id, note, row_version)
+					VALUES ($1::uuid, $2::uuid, $3, $4::date, $5::date, $6::uuid, $7, $8)`,
+					d.ID, y.ID, d.Title, command.ISO(d.First), command.ISO(d.Last), d.KindID, d.Note, d.Version+1); err != nil {
+					return err
+				}
+				continue
+			}
+			was := all[at]
+			if _, err := tx.Exec(ctx, `UPDATE school_date_imports SET date_id = $2::uuid WHERE date_id = $1::uuid`, d.ID, was.ID); err != nil {
+				return err
+			}
+			d.ID, d.Draft, d.Replaces, d.MovedFrom, d.MovedLast = was.ID, false, "", was.MovedFrom, was.MovedLast
+			if y.Released && !(was.Last.Before(t.today) && d.Last.Before(t.today)) {
+				d.MovedFrom, d.MovedLast = settings.MovedFrom(was.MovedFrom, was.MovedLast, was.First, was.Last, d.First, d.Last)
+			}
+			if err := updateDayOff(ctx, tx, d); err != nil {
+				return err
+			}
+			if err := t.about(ctx, tx, &was, &d, false); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 }

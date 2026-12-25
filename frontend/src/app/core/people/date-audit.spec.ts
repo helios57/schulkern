@@ -14,6 +14,8 @@ it.each([
   ['kind', 'x', '', 'dateKindRemoved'],
   ['copy', '2026/27', '2027/28 · 3', 'datesCopied'],
   ['release', '', '2027/28 · 3', 'datesReleased'],
+  ['import', '', '2027/28 · 3', 'datesImported'],
+  ['letter', '', '2027/28', 'dateLetter'],
 ])('says in the trail what happened to the dates: %s %s %s', (field, before, after, text) => {
   expect(dateChange(i18n as never, { action: 'SCHOOL_DATE_CHANGED', field, before, after })).toMatch(
     new RegExp(`^${text}{`),

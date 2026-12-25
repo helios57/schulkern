@@ -1,0 +1,138 @@
+<sk-leave />
+<header class="sk-pagehead">
+  <div class="sk-vstack sk-vstack--tight">
+    <a
+      sk-back
+      skButton
+      variant="ghost"
+      [type]="null"
+      class="sk-btn--flush sk-self-start"
+      routerLink="/dates/letters"
+      data-e2e="letter.back"
+      >{{ i18n.t('dates.letters.title') }}</a
+    >
+    <h1 class="sk-h1 sk-m0">{{ i18n.t('dates.letter.view') }}</h1>
+  </div>
+  @if (state()?.yearId) {
+    <button skButton variant="primary" [disabled]="printing()" (click)="pdf()" data-e2e="letter.pdf">
+      <sk-icon name="download" />{{ i18n.t('dates.letter.pdf') }}
+    </button>
+  }
+</header>
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="letter.failed">{{ i18n.t('dates.failed') }}</p>
+}
+@if (state(); as s) {
+  <div class="sk-dt-tools">
+    @if (s.years.length > 1) {
+      <sk-field class="sk-place-pick" [label]="i18n.t('dates.year')">
+        <select skInput (change)="pickYear($event)" data-e2e="letter.year">
+          @for (y of s.years; track y.id) {
+            <option [value]="y.id" [selected]="y.id === s.yearId">{{ y.name }}</option>
+          }
+        </select>
+      </sk-field>
+    }
+    @if (!of().studentId) {
+      @if (s.sites.length > 1) {
+        <sk-field class="sk-place-pick" [label]="i18n.t('dates.letter.site')">
+          <select skInput (change)="show({ siteId: value($event) })" data-e2e="letter.site">
+            <option value="">{{ i18n.t('dates.letter.allSites') }}</option>
+            @for (x of s.sites; track x.id) {
+              <option [value]="x.id" [selected]="x.id === of().siteId">{{ x.name }}</option>
+            }
+          </select>
+        </sk-field>
+      }
+      @if (s.levels.length > 1) {
+        <sk-field class="sk-place-pick" [label]="i18n.t('dates.letter.level')">
+          <select skInput (change)="show({ levelId: value($event) })" data-e2e="letter.level">
+            <option value="">{{ i18n.t('dates.letter.allLevels') }}</option>
+            @for (x of s.levels; track x.id) {
+              <option [value]="x.id" [selected]="x.id === of().levelId">{{ x.name }}</option>
+            }
+          </select>
+        </sk-field>
+      }
+    }
+  </div>
+  @if (editable()) {
+    @if (typed(); as t) {
+      <form
+        class="sk-card sk-form sk-dt-narrow"
+        novalidate
+        (submit)="$event.preventDefault(); save()"
+        data-e2e="letter.form"
+      >
+        <sk-field [label]="i18n.t('dates.letter.text')" [help]="i18n.t('dates.letter.text.help')">
+          <textarea
+            skInput
+            rows="8"
+            maxlength="4000"
+            [value]="t.text"
+            (input)="type(value($event))"
+            data-e2e="letter.text"
+          ></textarea>
+        </sk-field>
+        <div class="sk-actions">
+          <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="letter.save">
+            {{ i18n.t('dates.save') }}
+          </button>
+          <button skButton type="button" [disabled]="busy()" (click)="typed.set(undefined)" data-e2e="letter.cancel">
+            {{ i18n.t('dates.cancel') }}
+          </button>
+        </div>
+        <sk-save-note
+          okId="letter.saved"
+          badId="letter.notSaved"
+          [failed]="notSaved()"
+          [stale]="stale.is()"
+          (reload)="reload()"
+        />
+      </form>
+    } @else {
+      <button skButton class="sk-self-start" (click)="edit()" data-e2e="letter.edit">
+        <sk-icon name="edit" />{{ i18n.t('dates.letter.edit') }}
+      </button>
+    }
+  }
+  @if (s.yearId) {
+    <article class="sk-card sk-dt-letter" [attr.aria-label]="i18n.t('dates.letters.title')" data-e2e="letter.paper">
+      <div>
+        <p class="sk-sm sk-muted sk-m0">{{ s.school }}</p>
+        <h2 class="sk-h2 sk-m0">{{ i18n.t('dates.letter.title', { year: yearName() }) }}</h2>
+        @if (whom(); as text) {
+          <p class="sk-strong sk-m0" data-e2e="letter.whom">{{ text }}</p>
+        }
+      </div>
+      @if (s.text) {
+        <p class="sk-m0 sk-pre" data-e2e="letter.words">{{ s.text }}</p>
+      }
+      <ul class="sk-dt-lines">
+        @for (d of s.dates; track d.id) {
+          <li data-e2e="letter.date">
+            <span class="sk-strong sk-num" data-e2e="letter.days">{{ days(d) }}</span>
+            <div class="sk-min0">
+              <span class="sk-strong sk-block" data-e2e="letter.title">{{ d.title }}</span>
+              @if (when(d); as text) {
+                <span class="sk-sm sk-block" data-e2e="letter.when">{{ text }}</span>
+              }
+              @if (d.note) {
+                <span class="sk-sm sk-block sk-pre">{{ d.note }}</span>
+              }
+              @if (of().studentId) {
+                <span class="sk-sm sk-muted sk-block" data-e2e="letter.for">{{
+                  i18n.t('dates.for', { names: d.children.join(', ') })
+                }}</span>
+              }
+            </div>
+          </li>
+        } @empty {
+          <li data-e2e="letter.none">{{ i18n.t('dates.empty') }}</li>
+        }
+      </ul>
+    </article>
+  } @else {
+    <p class="sk-card sk-empty sk-dt-narrow" data-e2e="letter.noYear">{{ i18n.t('dates.noYear') }}</p>
+  }
+}

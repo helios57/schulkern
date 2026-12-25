@@ -145,6 +145,8 @@ func TestWhatHangsOnAYear(t *testing.T) {
 		"school_holidays": "goes with the year, and the question before the click names the number",
 		"epochs":          keeps, "epoch_year_settings": keeps, "year_summaries": keeps, "year_general_texts": keeps,
 		"school_dates": keeps, "date_letters": keeps,
+		"school_date_years":     "a text of the letter keeps the year (dates.HasDates); that the dates are released goes with it",
+		"school_date_imports":   "goes with the holidays it is about",
 		"year_report_templates": keeps, "year_reports": keeps, "year_report_prints": keeps, "year_report_reminders": keeps,
 		"chores": database,
 	}

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Brief ansehen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" lang="de-CH" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{ini}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <sc-for list="{{menu}}" as="x" hint-placeholder-count="4"><a href="{{x.href}}" aria-current="{{x.cur}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{x.icon}}"/></svg><span class="sk-only-desk">{{x.label}}</span><span class="sk-only-phone">{{x.short}}</span></a></sc-for>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{ini}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead"><div style="display: flex; flex-direction: column; gap: 6px"><a href="DateLetters.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Brief mit den Terminen</a><h1 class="sk-h1" style="margin: 0">Brief ansehen</h1></div><button type="button" class="sk-btn sk-btn--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Als PDF drucken</button></header>
+    <div style="display: flex; flex-wrap: wrap; gap: 10px 14px"><div class="sk-field" style="flex: 1 1 160px"><label class="sk-label" for="b-y">Schuljahr</label><select class="sk-input" id="b-y"><option>2026/27</option><option>2027/28</option></select></div><sc-if value="{{place}}" hint-placeholder-val="{{ false }}"><div class="sk-field" style="flex: 1 1 160px"><label class="sk-label" for="b-s">Standort</label><select class="sk-input" id="b-s"><option>Spielhausen</option><option>Alle Standorte</option><option>Lernwil</option></select></div><div class="sk-field" style="flex: 1 1 160px"><label class="sk-label" for="b-l">Stufe</label><select class="sk-input" id="b-l"><option>Mittelstufe</option><option>Alle Stufen</option><option>Oberstufe</option></select></div></sc-if></div>
+<sc-if value="{{edit}}" hint-placeholder-val="{{ false }}"><form class="sk-card sk-form" style="max-width: 720px"><div class="sk-field"><label class="sk-label" for="b-t">Begleittext</label><textarea class="sk-input" id="b-t" rows="8">Liebe Eltern</textarea><div class="sk-help">Steht in jedem Brief dieses Schuljahres über den Terminen.</div></div><div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary">Speichern</button><button type="button" class="sk-btn">Abbrechen</button></div></form></sc-if><sc-if value="{{read}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Begleittext bearbeiten</button></sc-if><sc-if value="{{place}}" hint-placeholder-val="{{ false }}"><article class="sk-card" style="max-width: 720px; display: flex; flex-direction: column; gap: 16px"><div><div class="sk-sm sk-muted">Freie Spiel-Schule</div><h2 class="sk-h2" style="margin: 0">Termine des Schuljahres 2026/27</h2><strong>Spielhausen · Mittelstufe</strong></div><p style="margin: 0">Liebe Eltern<br><br>Das sind die Termine des Schuljahres. Wir freuen uns auf euch.</p><ul style="margin: 0; padding: 0; list-style: none"><li style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 2px 20px; padding: 10px 0; border-top: 1px solid var(--sk-border)"><strong class="sk-num">Di, 02.02.2027</strong><div><strong>Elternabend</strong><div class="sk-sm">19:00–21:00 · Aula</div></div></li><li style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 2px 20px; padding: 10px 0; border-top: 1px solid var(--sk-border)"><strong class="sk-num">Mo, 08.02. – Fr, 12.02.2027</strong><div><strong>Sportferien</strong></div></li><li style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 2px 20px; padding: 10px 0; border-top: 1px solid var(--sk-border)"><strong class="sk-num">Fr, 25.06.2027</strong><div><strong>Abschlussfest</strong><div class="sk-sm">ab 17:00 · Schulwiese · verschoben vom 18.06.</div></div></li></ul></article></sc-if><sc-if value="{{family}}" hint-placeholder-val="{{ false }}"><article class="sk-card" style="max-width: 720px; display: flex; flex-direction: column; gap: 16px"><div><div class="sk-sm sk-muted">Freie Spiel-Schule</div><h2 class="sk-h2" style="margin: 0">Termine des Schuljahres 2026/27</h2><strong>Familie von Leo Keller (3./4. Klasse), Norah Keller (OS 7/8)</strong></div><p style="margin: 0">Liebe Eltern<br><br>Das sind die Termine des Schuljahres. Wir freuen uns auf euch.</p><ul style="margin: 0; padding: 0; list-style: none"><li style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 2px 20px; padding: 10px 0; border-top: 1px solid var(--sk-border)"><strong class="sk-num">Di, 02.02.2027</strong><div><strong>Elternabend</strong><div class="sk-sm">19:00–21:00 · Aula</div><div class="sk-sm">Für Leo</div></div></li><li style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 2px 20px; padding: 10px 0; border-top: 1px solid var(--sk-border)"><strong class="sk-num">Mi, 03.02.2027</strong><div><strong>Elternabend Medienkonsum</strong><div class="sk-sm">ab 19:30</div><div class="sk-sm">Für Norah</div></div></li><li style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 2px 20px; padding: 10px 0; border-top: 1px solid var(--sk-border)"><strong class="sk-num">Mo, 08.02. – Fr, 12.02.2027</strong><div><strong>Sportferien</strong><div class="sk-sm">Für Leo, Norah</div></div></li></ul></article></sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Standort und Stufe","options":["Standort und Stufe","Familie","Text bearbeiten"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {};
+  }
+  renderVals() {
+    const stand = this.props.stand ?? "Standort und Stufe";
+    // the board state is a tweak; the buttons of the board move on from it
+    if (this._p !== stand) { this._p = stand; for (const k of Object.keys(this.state)) delete this.state[k]; }
+    const is = (...a) => a.indexOf(stand) >= 0;
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const PEOPLE = {"kt": {"who": "Karin Tobler", "ini": "KT", "roleName": "Schulleitung", "menu": [{"href": "Dashboard.dc.html", "icon": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "label": "Übersicht", "short": "Übersicht"}, {"href": "People.dc.html", "icon": "M9 5a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM2.500 20c.800-3.500 3.300-5 6.500-5s5.700 1.500 6.500 5M16 6a3 3 0 0 1 0 6M18 15c2 .600 3.300 2.200 3.800 5", "label": "Personen", "short": "Personen"}, {"href": "Dates.dc.html", "icon": "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4", "label": "Termine", "short": "Termine"}, {"href": "SettingsSchool.dc.html", "icon": "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.500 1.500M16.900 16.900l1.500 1.500M18.400 5.600l-1.500 1.500M7.100 16.900l-1.500 1.500", "label": "Einstellungen", "short": "Schule"}]}};
+    const me = PEOPLE.kt;
+    const base = {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1100px',
+      who: me.who, ini: me.ini, roleName: me.roleName,
+      menu: me.menu.map((x) => Object.assign({ cur: x.label === 'Termine' ? 'page' : 'false' }, x))
+    };
+    return Object.assign(base, { place: !is('Familie'), family: is('Familie'), edit: is('Text bearbeiten'), read: !is('Text bearbeiten') });
+  }
+}
+</script>
+</body>
+</html>

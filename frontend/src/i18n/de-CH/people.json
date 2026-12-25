@@ -1281,6 +1281,8 @@
   "trail.action.SCHOOL_DATE_CHANGED": "Termine geändert",
   "trail.action.STAFF_PLACES_CHANGED": "Arbeitsort geändert",
   "trail.change.dateAdded": "Neuer Termin: {after}",
+  "trail.change.datesImported": "Ferien aus einer Kalenderdatei als Entwurf übernommen: {after}",
+  "trail.change.dateLetter": "Begleittext zum Brief mit den Terminen geändert: {after}",
   "trail.change.dateChanged": "Termin: {before} → {after}",
   "trail.change.dateRemoved": "Termin gelöscht: {before}",
   "trail.change.dateKindAdded": "Neue Terminart: {after}",

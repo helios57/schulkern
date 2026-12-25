@@ -49,13 +49,14 @@ func TestHolidays_oneSource(t *testing.T) {
 	version := get().GetVersion()
 	bridge, told := s.save(&corev1.SchoolDate{Title: "Brückentag", KindId: s.holidays, FirstDay: day("2027-03-19"), Note: "Der Hort ist offen.", TeamOnly: true, Draft: true, Place: "x",
 		StartsAt: "08:00", Places: at(s.lernwil, "")})
-	if told != 0 || !bridge.DayOff || bridge.TeamOnly || bridge.Draft || len(bridge.Places) > 0 || bridge.StartsAt != "" || !strings.Contains(names(), "Brückentag 2027-03-19") || get().GetVersion() != version+1 {
+	if told == 0 || !bridge.DayOff || bridge.TeamOnly || bridge.Draft || len(bridge.Places) > 0 || bridge.StartsAt != "" || !strings.Contains(names(), "Brückentag 2027-03-19") || get().GetVersion() != version+1 {
 		t.Fatalf("%v, %s", bridge, names())
 	}
 	if s.text(`SELECT count(*)::text FROM admin_audit_log WHERE action = 'SETTINGS_CHANGED' AND field = 'calendar'`) != "1" {
 		t.Error("the change of the calendar is not in the trail")
 	}
 
+	s.forget()
 	// The settings save the whole list again and move the day: the row keeps its kind and its note, and everybody is told.
 	now := get()
 	for _, h := range now.Calendar.Holidays {
@@ -72,7 +73,7 @@ func TestHolidays_oneSource(t *testing.T) {
 	}
 	list := s.list(karin, "").GetDates()
 	i := slices.IndexFunc(list, func(d *corev1.SchoolDate) bool { return d.Id == bridge.Id })
-	if i < 0 || iso(list[i].FirstDay) != "2027-03-26" || list[i].Note != bridge.Note || list[i].KindId != s.holidays {
+	if i < 0 || iso(list[i].FirstDay) != "2027-03-26" || list[i].Note != bridge.Note || list[i].KindId != s.holidays || iso(list[i].MovedFrom) != "2027-03-19" {
 		t.Fatalf("after the settings: %d %v", i, list)
 	}
 	_, err := s.try(bridge)
@@ -385,11 +386,16 @@ func TestEveryStatement(t *testing.T) {
 	admin, mother, teacher, lukasID, leo := s.as(karin), s.as(mirjam), s.as(lukas), s.user(lukas), s.student("Leo Keller")
 	// A few accounts are enough: each more is told by the same statements.
 	s.exec(`UPDATE users SET status = 'NOT_INVITED' WHERE email::text <> ALL ($1::text[])`, []string{karin, mirjam, lukas})
+	file := icsFile("x Klausurtag 2027-06-15 2027-06-15")
+	if _, err := s.take(s.year, icsFile("s Auffahrtsferien 2027-05-13 2027-05-14"), "Auffahrtsferien"); err != nil {
+		t.Fatal(err)
+	}
+	offDraft := s.titled(s.year, "Auffahrtsferien")
 	second, cut := testfx.Faulty(t, s.pool)
 	s.with(second)
 	const state = `SELECT concat((SELECT string_agg(row_version || title || first_day, ',' ORDER BY date_id) FROM school_dates), (SELECT count(*) FROM school_date_places),
 		(SELECT string_agg(row_version || name || first_day, ',' ORDER BY holiday_id) FROM school_holidays), (SELECT count(*) FROM date_kinds), (SELECT count(*) FROM staff_places),
-		(SELECT count(*) FROM date_letters), (SELECT count(*) FROM notifications), (SELECT count(*) FROM admin_audit_log), (SELECT count(*) FROM processed_commands),
+		(SELECT count(*) FROM date_letters), (SELECT string_agg(dates_released || letter_text, ',') FROM school_date_years), (SELECT count(*) FROM school_date_imports), (SELECT count(*) FROM notifications), (SELECT count(*) FROM admin_audit_log), (SELECT count(*) FROM processed_commands),
 		(SELECT version FROM school_settings), (SELECT count(*) FROM domain_events), (SELECT count(*) FROM background_jobs))`
 	save := func(d *corev1.SchoolDate) func(string) error {
 		return func(key string) error {
@@ -437,6 +443,30 @@ func TestEveryStatement(t *testing.T) {
 		}},
 		{"a release", func(key string) error {
 			_, err := s.svc.ReleaseSchoolDates(admin, &corev1.ReleaseSchoolDatesRequest{IdempotencyKey: key, YearId: s.year, DateIds: []string{draft.Id}})
+			return err
+		}},
+		{"a release of a day off", func(key string) error {
+			_, err := s.svc.ReleaseSchoolDates(admin, &corev1.ReleaseSchoolDatesRequest{IdempotencyKey: key, YearId: s.year, DateIds: []string{offDraft.Id}})
+			return err
+		}},
+		{"a preview of a file", func(string) error {
+			_, err := s.svc.PreviewHolidayFile(admin, &corev1.PreviewHolidayFileRequest{YearId: s.year, File: file})
+			return err
+		}},
+		{"an import", func(key string) error {
+			_, err := s.svc.ImportHolidayFile(admin, &corev1.ImportHolidayFileRequest{IdempotencyKey: key, YearId: s.year, File: file,
+				Choices: []*corev1.HolidayFileChoice{{Key: "x", State: corev1.HolidayFileState_HOLIDAY_FILE_STATE_NEW}}})
+			return err
+		}},
+		{"the letter", func(string) error {
+			_, err := s.svc.GetDateLetter(admin, &corev1.GetDateLetterRequest{StudentId: leo})
+			return err
+		}},
+		{"the paper", func(string) error {
+			return s.svc.ExportDateLetterPdf(&corev1.ExportDateLetterPdfRequest{}, &pieces{ctx: admin})
+		}},
+		{"the text", func(key string) error {
+			_, err := s.svc.SaveDateLetterText(admin, &corev1.SaveDateLetterTextRequest{IdempotencyKey: key, YearId: s.year, Text: "Liebe Eltern"})
 			return err
 		}},
 		{"a kind", func(key string) error {

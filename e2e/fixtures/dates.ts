@@ -69,7 +69,11 @@ export async function writeDates(admin: Page, server: Server, list: readonly Wri
             draft: d.draft ?? false,
             dayOff: false,
             children: [],
+            movedFrom: undefined,
+            movedFromLast: undefined,
+            replaces: '',
           },
+          correction: false,
         }),
       );
       made.push(answer.id);

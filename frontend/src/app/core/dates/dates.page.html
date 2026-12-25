@@ -66,13 +66,45 @@
           <a skButton [type]="null" routerLink="/dates/kinds" data-e2e="dates.kinds"
             ><sk-icon name="settings" />{{ i18n.t('dates.kinds.title') }}</a
           >
-          @if (s.hasNextYear) {
-            <button skButton [disabled]="busy()" (click)="copy()" data-e2e="dates.copyAll">
-              <sk-icon name="calendar" />{{ i18n.t('dates.copyAll') }}
-            </button>
-          }
+          <button
+            skButton
+            [disabled]="busy() || !!noCopy()"
+            [attr.aria-describedby]="noCopy() ? 'dt-no-copy' : null"
+            (click)="copy()"
+            data-e2e="dates.copyAll"
+          >
+            <sk-icon name="calendar" />{{ i18n.t('dates.copyAll') }}
+          </button>
+        }
+        @if (year()?.over === false) {
+          <a
+            skButton
+            [type]="null"
+            routerLink="/dates/import"
+            [queryParams]="{ year: yearId() || s.yearId }"
+            data-e2e="dates.import"
+            ><sk-icon name="import" />{{ i18n.t('dates.import.title') }}</a
+          >
         }
       </div>
+      @if (admin() && noCopy(); as why) {
+        <div class="sk-vstack sk-vstack--tight sk-dt-narrow" data-e2e="dates.noCopy">
+          <p class="sk-sm sk-muted sk-m0" id="dt-no-copy">
+            {{ i18n.t(why === 'missing' ? 'dates.copyAll.missing' : 'dates.copyAll.over') }}
+          </p>
+          @if (why === 'missing') {
+            <a
+              skButton
+              variant="ghost"
+              [type]="null"
+              class="sk-btn--flush sk-self-start"
+              routerLink="/settings"
+              data-e2e="dates.noCopy.settings"
+              >{{ i18n.t('dates.copyAll.settings') }}</a
+            >
+          }
+        </div>
+      }
     }
     @if (office() && drafts().length > 0) {
       <div class="sk-banner sk-dt-narrow" role="note" data-e2e="dates.drafts">
@@ -108,12 +140,20 @@
             <li class="sk-card sk-dt-date" [attr.data-id]="d.id" data-e2e="date">
               <div class="sk-dt-when">
                 <span class="sk-strong sk-num" data-e2e="date.days">{{ days(d) }}</span>
+                @if (moved(d); as from) {
+                  <span class="sk-sm sk-num" data-e2e="date.moved">{{ i18n.t('dates.moved', { days: from }) }}</span>
+                }
                 @if (whenWhere(d); as text) {
                   <span class="sk-sm sk-num" data-e2e="date.when">{{ text }}</span>
                 }
               </div>
               <div class="sk-dt-what">
                 <h3 class="sk-dt-title" data-e2e="date.title">{{ d.title }}</h3>
+                @if (changes(d); as was) {
+                  <p class="sk-sm sk-m0" data-e2e="date.changes">
+                    {{ i18n.t('dates.changes', { title: was.title, days: days(was) }) }}
+                  </p>
+                }
                 @if (d.note) {
                   <p class="sk-sm sk-m0 sk-pre" data-e2e="date.note">{{ d.note }}</p>
                 }

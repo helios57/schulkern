@@ -226,7 +226,7 @@ func (s *Service) ExportClassListPdf(req *corev1.ExportClassListPdfRequest, stre
 	if err != nil {
 		return s.done("exporting the class list", err)
 	}
-	return pieces(data, func(b []byte) error {
+	return Pieces(data, func(b []byte) error {
 		return stream.Send(&corev1.ExportClassListPdfResponse{File: &corev1.ListFile{FileName: name, Data: b}})
 	})
 }

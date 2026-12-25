@@ -93,7 +93,7 @@ With `finance` on a guardian with `billing` gets *Rechnungen* → `FamilyFinance
 
 With `payroll` on, finance and the school admin get *Lohn* → `PayrollRuns`, `StaffPay`, `PayrollYearEnd` and `PayrollSettings`, joined by the tab links *Läufe · Personal · Jahresende · Einstellungen*; it stands before *Konto* or *Einstellungen*. The payroll boards show an installation with the core and `payroll` only (finance: Start · Lohn · Konto). With more than five entries the phone rule above applies. Every paid staff member opens her payslips with *Meine Lohnabrechnungen* in the account menu.
 
-Every view has the entry *Termine* → `Dates` after the entries of the features and before *Zugangsdaten*, *Einstellungen* and *Konto*; `DateForm`, `DateKinds` and `DateLetters` open from it. Only the boards of the dates draw the entry.
+Every view has the entry *Termine* → `Dates` after the entries of the features and before *Zugangsdaten*, *Einstellungen* and *Konto*; `DateForm`, `DateKinds`, `DateImport` and `DateLetters` (from there `DateLetter`) open from it. Only the boards of the dates draw the entry.
 
 With `logins` on, guardians, students, teachers and the office get the entry *Zugangsdaten* (phone: *Zugänge*) → `Logins` before *Einstellungen* and *Konto*, the data protection officer the same entry → `LoginLog`; `LoginEntry`, `LoginServices` and `LoginLog` open from the head of `Logins`. The logins boards show an installation with the core and `logins` only.
 

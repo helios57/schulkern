@@ -1281,6 +1281,8 @@
   "trail.action.SCHOOL_DATE_CHANGED": "Dates changed",
   "trail.action.STAFF_PLACES_CHANGED": "Place of work changed",
   "trail.change.dateAdded": "New date: {after}",
+  "trail.change.datesImported": "Holidays from a calendar file taken over as drafts: {after}",
+  "trail.change.dateLetter": "Text of the letter with the dates changed: {after}",
   "trail.change.dateChanged": "Date: {before} → {after}",
   "trail.change.dateRemoved": "Date deleted: {before}",
   "trail.change.dateKindAdded": "New kind of date: {after}",

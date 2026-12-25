@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import type { LetterFamily, ListDateLettersResponse } from '../../../gen/schulkern/core/v1/dates';
 import { PeopleSearch } from '../lists/people-search';
 import { ListSearch } from '../lists/search';
@@ -43,6 +43,14 @@ import { order } from './words';
     }
     @if (state(); as s) {
       <div class="sk-dt-tools">
+        <a
+          skButton
+          [type]="null"
+          routerLink="/dates/letters/view"
+          [queryParams]="{ year: yearId() || s.yearId }"
+          data-e2e="letters.view"
+          ><sk-icon name="mail" />{{ i18n.t('dates.letter.view') }}</a
+        >
         @if (s.years.length > 1) {
           <sk-field class="sk-place-pick" [label]="i18n.t('dates.year')">
             <select skInput (change)="yearId.set(value($event))" data-e2e="letters.year">
@@ -93,6 +101,15 @@ import { order } from './words';
                 }}</span>
               }
             </div>
+            <a
+              skButton
+              variant="ghost"
+              [type]="null"
+              routerLink="/dates/letters/view"
+              [queryParams]="{ year: s.yearId, child: f.children[0]!.id }"
+              data-e2e="letter.view"
+              >{{ i18n.t('dates.letter.view') }}<span class="sk-vh">: {{ names(f) }}</span></a
+            >
             <button
               skButton
               [variant]="f.receivedOn ? 'ghost' : 'default'"
@@ -127,7 +144,7 @@ export class DateLettersPage {
   protected readonly search = new ListSearch();
 
   protected readonly state = signal<ListDateLettersResponse | null>(null);
-  protected readonly yearId = signal('');
+  protected readonly yearId = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('year') ?? '');
   protected readonly failed = signal(false);
   protected readonly busy = signal(false);
   protected readonly done = signal(false);

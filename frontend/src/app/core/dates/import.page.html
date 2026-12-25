@@ -1,0 +1,133 @@
+<header class="sk-pagehead">
+  <div class="sk-vstack sk-vstack--tight">
+    <a
+      sk-back
+      skButton
+      variant="ghost"
+      [type]="null"
+      class="sk-btn--flush sk-self-start"
+      routerLink="/dates"
+      data-e2e="import.back"
+      >{{ i18n.t('dates.title') }}</a
+    >
+    <h1 class="sk-h1 sk-m0">{{ i18n.t('dates.import.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0 sk-dt-lead">{{ i18n.t('dates.import.lead') }}</p>
+  </div>
+</header>
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="import.failed">{{ i18n.t('dates.failed') }}</p>
+}
+@if (done(); as text) {
+  <div class="sk-card sk-dt-narrow sk-vstack" data-e2e="import.done">
+    <p class="sk-m0" role="status">{{ text }}</p>
+    <div class="sk-actions">
+      <a
+        skButton
+        variant="primary"
+        [type]="null"
+        routerLink="/dates"
+        [queryParams]="{ year: yearId() }"
+        data-e2e="import.toDates"
+        >{{ i18n.t('dates.import.toDates') }}</a
+      >
+      <button skButton (click)="again()" data-e2e="import.again">{{ i18n.t('dates.import.other') }}</button>
+    </div>
+  </div>
+} @else if (years().length > 0) {
+  <div class="sk-dt-tools">
+    <sk-field class="sk-place-pick" [label]="i18n.t('dates.year')">
+      <select skInput [disabled]="busy()" (change)="pickYear(value($event))" data-e2e="import.year">
+        @for (y of years(); track y.id) {
+          <option [value]="y.id" [selected]="y.id === yearId()">{{ y.name }}</option>
+        }
+      </select>
+    </sk-field>
+  </div>
+  <div class="sk-drop sk-dt-narrow" (dragover)="$event.preventDefault()" (drop)="drop($event)">
+    <sk-icon name="file" />
+    <div>{{ name() || i18n.t('dates.import.drop') }}</div>
+    <button skButton [disabled]="busy()" (click)="chooser.click()" data-e2e="import.choose">
+      {{ i18n.t(name() ? 'dates.import.other' : 'dates.import.choose') }}
+    </button>
+    <input
+      #chooser
+      type="file"
+      class="sk-vh"
+      tabindex="-1"
+      aria-hidden="true"
+      accept=".ics,text/calendar"
+      (change)="pick(chooser)"
+      data-e2e="import.input"
+    />
+  </div>
+  @if (problem(); as text) {
+    <p class="sk-error sk-dt-narrow" role="alert" data-e2e="import.problem">{{ i18n.t(text) }}</p>
+  }
+  @if (preview(); as p) {
+    <section class="sk-vstack sk-dt-narrow" aria-labelledby="dt-preview" data-e2e="import.preview">
+      <h2 class="sk-h2 sk-m0" id="dt-preview">{{ i18n.t('dates.import.preview') }}</h2>
+      @if (p.outside > 0) {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="import.outside">
+          {{ i18n.t(p.outside === 1 ? 'dates.import.outside.one' : 'dates.import.outside.many', { n: p.outside }) }}
+        </p>
+      }
+      @if (p.skipped > 0) {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="import.skipped">
+          {{ i18n.t(p.skipped === 1 ? 'dates.import.skipped.one' : 'dates.import.skipped.many', { n: p.skipped }) }}
+        </p>
+      }
+      <ul class="sk-dt-list">
+        @for (e of p.entries; track e.key) {
+          <li class="sk-card sk-dt-entry" data-e2e="import.entry">
+            @if (choosable(e)) {
+              <label class="sk-check sk-grow">
+                <input
+                  type="checkbox"
+                  [checked]="chosen().has(e.key)"
+                  [disabled]="busy()"
+                  (change)="toggle(e.key, checked($event))"
+                  data-e2e="import.tick"
+                />
+                <ng-container [ngTemplateOutlet]="entry" [ngTemplateOutletContext]="{ $implicit: e }" />
+              </label>
+            } @else {
+              <div class="sk-grow">
+                <ng-container [ngTemplateOutlet]="entry" [ngTemplateOutletContext]="{ $implicit: e }" />
+              </div>
+            }
+            @if (stateOf(e); as s) {
+              <span skChip [tone]="s.tone" data-e2e="import.state">{{ i18n.t(s.text) }}</span>
+            }
+          </li>
+        } @empty {
+          <li class="sk-card sk-empty" data-e2e="import.empty">{{ i18n.t('dates.import.empty') }}</li>
+        }
+      </ul>
+      <p class="sk-help sk-m0">{{ i18n.t('dates.import.drafts') }}</p>
+      <div class="sk-actions">
+        <button
+          skButton
+          variant="primary"
+          [disabled]="busy() || chosen().size === 0"
+          (click)="take()"
+          data-e2e="import.take"
+        >
+          {{ i18n.t(chosen().size === 1 ? 'dates.import.take.one' : 'dates.import.take.many', { n: chosen().size }) }}
+        </button>
+      </div>
+    </section>
+  }
+} @else if (loaded() && !failed()) {
+  <p class="sk-card sk-empty sk-dt-narrow" data-e2e="import.noYear">{{ i18n.t('dates.noYear') }}</p>
+}
+<ng-template #entry let-e>
+  <span class="sk-block sk-min0">
+    <span class="sk-strong sk-block" data-e2e="import.title">{{ e.title }}</span>
+    <span class="sk-sm sk-num sk-block" data-e2e="import.days">{{ days(e) }}</span>
+    @if (choosable(e) && e.currentTitle) {
+      <span class="sk-sm sk-muted sk-block" data-e2e="import.current">{{
+        i18n.t('dates.import.current', { title: e.currentTitle, days: current(e) })
+      }}</span>
+    }
+  </span>
+</ng-template>

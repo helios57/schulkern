@@ -7,6 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { LocalDate } from "../../common/v1/types";
+import { ListFile } from "./lists";
 import { Role, roleFromJSON, roleToJSON } from "./session";
 
 export const protobufPackage = "schulkern.core.v1";
@@ -15,8 +16,73 @@ export const protobufFileName = "schulkern/core/v1/dates.proto";
 
 /**
  * SchoolDatesService: the dates of the school year with their kinds, where each holds and for whom, the copy into the next school year, where the staff
- * work, and which family has received the letter with the dates (REQ-CUST-COMM-020 to -022; UJ-17.S142 to S148, E142 to E144).
+ * work, the holidays read from a calendar file, the letter with the dates and which family has received it (REQ-CUST-COMM-020 to -024; UJ-17.S142 to S148,
+ * S152 to S155, E142 to E144, E146 to E148).
  */
+
+/** How an entry of a calendar file stands to the holidays of the school year. */
+export enum HolidayFileState {
+  /** HOLIDAY_FILE_STATE_UNSPECIFIED - Never sent. */
+  HOLIDAY_FILE_STATE_UNSPECIFIED = 0,
+  /** HOLIDAY_FILE_STATE_NEW - The school does not have it. */
+  HOLIDAY_FILE_STATE_NEW = 1,
+  /** HOLIDAY_FILE_STATE_CHANGED - The file says something else than when it was read last, and the school has changed nothing. */
+  HOLIDAY_FILE_STATE_CHANGED = 2,
+  /** HOLIDAY_FILE_STATE_UNCHANGED - The school has it as the file says. */
+  HOLIDAY_FILE_STATE_UNCHANGED = 3,
+  /** HOLIDAY_FILE_STATE_OWN - The school entered or changed it itself, and the file says something else. */
+  HOLIDAY_FILE_STATE_OWN = 4,
+  /** HOLIDAY_FILE_STATE_REMOVED - It was read once, and the school removed it. */
+  HOLIDAY_FILE_STATE_REMOVED = 5,
+  UNRECOGNIZED = -1,
+}
+
+export function holidayFileStateFromJSON(object: any): HolidayFileState {
+  switch (object) {
+    case 0:
+    case "HOLIDAY_FILE_STATE_UNSPECIFIED":
+      return HolidayFileState.HOLIDAY_FILE_STATE_UNSPECIFIED;
+    case 1:
+    case "HOLIDAY_FILE_STATE_NEW":
+      return HolidayFileState.HOLIDAY_FILE_STATE_NEW;
+    case 2:
+    case "HOLIDAY_FILE_STATE_CHANGED":
+      return HolidayFileState.HOLIDAY_FILE_STATE_CHANGED;
+    case 3:
+    case "HOLIDAY_FILE_STATE_UNCHANGED":
+      return HolidayFileState.HOLIDAY_FILE_STATE_UNCHANGED;
+    case 4:
+    case "HOLIDAY_FILE_STATE_OWN":
+      return HolidayFileState.HOLIDAY_FILE_STATE_OWN;
+    case 5:
+    case "HOLIDAY_FILE_STATE_REMOVED":
+      return HolidayFileState.HOLIDAY_FILE_STATE_REMOVED;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return HolidayFileState.UNRECOGNIZED;
+  }
+}
+
+export function holidayFileStateToJSON(object: HolidayFileState): string {
+  switch (object) {
+    case HolidayFileState.HOLIDAY_FILE_STATE_UNSPECIFIED:
+      return "HOLIDAY_FILE_STATE_UNSPECIFIED";
+    case HolidayFileState.HOLIDAY_FILE_STATE_NEW:
+      return "HOLIDAY_FILE_STATE_NEW";
+    case HolidayFileState.HOLIDAY_FILE_STATE_CHANGED:
+      return "HOLIDAY_FILE_STATE_CHANGED";
+    case HolidayFileState.HOLIDAY_FILE_STATE_UNCHANGED:
+      return "HOLIDAY_FILE_STATE_UNCHANGED";
+    case HolidayFileState.HOLIDAY_FILE_STATE_OWN:
+      return "HOLIDAY_FILE_STATE_OWN";
+    case HolidayFileState.HOLIDAY_FILE_STATE_REMOVED:
+      return "HOLIDAY_FILE_STATE_REMOVED";
+    case HolidayFileState.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
 
 /** A site, a level, or a level at a site; an empty ID is every site or every level. */
 export interface SchoolPlace {
@@ -88,6 +154,16 @@ export interface SchoolDate {
   dayOff: boolean;
   /** For a guardian: the first names of her children it is for. The server sets them. */
   children: string[];
+  /** The first day it was announced for, while it is on another one; unset when it did not move. The server sets it. */
+  movedFrom:
+    | LocalDate
+    | undefined;
+  /** The last day it was announced for. The server sets it. */
+  movedFromLast:
+    | LocalDate
+    | undefined;
+  /** For a draft that changes a released holiday: the ID of that holiday, which holds until the release. The server sets it. */
+  replaces: string;
 }
 
 /** A school year. */
@@ -103,7 +179,11 @@ export interface DatesYear {
     | LocalDate
     | undefined;
   /** The last school day. */
-  lastDay: LocalDate | undefined;
+  lastDay:
+    | LocalDate
+    | undefined;
+  /** It is not released yet: only the office finds it, and nobody hears of its dates. */
+  inPreparation: boolean;
 }
 
 /** Asks for the dates of a school year. */
@@ -130,6 +210,10 @@ export interface ListSchoolDatesResponse {
   levels: NamedPlace[];
   /** A school year follows the year, so its dates can be copied; for the school admin only. */
   hasNextYear: boolean;
+  /** A new date tells everyone it is for: the dates of the year are released, or the year has begun. */
+  newTells: boolean;
+  /** A draft that is released tells everyone it is for: the common release is over. */
+  releaseTells: boolean;
 }
 
 /** Asks to add or change a date. */
@@ -138,8 +222,12 @@ export interface SaveSchoolDateRequest {
   idempotencyKey: string;
   /** The school year of a new date; a date that exists stays in its year. */
   yearId: string;
-  /** The date. day_off and children are not read. */
-  date: SchoolDate | undefined;
+  /** The date. What the server sets is not read. */
+  date:
+    | SchoolDate
+    | undefined;
+  /** The day was wrong and did not move: nobody gets a notice about the day, time or place, and the date does not say that it moved. */
+  correction: boolean;
 }
 
 /** The answer to a saved date. */
@@ -200,6 +288,86 @@ export interface ReleaseSchoolDatesRequest {
 export interface ReleaseSchoolDatesResponse {
   /** How many drafts were released. */
   released: number;
+  /** How many people got a notice. */
+  told: number;
+}
+
+/** Asks to compare a calendar file with a school year. */
+export interface PreviewHolidayFileRequest {
+  /** The ID of the school year. */
+  yearId: string;
+  /** The file, at most 150 KB. */
+  file: Uint8Array;
+}
+
+/** An entry of a calendar file. */
+export interface HolidayFileEntry {
+  /** Names the entry in the file. */
+  key: string;
+  /** How it stands to the school year. */
+  state: HolidayFileState;
+  /** The title in the file. */
+  title: string;
+  /** The first day in the file. */
+  firstDay:
+    | LocalDate
+    | undefined;
+  /** The last day in the file. */
+  lastDay:
+    | LocalDate
+    | undefined;
+  /** The title the school has; empty when it does not have the entry. */
+  currentTitle: string;
+  /** The first day the school has. */
+  currentFirstDay:
+    | LocalDate
+    | undefined;
+  /** The last day the school has. */
+  currentLastDay:
+    | LocalDate
+    | undefined;
+  /** The version of what the school has; 0 for nothing. */
+  rowVersion: bigint;
+}
+
+/** The entries of a calendar file. */
+export interface PreviewHolidayFileResponse {
+  /** The entries of the school year in the order of time. */
+  entries: HolidayFileEntry[];
+  /** How many entries lie outside the school year. */
+  outside: number;
+  /** How many entries have a time or no usable day and are left out. */
+  skipped: number;
+}
+
+/** An entry that was chosen in the preview. */
+export interface HolidayFileChoice {
+  /** The key of the entry. */
+  key: string;
+  /** The state the preview showed. */
+  state: HolidayFileState;
+  /** The version the preview showed. */
+  rowVersion: bigint;
+}
+
+/** Asks to take entries of a calendar file over. */
+export interface ImportHolidayFileRequest {
+  /** A UUID per form: a repeated click or a retry takes them over once. */
+  idempotencyKey: string;
+  /** The ID of the school year. */
+  yearId: string;
+  /** The file of the preview. */
+  file: Uint8Array;
+  /** The chosen entries, at least one. */
+  choices: HolidayFileChoice[];
+}
+
+/** The answer to an import. */
+export interface ImportHolidayFileResponse {
+  /** How many drafts were added. */
+  added: number;
+  /** How many entries the school had already are changed by a draft now. */
+  changed: number;
 }
 
 /** Asks to add or change a kind of dates. */
@@ -314,6 +482,68 @@ export interface SetDateLetterRequest {
 
 /** Empty answer: the day is noted. */
 export interface SetDateLetterResponse {
+}
+
+/** Asks for the letter of a family or of a site and a level. */
+export interface GetDateLetterRequest {
+  /** The ID of the year; empty for the running one, in the summer the next one. */
+  yearId: string;
+  /** A child of the family; empty for a site and a level. */
+  studentId: string;
+  /** The ID of the site; empty for every site. */
+  siteId: string;
+  /** The ID of the level; empty for every level. */
+  levelId: string;
+}
+
+/** The letter with the dates. */
+export interface GetDateLetterResponse {
+  /** The school years, the newest first. */
+  years: DatesYear[];
+  /** The ID of the year the letter is of; empty while the school has none. */
+  yearId: string;
+  /** The text of the school year. */
+  text: string;
+  /** Counts the changes of the text; 0 before the first one. */
+  textVersion: bigint;
+  /** The children of the family; none for a letter of a site and a level. */
+  children: LetterChild[];
+  /** The released dates for the parents by first day and time. For a family each names the children it is for. */
+  dates: SchoolDate[];
+  /** The sites; empty for a school without. */
+  sites: NamedPlace[];
+  /** The levels from the youngest. */
+  levels: NamedPlace[];
+  /** The name of the school. */
+  school: string;
+}
+
+/** Asks for the PDF of a letter. */
+export interface ExportDateLetterPdfRequest {
+  /** The letter. */
+  letter: GetDateLetterRequest | undefined;
+}
+
+/** A piece of the PDF. */
+export interface ExportDateLetterPdfResponse {
+  /** The piece; the pieces in their order are the file. */
+  file: ListFile | undefined;
+}
+
+/** Asks to save the text of the letter. */
+export interface SaveDateLetterTextRequest {
+  /** A UUID per form: a repeated click or a retry saves once. */
+  idempotencyKey: string;
+  /** The ID of the school year. */
+  yearId: string;
+  /** The text, at most 4000 characters; empty for none. */
+  text: string;
+  /** The version the form was opened with. */
+  textVersion: bigint;
+}
+
+/** Empty answer: the text is saved. */
+export interface SaveDateLetterTextResponse {
 }
 
 /** Something about the dates, the kinds or the letters changed: an open page reads again. It names nothing. */
@@ -693,6 +923,9 @@ function createBaseSchoolDate(): SchoolDate {
     draft: false,
     dayOff: false,
     children: [],
+    movedFrom: undefined,
+    movedFromLast: undefined,
+    replaces: "",
   };
 }
 
@@ -745,6 +978,15 @@ export const SchoolDate: MessageFns<SchoolDate> = {
     }
     for (const v of message.children) {
       writer.uint32(122).string(v!);
+    }
+    if (message.movedFrom !== undefined) {
+      LocalDate.encode(message.movedFrom, writer.uint32(130).fork()).join();
+    }
+    if (message.movedFromLast !== undefined) {
+      LocalDate.encode(message.movedFromLast, writer.uint32(138).fork()).join();
+    }
+    if (message.replaces !== "") {
+      writer.uint32(146).string(message.replaces);
     }
     return writer;
   },
@@ -882,6 +1124,30 @@ export const SchoolDate: MessageFns<SchoolDate> = {
             message.children.push(reader.string());
             continue;
           }
+          case 16: {
+            if (tag !== 130) {
+              break;
+            }
+
+            message.movedFrom = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 17: {
+            if (tag !== 138) {
+              break;
+            }
+
+            message.movedFromLast = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 18: {
+            if (tag !== 146) {
+              break;
+            }
+
+            message.replaces = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -947,6 +1213,17 @@ export const SchoolDate: MessageFns<SchoolDate> = {
       children: globalThis.Array.isArray(object?.children)
         ? object.children.map((e: any) => globalThis.String(e))
         : [],
+      movedFrom: isSet(object.movedFrom)
+        ? LocalDate.fromJSON(object.movedFrom)
+        : isSet(object.moved_from)
+        ? LocalDate.fromJSON(object.moved_from)
+        : undefined,
+      movedFromLast: isSet(object.movedFromLast)
+        ? LocalDate.fromJSON(object.movedFromLast)
+        : isSet(object.moved_from_last)
+        ? LocalDate.fromJSON(object.moved_from_last)
+        : undefined,
+      replaces: isSet(object.replaces) ? globalThis.String(object.replaces) : "",
     };
   },
 
@@ -997,6 +1274,15 @@ export const SchoolDate: MessageFns<SchoolDate> = {
     if (message.children?.length) {
       obj.children = message.children;
     }
+    if (message.movedFrom !== undefined) {
+      obj.movedFrom = LocalDate.toJSON(message.movedFrom);
+    }
+    if (message.movedFromLast !== undefined) {
+      obj.movedFromLast = LocalDate.toJSON(message.movedFromLast);
+    }
+    if (message.replaces !== "") {
+      obj.replaces = message.replaces;
+    }
     return obj;
   },
 
@@ -1026,12 +1312,19 @@ export const SchoolDate: MessageFns<SchoolDate> = {
     message.draft = object.draft ?? false;
     message.dayOff = object.dayOff ?? false;
     message.children = object.children?.map((e) => e) || [];
+    message.movedFrom = (object.movedFrom !== undefined && object.movedFrom !== null)
+      ? LocalDate.fromPartial(object.movedFrom)
+      : undefined;
+    message.movedFromLast = (object.movedFromLast !== undefined && object.movedFromLast !== null)
+      ? LocalDate.fromPartial(object.movedFromLast)
+      : undefined;
+    message.replaces = object.replaces ?? "";
     return message;
   },
 };
 
 function createBaseDatesYear(): DatesYear {
-  return { id: "", name: "", over: false, firstDay: undefined, lastDay: undefined };
+  return { id: "", name: "", over: false, firstDay: undefined, lastDay: undefined, inPreparation: false };
 }
 
 export const DatesYear: MessageFns<DatesYear> = {
@@ -1050,6 +1343,9 @@ export const DatesYear: MessageFns<DatesYear> = {
     }
     if (message.lastDay !== undefined) {
       LocalDate.encode(message.lastDay, writer.uint32(42).fork()).join();
+    }
+    if (message.inPreparation !== false) {
+      writer.uint32(48).bool(message.inPreparation);
     }
     return writer;
   },
@@ -1107,6 +1403,14 @@ export const DatesYear: MessageFns<DatesYear> = {
             message.lastDay = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.inPreparation = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1134,6 +1438,11 @@ export const DatesYear: MessageFns<DatesYear> = {
         : isSet(object.last_day)
         ? LocalDate.fromJSON(object.last_day)
         : undefined,
+      inPreparation: isSet(object.inPreparation)
+        ? globalThis.Boolean(object.inPreparation)
+        : isSet(object.in_preparation)
+        ? globalThis.Boolean(object.in_preparation)
+        : false,
     };
   },
 
@@ -1154,6 +1463,9 @@ export const DatesYear: MessageFns<DatesYear> = {
     if (message.lastDay !== undefined) {
       obj.lastDay = LocalDate.toJSON(message.lastDay);
     }
+    if (message.inPreparation !== false) {
+      obj.inPreparation = message.inPreparation;
+    }
     return obj;
   },
 
@@ -1171,6 +1483,7 @@ export const DatesYear: MessageFns<DatesYear> = {
     message.lastDay = (object.lastDay !== undefined && object.lastDay !== null)
       ? LocalDate.fromPartial(object.lastDay)
       : undefined;
+    message.inPreparation = object.inPreparation ?? false;
     return message;
   },
 };
@@ -1265,7 +1578,17 @@ export const ListSchoolDatesRequest: MessageFns<ListSchoolDatesRequest> = {
 };
 
 function createBaseListSchoolDatesResponse(): ListSchoolDatesResponse {
-  return { years: [], yearId: "", dates: [], kinds: [], sites: [], levels: [], hasNextYear: false };
+  return {
+    years: [],
+    yearId: "",
+    dates: [],
+    kinds: [],
+    sites: [],
+    levels: [],
+    hasNextYear: false,
+    newTells: false,
+    releaseTells: false,
+  };
 }
 
 export const ListSchoolDatesResponse: MessageFns<ListSchoolDatesResponse> = {
@@ -1290,6 +1613,12 @@ export const ListSchoolDatesResponse: MessageFns<ListSchoolDatesResponse> = {
     }
     if (message.hasNextYear !== false) {
       writer.uint32(56).bool(message.hasNextYear);
+    }
+    if (message.newTells !== false) {
+      writer.uint32(64).bool(message.newTells);
+    }
+    if (message.releaseTells !== false) {
+      writer.uint32(72).bool(message.releaseTells);
     }
     return writer;
   },
@@ -1363,6 +1692,22 @@ export const ListSchoolDatesResponse: MessageFns<ListSchoolDatesResponse> = {
             message.hasNextYear = reader.bool();
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.newTells = reader.bool();
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.releaseTells = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1392,6 +1737,16 @@ export const ListSchoolDatesResponse: MessageFns<ListSchoolDatesResponse> = {
         : isSet(object.has_next_year)
         ? globalThis.Boolean(object.has_next_year)
         : false,
+      newTells: isSet(object.newTells)
+        ? globalThis.Boolean(object.newTells)
+        : isSet(object.new_tells)
+        ? globalThis.Boolean(object.new_tells)
+        : false,
+      releaseTells: isSet(object.releaseTells)
+        ? globalThis.Boolean(object.releaseTells)
+        : isSet(object.release_tells)
+        ? globalThis.Boolean(object.release_tells)
+        : false,
     };
   },
 
@@ -1418,6 +1773,12 @@ export const ListSchoolDatesResponse: MessageFns<ListSchoolDatesResponse> = {
     if (message.hasNextYear !== false) {
       obj.hasNextYear = message.hasNextYear;
     }
+    if (message.newTells !== false) {
+      obj.newTells = message.newTells;
+    }
+    if (message.releaseTells !== false) {
+      obj.releaseTells = message.releaseTells;
+    }
     return obj;
   },
 
@@ -1433,12 +1794,14 @@ export const ListSchoolDatesResponse: MessageFns<ListSchoolDatesResponse> = {
     message.sites = object.sites?.map((e) => NamedPlace.fromPartial(e)) || [];
     message.levels = object.levels?.map((e) => NamedPlace.fromPartial(e)) || [];
     message.hasNextYear = object.hasNextYear ?? false;
+    message.newTells = object.newTells ?? false;
+    message.releaseTells = object.releaseTells ?? false;
     return message;
   },
 };
 
 function createBaseSaveSchoolDateRequest(): SaveSchoolDateRequest {
-  return { idempotencyKey: "", yearId: "", date: undefined };
+  return { idempotencyKey: "", yearId: "", date: undefined, correction: false };
 }
 
 export const SaveSchoolDateRequest: MessageFns<SaveSchoolDateRequest> = {
@@ -1451,6 +1814,9 @@ export const SaveSchoolDateRequest: MessageFns<SaveSchoolDateRequest> = {
     }
     if (message.date !== undefined) {
       SchoolDate.encode(message.date, writer.uint32(26).fork()).join();
+    }
+    if (message.correction !== false) {
+      writer.uint32(32).bool(message.correction);
     }
     return writer;
   },
@@ -1492,6 +1858,14 @@ export const SaveSchoolDateRequest: MessageFns<SaveSchoolDateRequest> = {
             message.date = SchoolDate.decode(reader, reader.uint32());
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.correction = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1517,6 +1891,7 @@ export const SaveSchoolDateRequest: MessageFns<SaveSchoolDateRequest> = {
         ? globalThis.String(object.year_id)
         : "",
       date: isSet(object.date) ? SchoolDate.fromJSON(object.date) : undefined,
+      correction: isSet(object.correction) ? globalThis.Boolean(object.correction) : false,
     };
   },
 
@@ -1531,6 +1906,9 @@ export const SaveSchoolDateRequest: MessageFns<SaveSchoolDateRequest> = {
     if (message.date !== undefined) {
       obj.date = SchoolDate.toJSON(message.date);
     }
+    if (message.correction !== false) {
+      obj.correction = message.correction;
+    }
     return obj;
   },
 
@@ -1544,6 +1922,7 @@ export const SaveSchoolDateRequest: MessageFns<SaveSchoolDateRequest> = {
     message.date = (object.date !== undefined && object.date !== null)
       ? SchoolDate.fromPartial(object.date)
       : undefined;
+    message.correction = object.correction ?? false;
     return message;
   },
 };
@@ -2146,13 +2525,16 @@ export const ReleaseSchoolDatesRequest: MessageFns<ReleaseSchoolDatesRequest> = 
 };
 
 function createBaseReleaseSchoolDatesResponse(): ReleaseSchoolDatesResponse {
-  return { released: 0 };
+  return { released: 0, told: 0 };
 }
 
 export const ReleaseSchoolDatesResponse: MessageFns<ReleaseSchoolDatesResponse> = {
   encode(message: ReleaseSchoolDatesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.released !== 0) {
       writer.uint32(8).int32(message.released);
+    }
+    if (message.told !== 0) {
+      writer.uint32(16).int32(message.told);
     }
     return writer;
   },
@@ -2178,6 +2560,14 @@ export const ReleaseSchoolDatesResponse: MessageFns<ReleaseSchoolDatesResponse> 
             message.released = reader.int32();
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.told = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2191,13 +2581,19 @@ export const ReleaseSchoolDatesResponse: MessageFns<ReleaseSchoolDatesResponse> 
   },
 
   fromJSON(object: any): ReleaseSchoolDatesResponse {
-    return { released: isSet(object.released) ? globalThis.Number(object.released) : 0 };
+    return {
+      released: isSet(object.released) ? globalThis.Number(object.released) : 0,
+      told: isSet(object.told) ? globalThis.Number(object.told) : 0,
+    };
   },
 
   toJSON(message: ReleaseSchoolDatesResponse): unknown {
     const obj: any = {};
     if (message.released !== 0) {
       obj.released = Math.round(message.released);
+    }
+    if (message.told !== 0) {
+      obj.told = Math.round(message.told);
     }
     return obj;
   },
@@ -2208,6 +2604,765 @@ export const ReleaseSchoolDatesResponse: MessageFns<ReleaseSchoolDatesResponse> 
   fromPartial(object: DeepPartial<ReleaseSchoolDatesResponse>): ReleaseSchoolDatesResponse {
     const message = createBaseReleaseSchoolDatesResponse();
     message.released = object.released ?? 0;
+    message.told = object.told ?? 0;
+    return message;
+  },
+};
+
+function createBasePreviewHolidayFileRequest(): PreviewHolidayFileRequest {
+  return { yearId: "", file: new Uint8Array(0) };
+}
+
+export const PreviewHolidayFileRequest: MessageFns<PreviewHolidayFileRequest> = {
+  encode(message: PreviewHolidayFileRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.yearId !== "") {
+      writer.uint32(10).string(message.yearId);
+    }
+    if (message.file.length !== 0) {
+      writer.uint32(18).bytes(message.file);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PreviewHolidayFileRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePreviewHolidayFileRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.yearId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.file = reader.bytes();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PreviewHolidayFileRequest {
+    return {
+      yearId: isSet(object.yearId)
+        ? globalThis.String(object.yearId)
+        : isSet(object.year_id)
+        ? globalThis.String(object.year_id)
+        : "",
+      file: isSet(object.file) ? bytesFromBase64(object.file) : new Uint8Array(0),
+    };
+  },
+
+  toJSON(message: PreviewHolidayFileRequest): unknown {
+    const obj: any = {};
+    if (message.yearId !== "") {
+      obj.yearId = message.yearId;
+    }
+    if (message.file.length !== 0) {
+      obj.file = base64FromBytes(message.file);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<PreviewHolidayFileRequest>): PreviewHolidayFileRequest {
+    return PreviewHolidayFileRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<PreviewHolidayFileRequest>): PreviewHolidayFileRequest {
+    const message = createBasePreviewHolidayFileRequest();
+    message.yearId = object.yearId ?? "";
+    message.file = object.file ?? new Uint8Array(0);
+    return message;
+  },
+};
+
+function createBaseHolidayFileEntry(): HolidayFileEntry {
+  return {
+    key: "",
+    state: 0,
+    title: "",
+    firstDay: undefined,
+    lastDay: undefined,
+    currentTitle: "",
+    currentFirstDay: undefined,
+    currentLastDay: undefined,
+    rowVersion: 0n,
+  };
+}
+
+export const HolidayFileEntry: MessageFns<HolidayFileEntry> = {
+  encode(message: HolidayFileEntry, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.key !== "") {
+      writer.uint32(10).string(message.key);
+    }
+    if (message.state !== 0) {
+      writer.uint32(16).int32(message.state);
+    }
+    if (message.title !== "") {
+      writer.uint32(26).string(message.title);
+    }
+    if (message.firstDay !== undefined) {
+      LocalDate.encode(message.firstDay, writer.uint32(34).fork()).join();
+    }
+    if (message.lastDay !== undefined) {
+      LocalDate.encode(message.lastDay, writer.uint32(42).fork()).join();
+    }
+    if (message.currentTitle !== "") {
+      writer.uint32(50).string(message.currentTitle);
+    }
+    if (message.currentFirstDay !== undefined) {
+      LocalDate.encode(message.currentFirstDay, writer.uint32(58).fork()).join();
+    }
+    if (message.currentLastDay !== undefined) {
+      LocalDate.encode(message.currentLastDay, writer.uint32(66).fork()).join();
+    }
+    if (message.rowVersion !== 0n) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(72).int64(message.rowVersion);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): HolidayFileEntry {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseHolidayFileEntry();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.key = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.state = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.firstDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.lastDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.currentTitle = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.currentFirstDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.currentLastDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): HolidayFileEntry {
+    return {
+      key: isSet(object.key) ? globalThis.String(object.key) : "",
+      state: isSet(object.state) ? holidayFileStateFromJSON(object.state) : 0,
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      firstDay: isSet(object.firstDay)
+        ? LocalDate.fromJSON(object.firstDay)
+        : isSet(object.first_day)
+        ? LocalDate.fromJSON(object.first_day)
+        : undefined,
+      lastDay: isSet(object.lastDay)
+        ? LocalDate.fromJSON(object.lastDay)
+        : isSet(object.last_day)
+        ? LocalDate.fromJSON(object.last_day)
+        : undefined,
+      currentTitle: isSet(object.currentTitle)
+        ? globalThis.String(object.currentTitle)
+        : isSet(object.current_title)
+        ? globalThis.String(object.current_title)
+        : "",
+      currentFirstDay: isSet(object.currentFirstDay)
+        ? LocalDate.fromJSON(object.currentFirstDay)
+        : isSet(object.current_first_day)
+        ? LocalDate.fromJSON(object.current_first_day)
+        : undefined,
+      currentLastDay: isSet(object.currentLastDay)
+        ? LocalDate.fromJSON(object.currentLastDay)
+        : isSet(object.current_last_day)
+        ? LocalDate.fromJSON(object.current_last_day)
+        : undefined,
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : 0n,
+    };
+  },
+
+  toJSON(message: HolidayFileEntry): unknown {
+    const obj: any = {};
+    if (message.key !== "") {
+      obj.key = message.key;
+    }
+    if (message.state !== 0) {
+      obj.state = holidayFileStateToJSON(message.state);
+    }
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.firstDay !== undefined) {
+      obj.firstDay = LocalDate.toJSON(message.firstDay);
+    }
+    if (message.lastDay !== undefined) {
+      obj.lastDay = LocalDate.toJSON(message.lastDay);
+    }
+    if (message.currentTitle !== "") {
+      obj.currentTitle = message.currentTitle;
+    }
+    if (message.currentFirstDay !== undefined) {
+      obj.currentFirstDay = LocalDate.toJSON(message.currentFirstDay);
+    }
+    if (message.currentLastDay !== undefined) {
+      obj.currentLastDay = LocalDate.toJSON(message.currentLastDay);
+    }
+    if (message.rowVersion !== 0n) {
+      obj.rowVersion = message.rowVersion.toString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<HolidayFileEntry>): HolidayFileEntry {
+    return HolidayFileEntry.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<HolidayFileEntry>): HolidayFileEntry {
+    const message = createBaseHolidayFileEntry();
+    message.key = object.key ?? "";
+    message.state = object.state ?? 0;
+    message.title = object.title ?? "";
+    message.firstDay = (object.firstDay !== undefined && object.firstDay !== null)
+      ? LocalDate.fromPartial(object.firstDay)
+      : undefined;
+    message.lastDay = (object.lastDay !== undefined && object.lastDay !== null)
+      ? LocalDate.fromPartial(object.lastDay)
+      : undefined;
+    message.currentTitle = object.currentTitle ?? "";
+    message.currentFirstDay = (object.currentFirstDay !== undefined && object.currentFirstDay !== null)
+      ? LocalDate.fromPartial(object.currentFirstDay)
+      : undefined;
+    message.currentLastDay = (object.currentLastDay !== undefined && object.currentLastDay !== null)
+      ? LocalDate.fromPartial(object.currentLastDay)
+      : undefined;
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : 0n;
+    return message;
+  },
+};
+
+function createBasePreviewHolidayFileResponse(): PreviewHolidayFileResponse {
+  return { entries: [], outside: 0, skipped: 0 };
+}
+
+export const PreviewHolidayFileResponse: MessageFns<PreviewHolidayFileResponse> = {
+  encode(message: PreviewHolidayFileResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.entries) {
+      HolidayFileEntry.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.outside !== 0) {
+      writer.uint32(16).int32(message.outside);
+    }
+    if (message.skipped !== 0) {
+      writer.uint32(24).int32(message.skipped);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PreviewHolidayFileResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePreviewHolidayFileResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.entries.push(HolidayFileEntry.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.outside = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.skipped = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PreviewHolidayFileResponse {
+    return {
+      entries: globalThis.Array.isArray(object?.entries)
+        ? object.entries.map((e: any) => HolidayFileEntry.fromJSON(e))
+        : [],
+      outside: isSet(object.outside) ? globalThis.Number(object.outside) : 0,
+      skipped: isSet(object.skipped) ? globalThis.Number(object.skipped) : 0,
+    };
+  },
+
+  toJSON(message: PreviewHolidayFileResponse): unknown {
+    const obj: any = {};
+    if (message.entries?.length) {
+      obj.entries = message.entries.map((e) => HolidayFileEntry.toJSON(e));
+    }
+    if (message.outside !== 0) {
+      obj.outside = Math.round(message.outside);
+    }
+    if (message.skipped !== 0) {
+      obj.skipped = Math.round(message.skipped);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<PreviewHolidayFileResponse>): PreviewHolidayFileResponse {
+    return PreviewHolidayFileResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<PreviewHolidayFileResponse>): PreviewHolidayFileResponse {
+    const message = createBasePreviewHolidayFileResponse();
+    message.entries = object.entries?.map((e) => HolidayFileEntry.fromPartial(e)) || [];
+    message.outside = object.outside ?? 0;
+    message.skipped = object.skipped ?? 0;
+    return message;
+  },
+};
+
+function createBaseHolidayFileChoice(): HolidayFileChoice {
+  return { key: "", state: 0, rowVersion: 0n };
+}
+
+export const HolidayFileChoice: MessageFns<HolidayFileChoice> = {
+  encode(message: HolidayFileChoice, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.key !== "") {
+      writer.uint32(10).string(message.key);
+    }
+    if (message.state !== 0) {
+      writer.uint32(16).int32(message.state);
+    }
+    if (message.rowVersion !== 0n) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(24).int64(message.rowVersion);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): HolidayFileChoice {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseHolidayFileChoice();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.key = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.state = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): HolidayFileChoice {
+    return {
+      key: isSet(object.key) ? globalThis.String(object.key) : "",
+      state: isSet(object.state) ? holidayFileStateFromJSON(object.state) : 0,
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : 0n,
+    };
+  },
+
+  toJSON(message: HolidayFileChoice): unknown {
+    const obj: any = {};
+    if (message.key !== "") {
+      obj.key = message.key;
+    }
+    if (message.state !== 0) {
+      obj.state = holidayFileStateToJSON(message.state);
+    }
+    if (message.rowVersion !== 0n) {
+      obj.rowVersion = message.rowVersion.toString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<HolidayFileChoice>): HolidayFileChoice {
+    return HolidayFileChoice.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<HolidayFileChoice>): HolidayFileChoice {
+    const message = createBaseHolidayFileChoice();
+    message.key = object.key ?? "";
+    message.state = object.state ?? 0;
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : 0n;
+    return message;
+  },
+};
+
+function createBaseImportHolidayFileRequest(): ImportHolidayFileRequest {
+  return { idempotencyKey: "", yearId: "", file: new Uint8Array(0), choices: [] };
+}
+
+export const ImportHolidayFileRequest: MessageFns<ImportHolidayFileRequest> = {
+  encode(message: ImportHolidayFileRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.yearId !== "") {
+      writer.uint32(18).string(message.yearId);
+    }
+    if (message.file.length !== 0) {
+      writer.uint32(26).bytes(message.file);
+    }
+    for (const v of message.choices) {
+      HolidayFileChoice.encode(v!, writer.uint32(34).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ImportHolidayFileRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseImportHolidayFileRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.yearId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.file = reader.bytes();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.choices.push(HolidayFileChoice.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ImportHolidayFileRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      yearId: isSet(object.yearId)
+        ? globalThis.String(object.yearId)
+        : isSet(object.year_id)
+        ? globalThis.String(object.year_id)
+        : "",
+      file: isSet(object.file) ? bytesFromBase64(object.file) : new Uint8Array(0),
+      choices: globalThis.Array.isArray(object?.choices)
+        ? object.choices.map((e: any) => HolidayFileChoice.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ImportHolidayFileRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.yearId !== "") {
+      obj.yearId = message.yearId;
+    }
+    if (message.file.length !== 0) {
+      obj.file = base64FromBytes(message.file);
+    }
+    if (message.choices?.length) {
+      obj.choices = message.choices.map((e) => HolidayFileChoice.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ImportHolidayFileRequest>): ImportHolidayFileRequest {
+    return ImportHolidayFileRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ImportHolidayFileRequest>): ImportHolidayFileRequest {
+    const message = createBaseImportHolidayFileRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.yearId = object.yearId ?? "";
+    message.file = object.file ?? new Uint8Array(0);
+    message.choices = object.choices?.map((e) => HolidayFileChoice.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseImportHolidayFileResponse(): ImportHolidayFileResponse {
+  return { added: 0, changed: 0 };
+}
+
+export const ImportHolidayFileResponse: MessageFns<ImportHolidayFileResponse> = {
+  encode(message: ImportHolidayFileResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.added !== 0) {
+      writer.uint32(8).int32(message.added);
+    }
+    if (message.changed !== 0) {
+      writer.uint32(16).int32(message.changed);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ImportHolidayFileResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseImportHolidayFileResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.added = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.changed = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ImportHolidayFileResponse {
+    return {
+      added: isSet(object.added) ? globalThis.Number(object.added) : 0,
+      changed: isSet(object.changed) ? globalThis.Number(object.changed) : 0,
+    };
+  },
+
+  toJSON(message: ImportHolidayFileResponse): unknown {
+    const obj: any = {};
+    if (message.added !== 0) {
+      obj.added = Math.round(message.added);
+    }
+    if (message.changed !== 0) {
+      obj.changed = Math.round(message.changed);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ImportHolidayFileResponse>): ImportHolidayFileResponse {
+    return ImportHolidayFileResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ImportHolidayFileResponse>): ImportHolidayFileResponse {
+    const message = createBaseImportHolidayFileResponse();
+    message.added = object.added ?? 0;
+    message.changed = object.changed ?? 0;
     return message;
   },
 };
@@ -3480,6 +4635,685 @@ export const SetDateLetterResponse: MessageFns<SetDateLetterResponse> = {
   },
 };
 
+function createBaseGetDateLetterRequest(): GetDateLetterRequest {
+  return { yearId: "", studentId: "", siteId: "", levelId: "" };
+}
+
+export const GetDateLetterRequest: MessageFns<GetDateLetterRequest> = {
+  encode(message: GetDateLetterRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.yearId !== "") {
+      writer.uint32(10).string(message.yearId);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(26).string(message.siteId);
+    }
+    if (message.levelId !== "") {
+      writer.uint32(34).string(message.levelId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetDateLetterRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetDateLetterRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.yearId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetDateLetterRequest {
+    return {
+      yearId: isSet(object.yearId)
+        ? globalThis.String(object.yearId)
+        : isSet(object.year_id)
+        ? globalThis.String(object.year_id)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetDateLetterRequest): unknown {
+    const obj: any = {};
+    if (message.yearId !== "") {
+      obj.yearId = message.yearId;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetDateLetterRequest>): GetDateLetterRequest {
+    return GetDateLetterRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetDateLetterRequest>): GetDateLetterRequest {
+    const message = createBaseGetDateLetterRequest();
+    message.yearId = object.yearId ?? "";
+    message.studentId = object.studentId ?? "";
+    message.siteId = object.siteId ?? "";
+    message.levelId = object.levelId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetDateLetterResponse(): GetDateLetterResponse {
+  return {
+    years: [],
+    yearId: "",
+    text: "",
+    textVersion: 0n,
+    children: [],
+    dates: [],
+    sites: [],
+    levels: [],
+    school: "",
+  };
+}
+
+export const GetDateLetterResponse: MessageFns<GetDateLetterResponse> = {
+  encode(message: GetDateLetterResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.years) {
+      DatesYear.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.yearId !== "") {
+      writer.uint32(18).string(message.yearId);
+    }
+    if (message.text !== "") {
+      writer.uint32(26).string(message.text);
+    }
+    if (message.textVersion !== 0n) {
+      if (BigInt.asIntN(64, message.textVersion) !== message.textVersion) {
+        throw new globalThis.Error("value provided for field message.textVersion of type int64 too large");
+      }
+      writer.uint32(32).int64(message.textVersion);
+    }
+    for (const v of message.children) {
+      LetterChild.encode(v!, writer.uint32(42).fork()).join();
+    }
+    for (const v of message.dates) {
+      SchoolDate.encode(v!, writer.uint32(50).fork()).join();
+    }
+    for (const v of message.sites) {
+      NamedPlace.encode(v!, writer.uint32(58).fork()).join();
+    }
+    for (const v of message.levels) {
+      NamedPlace.encode(v!, writer.uint32(66).fork()).join();
+    }
+    if (message.school !== "") {
+      writer.uint32(74).string(message.school);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetDateLetterResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetDateLetterResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.years.push(DatesYear.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.yearId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.textVersion = reader.int64() as bigint;
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.children.push(LetterChild.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.dates.push(SchoolDate.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.sites.push(NamedPlace.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.levels.push(NamedPlace.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.school = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetDateLetterResponse {
+    return {
+      years: globalThis.Array.isArray(object?.years) ? object.years.map((e: any) => DatesYear.fromJSON(e)) : [],
+      yearId: isSet(object.yearId)
+        ? globalThis.String(object.yearId)
+        : isSet(object.year_id)
+        ? globalThis.String(object.year_id)
+        : "",
+      text: isSet(object.text) ? globalThis.String(object.text) : "",
+      textVersion: isSet(object.textVersion)
+        ? BigInt(object.textVersion)
+        : isSet(object.text_version)
+        ? BigInt(object.text_version)
+        : 0n,
+      children: globalThis.Array.isArray(object?.children)
+        ? object.children.map((e: any) => LetterChild.fromJSON(e))
+        : [],
+      dates: globalThis.Array.isArray(object?.dates)
+        ? object.dates.map((e: any) => SchoolDate.fromJSON(e))
+        : [],
+      sites: globalThis.Array.isArray(object?.sites) ? object.sites.map((e: any) => NamedPlace.fromJSON(e)) : [],
+      levels: globalThis.Array.isArray(object?.levels) ? object.levels.map((e: any) => NamedPlace.fromJSON(e)) : [],
+      school: isSet(object.school) ? globalThis.String(object.school) : "",
+    };
+  },
+
+  toJSON(message: GetDateLetterResponse): unknown {
+    const obj: any = {};
+    if (message.years?.length) {
+      obj.years = message.years.map((e) => DatesYear.toJSON(e));
+    }
+    if (message.yearId !== "") {
+      obj.yearId = message.yearId;
+    }
+    if (message.text !== "") {
+      obj.text = message.text;
+    }
+    if (message.textVersion !== 0n) {
+      obj.textVersion = message.textVersion.toString();
+    }
+    if (message.children?.length) {
+      obj.children = message.children.map((e) => LetterChild.toJSON(e));
+    }
+    if (message.dates?.length) {
+      obj.dates = message.dates.map((e) => SchoolDate.toJSON(e));
+    }
+    if (message.sites?.length) {
+      obj.sites = message.sites.map((e) => NamedPlace.toJSON(e));
+    }
+    if (message.levels?.length) {
+      obj.levels = message.levels.map((e) => NamedPlace.toJSON(e));
+    }
+    if (message.school !== "") {
+      obj.school = message.school;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetDateLetterResponse>): GetDateLetterResponse {
+    return GetDateLetterResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetDateLetterResponse>): GetDateLetterResponse {
+    const message = createBaseGetDateLetterResponse();
+    message.years = object.years?.map((e) => DatesYear.fromPartial(e)) || [];
+    message.yearId = object.yearId ?? "";
+    message.text = object.text ?? "";
+    message.textVersion = (object.textVersion !== undefined && object.textVersion !== null)
+      ? BigInt(object.textVersion)
+      : 0n;
+    message.children = object.children?.map((e) => LetterChild.fromPartial(e)) || [];
+    message.dates = object.dates?.map((e) => SchoolDate.fromPartial(e)) || [];
+    message.sites = object.sites?.map((e) => NamedPlace.fromPartial(e)) || [];
+    message.levels = object.levels?.map((e) => NamedPlace.fromPartial(e)) || [];
+    message.school = object.school ?? "";
+    return message;
+  },
+};
+
+function createBaseExportDateLetterPdfRequest(): ExportDateLetterPdfRequest {
+  return { letter: undefined };
+}
+
+export const ExportDateLetterPdfRequest: MessageFns<ExportDateLetterPdfRequest> = {
+  encode(message: ExportDateLetterPdfRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.letter !== undefined) {
+      GetDateLetterRequest.encode(message.letter, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ExportDateLetterPdfRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseExportDateLetterPdfRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.letter = GetDateLetterRequest.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ExportDateLetterPdfRequest {
+    return { letter: isSet(object.letter) ? GetDateLetterRequest.fromJSON(object.letter) : undefined };
+  },
+
+  toJSON(message: ExportDateLetterPdfRequest): unknown {
+    const obj: any = {};
+    if (message.letter !== undefined) {
+      obj.letter = GetDateLetterRequest.toJSON(message.letter);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ExportDateLetterPdfRequest>): ExportDateLetterPdfRequest {
+    return ExportDateLetterPdfRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ExportDateLetterPdfRequest>): ExportDateLetterPdfRequest {
+    const message = createBaseExportDateLetterPdfRequest();
+    message.letter = (object.letter !== undefined && object.letter !== null)
+      ? GetDateLetterRequest.fromPartial(object.letter)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseExportDateLetterPdfResponse(): ExportDateLetterPdfResponse {
+  return { file: undefined };
+}
+
+export const ExportDateLetterPdfResponse: MessageFns<ExportDateLetterPdfResponse> = {
+  encode(message: ExportDateLetterPdfResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.file !== undefined) {
+      ListFile.encode(message.file, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ExportDateLetterPdfResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseExportDateLetterPdfResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.file = ListFile.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ExportDateLetterPdfResponse {
+    return { file: isSet(object.file) ? ListFile.fromJSON(object.file) : undefined };
+  },
+
+  toJSON(message: ExportDateLetterPdfResponse): unknown {
+    const obj: any = {};
+    if (message.file !== undefined) {
+      obj.file = ListFile.toJSON(message.file);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ExportDateLetterPdfResponse>): ExportDateLetterPdfResponse {
+    return ExportDateLetterPdfResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ExportDateLetterPdfResponse>): ExportDateLetterPdfResponse {
+    const message = createBaseExportDateLetterPdfResponse();
+    message.file = (object.file !== undefined && object.file !== null) ? ListFile.fromPartial(object.file) : undefined;
+    return message;
+  },
+};
+
+function createBaseSaveDateLetterTextRequest(): SaveDateLetterTextRequest {
+  return { idempotencyKey: "", yearId: "", text: "", textVersion: 0n };
+}
+
+export const SaveDateLetterTextRequest: MessageFns<SaveDateLetterTextRequest> = {
+  encode(message: SaveDateLetterTextRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.yearId !== "") {
+      writer.uint32(18).string(message.yearId);
+    }
+    if (message.text !== "") {
+      writer.uint32(26).string(message.text);
+    }
+    if (message.textVersion !== 0n) {
+      if (BigInt.asIntN(64, message.textVersion) !== message.textVersion) {
+        throw new globalThis.Error("value provided for field message.textVersion of type int64 too large");
+      }
+      writer.uint32(32).int64(message.textVersion);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveDateLetterTextRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveDateLetterTextRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.yearId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.textVersion = reader.int64() as bigint;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveDateLetterTextRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      yearId: isSet(object.yearId)
+        ? globalThis.String(object.yearId)
+        : isSet(object.year_id)
+        ? globalThis.String(object.year_id)
+        : "",
+      text: isSet(object.text) ? globalThis.String(object.text) : "",
+      textVersion: isSet(object.textVersion)
+        ? BigInt(object.textVersion)
+        : isSet(object.text_version)
+        ? BigInt(object.text_version)
+        : 0n,
+    };
+  },
+
+  toJSON(message: SaveDateLetterTextRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.yearId !== "") {
+      obj.yearId = message.yearId;
+    }
+    if (message.text !== "") {
+      obj.text = message.text;
+    }
+    if (message.textVersion !== 0n) {
+      obj.textVersion = message.textVersion.toString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveDateLetterTextRequest>): SaveDateLetterTextRequest {
+    return SaveDateLetterTextRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveDateLetterTextRequest>): SaveDateLetterTextRequest {
+    const message = createBaseSaveDateLetterTextRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.yearId = object.yearId ?? "";
+    message.text = object.text ?? "";
+    message.textVersion = (object.textVersion !== undefined && object.textVersion !== null)
+      ? BigInt(object.textVersion)
+      : 0n;
+    return message;
+  },
+};
+
+function createBaseSaveDateLetterTextResponse(): SaveDateLetterTextResponse {
+  return {};
+}
+
+export const SaveDateLetterTextResponse: MessageFns<SaveDateLetterTextResponse> = {
+  encode(_: SaveDateLetterTextResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveDateLetterTextResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveDateLetterTextResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): SaveDateLetterTextResponse {
+    return {};
+  },
+
+  toJSON(_: SaveDateLetterTextResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveDateLetterTextResponse>): SaveDateLetterTextResponse {
+    return SaveDateLetterTextResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<SaveDateLetterTextResponse>): SaveDateLetterTextResponse {
+    const message = createBaseSaveDateLetterTextResponse();
+    return message;
+  },
+};
+
 function createBaseSchoolDatesChanged(): SchoolDatesChanged {
   return {};
 }
@@ -3553,8 +5387,9 @@ export const SchoolDatesServiceDefinition = {
       options: {},
     },
     /**
-     * Adds or changes a date. A released date that is not over and gets another day, time or place tells everyone it is for the old and the new; whoever
-     * it is no longer for reads that it is cancelled for her. INVALID_ARGUMENT names the field: "year_id", "kind_id" (also a day off that is to become another date
+     * Adds or changes a date. A released date that is not over and gets another day, time or place tells everyone it is for the old and the new and says from
+     * when it moved, unless it is a correction; whoever it is no longer for reads that it is cancelled for her. A new date tells everyone it is for once the
+     * dates of the year are released (ListSchoolDatesResponse.new_tells). A draft of a day off stays one until ReleaseSchoolDates. INVALID_ARGUMENT names the field: "year_id", "kind_id" (also a day off that is to become another date
      * or the other way round), "title", "first_day", "last_day", "starts_at", "ends_at", "place", "note", "places"; FAILED_PRECONDITION "year_over" for a school year that has
      * ended, "released" for a draft made of a released date, "too_many" over 100 days off or 500 other dates in a year; ABORTED "stale"; NOT_FOUND "date".
      */
@@ -3590,12 +5425,42 @@ export const SchoolDatesServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** Releases drafts: from now on the families and the team see them. Nobody gets a notice. INVALID_ARGUMENT "year_id" or "date_ids". */
+    /**
+     * Releases drafts: from now on the families and the team see them. The first release of a school year tells nobody; a date released later tells everyone it
+     * is for. A draft of a day off becomes a holiday of the school's calendar without a notice, one that changes a holiday moves it and tells everyone.
+     * INVALID_ARGUMENT "year_id" or "date_ids"; FAILED_PRECONDITION "year_over" or "too_many".
+     */
     releaseSchoolDates: {
       name: "ReleaseSchoolDates",
       requestType: ReleaseSchoolDatesRequest as typeof ReleaseSchoolDatesRequest,
       requestStream: false,
       responseType: ReleaseSchoolDatesResponse as typeof ReleaseSchoolDatesResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Compares a calendar file (iCalendar, .ics) with the holidays and days off of a school year, for the school admin and the secretary; nothing is written.
+     * Only all-day entries count. INVALID_ARGUMENT "file" (no calendar file), "file_size" (over 150 KB), "file_repeats" (an entry that repeats itself),
+     * "file_entries" (over 1000 entries) or "year_id"; FAILED_PRECONDITION "year_over"; NOT_FOUND "year".
+     */
+    previewHolidayFile: {
+      name: "PreviewHolidayFile",
+      requestType: PreviewHolidayFileRequest as typeof PreviewHolidayFileRequest,
+      requestStream: false,
+      responseType: PreviewHolidayFileResponse as typeof PreviewHolidayFileResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Takes the chosen entries of a calendar file over as drafts of holidays and days off for the whole school; a released holiday gets a draft that changes it.
+     * Nothing holds and nobody is told before ReleaseSchoolDates. The errors of PreviewHolidayFile, FAILED_PRECONDITION "too_many" over 100 days off in a year;
+     * ABORTED "stale" when an entry stands otherwise than the preview said.
+     */
+    importHolidayFile: {
+      name: "ImportHolidayFile",
+      requestType: ImportHolidayFileRequest as typeof ImportHolidayFileRequest,
+      requestStream: false,
+      responseType: ImportHolidayFileResponse as typeof ImportHolidayFileResponse,
       responseStream: false,
       options: {},
     },
@@ -3662,8 +5527,58 @@ export const SchoolDatesServiceDefinition = {
       responseStream: false,
       options: {},
     },
+    /**
+     * Reads the letter with the dates as a family gets it, or for a site and a level: the text of the school year and the released dates for the parents.
+     * INVALID_ARGUMENT "year_id", "student_id", "site_id" or "level_id"; NOT_FOUND "year" or "student".
+     */
+    getDateLetter: {
+      name: "GetDateLetter",
+      requestType: GetDateLetterRequest as typeof GetDateLetterRequest,
+      requestStream: false,
+      responseType: GetDateLetterResponse as typeof GetDateLetterResponse,
+      responseStream: false,
+      options: {},
+    },
+    /** Makes the PDF of that letter. The errors of GetDateLetter. */
+    exportDateLetterPdf: {
+      name: "ExportDateLetterPdf",
+      requestType: ExportDateLetterPdfRequest as typeof ExportDateLetterPdfRequest,
+      requestStream: false,
+      responseType: ExportDateLetterPdfResponse as typeof ExportDateLetterPdfResponse,
+      responseStream: true,
+      options: {},
+    },
+    /**
+     * Saves the text of the letter, once for a school year; the school admin alone. INVALID_ARGUMENT "text" or "year_id"; FAILED_PRECONDITION "year_over";
+     * ABORTED "stale"; NOT_FOUND "year".
+     */
+    saveDateLetterText: {
+      name: "SaveDateLetterText",
+      requestType: SaveDateLetterTextRequest as typeof SaveDateLetterTextRequest,
+      requestStream: false,
+      responseType: SaveDateLetterTextResponse as typeof SaveDateLetterTextResponse,
+      responseStream: false,
+      options: {},
+    },
   },
 } as const;
+
+function bytesFromBase64(b64: string): Uint8Array {
+  const bin = globalThis.atob(b64);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; ++i) {
+    arr[i] = bin.charCodeAt(i);
+  }
+  return arr;
+}
+
+function base64FromBytes(arr: Uint8Array): string {
+  const bin: string[] = [];
+  arr.forEach((byte) => {
+    bin.push(globalThis.String.fromCharCode(byte));
+  });
+  return globalThis.btoa(bin.join(""));
+}
 
 type Builtin = Date | Function | Uint8Array | string | number | boolean | bigint | undefined;
 

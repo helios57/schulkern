@@ -669,7 +669,10 @@ const ActionDatesRead Action = "dates.read"
 // ActionDatesWrite is keeping the dates, their kinds and where the staff work: the same row, the school admin alone.
 const ActionDatesWrite Action = "dates.write"
 
-// ActionDateLetters is noting which family has received the letter with the dates and reading where somebody works: the row "Letter with the dates", the office.
+// ActionHolidayFile is reading the holidays from a calendar file as drafts, which the school admin releases: the row "Holidays from a calendar file", the office.
+const ActionHolidayFile Action = "dates.holiday_file"
+
+// ActionDateLetters is reading and printing the letter with the dates, noting which family has received the letter with the dates and reading where somebody works: the row "Letter with the dates", the office.
 const ActionDateLetters Action = "dates.letters"
 
 // ActionContactRoles is keeping the roles of the contact persons and saying what a guardian is to a child: the row "Roles of the contact
@@ -820,7 +823,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleTeacher|RoleCareStaff|RoleSecretary|RoleSchoolAdmin) != 0
 	case ActionStaffOwn:
 		return s.Roles&(staffRoles&^RoleDPOAuditor) != 0
-	case ActionPeople, ActionEvacuationLog, ActionContactRoles, ActionRosterSync, ActionStaffPlan, ActionOthersCalendars, ActionStaffRecovery, ActionStaffRoles, ActionDateLetters, ActionPickupRead, ActionYearPrepare:
+	case ActionPeople, ActionEvacuationLog, ActionContactRoles, ActionRosterSync, ActionStaffPlan, ActionOthersCalendars, ActionStaffRecovery, ActionStaffRoles, ActionDateLetters, ActionHolidayFile, ActionPickupRead, ActionYearPrepare:
 		return s.Roles&Office != 0
 	case ActionPickupList:
 		return s.Roles&(Office|RoleCareStaff) != 0

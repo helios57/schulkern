@@ -27,6 +27,8 @@ var visitorSettings = [][2]string{
 	{"date_kinds", `INSERT INTO date_kinds (name) VALUES ('Neue Terminart')`},
 	{"school_dates", `INSERT INTO school_dates (academic_year_id, kind_id, title, first_day, last_day) SELECT academic_year_id, kind_id, 'Termin der Besucher', '2026-11-02', '2026-11-02'
 		FROM academic_years, date_kinds WHERE NOT day_off LIMIT 1`},
+	{"school_date_years", `UPDATE school_date_years SET letter_text = 'Text der Besucher', dates_released = true`},
+	{"school_date_imports", `INSERT INTO school_date_imports (academic_year_id, entry, date_id, title, first_day, last_day) SELECT academic_year_id, 'x', uuidv7(), 'x', '2026-11-02', '2026-11-02' FROM academic_years`},
 	{"school_date_places", `DELETE FROM school_date_places`},
 	{"staff_places", `DELETE FROM staff_places`},
 	{"date_letters", `DELETE FROM date_letters`},

@@ -16,11 +16,12 @@ import { DateDots } from '../../ui/date-input';
 import { Field, Input } from '../../ui/field';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { checked, numericDate, parseDate, value } from '../people/labels';
+import { SessionStore } from '../rpc/session.store';
 import { SaveNote } from '../settings/save-note';
 import { StaleSave } from '../settings/stale';
 import { DatesApi } from './dates.api';
 import { PlacePicker, spread } from './place-picker';
-import { order } from './words';
+import { movedDays, order } from './words';
 
 /** A date as it is typed: the days as text, the places null for the whole school. */
 export interface DateDraft {
@@ -56,6 +57,18 @@ export function wrongIn(d: DateDraft, dayOff: boolean): Partial<Record<Part, I18
   return wrong;
 }
 
+/**
+ * Whether the day of a stored date is another one now, so that the form asks: did it move, or was it typed wrong? Nobody has read a draft or a school year in
+ * preparation, and what is over on both days moves for nobody.
+ */
+export function dayChanged(date: SchoolDate, d: Pick<DateDraft, 'from' | 'to'>, today: number): boolean {
+  if (!date.id || date.draft) return false;
+  const first = parseDate(d.from);
+  const last = parseDate(d.to) ?? first;
+  if (!first || (order(first) === order(date.firstDay) && order(last) === order(date.lastDay))) return false;
+  return order(date.lastDay) >= today || order(last) >= today;
+}
+
 /** The answer of the server about a field of the form. */
 const REFUSED: Readonly<Record<string, readonly [Part, I18nKey]>> = {
   first_day: ['from', 'dates.error.inYear'],
@@ -73,6 +86,7 @@ const REFUSED: Readonly<Record<string, readonly [Part, I18nKey]>> = {
 export class DateForm {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(DatesApi);
+  private readonly today = order(inject(SessionStore).me()?.today);
   protected readonly value = value;
   protected readonly checked = checked;
 
@@ -100,8 +114,30 @@ export class DateForm {
   });
   protected readonly kind = computed(() => this.state().kinds.find((k) => k.id === this.draft()?.kindId));
   protected readonly dayOff = computed(() => this.kind()?.dayOff ?? this.date().dayOff);
+  private readonly hidden = computed(
+    () => this.state().years.find((y) => y.id === this.state().yearId)?.inPreparation === true,
+  );
   /** A released date that is stored: whoever it concerns is told when it moves. */
   protected readonly tells = computed(() => this.date().id !== '' && !this.date().draft);
+  /** The box *Termin verschieben* stands there: the day is another one. */
+  protected readonly moves = computed(() => {
+    const d = this.draft();
+    return d !== null && !this.hidden() && dayChanged(this.date(), d, this.today);
+  });
+  protected readonly moved = signal(true);
+  /** What the date will say: "verschoben vom 12.03.", the day it was announced for. */
+  protected readonly was = computed(() => {
+    const d = this.date();
+    return movedDays(d.movedFrom ? d : { movedFrom: d.firstDay, movedFromLast: d.lastDay });
+  });
+  /** A date that everyone it is for reads about for the first time. */
+  protected readonly announces = computed(() => {
+    const d = this.draft();
+    const last = d && (parseDate(d.to) ?? parseDate(d.from));
+    if (!last || d.draft || order(last) < this.today) return false;
+    if (!this.date().id) return this.state().newTells;
+    return this.date().draft && !this.dayOff() && this.state().releaseTells;
+  });
   protected readonly errors = computed(() => {
     const d = this.draft();
     return d && this.tried() ? { ...this.refused(), ...wrongIn(d, this.dayOff()) } : {};
@@ -134,6 +170,7 @@ export class DateForm {
       teamOnly: d.teamOnly,
       draft: d.draft,
     });
+    this.moved.set(true);
     this.tried.set(false);
     this.refused.set({});
     this.problem.set('');
@@ -160,7 +197,7 @@ export class DateForm {
     this.problem.set('');
     try {
       const { id, rowVersion } = this.date();
-      const answer = await this.api.save(this.state().yearId, {
+      const date = {
         id,
         rowVersion,
         kindId: d.kindId,
@@ -176,7 +213,11 @@ export class DateForm {
         draft: !this.dayOff() && d.draft,
         dayOff: false,
         children: [],
-      });
+        movedFrom: undefined,
+        movedFromLast: undefined,
+        replaces: '',
+      };
+      const answer = await this.api.save(this.state().yearId, date, this.moves() && !this.moved());
       this.saved.emit({ title: d.title.trim(), told: answer.told });
     } catch (error) {
       console.warn('the date was not saved', error);

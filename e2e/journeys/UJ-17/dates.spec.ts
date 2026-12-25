@@ -95,8 +95,8 @@ test.describe('UJ-17 the dates of the school year', () => {
     await shot('UJ-17.S142', 'DateForm');
     await form(page, 'save').click();
 
-    // A new date tells nobody.
-    await expect(page.getByTestId('dates.saved')).toHaveText('«Elternabend Medienkonsum» gespeichert.');
+    // The school year has begun: a new date tells whom it is for (S156).
+    await expect(page.getByTestId('dates.saved')).toContainText('«Elternabend Medienkonsum» gespeichert.');
     const card = dateCard(page, 'Elternabend Medienkonsum');
     await expect(card.getByTestId('date.days')).toHaveText('Do, 18.02.2027');
     await expect(card.getByTestId('date.when')).toHaveText('19:00–21:00 · Aula');
@@ -221,9 +221,10 @@ test.describe('UJ-17 the dates of the school year', () => {
     await expect(dateCard(mother, 'Elternabend').getByTestId('date.days')).toHaveText('Do, 11.03.2027');
     await server.quiesce();
     const moved = 'Elternabend: neu 11.03.2027, 19:00–21:00, Aula (bisher 04.03.2027, 19:00–21:00)';
-    for (const who of [mother, sandra]) expect(await noticeTexts(who)).toEqual([moved]);
+    const fresh = 'Neuer Termin: Elternabend, 04.03.2027, 19:00–21:00';
+    for (const who of [mother, sandra]) expect(await noticeTexts(who)).toEqual([moved, fresh]);
     const mails = await notices(mail, mirjam.email);
-    expect(mails).toHaveLength(1);
+    expect(mails).toHaveLength(2);
     expect(JSON.stringify(mails)).toContain('Termine der Schule');
     for (const word of ['Elternabend', 'Leo', '11.03.']) expect(JSON.stringify(mails)).not.toContain(word);
 
@@ -234,8 +235,8 @@ test.describe('UJ-17 the dates of the school year', () => {
     await form(page, 'save').click();
     await expect(page.getByTestId('dates.saved')).toContainText('gespeichert');
     const cancelled = 'Elternabend vom 11.03.2027, 19:00–21:00, Aula ist für dich abgesagt';
-    expect(await noticeTexts(sandra)).toEqual([cancelled, moved]);
-    expect(await noticeTexts(mother)).toEqual([moved]);
+    expect(await noticeTexts(sandra)).toEqual([cancelled, moved, fresh]);
+    expect(await noticeTexts(mother)).toEqual([moved, fresh]);
 
     // Cancelled: asked first, and gone everywhere.
     await dateCard(page, 'Elternabend').getByTestId('date.remove').click();
@@ -245,7 +246,7 @@ test.describe('UJ-17 the dates of the school year', () => {
     await page.getByTestId('date.remove.go').click();
     await expect(page.getByTestId('dates.saved')).toContainText('«Elternabend» gelöscht.');
     await expect(titles(page)).toHaveCount(0);
-    expect(await noticeTexts(mother)).toEqual([cancelled, moved]);
+    expect(await noticeTexts(mother)).toEqual([cancelled, moved, fresh]);
     await openDates(mother);
     await expect(titles(mother)).toHaveCount(0);
   });
@@ -290,7 +291,10 @@ test.describe('UJ-17 the dates of the school year', () => {
     await expect(dateCard(mother, 'Weiterbildung des Teams').getByTestId('date.days')).toHaveText('Fr, 19.03.2027');
     await card.getByTestId('settings.allDates').click();
     await expect(dateCard(page, 'Weiterbildung des Teams').getByTestId('date.kind')).toHaveText('schulfreier Tag');
-    expect(await noticeTexts(mother)).toEqual(['Weiterbildung des Teams: neu 19.03.2027 (bisher 12.03.2027)']);
+    expect(await noticeTexts(mother)).toEqual([
+      'Weiterbildung des Teams: neu 19.03.2027 (bisher 12.03.2027)',
+      'Neuer Termin: Weiterbildung des Teams, 12.03.2027',
+    ]);
   });
 
   test('all dates go into the next school year on the same weekday, as drafts the families see once they are released @UJ-17.S147 @phone', async ({
@@ -345,7 +349,16 @@ test.describe('UJ-17 the dates of the school year', () => {
     await expect(petra.getByTestId('date.days').first()).toHaveText('Do, 10.02.2028');
     await expect(page.getByTestId('dates.drafts')).toHaveCount(0);
     await server.quiesce();
-    expect(await notices(mail, PETRA.email)).toHaveLength(0);
+    // Only the two dates of the running year told her, none of the release.
+    expect(await notices(mail, PETRA.email)).toHaveLength(2);
+    // The common release is over: a date that comes now tells whom it is for.
+    await page.getByTestId('dates.add').click();
+    await form(page, 'kind').selectOption({ label: 'Aufführung' });
+    await form(page, 'from').fill('17.03.2028');
+    await expect(form(page, 'announces')).toBeVisible();
+    await form(page, 'save').click();
+    await expect(titles(petra)).toHaveText(['Elternabend', 'Aufführung', 'Lager']);
+    expect((await noticeTexts(petra))[0]).toBe('Neuer Termin: Aufführung, 17.03.2028');
   });
 
   test('the office ticks the families that have the letter, and nobody is forgotten @UJ-17.S148 @phone', async ({
@@ -435,7 +448,9 @@ test.describe('UJ-17 the dates of the school year', () => {
         const send = rpc.transport;
         const kind = { ...kinds[0]!, name: 'x' };
         expect([
-          await call(firstValueFrom(send.request(dates, m.saveSchoolDate, { idempotencyKey, yearId, date }))),
+          await call(
+            firstValueFrom(send.request(dates, m.saveSchoolDate, { idempotencyKey, yearId, date, correction: false })),
+          ),
           await call(
             firstValueFrom(send.request(dates, m.removeSchoolDate, { idempotencyKey, id: id!, rowVersion: 2n })),
           ),

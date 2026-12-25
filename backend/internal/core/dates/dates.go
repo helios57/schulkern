@@ -1,11 +1,11 @@
-// Package dates serves schulkern.core.v1.SchoolDatesService: the dates of the school year (REQ-CUST-COMM-020 to -022; UJ-17.S142 to S148, E142 to E144). The
+// Package dates serves schulkern.core.v1.SchoolDatesService: the dates of the school year (REQ-CUST-COMM-020 to -024; UJ-17.S142 to S148, S152 to S155, E142 to E144, E146 to E148). The
 // school admin keeps the kinds and the dates, each with the sites and levels it holds for (*Wo*) and for the team and the parents or the team alone (*Für
 // wen*); she copies them into the next school year as drafts and releases them. The office sees every date, a member of the staff those of the places where
-// she works, a family those of its children. A date that moves or is cancelled tells everyone it was for. The office notes which family has received the
-// letter with the dates.
+// she works, a family those of its children. A date that moves or is cancelled tells everyone it was for, a new one everyone it is for. The office reads
+// the holidays from a calendar file as drafts, prints the letter with the dates and notes which family has received it.
 //
 // It is core (ADR-24): the calendar is core's, and a holiday or day off entered here is the row of school_holidays that the meals, the duty and the
-// coaching read, so there is one source for them.
+// coaching read, so there is one source for them. A draft of a day off is none yet: it is a row of school_dates, and its release moves it over.
 package dates
 
 import (
@@ -74,8 +74,12 @@ type Date struct {
 	Places                    []Place
 	TeamOnly, Draft           bool
 	Version                   int64
-	// DayOff: it is a holiday or a day off, a row of school_holidays.
+	// DayOff: it is a holiday or a day off, a row of school_holidays, or as a draft one of school_dates.
 	DayOff bool
+	// MovedFrom and MovedLast are the days it was announced for, zero while it did not move.
+	MovedFrom, MovedLast time.Time
+	// Replaces is the released holiday that this draft changes.
+	Replaces string
 }
 
 // Year is a school year; Last is its last day.
@@ -125,7 +129,8 @@ func yearOf(list []Year, id string, today time.Time) (Year, error) {
 
 // HasDates reports whether a school year has a date or a letter with the dates: then it is not removed with a click (schoolyear.Keeps).
 func HasDates(ctx context.Context, db schoolyear.Querier, yearID string) (has bool, err error) {
-	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM school_dates WHERE academic_year_id = $1::uuid UNION ALL SELECT 1 FROM date_letters WHERE academic_year_id = $1::uuid)`, yearID).Scan(&has); err != nil {
+	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM school_dates WHERE academic_year_id = $1::uuid UNION ALL SELECT 1 FROM date_letters WHERE academic_year_id = $1::uuid
+		UNION ALL SELECT 1 FROM school_date_years WHERE academic_year_id = $1::uuid AND letter_text <> '')`, yearID).Scan(&has); err != nil {
 		return false, fmt.Errorf("dates: looking for the dates of a year: %w", err)
 	}
 	return has, nil
@@ -142,7 +147,24 @@ func next(list []Year, y Year) (Year, bool) {
 }
 
 func yearProto(y Year, today time.Time) *corev1.DatesYear {
-	return &corev1.DatesYear{Id: y.ID, Name: y.Name, Over: y.over(today), FirstDay: command.WireDay(y.First), LastDay: command.WireDay(y.Last)}
+	return &corev1.DatesYear{Id: y.ID, Name: y.Name, Over: y.over(today), FirstDay: command.WireDay(y.First), LastDay: command.WireDay(y.Last), InPreparation: !y.Released}
+}
+
+// telling reports whether a new date of the year and whether a draft that is released now tells everyone it is for (REQ-CUST-COMM-021). The dates with which a
+// year begins do not, each for itself: until its drafts were released together, and before its first school day, nobody hears of a new one. In a year that
+// has begun a new one tells, and so does a draft once other dates stand there.
+func telling(ctx context.Context, tx pgx.Tx, y Year, today time.Time) (fresh, release bool, err error) {
+	if !y.Released || y.over(today) {
+		return false, false, nil
+	}
+	var together, any bool
+	if err := tx.QueryRow(ctx, `
+		SELECT coalesce((SELECT dates_released FROM school_date_years WHERE academic_year_id = $1::uuid), false), EXISTS (SELECT 1 FROM school_dates WHERE academic_year_id = $1::uuid AND NOT draft)`,
+		y.ID).Scan(&together, &any); err != nil {
+		return false, false, fmt.Errorf("dates: reading whether the dates are released: %w", err)
+	}
+	begun := !today.Before(y.First)
+	return together || begun, together || begun && any, nil
 }
 
 // placesOf is the SQL of the places of a date or a member of the staff (who has none that is gone: NULL), as parsePlaces reads them.
@@ -161,12 +183,13 @@ func parsePlaces(list []string) []Place {
 
 // dateColumns are what every reader of school_dates d takes, for scanDate.
 var dateColumns = `d.date_id::text, d.academic_year_id::text, d.kind_id::text, d.title, d.first_day, d.last_day,
-	coalesce(to_char(d.starts_at, 'HH24:MI'), ''), coalesce(to_char(d.ends_at, 'HH24:MI'), ''), d.place, d.note, d.team_only, d.draft, d.row_version, ` +
+	coalesce(to_char(d.starts_at, 'HH24:MI'), ''), coalesce(to_char(d.ends_at, 'HH24:MI'), ''), d.place, d.note, d.team_only, d.draft, d.row_version,
+	(SELECT day_off FROM date_kinds k WHERE k.kind_id = d.kind_id), coalesce(d.moved_from, '0001-01-01'), coalesce(d.moved_from_last, '0001-01-01'), coalesce(d.replaces::text, ''), ` +
 	placesOf("school_date_places", "p.gone", "p.date_id = d.date_id")
 
 func scanDate(r pgx.CollectableRow) (d Date, err error) {
 	var places []string
-	err = r.Scan(&d.ID, &d.YearID, &d.KindID, &d.Title, &d.First, &d.Last, &d.Start, &d.End, &d.Place, &d.Note, &d.TeamOnly, &d.Draft, &d.Version, &places)
+	err = r.Scan(&d.ID, &d.YearID, &d.KindID, &d.Title, &d.First, &d.Last, &d.Start, &d.End, &d.Place, &d.Note, &d.TeamOnly, &d.Draft, &d.Version, &d.DayOff, &d.MovedFrom, &d.MovedLast, &d.Replaces, &places)
 	d.Places = parsePlaces(places)
 	return d, err
 }
@@ -197,7 +220,7 @@ func read(ctx context.Context, tx pgx.Tx, yearID, id string) ([]Date, error) {
 }
 
 func ofDayOff(yearID string, o settings.DayOff) Date {
-	return Date{ID: o.ID, YearID: yearID, KindID: o.KindID, Title: o.Name, First: o.First, Last: o.Last, Note: o.Note, Version: o.Version, DayOff: true}
+	return Date{ID: o.ID, YearID: yearID, KindID: o.KindID, Title: o.Name, First: o.First, Last: o.Last, Note: o.Note, Version: o.Version, DayOff: true, MovedFrom: o.MovedFrom, MovedLast: o.MovedLast}
 }
 
 // nowhere is no site of any school.
@@ -358,8 +381,12 @@ func placesProto(list []Place) []*corev1.SchoolPlace {
 }
 
 func dateProto(d Date) *corev1.SchoolDate {
-	return &corev1.SchoolDate{Id: d.ID, RowVersion: d.Version, KindId: d.KindID, Title: d.Title, FirstDay: command.WireDay(d.First), LastDay: command.WireDay(d.Last),
-		StartsAt: d.Start, EndsAt: d.End, Place: d.Place, Note: d.Note, Places: placesProto(d.Places), TeamOnly: d.TeamOnly, Draft: d.Draft, DayOff: d.DayOff}
+	out := &corev1.SchoolDate{Id: d.ID, RowVersion: d.Version, KindId: d.KindID, Title: d.Title, FirstDay: command.WireDay(d.First), LastDay: command.WireDay(d.Last),
+		StartsAt: d.Start, EndsAt: d.End, Place: d.Place, Note: d.Note, Places: placesProto(d.Places), TeamOnly: d.TeamOnly, Draft: d.Draft, DayOff: d.DayOff, Replaces: d.Replaces}
+	if !d.MovedFrom.IsZero() {
+		out.MovedFrom, out.MovedFromLast = command.WireDay(d.MovedFrom), command.WireDay(d.MovedLast)
+	}
+	return out
 }
 
 // ListSchoolDates reads the dates of a school year.
@@ -399,6 +426,9 @@ func (s *Service) ListSchoolDates(ctx context.Context, req *corev1.ListSchoolDat
 		if p.Roles.Has(authz.RoleSchoolAdmin) {
 			to, ok := next(list, y)
 			out.HasNextYear = ok && !to.over(today)
+			if out.NewTells, out.ReleaseTells, err = telling(ctx, tx, y, today); err != nil {
+				return err
+			}
 		}
 		all, err := read(ctx, tx, y.ID, "")
 		if err != nil {

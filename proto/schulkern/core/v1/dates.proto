@@ -1,10 +1,12 @@
 // SchoolDatesService: the dates of the school year with their kinds, where each holds and for whom, the copy into the next school year, where the staff
-// work, and which family has received the letter with the dates (REQ-CUST-COMM-020 to -022; UJ-17.S142 to S148, E142 to E144).
+// work, the holidays read from a calendar file, the letter with the dates and which family has received it (REQ-CUST-COMM-020 to -024; UJ-17.S142 to S148,
+// S152 to S155, E142 to E144, E146 to E148).
 syntax = "proto3";
 
 package schulkern.core.v1;
 
 import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/lists.proto";
 import "schulkern/core/v1/session.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
@@ -16,8 +18,9 @@ option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulker
 service SchoolDatesService {
   // Reads the dates of a school year in the order of time, those the caller may see. INVALID_ARGUMENT "year_id"; NOT_FOUND "year".
   rpc ListSchoolDates(ListSchoolDatesRequest) returns (ListSchoolDatesResponse);
-  // Adds or changes a date. A released date that is not over and gets another day, time or place tells everyone it is for the old and the new; whoever
-  // it is no longer for reads that it is cancelled for her. INVALID_ARGUMENT names the field: "year_id", "kind_id" (also a day off that is to become another date
+  // Adds or changes a date. A released date that is not over and gets another day, time or place tells everyone it is for the old and the new and says from
+  // when it moved, unless it is a correction; whoever it is no longer for reads that it is cancelled for her. A new date tells everyone it is for once the
+  // dates of the year are released (ListSchoolDatesResponse.new_tells). A draft of a day off stays one until ReleaseSchoolDates. INVALID_ARGUMENT names the field: "year_id", "kind_id" (also a day off that is to become another date
   // or the other way round), "title", "first_day", "last_day", "starts_at", "ends_at", "place", "note", "places"; FAILED_PRECONDITION "year_over" for a school year that has
   // ended, "released" for a draft made of a released date, "too_many" over 100 days off or 500 other dates in a year; ABORTED "stale"; NOT_FOUND "date".
   rpc SaveSchoolDate(SaveSchoolDateRequest) returns (SaveSchoolDateResponse);
@@ -27,8 +30,18 @@ service SchoolDatesService {
   // Copies one date or every date of a school year into the next one, 52 weeks later on the same weekday, as drafts. Holidays and days off are not
   // copied, nor what has a copy already. FAILED_PRECONDITION "no_next_year" while the next school year has no days; INVALID_ARGUMENT "year_id"; NOT_FOUND "year" or "date".
   rpc CopySchoolDates(CopySchoolDatesRequest) returns (CopySchoolDatesResponse);
-  // Releases drafts: from now on the families and the team see them. Nobody gets a notice. INVALID_ARGUMENT "year_id" or "date_ids".
+  // Releases drafts: from now on the families and the team see them. The first release of a school year tells nobody; a date released later tells everyone it
+  // is for. A draft of a day off becomes a holiday of the school's calendar without a notice, one that changes a holiday moves it and tells everyone.
+  // INVALID_ARGUMENT "year_id" or "date_ids"; FAILED_PRECONDITION "year_over" or "too_many".
   rpc ReleaseSchoolDates(ReleaseSchoolDatesRequest) returns (ReleaseSchoolDatesResponse);
+  // Compares a calendar file (iCalendar, .ics) with the holidays and days off of a school year, for the school admin and the secretary; nothing is written.
+  // Only all-day entries count. INVALID_ARGUMENT "file" (no calendar file), "file_size" (over 150 KB), "file_repeats" (an entry that repeats itself),
+  // "file_entries" (over 1000 entries) or "year_id"; FAILED_PRECONDITION "year_over"; NOT_FOUND "year".
+  rpc PreviewHolidayFile(PreviewHolidayFileRequest) returns (PreviewHolidayFileResponse);
+  // Takes the chosen entries of a calendar file over as drafts of holidays and days off for the whole school; a released holiday gets a draft that changes it.
+  // Nothing holds and nobody is told before ReleaseSchoolDates. The errors of PreviewHolidayFile, FAILED_PRECONDITION "too_many" over 100 days off in a year;
+  // ABORTED "stale" when an entry stands otherwise than the preview said.
+  rpc ImportHolidayFile(ImportHolidayFileRequest) returns (ImportHolidayFileResponse);
   // Adds or changes a kind of dates. Whether it is a day off is chosen once. INVALID_ARGUMENT "name", "description" or "day_off"; ALREADY_EXISTS "name"; ABORTED "stale";
   // NOT_FOUND "kind".
   rpc SaveDateKind(SaveDateKindRequest) returns (SaveDateKindResponse);
@@ -44,6 +57,14 @@ service SchoolDatesService {
   // Notes the day a family received the letter, or takes it back. Nobody is told. INVALID_ARGUMENT "year_id", "student_ids" or "received_on" (after today);
   // NOT_FOUND "year" or "student".
   rpc SetDateLetter(SetDateLetterRequest) returns (SetDateLetterResponse);
+  // Reads the letter with the dates as a family gets it, or for a site and a level: the text of the school year and the released dates for the parents.
+  // INVALID_ARGUMENT "year_id", "student_id", "site_id" or "level_id"; NOT_FOUND "year" or "student".
+  rpc GetDateLetter(GetDateLetterRequest) returns (GetDateLetterResponse);
+  // Makes the PDF of that letter. The errors of GetDateLetter.
+  rpc ExportDateLetterPdf(ExportDateLetterPdfRequest) returns (stream ExportDateLetterPdfResponse);
+  // Saves the text of the letter, once for a school year; the school admin alone. INVALID_ARGUMENT "text" or "year_id"; FAILED_PRECONDITION "year_over";
+  // ABORTED "stale"; NOT_FOUND "year".
+  rpc SaveDateLetterText(SaveDateLetterTextRequest) returns (SaveDateLetterTextResponse);
 }
 
 // A site, a level, or a level at a site; an empty ID is every site or every level.
@@ -112,6 +133,12 @@ message SchoolDate {
   bool day_off = 14;
   // For a guardian: the first names of her children it is for. The server sets them.
   repeated string children = 15;
+  // The first day it was announced for, while it is on another one; unset when it did not move. The server sets it.
+  schulkern.common.v1.LocalDate moved_from = 16;
+  // The last day it was announced for. The server sets it.
+  schulkern.common.v1.LocalDate moved_from_last = 17;
+  // For a draft that changes a released holiday: the ID of that holiday, which holds until the release. The server sets it.
+  string replaces = 18;
 }
 
 // A school year.
@@ -126,6 +153,8 @@ message DatesYear {
   schulkern.common.v1.LocalDate first_day = 4;
   // The last school day.
   schulkern.common.v1.LocalDate last_day = 5;
+  // It is not released yet: only the office finds it, and nobody hears of its dates.
+  bool in_preparation = 6;
 }
 
 // Asks for the dates of a school year.
@@ -152,6 +181,10 @@ message ListSchoolDatesResponse {
   repeated NamedPlace levels = 6;
   // A school year follows the year, so its dates can be copied; for the school admin only.
   bool has_next_year = 7;
+  // A new date tells everyone it is for: the dates of the year are released, or the year has begun.
+  bool new_tells = 8;
+  // A draft that is released tells everyone it is for: the common release is over.
+  bool release_tells = 9;
 }
 
 // Asks to add or change a date.
@@ -160,8 +193,10 @@ message SaveSchoolDateRequest {
   string idempotency_key = 1;
   // The school year of a new date; a date that exists stays in its year.
   string year_id = 2;
-  // The date. day_off and children are not read.
+  // The date. What the server sets is not read.
   SchoolDate date = 3;
+  // The day was wrong and did not move: nobody gets a notice about the day, time or place, and the date does not say that it moved.
+  bool correction = 4;
 }
 
 // The answer to a saved date.
@@ -222,6 +257,94 @@ message ReleaseSchoolDatesRequest {
 message ReleaseSchoolDatesResponse {
   // How many drafts were released.
   int32 released = 1;
+  // How many people got a notice.
+  int32 told = 2;
+}
+
+// How an entry of a calendar file stands to the holidays of the school year.
+enum HolidayFileState {
+  // Never sent.
+  HOLIDAY_FILE_STATE_UNSPECIFIED = 0;
+  // The school does not have it.
+  HOLIDAY_FILE_STATE_NEW = 1;
+  // The file says something else than when it was read last, and the school has changed nothing.
+  HOLIDAY_FILE_STATE_CHANGED = 2;
+  // The school has it as the file says.
+  HOLIDAY_FILE_STATE_UNCHANGED = 3;
+  // The school entered or changed it itself, and the file says something else.
+  HOLIDAY_FILE_STATE_OWN = 4;
+  // It was read once, and the school removed it.
+  HOLIDAY_FILE_STATE_REMOVED = 5;
+}
+
+// Asks to compare a calendar file with a school year.
+message PreviewHolidayFileRequest {
+  // The ID of the school year.
+  string year_id = 1;
+  // The file, at most 150 KB.
+  bytes file = 2;
+}
+
+// An entry of a calendar file.
+message HolidayFileEntry {
+  // Names the entry in the file.
+  string key = 1;
+  // How it stands to the school year.
+  HolidayFileState state = 2;
+  // The title in the file.
+  string title = 3;
+  // The first day in the file.
+  schulkern.common.v1.LocalDate first_day = 4;
+  // The last day in the file.
+  schulkern.common.v1.LocalDate last_day = 5;
+  // The title the school has; empty when it does not have the entry.
+  string current_title = 6;
+  // The first day the school has.
+  schulkern.common.v1.LocalDate current_first_day = 7;
+  // The last day the school has.
+  schulkern.common.v1.LocalDate current_last_day = 8;
+  // The version of what the school has; 0 for nothing.
+  int64 row_version = 9;
+}
+
+// The entries of a calendar file.
+message PreviewHolidayFileResponse {
+  // The entries of the school year in the order of time.
+  repeated HolidayFileEntry entries = 1;
+  // How many entries lie outside the school year.
+  int32 outside = 2;
+  // How many entries have a time or no usable day and are left out.
+  int32 skipped = 3;
+}
+
+// An entry that was chosen in the preview.
+message HolidayFileChoice {
+  // The key of the entry.
+  string key = 1;
+  // The state the preview showed.
+  HolidayFileState state = 2;
+  // The version the preview showed.
+  int64 row_version = 3;
+}
+
+// Asks to take entries of a calendar file over.
+message ImportHolidayFileRequest {
+  // A UUID per form: a repeated click or a retry takes them over once.
+  string idempotency_key = 1;
+  // The ID of the school year.
+  string year_id = 2;
+  // The file of the preview.
+  bytes file = 3;
+  // The chosen entries, at least one.
+  repeated HolidayFileChoice choices = 4;
+}
+
+// The answer to an import.
+message ImportHolidayFileResponse {
+  // How many drafts were added.
+  int32 added = 1;
+  // How many entries the school had already are changed by a draft now.
+  int32 changed = 2;
 }
 
 // Asks to add or change a kind of dates.
@@ -335,6 +458,67 @@ message SetDateLetterRequest {
 
 // Empty answer: the day is noted.
 message SetDateLetterResponse {}
+
+// Asks for the letter of a family or of a site and a level.
+message GetDateLetterRequest {
+  // The ID of the year; empty for the running one, in the summer the next one.
+  string year_id = 1;
+  // A child of the family; empty for a site and a level.
+  string student_id = 2;
+  // The ID of the site; empty for every site.
+  string site_id = 3;
+  // The ID of the level; empty for every level.
+  string level_id = 4;
+}
+
+// The letter with the dates.
+message GetDateLetterResponse {
+  // The school years, the newest first.
+  repeated DatesYear years = 1;
+  // The ID of the year the letter is of; empty while the school has none.
+  string year_id = 2;
+  // The text of the school year.
+  string text = 3;
+  // Counts the changes of the text; 0 before the first one.
+  int64 text_version = 4;
+  // The children of the family; none for a letter of a site and a level.
+  repeated LetterChild children = 5;
+  // The released dates for the parents by first day and time. For a family each names the children it is for.
+  repeated SchoolDate dates = 6;
+  // The sites; empty for a school without.
+  repeated NamedPlace sites = 7;
+  // The levels from the youngest.
+  repeated NamedPlace levels = 8;
+  // The name of the school.
+  string school = 9;
+}
+
+// Asks for the PDF of a letter.
+message ExportDateLetterPdfRequest {
+  // The letter.
+  GetDateLetterRequest letter = 1;
+}
+
+// A piece of the PDF.
+message ExportDateLetterPdfResponse {
+  // The piece; the pieces in their order are the file.
+  ListFile file = 1;
+}
+
+// Asks to save the text of the letter.
+message SaveDateLetterTextRequest {
+  // A UUID per form: a repeated click or a retry saves once.
+  string idempotency_key = 1;
+  // The ID of the school year.
+  string year_id = 2;
+  // The text, at most 4000 characters; empty for none.
+  string text = 3;
+  // The version the form was opened with.
+  int64 text_version = 4;
+}
+
+// Empty answer: the text is saved.
+message SaveDateLetterTextResponse {}
 
 // Something about the dates, the kinds or the letters changed: an open page reads again. It names nothing.
 message SchoolDatesChanged {}

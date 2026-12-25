@@ -33,8 +33,9 @@ func TestWhoSeesWhat(t *testing.T) {
 		{Title: "Entwurf", Draft: true},
 	} {
 		d.KindId, d.FirstDay = s.evening, day(time.Date(2027, 2, 1+i, 0, 0, 0, 0, time.UTC).Format(time.DateOnly))
-		if _, told := s.save(d); told != 0 {
-			t.Errorf("%s: a new date tells %d people", d.Title, told)
+		draft := d.Draft
+		if _, told := s.save(d); (told == 0) != draft {
+			t.Errorf("%s: a new date of the running year tells %d people", d.Title, told)
 		}
 	}
 	// Lukas works in Spielhausen, Petra nowhere in particular: she sees every date.
@@ -107,14 +108,20 @@ func TestNotices(t *testing.T) {
 	s := newSite(t)
 	s.exec(`INSERT INTO staff_places (user_id, site_id) VALUES ($1::uuid, $2::uuid)`, s.user(petra), s.lernwil)
 	s.exec(`INSERT INTO staff_places (user_id, site_id) VALUES ($1::uuid, $2::uuid)`, s.user(lukas), s.spielhausen)
-	d, _ := s.save(&corev1.SchoolDate{Title: "Elternabend", KindId: s.evening, FirstDay: day("2027-03-04"), StartsAt: "19:00", EndsAt: "21:00", Places: at(s.spielhausen, s.primary)})
+	d, told := s.save(&corev1.SchoolDate{Title: "Elternabend", KindId: s.evening, FirstDay: day("2027-03-04"), StartsAt: "19:00", EndsAt: "21:00", Places: at(s.spielhausen, s.primary)})
+	if got := s.told(dates.KindNew); told == 0 || !has(got, mirjam) || !has(got, sandra) || !has(got, lukas) || !has(got, office) || has(got, karin) || has(got, nora) || has(got, petra) {
+		t.Errorf("new: %d, %s", told, got)
+	}
+	s.forget()
 	d.Note = "Medienkonsum"
-	d, told := s.save(d)
-	if told != 0 {
+	if d, told = s.save(d); told != 0 {
 		t.Errorf("another topic tells %d", told)
 	}
 	d.FirstDay, d.LastDay, d.Place = day("2027-03-11"), day("2027-03-11"), "Aula"
 	d, told = s.save(d)
+	if iso(d.MovedFrom) != "2027-03-04" || iso(d.MovedFromLast) != "2027-03-04" {
+		t.Errorf("moved from %v", d.MovedFrom)
+	}
 	if got := s.told(dates.KindMoved); told == 0 || !has(got, mirjam) || !has(got, sandra) || !has(got, lukas) || !has(got, office) || has(got, karin) || has(got, nora) || has(got, petra) {
 		t.Errorf("moved: %d, %s", told, got)
 	}
@@ -135,6 +142,9 @@ func TestNotices(t *testing.T) {
 	if got := s.told(dates.KindCancelled); !has(got, sandra) || !has(got, lukas) || has(got, mirjam) || has(got, office) || s.told(dates.KindMoved) != "" {
 		t.Errorf("no longer for them: %s", got)
 	}
+	if got := s.told(dates.KindNew); !has(got, nora) || !has(got, petra) || has(got, mirjam) || has(got, sandra) || has(got, office) {
+		t.Errorf("newly for them: %s", got)
+	}
 	s.forget()
 	if out, err := s.remove(d); err != nil || out.GetTold() == 0 {
 		t.Fatal(out, err)
@@ -147,6 +157,7 @@ func TestNotices(t *testing.T) {
 	s.forget()
 	move := func(d *corev1.SchoolDate, to string) int32 {
 		d, _ = s.save(d)
+		s.forget()
 		d.FirstDay, d.LastDay = day(to), day(to)
 		_, told := s.save(d)
 		return told
@@ -263,5 +274,112 @@ func TestCalendar_times(t *testing.T) {
 	}
 	if got := (dates.CalendarSource{}).Live(); !slices.Equal(got, []string{dates.EventType}) {
 		t.Error(got)
+	}
+}
+
+// A correction: the day was typed wrong and never was one. Nobody hears of it, and the date does not say that it moved (issue #447, 25.12.2026).
+func TestCorrection(t *testing.T) {
+	s := newSite(t)
+	correct := func(d *corev1.SchoolDate, to string) *corev1.SchoolDate {
+		t.Helper()
+		d.FirstDay, d.LastDay = day(to), day(to)
+		s.forget()
+		out, err := s.svc.SaveSchoolDate(s.as(karin), &corev1.SaveSchoolDateRequest{IdempotencyKey: key(), YearId: s.year, Date: d, Correction: true})
+		if err != nil || out.Told != 0 {
+			t.Fatalf("%s: %v %v", d.Title, out, err)
+		}
+		return s.find(out.Id)
+	}
+	for _, kind := range []string{s.evening, s.dayOff} {
+		d, _ := s.save(&corev1.SchoolDate{Title: "Tag", KindId: kind, FirstDay: day("2027-03-04")})
+		if d = correct(d, "2027-03-05"); d.MovedFrom != nil {
+			t.Errorf("a correction moved it from %v", d.MovedFrom)
+		}
+		d.FirstDay, d.LastDay = day("2027-03-12"), day("2027-03-12")
+		if d, _ = s.save(d); iso(d.MovedFrom) != "2027-03-05" {
+			t.Errorf("moved from %v", d.MovedFrom)
+		}
+		d.FirstDay, d.LastDay = day("2027-03-19"), day("2027-03-19")
+		if d, _ = s.save(d); iso(d.MovedFrom) != "2027-03-05" {
+			t.Errorf("moved twice, from %v: the day it was announced for", d.MovedFrom)
+		}
+		if d = correct(d, "2027-03-18"); iso(d.MovedFrom) != "2027-03-05" {
+			t.Errorf("corrected after a move: from %v", d.MovedFrom)
+		}
+		d.FirstDay, d.LastDay = day("2027-03-05"), day("2027-03-05")
+		if d, _ = s.save(d); d.MovedFrom != nil {
+			t.Errorf("back on its day, moved from %v", d.MovedFrom)
+		}
+	}
+	// Whom it is for is no typing error: they are told also with a correction of the day.
+	d, _ := s.save(&corev1.SchoolDate{Title: "Abend", KindId: s.evening, FirstDay: day("2027-03-04"), Places: at(s.spielhausen, "")})
+	s.forget()
+	d.FirstDay, d.LastDay, d.Places = day("2027-03-05"), day("2027-03-05"), at(s.lernwil, "")
+	if _, err := s.svc.SaveSchoolDate(s.as(karin), &corev1.SaveSchoolDateRequest{IdempotencyKey: key(), YearId: s.year, Date: d, Correction: true}); err != nil {
+		t.Fatal(err)
+	}
+	if gone, fresh := s.told(dates.KindCancelled), s.told(dates.KindNew); !has(gone, sandra) || !has(fresh, nora) || s.told(dates.KindMoved) != "" {
+		t.Errorf("cancelled for %s, new for %s", gone, fresh)
+	}
+}
+
+// The dates with which a year begins send no single notices; once they are released, a new one does (issue #447, 25.12.2026).
+func TestNewDates_afterTheRelease(t *testing.T) {
+	s := newSite(t)
+	next := s.nextYear()
+	s.exec(`INSERT INTO classes (name, academic_year_id, site_id) SELECT name, $1::uuid, site_id FROM classes WHERE academic_year_id = $2::uuid`, next, s.year)
+	save := func(d *corev1.SchoolDate) (string, int32) {
+		t.Helper()
+		d.KindId = s.evening
+		out, err := s.svc.SaveSchoolDate(s.as(karin), &corev1.SaveSchoolDateRequest{IdempotencyKey: key(), YearId: next, Date: d})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out.Id, out.Told
+	}
+	release := func(ids ...string) int32 {
+		t.Helper()
+		out, err := s.svc.ReleaseSchoolDates(s.as(karin), &corev1.ReleaseSchoolDatesRequest{IdempotencyKey: key(), YearId: next, DateIds: ids})
+		if err != nil || int(out.Released) != len(ids) {
+			t.Fatal(out, err)
+		}
+		return out.Told
+	}
+	tells := func() string {
+		l := s.list(karin, next)
+		return map[bool]string{true: "new"}[l.NewTells] + map[bool]string{true: "release"}[l.ReleaseTells]
+	}
+	if _, told := save(&corev1.SchoolDate{Title: "Gleich sichtbar", FirstDay: day("2027-09-01")}); told != 0 || tells() != "" {
+		t.Errorf("while the year is planned a date tells %d, %s", told, tells())
+	}
+	a, _ := save(&corev1.SchoolDate{Title: "A", FirstDay: day("2027-09-02"), Draft: true})
+	b, _ := save(&corev1.SchoolDate{Title: "B", FirstDay: day("2027-09-03"), Draft: true})
+	c, _ := save(&corev1.SchoolDate{Title: "C", FirstDay: day("2027-09-04"), Draft: true})
+	if told := release(a); told != 0 || tells() != "" {
+		t.Errorf("the first of the drafts tells %d, %s", told, tells())
+	}
+	if told := release(b, c); told != 0 || tells() != "newrelease" {
+		t.Errorf("the common release tells %d, %s", told, tells())
+	}
+	if _, told := save(&corev1.SchoolDate{Title: "D", FirstDay: day("2027-09-05")}); told == 0 || !has(s.told(dates.KindNew), lukas) {
+		t.Errorf("a new date after the release tells %d", told)
+	}
+	s.forget()
+	e, told := save(&corev1.SchoolDate{Title: "E", FirstDay: day("2027-09-06"), Draft: true, TeamOnly: true})
+	if told != 0 {
+		t.Errorf("a draft tells %d", told)
+	}
+	if told := release(e); told == 0 || !has(s.told(dates.KindNew), lukas) || has(s.told(dates.KindNew), mirjam) {
+		t.Errorf("a draft released later tells %d: %s", told, s.told(dates.KindNew))
+	}
+	// The box of the draft taken out of the form is a release too.
+	s.forget()
+	f, _ := save(&corev1.SchoolDate{Title: "F", FirstDay: day("2027-09-07"), Draft: true})
+	if _, told := save(&corev1.SchoolDate{Id: f, RowVersion: 1, Title: "F", FirstDay: day("2027-09-08")}); told == 0 || s.told(dates.KindMoved) != "" {
+		t.Errorf("released in the form it tells %d", told)
+	}
+	// What is over tells nobody.
+	if _, told := s.save(&corev1.SchoolDate{Title: "Vorbei", KindId: s.evening, FirstDay: day("2027-01-08")}); told != 0 {
+		t.Errorf("a date that is over tells %d", told)
 	}
 }

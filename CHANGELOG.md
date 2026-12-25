@@ -27,6 +27,14 @@ Every value stands once, where it always stood: a directory in core names what t
 Half-days and lunch can begin with the next school year once it is released; while it is in preparation the office reads that the change can wait for that. In the summer the form shows the half-days and the lunch of the year that ended. What the office takes over holds for every later day, also where another week, an end or a later school year was planned already. When a child leaves, what still waits is closed and the guardians are told.
 
 The demo has a form with a block of its own, one family that is half way and one whose changes wait.
+## 2026-12-25: holidays from a calendar file, the letter with the dates, and new and moved dates (issues 510, 511 and 513, additions to 447)
+
+School admin and secretary read the holidays of the canton from an .ics file (migration 0514). The preview says what is new, changed, unchanged or edited by the school; what is taken over is a draft that changes nothing until the school admin releases it. The same file twice adds nothing.
+
+*Brief ansehen* shows the letter with the dates for a family or for a site and a level, with a text the school admin writes once for a school year, and prints it. A family gets one letter that names the child at each date. *Zurücknehmen* is called *Haken entfernen*.
+
+A date that is entered after the dates of the year were released tells everyone it is for. When the day of a released date changes, *Termin verschieben* decides: with it the date says *verschoben vom* and everybody reads the old and the new day, without it the change is a correction. *Alle ins nächste Schuljahr kopieren* always stands there and says when the next school year is missing.
+
 ## 2026-12-25: the next school year in preparation (issues 413 and 414, wish 401)
 
 The school admin creates the next school year while the current one runs, and it is in preparation (migrations 0510 to 0513). Schulkern copies the classes and proposes for every child whether she stays or finishes, her grade, class, level and coach, by the settings of the school. The proposal follows the current year by itself, and nothing of it stands where the rest of the program reads who is enrolled. A year created before this change that has no children yet is in preparation too.

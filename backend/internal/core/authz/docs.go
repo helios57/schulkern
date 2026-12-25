@@ -110,6 +110,7 @@ var actionRows = map[Action]string{
 	ActionDatesRead:           "Dates of the school year",
 	ActionDatesWrite:          "Dates of the school year",
 	ActionDateLetters:         "Letter with the dates",
+	ActionHolidayFile:         "Holidays from a calendar file",
 	ActionContactLists:        "Telephone list and class list",
 	ActionCoachList:           "Coach list",
 	ActionContactRoles:        "Roles of the contact persons",

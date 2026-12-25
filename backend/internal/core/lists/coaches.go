@@ -205,7 +205,7 @@ func (s *Service) ExportCoachListPdf(req *corev1.ExportCoachListPdfRequest, stre
 	if err != nil {
 		return s.done("exporting the coach list", err)
 	}
-	return pieces(data, func(b []byte) error {
+	return Pieces(data, func(b []byte) error {
 		return stream.Send(&corev1.ExportCoachListPdfResponse{File: &corev1.ListFile{FileName: name, Data: b}})
 	})
 }

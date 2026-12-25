@@ -113,3 +113,49 @@
     grid-column: 1 / -1;
   }
 }
+
+/* An entry of a calendar file, and the letter as the family gets it. */
+.sk-dt-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 10px 14px;
+}
+
+.sk-dt-entry input {
+  flex: none;
+}
+
+.sk-dt-letter {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 720px;
+  padding: 20px 16px;
+  overflow-wrap: anywhere;
+}
+
+.sk-dt-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-dt-lines li {
+  display: grid;
+  gap: 2px 20px;
+  padding: 10px 0;
+  border-top: 1px solid var(--sk-border);
+}
+
+@media (min-width: 700px) {
+  .sk-dt-letter {
+    padding: 32px;
+  }
+
+  .sk-dt-lines li {
+    grid-template-columns: 210px minmax(0, 1fr);
+  }
+}

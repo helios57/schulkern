@@ -522,7 +522,7 @@ func SaveCalendar(ctx context.Context, tx Querier, today time.Time, c Calendar) 
 	if err != nil {
 		return fmt.Errorf("settings: writing the school year: %w", err)
 	}
-	return saveHolidays(ctx, tx, id, c.Holidays)
+	return saveHolidays(ctx, tx, id, today, c.Holidays)
 }
 
 // SaveAPIAccess writes who may use personal API keys: "off", "staff" or "all" (slice 1D.20).

@@ -16219,6 +16219,142 @@
   {
    "service": "SchoolDatesService",
    "package": "schulkern.core.v1",
+   "name": "GetDateLetter",
+   "path": "/api/v1/schulkern.core.v1.SchoolDatesService/GetDateLetter",
+   "summary": "Reads the letter with the dates as a family gets it, or for a site and a level: the text of the school year and the released dates for the parents.",
+   "description": "Reads the letter with the dates as a family gets it, or for a site and a level: the text of the school year and the released dates for the parents. INVALID_ARGUMENT \"year_id\", \"student_id\", \"site_id\" or \"level_id\"; NOT_FOUND \"year\" or \"student\".",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "dates.letters",
+    "row": "Letter with the dates",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "year_id",
+    "student_id",
+    "site_id",
+    "level_id",
+    "year",
+    "student"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetDateLetterRequest",
+    "fullName": "schulkern.core.v1.GetDateLetterRequest",
+    "description": "Asks for the letter of a family or of a site and a level.",
+    "fields": [
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The ID of the year; empty for the running one, in the summer the next one."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "A child of the family; empty for a site and a level."
+     },
+     {
+      "name": "site_id",
+      "json": "siteId",
+      "type": "string",
+      "description": "The ID of the site; empty for every site."
+     },
+     {
+      "name": "level_id",
+      "json": "levelId",
+      "type": "string",
+      "description": "The ID of the level; empty for every level."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetDateLetterResponse",
+    "fullName": "schulkern.core.v1.GetDateLetterResponse",
+    "description": "The letter with the dates.",
+    "fields": [
+     {
+      "name": "years",
+      "json": "years",
+      "type": "DatesYear[]",
+      "description": "The school years, the newest first."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The ID of the year the letter is of; empty while the school has none."
+     },
+     {
+      "name": "text",
+      "json": "text",
+      "type": "string",
+      "description": "The text of the school year."
+     },
+     {
+      "name": "text_version",
+      "json": "textVersion",
+      "type": "int64 (as a string)",
+      "description": "Counts the changes of the text; 0 before the first one."
+     },
+     {
+      "name": "children",
+      "json": "children",
+      "type": "LetterChild[]",
+      "description": "The children of the family; none for a letter of a site and a level."
+     },
+     {
+      "name": "dates",
+      "json": "dates",
+      "type": "SchoolDate[]",
+      "description": "The released dates for the parents by first day and time. For a family each names the children it is for."
+     },
+     {
+      "name": "sites",
+      "json": "sites",
+      "type": "NamedPlace[]",
+      "description": "The sites; empty for a school without."
+     },
+     {
+      "name": "levels",
+      "json": "levels",
+      "type": "NamedPlace[]",
+      "description": "The levels from the youngest."
+     },
+     {
+      "name": "school",
+      "json": "school",
+      "type": "string",
+      "description": "The name of the school."
+     }
+    ]
+   },
+   "example": {
+    "yearId": "\u003cid from a List... answer\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "siteId": "\u003cid from a List... answer\u003e",
+    "levelId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"studentId\":\"\u003cid from a List... answer\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolDatesService/GetDateLetter"
+  },
+  {
+   "service": "SchoolDatesService",
+   "package": "schulkern.core.v1",
    "name": "GetStaffPlaces",
    "path": "/api/v1/schulkern.core.v1.SchoolDatesService/GetStaffPlaces",
    "summary": "Reads where a member of the staff works.",
@@ -16288,6 +16424,102 @@
     "userId": "\u003cid from a List... answer\u003e"
    },
    "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"userId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolDatesService/GetStaffPlaces"
+  },
+  {
+   "service": "SchoolDatesService",
+   "package": "schulkern.core.v1",
+   "name": "ImportHolidayFile",
+   "path": "/api/v1/schulkern.core.v1.SchoolDatesService/ImportHolidayFile",
+   "summary": "Takes the chosen entries of a calendar file over as drafts of holidays and days off for the whole school; a released holiday gets a draft that changes it.",
+   "description": "Takes the chosen entries of a calendar file over as drafts of holidays and days off for the whole school; a released holiday gets a draft that changes it. Nothing holds and nobody is told before ReleaseSchoolDates. The errors of PreviewHolidayFile, FAILED_PRECONDITION \"too_many\" over 100 days off in a year; ABORTED \"stale\" when an entry stands otherwise than the preview said.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "dates.holiday_file",
+    "row": "Holidays from a calendar file",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "FAILED_PRECONDITION",
+    "ABORTED"
+   ],
+   "reasons": [
+    "too_many",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ImportHolidayFileRequest",
+    "fullName": "schulkern.core.v1.ImportHolidayFileRequest",
+    "description": "Asks to take entries of a calendar file over.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID per form: a repeated click or a retry takes them over once."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The ID of the school year."
+     },
+     {
+      "name": "file",
+      "json": "file",
+      "type": "bytes (base64)",
+      "description": "The file of the preview."
+     },
+     {
+      "name": "choices",
+      "json": "choices",
+      "type": "HolidayFileChoice[]",
+      "description": "The chosen entries, at least one."
+     }
+    ]
+   },
+   "response": {
+    "name": "ImportHolidayFileResponse",
+    "fullName": "schulkern.core.v1.ImportHolidayFileResponse",
+    "description": "The answer to an import.",
+    "fields": [
+     {
+      "name": "added",
+      "json": "added",
+      "type": "int32",
+      "description": "How many drafts were added."
+     },
+     {
+      "name": "changed",
+      "json": "changed",
+      "type": "int32",
+      "description": "How many entries the school had already are changed by a draft now."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "yearId": "\u003cid from a List... answer\u003e",
+    "file": "\u003cbase64\u003e",
+    "choices": [
+     {
+      "key": "\u003ckey\u003e",
+      "state": "\u003cone of: HOLIDAY_FILE_STATE_NEW, HOLIDAY_FILE_STATE_CHANGED, HOLIDAY_FILE_STATE_UNCHANGED, HOLIDAY_FILE_STATE_OWN, HOLIDAY_FILE_STATE_REMOVED\u003e",
+      "rowVersion": "\u003cnumber\u003e"
+     }
+    ]
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"file\":\"\u003cbase64\u003e\",\"choices\":[{\"key\":\"\u003ckey\u003e\",\"state\":\"\u003cone of: HOLIDAY_FILE_STATE_NEW, HOLIDAY_FILE_STATE_CHANGED, HOLIDAY_FILE_STATE_UNCHANGED, HOLIDAY_FILE_STATE_OWN, HOLIDAY_FILE_STATE_REMOVED\u003e\",\"rowVersion\":\"\u003cnumber\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolDatesService/ImportHolidayFile"
   },
   {
    "service": "SchoolDatesService",
@@ -16482,6 +16714,18 @@
       "json": "hasNextYear",
       "type": "bool",
       "description": "A school year follows the year, so its dates can be copied; for the school admin only."
+     },
+     {
+      "name": "new_tells",
+      "json": "newTells",
+      "type": "bool",
+      "description": "A new date tells everyone it is for: the dates of the year are released, or the year has begun."
+     },
+     {
+      "name": "release_tells",
+      "json": "releaseTells",
+      "type": "bool",
+      "description": "A draft that is released tells everyone it is for: the common release is over."
      }
     ]
    },
@@ -16494,10 +16738,98 @@
   {
    "service": "SchoolDatesService",
    "package": "schulkern.core.v1",
+   "name": "PreviewHolidayFile",
+   "path": "/api/v1/schulkern.core.v1.SchoolDatesService/PreviewHolidayFile",
+   "summary": "Compares a calendar file (iCalendar, .ics) with the holidays and days off of a school year, for the school admin and the secretary; nothing is written.",
+   "description": "Compares a calendar file (iCalendar, .ics) with the holidays and days off of a school year, for the school admin and the secretary; nothing is written. Only all-day entries count. INVALID_ARGUMENT \"file\" (no calendar file), \"file_size\" (over 150 KB), \"file_repeats\" (an entry that repeats itself), \"file_entries\" (over 1000 entries) or \"year_id\"; FAILED_PRECONDITION \"year_over\"; NOT_FOUND \"year\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "dates.holiday_file",
+    "row": "Holidays from a calendar file",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "file",
+    "file_size",
+    "file_repeats",
+    "file_entries",
+    "year_id",
+    "year_over",
+    "year"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "PreviewHolidayFileRequest",
+    "fullName": "schulkern.core.v1.PreviewHolidayFileRequest",
+    "description": "Asks to compare a calendar file with a school year.",
+    "fields": [
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The ID of the school year."
+     },
+     {
+      "name": "file",
+      "json": "file",
+      "type": "bytes (base64)",
+      "description": "The file, at most 150 KB."
+     }
+    ]
+   },
+   "response": {
+    "name": "PreviewHolidayFileResponse",
+    "fullName": "schulkern.core.v1.PreviewHolidayFileResponse",
+    "description": "The entries of a calendar file.",
+    "fields": [
+     {
+      "name": "entries",
+      "json": "entries",
+      "type": "HolidayFileEntry[]",
+      "description": "The entries of the school year in the order of time."
+     },
+     {
+      "name": "outside",
+      "json": "outside",
+      "type": "int32",
+      "description": "How many entries lie outside the school year."
+     },
+     {
+      "name": "skipped",
+      "json": "skipped",
+      "type": "int32",
+      "description": "How many entries have a time or no usable day and are left out."
+     }
+    ]
+   },
+   "example": {
+    "yearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "file": ""
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"yearId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"file\":\"\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolDatesService/PreviewHolidayFile"
+  },
+  {
+   "service": "SchoolDatesService",
+   "package": "schulkern.core.v1",
    "name": "ReleaseSchoolDates",
    "path": "/api/v1/schulkern.core.v1.SchoolDatesService/ReleaseSchoolDates",
    "summary": "Releases drafts: from now on the families and the team see them.",
-   "description": "Releases drafts: from now on the families and the team see them. Nobody gets a notice. INVALID_ARGUMENT \"year_id\" or \"date_ids\".",
+   "description": "Releases drafts: from now on the families and the team see them. The first release of a school year tells nobody; a date released later tells everyone it is for. A draft of a day off becomes a holiday of the school's calendar without a notice, one that changes a holiday moves it and tells everyone. INVALID_ARGUMENT \"year_id\" or \"date_ids\"; FAILED_PRECONDITION \"year_over\" or \"too_many\".",
    "command": true,
    "template": true,
    "notes": [],
@@ -16514,11 +16846,14 @@
     "stepUp": false
    },
    "codes": [
-    "INVALID_ARGUMENT"
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION"
    ],
    "reasons": [
     "year_id",
-    "date_ids"
+    "date_ids",
+    "year_over",
+    "too_many"
    ],
    "warningCodes": [],
    "request": {
@@ -16556,6 +16891,12 @@
       "json": "released",
       "type": "int32",
       "description": "How many drafts were released."
+     },
+     {
+      "name": "told",
+      "json": "told",
+      "type": "int32",
+      "description": "How many people got a notice."
      }
     ]
    },
@@ -16799,10 +17140,91 @@
   {
    "service": "SchoolDatesService",
    "package": "schulkern.core.v1",
+   "name": "SaveDateLetterText",
+   "path": "/api/v1/schulkern.core.v1.SchoolDatesService/SaveDateLetterText",
+   "summary": "Saves the text of the letter, once for a school year; the school admin alone.",
+   "description": "Saves the text of the letter, once for a school year; the school admin alone. INVALID_ARGUMENT \"text\" or \"year_id\"; FAILED_PRECONDITION \"year_over\"; ABORTED \"stale\"; NOT_FOUND \"year\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "dates.write",
+    "row": "Dates of the school year",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION",
+    "ABORTED",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "text",
+    "year_id",
+    "year_over",
+    "stale",
+    "year"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveDateLetterTextRequest",
+    "fullName": "schulkern.core.v1.SaveDateLetterTextRequest",
+    "description": "Asks to save the text of the letter.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID per form: a repeated click or a retry saves once."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The ID of the school year."
+     },
+     {
+      "name": "text",
+      "json": "text",
+      "type": "string",
+      "description": "The text, at most 4000 characters; empty for none."
+     },
+     {
+      "name": "text_version",
+      "json": "textVersion",
+      "type": "int64 (as a string)",
+      "description": "The version the form was opened with."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveDateLetterTextResponse",
+    "fullName": "schulkern.core.v1.SaveDateLetterTextResponse",
+    "description": "Empty answer: the text is saved.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "yearId": "\u003cid from a List... answer\u003e",
+    "text": "\u003ctext\u003e",
+    "textVersion": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"text\":\"\u003ctext\u003e\",\"textVersion\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolDatesService/SaveDateLetterText"
+  },
+  {
+   "service": "SchoolDatesService",
+   "package": "schulkern.core.v1",
    "name": "SaveSchoolDate",
    "path": "/api/v1/schulkern.core.v1.SchoolDatesService/SaveSchoolDate",
    "summary": "Adds or changes a date.",
-   "description": "Adds or changes a date. A released date that is not over and gets another day, time or place tells everyone it is for the old and the new; whoever it is no longer for reads that it is cancelled for her. INVALID_ARGUMENT names the field: \"year_id\", \"kind_id\" (also a day off that is to become another date or the other way round), \"title\", \"first_day\", \"last_day\", \"starts_at\", \"ends_at\", \"place\", \"note\", \"places\"; FAILED_PRECONDITION \"year_over\" for a school year that has ended, \"released\" for a draft made of a released date, \"too_many\" over 100 days off or 500 other dates in a year; ABORTED \"stale\"; NOT_FOUND \"date\".",
+   "description": "Adds or changes a date. A released date that is not over and gets another day, time or place tells everyone it is for the old and the new and says from when it moved, unless it is a correction; whoever it is no longer for reads that it is cancelled for her. A new date tells everyone it is for once the dates of the year are released (ListSchoolDatesResponse.new_tells). A draft of a day off stays one until ReleaseSchoolDates. INVALID_ARGUMENT names the field: \"year_id\", \"kind_id\" (also a day off that is to become another date or the other way round), \"title\", \"first_day\", \"last_day\", \"starts_at\", \"ends_at\", \"place\", \"note\", \"places\"; FAILED_PRECONDITION \"year_over\" for a school year that has ended, \"released\" for a draft made of a released date, \"too_many\" over 100 days off or 500 other dates in a year; ABORTED \"stale\"; NOT_FOUND \"date\".",
    "command": true,
    "template": true,
    "notes": [],
@@ -16863,7 +17285,13 @@
       "name": "date",
       "json": "date",
       "type": "SchoolDate",
-      "description": "The date. day_off and children are not read."
+      "description": "The date. What the server sets is not read."
+     },
+     {
+      "name": "correction",
+      "json": "correction",
+      "type": "bool",
+      "description": "The day was wrong and did not move: nobody gets a notice about the day, time or place, and the date does not say that it moved."
      }
     ]
    },
@@ -16920,10 +17348,22 @@
      "dayOff": "\u003ctrue or false: ask the person\u003e",
      "children": [
       "\u003cchildren\u003e"
-     ]
-    }
+     ],
+     "movedFrom": {
+      "year": "\u003cnumber\u003e",
+      "month": "\u003cnumber\u003e",
+      "day": "\u003cnumber\u003e"
+     },
+     "movedFromLast": {
+      "year": "\u003cnumber\u003e",
+      "month": "\u003cnumber\u003e",
+      "day": "\u003cnumber\u003e"
+     },
+     "replaces": "\u003creplaces\u003e"
+    },
+    "correction": "\u003ctrue or false: ask the person\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"date\":{\"id\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"kindId\":\"\u003cid from a List... answer\u003e\",\"title\":\"\u003ctitle\u003e\",\"firstDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"startsAt\":\"\u003cstarts at\u003e\",\"endsAt\":\"\u003cends at\u003e\",\"place\":\"\u003cplace\u003e\",\"note\":\"\u003cfree text from the person\u003e\",\"places\":[{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"gone\":\"\u003cgone\u003e\"}],\"teamOnly\":\"\u003ctrue or false: ask the person\u003e\",\"draft\":\"\u003ctrue or false: ask the person\u003e\",\"dayOff\":\"\u003ctrue or false: ask the person\u003e\",\"children\":[\"\u003cchildren\u003e\"]}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolDatesService/SaveSchoolDate"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"date\":{\"id\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"kindId\":\"\u003cid from a List... answer\u003e\",\"title\":\"\u003ctitle\u003e\",\"firstDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"startsAt\":\"\u003cstarts at\u003e\",\"endsAt\":\"\u003cends at\u003e\",\"place\":\"\u003cplace\u003e\",\"note\":\"\u003cfree text from the person\u003e\",\"places\":[{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"gone\":\"\u003cgone\u003e\"}],\"teamOnly\":\"\u003ctrue or false: ask the person\u003e\",\"draft\":\"\u003ctrue or false: ask the person\u003e\",\"dayOff\":\"\u003ctrue or false: ask the person\u003e\",\"children\":[\"\u003cchildren\u003e\"],\"movedFrom\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"movedFromLast\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"replaces\":\"\u003creplaces\u003e\"},\"correction\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolDatesService/SaveSchoolDate"
   },
   {
    "service": "SchoolDatesService",

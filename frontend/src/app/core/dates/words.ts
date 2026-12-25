@@ -21,6 +21,13 @@ export function daysText(i18n: Words, d: Pick<SchoolDate, 'firstDay' | 'lastDay'
   return `${text(first, first.year !== last.year)} – ${text(last, true)}`;
 }
 
+/** "12.03." or "24.05.–28.05.": the days a moved date was announced for; nothing while it did not move. */
+export function movedDays(d: Pick<SchoolDate, 'movedFrom' | 'movedFromLast'>): string {
+  if (!d.movedFrom) return '';
+  const [first, last] = [d.movedFrom, d.movedFromLast ?? d.movedFrom].map((x) => numericDate(x).slice(0, 6));
+  return first === last ? first! : `${first}–${last}`;
+}
+
 /** "19:00–21:00", "ab 18:00" or nothing. */
 export function timeText(i18n: Words, d: Pick<SchoolDate, 'startsAt' | 'endsAt'>): string {
   if (!d.startsAt) return '';

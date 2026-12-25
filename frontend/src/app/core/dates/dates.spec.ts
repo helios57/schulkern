@@ -1,10 +1,17 @@
 import { signal } from '@angular/core';
 import { describe, expect, it } from 'vitest';
-import { NamedPlace, SchoolDate, SchoolPlace } from '../../../gen/schulkern/core/v1/dates';
+import {
+  HolidayFileEntry,
+  HolidayFileState,
+  NamedPlace,
+  SchoolDate,
+  SchoolPlace,
+} from '../../../gen/schulkern/core/v1/dates';
 import { parseCutoff } from '../settings/school-start-card';
-import { DateDraft, wrongIn } from './date-form';
+import { DateDraft, dayChanged, wrongIn } from './date-form';
+import { ticked } from './import.page';
 import { spread, toggled } from './place-picker';
-import { daysText, holdsFor, placesText, timeText } from './words';
+import { daysText, holdsFor, movedDays, placesText, timeText } from './words';
 
 const at = (siteId: string, levelId = ''): SchoolPlace => ({ siteId, levelId });
 const day = (year: number, month: number, d: number) => ({ year, month, day: d });
@@ -29,6 +36,12 @@ describe('the words of a date', () => {
     expect(text(day(2027, 5, 24), day(2027, 5, 28))).toBe('Mo, 24.05. – Fr, 28.05.2027');
     expect(text(day(2026, 12, 21), day(2027, 1, 1))).toBe('Mo, 21.12.2026 – Fr, 01.01.2027');
     expect(text(undefined, undefined)).toBe('');
+  });
+
+  it('names the days a moved date was announced for', () => {
+    expect(movedDays({ movedFrom: undefined, movedFromLast: undefined })).toBe('');
+    expect(movedDays({ movedFrom: day(2027, 3, 12), movedFromLast: day(2027, 3, 12) })).toBe('12.03.');
+    expect(movedDays({ movedFrom: day(2027, 5, 24), movedFromLast: day(2027, 5, 28) })).toBe('24.05.–28.05.');
   });
 
   it('names the time, also with an open end', () => {
@@ -118,6 +131,37 @@ describe('the form of a date', () => {
   it('asks of a day off only its name and its days', () => {
     expect(wrongIn({ ...good, startsAt: '', places: [] }, true)).toEqual({});
   });
+});
+
+describe('the box *Termin verschieben*', () => {
+  const stored = { id: 'd', draft: false, firstDay: day(2027, 3, 4), lastDay: day(2027, 3, 4) } as SchoolDate;
+  const today = 20270111;
+  it.each<[string, Partial<SchoolDate>, string, string, boolean]>([
+    ['another day', {}, '11.03.2027', '', true],
+    ['the same day', {}, '04.03.2027', '', false],
+    ['the same day, typed as the last one too', {}, '04.03.2027', '04.03.2027', false],
+    ['a day more', {}, '04.03.2027', '05.03.2027', true],
+    ['a day that is none yet', {}, '4', '', false],
+    ['a new date', { id: '' }, '11.03.2027', '', false],
+    ['a draft', { draft: true }, '11.03.2027', '', false],
+    ['over before and after', { firstDay: day(2027, 1, 4), lastDay: day(2027, 1, 4) }, '05.01.2027', '', false],
+    ['caught up on', { firstDay: day(2027, 1, 4), lastDay: day(2027, 1, 4) }, '05.02.2027', '', true],
+  ])('%s', (_, date, from, to, shown) => {
+    expect(dayChanged({ ...stored, ...date }, { from, to }, today)).toBe(shown);
+  });
+});
+
+it('ticks what the calendar file brings, never what the school decided itself', () => {
+  const S = HolidayFileState;
+  const states = [
+    S.HOLIDAY_FILE_STATE_NEW,
+    S.HOLIDAY_FILE_STATE_CHANGED,
+    S.HOLIDAY_FILE_STATE_UNCHANGED,
+    S.HOLIDAY_FILE_STATE_OWN,
+    S.HOLIDAY_FILE_STATE_REMOVED,
+  ];
+  const entries = states.map((state, i) => ({ key: `${i}`, state }) as HolidayFileEntry);
+  expect([...ticked(entries)]).toEqual(['0', '1']);
 });
 
 describe('the cut-off day of the canton', () => {

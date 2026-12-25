@@ -77,6 +77,11 @@ var browserOnly = map[string]bool{
 	// A stream.
 	"/schulkern.epochs.v1.SurveyService/ExportSurveyResults": true,
 
+	// A stream, and files from the disk of whoever sits there.
+	"/schulkern.core.v1.SchoolDatesService/ExportDateLetterPdf": true,
+	"/schulkern.core.v1.SchoolDatesService/PreviewHolidayFile":  true,
+	"/schulkern.core.v1.SchoolDatesService/ImportHolidayFile":   true,
+
 	"/schulkern.meals.v1.MealImportService/DryRunMealImport": true,
 	"/schulkern.meals.v1.MealImportService/ApplyMealImport":  true,
 
@@ -135,6 +140,7 @@ var reads = map[string]bool{
 	"/schulkern.safety.v1.AttendanceService/ListEvacuations":                    true,
 	"/schulkern.safety.v1.AttendanceService/GetEvacuationLog":                   true,
 	"/schulkern.core.v1.VisitService/ListVisits":                                true,
+	"/schulkern.core.v1.SchoolDatesService/PreviewHolidayFile":                  true,
 	"/schulkern.core.v1.StaffPlanService/ListStaffPlans":                        true,
 	"/schulkern.core.v1.StaffPlanService/GetMyStaffWeek":                        true,
 	"/schulkern.core.v1.StaffService/GetStaffStanding":                          true,

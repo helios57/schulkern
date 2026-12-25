@@ -195,15 +195,15 @@ func (s *Service) SaveSchoolDate(ctx context.Context, req *corev1.SaveSchoolDate
 	out := &corev1.SaveSchoolDateResponse{}
 	return out, s.change(ctx, req.GetIdempotencyKey(), "SaveSchoolDate", out, func(tx pgx.Tx, now time.Time, p session.Principal) error {
 		d, today := typed, command.Today(now)
-		var old *Date
+		var old, stored *Date // what it was, for the notices and as it is stored
 		var y Year
 		var err error
 		if d.ID == "" {
 			y, err = openYear(ctx, tx, req.GetYearId(), today)
 		} else {
-			var stored Date
-			stored, y, err = find(ctx, tx, d.ID, today)
-			old = &stored
+			var was Date
+			was, y, err = find(ctx, tx, d.ID, today)
+			old, stored = &was, &was
 		}
 		if err != nil {
 			return err
@@ -216,21 +216,56 @@ func (s *Service) SaveSchoolDate(ctx context.Context, req *corev1.SaveSchoolDate
 		if err := allowed(old, d, k, y); err != nil {
 			return err
 		}
+		fresh, release, err := telling(ctx, tx, y, today)
+		if err != nil {
+			return err
+		}
+		news := fresh
+		if old != nil {
+			d.Replaces, d.MovedFrom, d.MovedLast = old.Replaces, old.MovedFrom, old.MovedLast
+			if d.DayOff && old.Draft { // its release makes it a holiday (ReleaseSchoolDates)
+				d.Draft = true
+			}
+			if old.Draft {
+				news = release
+			}
+			if req.GetCorrection() {
+				old = corrected(*old, &d)
+			} else if y.Released && !old.Draft && !(old.Last.Before(today) && d.Last.Before(today)) {
+				d.MovedFrom, d.MovedLast = settings.MovedFrom(old.MovedFrom, old.MovedLast, old.First, old.Last, d.First, d.Last)
+			}
+		}
 		if d.DayOff { // it is the calendar's, which knows a name, the days and a note, and holds for the whole school
-			d.Start, d.End, d.Place, d.Places, d.TeamOnly, d.Draft = "", "", "", nil, false, false
+			d.Start, d.End, d.Place, d.Places, d.TeamOnly, d.Draft = "", "", "", nil, false, d.Draft && old != nil && old.Draft
+		}
+		if d.DayOff && !d.Draft {
 			err = s.saveDayOff(ctx, tx, p, now, &d)
 		} else {
-			err = saveDate(ctx, tx, p, now, old, &d)
+			err = saveDate(ctx, tx, p, now, stored, &d)
 		}
 		if err != nil {
 			return err
 		}
 		out.Id = d.ID
-		if out.Told, err = tell(ctx, tx, p.UserID, now, old, &d); err != nil {
+		if stored != nil && stored.Draft && !d.Draft {
+			if err := settle(ctx, tx, y.ID); err != nil {
+				return err
+			}
+		}
+		if out.Told, err = tell(ctx, tx, p.UserID, now, old, &d, news); err != nil {
 			return err
 		}
 		return changed(ctx, tx, now, events.ScopeSchool)
 	})
+}
+
+// corrected is what a date was when its day, time and place were typed wrong: it never was on other ones, so nobody hears of them.
+func corrected(old Date, d *Date) *Date {
+	old.First, old.Last, old.Start, old.End, old.Place = d.First, d.Last, d.Start, d.End, d.Place
+	if d.MovedFrom.Equal(d.First) && d.MovedLast.Equal(d.Last) {
+		d.MovedFrom, d.MovedLast = time.Time{}, time.Time{}
+	}
+	return &old
 }
 
 // room refuses one more row than a school year may have.
@@ -271,8 +306,8 @@ func saveDate(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time
 	}
 	if _, err := tx.Exec(ctx, `
 		UPDATE school_dates SET kind_id = $1::uuid, title = $2, first_day = $3::date, last_day = $4::date, starts_at = NULLIF($5, '')::time, ends_at = NULLIF($6, '')::time,
-		       place = $7, note = $8, team_only = $9, draft = $10, row_version = row_version + 1 WHERE date_id = $11::uuid`,
-		d.KindID, d.Title, command.ISO(d.First), command.ISO(d.Last), d.Start, d.End, d.Place, d.Note, d.TeamOnly, d.Draft, d.ID); err != nil {
+		       place = $7, note = $8, team_only = $9, draft = $10, moved_from = $12::date, moved_from_last = $13::date, row_version = row_version + 1 WHERE date_id = $11::uuid`,
+		d.KindID, d.Title, command.ISO(d.First), command.ISO(d.Last), d.Start, d.End, d.Place, d.Note, d.TeamOnly, d.Draft, d.ID, settings.Day(d.MovedFrom), settings.Day(d.MovedLast)); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM school_date_places WHERE date_id = $1::uuid`, d.ID); err != nil {
@@ -305,11 +340,16 @@ func (s *Service) saveDayOff(ctx context.Context, tx pgx.Tx, p session.Principal
 				INSERT INTO school_holidays (academic_year_id, name, first_day, last_day, kind_id, note) VALUES ($1::uuid, $2, $3::date, $4::date, $5::uuid, $6) RETURNING holiday_id::text`,
 				d.YearID, d.Title, command.ISO(d.First), command.ISO(d.Last), d.KindID, d.Note).Scan(&d.ID)
 		}
-		_, err := tx.Exec(ctx, `
-			UPDATE school_holidays SET name = $2, first_day = $3::date, last_day = $4::date, kind_id = $5::uuid, note = $6, row_version = row_version + 1 WHERE holiday_id = $1::uuid`,
-			d.ID, d.Title, command.ISO(d.First), command.ISO(d.Last), d.KindID, d.Note)
-		return err
+		return updateDayOff(ctx, tx, *d)
 	})
+}
+
+func updateDayOff(ctx context.Context, tx pgx.Tx, d Date) error {
+	_, err := tx.Exec(ctx, `
+		UPDATE school_holidays SET name = $2, first_day = $3::date, last_day = $4::date, kind_id = $5::uuid, note = $6, moved_from = $7::date, moved_from_last = $8::date,
+		       row_version = row_version + 1 WHERE holiday_id = $1::uuid`,
+		d.ID, d.Title, command.ISO(d.First), command.ISO(d.Last), d.KindID, d.Note, settings.Day(d.MovedFrom), settings.Day(d.MovedLast))
+	return err
 }
 
 // RemoveSchoolDate removes a date.
@@ -323,7 +363,7 @@ func (s *Service) RemoveSchoolDate(ctx context.Context, req *corev1.RemoveSchool
 		if d.Version != req.GetRowVersion() {
 			return command.Stale()
 		}
-		if d.DayOff {
+		if d.DayOff && !d.Draft {
 			err = s.calendar.ChangeCalendar(ctx, tx, p, now, func() error {
 				_, err := tx.Exec(ctx, `DELETE FROM school_holidays WHERE holiday_id = $1::uuid`, d.ID)
 				return err
@@ -334,7 +374,7 @@ func (s *Service) RemoveSchoolDate(ctx context.Context, req *corev1.RemoveSchool
 		if err != nil {
 			return err
 		}
-		if out.Told, err = tell(ctx, tx, p.UserID, now, &d, nil); err != nil {
+		if out.Told, err = tell(ctx, tx, p.UserID, now, &d, nil, false); err != nil {
 			return err
 		}
 		return changed(ctx, tx, now, events.ScopeSchool)
@@ -344,11 +384,19 @@ func (s *Service) RemoveSchoolDate(ctx context.Context, req *corev1.RemoveSchool
 // describe is a date in one line for the audit trail.
 func describe(d Date) string { return d.Title + " · " + when(d) }
 
-// DaysOffChanged tells everyone about the holidays and days off that a save of the settings moved or took away: the same as when they change on the page
+// DaysOffChanged tells everyone about the holidays and days off that a save of the settings added, moved or took away: the same as when they change on the page
 // of the dates (settingsrpc.Service.OnDaysOffChanged).
 func (s *Service) DaysOffChanged(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, yearID string, before, after []settings.DayOff) error {
 	if slices.Equal(before, after) {
 		return nil
+	}
+	y, err := openYear(ctx, tx, yearID, command.Today(now))
+	if err != nil {
+		return err
+	}
+	fresh, _, err := telling(ctx, tx, y, command.Today(now))
+	if err != nil {
+		return err
 	}
 	t := newTeller(p.UserID, now)
 	for _, o := range before {
@@ -358,8 +406,15 @@ func (s *Service) DaysOffChanged(ctx context.Context, tx pgx.Tx, now time.Time, 
 			d := ofDayOff(yearID, after[i])
 			is = &d
 		}
-		if err := t.about(ctx, tx, &was, is); err != nil {
+		if err := t.about(ctx, tx, &was, is, fresh); err != nil {
 			return err
+		}
+	}
+	for _, a := range after {
+		if is := ofDayOff(yearID, a); !slices.ContainsFunc(before, func(o settings.DayOff) bool { return o.ID == a.ID }) {
+			if err := t.about(ctx, tx, nil, &is, fresh); err != nil {
+				return err
+			}
 		}
 	}
 	if err := t.batch.Close(ctx, tx); err != nil {

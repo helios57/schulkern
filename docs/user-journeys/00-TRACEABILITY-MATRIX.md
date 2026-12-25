@@ -154,8 +154,10 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-COMM-018` | MUST | Serial letters (*Serienbriefe*) | `UP-12`, `UP-09`, `UP-01`, `UP-14` | `UJ-19.S10`, `UJ-19.S11`, `UJ-19.S12`, `UJ-19.S13`, `UJ-19.E8`, `UJ-19.E9`, `UJ-19.E10`, `UJ-19.E11`, `UJ-19.E12`, `UJ-19.E19`, `UJ-19.E21`, `UJ-19.E24`, `UJ-19.S19`, `UJ-19.E26`, `UJ-19.E27` |
 | `REQ-CUST-COMM-019` | MUST | The phone numbers of the parents for the team | `UP-04`, `UP-09`, `UP-12` | `UJ-04.S64`, `UJ-04.E11` |
 | `REQ-CUST-COMM-020` | MUST | The dates of the school year, by site and level | `UP-09`, `UP-12`, `UP-04`, `UP-01`, `UP-03` | `UJ-17.S142`, `UJ-17.S143`, `UJ-17.S144`, `UJ-17.S146`, `UJ-17.E142`, `UJ-17.E143`, `UJ-17.E144` |
-| `REQ-CUST-COMM-021` | MUST | A date moves, is cancelled or goes into the next school year | `UP-09`, `UP-01`, `UP-04` | `UJ-17.S145`, `UJ-17.S146`, `UJ-17.S147`, `UJ-17.E143` |
-| `REQ-CUST-COMM-022` | MUST | Which family has the letter with the dates | `UP-12`, `UP-09` | `UJ-17.S148`, `UJ-17.E144` |
+| `REQ-CUST-COMM-021` | MUST | A date moves, is cancelled or goes into the next school year | `UP-09`, `UP-01`, `UP-04` | `UJ-17.S145`, `UJ-17.S146`, `UJ-17.S147`, `UJ-17.S156`, `UJ-17.E143`, `UJ-17.E147` |
+| `REQ-CUST-COMM-022` | MUST | Which family has the letter with the dates | `UP-12`, `UP-09` | `UJ-17.S148`, `UJ-17.S155`, `UJ-17.E144` |
+| `REQ-CUST-COMM-023` | MUST | Holidays from a calendar file | `UP-12`, `UP-09`, `UP-01` | `UJ-17.S152`, `UJ-17.S153`, `UJ-17.E146`, `UJ-17.E147` |
+| `REQ-CUST-COMM-024` | MUST | The letter with the dates | `UP-09`, `UP-12` | `UJ-17.S154`, `UJ-17.S155`, `UJ-17.E147`, `UJ-17.E148` |
 | `REQ-CUST-FIN-001` | MUST | Family finance view | `UP-01`, `UP-02` | `UJ-05.S1`, `UJ-05.S2`, `UJ-05.S14`, `UJ-05.E4`, `UJ-05.S8`, `UJ-05.S9`, `UJ-05.S11`, `UJ-05.S17`, `UJ-05.S19`, `UJ-05.E11`, `UJ-05.E12`, `UJ-05.E6` |
 | `REQ-CUST-FIN-002` | MUST | Tariffs & split debtors | `UP-08`, `UP-02` | `UJ-05.S1`, `UJ-05.S15`, `UJ-03.S13`, `UJ-05.E6`, `UJ-05.E12`, `UJ-05.E19`, `UJ-05.S4`, `UJ-08.S5` |
 | `REQ-CUST-FIN-003` | MUST | Variable charges | `UP-08` | `UJ-05.S1`, `UJ-05.E8`, `UJ-05.S19`, `UJ-05.E20` |
