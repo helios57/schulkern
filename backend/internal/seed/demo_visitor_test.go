@@ -118,6 +118,7 @@ var visitorSettings = [][2]string{
 	{"student_logins", `INSERT INTO student_logins (student_id, service_id, updated_at) SELECT student_id, service_id, now() FROM login_services, students LIMIT 1`},
 	{"student_login_values", `INSERT INTO student_login_values (student_id, service_id, field_id, value_sealed) SELECT l.student_id, l.service_id, f.field_id, sha256('x') FROM student_logins l JOIN login_fields f USING (service_id)`},
 	{"login_log", `INSERT INTO login_log (at, actor_role, action, reason, student_id, services) SELECT now(), 'TEACHER', 'VIEWED', 'COACH', student_id, '{x}' FROM students LIMIT 1`},
+	{"login_settings", `INSERT INTO login_settings (log_reads) VALUES (true) ON CONFLICT (only_row) DO UPDATE SET log_reads = true`},
 	{"login_list_scopes", `INSERT INTO login_list_scopes (user_id, updated_at) SELECT user_id, now() FROM demo_personas LIMIT 1`},
 	{"schedule_level_halfdays", `INSERT INTO schedule_level_halfdays (level_id, mandatory_mask) SELECT level_id, B'1000000000' FROM school_levels LIMIT 1`},
 	{"quiet_hours", `UPDATE quiet_hours SET starts_at = '20:00', weekend = false`},

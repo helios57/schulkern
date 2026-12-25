@@ -413,7 +413,7 @@ func (s *Service) GetStudentLogins(ctx context.Context, req *loginsv1.GetStudent
 		if err != nil {
 			return err
 		}
-		out.Student, out.CanPrint = c.proto(services, logins), c.staff
+		out.Student, out.CanPrint, out.ForSchool = c.proto(services, logins), c.prints(), c.staff
 		if c.staff {
 			out.Mobile, out.Email = c.mobile, c.email
 			if c.birth != nil {
@@ -484,7 +484,7 @@ func (s *Service) RevealLogin(ctx context.Context, req *loginsv1.RevealLoginRequ
 		if len(out.Values) == 0 {
 			return command.Missing("login")
 		}
-		return note(ctx, tx, now, p, action, c, x.name)
+		return noteRead(ctx, tx, now, p, action, c, x.name)
 	}); err != nil {
 		return nil, err
 	}

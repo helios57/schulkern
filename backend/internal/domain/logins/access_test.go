@@ -128,8 +128,9 @@ func TestRights_inAView(t *testing.T) {
 		s.ok(err)
 		same(t, view.String(), s.may(in), rights)
 	}
-	_, err := s.svc.PrintLogins(ctx, &loginsv1.PrintLoginsRequest{StudentId: s.leo})
-	want(t, "she prints nothing as a mother", err, codes.PermissionDenied, "student")
+	if _, err := s.svc.PrintLogins(ctx, &loginsv1.PrintLoginsRequest{StudentId: s.leo}); err != nil {
+		t.Errorf("as his mother she prints his slip: %v", err)
+	}
 }
 
 // UJ-17.S132, S133: what the pages show before anybody uncovers something, and what identifies the child for the staff alone.
@@ -155,7 +156,7 @@ func TestReads_coveredUntilUncovered(t *testing.T) {
 	}
 	for _, who := range []string{"Nora Keller", "Mirjam Keller"} {
 		out, err = s.svc.GetStudentLogins(s.as(who), &loginsv1.GetStudentLoginsRequest{StudentId: s.nora})
-		if s.ok(err); len(out.Logins) != 2 || out.CanPrint || out.Student.Writable || out.BirthDate != nil || out.Email != "" || out.Mobile != "" {
+		if s.ok(err); len(out.Logins) != 2 || out.CanPrint != (who == "Mirjam Keller") || out.ForSchool || out.Student.Writable || out.BirthDate != nil || out.Email != "" || out.Mobile != "" {
 			t.Errorf("Nora for %s: %v", who, out)
 		}
 	}

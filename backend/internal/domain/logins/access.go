@@ -39,6 +39,10 @@ type child struct {
 
 func (c child) name() string { return c.first + " " + c.last }
 
+// prints reports whether the caller gets the slip of this child: whoever opens her for the school, and her guardian with custody (issue #398, head of the
+// partner school, 2026-12-25); a student only looks.
+func (c child) prints() bool { return c.staff || c.read && c.why.reason == reasonCustody }
+
 // The reasons of a right, as login_log.reason and the enum LoginReason name them.
 const (
 	reasonOffice    = "OFFICE"

@@ -76,6 +76,8 @@ export class LoginServicesPage {
 
   protected readonly services = signal<readonly LoginServiceSettings[] | null>(null);
   protected readonly levels = signal<readonly Named[]>([]);
+  /** Uncovering and printing are entries of the log beside the changes (S180). */
+  protected readonly logReads = signal(true);
   protected readonly failed = signal(false);
   /** The service in the form, with the version it was opened with; a new one has no ID. */
   protected readonly draft = signal<LoginServiceSettings | undefined>(undefined);
@@ -120,6 +122,7 @@ export class LoginServicesPage {
     // The form keeps the state it was opened with: what it removes is counted there.
     if (!this.draft() || this.stale.is()) this.services.set(answer.services);
     this.levels.set(answer.levels);
+    this.logReads.set(answer.logReads);
     this.failed.set(false);
   }
 
@@ -242,6 +245,16 @@ export class LoginServicesPage {
       await this.api.removeService(s.id, s.children);
       this.removing.set(undefined);
       this.saved.set(this.i18n.t('logins.set.removed', { name: s.name }));
+    });
+  }
+
+  /** The tick follows what the server keeps, so a refused save leaves it as it was. */
+  protected async toggleLogReads(event: Event): Promise<void> {
+    event.preventDefault();
+    const on = !this.logReads();
+    await this.act(async () => {
+      await this.api.saveLogReads(on);
+      this.saved.set(this.i18n.t(on ? 'logins.set.logReads.on' : 'logins.set.logReads.off'));
     });
   }
 

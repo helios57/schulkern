@@ -3,12 +3,15 @@ package logins
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/command"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	loginsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/logins/v1"
 )
@@ -21,6 +24,9 @@ const (
 	actionPrinted    = "PRINTED"
 	actionDeleted    = "DELETED"
 )
+
+// AuditFieldLogReads names the setting in the audit trail.
+const AuditFieldLogReads = "login_log_reads"
 
 // systemRole stands for the nightly deletion.
 const systemRole = "SYSTEM"
@@ -41,6 +47,50 @@ func note(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, ac
 		return fmt.Errorf("logins: writing the log: %w", err)
 	}
 	return nil
+}
+
+// noteRead writes an entry about a login that was uncovered or printed, where the school keeps those (REQ-CUST-GOV-061).
+func noteRead(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, action string, c child, services ...string) error {
+	on, err := logReads(ctx, tx)
+	if err != nil || !on {
+		return err
+	}
+	return note(ctx, tx, now, p, action, c, services...)
+}
+
+// logReads tells whether uncovering and printing are entries of the log; they are until the school switches it off.
+func logReads(ctx context.Context, db people.Querier) (on bool, err error) {
+	if err = db.QueryRow(ctx, `SELECT coalesce((SELECT log_reads FROM login_settings), true)`).Scan(&on); err != nil {
+		err = fmt.Errorf("logins: reading the settings: %w", err)
+	}
+	return on, err
+}
+
+// SaveLoginSettings saves whether uncovering and printing are entries of the log.
+func (s *Services) SaveLoginSettings(ctx context.Context, req *loginsv1.SaveLoginSettingsRequest) (*loginsv1.SaveLoginSettingsResponse, error) {
+	p, err := command.Principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := &loginsv1.SaveLoginSettingsResponse{}
+	if err := s.run.Change(ctx, p, req.GetIdempotencyKey(), "SaveLoginSettings", out, func(tx pgx.Tx, now time.Time) error {
+		// Two saves at the same time run one after the other, so the audit row names the true value before.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('login_settings'))`); err != nil {
+			return err
+		}
+		was, err := logReads(ctx, tx)
+		if err != nil || was == req.GetLogReads() {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO login_settings (log_reads) VALUES ($1) ON CONFLICT (only_row) DO UPDATE SET log_reads = excluded.log_reads`, req.GetLogReads()); err != nil {
+			return err
+		}
+		return audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged, SubjectKind: audit.KindSchool,
+			SubjectID: audit.SchoolID, Field: AuditFieldLogReads, Before: strconv.FormatBool(was), After: strconv.FormatBool(req.GetLogReads())})
+	}); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // logSQL reads a page of the log. The last column is of how many children the person uncovered or printed logins on the day of the entry: somebody who
@@ -92,6 +142,9 @@ func (s *Services) ListLoginLog(ctx context.Context, req *loginsv1.ListLoginLogR
 		if out.Actors, err = readNamed(ctx, tx, `
 			SELECT u.user_id::text, u.first_name || ' ' || u.last_name FROM users u
 			WHERE EXISTS (SELECT 1 FROM login_log l WHERE l.actor_user_id = u.user_id) ORDER BY u.first_name, u.last_name, u.user_id`); err != nil {
+			return err
+		}
+		if out.LogReads, err = logReads(ctx, tx); err != nil {
 			return err
 		}
 		out.Students, err = readNamed(ctx, tx, `

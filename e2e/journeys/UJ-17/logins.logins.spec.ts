@@ -22,7 +22,7 @@ import { PETRA } from '../../fixtures/deputy';
 import { seed } from '../../fixtures/seed';
 import { enter, onDay } from '../../fixtures/year-report';
 
-// UJ-17.S130 to S136, S138, S139, E130, E132, E134, E138, E139: the logins of the children for the external services of the school (issue #398, feature logins; boards Logins,
+// UJ-17.S130 to S136, S138, S139, S180, E130, E132, E134, E138, E139: the logins of the children for the external services of the school (issue #398, feature logins; boards Logins,
 // LoginEntry, LoginServices, LoginLog, LoginSlipPdf). Karin Tobler, Andrea Brunner and Lukas Meier use the sessions of the setup project; everybody else
 // signs in for real.
 
@@ -176,7 +176,7 @@ test.describe('UJ-17 the logins of the children', () => {
     await expect(office.getByTestId('log.row.why')).toHaveText(['Coach', 'Coach']);
   });
 
-  test('Nora looks up her own login at home and her mother those of both children; neither changes or prints @UJ-17.S133 @phone', async ({
+  test('Nora looks up her own login at home and her mother those of both children; neither changes them, and she prints Leo’s slip @UJ-17.S133 @phone', async ({
     page,
     server,
     mail,
@@ -203,8 +203,13 @@ test.describe('UJ-17 the logins of the children', () => {
     await expect(mother.getByTestId('logins.child.name')).toHaveText(['Leo Keller', 'Norah Keller']);
     await mother.getByTestId('login.reveal').first().click();
     await expect(mother.getByTestId('login.text').getByText(LOGINS.leo.covered)).toBeVisible();
-    for (const id of ['login.edit', 'login.print', 'login.control'])
-      await expect(mother.getByTestId(id)).toHaveCount(0);
+    for (const id of ['login.edit', 'login.control']) await expect(mother.getByTestId(id)).toHaveCount(0);
+    const slip = await downloadOf(mother, () => mother.getByTestId('login.print').first().click());
+    expect(slip.suggestedFilename()).toBe('zugangsdaten.pdf');
+    const [lines, ...more] = pdfPageLines(await readFile(await slip.path()));
+    expect(more).toEqual([]);
+    expect(lines).toEqual(expect.arrayContaining(['Leo Keller', LOGINS.leo.user, LOGINS.leo.covered]));
+    await expect(mother.getByTestId('login.printed')).toBeVisible();
 
     // The coach changes Nora's password: both are told, without the password, and the open pages follow. What is uncovered elsewhere stays.
     await page.getByTestId('login.reveal').first().click();
@@ -352,6 +357,46 @@ test.describe('UJ-17 the logins of the children', () => {
     await dpo.goto('/logins');
     await expect(dpo.getByTestId('logins.list')).toHaveCount(0);
     expect(await withRpc(dpo, server, (rpc) => codeOf(reveal(rpc, ids.nora, ids.services[LOGINS.account]!)))).toBe(7);
+  });
+
+  test('Karin keeps only changes in the log: uncovering and a slip leave no entry, a new password does @UJ-17.S180 @phone', async ({
+    page,
+    server,
+    newPage,
+    shot,
+  }) => {
+    await useSession(page, 'karin');
+    const ids = await withRpc(page, server, async (rpc) => ({
+      account: (await serviceIds(rpc))[LOGINS.account]!,
+      nora: await studentId(rpc, 'Norah Keller'),
+    }));
+    await page.goto('/logins/services');
+    await expect(page.getByTestId('service.logReads')).toBeChecked();
+    await page.getByTestId('service.logReads').click();
+    await expect(page.getByTestId('service.saved')).toHaveText(
+      'Aufdecken und Drucken stehen ab jetzt nicht mehr im Protokoll.',
+    );
+    await expect(page.getByTestId('service.logReads')).not.toBeChecked();
+    await shot('UJ-17.S180', 'LoginServices');
+
+    const coach = await newPage();
+    await useSession(coach, 'lukas');
+    await openLogins(coach);
+    const part = await openChild(coach, 'Keller Norah', LOGINS.account);
+    await part.getByTestId('login.reveal').click();
+    await expect(part.getByTestId('login.text').getByText(LOGINS.nora.covered)).toBeVisible();
+    await downloadOf(coach, () => coach.getByTestId('login.print').click());
+    await withRpc(coach, server, (rpc) => enterLogin(rpc, ids.nora, ids.account, 'nora.keller', 'Neu-4711'));
+
+    await page.goto('/logins/log');
+    await expect(page.locator('main')).toContainText(
+      'Wer wann welche Zugangsdaten eingetragen, geändert oder gelöscht hat.',
+    );
+    expect(await logRows(page)).toEqual(['Lukas Meier | Geändert | Norah Keller | Lernplattform']);
+    await shot('UJ-17.S180', 'LoginLog');
+    await page.goto('/audit');
+    await expect(page.locator('main')).toContainText('Zugangsdaten: Aufdecken und Drucken stehen nicht im Protokoll');
+    await shot('UJ-17.S180', 'AuditTrail');
   });
 
   test('Karin removes a service: the question names the children, and Nora’s open page loses it @UJ-17.S136 @phone', async ({

@@ -1,14 +1,25 @@
-import { ChangeDetectionStrategy, Component, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+  untracked,
+} from '@angular/core';
 import type { LoginStudent } from '../../../gen/schulkern/logins/v1/logins';
+import { Role } from '../../../gen/schulkern/core/v1/session';
 import { I18n } from '../../core/i18n/i18n';
+import { SessionStore } from '../../core/rpc/session.store';
 import { ChildLogins } from './child-logins';
 import { DemoWarning } from './demo-warning';
 import { LoginsApi } from './logins.api';
 import { PrintHint } from './print-hint';
 
 /**
- * *Zugangsdaten* as a student sees her own and a guardian those of her children (boards Logins, LoginsPhone, view *Familie*; UJ-17.S133, E131, E134): only to
- * look at. A guardian without custody, one who is only informed and one whom a pickup restriction names find the same empty page.
+ * *Zugangsdaten* as a student sees her own and a guardian those of her children (boards Logins, LoginsPhone, view *Familie*; UJ-17.S133, E131, E134): to look at,
+ * and for a guardian to print. A guardian without custody, one who is only informed and one whom a pickup restriction names find the same empty page.
  */
 @Component({
   selector: 'sk-family-logins-page',
@@ -21,7 +32,7 @@ import { PrintHint } from './print-hint';
       </div>
     </header>
     <sk-logins-demo />
-    <sk-logins-print-hint family />
+    <sk-logins-print-hint [family]="!guardian()" />
     @if (lost()) {
       <p class="sk-row sk-row--info sk-m0" role="alert" data-e2e="login.lost">{{ i18n.t('logins.lost.family') }}</p>
     }
@@ -52,6 +63,9 @@ import { PrintHint } from './print-hint';
 export class FamilyLoginsPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(LoginsApi);
+  private readonly session = inject(SessionStore);
+  /** She prints the slips of her children; a student gets hers at the school. */
+  protected readonly guardian = computed(() => this.session.view() === Role.ROLE_GUARDIAN);
   protected readonly children = signal<readonly LoginStudent[] | null>(null);
   protected readonly failed = signal(false);
   protected readonly lost = signal(false);

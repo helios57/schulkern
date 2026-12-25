@@ -53,7 +53,7 @@ func (s *Service) PrintLogins(ctx context.Context, req *loginsv1.PrintLoginsRequ
 		}
 		var pages []*pdf.Page
 		for _, c := range children {
-			if !c.staff {
+			if class && !c.staff {
 				out.Barred = append(out.Barred, c.name()) // somebody else prints hers
 				continue
 			}
@@ -70,7 +70,7 @@ func (s *Service) PrintLogins(ctx context.Context, req *loginsv1.PrintLoginsRequ
 			for _, x := range parts {
 				names = append(names, x.name)
 			}
-			if err := note(ctx, tx, now, p, actionPrinted, c, names...); err != nil {
+			if err := noteRead(ctx, tx, now, p, actionPrinted, c, names...); err != nil {
 				return err
 			}
 		}
@@ -85,12 +85,12 @@ func (s *Service) PrintLogins(ctx context.Context, req *loginsv1.PrintLoginsRequ
 	return out, nil
 }
 
-// printed are the children of the request: the one child, whom the caller opens for the school, or those who are in the class now.
+// printed are the children of the request: the one child, whose slip the caller may have, or those who are in the class now.
 func (s *Service) printed(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, req *loginsv1.PrintLoginsRequest) ([]child, error) {
 	if req.GetClassId() == "" {
 		c, err := s.one(ctx, tx, now, p, req.GetStudentId())
-		if err == nil && !c.staff {
-			err = errDenied // a family looks at the logins, the school prints them
+		if err == nil && !c.prints() {
+			err = errDenied
 		}
 		return []child{c}, err
 	}

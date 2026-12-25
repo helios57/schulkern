@@ -58,6 +58,9 @@ func (s *Services) ListLoginServices(ctx context.Context, _ *loginsv1.ListLoginS
 			}
 			out.Services = append(out.Services, row)
 		}
+		if out.LogReads, err = logReads(ctx, tx); err != nil {
+			return err
+		}
 		out.Levels, err = readNamed(ctx, tx, levelsSQL)
 		return err
 	}); err != nil {

@@ -11,6 +11,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { Router } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import type {
@@ -52,12 +53,12 @@ interface Shown {
 /**
  * The logins of one child (boards Logins, LoginsPhone; UJ-17.S132, S133, E132, E133, E134): the passwords stand covered until somebody uncovers one
  * service, which the server confirms and logs, and are covered again after a minute, as soon as the page is hidden (Uncovered) and when that password
- * changed. The school enters and prints here; a family only looks. When the right to look ended meanwhile, everything about the child leaves the page
+ * changed. The school enters and prints here; a guardian prints the slip of her own child, a student only looks. When the right to look ended meanwhile, everything about the child leaves the page
  * and the page says so (`gone`).
  */
 @Component({
   selector: 'sk-child-logins',
-  imports: [Button, Chip, Field, Icon, Input, SaveNote],
+  imports: [Button, Chip, Field, Icon, Input, NgTemplateOutlet, SaveNote],
   templateUrl: './child-logins.html',
   host: { class: 'sk-lg-child' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -92,6 +93,8 @@ export class ChildLogins {
   /** The service whose uncovering waits for a new sign-in. */
   protected readonly refused = signal('');
   protected readonly printed = signal(false);
+  /** The slip waits for a new sign-in. */
+  protected readonly printRefused = signal(false);
 
   // The form is bound to the service and the version it was opened with; a live change never touches what somebody types.
   protected readonly editing = signal('');
@@ -113,7 +116,7 @@ export class ChildLogins {
 
   protected readonly control = computed(() => {
     const d = this.data();
-    if (!d?.canPrint) return null;
+    if (!d?.forSchool) return null;
     const t = this.i18n;
     const none = t.t('logins.none');
     return [
@@ -255,6 +258,7 @@ export class ChildLogins {
     this.busy.set(true);
     this.failed.set(false);
     this.printed.set(false);
+    this.printRefused.set(false);
     try {
       const studentId = this.studentId();
       const file = await this.stepUp.run(() => this.api.print({ studentId }), 'logins.stepUp.print');
@@ -262,7 +266,9 @@ export class ChildLogins {
       saveFile(this.document, file);
       this.printed.set(true);
     } catch (error) {
-      if (!this.closed && !(error instanceof StepUpCancelled) && !this.end(error)) this.failed.set(true);
+      if (this.closed || error instanceof StepUpCancelled || this.end(error)) return;
+      if (refusedFor(error, GrpcStatus.FAILED_PRECONDITION, 'SIGN_IN_AGAIN')) this.printRefused.set(true);
+      else this.failed.set(true);
     } finally {
       this.busy.set(false);
     }

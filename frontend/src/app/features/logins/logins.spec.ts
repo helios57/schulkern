@@ -127,6 +127,7 @@ const nora = (canPrint = true, writable = true) =>
   GetStudentLoginsResponse.fromPartial({
     student: { id: 'nora', firstName: 'Nora', lastName: 'Keller', className: 'OS 7/8', readable: true, writable },
     canPrint,
+    forSchool: canPrint,
     birthDate: canPrint ? { year: 2012, month: 3, day: 14 } : undefined,
     email: canPrint ? 'nora@example.ch' : '',
     logins: [

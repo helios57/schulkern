@@ -23,6 +23,10 @@ func WriteDemoLogins(ctx context.Context, conn *pgx.Conn, keys *crypto.Keys, now
 		if err := clearLogins(ctx, tx); err != nil {
 			return err
 		}
+		// The demo shows the partner school's choice: the log holds changes alone.
+		if _, err := tx.Exec(ctx, `INSERT INTO login_settings (log_reads) VALUES (false)`); err != nil {
+			return err
+		}
 		rows, err := tx.Query(ctx, `
 			SELECT s.student_id::text, lower(translate(s.first_name || '.' || s.last_name, 'äöüéèçÄÖÜÉ ', 'aoueecaoue-')) FROM students s
 			WHERE EXISTS (SELECT 1 FROM student_enrollments e WHERE e.student_id = s.student_id) ORDER BY s.last_name, s.first_name, s.student_id`)
@@ -56,7 +60,7 @@ func inventedWord(n int) string {
 
 // clearLogins empties what the visitors of a demo entered: the services with every login, the log, and what they narrowed the list to.
 func clearLogins(ctx context.Context, tx pgx.Tx) error {
-	for _, table := range []string{"login_services", "login_log", "login_list_scopes"} {
+	for _, table := range []string{"login_services", "login_log", "login_list_scopes", "login_settings"} {
 		if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
 			return err
 		}

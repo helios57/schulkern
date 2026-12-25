@@ -32,8 +32,8 @@ const REASONS: Readonly<Record<number, I18nKey>> = {
 export const MANY = 10;
 
 /**
- * *Protokoll der Zugangsdaten* (boards LoginLog, LoginLogPhone; UJ-17.S135) for the school admin and the data protection officer: who saw, changed, printed
- * or deleted which login of which child and when, never a value, and what gave the person the right. Beside an uncovering stands of how many children the
+ * *Protokoll der Zugangsdaten* (boards LoginLog, LoginLogPhone; UJ-17.S135) for the school admin and the data protection officer: who changed or
+ * deleted which login of which child and when and, where the school logs it (S180), who saw or printed it, never a value, and what gave the person the right. Beside an uncovering stands of how many children the
  * person looked at logins that day; a teacher who entered the child into her module herself is marked.
  */
 @Component({
@@ -48,7 +48,9 @@ export const MANY = 10;
           >
         }
         <h1 class="sk-h1 sk-m0">{{ i18n.t('logins.log.title') }}</h1>
-        <p class="sk-sm sk-muted sk-m0 sk-lg-lead">{{ i18n.t('logins.log.lead') }}</p>
+        <p class="sk-sm sk-muted sk-m0 sk-lg-lead">
+          {{ i18n.t(names()?.logReads === false ? 'logins.log.lead.changes' : 'logins.log.lead') }}
+        </p>
       </div>
     </header>
     @if (failed()) {
@@ -143,7 +145,7 @@ export class LoginLogPage {
   private readonly words = new AuditText(inject(I18n));
   protected readonly value = value;
   protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
-  protected readonly names = signal<Pick<ListLoginLogResponse, 'actors' | 'students'> | null>(null);
+  protected readonly names = signal<Pick<ListLoginLogResponse, 'actors' | 'students' | 'logReads'> | null>(null);
   private readonly entries = signal<readonly LoginLogEntry[]>([]);
   protected readonly more = signal(false);
   protected readonly busy = signal(false);
@@ -202,7 +204,7 @@ export class LoginLogPage {
       const after = older ? (this.entries().at(-1)?.id ?? '') : '';
       const answer = await this.api.log({ ...this.filter(), after });
       if (call !== this.latest) return;
-      this.names.set({ actors: answer.actors, students: answer.students });
+      this.names.set({ actors: answer.actors, students: answer.students, logReads: answer.logReads });
       this.entries.update((all) => (older ? [...all, ...answer.entries] : answer.entries));
       this.more.set(answer.more);
       this.failed.set(false);

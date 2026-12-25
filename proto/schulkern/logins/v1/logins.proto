@@ -1,6 +1,6 @@
 // LoginsService and LoginServicesService: the logins of the children for the external services a school gives out, its services, and the log
-// of who saw, changed or printed them (feature logins; REQ-CUST-GOV-059 to -061; UJ-17.S130 to S136, E130 to E137; ADR-07). Every value is
-// stored sealed. A secret one leaves the server only in the answers of RevealLogin and PrintLogins, each an entry of the log. No answer of a
+// of who changed them and, unless the school switched it off, who saw or printed them (feature logins; REQ-CUST-GOV-059 to -061; UJ-17.S130 to S136,
+// S180, E130 to E137; ADR-07). Every value is stored sealed. A secret one leaves the server only in the answers of RevealLogin and PrintLogins. No answer of a
 // command, event, notice, log line or error holds a value, and a personal API key never calls any of these RPCs (browser_only).
 syntax = "proto3";
 
@@ -21,7 +21,7 @@ service LoginsService {
   // Reads one child: her services, the values that are not secret, and whether the secret ones are stored. INVALID_ARGUMENT "student_id";
   // PERMISSION_DENIED "student" for a child the caller may not open, also for an unknown one.
   rpc GetStudentLogins(GetStudentLoginsRequest) returns (GetStudentLoginsResponse);
-  // Uncovers the secret values of one service of one child: one call, one entry of the log, in the same transaction. INVALID_ARGUMENT
+  // Uncovers the secret values of one service of one child: one call, one entry of the log in the same transaction while the school logs them. INVALID_ARGUMENT
   // "student_id" or "service_id"; PERMISSION_DENIED "student"; NOT_FOUND "login" when nothing secret is stored; FAILED_PRECONDITION
   // "STEP_UP_REQUIRED" when the second factor is older than ten minutes, "SIGN_IN_AGAIN" for a person without one whose sign-in is.
   rpc RevealLogin(RevealLoginRequest) returns (RevealLoginResponse);
@@ -38,9 +38,10 @@ service LoginsService {
   // Keeps the site and the level the caller narrowed the list to, for the next time and every device. INVALID_ARGUMENT "idempotency_key",
   // "site_id" or "level_id"; NOT_FOUND "site" or "level"; PERMISSION_DENIED for everyone but the office and teachers.
   rpc SetLoginScope(SetLoginScopeRequest) returns (SetLoginScopeResponse);
-  // Makes the slips as a PDF: one child, or every child of a class with a page of her own. Nothing is stored; every child is an entry of the
-  // log. INVALID_ARGUMENT "student_id" or "class_id"; PERMISSION_DENIED "student" for a child the caller may not print, "class" for everyone
-  // but the office; NOT_FOUND "login" when no child has one; FAILED_PRECONDITION "STEP_UP_REQUIRED".
+  // Makes the slips as a PDF: one child, for whoever opens her for the school and for her guardians with custody, or every child of a class with a page
+  // of her own. Nothing is stored; every child is an entry of the log while the school logs them. INVALID_ARGUMENT "student_id" or "class_id";
+  // PERMISSION_DENIED "student" for a child the caller may not print, "class" for everyone but the office; NOT_FOUND "login" when no child has one;
+  // FAILED_PRECONDITION "STEP_UP_REQUIRED", "SIGN_IN_AGAIN" for a person without a second factor.
   rpc PrintLogins(PrintLoginsRequest) returns (PrintLoginsResponse);
 }
 
@@ -56,7 +57,10 @@ service LoginServicesService {
   // Removes a service and its logins for all children. INVALID_ARGUMENT "idempotency_key" or "service_id"; NOT_FOUND "service"; ABORTED "stale"
   // when the number of children the caller was asked about is not the number of today.
   rpc DeleteLoginService(DeleteLoginServiceRequest) returns (DeleteLoginServiceResponse);
-  // Lists who saw, changed, printed or deleted the logins, newest first, never a value. INVALID_ARGUMENT "student_id", "actor_user_id" or
+  // Saves whether uncovering and printing are entries of the log; changes always are. One row of the audit trail. INVALID_ARGUMENT
+  // "idempotency_key"; PERMISSION_DENIED for everyone but a school admin.
+  rpc SaveLoginSettings(SaveLoginSettingsRequest) returns (SaveLoginSettingsResponse);
+  // Lists who changed or deleted the logins and, where the school logs it, saw or printed them, newest first, never a value. INVALID_ARGUMENT "student_id", "actor_user_id" or
   // "after"; PERMISSION_DENIED for everyone but a school admin and the DPO.
   rpc ListLoginLog(ListLoginLogRequest) returns (ListLoginLogResponse);
 }
@@ -254,8 +258,10 @@ message GetStudentLoginsResponse {
   string mobile = 4;
   // Her email address, "" for none; for the staff only.
   string email = 5;
-  // The caller may print a slip.
+  // The caller may print a slip: whoever opens her for the school, and her guardian with custody.
   bool can_print = 6;
+  // The caller opens her for the school, so what identifies her stands above.
+  bool for_school = 7;
 }
 
 // The request of RevealLogin.
@@ -409,7 +415,20 @@ message ListLoginServicesResponse {
   repeated LoginServiceSettings services = 1;
   // The school's levels.
   repeated Named levels = 2;
+  // Uncovering and printing are entries of the log.
+  bool log_reads = 3;
 }
+
+// The request of SaveLoginSettings.
+message SaveLoginSettingsRequest {
+  // The key of the attempt.
+  string idempotency_key = 1;
+  // Uncovering and printing are entries of the log.
+  bool log_reads = 2;
+}
+
+// The answer of SaveLoginSettings.
+message SaveLoginSettingsResponse {}
 
 // The request of SaveLoginService.
 message SaveLoginServiceRequest {
@@ -494,6 +513,8 @@ message ListLoginLogResponse {
   repeated Named actors = 3;
   // The children with an entry, by name, for the filter.
   repeated Named students = 4;
+  // Uncovering and printing are entries too.
+  bool log_reads = 5;
 }
 
 // The live event: the login of a child, or a service, changed. It holds IDs only, never a value or who did it.

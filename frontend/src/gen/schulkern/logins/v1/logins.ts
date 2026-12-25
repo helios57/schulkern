@@ -16,8 +16,8 @@ export const protobufFileName = "schulkern/logins/v1/logins.proto";
 
 /**
  * LoginsService and LoginServicesService: the logins of the children for the external services a school gives out, its services, and the log
- * of who saw, changed or printed them (feature logins; REQ-CUST-GOV-059 to -061; UJ-17.S130 to S136, E130 to E137; ADR-07). Every value is
- * stored sealed. A secret one leaves the server only in the answers of RevealLogin and PrintLogins, each an entry of the log. No answer of a
+ * of who changed them and, unless the school switched it off, who saw or printed them (feature logins; REQ-CUST-GOV-059 to -061; UJ-17.S130 to S136,
+ * S180, E130 to E137; ADR-07). Every value is stored sealed. A secret one leaves the server only in the answers of RevealLogin and PrintLogins. No answer of a
  * command, event, notice, log line or error holds a value, and a personal API key never calls any of these RPCs (browser_only).
  */
 
@@ -369,8 +369,10 @@ export interface GetStudentLoginsResponse {
   mobile: string;
   /** Her email address, "" for none; for the staff only. */
   email: string;
-  /** The caller may print a slip. */
+  /** The caller may print a slip: whoever opens her for the school, and her guardian with custody. */
   canPrint: boolean;
+  /** The caller opens her for the school, so what identifies her stands above. */
+  forSchool: boolean;
 }
 
 /** The request of RevealLogin. */
@@ -525,6 +527,20 @@ export interface ListLoginServicesResponse {
   services: LoginServiceSettings[];
   /** The school's levels. */
   levels: Named[];
+  /** Uncovering and printing are entries of the log. */
+  logReads: boolean;
+}
+
+/** The request of SaveLoginSettings. */
+export interface SaveLoginSettingsRequest {
+  /** The key of the attempt. */
+  idempotencyKey: string;
+  /** Uncovering and printing are entries of the log. */
+  logReads: boolean;
+}
+
+/** The answer of SaveLoginSettings. */
+export interface SaveLoginSettingsResponse {
 }
 
 /** The request of SaveLoginService. */
@@ -617,6 +633,8 @@ export interface ListLoginLogResponse {
   actors: Named[];
   /** The children with an entry, by name, for the filter. */
   students: Named[];
+  /** Uncovering and printing are entries too. */
+  logReads: boolean;
 }
 
 /** The live event: the login of a child, or a service, changed. It holds IDs only, never a value or who did it. */
@@ -2065,7 +2083,15 @@ export const Login: MessageFns<Login> = {
 };
 
 function createBaseGetStudentLoginsResponse(): GetStudentLoginsResponse {
-  return { student: undefined, logins: [], birthDate: undefined, mobile: "", email: "", canPrint: false };
+  return {
+    student: undefined,
+    logins: [],
+    birthDate: undefined,
+    mobile: "",
+    email: "",
+    canPrint: false,
+    forSchool: false,
+  };
 }
 
 export const GetStudentLoginsResponse: MessageFns<GetStudentLoginsResponse> = {
@@ -2087,6 +2113,9 @@ export const GetStudentLoginsResponse: MessageFns<GetStudentLoginsResponse> = {
     }
     if (message.canPrint !== false) {
       writer.uint32(48).bool(message.canPrint);
+    }
+    if (message.forSchool !== false) {
+      writer.uint32(56).bool(message.forSchool);
     }
     return writer;
   },
@@ -2152,6 +2181,14 @@ export const GetStudentLoginsResponse: MessageFns<GetStudentLoginsResponse> = {
             message.canPrint = reader.bool();
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.forSchool = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2180,6 +2217,11 @@ export const GetStudentLoginsResponse: MessageFns<GetStudentLoginsResponse> = {
         : isSet(object.can_print)
         ? globalThis.Boolean(object.can_print)
         : false,
+      forSchool: isSet(object.forSchool)
+        ? globalThis.Boolean(object.forSchool)
+        : isSet(object.for_school)
+        ? globalThis.Boolean(object.for_school)
+        : false,
     };
   },
 
@@ -2203,6 +2245,9 @@ export const GetStudentLoginsResponse: MessageFns<GetStudentLoginsResponse> = {
     if (message.canPrint !== false) {
       obj.canPrint = message.canPrint;
     }
+    if (message.forSchool !== false) {
+      obj.forSchool = message.forSchool;
+    }
     return obj;
   },
 
@@ -2221,6 +2266,7 @@ export const GetStudentLoginsResponse: MessageFns<GetStudentLoginsResponse> = {
     message.mobile = object.mobile ?? "";
     message.email = object.email ?? "";
     message.canPrint = object.canPrint ?? false;
+    message.forSchool = object.forSchool ?? false;
     return message;
   },
 };
@@ -3802,7 +3848,7 @@ export const ListLoginServicesRequest: MessageFns<ListLoginServicesRequest> = {
 };
 
 function createBaseListLoginServicesResponse(): ListLoginServicesResponse {
-  return { services: [], levels: [] };
+  return { services: [], levels: [], logReads: false };
 }
 
 export const ListLoginServicesResponse: MessageFns<ListLoginServicesResponse> = {
@@ -3812,6 +3858,9 @@ export const ListLoginServicesResponse: MessageFns<ListLoginServicesResponse> = 
     }
     for (const v of message.levels) {
       Named.encode(v!, writer.uint32(18).fork()).join();
+    }
+    if (message.logReads !== false) {
+      writer.uint32(24).bool(message.logReads);
     }
     return writer;
   },
@@ -3845,6 +3894,14 @@ export const ListLoginServicesResponse: MessageFns<ListLoginServicesResponse> = 
             message.levels.push(Named.decode(reader, reader.uint32()));
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.logReads = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3863,6 +3920,11 @@ export const ListLoginServicesResponse: MessageFns<ListLoginServicesResponse> = 
         ? object.services.map((e: any) => LoginServiceSettings.fromJSON(e))
         : [],
       levels: globalThis.Array.isArray(object?.levels) ? object.levels.map((e: any) => Named.fromJSON(e)) : [],
+      logReads: isSet(object.logReads)
+        ? globalThis.Boolean(object.logReads)
+        : isSet(object.log_reads)
+        ? globalThis.Boolean(object.log_reads)
+        : false,
     };
   },
 
@@ -3874,6 +3936,9 @@ export const ListLoginServicesResponse: MessageFns<ListLoginServicesResponse> = 
     if (message.levels?.length) {
       obj.levels = message.levels.map((e) => Named.toJSON(e));
     }
+    if (message.logReads !== false) {
+      obj.logReads = message.logReads;
+    }
     return obj;
   },
 
@@ -3884,6 +3949,152 @@ export const ListLoginServicesResponse: MessageFns<ListLoginServicesResponse> = 
     const message = createBaseListLoginServicesResponse();
     message.services = object.services?.map((e) => LoginServiceSettings.fromPartial(e)) || [];
     message.levels = object.levels?.map((e) => Named.fromPartial(e)) || [];
+    message.logReads = object.logReads ?? false;
+    return message;
+  },
+};
+
+function createBaseSaveLoginSettingsRequest(): SaveLoginSettingsRequest {
+  return { idempotencyKey: "", logReads: false };
+}
+
+export const SaveLoginSettingsRequest: MessageFns<SaveLoginSettingsRequest> = {
+  encode(message: SaveLoginSettingsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.logReads !== false) {
+      writer.uint32(16).bool(message.logReads);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveLoginSettingsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveLoginSettingsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.logReads = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveLoginSettingsRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      logReads: isSet(object.logReads)
+        ? globalThis.Boolean(object.logReads)
+        : isSet(object.log_reads)
+        ? globalThis.Boolean(object.log_reads)
+        : false,
+    };
+  },
+
+  toJSON(message: SaveLoginSettingsRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.logReads !== false) {
+      obj.logReads = message.logReads;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveLoginSettingsRequest>): SaveLoginSettingsRequest {
+    return SaveLoginSettingsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveLoginSettingsRequest>): SaveLoginSettingsRequest {
+    const message = createBaseSaveLoginSettingsRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.logReads = object.logReads ?? false;
+    return message;
+  },
+};
+
+function createBaseSaveLoginSettingsResponse(): SaveLoginSettingsResponse {
+  return {};
+}
+
+export const SaveLoginSettingsResponse: MessageFns<SaveLoginSettingsResponse> = {
+  encode(_: SaveLoginSettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveLoginSettingsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveLoginSettingsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): SaveLoginSettingsResponse {
+    return {};
+  },
+
+  toJSON(_: SaveLoginSettingsResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveLoginSettingsResponse>): SaveLoginSettingsResponse {
+    return SaveLoginSettingsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<SaveLoginSettingsResponse>): SaveLoginSettingsResponse {
+    const message = createBaseSaveLoginSettingsResponse();
     return message;
   },
 };
@@ -4696,7 +4907,7 @@ export const LoginLogEntry: MessageFns<LoginLogEntry> = {
 };
 
 function createBaseListLoginLogResponse(): ListLoginLogResponse {
-  return { entries: [], more: false, actors: [], students: [] };
+  return { entries: [], more: false, actors: [], students: [], logReads: false };
 }
 
 export const ListLoginLogResponse: MessageFns<ListLoginLogResponse> = {
@@ -4712,6 +4923,9 @@ export const ListLoginLogResponse: MessageFns<ListLoginLogResponse> = {
     }
     for (const v of message.students) {
       Named.encode(v!, writer.uint32(34).fork()).join();
+    }
+    if (message.logReads !== false) {
+      writer.uint32(40).bool(message.logReads);
     }
     return writer;
   },
@@ -4761,6 +4975,14 @@ export const ListLoginLogResponse: MessageFns<ListLoginLogResponse> = {
             message.students.push(Named.decode(reader, reader.uint32()));
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.logReads = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4781,6 +5003,11 @@ export const ListLoginLogResponse: MessageFns<ListLoginLogResponse> = {
       more: isSet(object.more) ? globalThis.Boolean(object.more) : false,
       actors: globalThis.Array.isArray(object?.actors) ? object.actors.map((e: any) => Named.fromJSON(e)) : [],
       students: globalThis.Array.isArray(object?.students) ? object.students.map((e: any) => Named.fromJSON(e)) : [],
+      logReads: isSet(object.logReads)
+        ? globalThis.Boolean(object.logReads)
+        : isSet(object.log_reads)
+        ? globalThis.Boolean(object.log_reads)
+        : false,
     };
   },
 
@@ -4798,6 +5025,9 @@ export const ListLoginLogResponse: MessageFns<ListLoginLogResponse> = {
     if (message.students?.length) {
       obj.students = message.students.map((e) => Named.toJSON(e));
     }
+    if (message.logReads !== false) {
+      obj.logReads = message.logReads;
+    }
     return obj;
   },
 
@@ -4810,6 +5040,7 @@ export const ListLoginLogResponse: MessageFns<ListLoginLogResponse> = {
     message.more = object.more ?? false;
     message.actors = object.actors?.map((e) => Named.fromPartial(e)) || [];
     message.students = object.students?.map((e) => Named.fromPartial(e)) || [];
+    message.logReads = object.logReads ?? false;
     return message;
   },
 };
@@ -4961,7 +5192,7 @@ export const LoginsServiceDefinition = {
       options: {},
     },
     /**
-     * Uncovers the secret values of one service of one child: one call, one entry of the log, in the same transaction. INVALID_ARGUMENT
+     * Uncovers the secret values of one service of one child: one call, one entry of the log in the same transaction while the school logs them. INVALID_ARGUMENT
      * "student_id" or "service_id"; PERMISSION_DENIED "student"; NOT_FOUND "login" when nothing secret is stored; FAILED_PRECONDITION
      * "STEP_UP_REQUIRED" when the second factor is older than ten minutes, "SIGN_IN_AGAIN" for a person without one whose sign-in is.
      */
@@ -5014,9 +5245,10 @@ export const LoginsServiceDefinition = {
       options: {},
     },
     /**
-     * Makes the slips as a PDF: one child, or every child of a class with a page of her own. Nothing is stored; every child is an entry of the
-     * log. INVALID_ARGUMENT "student_id" or "class_id"; PERMISSION_DENIED "student" for a child the caller may not print, "class" for everyone
-     * but the office; NOT_FOUND "login" when no child has one; FAILED_PRECONDITION "STEP_UP_REQUIRED".
+     * Makes the slips as a PDF: one child, for whoever opens her for the school and for her guardians with custody, or every child of a class with a page
+     * of her own. Nothing is stored; every child is an entry of the log while the school logs them. INVALID_ARGUMENT "student_id" or "class_id";
+     * PERMISSION_DENIED "student" for a child the caller may not print, "class" for everyone but the office; NOT_FOUND "login" when no child has one;
+     * FAILED_PRECONDITION "STEP_UP_REQUIRED", "SIGN_IN_AGAIN" for a person without a second factor.
      */
     printLogins: {
       name: "PrintLogins",
@@ -5071,7 +5303,19 @@ export const LoginServicesServiceDefinition = {
       options: {},
     },
     /**
-     * Lists who saw, changed, printed or deleted the logins, newest first, never a value. INVALID_ARGUMENT "student_id", "actor_user_id" or
+     * Saves whether uncovering and printing are entries of the log; changes always are. One row of the audit trail. INVALID_ARGUMENT
+     * "idempotency_key"; PERMISSION_DENIED for everyone but a school admin.
+     */
+    saveLoginSettings: {
+      name: "SaveLoginSettings",
+      requestType: SaveLoginSettingsRequest as typeof SaveLoginSettingsRequest,
+      requestStream: false,
+      responseType: SaveLoginSettingsResponse as typeof SaveLoginSettingsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Lists who changed or deleted the logins and, where the school logs it, saw or printed them, newest first, never a value. INVALID_ARGUMENT "student_id", "actor_user_id" or
      * "after"; PERMISSION_DENIED for everyone but a school admin and the DPO.
      */
     listLoginLog: {

@@ -1,10 +1,10 @@
 // Package logins is the feature of the children's logins for the external services a school gives out (ADR-24; issue #398; REQ-CUST-GOV-059 to
-// -061; UJ-17.S130 to S136): the school's own list of services, the user names and passwords of each child, slips to print, and the log of who saw,
-// changed or printed them. It imports only core and the shared libraries; disabled, its services answer UNIMPLEMENTED and its data stays, while
+// -061; UJ-17.S130 to S136): the school's own list of services, the user names and passwords of each child, slips to print, and the log of who changed
+// them and, unless the school switched it off, saw or printed them. It imports only core and the shared libraries; disabled, its services answer UNIMPLEMENTED and its data stays, while
 // its maintenance (retention, key rotation) goes on.
 //
 // Every value is sealed with internal/crypto for its child, its service and its field. A secret one is opened only for RevealLogin and PrintLogins,
-// and each of them is an entry of the log in the same transaction: no entry, no answer. No log line, event, notice, error, job or stored answer
+// and while the school logs them each is an entry in the same transaction: no entry, no answer. No log line, event, notice, error, job or stored answer
 // of a command carries a value. Who may open which child's logins is one question with one answer: Service.children.
 package logins
 

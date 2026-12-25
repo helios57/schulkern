@@ -75,10 +75,7 @@
           <p class="sk-xs sk-muted sk-m0" role="status" data-e2e="login.minute">{{ i18n.t('logins.minute') }}</p>
         }
         @if (refused() === l.service!.id) {
-          <div class="sk-row sk-row--info sk-lg-again" role="alert" data-e2e="login.again">
-            <span class="sk-grow sk-min0">{{ i18n.t('logins.again') }}</span>
-            <button skButton (click)="signInAgain()" data-e2e="login.again.go">{{ i18n.t('logins.again.go') }}</button>
-          </div>
+          <ng-container [ngTemplateOutlet]="again" [ngTemplateOutletContext]="{ $implicit: 'logins.again' }" />
         }
       } @else {
         <form class="sk-form" novalidate (submit)="save($event, l)" data-e2e="login.form">
@@ -165,6 +162,15 @@
           <p class="sk-xs sk-muted sk-m0" data-e2e="login.printed">{{ i18n.t('logins.printed') }}</p>
         }
       </div>
+      @if (printRefused()) {
+        <ng-container [ngTemplateOutlet]="again" [ngTemplateOutletContext]="{ $implicit: 'logins.again.print' }" />
+      }
     </div>
   }
 }
+<ng-template #again let-key>
+  <div class="sk-row sk-row--info sk-lg-again" role="alert" data-e2e="login.again">
+    <span class="sk-grow sk-min0">{{ i18n.t(key) }}</span>
+    <button skButton (click)="signInAgain()" data-e2e="login.again.go">{{ i18n.t('logins.again.go') }}</button>
+  </div>
+</ng-template>

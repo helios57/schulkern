@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -97,7 +98,8 @@ func TestPrint_refusals(t *testing.T) {
 		"an old second factor":       {s.since("Karin Tobler", time.Hour), &loginsv1.PrintLoginsRequest{ClassId: class}, codes.FailedPrecondition, auth.StepUpRequired},
 		"a class for a coach":        {s.as("Lukas Meier"), &loginsv1.PrintLoginsRequest{ClassId: class}, codes.PermissionDenied, "class"},
 		"a child she does not teach": {s.as("Petra Lang"), &loginsv1.PrintLoginsRequest{StudentId: s.nora}, codes.PermissionDenied, "student"},
-		"a mother":                   {s.as("Mirjam Keller"), &loginsv1.PrintLoginsRequest{StudentId: s.nora}, codes.PermissionDenied, "student"},
+		"a class for a mother":       {s.as("Mirjam Keller"), &loginsv1.PrintLoginsRequest{ClassId: class}, codes.PermissionDenied, "class"},
+		"a mother of another child":  {s.as("Mirjam Keller"), &loginsv1.PrintLoginsRequest{StudentId: s.jonas}, codes.PermissionDenied, "student"},
 		"a class without a login":    {karin, &loginsv1.PrintLoginsRequest{ClassId: empty}, codes.NotFound, "login"},
 		"a child without a login":    {karin, &loginsv1.PrintLoginsRequest{StudentId: s.mael}, codes.NotFound, "login"},
 		"neither":                    {karin, &loginsv1.PrintLoginsRequest{}, codes.InvalidArgument, "student_id"},
@@ -152,4 +154,82 @@ func TestPrint_nothingIsCut(t *testing.T) {
 	if bytes.Contains(whole, bytes.Trim(pdf.Literal("…"), "()")) || bytes.Contains(whole, []byte("?")) {
 		t.Error("something is cut or replaced")
 	}
+}
+
+// UJ-17.S133: a guardian with custody gets the slip of her own child, the same as the school's; the child herself, a guardian who is only informed and one a
+// pickup restriction names get none.
+func TestPrint_family(t *testing.T) {
+	s := newSite(t)
+	of := func(who string) (*loginsv1.PrintLoginsResponse, error) {
+		return s.svc.PrintLogins(s.as(who), &loginsv1.PrintLoginsRequest{StudentId: s.nora})
+	}
+	mother, err := of("Mirjam Keller")
+	s.ok(err)
+	school, err := of("Karin Tobler")
+	s.ok(err)
+	if !bytes.Equal(pdftest.Plain(mother.Data), pdftest.Plain(school.Data)) {
+		t.Error("the slip of the mother is another one than the slip of the school")
+	}
+	if got, err := s.svc.GetStudentLogins(s.as("Mirjam Keller"), &loginsv1.GetStudentLoginsRequest{StudentId: s.nora}); err != nil || !got.CanPrint || got.ForSchool || got.BirthDate != nil {
+		t.Errorf("her page: %v %v", got, err)
+	}
+	if _, err := s.svc.PrintLogins(s.since("Mirjam Keller", time.Hour), &loginsv1.PrintLoginsRequest{StudentId: s.nora}); err == nil {
+		t.Error("an old sign-in prints")
+	}
+	_, err = of("Nora Keller")
+	want(t, "the child herself", err, codes.PermissionDenied, "student")
+	const custody = `UPDATE student_guardians SET custody = $3 WHERE student_id = $1::uuid AND guardian_id = (SELECT guardian_id FROM guardians WHERE user_id = $2::uuid)`
+	s.exec(custody, s.nora, s.person("Mirjam Keller"), false)
+	_, err = of("Mirjam Keller")
+	want(t, "a guardian without custody", err, codes.PermissionDenied, "student")
+	s.exec(custody, s.nora, s.person("Mirjam Keller"), true)
+	s.bar("Mirjam Keller", s.nora, "[2027-06-01,)")
+	_, err = of("Mirjam Keller")
+	want(t, "a restriction that begins later", err, codes.PermissionDenied, "student")
+}
+
+// UJ-17.S180: the school switches uncovering and printing off in the log; a change is an entry all the same, and the switch is one row of the audit trail.
+func TestLog_changesOnly(t *testing.T) {
+	s := newSite(t)
+	karin := s.as("Karin Tobler")
+	services := s.svc.Services()
+	save := func(on bool) {
+		t.Helper()
+		_, err := services.SaveLoginSettings(karin, &loginsv1.SaveLoginSettingsRequest{IdempotencyKey: key(), LogReads: on})
+		s.ok(err)
+	}
+	read := func() {
+		t.Helper()
+		_, err := s.svc.RevealLogin(karin, &loginsv1.RevealLoginRequest{StudentId: s.nora, ServiceId: s.account})
+		s.ok(err)
+		_, err = s.svc.PrintLogins(s.as("Mirjam Keller"), &loginsv1.PrintLoginsRequest{StudentId: s.nora})
+		s.ok(err)
+	}
+	logged := func() string {
+		t.Helper()
+		out, err := services.ListLoginLog(karin, &loginsv1.ListLoginLogRequest{})
+		s.ok(err)
+		set, err := services.ListLoginServices(karin, &loginsv1.ListLoginServicesRequest{})
+		s.ok(err)
+		if set.LogReads != out.LogReads {
+			t.Errorf("the settings say %v, the log %v", set.LogReads, out.LogReads)
+		}
+		return strconv.FormatBool(out.LogReads) + " " + strconv.Itoa(len(out.Entries))
+	}
+	read()
+	same(t, "by default", logged(), "true 2")
+	save(false)
+	save(false)
+	read()
+	same(t, "switched off", logged(), "false 2")
+	s.ok(s.save(karin, s.nora, s.account, set(s.covered2, "Neu-1")))
+	same(t, "a change", logged(), "false 3")
+	save(true)
+	read()
+	same(t, "switched on again", logged(), "true 5")
+	same(t, "the audit trail", s.text(`SELECT string_agg(before_value || '>' || after_value, ' ' ORDER BY at, before_value DESC) FROM admin_audit_log WHERE field = 'login_log_reads'`), "true>false false>true")
+	_, err := services.SaveLoginSettings(karin, &loginsv1.SaveLoginSettingsRequest{})
+	want(t, "no key", err, codes.InvalidArgument, "idempotency_key")
+	_, err = services.SaveLoginSettings(context.Background(), &loginsv1.SaveLoginSettingsRequest{})
+	want(t, "nobody", err, codes.Unauthenticated, "")
 }

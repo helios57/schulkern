@@ -102,6 +102,12 @@ export class LoginsApi {
     );
   }
 
+  async saveLogReads(logReads: boolean): Promise<void> {
+    await this.choices.send('saveLoginSettings', { logReads }, (request) =>
+      this.transport.request(this.settings, this.settings.methods.saveLoginSettings, request),
+    );
+  }
+
   removeService(serviceId: string, children: number): Promise<unknown> {
     return this.commands.send('deleteLoginService', { serviceId, children }, (request) =>
       this.transport.request(this.settings, this.settings.methods.deleteLoginService, request),
