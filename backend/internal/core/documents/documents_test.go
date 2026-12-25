@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"image"
+	"image/jpeg"
+	"image/png"
 	"io"
 	"os"
 	"path/filepath"
@@ -65,7 +68,7 @@ func (p *place) in(do func(tx pgx.Tx) error) error {
 }
 
 func (p *place) add(student, name string, data []byte, byFamily bool) (documents.Document, error) {
-	u, err := documents.Take(p.blobs, p.keys, student, name, bytes.NewReader(data))
+	u, err := documents.Take(context.Background(), p.pool, testfx.FixtureStart(), p.blobs, p.keys, student, name, bytes.NewReader(data))
 	if err != nil {
 		return documents.Document{}, err
 	}
@@ -198,19 +201,20 @@ func TestDocuments_refused(t *testing.T) {
 		"a text":            {strings.NewReader("Bericht"), documents.ErrType},
 		"nothing":           {strings.NewReader(""), documents.ErrType},
 		"a program":         {strings.NewReader("MZ" + strings.Repeat("x", 600)), documents.ErrType},
+		"half a photo":      {strings.NewReader(photo(t, false)[:200]), documents.ErrType},
 		"too large":         {io.MultiReader(strings.NewReader("%PDF-"), io.LimitReader(zeros{}, documents.MaxBytes)), documents.ErrTooLarge},
 		"broken":            {iotest.ErrReader(broken), broken},
 		"broken on its way": {io.MultiReader(bytes.NewReader(report), iotest.ErrReader(broken)), broken},
 	} {
-		if _, err := documents.Take(p.blobs, p.keys, p.leo, "x.pdf", x.body); !errors.Is(err, x.want) {
+		if _, err := documents.Take(context.Background(), p.pool, testfx.FixtureStart(), p.blobs, p.keys, p.leo, "x.pdf", x.body); !errors.Is(err, x.want) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
 	for name, x := range map[string][2]string{
-		"Foto.JPEG": {"\xff\xd8\xff", "Foto.JPEG"}, "scan": {"\x89PNG\r\n\x1a\n", "scan.png"}, "bericht.pdf": {"\xff\xd8\xff", "bericht.pdf.jpg"},
-		"../..": {"%PDF-", "Dokument.pdf"}, "a\nb\x00.pdf": {"%PDF-", "a b.pdf"}, strings.Repeat("ä", 300): {"%PDF-", strings.Repeat("ä", 116) + ".pdf"},
+		"Foto.JPEG": {photo(t, false), "Foto.JPEG"}, "scan": {drawing(t), "scan.png"}, "bericht.pdf": {photo(t, false), "bericht.pdf.jpg"},
+		"../..": {"%PDF-1", "Dokument.pdf"}, "a\nb\x00.pdf": {"%PDF-", "a b.pdf"}, strings.Repeat("ä", 300): {"%PDF-", strings.Repeat("ä", 116) + ".pdf"},
 	} {
-		d, err := p.add(p.leo, name, []byte(x[0]+"x"), false)
+		d, err := p.add(p.leo, name, []byte(x[0]), false)
 		if err != nil || d.Name != x[1] || d.Waiting() {
 			t.Errorf("%q: %q, waiting %t, %v", name, d.Name, d.Waiting(), err)
 		}
@@ -240,7 +244,8 @@ func TestDocuments_refused(t *testing.T) {
 	if err := p.in(func(tx pgx.Tx) error { return documents.ClearAll(ctx, tx, now) }); err != nil || len(p.of(p.nora)) != 0 {
 		t.Errorf("all cleared: %v", err)
 	}
-	if n, err := p.blobs.RemoveUnused(ctx, p.pool, now.Add(blob.Grace)); err != nil || n != documents.MaxPerShelf+1 || len(p.files()) != 0 {
+	// One more than the documents: the one too many was marked when it arrived.
+	if n, err := p.blobs.RemoveUnused(ctx, p.pool, now.Add(blob.Grace)); err != nil || n != documents.MaxPerShelf+2 || len(p.files()) != 0 {
 		t.Errorf("the files: %d, %v, %v", n, err, p.files())
 	}
 	// A file that is not on the disk any more, and one that is another.
@@ -255,7 +260,7 @@ func TestDocuments_refused(t *testing.T) {
 		t.Errorf("a lost file of %s: %v", d.ID, err)
 	}
 	// Without a key nothing is kept.
-	u, err := documents.Take(p.blobs, &crypto.Keys{}, p.leo, "x.pdf", bytes.NewReader(report))
+	u, err := documents.Take(context.Background(), p.pool, testfx.FixtureStart(), p.blobs, &crypto.Keys{}, p.leo, "x.pdf", bytes.NewReader(report))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -264,7 +269,7 @@ func TestDocuments_refused(t *testing.T) {
 	}
 	u.Discard()
 	// A transaction that is over: every call says so.
-	if u, err = documents.Take(p.blobs, p.keys, p.leo, "x.pdf", bytes.NewReader(report)); err != nil {
+	if u, err = documents.Take(context.Background(), p.pool, testfx.FixtureStart(), p.blobs, p.keys, p.leo, "x.pdf", bytes.NewReader(report)); err != nil {
 		t.Fatal(err)
 	}
 	defer u.Discard()
@@ -295,6 +300,77 @@ func TestDocuments_refused(t *testing.T) {
 	}
 	if _, err := documents.Of(ctx, p.pool, p.keys, shelf, p.leo, d.ID); err == nil || errors.Is(err, documents.ErrGone) {
 		t.Errorf("one without a database: %v", err)
+	}
+}
+
+// photo is a small photo, with or without the place where the camera took it.
+func photo(t *testing.T, placed bool) string {
+	t.Helper()
+	var b bytes.Buffer
+	if err := jpeg.Encode(&b, image.NewGray(image.Rect(0, 0, 32, 32)), nil); err != nil {
+		t.Fatal(err)
+	}
+	if !placed {
+		return b.String()
+	}
+	note := "Exif\x00\x00" + where
+	return b.String()[:2] + "\xff\xe1" + string([]byte{0, byte(len(note) + 2)}) + note + b.String()[2:]
+}
+
+func drawing(t *testing.T) string {
+	t.Helper()
+	var b bytes.Buffer
+	if err := png.Encode(&b, image.NewGray(image.Rect(0, 0, 32, 32))); err != nil {
+		t.Fatal(err)
+	}
+	return b.String()
+}
+
+const where = "MM Fundort 46.8065 N 7.1620 E"
+
+// What the camera wrote into a photo, like the place, is not in the document (REQ-CUST-GOV-073).
+func TestDocuments_withoutThePlaceOfAPhoto(t *testing.T) {
+	t.Parallel()
+	p := newPlace(t)
+	d, err := p.add(p.leo, "Foto.jpg", []byte(photo(t, true)), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := p.read(d)
+	if err != nil || bytes.Contains(data, []byte("Fundort")) || string(data) != photo(t, false) || d.Size != int64(len(data)) {
+		t.Errorf("%d bytes of %d, with the place %t, %v", len(data), d.Size, bytes.Contains(data, []byte("Fundort")), err)
+	}
+}
+
+// A file whose transaction fails, or whose call ends in the middle, is taken by the clean-up; one that a document names is not.
+func TestDocuments_nothingStaysOfAnUploadThatFailed(t *testing.T) {
+	t.Parallel()
+	p := newPlace(t)
+	now := testfx.FixtureStart()
+	if _, err := p.add(p.leo, "bleibt.pdf", report, true); err != nil {
+		t.Fatal(err)
+	}
+	ctx, left := context.WithCancel(context.Background())
+	u, err := documents.Take(ctx, p.pool, now, p.blobs, p.keys, p.leo, "x.pdf", bytes.NewReader(report))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := pgx.BeginFunc(ctx, p.pool, func(tx pgx.Tx) error {
+		_, err := u.Save(ctx, tx, now, shelf, p.mirjam, true)
+		left() // she closes the page after the file has got its name
+		return err
+	}); err == nil {
+		t.Fatal("kept although the call was over")
+	}
+	u.Discard()
+	if len(p.files()) != 2 {
+		t.Fatalf("the test left %v", p.files())
+	}
+	if n, err := p.blobs.RemoveUnused(context.Background(), p.pool, now.Add(blob.Grace)); err != nil || n != 1 || len(p.files()) != 1 {
+		t.Errorf("%d files went, %v are there, %v", n, p.files(), err)
+	}
+	if _, err := p.read(p.of(p.leo)[0]); err != nil {
+		t.Errorf("the document that was kept: %v", err)
 	}
 }
 

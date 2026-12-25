@@ -280,7 +280,7 @@ func TestDiagnosis_refusals(t *testing.T) {
 	d.ok(second(d.write(andrea, d.leo, 0, finding, false)))
 	same(t, "sent", d.upload(mirjam, d.leo, scan), "204")
 	doc := d.read(andrea, d.leo).Documents[0].Id
-	for _, name := range []string{"Sandra Wyss", "Simon Hunziker", "Claudia Schmid"} {
+	for _, name := range []string{"Sandra Wyss", "Simon Hunziker", "Claudia Schmid", "Elena Rossi", "Thomas Frei", "Marc Bühler"} {
 		ctx := d.as(name)
 		for what, err := range map[string]error{"reads": second(d.get(ctx, d.leo)), "writes": second(d.write(ctx, d.leo, 1, "x", true)), "agrees": d.consent(ctx, d.leo, true),
 			"checks": d.check(ctx, d.leo, doc), "deletes": d.remove(ctx, d.leo, doc), "opens": third(d.open(ctx, d.leo, doc))} {
@@ -484,6 +484,81 @@ func TestDiagnosis_leftAndDeleted(t *testing.T) {
 	d.ok(settings(0, 3)) // the same again
 	same(t, "the audit trail", d.text(`SELECT string_agg(before_value || ' -> ' || after_value, ', ' ORDER BY entry_id) FROM admin_audit_log WHERE action = 'DIAGNOSIS_SETTINGS_CHANGED'`), "0 -> 5, 5 -> 0")
 	d.valid()
+}
+
+// UJ-06.S88 (Go): between the first day of a school year and the last import of its classes nobody has left: whoever read goes on, a consent can be taken
+// back, the parents hear of a change, and nothing runs out.
+func TestDiagnosis_betweenTwoYears(t *testing.T) {
+	t.Parallel()
+	d := newDesk(t)
+	ctx := context.Background()
+	d.ok(second(d.write(d.as("Andrea Brunner"), d.leo, 0, finding, false)))
+	d.ok(d.consent(d.as("Mirjam Keller"), d.leo, true))
+	d.exec(`UPDATE diagnosis_settings SET retention_years = 1`)
+	d.exec(`WITH y AS (INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-31)') RETURNING academic_year_id)
+		INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Neue Klasse' FROM y`)
+	version := int64(1)
+	at := func(day string) {
+		t.Helper()
+		on, err := time.ParseInLocation("2006-01-02 15:04", day+" 09:00", time.UTC)
+		d.ok(err)
+		d.clock.Set(on)
+		clear(d.sessions)
+	}
+	goesOn := func(when string) {
+		t.Helper()
+		andrea, mirjam, lukas := d.as("Andrea Brunner"), d.as("Mirjam Keller"), d.as("Lukas Meier")
+		for name, who := range map[string]context.Context{"Andrea": andrea, "Mirjam": mirjam, "Lukas": lukas} {
+			if x, err := d.get(who, d.leo); err != nil || x.LeftOn != nil || x.Student.ClassName == "" {
+				t.Errorf("%s: %s reads %+v, %v", when, name, x, err)
+			}
+		}
+		if got := d.names(andrea); got != "Leo" {
+			t.Errorf("%s: the list of the secretary: %q", when, got)
+		}
+		d.ok(d.consent(mirjam, d.leo, false))
+		d.ok(d.consent(mirjam, d.leo, true))
+		d.exec(`DELETE FROM notifications`)
+		saved, err := d.write(andrea, d.leo, version, finding+" "+when, false)
+		if err != nil || !saved.GuardiansTold {
+			t.Errorf("%s: saved %+v, %v", when, saved, err)
+		}
+		version = saved.RowVersion
+		same(t, when+": told", d.told(health.KindDiagnosisChanged), "Mirjam Keller")
+		d.ok(health.DiagnosisRetention(ctx, d.pool, d.clock.Now().AddDate(1, 0, 0)))
+		d.read(andrea, d.leo)
+	}
+	at("2027-08-17")
+	goesOn("without a class")
+	d.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) SELECT $1::uuid, '[2027-08-17,2028-07-31)', 9, class_id FROM classes WHERE name = 'Neue Klasse'`, d.nora)
+	at("2027-08-25")
+	andrea := d.as("Andrea Brunner")
+	d.read(andrea, d.leo)
+	at("2027-09-16")
+	want(t, "once the year is settled", second(d.get(d.as("Andrea Brunner"), d.leo)), codes.PermissionDenied, "student")
+	if x := d.read(d.as("Karin Tobler"), d.leo); x.LeftOn.GetMonth() != 7 || x.LeftOn.GetDay() != 2 {
+		t.Errorf("her last day: %+v", x.LeftOn)
+	}
+}
+
+// Whoever of the office reads about a child only as a guardian does never hears her ID by the live event, and after the last day only the school admins.
+func TestDiagnosis_whoTheEventNames(t *testing.T) {
+	t.Parallel()
+	d := newDesk(t)
+	karin, andrea := d.as("Karin Tobler"), d.as("Andrea Brunner")
+	d.guardian("Andrea Brunner", d.leo, false)
+	d.ok(second(d.write(karin, d.leo, 0, finding, false)))
+	named := func() string {
+		return d.text(`SELECT coalesce(string_agg(DISTINCT coalesce(u.first_name, x), ', '), '') FROM domain_events e, unnest(e.scopes) x LEFT JOIN users u ON x = 'user:' || u.user_id
+			WHERE e.type = $1 AND e.entity_id = $2::uuid`, health.EventDiagnosis, d.leo)
+	}
+	same(t, "who hears of Leo", named(), "Karin, Lukas, Mirjam")
+	d.exec(`DELETE FROM domain_events`)
+	d.exec(`UPDATE student_guardians SET valid_period = daterange(lower(valid_period), '2026-11-17') WHERE student_id = $1::uuid AND guardian_id = (SELECT guardian_id FROM guardians WHERE user_id = $2::uuid)`, d.leo, d.user("Andrea Brunner"))
+	d.read(andrea, d.leo)
+	d.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2026-11-18') WHERE student_id = $1::uuid AND active_period @> DATE '2026-11-18'`, d.leo)
+	d.ok(second(d.write(karin, d.leo, 1, finding+"!", false)))
+	same(t, "after his last day", named(), "Karin")
 }
 
 // Step UJ-06.E84: a text or a document that does not open now is neither empty nor lost, and of two who save at once one is told.

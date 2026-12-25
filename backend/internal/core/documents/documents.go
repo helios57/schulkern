@@ -26,6 +26,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/pictures"
 	"github.com/helios57/schulkern/backend/internal/core/sealed"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 )
@@ -142,7 +143,7 @@ func (c *counter) Read(p []byte) (int, error) {
 }
 
 // Take seals a file for a child while it arrives: neither the memory nor the disk ever holds it whole and open.
-func Take(blobs *blob.Store, keys *crypto.Keys, studentID, name string, r io.Reader) (*Upload, error) {
+func Take(ctx context.Context, db blob.Beginner, now time.Time, blobs *blob.Store, keys *crypto.Keys, studentID, name string, r io.Reader) (*Upload, error) {
 	in := bufio.NewReader(r)
 	head, err := in.Peek(8)
 	if err != nil && !errors.Is(err, io.EOF) {
@@ -153,13 +154,23 @@ func Take(blobs *blob.Store, keys *crypto.Keys, studentID, name string, r io.Rea
 		return nil, ErrType
 	}
 	u := &Upload{keys: keys, doc: Document{ID: uuid.New().String(), StudentID: studentID, Name: clean(name, kind), ContentType: kind, key: crypto.NewFileKey()}}
-	plain := &counter{r: in}
+	// What the camera wrote into a photo, like the place, stays outside.
+	plain := &counter{r: pictures.Clean(kind, &counter{r: in})}
 	stream, err := crypto.SealFile(u.doc.key, crypto.AAD(studentID, u.doc.ID), plain)
 	if err != nil {
 		return nil, err
 	}
 	if u.file, err = blobs.Receive(stream, 2*MaxBytes, func([]byte) error { return nil }); err != nil {
+		if errors.Is(err, pictures.ErrPicture) {
+			err = ErrType
+		}
 		return nil, err
+	}
+	// The file is marked as unused before it gets its name: whatever becomes of the transaction that keeps it, also when the call or the server ends in the
+	// middle, the clean-up takes it, unless a document names it by then.
+	if err := pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error { return blob.MarkUnused(ctx, tx, now, []string{u.file.Key}) }); err != nil {
+		u.Discard()
+		return nil, fmt.Errorf("documents: noting the file: %w", err)
 	}
 	u.doc.Size, u.doc.file = plain.n, u.file.Key
 	return u, nil

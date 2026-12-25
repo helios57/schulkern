@@ -124,6 +124,8 @@ type installation struct {
 	app  *App
 	base string
 	box  *testfx.Mailbox
+	// files is the directory of the blob store.
+	files string
 	// sockets are the open sockets of socket, closed by stop; stopped is set by stop.
 	sockets []*testfx.Socket
 	stopped bool
@@ -158,7 +160,7 @@ func startInstallation(t *testing.T, pool *pgxpool.Pool, enabled []string, catal
 	if err != nil {
 		t.Fatal(err)
 	}
-	in := &installation{t: t, app: a, base: base, box: box}
+	in := &installation{files: cfg.BlobDir, t: t, app: a, base: base, box: box}
 	t.Cleanup(in.stop)
 	return in
 }

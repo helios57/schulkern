@@ -102,7 +102,7 @@ func (s *Diagnoses) diagnosisRows(ctx context.Context, tx pgx.Tx, now time.Time,
 	if err != nil {
 		return nil, nil, err
 	}
-	for _, x := range c.enrolled {
+	for _, x := range c.here {
 		if !own[x.ID] {
 			continue
 		}

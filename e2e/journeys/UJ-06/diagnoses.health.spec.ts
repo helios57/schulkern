@@ -14,7 +14,7 @@ import {
 import { pdfPages, pdfText } from '../../fixtures/exports';
 import { accessRows, filterChild, openHealth, studentId, withRpc } from '../../fixtures/health';
 import { SANDRA_EMAIL, download, setUpPlaces } from '../../fixtures/lists';
-import { signIn, useSession } from '../../fixtures/login';
+import { asPageOf, signIn, useSession } from '../../fixtures/login';
 import { createNextYear, importRoster } from '../../fixtures/next-school-year';
 import { seed } from '../../fixtures/seed';
 import { planned } from '../../fixtures/staff-plan';
@@ -225,7 +225,7 @@ test('after a child has left only the school admin finds anything, and it goes a
     await writeDiagnosis(rpc, id, DYSLEXIA, true);
     return id;
   });
-  // In the summer he still belongs to the school year that has ended; on the first list of the new one he is missing.
+  // In the summer he still belongs to the school year that has ended. On the first list of the new one he is missing, and a month later that is settled.
   await createNextYear(page, server);
   await onDay(server, '2027-08-05T09:00:00+02:00');
   const office = await enter(await newPage(), server, mail, seed.people.andrea.email);
@@ -234,6 +234,11 @@ test('after a child has left only the school admin finds anything, and it goes a
   await onDay(server, '2027-08-17T09:00:00+02:00');
   await enter(page, server, mail, KARIN);
   await importRoster(page, ['Leo Keller']);
+  await enter(office, server, mail, seed.people.andrea.email);
+  await office.goto(`/lists/diagnoses/${leo}`);
+  await expect(office.getByTestId('diagnosis.shown')).toHaveText(DYSLEXIA);
+  await onDay(server, '2027-09-17T09:00:00+02:00');
+  await enter(page, server, mail, KARIN);
   await enter(office, server, mail, seed.people.andrea.email);
   await office.goto(`/lists/diagnoses/${leo}`);
   await expect(office.getByTestId('diagnosis.denied')).toBeVisible();
@@ -302,10 +307,17 @@ test('nobody else reads, sends or prints anything, not even by a call of her own
     await signIn(person, server, mail, email);
     expect(await withRpc(person, server, (rpc) => tryDiagnoses(rpc, leo, document)), email).toEqual(answers);
     const sent = await person.evaluate(
-      async (id) => (await fetch(`/api/health/documents?student=${id}`, { method: 'POST', body: '%PDF-1.4' })).status,
-      leo,
+      async ([id, headers]) => {
+        const answer = await fetch(`/api/health/documents?student=${id}`, {
+          method: 'POST',
+          headers,
+          body: '%PDF-1.4',
+        });
+        return `${answer.status} ${await answer.text()}`;
+      },
+      [leo, await asPageOf(person)] as const,
     );
-    expect(sent, email).toBeGreaterThanOrEqual(400);
+    expect(sent.trim(), email).toBe('403 {"error":"student"}');
   }
   // The coach reads and opens; he writes, checks and deletes nothing.
   await useSession(page, 'lukas');

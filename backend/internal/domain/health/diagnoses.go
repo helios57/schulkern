@@ -24,7 +24,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/importantinfo"
-	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/onsite"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
@@ -86,7 +85,7 @@ type sight struct {
 // pupil is a child as this feature needs her.
 type pupil struct {
 	people.ListedStudent
-	// left is her last day at the school once she has gone, zero before. In the summer a child has not gone: she belongs to the year that ended last.
+	// left is her last day at the school once she has gone (people.WhoIsHere), zero before.
 	left time.Time
 }
 
@@ -96,44 +95,32 @@ func (x pupil) proto() *healthv1.HealthStudent {
 
 // school is the school at an instant, for the questions of one call.
 type school struct {
-	day      time.Time // the day whose enrolments count
-	enrolled []people.ListedStudent
-	pupils   map[string]pupil
+	here   []people.Pupil
+	pupils map[string]pupil
 }
 
-// schoolOf reads the children of the IDs, and everybody enrolled.
+// schoolOf reads the children of the IDs, and everybody who is at the school.
 func schoolOf(ctx context.Context, tx pgx.Tx, now time.Time, ids []string) (school, error) {
 	c := school{pupils: map[string]pupil{}}
-	var err error
-	if c.day, err = notify.EnrolledDay(ctx, tx, duty.DayOf(now)); err != nil {
+	here, left, err := people.WhoIsHere(ctx, tx, duty.DayOf(now))
+	if err != nil {
 		return c, err
 	}
-	if c.enrolled, err = people.EnrolledStudents(ctx, tx, c.day); err != nil {
-		return c, err
-	}
-	// Whoever is not enrolled has gone when no enrolment is still to come; one who never was is only not there yet.
-	rows, err := tx.Query(ctx, `
-		SELECT s.student_id::text, s.first_name, s.last_name, CASE WHEN x.until <= $2::date THEN x.until - 1 END
-		FROM students s CROSS JOIN LATERAL (SELECT max(coalesce(upper(e.active_period), 'infinity')) AS until FROM student_enrollments e WHERE e.student_id = s.student_id) x
-		WHERE s.student_id = ANY($1::uuid[])`, ids, c.day.Format(time.DateOnly))
+	c.here = here
+	rows, err := tx.Query(ctx, `SELECT student_id::text, first_name, last_name FROM students WHERE student_id = ANY($1::uuid[])`, ids)
 	if err != nil {
 		return c, err
 	}
 	var x people.ListedStudent
-	var left *time.Time
-	if _, err := pgx.ForEachRow(rows, []any{&x.ID, &x.FirstName, &x.LastName, &left}, func() error {
-		child := pupil{ListedStudent: x}
-		if left != nil {
-			child.left = *left
-		}
-		c.pupils[x.ID] = child
+	if _, err := pgx.ForEachRow(rows, []any{&x.ID, &x.FirstName, &x.LastName}, func() error {
+		c.pupils[x.ID] = pupil{ListedStudent: x, left: left[x.ID]}
 		return nil
 	}); err != nil {
 		return c, err
 	}
-	for _, x := range c.enrolled {
+	for _, x := range here {
 		if _, asked := c.pupils[x.ID]; asked {
-			c.pupils[x.ID] = pupil{ListedStudent: x}
+			c.pupils[x.ID] = pupil{ListedStudent: x.ListedStudent}
 		}
 	}
 	return c, nil
@@ -150,27 +137,19 @@ func (s *Diagnoses) teams(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 	}
 	own := map[place]bool{}
 	if p.Roles.Has(authz.RoleTeacher) {
-		hers := map[string]bool{}
-		relations, err := people.CoachRelationsAt(ctx, tx, c.day, duty.DayOf(now), p.UserID)
-		if err != nil {
-			return nil, err
-		}
 		stood, err := s.duty.StandsInFor(ctx, tx, now, p.UserID)
 		if err != nil {
 			return nil, err
 		}
-		for _, id := range stood {
-			hers[id] = true
-		}
-		taught, err := s.people.Teaching(ctx, tx, c.day, p.UserID, "")
-		if err != nil {
-			return nil, err
-		}
-		for _, t := range taught {
-			hers[t.Student] = true
-		}
-		for _, x := range c.enrolled {
-			if hers[x.ID] || relations.Coachees[x.ID] || relations.ClassMembers[x.ID] {
+		// Whom she teaches and coaches is asked for the day whose class a child has here.
+		hers := map[time.Time]map[string]bool{}
+		for _, x := range c.here {
+			if hers[x.Day] == nil {
+				if hers[x.Day], err = s.taughtOn(ctx, tx, now, x.Day, p.UserID); err != nil {
+					return nil, err
+				}
+			}
+			if hers[x.Day][x.ID] || slices.Contains(stood, x.ID) {
 				own[place{x.SiteID, x.LevelID}] = true
 			}
 		}
@@ -184,6 +163,28 @@ func (s *Diagnoses) teams(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 			return w.SiteID == x.SiteID && (w.LevelID == "" || w.LevelID == x.LevelID)
 		})
 	}, nil
+}
+
+// taughtOn are the children somebody teaches, coaches or leads the class of on a day.
+func (s *Diagnoses) taughtOn(ctx context.Context, tx pgx.Tx, now, day time.Time, userID string) (map[string]bool, error) {
+	relations, err := people.CoachRelationsAt(ctx, tx, day, duty.DayOf(now), userID)
+	if err != nil {
+		return nil, err
+	}
+	taught, err := s.people.Teaching(ctx, tx, day, userID, "")
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]bool{}
+	for _, t := range taught {
+		out[t.Student] = true
+	}
+	for _, more := range []map[string]bool{relations.Coachees, relations.ClassMembers} {
+		for id, is := range more {
+			out[id] = out[id] || is
+		}
+	}
+	return out, nil
 }
 
 // sightsOf decides for every call. Whoever is a guardian of the child, or is kept from her by a restriction, is nothing more than that, whatever she
@@ -537,8 +538,8 @@ func (s *Diagnoses) SetDiagnosisConsent(ctx context.Context, req *healthv1.SetDi
 		})
 }
 
-// diagnosisChanged tells the open pages: the office, the coach and the guardians with custody read which child it is about (the stream keeps it from
-// staff she is kept from, core events, withheld), the team only that something changed, because a name alone would tell that there is a diagnosis.
+// diagnosisChanged tells the open pages: who of the office reads about the child (officeFor), the coach and the guardians with custody read which child it is
+// about, the team only that something changed, because a name alone would tell that there is a diagnosis. After her last day only the school admins hear.
 func diagnosisChanged(ctx context.Context, tx pgx.Tx, now time.Time, child pupil) error {
 	send := func(id, entity string, scopes ...string) error {
 		payload, err := proto.Marshal(&healthv1.DiagnosisChanged{StudentId: id})
@@ -550,7 +551,14 @@ func diagnosisChanged(ctx context.Context, tx pgx.Tx, now time.Time, child pupil
 	if err := send("", audit.SchoolID, events.ScopeTeachers, events.ScopeCare); err != nil {
 		return err
 	}
-	scopes := []string{events.ScopeOffice}
+	roles := authz.Office
+	if !child.left.IsZero() {
+		roles = authz.RoleSchoolAdmin
+	}
+	who, err := officeFor(ctx, tx, now, child.ID, roles)
+	if err != nil {
+		return err
+	}
 	if child.left.IsZero() {
 		today := duty.DayOf(now)
 		guardians, err := people.InformedGuardians(ctx, tx, today, people.Days{From: today}, child.ID)
@@ -558,11 +566,22 @@ func diagnosisChanged(ctx context.Context, tx pgx.Tx, now time.Time, child pupil
 			return err
 		}
 		for _, g := range people.WithCustody(guardians) {
-			scopes = append(scopes, events.UserScope(g.UserID))
+			who = append(who, g.UserID)
 		}
-		if child.CoachID != "" {
-			scopes = append(scopes, events.UserScope(child.CoachID))
+		coach, err := notKept(ctx, tx, now, child.ID, []string{child.CoachID})
+		if err != nil {
+			return err
 		}
+		who = append(who, coach...)
+	}
+	var scopes []string
+	for _, id := range who {
+		if scope := events.UserScope(id); !slices.Contains(scopes, scope) {
+			scopes = append(scopes, scope)
+		}
+	}
+	if len(scopes) == 0 {
+		return nil
 	}
 	return send(child.ID, child.ID, scopes...)
 }

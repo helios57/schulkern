@@ -263,7 +263,8 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 		// The files that no record names any more go last, when the features have dropped theirs.
 		err := errors.Join(a.features.Maintain(ctx, pool, now), peopleService.ApplyRoleTerms(ctx), onsite.ForgetVisits(ctx, pool, now))
 		_, unused := a.blobs.RemoveUnused(ctx, pool, now)
-		return errors.Join(err, unused)
+		_, broken := a.blobs.RemoveBroken(now)
+		return errors.Join(err, unused, broken)
 	}
 	guard := &security{pool: a.pool, clock: a.clock, log: a.log, ops: operatorMailer, mailer: mailer, operator: cfg.OperatorEmail, maintain: maintain, wake: a.jobs.Wake,
 		logged: slices.Contains(a.features.Enabled(), accessLogFeature)}

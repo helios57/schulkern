@@ -80,7 +80,7 @@ func WriteDemoDiagnoses(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, 
 			if x.report == "" {
 				continue
 			}
-			file, err := documents.Take(blobs, keys, id, "Bericht "+x.first+".pdf", bytes.NewReader(demoReport(x)))
+			file, err := documents.Take(ctx, tx, now, blobs, keys, id, "Bericht "+x.first+".pdf", bytes.NewReader(demoReport(x)))
 			if err != nil {
 				return err
 			}

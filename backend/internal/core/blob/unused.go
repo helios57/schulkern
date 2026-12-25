@@ -2,7 +2,9 @@ package blob
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"strings"
 	"time"
 
@@ -97,6 +99,34 @@ func (s *Store) RemoveUnused(ctx context.Context, db Beginner, now time.Time) (r
 	})
 	if err != nil {
 		return removed, fmt.Errorf("blob: removing files: %w", err)
+	}
+	return removed, nil
+}
+
+// BrokenAfter is how old a file under a temporary name is that no upload writes any more.
+const BrokenAfter = 24 * time.Hour
+
+// RemoveBroken deletes what an upload left under its temporary name when the server ended in the middle, and returns how many there were.
+func (s *Store) RemoveBroken(now time.Time) (removed int, err error) {
+	err = fs.WalkDir(s.root.FS(), ".", func(name string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasPrefix(d.Name(), ".tmp-") {
+			return err
+		}
+		info, err := d.Info()
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil // its upload has just ended
+		}
+		if err != nil || info.ModTime().After(now.Add(-BrokenAfter)) {
+			return err
+		}
+		if err := s.root.Remove(name); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		removed++
+		return nil
+	})
+	if err != nil {
+		return removed, fmt.Errorf("blob: removing broken uploads: %w", err)
 	}
 	return removed, nil
 }

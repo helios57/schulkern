@@ -283,8 +283,9 @@ export interface SaveDiagnosisSettingsResponse {
 }
 
 /**
- * The live event of a changed text, document or consent. The office, the coach and the guardians with custody read which child it is about;
- * the teachers and the care staff only that something changed, because a name alone would tell them that there is a diagnosis.
+ * The live event of a changed text, document or consent. Who of the office reads about the child, her coach and the guardians with custody
+ * read which child it is about, after her last day the school admins alone; the teachers and the care staff only that something changed, because a name
+ * alone would tell them that there is a diagnosis.
  */
 export interface DiagnosisChanged {
   /** The id of the student (UUID); empty for anyone. */

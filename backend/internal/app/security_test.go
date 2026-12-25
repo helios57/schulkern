@@ -5,6 +5,8 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -260,8 +262,16 @@ func TestNight_theRetentionRunsWhileHealthIsOff(t *testing.T) {
 	if runs() != 1 {
 		t.Fatal("it ran before 03:30")
 	}
+	// An upload that the end of a server broke off (REQ-TECH-DB-006).
+	broken, old := filepath.Join(in.files, ".tmp-broken"), fake.Now().AddDate(0, 0, -2)
+	if err := errors.Join(os.WriteFile(broken, []byte("halb"), 0o600), os.Chtimes(broken, old, old)); err != nil {
+		t.Fatal(err)
+	}
 	fake.Set(time.Date(2027, 1, 12, 3, 30, 0, 0, clock.Zurich))
 	quiesce()
+	if _, err := os.Stat(broken); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the broken upload is still there: %v", err)
+	}
 	if runs() != 2 || profiles() != 1 {
 		t.Fatalf("the next night: %d runs, %d profiles; the child left yesterday", runs(), profiles())
 	}

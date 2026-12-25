@@ -86,7 +86,7 @@ func (s *Diagnoses) take(ctx context.Context, p session.Principal, id, name stri
 	if err := s.access(ctx, func(tx pgx.Tx) error { _, _, err := rights(tx, s.clock.Now()); return err }); err != nil {
 		return err
 	}
-	file, err := documents.Take(s.blobs, s.keys, id, name, body)
+	file, err := documents.Take(ctx, s.pool, s.clock.Now(), s.blobs, s.keys, id, name, body)
 	if err != nil {
 		return err
 	}
@@ -104,7 +104,7 @@ func (s *Diagnoses) take(ctx context.Context, p session.Principal, id, name stri
 			return err
 		}
 		if st.family {
-			office, err := officeFor(ctx, tx, now, id)
+			office, err := officeFor(ctx, tx, now, id, authz.Office)
 			if err != nil {
 				return err
 			}
@@ -146,9 +146,9 @@ func (s *Diagnoses) notTaken(ctx context.Context, w http.ResponseWriter, p sessi
 	}
 }
 
-// officeFor are the active secretaries and school admins, without whoever reads about the child only as a guardian does or is kept from her.
-func officeFor(ctx context.Context, tx pgx.Tx, now time.Time, studentID string) ([]string, error) {
-	rows, err := tx.Query(ctx, `SELECT user_id::text FROM users WHERE roles_at(user_id, roles, $2) & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(authz.Office), now)
+// officeFor are the active accounts with one of the roles of the office, without whoever reads about the child only as a guardian does or is kept from her.
+func officeFor(ctx context.Context, tx pgx.Tx, now time.Time, studentID string, roles authz.Role) ([]string, error) {
+	rows, err := tx.Query(ctx, `SELECT user_id::text FROM users WHERE roles_at(user_id, roles, $2) & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(roles), now)
 	if err != nil {
 		return nil, err
 	}

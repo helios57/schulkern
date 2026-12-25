@@ -172,7 +172,7 @@ func everyStatement(t *testing.T, fault *trip, state func() string, calls []faul
 }
 
 // The same for the diagnoses: no answer without its entry of the access log, no text without the guardians being told, and no file left without its row
-// or a row without its file.
+// or a row without its file; a file without a row waits for the clean-up (core documents).
 func TestEveryStatementFails_diagnoses(t *testing.T) {
 	t.Parallel()
 	d := newDesk(t)
@@ -190,7 +190,7 @@ func TestEveryStatementFails_diagnoses(t *testing.T) {
 	state := func() string {
 		return d.text(`SELECT concat_ws(' ', (SELECT count(*) FROM audit.entries), (SELECT count(*) FROM notifications), (SELECT count(*) FROM processed_commands),
 			(SELECT count(*) FROM consents WHERE revoked_at IS NULL), (SELECT sum(row_version) FROM student_diagnoses), (SELECT string_agg(d::text, ' ') FROM student_documents d),
-			(SELECT count(*) FROM unused_files), (SELECT count(*) FROM domain_events), (SELECT s::text FROM diagnosis_settings s), (SELECT count(*) FROM admin_audit_log))`)
+			(SELECT count(*) FROM domain_events), (SELECT s::text FROM diagnosis_settings s), (SELECT count(*) FROM admin_audit_log))`)
 	}
 	doc := func() string { return d.text(`SELECT document_id::text FROM student_documents`) }
 	answered := func(got, want string) error {
