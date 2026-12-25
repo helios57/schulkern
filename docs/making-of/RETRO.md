@@ -2,6 +2,33 @@
 
 One entry per round ([WORKFLOW §4](../WORKFLOW.md)), newest first: facts, causes, measures. This file is history; the rules that follow from it stand in WORKFLOW and [AGENTS](../../AGENTS.md).
 
+## 2026-12-25, after the diagnoses and the turn of the school year (pull request #500)
+
+**Facts**
+
+- Three reviews, two fix rounds, two CI runs: the first red, the second green in 16 minutes.
+
+**Causes and measures**
+
+| Cause | Measure |
+| :--- | :--- |
+| The rule about who has left the school was spread over five features, so the reviews found the same cause at one place after another. | WORKFLOW §3.13: whoever moves a rule to one place searches every reader of the old source in the same round. |
+
+## 2026-12-24, after the fast start and *Wer ist da* (pull requests #497 and #498)
+
+**Facts**
+
+- The idle memory of the server grew unnoticed over eight runs up to its limit.
+- The Go tests are the longest part of the CI, 13 to 14 minutes. A run of `main` and one of a pull request at the same time wait up to 7 minutes for runners.
+
+**Causes and measures**
+
+| Cause | Measure |
+| :--- | :--- |
+| The gate for the idle memory only says something once the limit is reached. | The number stands in the report of every bundle (WORKFLOW §3.14). |
+| A test depended on the order of a map. | It was fixed at its source: what a test compares is sorted. |
+| The Go tests grow with every feature. | The next optimization round measures them first (WORKFLOW §4). |
+
 ## 2026-12-24, optimization round (issue 495)
 
 **Facts**

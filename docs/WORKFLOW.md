@@ -39,6 +39,8 @@ Reviews kept finding the same kinds of defects. The building agent checks each p
 10. **A new feature is complete:** topic of its notices, demo data, retention, rotation of its sealed columns, its place on the demo (`SCHULKERN_FEATURES`).
 11. **A change of the live stream reaches every page:** whoever changes `core/events`, `command`, `session` or `authz` runs all specs with live steps (a second person's `newPage()`) before the push, not only those of the own journey.
 12. **A start page that loads something new is on the lists:** `frontend/scripts/starts.mjs` names it, so the page does not wait one more way to the server (FRONTEND-AND-UX §1).
+13. **A rule that moves to one place** takes every reader of the old source with it in the same round: search the tables, columns and functions that answered the question before, in Go and in SQL.
+14. **The report of a bundle names the idle memory of the server** and the size of the first package, before and after, so that a slow growth is seen before a limit is reached.
 
 ## 4. Rounds
 
