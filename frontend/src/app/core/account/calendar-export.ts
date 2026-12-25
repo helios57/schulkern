@@ -5,6 +5,7 @@ import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { zurichDay } from '../format/zurich-time';
 import { I18n } from '../i18n/i18n';
+import { cardTexts } from '../lazy-card';
 import { accountDictionary } from './account.i18n';
 import { CalendarApi } from './calendar.api';
 
@@ -34,6 +35,7 @@ export class CalendarExport implements OnInit {
   private readonly api = inject(CalendarApi);
   private readonly document = inject(DOCUMENT);
 
+  protected readonly texts = cardTexts(['account', accountDictionary]);
   protected readonly ready = signal(false);
   protected readonly feed = signal<CalendarFeed | undefined>(undefined);
   /** The URL of the link, kept only until the person leaves the page: it is never returned again. */
@@ -70,7 +72,6 @@ export class CalendarExport implements OnInit {
   }
 
   private async load(): Promise<void> {
-    await this.i18n.register('account', accountDictionary);
     try {
       const answer = await this.api.list();
       this.demo.set(answer.demo);

@@ -1,15 +1,15 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   ViewContainerRef,
-  afterNextRender,
+  effect,
   inject,
   output,
+  untracked,
   viewChild,
 } from '@angular/core';
 import mealsCss from '../../../styles/meals.css' with { loader: 'file' };
-import { I18n } from '../i18n/i18n';
+import { lazyCard } from '../lazy-card';
 import { SessionStore } from '../rpc/session.store';
 import { loadStyles } from '../styles';
 import { mealExportOn } from './features';
@@ -25,27 +25,27 @@ import { mealExportOn } from './features';
 })
 export class ExportCards {
   private readonly session = inject(SessionStore);
-  private readonly i18n = inject(I18n);
-  private readonly page = inject(DestroyRef);
   private readonly host = viewChild.required('host', { read: ViewContainerRef });
+  private readonly meals = lazyCard(
+    async () => {
+      const [m] = await Promise.all([import('../../features/meals/export-card'), loadStyles(mealsCss)]);
+      return m.MealExportCard;
+    },
+    () => mealExportOn(this.session.features()),
+  );
   /** One of the cards has exported something: the page reads its history again. */
   readonly exported = output<void>();
 
   constructor() {
-    afterNextRender(() => void this.load());
-  }
-
-  private async load(): Promise<void> {
-    if (!mealExportOn(this.session.features())) return;
-    const [{ MealExportCard }, { mealsDictionary }] = await Promise.all([
-      import('../../features/meals/export-card'),
-      import('../../features/meals/meals.i18n'),
-      loadStyles(mealsCss),
-    ]);
-    await this.i18n.register('meals', mealsDictionary);
-    if (this.page.destroyed) return; // she has left the page while the card was loading
-    const card = this.host().createComponent(MealExportCard);
-    card.setInput('history', false);
-    card.instance.exported.subscribe(() => this.exported.emit());
+    effect(() => {
+      const [host, type] = [this.host(), this.meals()];
+      untracked(() => {
+        host.clear();
+        if (!type) return;
+        const card = host.createComponent(type);
+        card.setInput('history', false);
+        card.instance.exported.subscribe(() => this.exported.emit());
+      });
+    });
   }
 }

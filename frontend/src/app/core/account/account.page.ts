@@ -1,5 +1,5 @@
 import { NgComponentOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, Type, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Signal, Type, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
@@ -21,6 +21,7 @@ import { StepUpCancelled } from '../auth/step-up';
 import { zurichDay, zurichTime } from '../format/zurich-time';
 import { I18n, I18nKey, Locale } from '../i18n/i18n';
 import { when } from '../notifications/notifications.store';
+import { lazyCard } from '../lazy-card';
 import { SessionStore } from '../rpc/session.store';
 import { loadStyles } from '../styles';
 import { School } from '../school';
@@ -40,14 +41,6 @@ const LANGUAGE_NAMES: Readonly<Record<Locale, I18nKey>> = {
 
 /** Roles for which the second factor is optional (AUTH-AND-SECURITY §1). */
 const GUARDIAN_OR_STUDENT = [Role.ROLE_GUARDIAN, Role.ROLE_STUDENT_OS];
-
-/** The card of the feature comm for a view, with its stylesheet. */
-const COMM_PANELS: Partial<Record<Role, () => Promise<Type<unknown>>>> = {
-  [Role.ROLE_GUARDIAN]: () =>
-    Promise.all([import('../../features/comm/guardian-card'), loadStyles(commCss)]).then(([m]) => m.CommGuardianCard),
-  [Role.ROLE_TEACHER]: () =>
-    Promise.all([import('../../features/comm/teacher-cards'), loadStyles(commCss)]).then(([m]) => m.TeacherCards),
-};
 
 type Problem = 'too_short' | 'too_long' | 'current_required' | 'sign_in_again' | 'wrong_current' | 'limited' | 'failed';
 
@@ -166,22 +159,24 @@ export class AccountPage {
    * What the feature comm shows here, by view: a guardian its phone list (slice 8A.10), a teacher her quiet hours (8A.3). Loaded only when it is
    * on (ADR-24).
    */
-  private readonly commPanels = signal<Partial<Record<Role, Type<unknown>>>>({});
-  private readonly wantsComm = computed(() => {
-    const view = this.session.view();
-    return this.session.features().includes('comm') && COMM_PANELS[view] ? view : undefined;
-  });
-  protected readonly commPanel = computed(() => {
-    const view = this.wantsComm();
-    return view === undefined ? null : (this.commPanels()[view] ?? null);
-  });
+  private readonly guardianCard = this.cardOf(
+    Role.ROLE_GUARDIAN,
+    async () => (await import('../../features/comm/guardian-card')).CommGuardianCard,
+  );
+  private readonly teacherCards = this.cardOf(
+    Role.ROLE_TEACHER,
+    async () => (await import('../../features/comm/teacher-cards')).TeacherCards,
+  );
+  protected readonly commPanel = computed(() => this.guardianCard() ?? this.teacherCards());
+
+  private cardOf(view: Role, load: () => Promise<Type<unknown>>): Signal<Type<unknown> | null> {
+    return lazyCard(
+      async () => (await Promise.all([load(), loadStyles(commCss)]))[0],
+      () => this.session.view() === view && this.session.features().includes('comm'),
+    );
+  }
 
   constructor() {
-    effect(() => {
-      const view = this.wantsComm();
-      if (view === undefined || untracked(this.commPanels)[view]) return;
-      void COMM_PANELS[view]!().then((panel) => this.commPanels.update((all) => ({ ...all, [view]: panel })));
-    });
     void this.load();
     void this.loadSessions();
   }

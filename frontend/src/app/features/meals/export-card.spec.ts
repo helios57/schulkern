@@ -63,6 +63,7 @@ describe('MealExportCard', () => {
       await fixture.whenStable();
     };
     await settle();
+    await vi.waitFor(() => expect(el.childElementCount).toBeGreaterThan(0)); // its texts are there
     const press = async () => {
       at('mealExport.download')!.click();
       await settle();

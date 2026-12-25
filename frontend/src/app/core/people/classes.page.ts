@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Type, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NgComponentOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
@@ -19,6 +19,7 @@ import { PeopleTabs } from '../lists/people-tabs';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { gradeNames, gradeText, value, zurichDateTime } from './labels';
 import { Role } from '../../../gen/schulkern/core/v1/session';
+import { lazyCard } from '../lazy-card';
 import { SessionStore } from '../rpc/session.store';
 import { CoachSetting } from './coach-setting';
 import { PeopleApi } from './people.api';
@@ -74,7 +75,10 @@ export class ClassesPage {
    * *Andere Stufe freischalten* of a class (slice 2D.18), a part of the feature epochs: the panel is loaded only when the
    * feature is on (ADR-24), and the class it is open for is named here.
    */
-  protected readonly unlockPanel = signal<Type<unknown> | null>(null);
+  protected readonly unlockPanel = lazyCard(
+    async () => (await import('../../features/epochs/plan/grid-unlock-several')).GridUnlockSeveralPanel,
+    () => this.session.features().includes('epochs'),
+  );
   protected readonly unlockFor = signal<ClassSummary | null>(null);
   protected readonly unlockList = computed(() => {
     const c = this.unlockFor();
@@ -185,11 +189,6 @@ export class ClassesPage {
   });
 
   constructor() {
-    if (this.session.features().includes('epochs')) {
-      void import('../../features/epochs/plan/grid-unlock-several').then((m) =>
-        this.unlockPanel.set(m.GridUnlockSeveralPanel),
-      );
-    }
     const params = inject(ActivatedRoute).snapshot.queryParamMap;
     const wanted = params.get('coach') ?? '';
     const student = params.get('student') ?? '';

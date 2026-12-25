@@ -1,4 +1,4 @@
-@if (ready() && (feed() || failed())) {
+@if (texts() && ready() && (feed() || failed())) {
   <section
     class="sk-card sk-vstack sk-cal"
     [attr.aria-labelledby]="`cal-${name()}`"

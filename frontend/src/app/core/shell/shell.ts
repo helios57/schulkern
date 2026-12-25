@@ -5,6 +5,7 @@ import {
   DestroyRef,
   ElementRef,
   Injector,
+  Type,
   ViewContainerRef,
   afterNextRender,
   computed,
@@ -36,6 +37,7 @@ import { PushDevice } from '../account/push-device';
 import { PushNotice } from '../account/push-notice';
 import { AuthService } from '../auth/auth.service';
 import { FeedbackRoute } from '../feedback/feedback-route';
+import type { FeedbackSheet } from '../feedback/feedback.sheet';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
@@ -169,19 +171,11 @@ export class Shell {
   private readonly address = signal('');
 
   constructor() {
+    // The sheet of the feedback stands in its place as soon as its code is there.
     effect(() => {
-      const host = this.hintHost();
-      const wanted = () => this.session.view() === Role.ROLE_GUARDIAN && this.session.features().includes('comm');
-      wanted();
-      if (host) untracked(() => void this.showHint(host, wanted));
-    });
-    // An alarm and a missing child stand on every page of whoever has to act, in whatever view she is.
-    effect(() => {
-      const host = this.alarmHost();
-      const wanted = () =>
-        this.session.features().includes('safety') && this.session.roles().some((r) => ALARMED.includes(r));
-      wanted();
-      if (host) untracked(() => void this.showAlarms(host, wanted));
+      const type = this.sheetCard();
+      const host = this.sheetHost();
+      if (type && host) untracked(() => this.showSheet(host, type));
     });
     const injector = inject(Injector);
     this.pushed.begin();
@@ -521,40 +515,47 @@ export class Shell {
   private readonly sheetHost = viewChild('sheetHost', { read: ViewContainerRef });
   private sheetRef: ComponentRef<unknown> | null = null;
 
-  /** The shell can go while a part of it still loads. */
-  private readonly ends = inject(DestroyRef);
-  private readonly hintHost = viewChild('hintHost', { read: ViewContainerRef });
-
   /**
    * What the office entered for the children of a guardian stands above her page until she confirms it (slice 9B.8): a part of the feature comm,
    * loaded for her view while it is on.
    */
-  private async showHint(host: ViewContainerRef, wanted: () => boolean): Promise<void> {
-    host.clear();
-    if (!wanted()) return;
-    const { PhoneHint } = await import('../../features/comm/phone-hint');
-    if (!this.ends.destroyed && wanted() && host.length === 0) host.createComponent(PhoneHint);
+  protected readonly phoneHint = lazyCard(
+    async () => (await import('../../features/comm/phone-hint')).PhoneHint,
+    () => this.session.view() === Role.ROLE_GUARDIAN && this.session.features().includes('comm'),
+  );
+
+  /**
+   * The red bar of the alarms (slice 7B.4), a part of the feature safety: an alarm and a missing child stand on every page of whoever has to act, in whatever
+   * view she is.
+   */
+  protected readonly alarmStrip = lazyCard(
+    async () => {
+      const [{ AlarmStrip }] = await Promise.all([
+        import('../../features/safety/alarm-strip'),
+        loadStyles(assemblyCss),
+      ]);
+      return AlarmStrip;
+    },
+    () => this.session.features().includes('safety') && this.session.roles().some((r) => ALARMED.includes(r)),
+  );
+
+  /** The code, store and texts of the feedback load only when it is opened. */
+  private readonly sheetCard = lazyCard(
+    async () => {
+      const [{ FeedbackSheet }] = await Promise.all([import('../feedback/feedback.sheet'), loadStyles(feedbackCss)]);
+      return FeedbackSheet;
+    },
+    () => this.sheet() !== null,
+  );
+
+  protected openFeedback(): void {
+    this.sheet.set(this.feedbackRoute.current() ?? this.router.url);
   }
 
-  private readonly alarmHost = viewChild('alarmHost', { read: ViewContainerRef });
-
-  /** The red bar of the alarms (slice 7B.4): a part of the feature safety, loaded while it is on. */
-  private async showAlarms(host: ViewContainerRef, wanted: () => boolean): Promise<void> {
-    if (!wanted()) return host.clear();
-    if (host.length > 0) return;
-    const [{ AlarmStrip }] = await Promise.all([import('../../features/safety/alarm-strip'), loadStyles(assemblyCss)]);
-    if (!this.ends.destroyed && wanted() && host.length === 0) host.createComponent(AlarmStrip);
-  }
-
-  /** Opens the sheet: its code, store and texts load only now (a lazy chunk). */
-  protected async openFeedback(): Promise<void> {
-    const route = this.feedbackRoute.current() ?? this.router.url;
-    this.sheet.set(route);
-    const [{ FeedbackSheet }] = await Promise.all([import('../feedback/feedback.sheet'), loadStyles(feedbackCss)]);
-    const host = this.sheetHost();
-    if (this.ends.destroyed || !host || this.sheet() !== route || this.sheetRef) return;
-    const ref = host.createComponent(FeedbackSheet);
-    ref.setInput('route', route);
+  private showSheet(host: ViewContainerRef, type: Type<FeedbackSheet>): void {
+    if (this.sheetRef) return;
+    const ref = host.createComponent(type);
+    ref.setInput('route', this.sheet());
     ref.instance.closed.subscribe(() => this.closeFeedback());
     this.sheetRef = ref;
   }

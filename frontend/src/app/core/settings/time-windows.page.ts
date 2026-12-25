@@ -1,5 +1,5 @@
 import { NgComponentOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, Type, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import type { SchoolSettings } from '../../../gen/schulkern/core/v1/settings';
@@ -14,6 +14,7 @@ import { I18n } from '../i18n/i18n';
 import { gradeNames, value } from '../people/labels';
 import { CoachingNotes } from './coaching-notes';
 import { GridRuleNotes } from './grid-rule-notes';
+import { lazyCard } from '../lazy-card';
 import { SessionStore } from '../rpc/session.store';
 import { NoonCard } from './noon-card';
 import { SaveNote } from './save-note';
@@ -67,12 +68,21 @@ export class TimeWindowsPage {
   private readonly api = inject(SettingsApi);
   private readonly session = inject(SessionStore);
   /** The kinds (*Arten*) of the grid, a part of the feature epochs: loaded only when it is on (slice 2D.11; ADR-24). */
-  protected readonly kindsPanel = signal<Type<unknown> | null>(null);
+  protected readonly kindsPanel = lazyCard(
+    async () => (await import('../../features/epochs/office/kinds-panel')).KindsPanel,
+    () => this.session.features().includes('epochs'),
+  );
   /** *Auch sichtbar für* of the grid, also a part of the feature epochs (slice 2D.17). */
-  protected readonly rulesPanel = signal<Type<unknown> | null>(null);
+  protected readonly rulesPanel = lazyCard(
+    async () => (await import('../../features/epochs/office/grid-rules-panel')).GridRulesPanel,
+    () => this.session.features().includes('epochs'),
+  );
   private readonly ruleNotes = inject(GridRuleNotes);
   /** The coaching settings of the grid, also a part of the feature epochs (slice 2F.9c). */
-  protected readonly coachingPanel = signal<Type<unknown> | null>(null);
+  protected readonly coachingPanel = lazyCard(
+    async () => (await import('../../features/epochs/office/coaching-panel')).CoachingPanel,
+    () => this.session.features().includes('epochs'),
+  );
   private readonly coachingNotes = inject(CoachingNotes);
 
   protected readonly value = value;
@@ -240,11 +250,6 @@ export class TimeWindowsPage {
   );
 
   constructor() {
-    if (this.session.features().includes('epochs')) {
-      void import('../../features/epochs/office/kinds-panel').then((m) => this.kindsPanel.set(m.KindsPanel));
-      void import('../../features/epochs/office/grid-rules-panel').then((m) => this.rulesPanel.set(m.GridRulesPanel));
-      void import('../../features/epochs/office/coaching-panel').then((m) => this.coachingPanel.set(m.CoachingPanel));
-    }
     this.api.load().catch((error: unknown) => {
       console.warn('the settings did not load', error);
       this.failed.set(true);

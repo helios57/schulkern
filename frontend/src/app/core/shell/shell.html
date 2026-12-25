@@ -202,8 +202,8 @@
           >{{ i18n.t('shell.back.notices') }}</a
         >
       }
-      <ng-container #alarmHost />
-      <ng-container #hintHost />
+      <ng-container [ngComponentOutlet]="alarmStrip()" />
+      <ng-container [ngComponentOutlet]="phoneHint()" />
       <router-outlet />
     </main>
   </div>

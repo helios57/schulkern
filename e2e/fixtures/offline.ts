@@ -6,6 +6,8 @@ import type { Page, WebSocketRoute } from '@playwright/test';
  */
 export async function losesNetwork(page: Page): Promise<{
   lose(): Promise<void>;
+  /** Only the server is gone for a moment: the socket breaks, the page asks for another at once, and the device never says a word. */
+  breakSocket(): Promise<void>;
   /** The network goes right after a message with the text has come: whatever the server answers from then on is lost. */
   loseAfter(text: string): Promise<void>;
   find(): Promise<void>;
@@ -25,15 +27,19 @@ export async function losesNetwork(page: Page): Promise<{
       }
     });
   });
-  const lose = async () => {
-    await page.context().setOffline(true);
+  const breakSocket = async () => {
     const cut = open;
     open = [];
     await Promise.all(cut.flatMap((s) => [s.server.close({ code: 1001 }), s.page.close({ code: 1001 })]));
     [last, silent] = [undefined, false];
   };
+  const lose = async () => {
+    await page.context().setOffline(true);
+    await breakSocket();
+  };
   return {
     lose,
+    breakSocket,
     loseAfter: (text) => new Promise<void>((came) => (last = { text, came })).then(lose),
     find: () => page.context().setOffline(false),
   };

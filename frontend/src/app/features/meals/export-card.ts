@@ -4,6 +4,7 @@ import { GrpcError } from 'nggorpc';
 import { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { GetMealExportResponse, MealExportRun } from '../../../gen/schulkern/meals/v1/billing';
 import { I18n } from '../../core/i18n/i18n';
+import { cardTexts } from '../../core/lazy-card';
 import { monthYear, numericDate, parseDate, value, zurichDateTime } from '../../core/people/labels';
 import { saveFile } from '../../core/save-file';
 import { SaveNote } from '../../core/settings/save-note';
@@ -11,6 +12,7 @@ import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { MealExportApi } from './export.api';
+import { mealsDictionary } from './meals.i18n';
 
 /**
  * *Mittagstisch für die Buchhaltung* (board Exports; slice 3A.6, UJ-03.E11): the new lunch lines of a month as CSV, each exactly once.
@@ -29,6 +31,7 @@ export class MealExportCard {
   private readonly api = inject(MealExportApi);
   private readonly document = inject(DOCUMENT);
   protected readonly value = value;
+  protected readonly ready = cardTexts(['meals', mealsDictionary]);
   /** With its own history below; on a page that has one it is off. */
   readonly history = input(true);
   /** A file has left. */

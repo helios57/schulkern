@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import type { GetStaffPlacesResponse, SchoolPlace } from '../../../gen/schulkern/core/v1/dates';
 import { Button } from '../../ui/button';
 import { I18n } from '../i18n/i18n';
+import { cardTexts } from '../lazy-card';
 import { SaveNote } from '../settings/save-note';
 import { StaleSave } from '../settings/stale';
 import { settingsDictionary } from '../settings/settings.i18n';
@@ -19,7 +20,7 @@ import { placesText } from './words';
   imports: [Button, PlacePicker, SaveNote],
   providers: [DatesApi],
   template: `
-    @if (state(); as s) {
+    @if (shown(); as s) {
       <section class="sk-card sk-vstack" aria-labelledby="pd-places" data-e2e="staffPlaces">
         <h2 class="sk-h3 sk-m0" id="pd-places">{{ i18n.t('dates.works.title') }}</h2>
         @if (editing()) {
@@ -70,7 +71,9 @@ export class StaffPlaces {
   readonly userId = input.required<string>();
   readonly admin = input.required<boolean>();
 
+  private readonly texts = cardTexts(['dates', datesDictionary], ['settings', settingsDictionary]);
   protected readonly state = signal<GetStaffPlacesResponse | null>(null);
+  protected readonly shown = computed(() => (this.texts() ? this.state() : null));
   protected readonly draft = signal<SchoolPlace[] | null>(null);
   protected readonly editing = signal(false);
   protected readonly tried = signal(false);
@@ -90,18 +93,12 @@ export class StaffPlaces {
   });
 
   constructor() {
-    const ready = Promise.all([
-      this.i18n.register('dates', datesDictionary),
-      this.i18n.register('settings', settingsDictionary),
-    ]);
     effect(() => {
       const id = this.userId();
       untracked(() => {
         this.editing.set(false);
         this.state.set(null);
-        void ready
-          .then(() => this.load(id))
-          .catch((error: unknown) => console.warn('where she works did not load', error));
+        this.load(id).catch((error: unknown) => console.warn('where she works did not load', error));
       });
     });
   }

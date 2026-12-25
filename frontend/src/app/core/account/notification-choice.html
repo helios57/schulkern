@@ -1,4 +1,4 @@
-@if (ready() && (topics().length > 0 || failed() || demo() || push.offered())) {
+@if (texts() && ready() && (topics().length > 0 || failed() || demo() || push.offered())) {
   <section class="sk-card sk-vstack sk-notify" aria-labelledby="notify-title" data-e2e="account.notify">
     <div class="sk-vstack sk-notify-head">
       <h2 class="sk-h3" id="notify-title">{{ i18n.t('account.notify.title') }}</h2>

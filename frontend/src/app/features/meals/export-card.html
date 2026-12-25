@@ -1,4 +1,4 @@
-@switch (state()) {
+@switch (ready() ? state() : 'loading') {
   @case ('failed') {
     <p class="sk-error" role="alert" data-e2e="mealExport.failed">
       <sk-icon name="alert" />{{ i18n.t('meals.error.load') }}

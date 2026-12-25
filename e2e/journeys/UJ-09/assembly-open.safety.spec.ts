@@ -11,6 +11,7 @@ import {
 } from '../../fixtures/alarm';
 import { PETRA } from '../../fixtures/lists';
 import { signIn, storedFactor, useSession } from '../../fixtures/login';
+import { losesNetwork } from '../../fixtures/offline';
 import { seed } from '../../fixtures/seed';
 
 // UJ-09.E87, E88: an alarm that nobody ends, and alarms outside the school day (slice 7B.4; REQ-CUST-SAFE-008, -013, boards AssemblyPoint, AttendanceList,
@@ -39,6 +40,23 @@ test.describe('UJ-09 alarms at other times', () => {
     }
     await signIn(claudia, server, mail, seed.people.claudia.email);
     await signIn(karin, server, mail, seed.people.karin.email);
+
+    // The server is away for a moment while her page loads the bar: it comes with the connection.
+    const hers = await losesNetwork(claudia);
+    let lost = 0;
+    await claudia.route('**/*.js', async (route) => {
+      const response = await route.fetch();
+      if (!(await response.text()).includes('alarm.bar')) return route.fulfill({ response });
+      lost++;
+      return route.abort();
+    });
+    await claudia.goto('/');
+    await expect.poll(() => lost).toBeGreaterThan(0);
+    await expect(claudia.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(claudia.getByTestId('alarm.bar')).toHaveCount(0);
+    await claudia.unroute('**/*.js');
+    await hers.breakSocket();
+    await expect(claudia.getByTestId('alarm.bar')).toHaveText('Übung in Lernwil ist nicht beendet');
 
     // The start page and the notices say so, with the way to end it.
     for (const p of [claudia, karin]) {

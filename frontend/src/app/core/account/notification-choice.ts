@@ -3,6 +3,7 @@ import { NotificationChoice, NotificationTopic } from '../../../gen/schulkern/ac
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
+import { cardTexts } from '../lazy-card';
 import { accountDictionary } from './account.i18n';
 import { NotificationChoiceApi } from './notification-choice.api';
 import { PushDevice } from './push-device';
@@ -56,6 +57,7 @@ export class NotificationChoicePanel implements OnInit {
 
   protected readonly choices = CHOICES;
   protected readonly topics = signal<readonly NotificationTopic[]>([]);
+  protected readonly texts = cardTexts(['account', accountDictionary]);
   protected readonly ready = signal(false);
   protected readonly failed = signal(false);
   /** The server refused because the session is a demo visitor's (they share one account). */
@@ -69,7 +71,6 @@ export class NotificationChoicePanel implements OnInit {
   }
 
   private async load(): Promise<void> {
-    await this.i18n.register('account', accountDictionary);
     try {
       this.topics.set(await this.api.topics(this.i18n.locale()));
     } catch (error) {

@@ -91,13 +91,38 @@ const NO_FETCH = [
   { selector: "CallExpression[callee.object.name='navigator'][callee.property.name='sendBeacon']", message: ONE_FETCH },
 ];
 
-// A card that loads its texts on its own waits for the network with cardTexts; a bare call stays without them for good when the network is away for a moment.
-const NO_LOST_TEXTS = [
+// A part that loads on its own, or its texts, asks again when the connection is back (core/lazy-card.ts); a bare call stays without it for good when the network
+// or the server is away for a moment. A route is another matter: its page does not open, and says so (BY_THEMSELVES).
+const TEXTS_MESSAGE = 'A card brings its texts with cardTexts() of core/lazy-card.ts: they come with the connection.';
+const NO_LOST_PARTS = [
+  { selector: "CallExpression[callee.property.name='register'][callee.object.name='i18n']", message: TEXTS_MESSAGE },
+  {
+    selector: "CallExpression[callee.property.name='register'][callee.object.property.name='i18n']",
+    message: TEXTS_MESSAGE,
+  },
   {
     selector:
-      "UnaryExpression[operator='void'] CallExpression[callee.property.name='register'][callee.object.property.name='i18n']",
-    message: 'A card brings its texts with cardTexts() of core/lazy-card.ts: they come with the connection.',
+      "CallExpression[callee.property.name='register'] > MemberExpression > CallExpression > Identifier[name='I18n']",
+    message: TEXTS_MESSAGE,
   },
+  {
+    selector:
+      "ImportExpression:not(CallExpression[callee.name='lazyCard'] *):not(CallExpression[callee.property.name='cardOf'] *)",
+    message:
+      'A part of a page or of the shell loads with lazyCard() of core/lazy-card.ts: it comes with the connection.',
+  },
+];
+
+/** The files where a part is loaded and not lost: a page that does not open says so, and a click can be repeated. */
+const BY_THEMSELVES = [
+  'src/app/**/*.routes.ts',
+  'src/app/**/*.i18n.ts',
+  'src/app/app.config.ts',
+  'src/app/core/shell/features.ts',
+  'src/app/core/i18n/i18n.ts',
+  'src/app/core/lazy-card.ts',
+  'src/app/core/calendar/calendar.ts',
+  'src/app/ui/date-input.ts',
 ];
 
 module.exports = tseslint.config(
@@ -124,7 +149,7 @@ module.exports = tseslint.config(
         ...NO_I18N_KEY_CASTS,
         ...NO_BROWSER_CLOCK,
         ...NO_FETCH,
-        ...NO_LOST_TEXTS,
+        ...NO_LOST_PARTS,
       ],
     },
   },
@@ -137,7 +162,7 @@ module.exports = tseslint.config(
         NO_COMPONENT_STYLES,
         ...NO_I18N_KEY_CASTS,
         ...NO_BROWSER_CLOCK,
-        ...NO_LOST_TEXTS,
+        ...NO_LOST_PARTS,
       ],
     },
   },
@@ -150,7 +175,27 @@ module.exports = tseslint.config(
         ...NO_I18N_KEY_CASTS,
         ...NO_BROWSER_CLOCK,
         ...NO_FETCH,
-        ...NO_LOST_TEXTS,
+        ...NO_LOST_PARTS,
+        ...NO_BARE_NAVIGATION,
+      ],
+    },
+  },
+  {
+    // The routes, the dictionaries by language, the start of the app, the one place that asks again, and the calendar, which a click opens again.
+    files: BY_THEMSELVES,
+    rules: {
+      'no-restricted-syntax': ['error', NO_COMPONENT_STYLES, ...NO_I18N_KEY_CASTS, ...NO_BROWSER_CLOCK, ...NO_FETCH],
+    },
+  },
+  {
+    files: ['src/app/core/{auth,account,notifications}/**/*.{routes,i18n}.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        NO_COMPONENT_STYLES,
+        ...NO_I18N_KEY_CASTS,
+        ...NO_BROWSER_CLOCK,
+        ...NO_FETCH,
         ...NO_BARE_NAVIGATION,
       ],
     },
@@ -159,7 +204,7 @@ module.exports = tseslint.config(
     // An options list replaces the one above, it does not add to it.
     files: ['src/app/core/browser-clock.ts'],
     rules: {
-      'no-restricted-syntax': ['error', NO_COMPONENT_STYLES, ...NO_I18N_KEY_CASTS, ...NO_FETCH, ...NO_LOST_TEXTS],
+      'no-restricted-syntax': ['error', NO_COMPONENT_STYLES, ...NO_I18N_KEY_CASTS, ...NO_FETCH, ...NO_LOST_PARTS],
     },
   },
   {

@@ -1,5 +1,5 @@
 import { NgComponentOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, Type, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SyncRun } from '../../../gen/schulkern/core/v1/adapters';
 import { AuditEntry, EnrolmentStanding, GetDashboardResponse, PersonKind } from '../../../gen/schulkern/core/v1/people';
@@ -10,6 +10,7 @@ import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { longDate } from '../format/local-date';
 import { I18n, I18nKey } from '../i18n/i18n';
+import { lazyCard } from '../lazy-card';
 import { SessionStore } from '../rpc/session.store';
 import { deviceChange } from './device-audit';
 import { familyChange } from './family-audit';
@@ -154,41 +155,26 @@ export class DashboardPage {
   /** The open work of the rows that the enabled features add. */
   protected readonly todos = inject(OfficeTodos);
   /** The open requests for other half-days (milestone 5B; UJ-02.S1), a row of the feature schedules: the school admin's only. */
-  protected readonly halfDaysRow = signal<Type<unknown> | null>(null);
+  protected readonly halfDaysRow = lazyCard(
+    async () => (await import('../../features/schedules/open-requests.row')).OpenScheduleRequests,
+    () => this.session.view() === Role.ROLE_SCHOOL_ADMIN && this.session.features().includes('schedules'),
+  );
   /** The to-dos after a revoked health consent (slice 6A.1; UJ-06.E5), a row of the feature health: the school admin's only. */
-  protected readonly healthRow = signal<Type<unknown> | null>(null);
+  protected readonly healthRow = lazyCard(
+    async () => (await import('../../features/health/open-flags.row')).OpenSafetyFlags,
+    () => this.session.view() === Role.ROLE_SCHOOL_ADMIN && this.session.features().includes('health'),
+  );
 
   /** The reports and printed lists of the emergency list (slice 9B.16; UJ-06.S81, S84), rows of the feature health: the office's. */
-  protected readonly emergencyListRow = signal<Type<unknown> | null>(null);
+  protected readonly emergencyListRow = lazyCard(
+    async () => (await import('../../features/health/list-tasks.row')).EmergencyListTasks,
+    () => this.session.features().includes('health'),
+  );
 
   /** The undeliverable addresses (UJ-17.S16); 0 hides the row. */
   protected readonly undeliverable = computed(() => this.data()?.undeliverable ?? 0);
 
   constructor() {
-    effect(() => {
-      const mine = this.session.view() === Role.ROLE_SCHOOL_ADMIN && this.session.features().includes('schedules');
-      if (!mine) this.halfDaysRow.set(null);
-      else if (!untracked(this.halfDaysRow)) {
-        void import('../../features/schedules/open-requests.row').then((m) =>
-          this.halfDaysRow.set(m.OpenScheduleRequests),
-        );
-      }
-    });
-    effect(() => {
-      const mine = this.session.view() === Role.ROLE_SCHOOL_ADMIN && this.session.features().includes('health');
-      if (!mine) this.healthRow.set(null);
-      else if (!untracked(this.healthRow)) {
-        void import('../../features/health/open-flags.row').then((m) => this.healthRow.set(m.OpenSafetyFlags));
-      }
-    });
-    effect(() => {
-      if (!this.session.features().includes('health')) this.emergencyListRow.set(null);
-      else if (!untracked(this.emergencyListRow)) {
-        void import('../../features/health/list-tasks.row').then((m) =>
-          this.emergencyListRow.set(m.EmergencyListTasks),
-        );
-      }
-    });
     let latest = 0;
     effect(() => {
       this.api.changes();

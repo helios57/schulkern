@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  Signal,
   Type,
   computed,
   effect,
@@ -43,6 +44,7 @@ import { SaveNote } from './save-note';
 import { SettingsApi } from './settings.api';
 import { PEOPLE_EVENT } from '../people/people.api';
 import { EventStream } from '../rpc/events';
+import { lazyCard } from '../lazy-card';
 import { SessionStore } from '../rpc/session.store';
 import { DAY_SHORT, gridSummary } from './time-windows';
 import { PALETTE, PALETTE_NAMES } from './palette';
@@ -343,25 +345,49 @@ export class SettingsPage {
   });
 
   /** *Mittagstisch*, the lunch settings of the feature meals: loaded only when it is on (slice 3A.2; UJ-03.S12; ADR-24). */
-  protected readonly mealsPanel = signal<Type<unknown> | null>(null);
+  protected readonly mealsPanel = this.cardOf('meals', async () => {
+    const [m] = await Promise.all([import('../../features/meals/settings-card'), loadStyles(mealsCss)]);
+    return m.MealSettingsCard;
+  });
 
   /** *Wochenstunden* per level, a part of the feature epochs: loaded only when it is on (slice 2D.25; UJ-17.S83; ADR-24). */
-  protected readonly bandsPanel = signal<Type<unknown> | null>(null);
+  protected readonly bandsPanel = this.cardOf(
+    'epochs',
+    async () => (await import('../../features/epochs/office/level-bands-panel')).LevelBandsPanel,
+  );
   /** *Reflexion*, a part of the feature epochs too (slice 2F.11; UJ-17.S94). */
-  protected readonly reflectionPanel = signal<Type<unknown> | null>(null);
+  protected readonly reflectionPanel = this.cardOf(
+    'epochs',
+    async () => (await import('../../features/epochs/office/reflection-panel')).ReflectionPanel,
+  );
   /** *Erinnerungen an offene Abschlüsse*, the same (slice 2F.10; UJ-17.S91). */
-  protected readonly remindersPanel = signal<Type<unknown> | null>(null);
+  protected readonly remindersPanel = this.cardOf(
+    'epochs',
+    async () => (await import('../../features/epochs/office/completion-reminders-panel')).CompletionRemindersPanel,
+  );
   /** *Gesundheitsangaben*, the settings of the feature health: loaded only when it is on (slice 6A.1; ADR-24). */
-  protected readonly healthPanel = signal<Type<unknown> | null>(null);
+  protected readonly healthPanel = this.cardOf(
+    'health',
+    async () => (await import('../../features/health/settings-panel')).HealthSettingsPanel,
+  );
 
   /** *Halbtage*, a part of the feature schedules: loaded only when it is on (milestone 5B; UJ-02.S30; ADR-24). */
-  protected readonly halfDaysCard = signal<Type<unknown> | null>(null);
+  protected readonly halfDaysCard = this.cardOf('schedules', async () => {
+    const [m] = await Promise.all([import('../../features/schedules/half-days-card'), loadStyles(schedulesCss)]);
+    return m.HalfDaysCard;
+  });
 
   /** *Kommunikation*, the settings of the feature comm: loaded only when it is on (slice 8A.1; ADR-24). */
-  protected readonly commPanel = signal<Type<unknown> | null>(null);
+  protected readonly commPanel = this.cardOf('comm', async () => {
+    const [m] = await Promise.all([import('../../features/comm/settings-card'), loadStyles(commCss)]);
+    return m.CommSettingsCard;
+  });
 
   /** *Jahresbericht: Vorlagen*, a part of the feature learning: loaded only when it is on (slice 6B.2; UJ-02.S80; ADR-24). */
-  protected readonly yearReportCard = signal<Type<unknown> | null>(null);
+  protected readonly yearReportCard = this.cardOf(
+    'learning',
+    async () => (await import('../../features/learning/year-report-card')).YearReportCard,
+  );
 
   protected readonly calendarCheck = computed(() => checkCalendar(this.calendar()));
   protected readonly calendarErrors = computed<CalendarErrors>(() => this.calendarCheck().errors);
@@ -371,55 +397,16 @@ export class SettingsPage {
     DAILY_LINKS.filter((l) => !l.feature || this.session.features().includes(l.feature)),
   );
 
+  /** The card of a feature: loaded only while it is on. */
+  private cardOf(feature: string, load: () => Promise<Type<unknown>>): Signal<Type<unknown> | null> {
+    return lazyCard(load, () => this.session.features().includes(feature));
+  }
+
   constructor() {
     inject(WayBack).keep('settings.year', this.chosenYear);
     this.api.load().catch((error: unknown) => {
       console.warn('the settings did not load', error);
       this.failed.set(true);
-    });
-    effect(() => {
-      if (this.session.features().includes('epochs') && !untracked(this.bandsPanel)) {
-        void import('../../features/epochs/office/level-bands-panel').then((m) =>
-          this.bandsPanel.set(m.LevelBandsPanel),
-        );
-        void import('../../features/epochs/office/reflection-panel').then((m) =>
-          this.reflectionPanel.set(m.ReflectionPanel),
-        );
-        void import('../../features/epochs/office/completion-reminders-panel').then((m) =>
-          this.remindersPanel.set(m.CompletionRemindersPanel),
-        );
-      }
-    });
-    effect(() => {
-      if (this.session.features().includes('schedules') && !untracked(this.halfDaysCard)) {
-        void Promise.all([import('../../features/schedules/half-days-card'), loadStyles(schedulesCss)]).then(([m]) =>
-          this.halfDaysCard.set(m.HalfDaysCard),
-        );
-      }
-    });
-    effect(() => {
-      if (this.session.features().includes('comm') && !untracked(this.commPanel)) {
-        void Promise.all([import('../../features/comm/settings-card'), loadStyles(commCss)]).then(([m]) =>
-          this.commPanel.set(m.CommSettingsCard),
-        );
-      }
-    });
-    effect(() => {
-      if (this.session.features().includes('meals') && !untracked(this.mealsPanel)) {
-        void Promise.all([import('../../features/meals/settings-card'), loadStyles(mealsCss)]).then(([m]) =>
-          this.mealsPanel.set(m.MealSettingsCard),
-        );
-      }
-    });
-    effect(() => {
-      if (this.session.features().includes('learning') && !untracked(this.yearReportCard)) {
-        void import('../../features/learning/year-report-card').then((m) => this.yearReportCard.set(m.YearReportCard));
-      }
-    });
-    effect(() => {
-      if (this.session.features().includes('health') && !untracked(this.healthPanel)) {
-        void import('../../features/health/settings-panel').then((m) => this.healthPanel.set(m.HealthSettingsPanel));
-      }
     });
     // The next year is gone (or none was made): the card shows the current year again.
     effect(() => {

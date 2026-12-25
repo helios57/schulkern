@@ -21,7 +21,7 @@ export class ReportSlot {
   private readonly session = inject(SessionStore);
   readonly studentId = input('');
   protected readonly inputs = computed(() => (this.studentId() ? { studentId: this.studentId() } : {}));
-  protected readonly line = lazyCard(
+  protected readonly line = lazyCard<unknown>(
     () =>
       untracked(this.studentId)
         ? import('../../features/learning/student-reports').then((m) => m.StudentReports)
