@@ -113,7 +113,7 @@ func schoolOf(ctx context.Context, tx pgx.Tx, now time.Time, ids []string) (scho
 	}
 	var x people.ListedStudent
 	if _, err := pgx.ForEachRow(rows, []any{&x.ID, &x.FirstName, &x.LastName}, func() error {
-		c.pupils[x.ID] = pupil{ListedStudent: x, left: left[x.ID]}
+		c.pupils[x.ID] = pupil{ListedStudent: x, left: left[x.ID].Last}
 		return nil
 	}); err != nil {
 		return c, err

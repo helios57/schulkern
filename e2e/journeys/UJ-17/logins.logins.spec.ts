@@ -16,9 +16,11 @@ import {
   serviceIds,
 } from '../../fixtures/logins';
 import { signIn, storedFactor, useSession } from '../../fixtures/login';
+import { createNextYear, importRoster } from '../../fixtures/next-school-year';
 import { noraAccepts } from '../../fixtures/planner';
 import { PETRA } from '../../fixtures/deputy';
 import { seed } from '../../fixtures/seed';
+import { enter, onDay } from '../../fixtures/year-report';
 
 // UJ-17.S130 to S136, S138, S139, E130, E132, E134, E138, E139: the logins of the children for the external services of the school (issue #398, feature logins; boards Logins,
 // LoginEntry, LoginServices, LoginLog, LoginSlipPdf). Karin Tobler, Andrea Brunner and Lukas Meier use the sessions of the setup project; everybody else
@@ -558,24 +560,30 @@ test.describe('UJ-17 the logins of the children', () => {
     newPage,
     shot,
   }) => {
-    // No next school year is entered, so nobody comes back: from the 91st day on every child counts as gone.
-    await server.clock.set('2027-10-05T08:00:00+02:00');
-    await server.quiesce();
-    storedFactor(server, 'karin', seed.people.karin.email);
-    await signIn(page, server, mail, seed.people.karin.email);
+    // The new school year is imported without her. A month after it began that is certain.
+    await useSession(page, 'karin');
+    await createNextYear(page, server);
+    await onDay(server, '2027-08-17T08:00:00+02:00');
+    await enter(page, server, mail, seed.people.karin.email);
+    await importRoster(page, ['Norah Keller']);
+    await openLogins(page);
+    await expect(row(page, 'Keller Norah')).toBeVisible();
+    await expect(row(page, 'Keller Norah').getByTestId('logins.row.left')).toHaveCount(0);
+    await onDay(server, '2027-09-16T08:00:00+02:00');
+    await enter(page, server, mail, seed.people.karin.email);
     await openLogins(page);
     const nora = row(page, 'Keller Norah');
     await expect(nora.getByTestId('logins.row.left')).toHaveText('Ausgetreten am 02.07.2027');
     const part = await openChild(page, 'Keller Norah', LOGINS.account);
-    await expect(nora.getByTestId('logins.row.deleted')).toContainText('werden am 31.10.2027 gelöscht');
+    await expect(nora.getByTestId('logins.row.deleted')).toContainText('werden am 16.10.2027 gelöscht');
     await part.getByTestId('login.reveal').click();
     await expect(part.getByTestId('login.text').nth(1)).toHaveText(LOGINS.nora.covered);
     await shot('UJ-17.E138', 'Logins');
     const coach = await newPage();
-    storedFactor(server, 'lukas', lukas.email);
-    await signIn(coach, server, mail, lukas.email);
+    await enter(coach, server, mail, lukas.email);
     await openLogins(coach);
-    await expect(coach.getByTestId('logins.noHit')).toBeVisible();
+    await expect(coach.getByTestId('logins.row').first()).toBeVisible();
+    await expect(row(coach, 'Keller Norah')).toHaveCount(0);
   });
 });
 

@@ -48,7 +48,16 @@ func TestAt(t *testing.T) {
 		for _, x := range []string{leo, norah, mael} {
 			state := " -"
 			if last, ok := left[x]; ok {
-				state = " left " + last.Format(time.DateOnly)
+				state = " left " + last.Last.Format(time.DateOnly)
+			}
+			since := attending.Left{}.Since
+			if x == mael {
+				since = time.Date(2027, 3, 1, 0, 0, 0, 0, time.UTC)
+			} else if day >= "2027-09" {
+				since = at // the day she counts as gone is asked for on that day alone
+			}
+			if last, ok := left[x]; ok && !last.Since.Equal(since) {
+				t.Errorf("%s: gone since %s", day, last.Since.Format(time.DateOnly))
 			}
 			if on, ok := here[x]; ok {
 				state = " here " + on.Format(time.DateOnly)

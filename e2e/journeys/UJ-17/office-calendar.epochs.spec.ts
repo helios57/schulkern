@@ -17,10 +17,12 @@ import {
 } from '../../fixtures/calendar';
 import { writeOfferings, withRpc } from '../../fixtures/catalog';
 import { bytesOf, downloadOf } from '../../fixtures/exports';
-import { signIn, storedFactor, useSession } from '../../fixtures/login';
+import { signIn, useSession } from '../../fixtures/login';
+import { importRoster } from '../../fixtures/next-school-year';
 import { JOURNEY_DAY } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
+import { enter, onDay } from '../../fixtures/year-report';
 
 // UJ-17.S44: the calendar of another person from the office (slice 5A.4, board Exports, feature epochs because a teacher's
 // calendar holds her offerings). The day is the journey's, 2026-10-06.
@@ -196,15 +198,20 @@ test.describe('UJ-17 the calendars of other people', () => {
     await server.quiesce();
     expect(timed(await feedEvents(second))).toEqual([]);
 
-    // The new year has begun and he is not enrolled: the link is dead, and the office can still replace it.
-    await server.clock.set('2027-08-16T08:00:00+02:00');
-    await server.quiesce();
+    // The new year begins without a class, then everybody but him and Jonas Flury is imported: still nobody has left.
+    await onDay(server, '2027-08-17T08:00:00+02:00');
+    expect(timed(await feedEvents(second))).toEqual([]);
+    await enter(page, server, mail, seed.people.karin.email);
+    await importRoster(page, ['Leo Keller', 'Jonas Flury']);
+    expect((await fetchFeed(second)).status).toBe(200);
+    // A month later that is certain: the link is dead, and the office can still replace it.
+    await onDay(server, '2027-09-16T08:00:00+02:00');
     expect((await fetchFeed(second)).status).toBe(404);
-    storedFactor(server, 'karin', seed.people.karin.email);
-    await signIn(page, server, mail, seed.people.karin.email);
+    await enter(page, server, mail, seed.people.karin.email);
     await page.goto('/exports');
     await page.getByTestId('calendars.group.students').click();
-    await expect(page.getByTestId('calendars.count')).toHaveText('1 von 1 angezeigt');
+    // The 52 of the file (Levin Kaufmann is missing in it too), and Leo, who has a link.
+    await expect(page.getByTestId('calendars.count')).toHaveText('6 von 53 angezeigt');
     const left = await rowOf(page, 'leo kel', 'Leo Keller');
     await expect(left.getByTestId('calendars.meta')).toHaveText('Zurzeit nicht eingeschrieben · Abo-Link aktiv');
     await left.getByTestId('calendars.feed').click();

@@ -20,15 +20,15 @@ import (
 var overSQL = `CASE WHEN EXISTS (SELECT 1 FROM student_enrollments x WHERE x.student_id = s.student_id) THEN s.student_id = ANY($2::uuid[])
 	ELSE (l.updated_at AT TIME ZONE 'Europe/Zurich')::date + ` + strconv.Itoa(KeepDays) + ` <= $1::date END`
 
-// goneFor are the children, all or those of the IDs, whose last day is KeepDays over. Who has left is for attending.At to say.
+// goneFor are the children, all or those of the IDs, who count as gone since KeepDays. Who has left is for attending.At to say.
 func goneFor(ctx context.Context, db attending.Querier, today time.Time, ids ...string) ([]string, error) {
 	_, left, err := attending.At(ctx, db, today, ids...)
 	if err != nil {
 		return nil, err
 	}
 	out := []string{}
-	for id, last := range left {
-		if !last.AddDate(0, 0, 1+KeepDays).After(today) {
+	for id, x := range left {
+		if !x.Since.AddDate(0, 0, KeepDays).After(today) {
 			out = append(out, id)
 		}
 	}

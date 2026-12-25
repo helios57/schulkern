@@ -14,8 +14,8 @@ type Pupil struct {
 	Day time.Time
 }
 
-// WhoIsHere returns the children who are at the school, by last name, and the last day of those who have left it, by the ID (attending.At).
-func WhoIsHere(ctx context.Context, db Querier, today time.Time) (here []Pupil, left map[string]time.Time, err error) {
+// WhoIsHere returns the children who are at the school, by last name, and those who have left it, by the ID (attending.At).
+func WhoIsHere(ctx context.Context, db Querier, today time.Time) (here []Pupil, left map[string]attending.Left, err error) {
 	days, left, err := attending.At(ctx, db, today)
 	if err != nil {
 		return nil, nil, err

@@ -92,7 +92,9 @@ func TestRights_personChildTime(t *testing.T) {
 		// The import of the new classes is not over: nobody has left.
 		{"in the new year, before Jonas is in it", func(s *site) { s.nextYear(s.nora, s.leo, s.mael); s.at(2027, 9, 15) }, []row{
 			{"Karin Tobler", "rw rw rw rw"}, {"Lukas Meier", "rw rw rw rw"}, {"Jonas Flury", "- r - -"}}},
-		{"30 days into the new year, without Jonas", func(s *site) { s.nextYear(s.nora, s.leo, s.mael); s.at(2027, 9, 16) }, []row{{"Karin Tobler", "rw - rw rw"}}},
+		{"30 days into the new year, without Jonas", func(s *site) { s.nextYear(s.nora, s.leo, s.mael); s.at(2027, 9, 16) }, []row{
+			{"Karin Tobler", "rw rw rw rw"}, {"Lukas Meier", "rw - rw rw"}}},
+		{"60 days into it", func(s *site) { s.nextYear(s.nora, s.leo, s.mael); s.at(2027, 10, 16) }, []row{{"Karin Tobler", "rw - rw rw"}}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			s := newSite(t)

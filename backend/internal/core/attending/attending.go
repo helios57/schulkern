@@ -19,12 +19,15 @@ type Querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
+// Left is a child who has left: her last day, and the first day on which that is certain, from which on a time that begins with her leaving is counted.
+type Left struct{ Last, Since time.Time }
+
 // At is the one answer to who is at the school and who has left it, for what somebody loses with the last day of a child; with IDs it is about these
 // alone. A last day within the school year is one that was entered, and she has left after it. When her enrolment ended with the year, she has left only
 // once the next one is settled (SettledDays): in the summer, before anybody is enrolled anew, and between the first and the last import of the classes
 // she is here. here holds the day whose class, level and coach are hers: today, or her last day while nobody can tell yet that she has left. left holds
-// the last day of who has. A child who was never enrolled up to today is in neither. It works out no level, so it is cheap to ask.
-func At(ctx context.Context, db Querier, today time.Time, students ...string) (here, left map[string]time.Time, err error) {
+// who has. A child who was never enrolled up to today is in neither. It works out no level, so it is cheap to ask.
+func At(ctx context.Context, db Querier, today time.Time, students ...string) (here map[string]time.Time, left map[string]Left, err error) {
 	if len(students) == 0 {
 		students = nil // an empty list is about everybody too
 	}
@@ -44,18 +47,19 @@ func At(ctx context.Context, db Querier, today time.Time, students ...string) (h
 		latest AS (SELECT DISTINCT ON (student_id) student_id, year, until FROM enrolled
 			WHERE since <= $1::date AND ($3::uuid[] IS NULL OR student_id = ANY($3::uuid[])) ORDER BY student_id, since DESC)
 		SELECT l.student_id::text, CASE WHEN l.until > $1::date THEN $1::date ELSE l.until - 1 END,
-		       l.until <= $1::date AND f.student_id IS NULL AND (l.until < y.until OR coalesce(y.settled <= $1::date, false))
+		       l.until <= $1::date AND f.student_id IS NULL AND (l.until < y.until OR coalesce(y.settled <= $1::date, false)),
+		       CASE WHEN l.until < y.until THEN l.until ELSE greatest(l.until, coalesce(y.settled, l.until)) END
 		FROM latest l JOIN years y ON y.year = l.year LEFT JOIN coming f ON f.student_id = l.student_id`, today.Format(time.DateOnly), SettledDays, students)
 	if err != nil {
 		return nil, nil, fmt.Errorf("attending: reading who is at the school: %w", err)
 	}
-	here, left = map[string]time.Time{}, map[string]time.Time{}
+	here, left = map[string]time.Time{}, map[string]Left{}
 	var id string
-	var day time.Time
+	var day, since time.Time
 	var gone bool
-	if _, err := pgx.ForEachRow(rows, []any{&id, &day, &gone}, func() error {
+	if _, err := pgx.ForEachRow(rows, []any{&id, &day, &gone, &since}, func() error {
 		if gone {
-			left[id] = day
+			left[id] = Left{day, since}
 		} else {
 			here[id] = day
 		}

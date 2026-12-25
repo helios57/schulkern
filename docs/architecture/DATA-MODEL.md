@@ -277,7 +277,7 @@ Each row becomes one `invoice_lines` item of kind `OPENING`; a row whose debtor,
 | `EVACUATION` | The alarms and drills with their lists, ticks and starts (`evacuation_*`): they belong to a day, not to a person | 2 years after the day of the alarm (a choice of the project, 2026-12-22, so that two yearly drills can be compared; no Swiss rule for such logs was found, unverified) | Delete; the date, the kind, the duration and the numbers stay |
 | `VISIT` | `visits`, `visit_told` | The end of the day of the visit | Delete |
 | `HEALTH` | Health profiles, support plans | Consent revoked, or exit + 1 year | Delete |
-| `LOGINS` | `student_logins`, `student_login_values` | 30 days after the child left (core `attending.At`): after her last day within the year, else once the next school year is settled without her | Delete, with an entry of the log |
+| `LOGINS` | `student_logins`, `student_login_values` | 30 days after the child left (core `attending.At`): after her last day within the year, else after the day on which the next school year is settled without her | Delete, with an entry of the log |
 | `ACADEMIC` | Confirmed plans, enrolments, module completions, learning and year reports, certificates | 10 years after exit (cantonal guidance) | Delete |
 | `FINANCIAL` | Invoices, credit notes, camt files, exports | 10 years after fiscal year end (GeBüV) | Blocked, then deleted |
 | `PAYROLL` | Pay profiles, payroll runs, payslips, payment files, salary certificates, withholding and AHV lists | 10 years after the end of the calendar year (Art. 958f OR, [ADR-28](../DECISIONS.md)) | Blocked, then deleted |

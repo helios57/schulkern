@@ -96,7 +96,7 @@ func DiagnosisRetention(ctx context.Context, pool *pgxpool.Pool, now time.Time) 
 	}
 	var due []string
 	for id, last := range left {
-		if !last.AddDate(years, 0, 1).After(duty.DayOf(now)) {
+		if !last.Last.AddDate(years, 0, 1).After(duty.DayOf(now)) {
 			due = append(due, id)
 		}
 	}

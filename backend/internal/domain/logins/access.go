@@ -16,8 +16,8 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/session"
 )
 
-// KeepDays is how long the logins of a child stay after she left the school (category LOGINS, DATA-MODEL §5): so long the office still finds them to
-// close the accounts at the services. After it nobody opens them any more, whether the nightly deletion has run or not.
+// KeepDays is how long the logins of a child stay after she left the school (category LOGINS, DATA-MODEL §5): so long, from the day she counts as gone,
+// the office still finds them to close the accounts at the services. After it nobody opens them any more, whether the nightly deletion has run or not.
 const KeepDays = 30
 
 // child is a student with what the caller may do with her logins now.
@@ -57,11 +57,12 @@ type why struct {
 	enteredBy string
 }
 
-// childrenSQL reads the children whose logins still exist on the day $1, all or those of $2; $3 and $4 are who has left and her last day (attending.At).
+// childrenSQL reads the children whose logins still exist on the day $1, all or those of $2; $3 to $5 are who has left,
+// her last day and the day since when that is certain (attending.At).
 var childrenSQL = `
 	SELECT s.student_id::text, s.first_name, s.last_name, c.class_id::text, c.name, coalesce(c.site_id::text, ''),
 	       coalesce(student_level_id(s.student_id, r.day, r.day)::text, ''), r.day, g.last,
-	       g.last + 1 + ` + strconv.Itoa(KeepDays) + `,
+	       g.since + ` + strconv.Itoa(KeepDays) + `,
 	       s.birth_date, coalesce(s.mobile, ''), coalesce(s.email::text, ''), s.preferred_locale
 	FROM students s
 	JOIN LATERAL (
@@ -70,8 +71,8 @@ var childrenSQL = `
 		ORDER BY CASE WHEN e.active_period @> $1::date THEN 0 WHEN lower(e.active_period) > $1::date THEN 1 ELSE 2 END,
 		         CASE WHEN lower(e.active_period) > $1::date THEN lower(e.active_period) END, lower(e.active_period) DESC LIMIT 1) r ON true
 	JOIN classes c ON c.class_id = r.class_id
-	LEFT JOIN unnest($3::uuid[], $4::date[]) AS g (id, last) ON g.id = s.student_id
-	WHERE (g.last IS NULL OR g.last + 1 + ` + strconv.Itoa(KeepDays) + ` > $1::date) AND (cardinality($2::uuid[]) = 0 OR s.student_id = ANY($2::uuid[]))
+	LEFT JOIN unnest($3::uuid[], $4::date[], $5::date[]) AS g (id, last, since) ON g.id = s.student_id
+	WHERE (g.last IS NULL OR g.since + ` + strconv.Itoa(KeepDays) + ` > $1::date) AND (cardinality($2::uuid[]) = 0 OR s.student_id = ANY($2::uuid[]))
 	ORDER BY lower(s.last_name), lower(s.first_name), s.student_id`
 
 // children is the one answer to "whose logins may she open now, and may she change them": every RPC, slip and list asks here, in the transaction
@@ -93,8 +94,11 @@ func (s *Service) children(ctx context.Context, db people.Querier, now time.Time
 	if err != nil {
 		return nil, fmt.Errorf("logins: reading the children: %w", err)
 	}
-	gone, last := attending.Days(left)
-	rows, err := db.Query(ctx, childrenSQL, command.ISO(today), ids, gone, last)
+	gone, last, since := []string{}, []time.Time{}, []time.Time{}
+	for id, x := range left {
+		gone, last, since = append(gone, id), append(last, x.Last), append(since, x.Since)
+	}
+	rows, err := db.Query(ctx, childrenSQL, command.ISO(today), ids, gone, last, since)
 	if err != nil {
 		return nil, fmt.Errorf("logins: reading the children: %w", err)
 	}
