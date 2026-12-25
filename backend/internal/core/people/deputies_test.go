@@ -12,8 +12,10 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/session"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
@@ -659,5 +661,57 @@ func TestCoachDeputy_byTheCoach(t *testing.T) {
 	}
 	if _, err := s.svc.GetOwnDeputies(s.as("UP-12"), &corev1.GetOwnDeputiesRequest{}); code(err) != codes.PermissionDenied {
 		t.Errorf("the secretary's own deputies: %v", err)
+	}
+}
+
+// An appointment for single coachees that is changed later: whoever left the coach meanwhile goes out of it without a question, and it never becomes one for
+// all of them. A reader asks whom she stands in for.
+func TestCoachDeputy_aChosenCoacheeLeaves(t *testing.T) {
+	s := newSite(t)
+	s.clock.Set(time.Date(2026, 11, 3, 9, 0, 0, 0, clock.Zurich))
+	lukas, petra, simon := s.user("Lukas", "Meier"), s.user("Petra", "Lang"), s.user("Simon", "Hunziker")
+	leo := s.ids(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)[0]
+	mael := s.ids(`SELECT student_id::text FROM students WHERE first_name = 'Mael' AND last_name = 'Wyss'`)[0]
+	set := func(n int, id string, last *commonv1.LocalDate, students ...string) (*corev1.CoachDeputy, error) {
+		out, err := s.svc.SetCoachDeputy(s.asTeacher(lukas), &corev1.SetCoachDeputyRequest{IdempotencyKey: key(n), DeputyId: id, CoachUserId: lukas, DeputyUserId: petra,
+			FirstDay: day(2026, 11, 3), LastDay: last, StudentIds: students})
+		return out.GetDeputy(), err
+	}
+	d, err := set(1, "", day(2026, 11, 6), leo, mael)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, today := context.Background(), time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC)
+	in, err := people.StandsInFor(ctx, s.pool, today, petra)
+	if err != nil || !in.Covers(lukas, leo) || in.Covers(lukas, s.ids(`SELECT student_id::text FROM students WHERE first_name = 'Tim' AND last_name = 'Aebi'`)[0]) || in.Covers(simon, leo) {
+		t.Errorf("whom she stands in for: %v %v", in, err)
+	}
+	if _, err := s.svc.MoveCoachees(s.as("UP-12"), &corev1.MoveCoacheesRequest{IdempotencyKey: key(2), StudentIds: []string{leo}, CoachUserId: simon}); err != nil {
+		t.Fatal(err)
+	}
+	if d, err = set(3, d.Id, day(2026, 11, 10), leo, mael); err != nil || !slices.Equal(d.StudentIds, []string{mael}) {
+		t.Errorf("without Leo: %v %v", d, err)
+	}
+	if _, err := set(4, d.Id, day(2026, 11, 11), leo); code(err) != codes.InvalidArgument || status.Convert(err).Message() != "student_ids" {
+		t.Errorf("only somebody who left: %v", err)
+	}
+	for name, id := range map[string]string{"no ID": "x", "an unknown one": key(50)} {
+		if _, err := s.svc.RemoveCoachDeputy(s.asTeacher(lukas), &corev1.RemoveCoachDeputyRequest{IdempotencyKey: key(5), DeputyId: id}); code(err) != codes.PermissionDenied {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	gone, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err := people.StandsInFor(gone, s.pool, today, petra); err == nil {
+		t.Error("whom she stands in for, without an answer of the database")
+	}
+	if _, err := people.DeputyFor(gone, s.pool, today, lukas, mael); err == nil {
+		t.Error("who stands in, without an answer of the database")
+	}
+	if _, err := s.svc.GetOwnDeputies(session.WithPrincipal(gone, session.Principal{UserID: lukas, Roles: authz.RoleTeacher}), &corev1.GetOwnDeputiesRequest{}); err == nil {
+		t.Error("his page, without an answer of the database")
+	}
+	if _, err := s.svc.GetOwnDeputies(ctx, &corev1.GetOwnDeputiesRequest{}); code(err) != codes.Unauthenticated {
+		t.Errorf("nobody: %v", err)
 	}
 }
