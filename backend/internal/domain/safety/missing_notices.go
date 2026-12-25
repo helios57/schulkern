@@ -13,7 +13,7 @@ import (
 )
 
 // KindMissing is a notice about a child who is missing after an alarm (subject the child, related the case), which nobody mutes. Params.Subject says what
-// happened, Before is "DRILL|14:21|Lernwil", After the state and the time of a late tick as "PRESENT|14:12" or how the case ended ("FOUND",
+// happened, Before is "DRILL|14:21|Lernwil", After the state and the time of a late tick as "PRESENT|14:12" ("|14:12" for one that was taken back) or how the case ended ("FOUND",
 // "WITH_PARENT", with "|untold" when the parents never heard of it), Message a name: who saw her, or with whom she is.
 const KindMissing = Name + ".missing"
 
@@ -26,6 +26,8 @@ const (
 	casePoliceWait = "police_wait"
 	caseWithParent = "with_parent"
 	caseSeen       = "seen"
+	caseUnseen     = "unseen"
+	caseUnreached  = "unreached"
 	caseClosed     = "closed"
 )
 
@@ -48,6 +50,12 @@ func tellCase(ctx context.Context, tx pgx.Tx, now time.Time, actor string, c *mi
 	if err != nil {
 		return err
 	}
+	_, err = tellThem(ctx, tx, now, actor, c, what, users)
+	return err
+}
+
+// tellThem writes one notice to each of the accounts; the answer are those that got it.
+func tellThem(ctx context.Context, tx pgx.Tx, now time.Time, actor string, c *missingCase, what string, users []string) ([]string, error) {
 	kind := emergency
 	if c.drill {
 		kind = drill
@@ -56,6 +64,8 @@ func tellCase(ctx context.Context, tx pgx.Tx, now time.Time, actor string, c *mi
 	switch what {
 	case caseSeen:
 		params.After, params.Message = c.seenState+"|"+clockAt(c.seenAt), c.seenBy
+	case caseUnseen:
+		params.After = "|" + c.unseen
 	case caseClosed:
 		params.After, params.Message = c.outcome, c.outcomeName
 		if c.parentsTold == nil {
@@ -63,14 +73,15 @@ func tellCase(ctx context.Context, tx pgx.Tx, now time.Time, actor string, c *mi
 		}
 	case caseWithParent:
 		if err := tx.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, actor).Scan(&params.Message); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	batch := notify.NewBatch(actor, now)
-	if _, err := batch.Add(ctx, tx, notify.Notice{Kind: KindMissing, SubjectKind: notify.SubjectStudent, SubjectID: c.student, RelatedID: c.id, Params: params}, users...); err != nil {
-		return err
+	told, err := batch.Add(ctx, tx, notify.Notice{Kind: KindMissing, SubjectKind: notify.SubjectStudent, SubjectID: c.student, RelatedID: c.id, Params: params}, users...)
+	if err != nil {
+		return nil, err
 	}
-	return batch.Close(ctx, tx)
+	return told, batch.Close(ctx, tx)
 }
 
 // casePath is the page of a case, for the staff and for the parents.
@@ -98,6 +109,11 @@ func renderMissing(l i18n.Locale, v notify.View) notify.Text {
 		key = i18n.NoticeMissingParents
 	case caseUndecided:
 		key = i18n.NoticeMissingUndecided
+	case caseUnreached:
+		key = i18n.NoticeMissingUnreached
+	case caseUnseen:
+		args["at"] = rest
+		key = i18n.NoticeMissingUnseen
 	case casePolice:
 		key = i18n.NoticeMissingPolice
 	case casePoliceWait:

@@ -128,6 +128,10 @@ message MissingCase {
   string closed_by = 30;
   // The numbers come when nobody has decided within the take-over time, and not before.
   bool numbers_later = 31;
+  // The parents should have been told, and nobody could be reached: somebody has to call.
+  bool nobody_reached = 32;
+  // The parents whom nothing reached, by name; never one whom a pickup restriction names. Empty for a guardian.
+  repeated string not_reached = 33;
 }
 
 // Which cases are open.

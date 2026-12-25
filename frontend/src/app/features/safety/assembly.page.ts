@@ -73,6 +73,7 @@ export class AssemblyPage {
       this.api.changes();
       this.desk.connected();
       const id = this.id();
+      this.desk.shown.set(id);
       if (id) untracked(() => void this.load(id));
     });
     // A start of this device has reached the school: its address is the one of the alarm.
@@ -90,6 +91,7 @@ export class AssemblyPage {
       }
     });
     inject(DestroyRef).onDestroy(() => {
+      this.desk.shown.set('');
       if (over) void this.desk.forget(over);
     });
   }
@@ -207,6 +209,8 @@ export class AssemblyPage {
   protected async finish(): Promise<void> {
     const view = this.view();
     if (!view || this.ending()) return;
+    // Something of this device is not there yet, or the list is not of now: she would end it on what she does not see.
+    if (!view.current) return this.wrong.set(this.i18n.t('alarm.end.off'));
     if (this.missing().people.length > 0 && !this.told().trim())
       return this.wrong.set(this.i18n.t('alarm.end.told.error'));
     this.ending.set(true);
@@ -252,7 +256,15 @@ export class AssemblyPage {
             id: p.id,
             text: fullText(this.i18n, p),
             child: p.who === EvacuationWho.EVACUATION_WHO_CHILD,
-            late: p.late ? this.i18n.t('alarm.late', { time: p.late.clock, name: p.late.by }) : '',
+            late: p.late
+              ? this.i18n.t(
+                  p.late.state === EvacuationState.EVACUATION_STATE_PRESENT ? 'alarm.late' : 'alarm.late.left',
+                  {
+                    time: p.late.clock,
+                    name: p.late.by,
+                  },
+                )
+              : '',
           })),
       mayAnswer: view.answer.mayAnswer,
     };

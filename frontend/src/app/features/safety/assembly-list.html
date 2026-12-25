@@ -1,3 +1,83 @@
+<ng-template #person let-x>
+  @if (isPresent(x.p)) {
+    <button
+      skButton
+      variant="soft"
+      class="sk-as-person"
+      aria-pressed="true"
+      [disabled]="quiet()"
+      [attr.aria-disabled]="rests(x.id) || null"
+      (click)="takeBack(x.p)"
+      data-e2e="alarm.untick"
+    >
+      <sk-icon name="check" />
+      <span class="sk-as-name"
+        ><strong>{{ x.name }}</strong
+        ><span class="sk-xs">{{ x.meta }}</span></span
+      >
+    </button>
+  } @else if (x.place === 'gone' && !isOpen(x.p)) {
+    <span class="sk-as-name sk-grow"
+      ><strong>{{ x.name }}</strong
+      ><span class="sk-xs sk-muted">{{ x.meta }}</span></span
+    >
+  } @else {
+    <button
+      skButton
+      class="sk-as-person"
+      aria-pressed="false"
+      [disabled]="quiet()"
+      [attr.aria-disabled]="rests(x.id) || null"
+      (click)="isThere(x.p)"
+      data-e2e="alarm.tick"
+    >
+      <span class="sk-as-box" aria-hidden="true"></span>
+      <span class="sk-as-name"
+        ><strong>{{ x.name }}</strong
+        ><span class="sk-xs sk-muted">{{ x.meta }}</span></span
+      >
+    </button>
+  }
+  @if (isPresent(x.p)) {
+    <!-- a tap on the row takes it back -->
+  } @else if (!isOpen(x.p)) {
+    <button
+      skButton
+      variant="ghost"
+      [disabled]="quiet()"
+      [attr.aria-disabled]="rests(x.id) || null"
+      [attr.aria-label]="i18n.t('alarm.back.label', { name: x.name })"
+      (click)="takeBack(x.p)"
+      data-e2e="alarm.back"
+    >
+      {{ i18n.t('alarm.back') }}
+    </button>
+  } @else if (x.place === 'missing') {
+    <button
+      skButton
+      variant="ghost"
+      [disabled]="quiet()"
+      [attr.aria-disabled]="rests(x.id) || null"
+      [attr.aria-label]="i18n.t('alarm.notHere.label', { name: x.name })"
+      (click)="isNotHere(x.p)"
+      data-e2e="alarm.notHere"
+    >
+      {{ i18n.t('alarm.notHere') }}
+    </button>
+  } @else {
+    <button
+      skButton
+      variant="ghost"
+      [disabled]="quiet()"
+      [attr.aria-disabled]="rests(x.id) || null"
+      [attr.aria-label]="i18n.t('alarm.lost.label', { name: x.name })"
+      (click)="isMissing(x.p)"
+      data-e2e="alarm.lost"
+    >
+      {{ i18n.t('alarm.lost') }}
+    </button>
+  }
+</ng-template>
 <section
   class="sk-card sk-vstack sk-vstack--tight"
   role="status"
@@ -37,6 +117,15 @@
       {{ i18n.t('attendance.unknown') }}
     </p>
   }
+  <!-- Always there, so that no row moves when it changes: how old the list is, and what the school does not have yet. -->
+  <p class="sk-sm sk-m0">
+    {{ i18n.t('alarm.asOf', { time: view().answer.clock }) }}
+    @if (desk.waiting() > 0) {
+      <strong data-e2e="alarm.waiting">{{
+        i18n.t(desk.waiting() === 1 ? 'alarm.waiting.one' : 'alarm.waiting.other', { n: desk.waiting() })
+      }}</strong>
+    }
+  </p>
 </section>
 
 @if (emergency()) {
@@ -61,14 +150,7 @@
 @if (!desk.connected()) {
   <div class="sk-banner" role="status" data-e2e="alarm.offline">
     <sk-icon name="alert" />
-    <span class="sk-grow sk-min0"
-      >{{ i18n.t('alarm.offline') }}
-      @if (desk.waiting() > 0) {
-        <strong data-e2e="alarm.waiting">{{
-          i18n.t(desk.waiting() === 1 ? 'alarm.waiting.one' : 'alarm.waiting.other', { n: desk.waiting() })
-        }}</strong>
-      }
-    </span>
+    <span class="sk-grow sk-min0">{{ i18n.t('alarm.offline') }} </span>
   </div>
 }
 @if (quiet()) {
@@ -81,7 +163,9 @@
       >
       @if (signedIn()) {
         <div class="sk-actions">
-          <button skButton (click)="end.emit()" data-e2e="alarm.quiet.end">{{ i18n.t('alarm.end') }}</button>
+          <button skButton [disabled]="endOff() !== ''" (click)="end.emit()" data-e2e="alarm.quiet.end">
+            {{ i18n.t('alarm.end') }}
+          </button>
           <button skButton variant="danger" (click)="restart.emit(0)" data-e2e="alarm.quiet.restart">
             {{ i18n.t('alarm.restart') }}
           </button>
@@ -144,43 +228,7 @@
     <ul class="sk-as-list" data-e2e="alarm.missing">
       @for (x of missing(); track x.id) {
         <li data-e2e="alarm.missing.person">
-          <button
-            skButton
-            class="sk-as-person"
-            aria-pressed="false"
-            [disabled]="quiet()"
-            (click)="isThere(x.p)"
-            data-e2e="alarm.tick"
-          >
-            <span class="sk-as-box" aria-hidden="true"></span>
-            <span class="sk-as-name"
-              ><strong>{{ x.name }}</strong
-              ><span class="sk-xs sk-muted">{{ x.meta }}</span></span
-            >
-          </button>
-          @if (x.named) {
-            <button
-              skButton
-              variant="ghost"
-              [disabled]="quiet()"
-              [attr.aria-label]="i18n.t('alarm.back.label', { name: x.name })"
-              (click)="takeBack(x.p)"
-              data-e2e="alarm.back"
-            >
-              {{ i18n.t('alarm.back') }}
-            </button>
-          } @else {
-            <button
-              skButton
-              variant="ghost"
-              [disabled]="quiet()"
-              [attr.aria-label]="i18n.t('alarm.notHere.label', { name: x.name })"
-              (click)="isNotHere(x.p)"
-              data-e2e="alarm.notHere"
-            >
-              {{ i18n.t('alarm.notHere') }}
-            </button>
-          }
+          <ng-container *ngTemplateOutlet="person; context: { $implicit: x }" />
         </li>
       }
     </ul>
@@ -193,30 +241,7 @@
     <ul class="sk-as-list">
       @for (x of g.people; track x.id) {
         <li data-e2e="alarm.beside.person">
-          <button
-            skButton
-            class="sk-as-person"
-            aria-pressed="false"
-            [disabled]="quiet()"
-            (click)="isThere(x.p)"
-            data-e2e="alarm.tick"
-          >
-            <span class="sk-as-box" aria-hidden="true"></span>
-            <span class="sk-as-name"
-              ><strong>{{ x.name }}</strong
-              ><span class="sk-xs sk-muted">{{ x.meta }}</span></span
-            >
-          </button>
-          <button
-            skButton
-            variant="ghost"
-            [disabled]="quiet()"
-            [attr.aria-label]="i18n.t('alarm.lost.label', { name: x.name })"
-            (click)="isMissing(x.p)"
-            data-e2e="alarm.lost"
-          >
-            {{ i18n.t('alarm.lost') }}
-          </button>
+          <ng-container *ngTemplateOutlet="person; context: { $implicit: x }" />
         </li>
       }
     </ul>
@@ -233,21 +258,7 @@
     <ul class="sk-as-list" data-e2e="alarm.there">
       @for (x of present(); track x.id) {
         <li data-e2e="alarm.there.person">
-          <button
-            skButton
-            variant="soft"
-            class="sk-as-person"
-            aria-pressed="true"
-            [disabled]="quiet()"
-            (click)="takeBack(x.p)"
-            data-e2e="alarm.untick"
-          >
-            <sk-icon name="check" />
-            <span class="sk-as-name"
-              ><strong>{{ x.name }}</strong
-              ><span class="sk-xs">{{ x.meta }}</span></span
-            >
-          </button>
+          <ng-container *ngTemplateOutlet="person; context: { $implicit: x }" />
         </li>
       }
     </ul>
@@ -259,25 +270,24 @@
     <ul class="sk-as-list" data-e2e="alarm.gone">
       @for (x of gone(); track x.id) {
         <li data-e2e="alarm.gone.person">
-          <span class="sk-as-name sk-grow"
-            ><strong>{{ x.name }}</strong
-            ><span class="sk-xs sk-muted">{{ x.meta }}</span></span
-          >
-          <button
-            skButton
-            variant="ghost"
-            [disabled]="quiet()"
-            [attr.aria-label]="i18n.t('alarm.back.label', { name: x.name })"
-            (click)="takeBack(x.p)"
-            data-e2e="alarm.back"
-          >
-            {{ i18n.t('alarm.back') }}
-          </button>
+          <ng-container *ngTemplateOutlet="person; context: { $implicit: x }" />
         </li>
       }
     </ul>
   </section>
 }
 @if (signedIn() && !quiet()) {
-  <button skButton block (click)="end.emit()" data-e2e="alarm.end">{{ i18n.t('alarm.end') }}</button>
+  <button
+    skButton
+    block
+    [disabled]="endOff() !== ''"
+    [attr.aria-describedby]="endOff() ? 'as-end-off' : null"
+    (click)="end.emit()"
+    data-e2e="alarm.end"
+  >
+    {{ i18n.t('alarm.end') }}
+  </button>
+  @if (endOff()) {
+    <p class="sk-sm sk-muted sk-m0" id="as-end-off" data-e2e="alarm.end.off">{{ endOff() }}</p>
+  }
 }

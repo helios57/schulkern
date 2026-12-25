@@ -272,7 +272,11 @@ type MissingCase struct {
 	// Who closed it; for WITH_PARENT the guardian.
 	ClosedBy string `protobuf:"bytes,30,opt,name=closed_by,json=closedBy,proto3" json:"closed_by,omitempty"`
 	// The numbers come when nobody has decided within the take-over time, and not before.
-	NumbersLater  bool `protobuf:"varint,31,opt,name=numbers_later,json=numbersLater,proto3" json:"numbers_later,omitempty"`
+	NumbersLater bool `protobuf:"varint,31,opt,name=numbers_later,json=numbersLater,proto3" json:"numbers_later,omitempty"`
+	// The parents should have been told, and nobody could be reached: somebody has to call.
+	NobodyReached bool `protobuf:"varint,32,opt,name=nobody_reached,json=nobodyReached,proto3" json:"nobody_reached,omitempty"`
+	// The parents whom nothing reached, by name; never one whom a pickup restriction names. Empty for a guardian.
+	NotReached    []string `protobuf:"bytes,33,rep,name=not_reached,json=notReached,proto3" json:"not_reached,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -522,6 +526,20 @@ func (x *MissingCase) GetNumbersLater() bool {
 		return x.NumbersLater
 	}
 	return false
+}
+
+func (x *MissingCase) GetNobodyReached() bool {
+	if x != nil {
+		return x.NobodyReached
+	}
+	return false
+}
+
+func (x *MissingCase) GetNotReached() []string {
+	if x != nil {
+		return x.NotReached
+	}
+	return nil
 }
 
 // Which cases are open.
@@ -1400,7 +1418,7 @@ const file_schulkern_safety_v1_missing_proto_rawDesc = "" +
 	"\rMissingNumber\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04role\x18\x02 \x01(\tR\x04role\x12\x14\n" +
-	"\x05phone\x18\x03 \x01(\tR\x05phone\"\x95\b\n" +
+	"\x05phone\x18\x03 \x01(\tR\x05phone\"\xdd\b\n" +
 	"\vMissingCase\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
@@ -1436,7 +1454,10 @@ const file_schulkern_safety_v1_missing_proto_rawDesc = "" +
 	"\aoutcome\x18\x1c \x01(\x0e2#.schulkern.safety.v1.MissingOutcomeR\aoutcome\x12\x16\n" +
 	"\x06closed\x18\x1d \x01(\tR\x06closed\x12\x1b\n" +
 	"\tclosed_by\x18\x1e \x01(\tR\bclosedBy\x12#\n" +
-	"\rnumbers_later\x18\x1f \x01(\bR\fnumbersLater\"\x16\n" +
+	"\rnumbers_later\x18\x1f \x01(\bR\fnumbersLater\x12%\n" +
+	"\x0enobody_reached\x18  \x01(\bR\rnobodyReached\x12\x1f\n" +
+	"\vnot_reached\x18! \x03(\tR\n" +
+	"notReached\"\x16\n" +
 	"\x14ListOpenCasesRequest\"O\n" +
 	"\x15ListOpenCasesResponse\x126\n" +
 	"\x05cases\x18\x01 \x03(\v2 .schulkern.safety.v1.MissingCaseR\x05cases\"0\n" +

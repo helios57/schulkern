@@ -1,4 +1,4 @@
-import { Injectable, Signal, computed, effect, inject, signal, untracked } from '@angular/core';
+import { DestroyRef, Injectable, Signal, computed, effect, inject, signal, untracked } from '@angular/core';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import {
   Evacuation,
@@ -34,6 +34,10 @@ export interface AlarmPort {
 export const SAFE = 'alarm';
 /** How long the list of an alarm stays on the device after it was read last. */
 export const LIST_MS = 12 * 60 * 60 * 1000;
+/** How long a call may take before it is given up and made again: every step counts once, however often it is sent. */
+const CALL_MS = 10_000;
+/** The pauses before what could not be sent or read is tried again while there is a connection; the last one goes on. */
+const AGAIN_MS = [1000, 2000, 4000, 8000, 15_000];
 /** How many ticks go out in one call. */
 const BATCH = 100;
 /** How long an alarm stays alive without a start or a tick, as on the server. */
@@ -101,6 +105,8 @@ export interface AlarmView {
   readonly people: readonly EvacuationPerson[];
   /** It has not reached the school yet: nobody was told. */
   readonly local: boolean;
+  /** What the page shows is what the school knows: connected, read without an error, and nothing of this device waits. */
+  readonly current: boolean;
 }
 
 interface Held {
@@ -131,6 +137,11 @@ export class AlarmDesk {
   private readonly moment = signal(0);
   private timer: ReturnType<typeof setTimeout> | undefined;
 
+  /** The alarms whose last read failed. */
+  private readonly behind = signal<ReadonlySet<string>>(new Set());
+  /** The alarm that a page shows: its own reads say what becomes of it. */
+  readonly shown = signal('');
+
   readonly connected = computed(() => this.port()?.connected() ?? false);
   /** How many ticks and starts the school does not have yet. */
   readonly waiting = computed(() => this.steps().filter((s) => !s.sent).length);
@@ -147,6 +158,17 @@ export class AlarmDesk {
     effect(() => {
       if (this.connected() && this.waiting() > 0) untracked(() => void this.flush());
     });
+    // What could not be sent or read while there is a connection is tried again, less and less often.
+    effect(() => {
+      const wanted = this.connected() && (this.waiting() > 0 || this.behind().size > 0);
+      if (wanted) untracked(() => this.again());
+      else {
+        clearTimeout(this.retry);
+        this.retry = undefined;
+        this.tries = 0;
+      }
+    });
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.retry));
     // A call that is on its way when the network goes is waited for in vain.
     effect(() => {
       if (!this.connected()) this.cut.forEach((end) => end());
@@ -164,13 +186,34 @@ export class AlarmDesk {
     });
   }
 
+  private retry: ReturnType<typeof setTimeout> | undefined;
+  private tries = 0;
+
+  private again(): void {
+    if (this.retry !== undefined) return;
+    this.retry = setTimeout(
+      () => {
+        this.retry = undefined;
+        if (!untracked(this.connected)) return;
+        void this.flush();
+        for (const id of untracked(this.behind)) void this.read(id).catch(() => undefined);
+        if (untracked(this.waiting) > 0 || untracked(this.behind).size > 0) this.again();
+      },
+      AGAIN_MS[Math.min(this.tries++, AGAIN_MS.length - 1)],
+    );
+  }
+
   private readonly cut = new Set<() => void>();
-  /** The answer of a call, or its loss as soon as the network goes. */
+  /** The answer of a call, or its loss as soon as the network goes, or when it takes too long. */
   private orCut<T>(call: Promise<T>): Promise<T> {
     let end: () => void = () => undefined;
+    const late = setTimeout(() => end(), CALL_MS);
     const gone = new Promise<never>((_, reject) => (end = () => reject(new Error('the network went'))));
     this.cut.add(end);
-    return Promise.race([call, gone]).finally(() => this.cut.delete(end));
+    return Promise.race([call, gone]).finally(() => {
+      clearTimeout(late);
+      this.cut.delete(end);
+    });
   }
 
   /** The signed-in area is there, or gone. */
@@ -189,10 +232,8 @@ export class AlarmDesk {
     return safe;
   }
 
-  /** The lists that came from the page before and that the school has not confirmed since. */
-  private readonly earlier = new Set<string>();
-  /** The alarms that run, as the school said last. */
-  private running: ReadonlySet<string> | undefined;
+  /** The alarms that run, as the school said last, and when it was asked. */
+  private running: { ids: ReadonlySet<string>; asked: number } | undefined;
 
   /** Takes up what the page before has left: its ticks wait on, and the list stands there without a network. */
   private async restore(): Promise<void> {
@@ -211,23 +252,27 @@ export class AlarmDesk {
       if (this.held().has(id)) continue;
       const at = new DataView(value.buffer, value.byteOffset).getFloat64(0);
       const local = steps.some((s) => s.kind === 'start' && s.id === id);
-      this.earlier.add(id);
       this.setHeld(id, { answer: GetEvacuationResponse.decode(value.subarray(8)), ran: ran(at), local });
     }
     this.safe.set(safe);
     this.over();
   }
 
-  /** The school says which alarms run: the list of another one that an earlier page has left goes. */
-  runs(ids: readonly string[]): void {
-    this.running = new Set(ids);
+  /** The school says which alarms run, asked at the time the page had run: the list of every other one goes from the device, unless it was read since. */
+  runs(ids: readonly string[], asked: number): void {
+    this.running = { ids: new Set(ids), asked };
     this.over();
   }
 
   private over(): void {
     if (!this.running) return;
-    for (const id of this.earlier)
-      if (!this.running.has(this.idOf(id)) && !this.held().get(id)?.local) void this.forget(id);
+    const { ids, asked } = this.running;
+    for (const [id, held] of untracked(this.held)) {
+      if (held.local || held.ran >= asked || held.answer.evacuation!.end || ids.has(this.idOf(id))) continue;
+      // The page that shows it says how it ended; the list goes from the store all the same.
+      if (this.idOf(untracked(this.shown)) !== this.idOf(id)) void this.forget(id);
+      else void this.read(id).catch(() => undefined);
+    }
   }
 
   /** The alarms that this device has a list of, the last one first. */
@@ -257,9 +302,15 @@ export class AlarmDesk {
   /** The time at the school, counted on from the last answer; the clock of the device alone could be wrong. */
   private schoolClock(): string {
     const ready = this.ready();
-    if (!ready) return zurichTime(deviceNow().toISOString());
-    const [h, m] = ready.lists.clock.split(':').map(Number) as [number, number];
-    const at = h * 60 + m + Math.floor((performance.now() - ready.ran) / 60_000);
+    const last = [
+      ...(ready ? [{ clock: ready.lists.clock, ran: ready.ran }] : []),
+      ...[...this.held().values()].map((h) => ({ clock: h.answer.clock, ran: h.ran })),
+    ]
+      .filter((x) => x.clock !== '')
+      .reduce<{ clock: string; ran: number } | undefined>((a, b) => (a && a.ran >= b.ran ? a : b), undefined);
+    if (!last) return zurichTime(deviceNow().toISOString());
+    const [h, m] = last.clock.split(':').map(Number) as [number, number];
+    const at = h * 60 + m + Math.floor((performance.now() - last.ran) / 60_000);
     return `${String(Math.floor(at / 60) % 24).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`;
   }
 
@@ -292,6 +343,7 @@ export class AlarmDesk {
       answer: { ...answer, counting: answer.counting || own.length > 0 },
       people,
       local: held.local,
+      current: !held.local && this.connected() && this.waiting() === 0 && !this.behind().has(known),
     };
   }
 
@@ -335,9 +387,16 @@ export class AlarmDesk {
           );
           const answer = await this.orCut(this.port()!.get(this.idOf(id)));
           await this.keep(answer);
-          // The answer was made after these had arrived.
+          // The answer was made after these had arrived; they go from the store only now that the list with them is in it.
           this.steps.update((list) => list.filter((s) => !there.has(s.id)));
+          if (there.size > 0) void this.store.removeSteps([...there]);
+          for (const [local, known] of this.became())
+            if (known === answer.evacuation!.id) void this.store.dropList(local);
+          this.mark(this.idOf(id), false);
         } while (mine.again);
+      } catch (error) {
+        if (lost(error)) this.mark(this.idOf(id), true);
+        throw error;
       } finally {
         this.reads.delete(id);
       }
@@ -345,9 +404,13 @@ export class AlarmDesk {
     return mine.run;
   }
 
+  private mark(id: string, behind: boolean): void {
+    if (untracked(this.behind).has(id) !== behind)
+      this.behind.update((all) => new Set(behind ? [...all, id] : [...all].filter((x) => x !== id)));
+  }
+
   private async keep(answer: GetEvacuationResponse): Promise<void> {
     const id = answer.evacuation!.id;
-    this.earlier.delete(id);
     if (!answer.evacuation!.end) {
       void this.store.keepApp();
       this.keepBelow(id, answer);
@@ -515,17 +578,20 @@ export class AlarmDesk {
         } catch (error) {
           if (lost(error)) break;
           // Whatever the server does not take it never will: one of several is found by sending each alone.
-          if (group.length > 1) gone = await this.sendEach(port, group as (Step & { kind: 'mark' })[]);
-          else {
+          if (group.length > 1) {
+            try {
+              gone = await this.sendEach(port, group as (Step & { kind: 'mark' })[]);
+            } catch {
+              break; // the network went meanwhile: all of them are sent again
+            }
+          } else {
             this.refused.set(error instanceof GrpcError ? error.message : 'internal');
             gone = group;
           }
         }
         const ids = group.map((s) => s.id);
         await this.safe()?.remove(ids);
-        void this.store.removeSteps(ids);
-        // The list that began here goes on under the ID of the school.
-        if (next.kind === 'start') void this.store.dropList(next.id);
+        if (gone.length > 0) void this.store.removeSteps(gone.map((s) => s.id));
         this.steps.update((list) =>
           list.filter((s) => !gone.includes(s)).map((s) => (ids.includes(s.id) ? { ...s, sent: true } : s)),
         );
@@ -574,10 +640,8 @@ export class AlarmDesk {
   async forget(id: string): Promise<void> {
     const known = this.idOf(id);
     this.held.update((m) => new Map([...m].filter(([k]) => k !== known && k !== id)));
-    for (const k of new Set([known, id])) {
-      this.earlier.delete(k);
-      void this.store.dropList(k);
-    }
+    for (const k of new Set([known, id])) void this.store.dropList(k);
+    this.mark(known, false);
     const safe = this.safe();
     await safe?.put(`list ${known}`, new Uint8Array());
   }

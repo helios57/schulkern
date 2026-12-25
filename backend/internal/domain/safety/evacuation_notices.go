@@ -53,13 +53,26 @@ func tellAlarm(ctx context.Context, tx pgx.Tx, now time.Time, actor string, a *a
 	if err != nil {
 		return err
 	}
+	// Whoever may not know of a missing child reads the numbers without her.
+	kept := map[string]int{}
+	if len(a.missed) > 0 {
+		rows, err := tx.Query(ctx, `SELECT u::text, count(*) FROM unnest($1::uuid[]) u, unnest($2::uuid[]) s WHERE pickup_restricted(s, u, daterange($3::date, NULL)) GROUP BY u`, users, a.missed, command.Today(now))
+		if err != nil {
+			return err
+		}
+		var id string
+		var n int
+		if _, err := pgx.ForEachRow(rows, []any{&id, &n}, func() error { kept[id] = n; return nil }); err != nil {
+			return err
+		}
+	}
 	params := notify.Params{Subject: what, Before: strings.Join([]string{a.kind, clockOf(a.started), a.day.Format("02.01.2006"), a.site}, "|")}
 	batch := notify.NewBatch(actor, now)
 	for _, id := range users {
 		params.After = ""
 		if a.ended != nil && !blind[id] {
-			params.After = strings.Join([]string{strconv.Itoa(a.total.children), strconv.Itoa(a.total.adults), strconv.Itoa(a.total.visits)}, "|")
-			if a.unknown && a.total.missing() == 0 {
+			params.After = strings.Join([]string{strconv.Itoa(a.total.children - kept[id]), strconv.Itoa(a.total.adults), strconv.Itoa(a.total.visits)}, "|")
+			if a.unknown && a.total.missing() == kept[id] {
 				params.After = "?"
 			}
 		}

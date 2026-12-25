@@ -44,7 +44,10 @@ import { afterText, seenText, toldText } from './missing-text';
       } @else {
         <h2 class="sk-h2 sk-m0" data-e2e="missing.card.title">
           {{
-            i18n.t(c.parentsWait ? 'missing.waits' : 'missing.missing', { name: c.fullName, className: c.className })
+            i18n.t(c.nobodyReached ? 'missing.unreached' : c.parentsWait ? 'missing.waits' : 'missing.missing', {
+              name: c.fullName,
+              className: c.className,
+            })
           }}
         </h2>
         <p class="sk-m0" data-e2e="missing.card.text">
@@ -58,13 +61,16 @@ import { afterText, seenText, toldText } from './missing-text';
         @if (seen(); as text) {
           <p class="sk-m0 sk-strong" data-e2e="missing.card.seen">{{ text }}</p>
         }
-        @if (c.parentsWait && c.police) {
+        @if (c.nobodyReached) {
+          <p class="sk-m0 sk-strong">{{ i18n.t('missing.unreached.call') }}</p>
+        }
+        @if (c.parentsWait && !c.nobodyReached && c.police) {
           <p class="sk-m0 sk-strong" data-e2e="missing.card.police">
             {{ i18n.t('missing.police.ask', { time: c.police, name: c.policeBy }) }}
           </p>
         }
         <div class="sk-actions">
-          @if (c.mayTell) {
+          @if (c.mayTell && !c.nobodyReached) {
             <button skButton variant="danger" [disabled]="busy()" (click)="tell()" data-e2e="missing.tell">
               {{ i18n.t('missing.tell') }}
             </button>

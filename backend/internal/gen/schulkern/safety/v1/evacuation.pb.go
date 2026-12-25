@@ -1830,7 +1830,9 @@ type GetEvacuationResponse struct {
 	// The reader may answer for whoever was open at the end.
 	MayAnswer bool `protobuf:"varint,12,opt,name=may_answer,json=mayAnswer,proto3" json:"may_answer,omitempty"`
 	// When *Kommen gleich* are expected, "HH:MM".
-	ComingFrom    string `protobuf:"bytes,13,opt,name=coming_from,json=comingFrom,proto3" json:"coming_from,omitempty"`
+	ComingFrom string `protobuf:"bytes,13,opt,name=coming_from,json=comingFrom,proto3" json:"coming_from,omitempty"`
+	// The time at the school when this was read, "HH:MM": what the page says is of then.
+	Clock         string `protobuf:"bytes,14,opt,name=clock,proto3" json:"clock,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1952,6 +1954,13 @@ func (x *GetEvacuationResponse) GetMayAnswer() bool {
 func (x *GetEvacuationResponse) GetComingFrom() string {
 	if x != nil {
 		return x.ComingFrom
+	}
+	return ""
+}
+
+func (x *GetEvacuationResponse) GetClock() string {
+	if x != nil {
+		return x.Clock
 	}
 	return ""
 }
@@ -2787,7 +2796,7 @@ const file_schulkern_safety_v1_evacuation_proto_rawDesc = "" +
 	"\x16MarkEvacuationResponse\x12\x19\n" +
 	"\btoo_late\x18\x01 \x03(\tR\atooLate\";\n" +
 	"\x14GetEvacuationRequest\x12#\n" +
-	"\revacuation_id\x18\x01 \x01(\tR\fevacuationId\"\xe6\x03\n" +
+	"\revacuation_id\x18\x01 \x01(\tR\fevacuationId\"\xfc\x03\n" +
 	"\x15GetEvacuationResponse\x12?\n" +
 	"\n" +
 	"evacuation\x18\x01 \x01(\v2\x1f.schulkern.safety.v1.EvacuationR\n" +
@@ -2807,7 +2816,8 @@ const file_schulkern_safety_v1_evacuation_proto_rawDesc = "" +
 	"\n" +
 	"may_answer\x18\f \x01(\bR\tmayAnswer\x12\x1f\n" +
 	"\vcoming_from\x18\r \x01(\tR\n" +
-	"comingFrom\"\xbe\x01\n" +
+	"comingFrom\x12\x14\n" +
+	"\x05clock\x18\x0e \x01(\tR\x05clock\"\xbe\x01\n" +
 	"\x14EndEvacuationRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12#\n" +
 	"\revacuation_id\x18\x02 \x01(\tR\fevacuationId\x12\x12\n" +

@@ -57,6 +57,7 @@ func (s *Attendance) MarkEvacuation(ctx context.Context, req *safetyv1.MarkEvacu
 		}
 		var day *onsite.Day
 		changed := false
+		late := map[string]bool{}
 		for _, m := range marks {
 			tapped, err := tappedAt(now, m.GetAgoMs())
 			if err != nil {
@@ -95,15 +96,26 @@ func (s *Attendance) MarkEvacuation(ctx context.Context, req *safetyv1.MarkEvacu
 			}
 			if a.ended == nil {
 				a.lastSign = later(a.lastSign, tapped)
-			} else if said := m.GetState(); said == statePresent || said == stateNotHere {
-				if err := seenLate(ctx, tx, now, a.id, student, p.UserID, storedState[said], tapped); err != nil {
-					return err
-				}
+			} else if student != "" {
+				late[student] = true
 			}
 			changed = true
 		}
 		if !changed {
 			return nil
+		}
+		if len(late) > 0 {
+			list, err := readPeople(ctx, tx, a)
+			if err != nil {
+				return err
+			}
+			for _, x := range list {
+				if late[x.student] {
+					if err := seenLate(ctx, tx, now, a.id, x, p.UserID); err != nil {
+						return err
+					}
+				}
+			}
 		}
 		if err := touch(ctx, tx, a); err != nil {
 			return err

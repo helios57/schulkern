@@ -58,6 +58,8 @@ export class StandbyPage {
       return; // still nobody there
     }
     const alarm = this.desk.all()[0];
-    this.document.location.assign(alarm && !alarm.local ? `/attendance/assembly/${alarm.alarm.id}` : '/');
+    // Without an alarm the page opens that she had asked for.
+    if (alarm) this.document.location.assign(`/attendance/assembly/${alarm.alarm.id}`);
+    else this.document.location.reload();
   }
 }

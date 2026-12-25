@@ -64,8 +64,10 @@ type alarm struct {
 	endedBy, told               string
 	expected, unanswered        int
 	total                       numbers
-	version                     int64
-	startedBy                   string
+	// missed are the children among the missing, once the alarm has ended.
+	missed    []string
+	version   int64
+	startedBy string
 }
 
 // numbers are those of the end.
@@ -137,8 +139,10 @@ type somebody struct {
 	state                  state
 	heads                  []tick
 	hint                   *time.Time
-	reported               bool
-	name                   string
+	// sight is what the ticks that arrived after the end say of her.
+	sight    *tick
+	reported bool
+	name     string
 }
 
 func (p *somebody) kind() onsite.Kind {
@@ -152,14 +156,20 @@ func (p *somebody) full() string {
 	return strings.TrimSpace(p.first + " " + p.last)
 }
 
-// missing: she was expected and nobody has ticked her, or somebody says that she is missing.
+// missing: somebody says that she is missing, or nobody has ticked her although she was expected, or was there in the drill before the emergency: whoever stood
+// at the assembly point then can be back in the house, whatever her standing.
 func (p *somebody) missing() bool {
-	return p.state == stateMissing || p.standing == expected && p.state == stateOpen
+	return p.state == stateMissing || p.state == stateOpen && (p.standing == expected || p.hint != nil)
 }
 
 // unsettled: she had just left or was about to come, and nobody has said anything about her.
 func (p *somebody) unsettled() bool {
-	return (p.standing == justLeft || p.standing == aboutToCome) && p.state == stateOpen
+	return (p.standing == justLeft || p.standing == aboutToCome) && p.state == stateOpen && p.hint == nil
+}
+
+// shown: whoever was added and taken back stands on no list, unless somebody saw her after the end.
+func (p *somebody) shown() bool {
+	return p.standing != added || p.missing() || p.state == statePresent || p.sight != nil
 }
 
 var states = map[string]state{"PRESENT": statePresent, "MISSING": stateMissing, "NOT_HERE": stateNotHere, "OPEN": stateOpen}
@@ -217,6 +227,7 @@ func readPeople(ctx context.Context, db command.Querier, a *alarm) ([]*somebody,
 		if was, heads := stand(before); was == statePresent {
 			p.hint = &heads[0].tapped
 		}
+		p.sight = sight(p.ticks, from)
 	}
 	slices.SortStableFunc(out, func(x, y *somebody) int {
 		return cmp.Or(cmp.Compare(x.kind(), y.kind()), strings.Compare(people.Sorted(x.name), people.Sorted(y.name)), strings.Compare(x.id, y.id))
@@ -304,10 +315,8 @@ func (p *somebody) wire() *safetyv1.EvacuationPerson {
 	if p.hint != nil {
 		out.Hint = clockOf(*p.hint)
 	}
-	for _, t := range p.ticks {
-		if t.late {
-			out.Late = t.wire()
-		}
+	if p.sight != nil {
+		out.Late = p.sight.wire()
 	}
 	return out
 }
@@ -333,6 +342,44 @@ func withoutNumbers(ctx context.Context, tx pgx.Tx, now time.Time, siteID string
 	today := command.Today(now)
 	closed, err := onsite.SitesOf(ctx, tx, kept, today, today)
 	return closed[siteID], err
+}
+
+// without returns the list without the children whom a pickup restriction keeps from the reader: her answers know nothing of them. They are on the list of a
+// site whose numbers she reads when they are there for a day only.
+func without(ctx context.Context, list []*somebody) []*somebody {
+	kept := people.LeftOut(ctx)
+	if again, ok := people.Again(ctx); ok {
+		kept = people.LeftOut(again)
+	}
+	if len(kept) == 0 {
+		return list
+	}
+	return slices.DeleteFunc(slices.Clone(list), func(p *somebody) bool { return slices.Contains(kept, p.student) })
+}
+
+// asRead gives an alarm that has ended the numbers of the reader, from whom children can be kept.
+func (a *alarm) asRead(ctx context.Context, tx pgx.Tx) error {
+	if a.ended == nil || len(people.LeftOut(ctx)) == 0 {
+		return nil
+	}
+	list, err := readPeople(ctx, tx, a)
+	if err != nil {
+		return err
+	}
+	a.recount(without(ctx, list))
+	return nil
+}
+
+func (a *alarm) recount(list []*somebody) {
+	a.total, a.expected, a.unanswered = count(list), 0, 0
+	for _, p := range list {
+		if p.standing == expected {
+			a.expected++
+		}
+		if p.missing() && p.answer == "" {
+			a.unanswered++
+		}
+	}
 }
 
 // asks is the name of whom a reader without numbers asks for them.
@@ -362,7 +409,12 @@ func (s *Attendance) ListRunningEvacuations(ctx context.Context, _ *safetyv1.Lis
 				if err != nil {
 					return err
 				}
-				out.Open = append(out.Open, a.wire(now, no, true))
+				if err := a.asRead(ctx, tx); err != nil {
+					return err
+				}
+				if a.unanswered > 0 {
+					out.Open = append(out.Open, a.wire(now, no, true))
+				}
 				continue
 			}
 			var mine bool
@@ -400,6 +452,9 @@ func (s *Attendance) GetEvacuation(ctx context.Context, req *safetyv1.GetEvacuat
 				return err
 			}
 		}
+		if a.ended != nil && len(people.LeftOut(ctx)) > 0 {
+			a.recount(without(ctx, list))
+		}
 		if out.NoNumbers, err = withoutNumbers(ctx, tx, now, a.siteID); err != nil {
 			return err
 		}
@@ -423,8 +478,7 @@ func (s *Attendance) GetEvacuation(ctx context.Context, req *safetyv1.GetEvacuat
 		}
 		out.Evacuation = a.wire(now, out.NoNumbers, told)
 		for _, x := range list {
-			// Whoever was added and taken back stands on no list.
-			if x.standing == added && (x.state == stateOpen || x.state == stateNotHere) && !slices.ContainsFunc(x.ticks, func(t tick) bool { return t.late }) {
+			if !x.shown() {
 				continue
 			}
 			out.People = append(out.People, x.wire())
@@ -435,6 +489,7 @@ func (s *Attendance) GetEvacuation(ctx context.Context, req *safetyv1.GetEvacuat
 			return err
 		}
 		out.Unknown, out.School, out.DayUntil, out.Reopened, out.ComingFrom = a.unknown, a.school, d.Ends, a.reopened(), a.comingFrom
+		out.Clock = clockOf(now)
 		out.MayAnswer = a.unanswered > 0 && !out.NoNumbers && (!a.notEnded || p.Roles.Has(authz.RoleSchoolAdmin))
 		return nil
 	})

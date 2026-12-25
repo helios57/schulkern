@@ -40,7 +40,8 @@ export class AlarmStore {
   private open: Promise<IDBDatabase> | undefined;
   private last: Promise<unknown> = Promise.resolve();
   private readonly written = signal(true);
-  private readonly app = signal(false);
+  /** The page was opened from the kept files (public/kept.js), or has kept them. */
+  private readonly app = signal(document.documentElement.hasAttribute('data-kept'));
 
   /** What waits here outlives the page, and the app opens again without a network: closing it loses nothing. */
   readonly safe = () => this.app() && this.written();
@@ -99,6 +100,7 @@ export class AlarmStore {
         const iv = crypto.getRandomValues(new Uint8Array(12));
         const params = { name: 'AES-GCM', iv, additionalData: this.bound() };
         const data = await crypto.subtle.encrypt(params, await this.key(db), value.slice());
+        if (this.sessionEnd.ended || alarmOwner() !== account) return false;
         const t = db.transaction([store, 'meta'], 'readwrite');
         const rows = t.objectStore(store);
         const old = await ask(rows.index('id').getKey(id));
@@ -160,8 +162,11 @@ export class AlarmStore {
 
   /** One after the other, in the order of the calls: a start stands before the ticks in it. */
   private queued<T>(work: (db: IDBDatabase) => Promise<T>, without: T): Promise<T> {
+    const { account } = this.owner;
     const run = this.last.then(async () => {
       try {
+        // She may have signed out while this waited: nothing of hers is written then, and no store begins anew.
+        if (this.sessionEnd.ended || alarmOwner() !== account) return without;
         return await work(await this.db());
       } catch (error) {
         console.warn('the alarm is only in the memory of this page', error);
@@ -231,20 +236,40 @@ export class AlarmStore {
     if (!own || !html.includes(own)) throw new Error('another version is out');
     const files = (window as { skFilesOf?: (start: string, locale: string) => string[] }).skFilesOf;
     if (!files) throw new Error('the build has no lists');
-    const all = new Set([...named, ...files('standby', this.i18n.locale()).map((f) => `/${f}`)]);
+    const all = new Set(['/kept.js', ...named, ...files('standby', this.i18n.locale()).map((f) => `/${f}`)]);
     const cache = await caches.open(APP_CACHE);
     await Promise.all(
       [...all].map(async (path) =>
-        (await cache.match(path)) && !path.endsWith('boot.js') ? undefined : cache.add(path),
+        (await cache.match(path)) && !/^\/(boot|kept)\.js$/.test(path) ? undefined : cache.add(path),
       ),
     );
-    await cache.put('/', index);
+    await cache.put('/', keptIndex(html, index.headers));
     for (const old of await cache.keys()) {
       const { pathname } = new URL(old.url);
       if (pathname !== '/' && !all.has(pathname)) await cache.delete(old);
     }
   }
 }
+
+/**
+ * The page as it opens without a server: marked as kept, with its own first script (public/kept.js), the boot.js it was kept with, and without the theme of
+ * the school, for which the first paint would wait.
+ */
+function keptIndex(html: string, headers: Headers): Response {
+  const page = html
+    .replace('<html ', '<html data-kept ')
+    .replace(/<link rel="stylesheet" href="theme\.css"[^>]*>/, '')
+    .replace('<script src="boot.js">', '<script src="kept.js"></script><script src="boot.js?kept">');
+  return new Response(page, {
+    headers: { 'Content-Type': headers.get('Content-Type') ?? 'text/html; charset=utf-8', ...csp(headers) },
+  });
+}
+
+/** The kept page has the policy it came with. */
+const csp = (headers: Headers): Record<string, string> => {
+  const policy = headers.get('Content-Security-Policy');
+  return policy ? { 'Content-Security-Policy': policy } : {};
+};
 
 function ask<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {

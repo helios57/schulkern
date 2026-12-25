@@ -14,7 +14,8 @@ COMMENT ON TABLE safety_settings IS 'retention: NONE (a school setting, no perso
 INSERT INTO safety_settings DEFAULT VALUES;
 
 -- A child who is missing, one case for each alarm. told: whom whoever ended the alarm had told. parents_wait_since: the parents wait for a school admin;
--- parents_told_by is NULL when the setting told them at once. seen_*: a tick that arrived after the end, the last one. tells_office: whether the setting
+-- parents_told_by is NULL when the setting told them at once. parents_tried_at: they should have heard, and nobody could be reached; parents_missed names whom
+-- nothing reached. seen_*: what the ticks say that arrived after the end. tells_office: whether the setting
 -- named the secretary. outcome_user_id: the parent with whom she was.
 CREATE TABLE missing_child_cases (
     case_id            uuid        PRIMARY KEY DEFAULT uuidv7(),
@@ -31,6 +32,8 @@ CREATE TABLE missing_child_cases (
     parents_wait_since timestamptz,
     parents_told_at    timestamptz,
     parents_told_by    uuid        REFERENCES users (user_id) ON DELETE SET NULL,
+    parents_tried_at   timestamptz,
+    parents_missed     text[]      NOT NULL DEFAULT '{}',
     police_at          timestamptz,
     police_by          uuid        REFERENCES users (user_id) ON DELETE SET NULL,
     police_off_at      timestamptz,

@@ -17,9 +17,9 @@ async function kept(path) {
   return (await caches.has(APP)) ? (await caches.open(APP)).match(path) : undefined;
 }
 
-/** The network first; the kept app when there is none, or when it says nothing for a while. */
-async function openPage(request) {
-  const index = await kept('/');
+/** The network first; what is kept when there is none, or when it says nothing for a while. */
+async function inTime(request, path) {
+  const index = await kept(path);
   if (!index) return fetch(request);
   let timer;
   const late = new Promise((resolve) => (timer = setTimeout(() => resolve(index), WAIT_MS)));
@@ -34,12 +34,13 @@ async function openPage(request) {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  const { origin, pathname } = new URL(request.url);
+  const { origin, pathname, search } = new URL(request.url);
   if (request.method !== 'GET' || origin !== self.location.origin || SERVER.test(pathname)) return;
-  if (request.mode === 'navigate') event.respondWith(openPage(request));
-  else if (HASHED.test(pathname)) event.respondWith(kept(pathname).then((file) => file || fetch(request)));
-  else if (pathname === '/boot.js')
-    event.respondWith(fetch(request).catch(async () => (await kept(pathname)) || Response.error()));
+  if (request.mode === 'navigate') event.respondWith(inTime(request, '/'));
+  // The files of the kept page, which do not wait for the network: the hashed ones, and the scripts it names itself (alarm-store.ts).
+  else if (HASHED.test(pathname) || pathname === '/kept.js' || (pathname === '/boot.js' && search === '?kept'))
+    event.respondWith(kept(pathname).then((file) => file || fetch(request)));
+  else if (pathname === '/boot.js') event.respondWith(inTime(request, pathname));
 });
 
 /** The page a push leads to: always one of this portal. */

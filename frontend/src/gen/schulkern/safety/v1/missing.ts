@@ -153,6 +153,10 @@ export interface MissingCase {
   closedBy: string;
   /** The numbers come when nobody has decided within the take-over time, and not before. */
   numbersLater: boolean;
+  /** The parents should have been told, and nobody could be reached: somebody has to call. */
+  nobodyReached: boolean;
+  /** The parents whom nothing reached, by name; never one whom a pickup restriction names. Empty for a guardian. */
+  notReached: string[];
 }
 
 /** Which cases are open. */
@@ -510,6 +514,8 @@ function createBaseMissingCase(): MissingCase {
     closed: "",
     closedBy: "",
     numbersLater: false,
+    nobodyReached: false,
+    notReached: [],
   };
 }
 
@@ -607,6 +613,12 @@ export const MissingCase: MessageFns<MissingCase> = {
     }
     if (message.numbersLater !== false) {
       writer.uint32(248).bool(message.numbersLater);
+    }
+    if (message.nobodyReached !== false) {
+      writer.uint32(256).bool(message.nobodyReached);
+    }
+    for (const v of message.notReached) {
+      writer.uint32(266).string(v!);
     }
     return writer;
   },
@@ -872,6 +884,22 @@ export const MissingCase: MessageFns<MissingCase> = {
             message.numbersLater = reader.bool();
             continue;
           }
+          case 32: {
+            if (tag !== 256) {
+              break;
+            }
+
+            message.nobodyReached = reader.bool();
+            continue;
+          }
+          case 33: {
+            if (tag !== 266) {
+              break;
+            }
+
+            message.notReached.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -989,6 +1017,16 @@ export const MissingCase: MessageFns<MissingCase> = {
         : isSet(object.numbers_later)
         ? globalThis.Boolean(object.numbers_later)
         : false,
+      nobodyReached: isSet(object.nobodyReached)
+        ? globalThis.Boolean(object.nobodyReached)
+        : isSet(object.nobody_reached)
+        ? globalThis.Boolean(object.nobody_reached)
+        : false,
+      notReached: globalThis.Array.isArray(object?.notReached)
+        ? object.notReached.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.not_reached)
+        ? object.not_reached.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -1087,6 +1125,12 @@ export const MissingCase: MessageFns<MissingCase> = {
     if (message.numbersLater !== false) {
       obj.numbersLater = message.numbersLater;
     }
+    if (message.nobodyReached !== false) {
+      obj.nobodyReached = message.nobodyReached;
+    }
+    if (message.notReached?.length) {
+      obj.notReached = message.notReached;
+    }
     return obj;
   },
 
@@ -1128,6 +1172,8 @@ export const MissingCase: MessageFns<MissingCase> = {
     message.closed = object.closed ?? "";
     message.closedBy = object.closedBy ?? "";
     message.numbersLater = object.numbersLater ?? false;
+    message.nobodyReached = object.nobodyReached ?? false;
+    message.notReached = object.notReached?.map((e) => e) || [];
     return message;
   },
 };

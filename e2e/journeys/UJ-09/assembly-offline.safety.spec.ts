@@ -29,9 +29,19 @@ test.describe('UJ-09 the assembly point without a network', () => {
     const network = await losesNetwork(lukas);
     await signIn(lukas, server, mail, seed.people.lukas.email);
     await openAlarm(lukas, id);
-    const all = Number(await lukas.getByTestId('alarm.open').textContent());
+    const everybody = Number(await lukas.getByTestId('alarm.open').textContent());
+
+    // A double tap is one, also while a colleague ticks somebody else.
+    await Promise.all([isMissing(lukas, 'Ben K.').getByTestId('alarm.tick').dblclick(), tick(petra, 'Dario Z.')]);
+    for (const p of [lukas, petra]) {
+      await expect(p.getByTestId('alarm.open')).toHaveText(String(everybody - 2));
+      await expect(p.getByTestId('alarm.there.person')).toHaveCount(2);
+    }
+    const all = everybody - 2;
 
     await network.lose();
+    await expect(lukas.getByTestId('alarm.end')).toBeDisabled();
+    await expect(lukas.getByTestId('alarm.end.off')).toHaveText('Beenden geht erst wieder mit Netz.');
     await expect(lukas.getByTestId('alarm.offline')).toContainText(
       'Kein Netz: Deine Haken bleiben auf diesem Gerät und gehen hinaus, sobald das Netz zurück ist.',
     );
@@ -62,7 +72,7 @@ test.describe('UJ-09 the assembly point without a network', () => {
     await signIn(karin, server, mail, seed.people.karin.email);
     await karin.goto(`/attendance/alarms/${id}`);
     const lines = karin.getByTestId('alarm.log.line');
-    await expect(lines).toHaveCount(8);
+    await expect(lines).toHaveCount(10);
     await expect(lines.filter({ hasText: 'von Lukas Meier, übertragen 14:07' })).toHaveCount(6);
     await expect(lines.filter({ hasText: 'Emma V. da, von Lukas Meier' })).toContainText('14:05');
   });
@@ -112,6 +122,11 @@ test.describe('UJ-09 the assembly point without a network', () => {
     await expect(lukas.getByTestId('alarm.open')).toHaveText(String(expected));
     await tick(lukas, 'Mia R.');
     await tick(lukas, 'Emma V.');
+    await expect(lukas.getByTestId('alarm.waiting')).toHaveText('3 Einträge warten.');
+    // He looks at something else, and the red bar leads back.
+    await lukas.getByTestId('shell.nav.daily').click();
+    await lukas.getByTestId('alarm.bar').click();
+    await expect(isThere(lukas, 'Mia R.')).toHaveCount(1);
     await expect(lukas.getByTestId('alarm.waiting')).toHaveText('3 Einträge warten.');
     await shot('UJ-09.E83', 'AssemblyPoint', lukas);
     await expect(karin.getByTestId('alarm.bar')).toHaveCount(0);

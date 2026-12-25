@@ -23,6 +23,8 @@ type missingCase struct {
 	office                          bool
 	waitSince, parentsTold          *time.Time
 	parentsToldBy                   string
+	parentsTried                    *time.Time
+	parentsMissed                   []string
 	police, policeOff               *time.Time
 	policeBy                        string
 	seenState, seenBy               string
@@ -32,10 +34,15 @@ type missingCase struct {
 	version                         int64
 	// coachID and coachName are the coach of the child on the day of the case.
 	coachID, coachName string
+	// unseen is the time of a sighting that was just taken back, for its notice.
+	unseen string
 }
 
 // waits: the parents do not know, and nobody has closed the case.
 func (c *missingCase) waits() bool { return c.parentsTold == nil && c.closed == nil }
+
+// unreached: the parents should have heard, and nobody could be reached.
+func (c *missingCase) unreached() bool { return c.waits() && c.parentsTried != nil }
 
 // policeKnows: the police was informed, and nobody has called her off.
 func (c *missingCase) policeKnows() bool { return c.police != nil && c.policeOff == nil }
@@ -43,7 +50,7 @@ func (c *missingCase) policeKnows() bool { return c.police != nil && c.policeOff
 const cases = `
 	SELECT m.case_id::text, m.student_id::text, s.first_name, s.last_name, m.class_name, coalesce(m.event_id::text, ''), m.site_name, m.drill, m.opened_at,
 	       coalesce(m.opened_by::text, ''), coalesce(o.first_name || ' ' || o.last_name, ''), m.told, m.tells_office, m.parents_wait_since, m.parents_told_at,
-	       coalesce(t.first_name || ' ' || t.last_name, ''), m.police_at, m.police_off_at, coalesce(p.first_name || ' ' || p.last_name, ''), coalesce(m.seen_state, ''),
+	       coalesce(t.first_name || ' ' || t.last_name, ''), m.parents_tried_at, m.parents_missed, m.police_at, m.police_off_at, coalesce(p.first_name || ' ' || p.last_name, ''), coalesce(m.seen_state, ''),
 	       coalesce(z.first_name || ' ' || z.last_name, ''), m.seen_at, m.seen_received_at, m.closed_at, coalesce(c.first_name || ' ' || c.last_name, ''),
 	       coalesce(m.outcome, ''), coalesce(w.first_name || ' ' || w.last_name, ''), m.row_version, coalesce(h.user_id::text, ''), coalesce(h.first_name || ' ' || h.last_name, '')
 	FROM missing_child_cases m JOIN students s USING (student_id) LEFT JOIN users o ON o.user_id = m.opened_by LEFT JOIN users t ON t.user_id = m.parents_told_by
@@ -59,7 +66,7 @@ func readCases(ctx context.Context, db command.Querier, where string, args ...an
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (*missingCase, error) {
 		c := &missingCase{}
 		return c, r.Scan(&c.id, &c.student, &c.first, &c.last, &c.class, &c.event, &c.site, &c.drill, &c.opened, &c.openedBy, &c.openedByName, &c.told, &c.office, &c.waitSince,
-			&c.parentsTold, &c.parentsToldBy, &c.police, &c.policeOff, &c.policeBy, &c.seenState, &c.seenBy, &c.seenAt, &c.seenReceived, &c.closed, &c.closedBy, &c.outcome, &c.outcomeName,
+			&c.parentsTold, &c.parentsToldBy, &c.parentsTried, &c.parentsMissed, &c.police, &c.policeOff, &c.policeBy, &c.seenState, &c.seenBy, &c.seenAt, &c.seenReceived, &c.closed, &c.closedBy, &c.outcome, &c.outcomeName,
 			&c.version, &c.coachID, &c.coachName)
 	})
 }
@@ -136,6 +143,7 @@ func (c *missingCase) wire(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 	}
 	out.EvacuationId, out.ParentsWait, out.ParentsTold, out.ParentsToldBy, out.MayTell = c.event, c.waits(), clockAt(c.parentsTold), c.parentsToldBy, who.admin && c.waits()
 	out.Office, out.Told, out.OpenedBy = c.office, c.told, c.openedByName
+	out.NobodyReached, out.NotReached = c.unreached(), c.parentsMissed
 	if out.Police != "" {
 		out.PoliceBy = c.policeBy
 	}
@@ -157,7 +165,8 @@ func (c *missingCase) wire(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 	if c.closed != nil {
 		return out, nil
 	}
-	if !who.office {
+	// Whoever nobody could reach by a notice is called at once, by everybody who reads the case.
+	if !who.office && !c.unreached() {
 		r, err := readRules(ctx, tx, "")
 		if err != nil {
 			return nil, err

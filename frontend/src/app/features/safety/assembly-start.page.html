@@ -92,12 +92,15 @@
   @if (choosing()) {
     <section class="sk-card sk-vstack" aria-labelledby="as-start">
       <h2 class="sk-h3 sk-m0" id="as-start">{{ i18n.t('alarm.what') }}</h2>
+      @if (unread() && desk.connected() && !lists()) {
+        <p class="sk-m0" role="status" data-e2e="alarm.start.unread">{{ i18n.t('alarm.start.unread') }}</p>
+      }
       <button
         skButton
         variant="danger"
         block
         class="sk-as-call"
-        [disabled]="busy() || (desk.connected() && !lists())"
+        [disabled]="busy() || waits()"
         (click)="start(Kind.EVACUATION_KIND_EMERGENCY)"
         data-e2e="alarm.start.emergency"
       >
@@ -106,7 +109,7 @@
       <button
         skButton
         block
-        [disabled]="busy() || (desk.connected() && !lists())"
+        [disabled]="busy() || waits()"
         (click)="start(Kind.EVACUATION_KIND_DRILL)"
         data-e2e="alarm.start.drill"
       >

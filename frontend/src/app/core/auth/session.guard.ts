@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { CanMatchFn, Router } from '@angular/router';
+import { CanMatchFn, RedirectCommand, Router } from '@angular/router';
 import { PushNotice } from '../account/push-notice';
 import { School } from '../school';
 import { keepStart } from '../start-files';
@@ -28,9 +28,10 @@ export const sessionIn =
       person = await auth.session(auth.movesOn(state) ? SESSION_WAIT_MS : undefined);
     } catch (error) {
       if (error instanceof NoAnswer && auth.movesOn(state)) return true;
-      // The app opened from this device without a network (public/push-worker.js): the running alarm is the one thing it shows then (UJ-09.S90).
-      if (error instanceof NoAnswer && !auth.person() && navigator.serviceWorker?.controller)
-        return router.parseUrl('/standby');
+      // The page opened from this device, because no server answered (features/safety/alarm-store.ts): the running alarm is the one thing it shows (UJ-09.S90).
+      // The address stays, for when the server is back.
+      if (error instanceof NoAnswer && !auth.person() && document.documentElement.hasAttribute('data-kept'))
+        return new RedirectCommand(router.parseUrl('/standby'), { skipLocationChange: true });
       throw error;
     }
     // A session that ended while no page was open, and a paired tablet: no start page to load ahead.

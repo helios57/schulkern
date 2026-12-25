@@ -41,6 +41,9 @@ func (s *Attendance) ListEvacuations(ctx context.Context, req *safetyv1.ListEvac
 			if err != nil {
 				return err
 			}
+			if err := a.asRead(ctx, tx); err != nil {
+				return err
+			}
 			out.Evacuations = append(out.Evacuations, a.wire(now, no, false))
 		}
 		return nil
@@ -70,6 +73,9 @@ func (s *Attendance) GetEvacuationLog(ctx context.Context, req *safetyv1.GetEvac
 			if out.AskName, err = s.asks(ctx, tx, now, a.siteID, p.UserID); err != nil {
 				return err
 			}
+		}
+		if err := a.asRead(ctx, tx); err != nil {
+			return err
 		}
 		out.Evacuation = a.wire(now, out.NoNumbers, false)
 		rows, err := tx.Query(ctx, `

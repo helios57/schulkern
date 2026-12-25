@@ -391,6 +391,39 @@ func TestEvacuation_emergencyAfterADrill(t *testing.T) {
 	if who := told(s.notices(), "turned"); !slices.Contains(who, "Lukas") || slices.Contains(who, "Petra") {
 		t.Errorf("told: %v", who)
 	}
+	// The start of a device without a network arrives late: it moves the border of the emergency over no tick of the drill.
+	if a, err := start(s.as(karin), svc, anAlarm, s.lernwil, 5*time.Minute+30*time.Second); err != nil || a.EvacuationId != id {
+		t.Fatalf("the late start: %v, %v", a, err)
+	}
+	if p := of(s.list(lukas, svc, id), "Emma Vogel"); p.State != open {
+		t.Errorf("Emma, ticked in the drill, after the late start: %v", p)
+	}
+
+	// Whoever was there in the drill can be back in the house, on whatever part of the list she stands: a visitor typed in, and somebody who had left.
+	s.exec(`DELETE FROM evacuation_events`)
+	id = s.starts(lukas, svc, aDrill).EvacuationId
+	sara := tick(key(), there, 0)
+	sara.FirstName, sara.LastName = "Sara", "Wenger"
+	s.exec(`UPDATE evacuation_people SET standing = 'AWAY' WHERE student_id = $1::uuid`, emma)
+	s.exec(`UPDATE evacuation_people SET standing = 'JUST_LEFT' WHERE student_id = $1::uuid`, mia)
+	s.ticks(lukas, svc, id, sara, tick(emma, there, 0), tick(mia, there, 0))
+	s.at(12, "14:11")
+	s.starts(petra, svc, anAlarm)
+	s.all(petra, svc, id)
+	l = s.list(lukas, svc, id)
+	for _, name := range []string{"Sara W.", "Emma Vogel", "Mia Roth"} {
+		if p := of(l, name); p == nil || p.State != open || p.Hint != "14:10" {
+			t.Errorf("%s in the emergency: %v", name, p)
+		}
+	}
+	want(t, "the end without them", second(svc.EndEvacuation(s.as(petra), &safetyv1.EndEvacuationRequest{IdempotencyKey: key(), EvacuationId: id, Told: "x"})), codes.Aborted, "stale")
+	if err := second(svc.EndEvacuation(s.as(petra), &safetyv1.EndEvacuationRequest{IdempotencyKey: key(), EvacuationId: id, Told: "x", MissingIds: []string{sara.PersonId, emma, mia}})); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.list(petra, svc, id).Evacuation.End.Missing; n.Children != 2 || n.Visits != 1 {
+		t.Errorf("missing at the end: %v", n)
+	}
+
 	// Somebody who has ticked nobody has to start an emergency instead.
 	s.exec(`DELETE FROM evacuation_events`)
 	id = s.starts(lukas, svc, aDrill).EvacuationId
@@ -479,6 +512,29 @@ func (s *school) restricted(open *safety.Attendance) {
 	asked, _ := gone(other)
 	if err := ends(a.EvacuationId, asked); err != nil {
 		t.Errorf("she ends the drill at Spielhausen: %v", err)
+	}
+	// Emma is at Spielhausen for a day, and missing: Claudia reads its numbers without her, and somebody else ends it.
+	s.at(12, "14:40")
+	s.exec(`DELETE FROM notifications`)
+	if a, err = start(s.as(petra), open, aDrill, s.spielhausen, 0); err != nil {
+		t.Fatal(err)
+	}
+	s.all(petra, open, a.EvacuationId)
+	s.ticks(petra, open, a.EvacuationId, tick(emma, missing, 0))
+	if other = read(a.EvacuationId); other.NoNumbers || strings.Contains(fmt.Sprint(other), "Emma") {
+		t.Errorf("Spielhausen with Emma: %v", other)
+	}
+	asked, _ = gone(other)
+	want(t, "she ends it without the one she cannot name", ends(a.EvacuationId, asked), codes.FailedPrecondition, "ask_office")
+	s.exec(`INSERT INTO evacuation_told (event_id, user_id) SELECT $1::uuid, user_id FROM users WHERE email = $2`, a.EvacuationId, claudia)
+	if err := s.end(petra, open, a.EvacuationId, "Karin"); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.notices(); !slices.Contains(n, "Karin: ended DRILL|14:40|12.01.2027|Spielhausen 1|0|0") || !slices.Contains(n, "Claudia: ended DRILL|14:40|12.01.2027|Spielhausen 0|0|0") {
+		t.Errorf("the notices with Emma missing: %v", n)
+	}
+	if e := read(a.EvacuationId).Evacuation; e.End.Missing.Children != 0 || e.Unanswered != 0 {
+		t.Errorf("the end as Claudia reads it: %v", e)
 	}
 	lists := &safetyv1.GetEvacuationListsRequest{SiteId: s.lernwil}
 	kept, err := svc.GetEvacuationLists(guard(ctx, methodOf+"GetEvacuationLists", lists), lists)

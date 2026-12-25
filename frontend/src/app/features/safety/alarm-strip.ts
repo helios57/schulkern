@@ -87,6 +87,11 @@ export class AlarmStrip {
   protected readonly bars = computed(() => {
     const runs = this.runs();
     return [
+      // One that began on this device without a network: the way back to its list.
+      ...this.desk
+        .all()
+        .filter((v) => v.local)
+        .map((v) => ({ id: v.alarm.id, text: sinceText(this.i18n, v.alarm) })),
       ...(runs?.running ?? [])
         .filter((e) => e.mine)
         .map((e) => ({ id: e.id, text: e.quiet ? this.late(e) : sinceText(this.i18n, e) })),
@@ -135,10 +140,11 @@ export class AlarmStrip {
     effect(() => {
       this.api.changes();
       const newest = loads();
+      const asked = performance.now();
       untracked(() =>
         this.api.running().then(
           (runs) => {
-            if (newest()) this.set(runs);
+            if (newest()) this.set(runs, asked);
           },
           (error: unknown) => console.warn('the alarms did not load', error),
         ),
@@ -146,9 +152,12 @@ export class AlarmStrip {
     });
   }
 
-  private set(runs: ListRunningEvacuationsResponse): void {
+  private set(runs: ListRunningEvacuationsResponse, asked: number): void {
     this.runs.set(runs);
-    this.desk.runs(runs.running.map((e) => e.id));
+    this.desk.runs(
+      runs.running.map((e) => e.id),
+      asked,
+    );
     // It becomes quiet by itself: the server says so then.
     clearTimeout(this.timer);
     const next = Math.min(...runs.running.filter((e) => !e.quiet).map((e) => e.quietInSeconds));

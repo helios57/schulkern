@@ -153,6 +153,13 @@ describe('the store of a running alarm below the vault', () => {
     expect(await lists(store)).toEqual([]);
     expect((await store.read()).steps).toHaveLength(1);
 
+    // What was asked before she signed out and waited its turn is not written after it.
+    void store.putList('a', bytes('one'));
+    const late = store.addStep('t', bytes('two'));
+    dropAlarm();
+    await late;
+    expect([alarmOwner(), await raw()]).toEqual(['', []]);
+
     // After she has signed out no late answer fills it again.
     dropAlarm();
     await TestBed.inject(SessionEnd).end('left');

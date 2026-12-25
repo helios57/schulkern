@@ -24,10 +24,13 @@ const JobQuiet = Name + ".evacuation_quiet"
 // finish takes the numbers and ends the alarm: by is "" for one that nobody ended.
 func finish(ctx context.Context, tx pgx.Tx, now time.Time, a *alarm, list []*somebody, by, told string) error {
 	a.total, a.ended, a.told = count(list), &now, told
-	a.unanswered = 0
+	a.unanswered, a.missed = 0, nil
 	for _, p := range list {
 		if p.missing() && p.answer == "" {
 			a.unanswered++
+		}
+		if p.missing() && p.student != "" {
+			a.missed = append(a.missed, p.student)
 		}
 	}
 	return tx.QueryRow(ctx, `
@@ -79,6 +82,11 @@ func (s *Attendance) EndEvacuation(ctx context.Context, req *safetyv1.EndEvacuat
 		list, err := readPeople(ctx, tx, a)
 		if err != nil {
 			return err
+		}
+		// Somebody is open whom she cannot name: she asks whoever counts here, as at a site whose numbers she does not read, and learns no more than that.
+		if hers := without(ctx, list); len(hers) < len(list) && sameIDs(hers, req.GetMissingIds(), (*somebody).missing) && sameIDs(hers, req.GetUnsettledIds(), (*somebody).unsettled) &&
+			(!sameIDs(list, req.GetMissingIds(), (*somebody).missing) || !sameIDs(list, req.GetUnsettledIds(), (*somebody).unsettled)) {
+			return command.Refused("ask_office")
 		}
 		// Somebody else may have ticked while the question stood there.
 		if !sameIDs(list, req.GetMissingIds(), (*somebody).missing) || !sameIDs(list, req.GetUnsettledIds(), (*somebody).unsettled) {

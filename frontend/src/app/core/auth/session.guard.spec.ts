@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { UrlTree, provideRouter } from '@angular/router';
+import { RedirectCommand, UrlTree, provideRouter } from '@angular/router';
 import { SessionEnd } from '../session-end';
 import { AuthService, NoAnswer, Person, SESSION_WAIT_MS } from './auth.service';
 import { sessionIn } from './session.guard';
@@ -56,6 +56,17 @@ describe('sessionIn', () => {
     const { guard } = move(noNetwork);
     TestBed.inject(SessionEnd).end();
     await expect(guard()).rejects.toBeInstanceOf(NoAnswer);
+  });
+
+  it('opens the kept alarm where nobody answers, only in a page that this device has kept, and leaves the address', async () => {
+    document.documentElement.setAttribute('data-kept', '');
+    const to = await move(noNetwork, null).guard();
+    document.documentElement.removeAttribute('data-kept');
+    expect(to).toBeInstanceOf(RedirectCommand);
+    const { redirectTo, navigationBehaviorOptions } = to as unknown as RedirectCommand;
+    expect([String(redirectTo), navigationBehaviorOptions]).toEqual(['/standby', { skipLocationChange: true }]);
+    TestBed.resetTestingModule();
+    await expect(move(noNetwork, null).guard()).rejects.toBeInstanceOf(NoAnswer);
   });
 
   it('takes an answer for an answer: no session goes to the login page, a broken server lets nobody on', async () => {

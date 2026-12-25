@@ -42,6 +42,12 @@ test('the phone drops the page without a network: the running alarm opens again 
   const id = await startByRpc(petra, server, 'drill');
   await openAlarm(petra, id);
   const his = await losesNetwork(lukas);
+  // Nothing is lost when this page closes, so the browser never asks.
+  const asked: string[] = [];
+  lukas.on('dialog', (dialog) => {
+    asked.push(dialog.type());
+    void dialog.accept();
+  });
   await signIn(lukas, server, mail, seed.people.lukas.email);
   await openAlarm(lukas, id);
   const all = Number(await lukas.getByTestId('alarm.open').textContent());
@@ -70,6 +76,7 @@ test('the phone drops the page without a network: the running alarm opens again 
 
   // Nothing else opens, and the page says so.
   await lukas.goto('/overview');
+  await expect(lukas).toHaveURL('/overview');
   await expect(lukas.getByTestId('alarm.standby')).toContainText('Ohne Netz öffnet sich nur der Sammelplatz.');
   await expect(isThere(lukas, 'Emma V.')).toHaveCount(1);
   await expect(petra.getByTestId('alarm.open')).toHaveText(String(all));
@@ -82,9 +89,20 @@ test('the phone drops the page without a network: the running alarm opens again 
     await expect(isThere(p, 'Emma V.')).toContainText('Lukas Meier, 14:0');
   }
   await expect(lukas.getByTestId('alarm.offline')).toHaveCount(0);
+  await expect(lukas.getByTestId('alarm.waiting')).toHaveCount(0);
+
+  // The network hangs: the server takes every question and answers none, and the page opens all the same.
+  const release = server.hang();
+  await lukas.goto('/');
+  await expect(lukas.getByTestId('alarm.since')).toHaveText('Übung in Lernwil seit 14:05');
+  await expect(isThere(lukas, 'Emma V.')).toHaveCount(1);
+  release();
+  await lukas.reload();
+  await expect(lukas.getByTestId('alarm.standby')).toHaveCount(0);
 
   // The end: neither the list nor a tick is on the phone any more, whatever page he is on, and without a network nothing of it opens.
-  await lukas.goto('/');
+  await openAlarm(lukas, id);
+  await lukas.getByTestId('shell.nav.daily').click();
   await expect(lukas.getByTestId('alarm.bar')).toBeVisible();
   await tickTheRest(petra, server, id);
   await endByRpc(petra, server, id);
@@ -104,4 +122,5 @@ test('the phone drops the page without a network: the running alarm opens again 
   await expect.poll(async () => (await onTheDisk(lukas)).databases).toEqual(['schulkern-alarm']);
   await signIn(lukas, server, mail, seed.people.karin.email);
   await expect.poll(async () => (await onTheDisk(lukas)).databases).toEqual([]);
+  expect(asked).toEqual([]);
 });

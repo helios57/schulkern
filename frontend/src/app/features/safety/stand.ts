@@ -61,12 +61,12 @@ export function withOwn(
   return out.filter(shown);
 }
 
-/** Whoever was added and taken back stands on no list. */
+/** Whoever was added and taken back stands on no list, unless she is missing or was seen after the end. */
 const shown = (p: EvacuationPerson) =>
   p.group !== EvacuationGroup.EVACUATION_GROUP_ADDED ||
   !!p.late ||
   p.state === EvacuationState.EVACUATION_STATE_PRESENT ||
-  p.state === EvacuationState.EVACUATION_STATE_MISSING;
+  missing(p);
 
 function added(mark: EvacuationMark, everybody: readonly EvacuationPerson[]): EvacuationPerson {
   const known = everybody.find((p) => p.id === mark.personId);
@@ -83,16 +83,21 @@ function added(mark: EvacuationMark, everybody: readonly EvacuationPerson[]): Ev
   });
 }
 
-/** Expected and not ticked, or somebody says that she is missing. */
+/**
+ * Somebody says that she is missing, or nobody has ticked her although she was expected, or was there in the drill before the emergency (hint): she can be
+ * back in the house, wherever she stands on the list.
+ */
 export const missing = (p: EvacuationPerson): boolean =>
   p.state === EvacuationState.EVACUATION_STATE_MISSING ||
-  (p.group === EvacuationGroup.EVACUATION_GROUP_EXPECTED && p.state === EvacuationState.EVACUATION_STATE_OPEN);
+  (p.state === EvacuationState.EVACUATION_STATE_OPEN &&
+    (p.group === EvacuationGroup.EVACUATION_GROUP_EXPECTED || p.hint !== ''));
 
 /** She had just left or was about to come, and nobody has said anything about her. */
 export const unsettled = (p: EvacuationPerson): boolean =>
   (p.group === EvacuationGroup.EVACUATION_GROUP_JUST_LEFT ||
     p.group === EvacuationGroup.EVACUATION_GROUP_ABOUT_TO_COME) &&
-  p.state === EvacuationState.EVACUATION_STATE_OPEN;
+  p.state === EvacuationState.EVACUATION_STATE_OPEN &&
+  p.hint === '';
 
 /** How many children, adults and visitors. */
 export function countWho(people: readonly EvacuationPerson[]): { children: number; adults: number; visits: number } {

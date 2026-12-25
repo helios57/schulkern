@@ -3,6 +3,7 @@ package safety
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -59,10 +60,11 @@ func openCase(ctx context.Context, tx pgx.Tx, now time.Time, a *alarm, p *somebo
 		since = &now
 	}
 	var id string
+	seen := seenOf(p)
 	if err := tx.QueryRow(ctx, `
-		INSERT INTO missing_child_cases (student_id, source, event_id, drill, site_name, class_name, opened_at, opened_by, told, tells_office, parents_wait_since)
-		VALUES ($1::uuid, 'EVACUATION', $2::uuid, $3, $4, $5, $6, $7::uuid, $8, $9, $10) RETURNING case_id::text`,
-		p.student, a.id, a.kind == drill, a.site, p.class, now, by, told, r.office, since).Scan(&id); err != nil {
+		INSERT INTO missing_child_cases (student_id, source, event_id, drill, site_name, class_name, opened_at, opened_by, told, tells_office, parents_wait_since, seen_state, seen_at, seen_by, seen_received_at)
+		VALUES ($1::uuid, 'EVACUATION', $2::uuid, $3, $4, $5, $6, $7::uuid, $8, $9, $10, $11, $12, $13::uuid, $14) RETURNING case_id::text`,
+		p.student, a.id, a.kind == drill, a.site, p.class, now, by, told, r.office, since, seen.state, seen.at, seen.by, seen.received).Scan(&id); err != nil {
 		return err
 	}
 	c, err := caseByID(ctx, tx, id)
@@ -81,13 +83,16 @@ func openCase(ctx context.Context, tx pgx.Tx, now time.Time, a *alarm, p *somebo
 	if err := tellCase(ctx, tx, now, by, c, caseOpened, staffOf); err != nil {
 		return err
 	}
-	if r.wait {
-		err = decideBy(ctx, tx, now, c.id, now.Add(r.takeOver))
-	} else {
-		err = tellParents(ctx, tx, now, "", by, c)
+	if !r.wait {
+		if err := tellParents(ctx, tx, now, "", by, c); err != nil {
+			return err
+		}
 	}
-	if err != nil {
-		return err
+	// As long as the parents do not know, because they wait or because nobody could be reached, every school admin is reminded.
+	if c.waits() {
+		if err := decideBy(ctx, tx, now, c.id, now.Add(r.takeOver)); err != nil {
+			return err
+		}
 	}
 	return changedCase(ctx, tx, now, c)
 }
@@ -96,22 +101,76 @@ func decideBy(ctx context.Context, tx pgx.Tx, now time.Time, id string, at time.
 	return jobs.Enqueue(ctx, tx, now, jobs.New{Feature: Name, Kind: JobUndecided, Payload: []byte(id), RunAt: at, IdempotencyKey: JobUndecided + ":" + id + ":" + at.UTC().Format(time.RFC3339Nano)})
 }
 
-// tellParents alerts the guardians with custody, once; decidedBy is "" when the setting did it. Whom a pickup restriction names is never told.
+// tellParents alerts the guardians with custody, once; decidedBy is "" when the setting did it. They know when the notice has really reached one of them, or
+// when the one who decides is a parent herself; otherwise the case says that somebody has to call. Whom a pickup restriction names is never told, and never
+// named as somebody who was not reached.
 func tellParents(ctx context.Context, tx pgx.Tx, now time.Time, decidedBy, actor string, c *missingCase) error {
-	if _, err := tx.Exec(ctx, `
-		INSERT INTO missing_child_told (case_id, user_id, parent)
-		SELECT DISTINCT $1::uuid, g.user_id, true FROM student_guardians sg JOIN guardians g USING (guardian_id)
-		WHERE sg.student_id = $2::uuid AND sg.valid_period @> $3::date AND sg.custody AND NOT sg.info_only AND g.user_id IS NOT NULL
-		  AND NOT pickup_restricted($2::uuid, g.user_id, daterange($3::date, NULL))
-		ON CONFLICT (case_id, user_id) DO UPDATE SET parent = true`, c.id, c.student, command.Today(now)); err != nil {
+	parents, err := custodians(ctx, tx, command.Today(now), c.student)
+	if err != nil {
 		return err
 	}
-	if err := tx.QueryRow(ctx, `
-		UPDATE missing_child_cases SET parents_told_at = $2, parents_told_by = NULLIF($3, '')::uuid, row_version = row_version + 1 WHERE case_id = $1::uuid
-		RETURNING parents_told_at, row_version`, c.id, now, decidedBy).Scan(&c.parentsTold, &c.version); err != nil {
+	ids := make([]string, len(parents))
+	for i, g := range parents {
+		ids[i] = g.UserID
+	}
+	// Whoever has not accepted her invitation gets the neutral email, and cannot open the case: nobody may think that she knows.
+	rows, err := tx.Query(ctx, `SELECT user_id::text, status = 'ACTIVE' FROM users WHERE user_id = ANY($1::uuid[]) AND status <> 'LOCKED' ORDER BY 1`, ids)
+	if err != nil {
 		return err
 	}
-	return tellCase(ctx, tx, now, actor, c, caseParents, parentsOf)
+	active := map[string]bool{}
+	var id string
+	var is bool
+	ids = nil
+	if _, err := pgx.ForEachRow(rows, []any{&id, &is}, func() error { ids, active[id] = append(ids, id), is; return nil }); err != nil {
+		return err
+	}
+	told, err := tellThem(ctx, tx, now, actor, c, caseParents, ids)
+	if err != nil {
+		return err
+	}
+	if slices.Contains(ids, actor) {
+		told = append(told, actor)
+	}
+	reached := slices.DeleteFunc(slices.Clone(told), func(id string) bool { return !active[id] })
+	missed := []string{}
+	for _, g := range parents {
+		if name := g.FirstName + " " + g.LastName; !slices.Contains(reached, g.UserID) && !slices.Contains(missed, name) {
+			missed = append(missed, name)
+		}
+	}
+	if len(reached) == 0 {
+		if err := tx.QueryRow(ctx, `UPDATE missing_child_cases SET parents_tried_at = $2, parents_missed = $3, row_version = row_version + 1 WHERE case_id = $1::uuid
+			RETURNING parents_tried_at, parents_missed, row_version`, c.id, now, missed).Scan(&c.parentsTried, &c.parentsMissed, &c.version); err != nil {
+			return err
+		}
+		return tellCase(ctx, tx, now, actor, c, caseUnreached, staffOf)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO missing_child_told (case_id, user_id, parent) SELECT $1::uuid, u, true FROM unnest($2::uuid[]) u ON CONFLICT (case_id, user_id) DO UPDATE SET parent = true`, c.id, told); err != nil {
+		return err
+	}
+	return tx.QueryRow(ctx, `
+		UPDATE missing_child_cases SET parents_told_at = $2, parents_told_by = NULLIF($3, '')::uuid, parents_missed = $4, row_version = row_version + 1 WHERE case_id = $1::uuid
+		RETURNING parents_told_at, parents_missed, row_version`, c.id, now, decidedBy, missed).Scan(&c.parentsTold, &c.parentsMissed, &c.version)
+}
+
+// custodians are the guardians with custody of the day whom no pickup restriction names.
+func custodians(ctx context.Context, tx pgx.Tx, today time.Time, student string) ([]people.ListedGuardian, error) {
+	found, err := people.ListGuardians(ctx, tx, today, []string{student})
+	if err != nil {
+		return nil, err
+	}
+	var out []people.ListedGuardian
+	for _, g := range found[student] {
+		var kept bool
+		if err := tx.QueryRow(ctx, `SELECT pickup_restricted($1::uuid, $2::uuid, daterange($3::date, NULL))`, student, g.UserID, today).Scan(&kept); err != nil {
+			return nil, err
+		}
+		if g.Custody && !kept {
+			out = append(out, g)
+		}
+	}
+	return out, nil
 }
 
 // change runs a command on a case of the caller; the case is locked, so two people never do the same twice.
@@ -195,7 +254,7 @@ func informPolice(ctx context.Context, tx pgx.Tx, now time.Time, c *missingCase,
 		WHERE case_id = $1::uuid RETURNING police_at, police_off_at, row_version`, c.id, now, by).Scan(&c.police, &c.policeOff, &c.version); err != nil {
 		return err
 	}
-	if c.waits() {
+	if c.waits() && !c.unreached() {
 		// It asks in the same breath whether the parents are told now.
 		return tellCase(ctx, tx, now, by, c, casePoliceWait, adminsOf)
 	}
@@ -292,21 +351,56 @@ func (s *Missing) AnswerMissingCase(ctx context.Context, req *safetyv1.AnswerMis
 	return out, nil
 }
 
-// seenLate writes a tick that arrived after the end of the alarm on the open case of the child, and tells everybody who knows of it.
-func seenLate(ctx context.Context, tx pgx.Tx, now time.Time, event, student, by, said string, tapped time.Time) error {
-	list, err := readCases(ctx, tx, `WHERE m.event_id = $1::uuid AND m.student_id = NULLIF($2, '')::uuid AND m.closed_at IS NULL FOR UPDATE OF m`, event, student)
-	if err != nil || len(list) == 0 || list[0].seenState == said {
+// late is what a case says of the ticks that arrived after the end, as its row holds it.
+type late struct {
+	state, by    *string
+	at, received *time.Time
+}
+
+func seenOf(p *somebody) late {
+	t := p.sight
+	if t == nil {
+		return late{}
+	}
+	said := storedState[t.state]
+	out := late{state: &said, at: &t.tapped, received: &t.received}
+	if t.userID != "" {
+		out.by = &t.userID
+	}
+	return out
+}
+
+// seenLate writes what the late ticks say together on the open case of the child, and tells everybody who knows of it when that is something else than before,
+// also that a sighting was taken back.
+func seenLate(ctx context.Context, tx pgx.Tx, now time.Time, event string, p *somebody, by string) error {
+	list, err := readCases(ctx, tx, `WHERE m.event_id = $1::uuid AND m.student_id = NULLIF($2, '')::uuid AND m.closed_at IS NULL FOR UPDATE OF m`, event, p.student)
+	if err != nil || len(list) == 0 {
 		return err
 	}
-	c := list[0]
+	c, seen := list[0], seenOf(p)
+	was, said := c.seenState, ""
+	if seen.state != nil {
+		said = *seen.state
+	}
+	if was == said && (said == "" || c.seenAt.Equal(*seen.at)) {
+		return nil
+	}
 	if _, err := tx.Exec(ctx, `UPDATE missing_child_cases SET seen_state = $2, seen_at = $3, seen_by = $4::uuid, seen_received_at = $5, row_version = row_version + 1 WHERE case_id = $1::uuid`,
-		c.id, said, tapped, by, now); err != nil {
+		c.id, seen.state, seen.at, seen.by, seen.received); err != nil {
 		return err
 	}
+	before := clockAt(c.seenAt)
 	if c, err = caseByID(ctx, tx, c.id); err != nil {
 		return err
 	}
-	if err := tellCase(ctx, tx, now, by, c, caseSeen, everybodyOf); err != nil {
+	switch {
+	case said == "":
+		c.unseen = before
+		err = tellCase(ctx, tx, now, by, c, caseUnseen, everybodyOf)
+	case was != said:
+		err = tellCase(ctx, tx, now, by, c, caseSeen, everybodyOf)
+	}
+	if err != nil {
 		return err
 	}
 	return changedCase(ctx, tx, now, c)
@@ -325,7 +419,7 @@ func (s *Missing) Undecided(ctx context.Context, job jobs.Job) error {
 		if err != nil {
 			return err
 		}
-		if err := tellCase(ctx, tx, now, "", c, caseUndecided, adminsOf); err != nil {
+		if err := tellCase(ctx, tx, now, "", c, map[bool]string{false: caseUndecided, true: caseUnreached}[c.unreached()], adminsOf); err != nil {
 			return err
 		}
 		if err := decideBy(ctx, tx, now, c.id, now.Add(r.takeOver)); err != nil {
@@ -358,19 +452,12 @@ func changedCase(ctx context.Context, tx pgx.Tx, now time.Time, c *missingCase) 
 
 // numbersOf are the numbers of the guardians with custody whom no pickup restriction names.
 func numbersOf(ctx context.Context, tx pgx.Tx, today time.Time, student string) ([]*safetyv1.MissingNumber, error) {
-	found, err := people.ListGuardians(ctx, tx, today, []string{student})
+	parents, err := custodians(ctx, tx, today, student)
 	if err != nil {
 		return nil, err
 	}
 	var out []*safetyv1.MissingNumber
-	for _, g := range found[student] {
-		var kept bool
-		if err := tx.QueryRow(ctx, `SELECT pickup_restricted($1::uuid, $2::uuid, daterange($3::date, NULL))`, student, g.UserID, today).Scan(&kept); err != nil {
-			return nil, err
-		}
-		if !g.Custody || kept {
-			continue
-		}
+	for _, g := range parents {
 		for _, n := range g.Contact.Phones {
 			out = append(out, &safetyv1.MissingNumber{Name: g.FirstName + " " + g.LastName, Role: g.Role, Phone: n.Number})
 		}

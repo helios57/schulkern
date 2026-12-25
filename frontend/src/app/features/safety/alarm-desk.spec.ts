@@ -294,11 +294,80 @@ describe('AlarmDesk', () => {
     const last = setUp();
     last.port.get = () => new Promise(() => undefined);
     await settle();
-    last.desk.runs(['b', 'a']);
+    last.desk.runs(['b', 'a'], performance.now() + 1);
     expect(last.desk.all()).toHaveLength(1);
-    last.desk.runs(['b']);
+    last.desk.runs(['b'], performance.now() + 1);
     await settle();
     expect(last.desk.all()).toHaveLength(0);
     expect(below.lists.size).toBe(0);
+  });
+
+  it('sends again what was lost while there is a connection, also when a call says nothing', async () => {
+    const { desk, port, sent } = setUp();
+    await desk.read('a');
+    port.loss = new GrpcError(GrpcStatus.UNAVAILABLE, 'gone');
+    await desk.tick('a', 'mia', THERE);
+    await settle();
+    expect([desk.waiting(), desk.view('a')!.current]).toEqual([1, false]);
+    port.loss = undefined;
+    vi.advanceTimersByTime(1000);
+    await settle();
+    expect([sent.mark.length, desk.waiting()]).toEqual([1, 0]);
+
+    // The next one never gets an answer: it is given up after ten seconds and made again.
+    const { mark } = port;
+    port.mark = () => new Promise(() => undefined);
+    await desk.tick('a', 'kevin', THERE);
+    await settle();
+    port.mark = mark;
+    vi.advanceTimersByTime(9000);
+    await settle();
+    expect(desk.waiting()).toBe(1);
+    vi.advanceTimersByTime(1000);
+    await settle();
+    vi.advanceTimersByTime(5000);
+    await settle();
+    expect([sent.mark.length, desk.waiting()]).toEqual([2, 0]);
+  });
+
+  it('takes a list for one of now only after it was read, and reads it again by itself', async () => {
+    const { desk, port } = setUp();
+    await desk.read('a');
+    expect(desk.view('a')!.current).toBe(true);
+    const { get } = port;
+    port.get = () => Promise.reject(new GrpcError(GrpcStatus.UNAVAILABLE, 'gone'));
+    await expect(desk.read('a')).rejects.toThrow();
+    await settle();
+    expect(desk.view('a')!.current).toBe(false);
+    port.get = get;
+    vi.advanceTimersByTime(1000);
+    await settle();
+    expect(desk.view('a')!.current).toBe(true);
+  });
+
+  it('keeps a tick that was sent until the list with it is on the device', async () => {
+    const { desk, port, sent } = setUp();
+    await desk.read('a');
+    let give: (a: GetEvacuationResponse) => void = () => undefined;
+    port.get = () => new Promise((resolve) => (give = resolve));
+    await desk.tick('a', 'mia', THERE);
+    await settle();
+    expect([sent.mark.length, desk.waiting(), below.steps.size]).toEqual([1, 0, 1]);
+    give(answer('a', ['mia']));
+    await settle();
+    expect(below.steps.size).toBe(0);
+  });
+
+  it('drops the list of an alarm that has ended while another page was open, but none that was read since', async () => {
+    const { desk } = setUp();
+    const asked = performance.now();
+    vi.advanceTimersByTime(10);
+    await desk.read('a');
+    desk.runs([], asked);
+    expect(desk.all()).toHaveLength(1);
+    vi.advanceTimersByTime(10);
+    desk.runs([], performance.now());
+    await settle();
+    expect([desk.all().length, below.lists.size]).toEqual([0, 0]);
   });
 });

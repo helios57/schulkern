@@ -68,11 +68,19 @@ export class AssemblyStartPage {
     const known = !lists.noNumbers && !lists.moments[0]?.unknown;
     return [dayText(lists.day, this.i18n.locale()), lists.clock, known && people].filter(Boolean).join(', ');
   });
-  protected readonly here = computed(() =>
-    this.runs()
-      ?.running.filter((e) => (e.site?.id ?? '') === this.siteId() && !e.quiet)
+  protected readonly here = computed(() => [
+    // One that began on this device and has not reached the school yet.
+    ...this.desk
+      .all()
+      .filter((v) => v.local && (v.alarm.site?.id ?? '') === this.siteId())
+      .map((v) => this.shown(v.alarm)),
+    ...(this.runs()?.running ?? [])
+      .filter((e) => (e.site?.id ?? '') === this.siteId() && !e.quiet)
       .map((e) => this.shown(e)),
-  );
+  ]);
+  /** The lists did not come although there is a connection: an alarm starts all the same, on the list of the school. */
+  protected readonly unread = signal(false);
+  protected readonly waits = computed(() => this.desk.connected() && !this.lists() && !this.site() && !this.unread());
   protected readonly elsewhere = computed(() =>
     this.runs()
       ?.running.filter((e) => (e.site?.id ?? '') !== this.siteId())
@@ -118,9 +126,11 @@ export class AssemblyStartPage {
       const [runs, lists] = await Promise.all([this.api.running(), this.api.lists(site)]);
       if (!newest()) return;
       this.runs.set(runs);
+      this.unread.set(false);
       await this.desk.keepLists(lists);
     } catch (error) {
       console.warn('the alarms did not load', error);
+      if (newest()) this.unread.set(true);
     }
   }
 

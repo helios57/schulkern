@@ -183,6 +183,8 @@ export interface Server {
   /** Returns when due jobs have run and the outbox is drained. */
   quiesce(): Promise<void>;
   stats(): Promise<Stats>;
+  /** From now on the server takes every connection and answers nothing, as behind a network that hangs; the returned function lets it go on. */
+  hang(): () => void;
   /** Changes one byte of an entry of the access log in the database, as only the owner of its schema can (UJ-06.E2). */
   changeLogEntry(entry: number): Promise<void>;
   /**
@@ -355,6 +357,10 @@ export async function launchServer(
     quiesce: async () => void (await control('POST', '/quiesce')),
     changeLogEntry: async (entry) => void (await control('POST', '/access-log/change', { entry })),
     stats,
+    hang: () => {
+      child.kill('SIGSTOP');
+      return () => void child.kill('SIGCONT');
+    },
     feedbackToken: ready.feedback_token,
     sendMail: async (message) =>
       void (await control('POST', '/mail', { from: 'schule@demo.schulkern.test', ...message })),

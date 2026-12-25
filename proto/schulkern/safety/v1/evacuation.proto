@@ -352,6 +352,8 @@ message GetEvacuationResponse {
   bool may_answer = 12;
   // When *Kommen gleich* are expected, "HH:MM".
   string coming_from = 13;
+  // The time at the school when this was read, "HH:MM": what the page says is of then.
+  string clock = 14;
 }
 
 // Ends an alarm.

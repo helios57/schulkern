@@ -371,6 +371,105 @@ func TestMissing_theCoachIsHerFather(t *testing.T) {
 	want(t, "the mother informs the police", s.police(katrin, c.Id, true), codes.PermissionDenied, "case")
 }
 
+// What the late ticks say together is announced, once, whatever comes in one call; a sighting that is taken back is taken back for everybody; and a tick of
+// the drill before the emergency is no sighting (UJ-09.S91).
+func TestMissing_seenLateAndTakenBack(t *testing.T) {
+	s := newLost(t)
+	s.rules(false, true, true)
+	c := s.ends()
+	s.at(12, "14:31")
+	seen := tick(s.julia, there, 19*time.Minute)
+	s.ticks(lukas, s.svc, s.alarm, seen, tick(s.julia, open, 18*time.Minute, seen.Id))
+	s.hears("seen")
+	if got := s.open(karin); got.Seen != nil {
+		t.Errorf("ticked and taken back in one call: %v", got.Seen)
+	}
+	again := tick(s.julia, there, 17*time.Minute)
+	s.ticks(petra, s.svc, s.alarm, again, tick(s.julia, notHere, 18*time.Minute))
+	s.hears("seen", "Claudia", "Daniel", "Karin")
+	if got := s.open(karin); got.Seen.GetState() != there || got.Seen.Clock != "14:14" || got.Seen.By != "Petra Lang" {
+		t.Errorf("there goes before not here: %v", got.Seen)
+	}
+	if p := of(s.list(karin, s.svc, s.alarm), "Julia Widmer"); p.Late.GetClock() != "14:14" {
+		t.Errorf("the list: %v", p.Late)
+	}
+	// She had ticked the wrong name, and what is left is that Julia was reported as not here.
+	s.ticks(petra, s.svc, s.alarm, tick(s.julia, open, 16*time.Minute, again.Id))
+	if got := s.open(karin); got.Seen.GetState() != notHere || got.Seen.Clock != "14:13" {
+		t.Errorf("after the first was taken back: %v", got.Seen)
+	}
+	s.exec(`UPDATE evacuation_marks SET replaces = '{}' WHERE state = 'OPEN'`)
+	left := s.text(`SELECT mark_id::text FROM evacuation_marks WHERE state = 'NOT_HERE'`)
+	s.ticks(petra, s.svc, s.alarm, tick(s.julia, open, 15*time.Minute, left, seen.Id, again.Id))
+	s.hears("unseen", "Claudia", "Daniel", "Karin")
+	if got := s.open(karin); got.Seen != nil || got.SeenReceived != "" {
+		t.Errorf("everything taken back: %v", got.Seen)
+	}
+	s.must(s.close(karin, c.Id))
+
+	// The drill at 14:05, the emergency at 14:12: a phone that ticked her at 14:06 says nothing about the emergency.
+	s.exec(`DELETE FROM missing_child_cases`)
+	s.exec(`DELETE FROM evacuation_events`)
+	s.exec(`DELETE FROM notifications`)
+	s.at(12, "14:05")
+	s.alarm = s.starts(petra, s.svc, aDrill).EvacuationId
+	s.at(12, "14:12")
+	s.starts(claudia, s.svc, anAlarm)
+	s.all(petra, s.svc, s.alarm, "Julia Widmer")
+	s.at(12, "14:21")
+	s.must(s.end(claudia, s.svc, s.alarm, "Karin Tobler"))
+	s.ticks(lukas, s.svc, s.alarm, tick(s.julia, there, 15*time.Minute))
+	s.hears("seen")
+	if got := s.open(karin); got.Seen != nil {
+		t.Errorf("a tick of the drill: %v", got.Seen)
+	}
+}
+
+// Nobody of the parents could be reached: the case says so and gives the numbers to everybody who reads it, the reminders go on, and nothing claims that the
+// parents know. One of two reached: the other one is named. Whom a restriction names is not among them.
+func TestMissing_nobodyReached(t *testing.T) {
+	s := newLost(t)
+	s.exec(`UPDATE users SET status = 'NOT_INVITED' WHERE email = $1`, katrin)
+	s.exec(`UPDATE users SET status = 'INVITED' WHERE email = $1`, urs)
+	s.rules(true, true, false)
+	c := s.ends()
+	if !c.NobodyReached || !c.ParentsWait || c.ParentsTold != "" || !c.MayTell || fmt.Sprint(c.NotReached) != "[Katrin Widmer Urs Widmer]" {
+		t.Errorf("nobody reached: %v", c)
+	}
+	s.hears("unreached", "Andrea", "Daniel", "Karin")
+	for _, who := range []string{daniel, claudia} {
+		if got := s.open(who); len(got.Numbers) == 0 || got.NumbersLater || !got.NobodyReached {
+			t.Errorf("%s has nobody to call: %v", who, got)
+		}
+	}
+	s.at(12, "14:26")
+	s.must(s.missing.Undecided(context.Background(), jobs.Job{Payload: []byte(c.Id)}))
+	s.hears("unreached", "Andrea", "Daniel", "Karin", "Karin")
+	if due := s.text(`SELECT count(*)::text FROM background_jobs WHERE kind = $1 AND run_at > '2027-01-12 14:30+01'`, safety.JobUndecided); due != "1" {
+		t.Errorf("%s reminders follow", due)
+	}
+
+	// Katrin has an account now, and Karin tries again.
+	s.exec(`UPDATE users SET status = 'ACTIVE' WHERE email = $1`, katrin)
+	s.must(s.tell(karin, c.Id))
+	if got := s.open(daniel); got.NobodyReached || got.ParentsTold != "14:26" || fmt.Sprint(got.NotReached) != "[Urs Widmer]" {
+		t.Errorf("one reached: %v", got)
+	}
+	if got := s.open(katrin); len(got.NotReached) != 0 {
+		t.Errorf("the mother reads who was not reached: %v", got.NotReached)
+	}
+
+	// Both locked out, and a restriction names Urs: he is not named as somebody to call.
+	s.exec(`DELETE FROM missing_child_cases`)
+	s.exec(`DELETE FROM evacuation_events`)
+	s.exec(`UPDATE users SET status = 'LOCKED' WHERE email = ANY($1)`, []string{katrin, urs})
+	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
+		SELECT $1::uuid, guardian_id, 'KESB', '[2027-01-01,)', '2027-01-01' FROM guardians JOIN users USING (user_id) WHERE email = $2`, s.julia, urs)
+	if c := s.ends(); !c.NobodyReached || fmt.Sprint(c.NotReached) != "[Katrin Widmer]" {
+		t.Errorf("with a restriction: %v", c)
+	}
+}
+
 // On a list that nobody ended the school admin opens the case of a child, never of an adult (UJ-09.E87).
 func TestMissing_fromAListNobodyEnded(t *testing.T) {
 	s := newLost(t)
@@ -382,7 +481,12 @@ func TestMissing_fromAListNobodyEnded(t *testing.T) {
 		return second(s.svc.AnswerOpenPerson(s.as(karin), &safetyv1.AnswerOpenPersonRequest{IdempotencyKey: key(), EvacuationId: s.alarm, PersonId: person, Answer: safetyv1.EvacuationAnswer_EVACUATION_ANSWER_CASE}))
 	}
 	want(t, "a case for an adult", opens(s.id("Claudia Schmid")), codes.InvalidArgument, "answer")
+	// A phone had ticked her in time; its tick comes before anybody opens the case.
+	s.ticks(lukas, s.svc, s.alarm, tick(s.julia, there, 40*time.Minute))
 	s.must(opens(s.julia))
+	if c := s.open(andrea); c.Seen.GetState() != there || c.Seen.Clock != "14:05" || c.Seen.By != "Lukas Meier" {
+		t.Errorf("the case knows nothing of the tick: %v", c.Seen)
+	}
 	want(t, "twice", opens(s.julia), codes.FailedPrecondition, "answered")
 	if c := s.open(andrea); c == nil || c.OpenedBy != "Karin Tobler" || c.Since != "14:45" || c.ParentsTold != "14:45" {
 		t.Errorf("the case: %v", c)

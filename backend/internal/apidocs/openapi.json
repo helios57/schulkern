@@ -37880,6 +37880,10 @@
             "description": "Who gives the numbers then; empty when nobody is known.",
             "type": "string"
           },
+          "clock": {
+            "description": "The time at the school when this was read, \"HH:MM\": what the page says is of then.",
+            "type": "string"
+          },
           "comingFrom": {
             "description": "When *Kommen gleich* are expected, \"HH:MM\".",
             "type": "string"
@@ -38176,6 +38180,17 @@
           "mayTell": {
             "description": "The reader may tell them.",
             "type": "boolean"
+          },
+          "nobodyReached": {
+            "description": "The parents should have been told, and nobody could be reached: somebody has to call.",
+            "type": "boolean"
+          },
+          "notReached": {
+            "description": "The parents whom nothing reached, by name; never one whom a pickup restriction names. Empty for a guardian.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "notTo": {
             "description": "Nobody hands her over to these people (a pickup restriction).",

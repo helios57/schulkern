@@ -59,13 +59,13 @@ test.describe('UJ-09 counting without numbers', () => {
     await tick(claudia, 'Mia R.');
     await expect(isThere(petra, 'Mia R.')).toContainText('Claudia Schmid');
     // Everybody she sees is there, and still she does not read that all are.
-    for (;;) {
-      const next = claudia.getByTestId('alarm.missing.person').first();
-      if ((await next.count()) === 0) break;
-      const left = await claudia.getByTestId('alarm.missing.person').count();
-      await next.getByTestId('alarm.tick').click();
-      await expect(claudia.getByTestId('alarm.missing.person')).toHaveCount(left - 1);
+    await expect(isMissing(claudia, 'Mia R.')).toHaveCount(0);
+    const boxes = claudia.getByTestId('alarm.missing').getByTestId('alarm.tick');
+    for (let left = await boxes.count(); left > 0; left--) {
+      await boxes.first().click();
+      await expect(boxes).toHaveCount(left - 1);
     }
+    await expect(claudia.getByTestId('alarm.missing.person')).toHaveCount(0);
     await expect(claudia.getByTestId('alarm.allThere')).toHaveCount(0);
     await shot('UJ-09.E90', 'AssemblyPoint', claudia);
     await claudia.getByTestId('alarm.end').click();

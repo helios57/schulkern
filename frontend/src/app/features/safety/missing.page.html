@@ -36,7 +36,12 @@
     <sk-case-card [case]="c" />
   } @else if (c.parentsWait) {
     <section class="sk-card sk-vstack sk-as-case" role="alert" data-e2e="missing.waits">
-      <h2 class="sk-h2 sk-m0">{{ i18n.t('missing.waits.title', { name: c.fullName }) }}</h2>
+      <h2 class="sk-h2 sk-m0">
+        {{ i18n.t(c.nobodyReached ? 'missing.unreached' : 'missing.waits.title', { name: c.fullName }) }}
+      </h2>
+      @if (c.nobodyReached) {
+        <p class="sk-m0 sk-strong" data-e2e="missing.unreached">{{ i18n.t('missing.unreached.call') }}</p>
+      }
       <p class="sk-m0">
         @if (c.police) {
           {{ i18n.t('missing.police.ask', { time: c.police, name: c.policeBy }) }}
@@ -45,9 +50,11 @@
           {{ i18n.t('missing.informed', { who: told() }) }}
         }
         {{
-          c.mayTell
-            ? i18n.t('missing.waits.why', { name: c.firstName })
-            : i18n.t(c.numbers.length > 0 ? 'missing.waits.call' : 'missing.waits.admin')
+          c.nobodyReached
+            ? ''
+            : c.mayTell
+              ? i18n.t('missing.waits.why', { name: c.firstName })
+              : i18n.t(c.numbers.length > 0 ? 'missing.waits.call' : 'missing.waits.admin')
         }}
       </p>
       @if (c.mayTell) {
@@ -70,6 +77,11 @@
             : i18n.t('missing.parentsTold', { time: c.parentsTold })
         }}
       </p>
+      @if (c.notReached.length > 0) {
+        <p class="sk-m0 sk-strong" data-e2e="missing.notReached">
+          {{ i18n.t('missing.notReached', { names: c.notReached.join(', ') }) }}
+        </p>
+      }
     </section>
   }
   @if (!c.asParent) {

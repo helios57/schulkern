@@ -582,6 +582,8 @@ export interface GetEvacuationResponse {
   mayAnswer: boolean;
   /** When *Kommen gleich* are expected, "HH:MM". */
   comingFrom: string;
+  /** The time at the school when this was read, "HH:MM": what the page says is of then. */
+  clock: string;
 }
 
 /** Ends an alarm. */
@@ -3252,6 +3254,7 @@ function createBaseGetEvacuationResponse(): GetEvacuationResponse {
     me: "",
     mayAnswer: false,
     comingFrom: "",
+    clock: "",
   };
 }
 
@@ -3295,6 +3298,9 @@ export const GetEvacuationResponse: MessageFns<GetEvacuationResponse> = {
     }
     if (message.comingFrom !== "") {
       writer.uint32(106).string(message.comingFrom);
+    }
+    if (message.clock !== "") {
+      writer.uint32(114).string(message.clock);
     }
     return writer;
   },
@@ -3416,6 +3422,14 @@ export const GetEvacuationResponse: MessageFns<GetEvacuationResponse> = {
             message.comingFrom = reader.string();
             continue;
           }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.clock = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3467,6 +3481,7 @@ export const GetEvacuationResponse: MessageFns<GetEvacuationResponse> = {
         : isSet(object.coming_from)
         ? globalThis.String(object.coming_from)
         : "",
+      clock: isSet(object.clock) ? globalThis.String(object.clock) : "",
     };
   },
 
@@ -3511,6 +3526,9 @@ export const GetEvacuationResponse: MessageFns<GetEvacuationResponse> = {
     if (message.comingFrom !== "") {
       obj.comingFrom = message.comingFrom;
     }
+    if (message.clock !== "") {
+      obj.clock = message.clock;
+    }
     return obj;
   },
 
@@ -3534,6 +3552,7 @@ export const GetEvacuationResponse: MessageFns<GetEvacuationResponse> = {
     message.me = object.me ?? "";
     message.mayAnswer = object.mayAnswer ?? false;
     message.comingFrom = object.comingFrom ?? "";
+    message.clock = object.clock ?? "";
     return message;
   },
 };

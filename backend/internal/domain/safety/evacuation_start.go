@@ -152,6 +152,7 @@ func (s *Attendance) atSite(ctx context.Context, tx pgx.Tx, site place, tapped t
 
 // join adds a start to an alarm that runs: the drill becomes an emergency, and everybody is opened again; a drill changes nothing about an emergency.
 func (s *Attendance) join(ctx context.Context, tx pgx.Tx, now time.Time, a *alarm, userID, kind string, tapped time.Time, out *safetyv1.StartEvacuationResponse) error {
+	// Once an emergency has opened the list again, its border stays: a start that arrives late would count a tick of the drill for it.
 	reopened := a.reopened()
 	if tapped.After(a.lastSign) {
 		a.lastSign = tapped
@@ -170,8 +171,6 @@ func (s *Attendance) join(ctx context.Context, tx pgx.Tx, now time.Time, a *alar
 		if tapped.Before(a.started) {
 			a.started, a.counting = tapped, tapped
 		}
-	case kind == emergency && tapped.Before(a.counting):
-		a.counting = later(tapped, a.started)
 	}
 	out.EmergencyRuns = kind == drill && a.kind == emergency
 	if err := s.concern(ctx, tx, now, a, userID); err != nil {

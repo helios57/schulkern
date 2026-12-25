@@ -65,15 +65,33 @@ func stand(list []tick) (state, []tick) {
 }
 
 // since are the ticks that count: tapped at or after the instant from which an alarm counts, and arrived before its end. before are those of the drill
-// before an emergency, which are a hint.
+// before an emergency, which are a hint; what arrived after the end is neither (sight).
 func since(list []tick, from time.Time) (counting, before []tick) {
 	for _, t := range list {
 		switch {
+		case t.late:
 		case t.tapped.Before(from):
 			before = append(before, t)
-		case !t.late:
+		default:
 			counting = append(counting, t)
 		}
 	}
 	return counting, before
+}
+
+// sight is what the ticks that arrived after the end say together: that she was seen at the assembly point, or was reported as not here; nil for nothing,
+// also when the one that said it was taken back. A tick of the drill before an emergency says nothing about the emergency.
+func sight(list []tick, from time.Time) *tick {
+	var late []tick
+	for _, t := range list {
+		if t.late && !t.tapped.Before(from) {
+			late = append(late, t)
+		}
+	}
+	said, heads := stand(late)
+	if said != statePresent && said != stateNotHere {
+		return nil
+	}
+	i := slices.IndexFunc(heads, func(t tick) bool { return t.state == said })
+	return &heads[i]
 }

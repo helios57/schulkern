@@ -59,6 +59,7 @@ export function toKeep(answer: GetEvacuationResponse): GetEvacuationResponse {
     noNumbers: answer.noNumbers,
     me: short(answer.me),
     comingFrom: answer.comingFrom,
+    clock: answer.clock,
   });
 }
 

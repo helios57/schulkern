@@ -71,6 +71,13 @@ describe('the service worker', () => {
     const silent = worker(app, () => new Promise<string>(() => undefined)).ask('/', 'navigate');
     await vi.advanceTimersByTimeAsync(4000);
     expect(await silent).toBe('the app');
+    // The scripts of the kept page wait for nothing; those of a page of the server for as long as the page itself.
+    const hangs = worker({ ...app, '/kept.js': 'first' }, () => new Promise<string>(() => undefined));
+    expect(await hangs.ask('/kept.js')).toBe('first');
+    expect(await hangs.ask('/boot.js?kept')).toBe('boot');
+    const boot = hangs.ask('/boot.js');
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(await boot).toBe('boot');
     vi.useRealTimers();
   });
 });
