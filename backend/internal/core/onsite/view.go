@@ -54,7 +54,8 @@ type View struct {
 	Part settings.Part
 	// Here are the people who are expected: the only ones that are counted.
 	Here []Entry
-	// Away belong to the site and are somewhere else for a time (Unterwegs).
+	// Away belong to the site and are somewhere else for a time (Unterwegs): at the instant, or, on a list of a part of the day, for most of it; there
+	// also a child of another site who is here for a while.
 	Away []Entry
 	// JustLeft are the people of the part that has just ended, until LeftUntil ("" to the end of the day); Coming those of the part that begins at
 	// ComingFrom.

@@ -30,6 +30,7 @@
   "level": "Livello",
   "none": "Per questa scelta non è registrato nessuno.",
   "next": "diverso dal {date}",
+  "day.next": "diverso il {date}",
   "ends": "non più dal {date}",
   "begins": "dal {date}",
   "away.days": "via {days}",

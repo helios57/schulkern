@@ -164,6 +164,8 @@ export interface StaffWeek {
   plans: StaffPlan[];
   /** Her absences that end on the Monday or later, by first day. */
   absences: StaffAbsence[];
+  /** The first day after the week that differs from her plan; only in the list of the office, and unset for none. */
+  nextDay: LocalDate | undefined;
 }
 
 /** A site or a level by its name. */
@@ -1101,7 +1103,7 @@ export const StaffAbsence: MessageFns<StaffAbsence> = {
 };
 
 function createBaseStaffWeek(): StaffWeek {
-  return { person: undefined, presences: [], plans: [], absences: [] };
+  return { person: undefined, presences: [], plans: [], absences: [], nextDay: undefined };
 }
 
 export const StaffWeek: MessageFns<StaffWeek> = {
@@ -1117,6 +1119,9 @@ export const StaffWeek: MessageFns<StaffWeek> = {
     }
     for (const v of message.absences) {
       StaffAbsence.encode(v!, writer.uint32(34).fork()).join();
+    }
+    if (message.nextDay !== undefined) {
+      LocalDate.encode(message.nextDay, writer.uint32(42).fork()).join();
     }
     return writer;
   },
@@ -1166,6 +1171,14 @@ export const StaffWeek: MessageFns<StaffWeek> = {
             message.absences.push(StaffAbsence.decode(reader, reader.uint32()));
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.nextDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1188,6 +1201,11 @@ export const StaffWeek: MessageFns<StaffWeek> = {
       absences: globalThis.Array.isArray(object?.absences)
         ? object.absences.map((e: any) => StaffAbsence.fromJSON(e))
         : [],
+      nextDay: isSet(object.nextDay)
+        ? LocalDate.fromJSON(object.nextDay)
+        : isSet(object.next_day)
+        ? LocalDate.fromJSON(object.next_day)
+        : undefined,
     };
   },
 
@@ -1205,6 +1223,9 @@ export const StaffWeek: MessageFns<StaffWeek> = {
     if (message.absences?.length) {
       obj.absences = message.absences.map((e) => StaffAbsence.toJSON(e));
     }
+    if (message.nextDay !== undefined) {
+      obj.nextDay = LocalDate.toJSON(message.nextDay);
+    }
     return obj;
   },
 
@@ -1219,6 +1240,9 @@ export const StaffWeek: MessageFns<StaffWeek> = {
     message.presences = object.presences?.map((e) => StaffPresence.fromPartial(e)) || [];
     message.plans = object.plans?.map((e) => StaffPlan.fromPartial(e)) || [];
     message.absences = object.absences?.map((e) => StaffAbsence.fromPartial(e)) || [];
+    message.nextDay = (object.nextDay !== undefined && object.nextDay !== null)
+      ? LocalDate.fromPartial(object.nextDay)
+      : undefined;
     return message;
   },
 };

@@ -135,6 +135,8 @@ message StaffWeek {
   repeated StaffPlan plans = 3;
   // Her absences that end on the Monday or later, by first day.
   repeated StaffAbsence absences = 4;
+  // The first day after the week that differs from her plan; only in the list of the office, and unset for none.
+  schulkern.common.v1.LocalDate next_day = 5;
 }
 
 // A site or a level by its name.

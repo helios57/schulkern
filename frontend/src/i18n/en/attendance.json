@@ -43,6 +43,7 @@
   "visit.other": "{n} visits",
   "away": "Elsewhere",
   "away.text": "At another place right now. In no number.",
+  "away.part": "Somewhere else for most of this time. In no number.",
   "left": "Just left",
   "left.text": "Until {time}. In no number.",
   "left.end": "Still here at the end of the school day. In no number.",

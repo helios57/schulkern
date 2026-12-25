@@ -124,7 +124,8 @@ message GetAttendanceResponse {
   bool no_staff_plan = 11;
   // The people who are expected, by level: the only ones that are counted.
   repeated AttendanceGroup groups = 12;
-  // *Unterwegs*: they belong to the site and are somewhere else for a time.
+  // *Unterwegs*: they belong to the site and are somewhere else for a time; on a list of a part of the day whoever is somewhere else for most of
+  // it, and a child of another site who is here for a while.
   repeated AttendancePerson away = 13;
   // *Eben noch da*: the people of the part that has just ended.
   repeated AttendancePerson just_left = 14;

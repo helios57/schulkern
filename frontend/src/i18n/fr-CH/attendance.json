@@ -43,6 +43,7 @@
   "visit.other": "{n} visites",
   "away": "Ailleurs",
   "away.text": "En ce moment à un autre endroit. Dans aucun total.",
+  "away.part": "Ailleurs pendant la plus grande partie de ce temps. Dans aucun total.",
   "left": "Encore là il y a peu",
   "left.text": "Jusqu'à {time}. Dans aucun total.",
   "left.end": "Encore là à la fin de la journée d'école. Dans aucun total.",

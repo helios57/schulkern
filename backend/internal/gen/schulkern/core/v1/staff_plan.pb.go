@@ -504,7 +504,9 @@ type StaffWeek struct {
 	// The week that holds on the Monday, and every later one, by first day.
 	Plans []*StaffPlan `protobuf:"bytes,3,rep,name=plans,proto3" json:"plans,omitempty"`
 	// Her absences that end on the Monday or later, by first day.
-	Absences      []*StaffAbsence `protobuf:"bytes,4,rep,name=absences,proto3" json:"absences,omitempty"`
+	Absences []*StaffAbsence `protobuf:"bytes,4,rep,name=absences,proto3" json:"absences,omitempty"`
+	// The first day after the week that differs from her plan; only in the list of the office, and unset for none.
+	NextDay       *v1.LocalDate `protobuf:"bytes,5,opt,name=next_day,json=nextDay,proto3" json:"next_day,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -563,6 +565,13 @@ func (x *StaffWeek) GetPlans() []*StaffPlan {
 func (x *StaffWeek) GetAbsences() []*StaffAbsence {
 	if x != nil {
 		return x.Absences
+	}
+	return nil
+}
+
+func (x *StaffWeek) GetNextDay() *v1.LocalDate {
+	if x != nil {
+		return x.NextDay
 	}
 	return nil
 }
@@ -1750,12 +1759,13 @@ const file_schulkern_core_v1_staff_plan_proto_rawDesc = "" +
 	"\tfirst_day\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bfirstDay\x129\n" +
 	"\blast_day\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\x120\n" +
 	"\x05parts\x18\x04 \x03(\x0e2\x1a.schulkern.core.v1.DayPartR\x05parts\x12\x18\n" +
-	"\aversion\x18\x05 \x01(\x03R\aversion\"\xf4\x01\n" +
+	"\aversion\x18\x05 \x01(\x03R\aversion\"\xaf\x02\n" +
 	"\tStaffWeek\x126\n" +
 	"\x06person\x18\x01 \x01(\v2\x1e.schulkern.core.v1.StaffPersonR\x06person\x12>\n" +
 	"\tpresences\x18\x02 \x03(\v2 .schulkern.core.v1.StaffPresenceR\tpresences\x122\n" +
 	"\x05plans\x18\x03 \x03(\v2\x1c.schulkern.core.v1.StaffPlanR\x05plans\x12;\n" +
-	"\babsences\x18\x04 \x03(\v2\x1f.schulkern.core.v1.StaffAbsenceR\babsences\"4\n" +
+	"\babsences\x18\x04 \x03(\v2\x1f.schulkern.core.v1.StaffAbsenceR\babsences\x129\n" +
+	"\bnext_day\x18\x05 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\anextDay\"4\n" +
 	"\x0eStaffPlaceName\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"\xa0\x01\n" +
@@ -1902,44 +1912,45 @@ var file_schulkern_core_v1_staff_plan_proto_depIdxs = []int32{
 	4,  // 11: schulkern.core.v1.StaffWeek.presences:type_name -> schulkern.core.v1.StaffPresence
 	2,  // 12: schulkern.core.v1.StaffWeek.plans:type_name -> schulkern.core.v1.StaffPlan
 	5,  // 13: schulkern.core.v1.StaffWeek.absences:type_name -> schulkern.core.v1.StaffAbsence
-	7,  // 14: schulkern.core.v1.StaffPlaces.sites:type_name -> schulkern.core.v1.StaffPlaceName
-	7,  // 15: schulkern.core.v1.StaffPlaces.levels:type_name -> schulkern.core.v1.StaffPlaceName
-	25, // 16: schulkern.core.v1.ListStaffPlansRequest.week:type_name -> schulkern.common.v1.LocalDate
-	6,  // 17: schulkern.core.v1.ListStaffPlansResponse.weeks:type_name -> schulkern.core.v1.StaffWeek
-	3,  // 18: schulkern.core.v1.ListStaffPlansResponse.without_plan:type_name -> schulkern.core.v1.StaffPerson
-	3,  // 19: schulkern.core.v1.ListStaffPlansResponse.ended:type_name -> schulkern.core.v1.StaffPerson
-	8,  // 20: schulkern.core.v1.ListStaffPlansResponse.places:type_name -> schulkern.core.v1.StaffPlaces
-	25, // 21: schulkern.core.v1.GetMyStaffWeekRequest.week:type_name -> schulkern.common.v1.LocalDate
-	6,  // 22: schulkern.core.v1.GetMyStaffWeekResponse.week:type_name -> schulkern.core.v1.StaffWeek
-	8,  // 23: schulkern.core.v1.GetMyStaffWeekResponse.places:type_name -> schulkern.core.v1.StaffPlaces
-	25, // 24: schulkern.core.v1.SaveStaffPlanRequest.from:type_name -> schulkern.common.v1.LocalDate
-	1,  // 25: schulkern.core.v1.SaveStaffPlanRequest.slots:type_name -> schulkern.core.v1.StaffSlot
-	25, // 26: schulkern.core.v1.SaveStaffMemberRequest.last_day:type_name -> schulkern.common.v1.LocalDate
-	25, // 27: schulkern.core.v1.SaveStaffDayRequest.day:type_name -> schulkern.common.v1.LocalDate
-	0,  // 28: schulkern.core.v1.SaveStaffDayRequest.part:type_name -> schulkern.core.v1.DayPart
-	18, // 29: schulkern.core.v1.SaveStaffDayRequest.place:type_name -> schulkern.core.v1.StaffPlace
-	25, // 30: schulkern.core.v1.SaveStaffAbsenceRequest.first_day:type_name -> schulkern.common.v1.LocalDate
-	25, // 31: schulkern.core.v1.SaveStaffAbsenceRequest.last_day:type_name -> schulkern.common.v1.LocalDate
-	0,  // 32: schulkern.core.v1.SaveStaffAbsenceRequest.parts:type_name -> schulkern.core.v1.DayPart
-	9,  // 33: schulkern.core.v1.StaffPlanService.ListStaffPlans:input_type -> schulkern.core.v1.ListStaffPlansRequest
-	11, // 34: schulkern.core.v1.StaffPlanService.GetMyStaffWeek:input_type -> schulkern.core.v1.GetMyStaffWeekRequest
-	13, // 35: schulkern.core.v1.StaffPlanService.SaveStaffPlan:input_type -> schulkern.core.v1.SaveStaffPlanRequest
-	15, // 36: schulkern.core.v1.StaffPlanService.SaveStaffMember:input_type -> schulkern.core.v1.SaveStaffMemberRequest
-	17, // 37: schulkern.core.v1.StaffPlanService.SaveStaffDay:input_type -> schulkern.core.v1.SaveStaffDayRequest
-	20, // 38: schulkern.core.v1.StaffPlanService.SaveStaffAbsence:input_type -> schulkern.core.v1.SaveStaffAbsenceRequest
-	22, // 39: schulkern.core.v1.StaffPlanService.RemoveStaffAbsence:input_type -> schulkern.core.v1.RemoveStaffAbsenceRequest
-	10, // 40: schulkern.core.v1.StaffPlanService.ListStaffPlans:output_type -> schulkern.core.v1.ListStaffPlansResponse
-	12, // 41: schulkern.core.v1.StaffPlanService.GetMyStaffWeek:output_type -> schulkern.core.v1.GetMyStaffWeekResponse
-	14, // 42: schulkern.core.v1.StaffPlanService.SaveStaffPlan:output_type -> schulkern.core.v1.SaveStaffPlanResponse
-	16, // 43: schulkern.core.v1.StaffPlanService.SaveStaffMember:output_type -> schulkern.core.v1.SaveStaffMemberResponse
-	19, // 44: schulkern.core.v1.StaffPlanService.SaveStaffDay:output_type -> schulkern.core.v1.SaveStaffDayResponse
-	21, // 45: schulkern.core.v1.StaffPlanService.SaveStaffAbsence:output_type -> schulkern.core.v1.SaveStaffAbsenceResponse
-	23, // 46: schulkern.core.v1.StaffPlanService.RemoveStaffAbsence:output_type -> schulkern.core.v1.RemoveStaffAbsenceResponse
-	40, // [40:47] is the sub-list for method output_type
-	33, // [33:40] is the sub-list for method input_type
-	33, // [33:33] is the sub-list for extension type_name
-	33, // [33:33] is the sub-list for extension extendee
-	0,  // [0:33] is the sub-list for field type_name
+	25, // 14: schulkern.core.v1.StaffWeek.next_day:type_name -> schulkern.common.v1.LocalDate
+	7,  // 15: schulkern.core.v1.StaffPlaces.sites:type_name -> schulkern.core.v1.StaffPlaceName
+	7,  // 16: schulkern.core.v1.StaffPlaces.levels:type_name -> schulkern.core.v1.StaffPlaceName
+	25, // 17: schulkern.core.v1.ListStaffPlansRequest.week:type_name -> schulkern.common.v1.LocalDate
+	6,  // 18: schulkern.core.v1.ListStaffPlansResponse.weeks:type_name -> schulkern.core.v1.StaffWeek
+	3,  // 19: schulkern.core.v1.ListStaffPlansResponse.without_plan:type_name -> schulkern.core.v1.StaffPerson
+	3,  // 20: schulkern.core.v1.ListStaffPlansResponse.ended:type_name -> schulkern.core.v1.StaffPerson
+	8,  // 21: schulkern.core.v1.ListStaffPlansResponse.places:type_name -> schulkern.core.v1.StaffPlaces
+	25, // 22: schulkern.core.v1.GetMyStaffWeekRequest.week:type_name -> schulkern.common.v1.LocalDate
+	6,  // 23: schulkern.core.v1.GetMyStaffWeekResponse.week:type_name -> schulkern.core.v1.StaffWeek
+	8,  // 24: schulkern.core.v1.GetMyStaffWeekResponse.places:type_name -> schulkern.core.v1.StaffPlaces
+	25, // 25: schulkern.core.v1.SaveStaffPlanRequest.from:type_name -> schulkern.common.v1.LocalDate
+	1,  // 26: schulkern.core.v1.SaveStaffPlanRequest.slots:type_name -> schulkern.core.v1.StaffSlot
+	25, // 27: schulkern.core.v1.SaveStaffMemberRequest.last_day:type_name -> schulkern.common.v1.LocalDate
+	25, // 28: schulkern.core.v1.SaveStaffDayRequest.day:type_name -> schulkern.common.v1.LocalDate
+	0,  // 29: schulkern.core.v1.SaveStaffDayRequest.part:type_name -> schulkern.core.v1.DayPart
+	18, // 30: schulkern.core.v1.SaveStaffDayRequest.place:type_name -> schulkern.core.v1.StaffPlace
+	25, // 31: schulkern.core.v1.SaveStaffAbsenceRequest.first_day:type_name -> schulkern.common.v1.LocalDate
+	25, // 32: schulkern.core.v1.SaveStaffAbsenceRequest.last_day:type_name -> schulkern.common.v1.LocalDate
+	0,  // 33: schulkern.core.v1.SaveStaffAbsenceRequest.parts:type_name -> schulkern.core.v1.DayPart
+	9,  // 34: schulkern.core.v1.StaffPlanService.ListStaffPlans:input_type -> schulkern.core.v1.ListStaffPlansRequest
+	11, // 35: schulkern.core.v1.StaffPlanService.GetMyStaffWeek:input_type -> schulkern.core.v1.GetMyStaffWeekRequest
+	13, // 36: schulkern.core.v1.StaffPlanService.SaveStaffPlan:input_type -> schulkern.core.v1.SaveStaffPlanRequest
+	15, // 37: schulkern.core.v1.StaffPlanService.SaveStaffMember:input_type -> schulkern.core.v1.SaveStaffMemberRequest
+	17, // 38: schulkern.core.v1.StaffPlanService.SaveStaffDay:input_type -> schulkern.core.v1.SaveStaffDayRequest
+	20, // 39: schulkern.core.v1.StaffPlanService.SaveStaffAbsence:input_type -> schulkern.core.v1.SaveStaffAbsenceRequest
+	22, // 40: schulkern.core.v1.StaffPlanService.RemoveStaffAbsence:input_type -> schulkern.core.v1.RemoveStaffAbsenceRequest
+	10, // 41: schulkern.core.v1.StaffPlanService.ListStaffPlans:output_type -> schulkern.core.v1.ListStaffPlansResponse
+	12, // 42: schulkern.core.v1.StaffPlanService.GetMyStaffWeek:output_type -> schulkern.core.v1.GetMyStaffWeekResponse
+	14, // 43: schulkern.core.v1.StaffPlanService.SaveStaffPlan:output_type -> schulkern.core.v1.SaveStaffPlanResponse
+	16, // 44: schulkern.core.v1.StaffPlanService.SaveStaffMember:output_type -> schulkern.core.v1.SaveStaffMemberResponse
+	19, // 45: schulkern.core.v1.StaffPlanService.SaveStaffDay:output_type -> schulkern.core.v1.SaveStaffDayResponse
+	21, // 46: schulkern.core.v1.StaffPlanService.SaveStaffAbsence:output_type -> schulkern.core.v1.SaveStaffAbsenceResponse
+	23, // 47: schulkern.core.v1.StaffPlanService.RemoveStaffAbsence:output_type -> schulkern.core.v1.RemoveStaffAbsenceResponse
+	41, // [41:48] is the sub-list for method output_type
+	34, // [34:41] is the sub-list for method input_type
+	34, // [34:34] is the sub-list for extension type_name
+	34, // [34:34] is the sub-list for extension extendee
+	0,  // [0:34] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_core_v1_staff_plan_proto_init() }

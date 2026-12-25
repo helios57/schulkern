@@ -215,7 +215,10 @@ export interface GetAttendanceResponse {
   noStaffPlan: boolean;
   /** The people who are expected, by level: the only ones that are counted. */
   groups: AttendanceGroup[];
-  /** Unterwegs*: they belong to the site and are somewhere else for a time. */
+  /**
+   * Unterwegs*: they belong to the site and are somewhere else for a time; on a list of a part of the day whoever is somewhere else for most of
+   * it, and a child of another site who is here for a while.
+   */
   away: AttendancePerson[];
   /** Eben noch da*: the people of the part that has just ended. */
   justLeft: AttendancePerson[];

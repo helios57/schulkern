@@ -30,6 +30,7 @@
   "level": "Stufe",
   "none": "Für diese Auswahl ist niemand eingetragen.",
   "next": "ab {date} anders",
+  "day.next": "am {date} anders",
   "ends": "ab {date} nicht mehr",
   "begins": "ab {date}",
   "away.days": "weg {days}",

@@ -99,16 +99,20 @@ export function cellText(
   return [...groups].map(([where, parts]) => [parts.join(' '), where].filter((t) => t !== '').join(' ')).join(' · ');
 }
 
-/** Somebody belongs to the table of a site and a level: she is planned there in the week, or would be. */
+/**
+ * Somebody belongs to the table of a site and a level: she is planned there in the week, or would be. Whoever is planned nowhere, but is away or has
+ * a day of her own later, stands at every site, so nobody overlooks her; somebody without a login at the one she was entered for.
+ */
 export function belongs(week: StaffWeek, siteId: string, levelId: string): boolean {
   if (!siteId && !levelId) return true;
   const slots = week.plans[0]?.slots ?? [];
+  const nowhere = !week.presences.length && week.plans.every((p) => !p.slots.length);
   const at = (x: { siteId: string; levelId: string }) =>
     (!siteId || x.siteId === siteId) && (!levelId || x.levelId === levelId);
   return (
     week.presences.some((p) => (p.there || p.away) && at(p)) ||
     slots.some(at) ||
-    (!week.presences.length && !slots.length && week.person?.siteId === siteId && !levelId)
+    (nowhere && !levelId && (!week.person?.siteId || week.person.siteId === siteId))
   );
 }
 

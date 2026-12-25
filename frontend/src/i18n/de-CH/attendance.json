@@ -43,6 +43,7 @@
   "visit.other": "{n} Besuche",
   "away": "Unterwegs",
   "away.text": "Im Moment an einem anderen Ort. In keiner Zahl.",
+  "away.part": "Den grösseren Teil dieser Zeit an einem anderen Ort. In keiner Zahl.",
   "left": "Eben noch da",
   "left.text": "Bis {time}. In keiner Zahl.",
   "left.end": "Am Ende des Schultags noch da. In keiner Zahl.",

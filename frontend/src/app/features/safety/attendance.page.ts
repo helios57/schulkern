@@ -127,7 +127,7 @@ export class AttendancePage {
     });
     const t = this.i18n;
     return [
-      row('away', t.t('attendance.away'), t.t('attendance.away.text'), a.away),
+      row('away', t.t('attendance.away'), t.t(a.now ? 'attendance.away.text' : 'attendance.away.part'), a.away),
       row(
         'left',
         t.t('attendance.left'),

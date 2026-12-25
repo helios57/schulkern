@@ -79,6 +79,17 @@ describe('the week of an adult', () => {
     // Somebody without a login who has no week yet stands at her site, so nobody forgets her.
     const nina = StaffWeek.fromPartial({ person: { id: 'n', siteId: 'l', lastDay: day(29) } });
     expect([belongs(nina, 'l', ''), belongs(nina, 's', ''), belongs(nina, '', '')]).toEqual([true, false, true]);
+    // Whoever is planned nowhere, but is away, stands at every site; whose week begins later at another one does not.
+    const lea = StaffWeek.fromPartial({
+      person: { id: 'a' },
+      absences: [{ id: 'x', firstDay: day(13), lastDay: day(13) }],
+    });
+    expect([belongs(lea, 'l', ''), belongs(lea, 's', ''), belongs(lea, 'l', 'os')]).toEqual([true, true, false]);
+    const tim = StaffWeek.fromPartial({
+      person: { id: 't' },
+      plans: [{ from: day(11) }, { from: day(18), slots: [{ weekday: 1, part: AM, siteId: 's' }] }],
+    });
+    expect(belongs(tim, 'l', '')).toBe(false);
   });
 
   it('names a place and the days of an absence', () => {

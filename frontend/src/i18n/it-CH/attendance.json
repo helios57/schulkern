@@ -43,6 +43,7 @@
   "visit.other": "{n} visite",
   "away": "Altrove",
   "away.text": "Al momento in un altro luogo. In nessun totale.",
+  "away.part": "Altrove per la maggior parte di questo tempo. In nessun totale.",
   "left": "Presenti fino a poco fa",
   "left.text": "Fino alle {time}. In nessun totale.",
   "left.end": "Ancora presenti alla fine della giornata scolastica. In nessun totale.",

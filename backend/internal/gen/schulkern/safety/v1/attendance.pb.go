@@ -477,7 +477,8 @@ type GetAttendanceResponse struct {
 	NoStaffPlan bool `protobuf:"varint,11,opt,name=no_staff_plan,json=noStaffPlan,proto3" json:"no_staff_plan,omitempty"`
 	// The people who are expected, by level: the only ones that are counted.
 	Groups []*AttendanceGroup `protobuf:"bytes,12,rep,name=groups,proto3" json:"groups,omitempty"`
-	// *Unterwegs*: they belong to the site and are somewhere else for a time.
+	// *Unterwegs*: they belong to the site and are somewhere else for a time; on a list of a part of the day whoever is somewhere else for most of
+	// it, and a child of another site who is here for a while.
 	Away []*AttendancePerson `protobuf:"bytes,13,rep,name=away,proto3" json:"away,omitempty"`
 	// *Eben noch da*: the people of the part that has just ended.
 	JustLeft []*AttendancePerson `protobuf:"bytes,14,rep,name=just_left,json=justLeft,proto3" json:"just_left,omitempty"`

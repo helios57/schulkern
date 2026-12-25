@@ -14521,6 +14521,10 @@
             },
             "type": "array"
           },
+          "nextDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day after the week that differs from her plan; only in the list of the office, and unset for none."
+          },
           "person": {
             "$ref": "#/components/schemas/schulkern.core.v1.StaffPerson",
             "description": "The person."
@@ -37045,7 +37049,7 @@
             "type": "string"
           },
           "away": {
-            "description": "*Unterwegs*: they belong to the site and are somewhere else for a time.",
+            "description": "*Unterwegs*: they belong to the site and are somewhere else for a time; on a list of a part of the day whoever is somewhere else for most of it, and a child of another site who is here for a while.",
             "items": {
               "$ref": "#/components/schemas/schulkern.safety.v1.AttendancePerson"
             },

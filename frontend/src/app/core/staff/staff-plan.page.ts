@@ -173,6 +173,7 @@ export class StaffPlanPage {
         w.absences
           .map((a) => this.i18n.t('staff.away.days', { days: absenceText(this.i18n, a, this.places()) }))
           .join(', '),
+      w.nextDay && this.i18n.t('staff.day.next', { date: numericDate(w.nextDay) }),
     ]
       .filter((t) => t)
       .join(', ');

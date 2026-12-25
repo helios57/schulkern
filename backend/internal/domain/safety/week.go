@@ -159,7 +159,7 @@ const (
 	weekName  = 118.0
 	weekSize  = 8.0
 	weekRow   = 11.0
-	weekFoot  = pdf.Margin + 30
+	weekFoot  = pdf.Margin + 39
 )
 
 // render draws the sheet.
@@ -269,7 +269,10 @@ func (w *sheet) render() []byte {
 	}
 	lines()
 	for i, p := range pages {
-		p.TextIn(false, weekSize, pdf.Margin, pdf.Margin+18, weekWidth, w.t(i18n.AttendanceWeekLegend, nil))
+		legend := pdf.Wrap(w.t(i18n.AttendanceWeekLegend, nil), weekWidth, weekSize, false, 0)
+		for k, t := range legend {
+			p.TextIn(false, weekSize, pdf.Margin, pdf.Margin+18+float64(len(legend)-1-k)*9, weekWidth, t)
+		}
 		p.TextIn(true, weekSize, pdf.Margin, pdf.Margin+8, weekWidth, w.t(i18n.AttendanceWeekFoot, nil))
 		p.Footer(lh, i+1, len(pages))
 	}

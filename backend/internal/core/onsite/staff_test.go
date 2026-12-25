@@ -642,3 +642,30 @@ func TestStaff_absentWithoutAPlan(t *testing.T) {
 		t.Error("a day of a later week")
 	}
 }
+
+// Whoever stands in the table for a single day of a later week alone has that day beside her name, in every week before it.
+func TestStaffPlans_nextDay(t *testing.T) {
+	s := newSite(t)
+	office := s.as("Andrea Brunner")
+	if _, err := s.svc.SaveStaffDay(office, &corev1.SaveStaffDayRequest{IdempotencyKey: key(), PersonId: s.user("Petra Lang"), Day: on(1, 27), Part: pm,
+		What: &corev1.SaveStaffDayRequest_Place{Place: &corev1.StaffPlace{SiteId: s.lernwil}}}); err != nil {
+		t.Fatal(err)
+	}
+	for monday, want := range map[*commonv1.LocalDate]string{on(1, 11): "27.1", on(1, 18): "27.1", on(1, 25): "none"} {
+		out, err := s.svc.ListStaffPlans(office, &corev1.ListStaffPlansRequest{Week: monday})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := "missing"
+		for _, w := range out.Weeks {
+			if w.Person.LastName == "Lang" {
+				if got = "none"; w.NextDay != nil {
+					got = strconv.Itoa(int(w.NextDay.Day)) + "." + strconv.Itoa(int(w.NextDay.Month))
+				}
+			}
+		}
+		if got != want {
+			t.Errorf("the week of %d January: next day %s, want %s", monday.Day, got, want)
+		}
+	}
+}

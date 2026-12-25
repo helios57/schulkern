@@ -30,6 +30,7 @@
   "level": "Level",
   "none": "Nobody is entered for this choice.",
   "next": "different from {date}",
+  "day.next": "different on {date}",
   "ends": "no longer from {date}",
   "begins": "from {date}",
   "away.days": "away {days}",

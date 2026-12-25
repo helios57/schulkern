@@ -226,15 +226,21 @@ func weekOf(ctx context.Context, db Querier, monday time.Time, member string) (m
 	return plans, absences, err
 }
 
-// daysFrom are the members with a day of their own from a day on.
-func daysFrom(ctx context.Context, db Querier, from time.Time) (map[string]bool, error) {
-	rows, err := db.Query(ctx, `SELECT DISTINCT member_id::text FROM staff_days WHERE day >= $1::date`, from)
+// daysFrom are the members with a day of their own from a Monday on, each with the first one after that week; the zero time for none.
+func daysFrom(ctx context.Context, db Querier, monday time.Time) (map[string]time.Time, error) {
+	rows, err := db.Query(ctx, `SELECT member_id::text, min(day) FILTER (WHERE day >= $1::date + 7) FROM staff_days WHERE day >= $1::date GROUP BY member_id`, monday)
 	if err != nil {
 		return nil, err
 	}
-	out := map[string]bool{}
+	out := map[string]time.Time{}
 	var id string
-	return out, each(rows, []any{&id}, func() { out[id] = true })
+	var later *time.Time
+	return out, each(rows, []any{&id, &later}, func() {
+		out[id] = time.Time{}
+		if later != nil {
+			out[id] = *later
+		}
+	})
 }
 
 // partsOf reads bits "110", bitsOf writes them.
@@ -351,12 +357,14 @@ func (s *Service) ListStaffPlans(ctx context.Context, req *corev1.ListStaffPlans
 		}
 		for _, p := range all {
 			own := plans[p.MemberID]
+			later, differs := differ[p.MemberID]
 			planned := slices.ContainsFunc(own, func(x *corev1.StaffPlan) bool { return len(x.Slots) > 0 })
 			switch {
 			case !p.Login() && p.LastDay.Before(week):
 				out.Ended = append(out.Ended, personProto(p))
-			case planned || !p.Login() || len(days[p.MemberID]) > 0 || len(absences[p.MemberID]) > 0 || differ[p.MemberID]:
-				out.Weeks = append(out.Weeks, &corev1.StaffWeek{Person: personProto(p), Presences: presences(days[p.MemberID]), Plans: own, Absences: absences[p.MemberID]})
+			case planned || !p.Login() || len(days[p.MemberID]) > 0 || len(absences[p.MemberID]) > 0 || differs:
+				out.Weeks = append(out.Weeks, &corev1.StaffWeek{Person: personProto(p), Presences: presences(days[p.MemberID]), Plans: own, Absences: absences[p.MemberID],
+					NextDay: dateOf(later)})
 			}
 			if p.Login() && !planned {
 				out.WithoutPlan = append(out.WithoutPlan, personProto(p))
