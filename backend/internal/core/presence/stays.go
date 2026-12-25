@@ -69,7 +69,7 @@ func (h *Hooks) Stays(ctx context.Context, db Querier, day time.Time, p settings
 
 // Planned tells for each enrolled student in which parts of the weekday she is there by her week alone: without absences, and as if there were school.
 func (h *Hooks) Planned(ctx context.Context, db Querier, day time.Time, p settings.SchoolDay, students []string) (map[string]Parts, error) {
-	rows, err := db.Query(ctx, `SELECT DISTINCT student_id::text FROM student_enrollments WHERE student_id = ANY($1::uuid[]) AND active_period @> $2::date`, students, iso(day))
+	rows, err := db.Query(ctx, `SELECT DISTINCT student_id::text FROM attending_stays($2::date) WHERE student_id = ANY($1::uuid[]) AND period @> $2::date`, students, iso(day))
 	if err != nil {
 		return nil, fmt.Errorf("presence: reading the enrolments: %w", err)
 	}

@@ -100,7 +100,7 @@ func moveLunch(ctx context.Context, tx pgx.Tx, m people.YearMove, on bool) error
 	if err != nil {
 		return err
 	}
-	here, err := texts(ctx, tx, `SELECT DISTINCT student_id::text FROM student_enrollments WHERE student_id = ANY($1::uuid[]) AND (upper_inf(active_period) OR upper(active_period) > $2::date)`,
+	here, err := texts(ctx, tx, `SELECT DISTINCT student_id::text FROM attending_stays($2::date) WHERE student_id = ANY($1::uuid[]) AND (upper_inf(period) OR upper(period) > $2::date)`,
 		students, iso(dayOf(m.At)))
 	if err != nil {
 		return err

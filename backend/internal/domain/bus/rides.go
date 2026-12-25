@@ -46,8 +46,8 @@ func readRiders(ctx context.Context, db command.Querier, p plan, students ...str
 	if rows, err = db.Query(ctx, `
 		SELECT s.student_id::text, s.first_name || ' ' || s.last_name, coalesce(c.name, ''), coalesce(b.row_version, 0)
 		FROM students s
-		JOIN LATERAL (SELECT c.name FROM student_enrollments e LEFT JOIN classes c USING (class_id)
-		              WHERE e.student_id = s.student_id AND (upper_inf(e.active_period) OR upper(e.active_period) > $1::date) ORDER BY e.active_period LIMIT 1) c ON true
+		JOIN (SELECT DISTINCT ON (e.student_id) e.student_id, c.name FROM attending_stays($1::date) e LEFT JOIN classes c USING (class_id)
+		      WHERE upper_inf(e.period) OR upper(e.period) > $1::date ORDER BY e.student_id, e.period) c ON c.student_id = s.student_id
 		LEFT JOIN bus_riders b ON b.student_id = s.student_id
 		WHERE cardinality($2::uuid[]) = 0 OR s.student_id = ANY($2::uuid[])
 		ORDER BY s.last_name, s.first_name, s.student_id`, command.ISO(p.today), append([]string{}, students...)); err != nil {
@@ -307,7 +307,7 @@ func (e entry) lockRider(ctx context.Context, tx pgx.Tx, version int64) error {
 	var known, enrolled bool
 	if err := tx.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM students WHERE student_id = $1::uuid),
-		       EXISTS (SELECT 1 FROM student_enrollments WHERE student_id = $1::uuid AND (upper_inf(active_period) OR upper(active_period) > $2::date))`,
+		       EXISTS (SELECT 1 FROM attending_stays($2::date) WHERE student_id = $1::uuid AND (upper_inf(period) OR upper(period) > $2::date))`,
 		e.student, command.ISO(e.From)).Scan(&known, &enrolled); err != nil {
 		return err
 	}

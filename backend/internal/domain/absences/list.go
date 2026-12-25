@@ -39,7 +39,7 @@ func (s *Service) GetFamilyAbsences(ctx context.Context, _ *absencesv1.GetFamily
 		rows, err := tx.Query(ctx, `
 			SELECT s.student_id::text, s.first_name FROM student_guardians sg JOIN guardians g USING (guardian_id) JOIN students s USING (student_id)
 			WHERE g.user_id = $1::uuid AND sg.valid_period @> $2::date AND sg.custody AND NOT sg.info_only
-			  AND EXISTS (SELECT 1 FROM student_enrollments e WHERE e.student_id = s.student_id AND (upper_inf(e.active_period) OR upper(e.active_period) > $2::date))
+			  AND EXISTS (SELECT 1 FROM attending_stays($2::date) e WHERE e.student_id = s.student_id AND (upper_inf(e.period) OR upper(e.period) > $2::date))
 			ORDER BY s.first_name, s.student_id`, p.UserID, command.ISO(today))
 		if err != nil {
 			return err
@@ -180,7 +180,7 @@ func (s *Service) ListAbsences(ctx context.Context, req *absencesv1.ListAbsences
 		}
 		// Only children who are at the school on that day: whoever has left is not absent.
 		list, err := readAbsences(ctx, tx, day, counts+`$1::date BETWEEN a.first_day AND a.last_day AND EXISTS (
-			SELECT 1 FROM student_enrollments e WHERE e.student_id = a.student_id AND e.active_period @> $1::date AND ($2 = '' OR e.class_id = NULLIF($2, '')::uuid))
+			SELECT 1 FROM attending_stays($1::date) e WHERE e.student_id = a.student_id AND e.period @> $1::date AND ($2 = '' OR e.class_id = NULLIF($2, '')::uuid))
 			ORDER BY 7, s.last_name, s.first_name, a.reported_at`, req.GetClassId())
 		if err != nil {
 			return err

@@ -592,3 +592,34 @@ func TestFeature_theSchoolYearMovesDuringAnExport(t *testing.T) {
 		t.Errorf("billed %s, want %s", got, want)
 	}
 }
+
+// Before the classes of the new school year are entered (REQ-CUST-GOV-072) its children stand in the list of the lunch, and their families hear when its
+// days move; who left within the year does not.
+func TestFeature_beforeTheNewClassesAreEntered(t *testing.T) {
+	y := newSchoolYear(t)
+	mael := y.student("Mael", "Wyss")
+	y.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-03-01') WHERE student_id = $1::uuid`, mael)
+	y.id = y.one(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17') RETURNING academic_year_id::text`)
+	y.was = people.Days{From: date("2027-08-16"), To: date("2028-07-08")}
+	y.exec(`INSERT INTO meal_subscriptions (student_id, weekdays, menu, period_kind, first_day, last_day, created_at)
+		VALUES ($1::uuid, 10, 'STANDARD', 'YEAR', '2027-08-16', '2028-07-07', '2027-06-01')`, y.leo)
+	y.clock.Set(at(2027, 8, 9, 8, 0))
+	list, err := y.svc.ListMealStudents(y.as(thomas), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]string{}
+	for _, m := range list.Students {
+		seen[m.StudentId] = m.ClassName
+	}
+	if _, gone := seen[mael]; seen[y.leo] == "" || gone {
+		t.Errorf("the list: %v", seen)
+	}
+	y.exec(`DELETE FROM notifications`)
+	if err := y.move("2027-08-23", "2028-07-07", true); err != nil {
+		t.Fatal(err)
+	}
+	if got := y.notices(); got != "Leo from 2027-08-23" {
+		t.Errorf("told %q", got)
+	}
+}

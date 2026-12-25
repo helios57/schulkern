@@ -54,7 +54,8 @@ func TestWeeks_theTurnOfTheSchoolYear(t *testing.T) {
 	}
 
 	d.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17')`)
-	d.exec(`INSERT INTO student_enrollments (student_id, class_id, grade, active_period) SELECT student_id, class_id, grade, '[2027-08-16,2028-07-08)' FROM student_enrollments
+	d.exec(`WITH new AS (INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Neu' FROM academic_years WHERE name = '2027/28' RETURNING class_id)
+		INSERT INTO student_enrollments (student_id, class_id, grade, active_period) SELECT student_id, n.class_id, grade, '[2027-08-16,2028-07-08)' FROM student_enrollments, new n
 		WHERE student_id = ANY($1::uuid[]) AND active_period @> '2027-06-01'::date`, []string{mael, anna, lara})
 	for _, today := range []struct {
 		m, d  int
@@ -70,11 +71,15 @@ func TestWeeks_theTurnOfTheSchoolYear(t *testing.T) {
 			t.Errorf("Anna stopped in spring: %v", w)
 		}
 	}
+	// While the classes are entered nobody can tell yet that Leo has left the school; a month after it began he has.
+	d.rider(leo)
+	d.clock.Set(time.Date(2027, 9, 15, 8, 0, 0, 0, clock.Zurich))
 	for _, x := range d.riders() {
 		if x.StudentId == leo {
 			t.Error("Leo has left the school")
 		}
 	}
+	d.clock.Set(time.Date(2027, 8, 25, 8, 0, 0, 0, clock.Zurich))
 	// The office states that Lara does not ride any more: she is settled for this year, and nothing changes for anybody.
 	d.exec(`DELETE FROM notifications`)
 	for range 2 {
@@ -255,5 +260,22 @@ func TestHalfDays_aRideThatNobodyNeeds(t *testing.T) {
 	broken.StudentID = "x"
 	if _, err := (bus.HalfDays{}).HalfDayEffects(context.Background(), d.pool, d.clock.Now(), broken); err == nil {
 		t.Error("a change that cannot be read has no effects")
+	}
+}
+
+// Before the classes of the new school year are entered the office can put a child on the bus (REQ-CUST-GOV-072): she is in the list with her last class, the
+// trip counts her, and the family reads the end of the year, not a day on which nobody can tell yet that she has left.
+func TestWeeks_beforeTheNewClassesAreEntered(t *testing.T) {
+	d := newDepot(t)
+	r := d.save(d.north())
+	mael := d.student("Mael", "Wyss")
+	d.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17')`)
+	d.clock.Set(time.Date(2027, 8, 9, 8, 0, 0, 0, clock.Zurich))
+	if x := d.rider(mael); x == nil || x.ClassName == "" {
+		t.Fatalf("Mael in the list: %v", x)
+	}
+	equal(t, "his week", weeks(d.mustSet(mael, day(2027, 8, 16), 0, ride(2, out, now(r).Stops[0]))), "2027-08-16 2028-07-07 open")
+	if text := d.text(bus.KindRidesSet, i18n.DeCH); !strings.Contains(text, "bis Ende Schuljahr (07.07.2028)") {
+		t.Errorf("the family reads %q", text)
 	}
 }

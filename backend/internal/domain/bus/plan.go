@@ -88,10 +88,10 @@ func readPlan(ctx context.Context, db command.Querier, now time.Time, students [
 	}
 	of := append([]string{}, students...)
 	rows, err := db.Query(ctx, `
-		SELECT student_id::text, lower(active_period), upper(active_period) FROM student_enrollments
-		WHERE (upper_inf(active_period) OR upper(active_period) > $1::date)
+		SELECT student_id::text, lower(period), upper(period) FROM attending_stays($1::date)
+		WHERE (upper_inf(period) OR upper(period) > $1::date)
 		  AND CASE WHEN cardinality($2::uuid[]) > 0 THEN student_id = ANY($2::uuid[]) ELSE student_id IN (SELECT b.student_id FROM bus_subscriptions b) END
-		ORDER BY student_id, active_period`, command.ISO(p.today), of)
+		ORDER BY student_id, period`, command.ISO(p.today), of)
 	if err != nil {
 		return p, err
 	}

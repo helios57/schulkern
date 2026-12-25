@@ -353,3 +353,33 @@ func TestReport_twoGuardiansAtOnce(t *testing.T) {
 		t.Errorf("%d saved, %d already, %d facts, %s notices", saved, already, len(facts), s.notices())
 	}
 }
+
+// On the first day of school the classes of the new year are not entered yet (REQ-CUST-GOV-072): Leo's mother reports him absent, the office finds it on the
+// day, and a month later, when the year is settled without him, he is no child of the school any more. Who left within the year cannot be reported.
+func TestReport_beforeTheNewClassesAreEntered(t *testing.T) {
+	s := newSchool(t)
+	s.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', '2026-08-17')`)
+	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-03-01') WHERE student_id = $1::uuid`, s.mael)
+	s.clock.Set(at(2027, 8, 16, 7, 0))
+	if c := s.family(mirjam).Children; len(c) != 2 || c[0].FirstName != "Leo" || c[0].NextDay.GetDay() != 16 {
+		t.Fatalf("Mirjam's children: %v", c)
+	}
+	if c := s.family(reto).Children; len(c) != 0 {
+		t.Errorf("Mael left in spring: %v", c)
+	}
+	s.mustReport(mirjam, s.leo, days(date(2027, 8, 16), date(2027, 8, 17), whole))
+	list, err := s.svc.ListAbsences(s.as(andrea), &absencesv1.ListAbsencesRequest{})
+	if err != nil || len(list.Absences) != 1 || list.Absences[0].StudentId != s.leo {
+		t.Errorf("the office reads %v, %v", list, err)
+	}
+	s.exec(`INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Neu' FROM academic_years WHERE name = '2027/28'`)
+	s.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) SELECT $1::uuid, '[2027-08-16,2028-07-08)', 6, class_id FROM classes WHERE name = 'Neu'`, s.mael)
+	s.clock.Set(at(2027, 9, 14, 7, 0))
+	if c := s.family(mirjam).Children; len(c) != 2 {
+		t.Errorf("while the classes are entered: %v", c)
+	}
+	s.clock.Set(at(2027, 9, 15, 7, 0))
+	if c := s.family(mirjam).Children; len(c) != 0 {
+		t.Errorf("a month after school began: %v", c)
+	}
+}

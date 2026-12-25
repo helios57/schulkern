@@ -46,6 +46,8 @@ The documents lie sealed in a store that later features use as well (migration 0
 
 Until the classes of a new school year are entered, every child counted as gone from its first day on: the morning run deleted the numbers of *Telefonnummern zum Abmachen* for good, nobody could enter one, and the telephone and emergency lists, the important information of the coach and the notices of the staff lost the children for a while. One rule in core (`attending.At`) now says who has left, and all of them ask it. So do the events and the conferences, which marked children as gone and cancelled booked slots, the logins for external services (migration 0472, comments only), which were deleted too early after a late import, and the calendar links. The logins no longer go 120 days after the end of a school year when no next one is entered.
 
+On the first day of school parents can report a child absent whose new class is not entered yet, and the office sees it; such a child can be put on the bus, stands in the choice for the lunch, and her family hears when the school year moves (migration 0490, issue 105).
+
 ## 2026-12-24: who is there: the midday, the staff plan, the list and visits (issues 403 to 406, wishes 395 and 397)
 
 A school day has a morning, a midday and an afternoon. The school sets from when to when each lasts, or that it has no midday, and how long before and after a border a list also shows the people of the part next to it (migrations 0411 and 0414). In the week of a child, a midday on a day with one half-day is added with a tap (migration 0412).

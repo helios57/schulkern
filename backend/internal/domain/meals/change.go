@@ -520,15 +520,16 @@ func (s *Service) EndMeals(ctx context.Context, req *mealsv1.EndMealsRequest) (*
 	return out, nil
 }
 
-// ListMealStudents returns the students enrolled today or later: in the summer those of the next school year.
+// ListMealStudents returns the students who are at the school today or later (attending_stays): in the summer those of the next school year, and whoever is
+// not in its classes yet.
 func (s *Service) ListMealStudents(ctx context.Context, _ *mealsv1.ListMealStudentsRequest) (*mealsv1.ListMealStudentsResponse, error) {
 	out := &mealsv1.ListMealStudentsResponse{}
 	err := s.read(ctx, "listing the students", func(tx pgx.Tx, now time.Time) error {
 		rows, err := tx.Query(ctx, `
 			SELECT DISTINCT ON (s.last_name, s.first_name, s.student_id) s.student_id::text, s.first_name, s.last_name, coalesce(c.name, '')
-			FROM students s JOIN student_enrollments e USING (student_id) LEFT JOIN classes c USING (class_id)
-			WHERE upper_inf(e.active_period) OR upper(e.active_period) > $1::date
-			ORDER BY s.last_name, s.first_name, s.student_id, lower(e.active_period)`, iso(dayOf(now)))
+			FROM students s JOIN attending_stays($1::date) e USING (student_id) LEFT JOIN classes c USING (class_id)
+			WHERE upper_inf(e.period) OR upper(e.period) > $1::date
+			ORDER BY s.last_name, s.first_name, s.student_id, lower(e.period)`, iso(dayOf(now)))
 		if err != nil {
 			return err
 		}

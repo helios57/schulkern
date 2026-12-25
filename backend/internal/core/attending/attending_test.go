@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/helios57/schulkern/backend/internal/core/attending"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
@@ -44,6 +46,7 @@ func TestAt(t *testing.T) {
 		if students, days := attending.Days(here); len(students) != len(here) || len(days) != len(here) || len(here) > 0 && !here[students[0]].Equal(days[0]) {
 			t.Errorf("%s: %d children, %d days of %d", day, len(students), len(days), len(here))
 		}
+		sameInSQL(ctx, t, pool, day, here)
 		out := ""
 		for _, x := range []string{leo, norah, mael} {
 			state := " -"
@@ -129,6 +132,7 @@ func TestAt_aYearInPreparation(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		sameInSQL(ctx, t, pool, day, here)
 		on := func(id string) string {
 			if d, ok := here[id]; ok {
 				return d.Format(time.DateOnly)
@@ -155,4 +159,17 @@ func TestAt_aYearInPreparation(t *testing.T) {
 		t.Fatal(err)
 	}
 	want("2027-11-19", "", "2027-11-19", int(all.RowsAffected())-1)
+}
+
+// sameInSQL: SQL that joins the days of a child asks the same rule; a child who comes back later is at the school from then on, and nobody is after the last
+// school year that is released.
+func sameInSQL(ctx context.Context, t *testing.T, pool *pgxpool.Pool, day string, here map[string]time.Time) {
+	t.Helper()
+	var same bool
+	attended, _ := attending.Days(here)
+	if err := pool.QueryRow(ctx, `SELECT ARRAY(SELECT DISTINCT student_id FROM attending_stays($1::date) WHERE period @> $1::date ORDER BY 1)
+		= ARRAY(SELECT x FROM unnest($2::uuid[]) x WHERE $1::date < (SELECT max(upper(period)) FROM released_years) AND (NOT EXISTS (SELECT 1 FROM student_enrollments e WHERE e.student_id = x AND lower(e.active_period) > $1::date)
+			OR EXISTS (SELECT 1 FROM student_enrollments e WHERE e.student_id = x AND e.active_period @> $1::date)) ORDER BY 1)`, day, attended).Scan(&same); err != nil || !same {
+		t.Errorf("%s: attending_stays names other children: %v", day, err)
+	}
 }

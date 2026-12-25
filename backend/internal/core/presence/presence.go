@@ -199,10 +199,12 @@ func SchoolDays(ctx context.Context, db Querier, first, last time.Time) ([]time.
 	return days, nil
 }
 
-// enrolledOn are those of the days on which the student is enrolled, in order.
+// enrolledOn are those of the days, in order, on which the student is at the school as it is known on the first of them (attending_stays): also in a new
+// school year whose classes are not entered yet.
 func enrolledOn(ctx context.Context, db Querier, student string, days []time.Time) ([]time.Time, error) {
 	rows, err := db.Query(ctx, `
-		SELECT d FROM unnest($2::date[]) d WHERE EXISTS (SELECT 1 FROM student_enrollments WHERE student_id = $1::uuid AND active_period @> d) ORDER BY d`, student, days)
+		SELECT d FROM unnest($2::date[]) d WHERE EXISTS (
+			SELECT 1 FROM attending_stays((SELECT min(x) FROM unnest($2::date[]) x)) WHERE student_id = $1::uuid AND period @> d) ORDER BY d`, student, days)
 	if err != nil {
 		return nil, fmt.Errorf("presence: reading the enrolments: %w", err)
 	}
@@ -370,7 +372,7 @@ func (h *Hooks) read(ctx context.Context, db Querier, day time.Time, students []
 	if err != nil {
 		return r, err
 	}
-	rows, err := db.Query(ctx, `SELECT DISTINCT student_id::text FROM student_enrollments WHERE student_id = ANY($1::uuid[]) AND active_period @> $2::date`, students, iso(day))
+	rows, err := db.Query(ctx, `SELECT DISTINCT student_id::text FROM attending_stays($2::date) WHERE student_id = ANY($1::uuid[]) AND period @> $2::date`, students, iso(day))
 	if err != nil {
 		return r, fmt.Errorf("presence: reading the enrolments: %w", err)
 	}
