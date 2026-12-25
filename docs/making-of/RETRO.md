@@ -2,6 +2,23 @@
 
 One entry per round ([WORKFLOW §4](../WORKFLOW.md)), newest first: facts, causes, measures. This file is history; the rules that follow from it stand in WORKFLOW and [AGENTS](../../AGENTS.md).
 
+## 2026-12-25, after the twenty-fifth train: lunch, school year and the form of the families (pull request #524)
+
+**Facts**
+
+- The full local run took 45 minutes and was green; the CI run of the same commit was red. One list took 2.4 to 2.9 seconds there, and a second run was red because a card stayed without its texts when the network went away.
+- One full local run of 15 minutes was lost to a step that its journey did not name in the *Features* line.
+- The second reviews of the three bundles ran in parallel, and the last one read only the commit with the fixes.
+
+**Causes and measures**
+
+| Cause | Measure |
+| :--- | :--- |
+| The local template of the test database had statistics for some tables, the one of CI most likely none. The query cost an estimated 508,000, and PostgreSQL spent 895 of 916 ms on compiling it. | The full local run takes a fresh template (WORKFLOW §3.17). The next optimization round looks for every query above an estimated cost of 100,000 without statistics, and whether a gate can watch that. |
+| Parts that load on their own asked once and never again. | `lazyCard` and `cardTexts` for all of them, a lint rule, and a question in WORKFLOW §3.15. |
+| The cheap checks ran at the end of the long run. | `selftest` and the step check run first (WORKFLOW §3.16). |
+| Go tests that ask for many people keep one connection silent for too long. | A new connection for each round (WORKFLOW §3.18). |
+
 ## 2026-12-25, after the diagnoses and the turn of the school year (pull request #500)
 
 **Facts**

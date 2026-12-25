@@ -6,12 +6,12 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 
 | | |
 | :--- | :--- |
-| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; in milestone 1D the slices under *Finished slices* are built, and the other slices of 1D wait until the owner releases them (owner, 2026-12-09: «lass 1D bis auf weiteres bleiben (niedere prio)»; 2026-12-12, question 5: neither is a priority, so Phase 3 follows 2G); milestones 2A to 2F, 5A, 5B, 5C and 6A are built, of 8A all but the volunteer shifts (8A.9), of 6B the slices 6B.2 to 6B.9 (only the learning reports of 6B.1 are left), of 6C the master data of bus, care and urgent messages and the absences (6C.0 to 6C.2), 7B is complete, and of 9B a new guardian with the pickup restriction (9B.2), the lists of the children, the roles of the staff, the logins of the children, the official class, the dates of the school year, the overview of the week plans, the emergency list, the diagnoses the form of the families, the holidays from a calendar file with the letter of the dates, and the week plan of a child (9B.5 to 9B.9, 9B.12 to 9B.19, 9B.24 and 9B.41), and of 11A the next school year in preparation with its children and classes (11A.2a and 11A.2b; until 11A.2d a prepared year cannot be released) (2D: [#3](https://github.com/helios57/schulkern/issues/3), 2E: [#82](https://github.com/helios57/schulkern/issues/82), 2F: [#146](https://github.com/helios57/schulkern/issues/146)), at most three slices at a time ([§1a](#1a-lanes-and-merges)); 2H is built too ([#212](https://github.com/helios57/schulkern/issues/212)), without the letters of slice 1D.4: a family without an account is not told of a survey; 2G is complete ([#210](https://github.com/helios57/schulkern/issues/210)). Of Phase 3, milestone 3A is built except 3A.4. Phase 0 is accepted and released as `v0.1.9`. |
+| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; in milestone 1D the slices under *Finished slices* are built, and the other slices of 1D wait until the owner releases them (owner, 2026-12-09: «lass 1D bis auf weiteres bleiben (niedere prio)»; 2026-12-12, question 5: neither is a priority, so Phase 3 follows 2G); milestones 2A to 2F, 5A, 5B, 5C and 6A are built, of 8A all but the volunteer shifts (8A.9), of 6B the slices 6B.2 to 6B.9 (only the learning reports of 6B.1 are left), of 6C the master data of bus, care and urgent messages and the absences (6C.0 to 6C.2), 7B is complete, and of 9B a new guardian with the pickup restriction (9B.2), the lists of the children, the roles of the staff, the logins of the children, the official class, the dates of the school year, the overview of the week plans, the emergency list, the diagnoses, the form of the families, the holidays from a calendar file with the letter of the dates, the search on every list with people and the first part of the week plan of a child (9B.5 to 9B.9, 9B.12 to 9B.19, 9B.24 and 9B.41), and of 11A the next school year in preparation with its children and classes (11A.2a and 11A.2b; until 11A.2d a prepared year cannot be released) (2D: [#3](https://github.com/helios57/schulkern/issues/3), 2E: [#82](https://github.com/helios57/schulkern/issues/82), 2F: [#146](https://github.com/helios57/schulkern/issues/146)), at most three slices at a time ([§1a](#1a-lanes-and-merges)); 2H is built too ([#212](https://github.com/helios57/schulkern/issues/212)), without the letters of slice 1D.4: a family without an account is not told of a survey; 2G is complete ([#210](https://github.com/helios57/schulkern/issues/210)). Of Phase 3, milestone 3A is built except 3A.4. Phase 0 is accepted and released as `v0.1.9`. |
 | **Milestone** | 1D, 3A, 6B, 6C, 7B, 8A, 9B, 11A |
 | **Accepted build** | `v0.1.9` (`914af62`, milestone 0) |
 | **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1C.5, 1C.6, 1D.1, 1D.15, 1D.16, 1D.17, 1D.18, 1D.19, 1D.20, 1D.21, 1D.22, 1D.23, 1D.24, 1D.25, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2C.1, 2C.2, 2C.3, 2C.4, 2C.5, 2C.9, 2C.10, 2D.1, 2D.2, 2D.3, 2D.4, 2D.5, 2D.6, 2D.7, 2D.8, 2D.9, 2D.10, 2D.11, 2D.12, 2D.13, 2D.15, 2D.16, 2D.17, 2D.18, 2D.19, 2D.20, 2D.21, 2D.22, 2D.23, 2D.24, 2D.25, 2D.26, 2D.27, 2E.1, 2E.2, 2E.3, 2E.4, 2E.5, 2E.5a, 2E.6, 2E.7, 2E.8, 2E.9, 2E.10, 2E.11, 2F.1, 2F.2, 2F.3, 2F.4, 2F.5, 2F.6, 2F.7, 2F.8, 2F.9, 2F.9a, 2F.9b, 2F.9c, 2F.9d, 2F.9e, 2F.9f, 2F.9g, 2F.9h, 2F.9i, 2F.10, 2F.11, 2F.12, 2F.13, 2F.14, 2F.15, 2F.16, 2F.17, 2F.18, 2F.19, 2F.20, 2F.21, 2F.22, 2F.23, 2F.24, 2F.25, 2F.26, 2F.27, 2F.28, 2F.29, 2F.30, 2F.31, 2F.32, 2F.33, 2G.1, 2G.2, 2G.3, 2G.4, 2G.5, 2G.6, 2G.7, 2H.1, 2H.2, 2H.3, 3A.1, 3A.2, 3A.3, 3A.5, 3A.6, 3A.7, 5A.1, 5A.2, 5A.3, 5A.4, 5B.1, 5B.2, 5B.3, 5C.1, 5C.2, 5C.3, 5C.4, 6A.1, 6A.2, 6A.3, 6A.4, 6B.2, 6B.3, 6B.4, 6B.5, 6B.6, 6B.7, 6B.8, 6B.9, 6C.0, 6C.1, 6C.2, 7B.1, 7B.2, 7B.3, 7B.4, 7B.5, 7B.10, 7B.6, 7B.7, 7B.8, 7B.9, 8A.1, 8A.2, 8A.3, 8A.4, 8A.5, 8A.6, 8A.7, 8A.8, 8A.10, 9B.2, 9B.5, 9B.6, 9B.7, 9B.8, 9B.9, 9B.12, 9B.13, 9B.14, 9B.15, 9B.16, 9B.17, 9B.18, 9B.30, 9B.19, 9B.24, 11A.2a, 11A.2b, 9B.41 |
 | **Steps green** | 643 of 687 in phases 0–2, 19 of phase 3, 52 of phase 5, 82 of phase 6, 38 of phase 7, 39 of phase 8, 132 of phase 9 and 12 of phase 11: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
-| **Last green commit** | `5ddd82471` (`main`), full gates green in CI |
+| **Last green commit** | `927f43ea3` (`main`), full gates green in CI |
 | **Build on the test instance** | the newest green `main` image: the hosting project rolls the demo and test instance forward by itself ([CLAUDE.md](../CLAUDE.md) rule 13) |
 | **Order of phases 3–10** | owner, 2026-12-08: Phase 3 is `finance` and `meals`, directly after milestone 2G, because the partner school wants to drop its old databases and licences soon; Phase 4 is the small `payroll` feature, so the school can also drop its old staff database ([ADR-28](DECISIONS.md)); Phases 5–10 follow in the order listed below ([ADR-24](DECISIONS.md)) |
 | **Open feedback** | none |
@@ -86,7 +86,7 @@ Rules live in [AGENTS §6 and §10](../AGENTS.md); this is the short form for a 
 
 ## 1a. Lanes and Merges
 
-Owner, 2026-12-25: **at most three slices build in parallel** («Erhöhen auf 3 Bahnen»), in different areas ([AGENTS §10](../AGENTS.md) *Ownership*), each in its own worktree `.worktrees/<slice>` on a short branch; finished bundles reach `main` together on one train ([AGENTS §10](../AGENTS.md) *Trains*, *Merge recipe*). The lanes below only group the slices by area.
+Owner, 2026-12-25: **at most four agents work at once** («Auf 4 parallele opus 5.6 agenten erhöhen»), reviews and fixes count, and the lanes build in different areas ([AGENTS §10](../AGENTS.md) *Ownership*), each in its own worktree `.worktrees/<slice>` on a short branch; finished bundles reach `main` together on one train ([AGENTS §10](../AGENTS.md) *Trains*, *Merge recipe*). The lanes below only group the slices by area.
 
 - **Order:** the [board](https://github.com/users/helios57/projects/2): a slice already started is finished first; otherwise the next slice is the topmost *Bereit* card, whose *Needs* are all on `main`. The orchestrator orders the cards by the lanes below (lane A, then lane B, per milestone) and the owner's priorities (AGENTS §9).
 - **Milestones:** when every slice of a milestone is built, the next milestone starts (1D is the exception, see its row); *Milestone* in Status lists the milestones with slices still open (`1D, 2D`). The milestone exit (security review, *Owner can test*) still closes each milestone.
@@ -252,28 +252,27 @@ Related issues are built together ([WORKFLOW §1](WORKFLOW.md)). The rows stand 
 
 | Lane | Bundle | Issues | What they share |
 | :---: | :--- | :--- | :--- |
-| A | People and lists | #502, #503, #505 to #508, #512 | one search and one PDF frame for every list of people |
-| A | Check-in | #521 with #297, #299, #304, then #306, #370 | one roll call: per half-day on *Wer ist da*, per module on the *Tagblatt* |
+| A | Check-in (being built) | #521 with #297, #299, #304, then #306, #370 | one roll call: per half-day on *Wer ist da*, per module on the *Tagblatt* |
 | A | Chores | #520 with #205 | the chore lists with settings per level, after the check-in |
 | A | Pickup and missing | #309, #371, #372, #313, #289 | who may fetch a child, and what follows when one is missing |
 | A | Bus and care in daily use | #272, #275, #279, #282, #286, #293, #367, #368, #369, #322 | trips, care groups and urgent alarms |
 | A | Accidents, medication, outings, closure | #312, #315, #317, #318, #373 | an incident, who is told and what is logged |
-| B | Notices, menu, who is free, deputies, logins | #504, #509, #514, #519, additions of #398, the calendar of the date fields from #521 | small parts that every page uses |
 | B | The form of the families, second and third step | #491, #492 | one directory of a child's data, reports and confirmation |
+| B | Documents with kinds of the school | #523 | the sealed store of core, for children and for the team |
 | B | List builder | #493, #494 | the same directory gives the columns |
 | B | Support plans | #255 | the document store |
 | B | Family changes | #249, #259, #263, #266, #270, #276, #280 | who belongs to a child, what ends, what is handed out and deleted |
 | B | Checks and pass kinds, lists of the office | #203, #204, #206, #196, #202 | rounds over a class and lists after the list builder |
 | B | Admission | #301, #305, #308, #311, #314, #316, #292 | the application of a child, and who stays |
 | B | Release, volunteer shifts | #200, #201, #284, #300, #303, #291 | accounts, full import and operations |
-| C | Dates of the school year | #510, #511, #513, additions of #447 | holidays, dates and the letter about them |
-| C | Weekly plan | #518 | the tasks of one child for one week |
-| C | Conferences | #516 | rounds, slots, teams and notes on the booking that exists |
+| C | Weekly plan, second step (being built) | #518 | the printout, pictures and tables, the PDF for the parents, the time after which plans go |
+| C | Conferences (being built) | #516 | rounds, slots, teams and notes on the booking that exists |
 | C | Letters and confirmations | #515 with #197, #198, #199, #296 | one way for every letter, to families and communes |
 | C | The next school year | #415 to #421 | a school year in preparation |
 | C | Own roles | #438, #439 | `authz` and the settings of the roles; never beside another bundle that touches every package |
-| C | Invoices and payments | #326 to #338 | the invoice run and the bank files |
-| C | Financial reports and year end | #339 to #344 | closed periods |
+| C | Tuition | #522 with #327 and #328, then #343 | one calculation of the amounts, on which the invoices build |
+| C | Invoices and payments | #326, #329 to #338 | the invoice run and the bank files |
+| C | Financial reports and year end | #339 to #342, #344 | closed periods |
 | C | Payroll | #252, #257, #262, #264, #269, #273, then #277, #281, #285, #290, #294, #298, #302, #307, #310 | the monthly run |
 | train | One wording | #517 | the last commit of the next train, when no lane has open texts |
 
@@ -655,9 +654,9 @@ Milestone issue: [#222](https://github.com/helios57/schulkern/issues/222) (its s
 
 **Exit of 3C, which is the exit of Phase 3:** all 20 steps green and every step of Phase 3 green in its projects; security review of the income declaration, the tax assessment, the certificate and the import that tells nobody; the code review and the security review on the phase diff. **Owner can test:** import the open items as CSV, open the overview of December and the year-end report, download a childcare certificate.
 
-## 6b. Phases 4–11 (523 Steps)
+## 6b. Phases 4–11 (609 Steps)
 
-The slices of the later phases, in the owner's order. What a phase delivers and its exit are in [§9](#9-later-phases); its features run alone (`alone-<feature>`) and together (`all`). The boards are drawn ([design/README §6](../design/README.md)). 5A, 5B, 5C, 6A, the slices 6B.2 to 6B.9, all of 8A but 8A.9, and 9B.5 to 9B.9 and 9B.12 to 9B.19, 9B.24 and 9B.41 are built; none of the others is being built: the step gate reads their rows and asks for no test until a milestone stands under *Milestone* in Status or a slice under *Finished slices*.
+The slices of the later phases, in the owner's order. What a phase delivers and its exit are in [§9](#9-later-phases); its features run alone (`alone-<feature>`) and together (`all`). The boards are drawn ([design/README §6](../design/README.md)). 5A, 5B, 5C, 6A, the slices 6B.2 to 6B.9, all of 8A but 8A.9, and 9B.5 to 9B.9, 9B.12 to 9B.19, 9B.24, 9B.30 and 9B.41 are built; none of the others is being built: the step gate reads their rows and asks for no test until a milestone stands under *Milestone* in Status or a slice under *Finished slices*.
 
 ### Milestone 4A: Payroll: Rates, Profiles, Monthly Run, Payslips, Payment (23 Steps)
 
@@ -1252,7 +1251,7 @@ Self-check (run after every change to this table or to the phase rows; must prin
 
 ## 9. Later Phases
 
-The slices of Phase 3 are in [§6a](#6a-phase-3-finance-and-meals-76-steps) (planning issue [#195](https://github.com/helios57/schulkern/issues/195)), those of phases 4–11 in [§6b](#6b-phases-411-523-steps).
+The slices of Phase 3 are in [§6a](#6a-phase-3-finance-and-meals-76-steps) (planning issue [#195](https://github.com/helios57/schulkern/issues/195)), those of phases 4–11 in [§6b](#6b-phases-411-609-steps).
 
 **Before a slice starts:** its boards are drawn ([design/README §6](../design/README.md)), and its journeys have a *Phone* line and `(screens: …)` on every step that shows a screen. That is done for phases 3–11; open are the boards of `UJ-19` in milestone 1D (*Boards to draw*).
 
