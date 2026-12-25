@@ -286,3 +286,32 @@ func TestValues(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// REQ-CUST-GOV-062: between two years a child keeps the half-days and the lunch of her last school day, until a later enrolment is entered; whoever has left
+// within the year keeps none.
+func TestAsOf(t *testing.T) {
+	s := newSite(t)
+	asOf := func(what string, today, want time.Time) {
+		t.Helper()
+		if err := s.in(func(tx pgx.Tx) error {
+			got, err := childdata.AsOf(bg, tx, today, s.mael)
+			if err == nil && !got.Equal(want) {
+				t.Errorf("%s: %s, want %s", what, got.Format(time.DateOnly), want.Format(time.DateOnly))
+			}
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	day := func(m time.Month, d int) time.Time { return time.Date(2027, m, d, 0, 0, 0, 0, time.UTC) }
+	asOf("in the year", day(1, 11), day(1, 11))
+	asOf("in the summer", day(7, 20), day(7, 2))
+	s.text(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)') RETURNING name`)
+	asOf("with a year in preparation", day(8, 20), day(7, 2))
+	s.text(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-03-01') WHERE student_id = $1::uuid RETURNING grade::text`, s.mael)
+	asOf("she left in spring", day(7, 20), day(7, 20))
+	s.text(`UPDATE academic_years SET released_at = '2027-07-01' WHERE name = '2027/28' RETURNING name`)
+	s.text(`WITH c AS (INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Neu' FROM academic_years WHERE name = '2027/28' RETURNING class_id)
+		INSERT INTO student_enrollments (student_id, class_id, grade, active_period) SELECT $1::uuid, class_id, 5, '[2027-08-16,2028-07-08)' FROM c RETURNING grade::text`, s.mael)
+	asOf("enrolled for the next year", day(7, 20), day(7, 20))
+}

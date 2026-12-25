@@ -38,6 +38,8 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - **Neue Bezugsperson und Sorgerecht:** Eine neue Person bekommt nur die Rechte, die man ihr gibt, auf Wunsch erst ab einem Datum. Eine Änderung gilt sofort, auch auf offenen Seiten.
 - **Abholverbot:** Die Schulleitung erfasst es in einem Formular. Büro und Betreuung sehen es rot, auch auf der neuen Liste, wer welches Kind abholen darf. Die genannte Person findet nirgends mehr, wo das Kind ist, und erfährt nicht, weshalb.
 - **Schuljahr geändert:** Verschiebt die Schulleitung den ersten oder letzten Schultag, passen sich Einschreibungen, Halbtage und Mittagessen an.
+- **Nächstes Schuljahr vorbereiten:** Die Schulleitung legt das nächste Schuljahr an, während das laufende weitergeht. Schulkern schlägt für jedes Kind Klasse, Stufe und Coach vor, und das Büro ändert einzelne Kinder oder viele zugleich. Eltern, Kinder und das übrige Team erfahren davon nichts. Die Freigabe mit der Mitteilung an die Familien kommt als Nächstes.
+- **Formular der Familien:** Die Schulleitung stellt *Organisatorisches* für jede Stufe zusammen, auch mit eigenen Fragen. Die Eltern finden es ausgefüllt vor, korrigieren und bestätigen. Das Büro sieht alt und neu nebeneinander und übernimmt jede Angabe oder lehnt sie mit Begründung ab.
 - **Ohne Netz:** Schon geöffnete Bereiche lassen sich weiter ansehen, und die Verbindung ist sofort wieder da, sobald das Gerät Netz hat. Abmelden geht auch ohne Netz.
 - Feedback mit Screenshot direkt aus der App.
 

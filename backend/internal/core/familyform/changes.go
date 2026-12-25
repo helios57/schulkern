@@ -14,6 +14,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/schoolyear"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
@@ -157,11 +158,14 @@ func (s *Service) GetFamilyFormChanges(ctx context.Context, req *corev1.GetFamil
 			}
 		}
 		var next *time.Time
-		if err := tx.QueryRow(ctx, `SELECT min(lower(period)) FROM academic_years WHERE lower(period) > $1::date`, command.ISO(command.Today(now))).Scan(&next); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT min(lower(period)) FROM released_years WHERE lower(period) > $1::date`, command.ISO(command.Today(now))).Scan(&next); err != nil {
 			return err
 		}
 		if next != nil {
 			out.NextYear = command.WireDay(*next)
+		}
+		if _, out.NextYearInPreparation, err = schoolyear.InPreparation(ctx, tx); err != nil {
+			return err
 		}
 		logged := map[string]bool{} // two guardians may ask for the same field
 		for _, x := range list {

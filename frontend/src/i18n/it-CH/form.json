@@ -164,6 +164,7 @@
   "office.decline.of": "Rifiutare {name}",
   "office.day": "Vale dal",
   "office.day.help": "È proposto il primo giorno del nuovo anno scolastico.",
+  "office.day.preparation": "Il prossimo anno scolastico è ancora in preparazione. Se deve valere solo da allora, lascia la modifica in sospeso fino alla pubblicazione dell'anno.",
   "office.reason": "Motivazione",
   "office.reason.help": "La famiglia la legge.",
   "office.reason.rule": "Resta nella scuola.",

@@ -167,6 +167,11 @@ func TestDemoReset_restoresTheSeedAndKeepsFeedbackAndTesters(t *testing.T) {
 		`UPDATE users SET status = 'LOCKED' WHERE email = '` + seed.Andrea.Email + `'`,
 		`INSERT INTO users (email, first_name, last_name, roles, status, preferred_locale, created_at, updated_at)
 		 VALUES ('neu@example.ch', 'Neu', 'Person', 1, 'INVITED', 'de-CH', $1, $1)`,
+		// A visitor enters a child for the school year in preparation and keeps another one from it.
+		`WITH s AS (INSERT INTO students (first_name, last_name, preferred_locale, created_at, updated_at) VALUES ('Ilan', 'Besucher', 'de-CH', $1, $1) RETURNING student_id)
+		 INSERT INTO student_entries (student_id, first_day, grade, source, entered_at)
+		 SELECT s.student_id, lower(y.period), 1, 'OFFICE', $1 FROM s, academic_years y WHERE NOT year_released(y.academic_year_id)`,
+		`UPDATE year_student_choices SET goes = true, class_set = false, class_id = NULL`,
 	} {
 		var args []any
 		if strings.Contains(q, "$1") {
@@ -216,8 +221,18 @@ func TestDemoReset_restoresTheSeedAndKeepsFeedbackAndTesters(t *testing.T) {
 	}
 	// The roster of seed v2 around the personas: 55 students, 85 guardians, 13 staff, and no account
 	// but the personas' and the roster's.
-	if n := count(t, pool, `SELECT count(*) FROM students`); n != 55+1 { // and the daughter of UP-04 (seed.TwoRoles)
-		t.Fatalf("%d students after the reset, want 56", n)
+	if n := count(t, pool, `SELECT count(DISTINCT student_id) FROM student_enrollments`); n != 55+1 { // and the daughter of UP-04 (seed.TwoRoles)
+		t.Fatalf("%d students are enrolled after the reset, want 56", n)
+	}
+	// Beside them stands the one child whom the seed itself lets enter in the year in preparation (writeNextYear), and none of a visitor.
+	if n := count(t, pool, `SELECT count(*) FROM students`); n != 55+1+1 {
+		t.Fatalf("%d students after the reset, want the 56 enrolled ones and Noa", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM student_entries JOIN students USING (student_id) WHERE first_name = 'Noa' AND last_name = 'Zimmerli'`); n != 1 {
+		t.Fatal("Noa does not wait for the next school year after the reset")
+	}
+	if n := count(t, pool, `SELECT count(*) FROM year_student_choices WHERE goes`); n != 1 {
+		t.Fatalf("%d children go in the year in preparation after the reset, want the 1 of the seed", n)
 	}
 	if n := count(t, pool, `SELECT count(*) FROM guardians`); n != 85+1 {
 		t.Fatalf("%d guardians after the reset, want 86", n)

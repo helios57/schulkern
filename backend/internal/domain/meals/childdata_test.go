@@ -9,8 +9,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 
+	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/childdata"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/domain/meals"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	mealsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 )
@@ -84,10 +86,50 @@ func TestChildData(t *testing.T) {
 	if err := take(andrea, nil, 2027, 1, 4); err != nil || l.one(`SELECT count(*)::text FROM meal_subscriptions WHERE first_day = '2027-01-11'`) != "0" {
 		t.Errorf("the planned one: %v", err)
 	}
+	// In the summer she keeps the lunch of the year that ended, until she is enrolled for a later one; one that begins in a year in preparation is refused.
+	must("for the whole year", take(andrea, lunch("VEGAN", 5), 2027, 1, 11), "[5]VEGAN")
+	l.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+	l.clock.Set(time.Date(2027, 7, 20, 8, 0, 0, 0, clock.Zurich))
+	want(t, "with the year in preparation", take(andrea, lunch("VEGAN", 4), 2027, 8, 16), codes.FailedPrecondition, "outside_year")
+	must("the summer", nil, "[5]VEGAN")
+	l.exec(`UPDATE academic_years SET released_at = '2027-07-01' WHERE name = '2027/28'`)
+	l.exec(`WITH c AS (INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Neu' FROM academic_years WHERE name = '2027/28' RETURNING class_id)
+		INSERT INTO student_enrollments (student_id, class_id, grade, active_period) SELECT $1::uuid, class_id, 5, '[2027-08-16,2028-07-08)' FROM c`, l.leo)
+	must("enrolled for the next year", nil, "[]")
 	for who, may := range map[string]bool{andrea: true, thomas: true, elena: false} {
 		p, _ := session.PrincipalFrom(l.as(who))
 		if got, err := f.ReadBy(context.Background(), nil, l.clock.Now(), p, l.leo); err != nil || got != may {
 			t.Errorf("%s reads it: %t, %v", who, got, err)
 		}
+	}
+}
+
+// Where the office alone enters the weekdays and a month costs a flat rate, a lunch from the form is entered and billed like any other of the office, and the
+// guardians read it.
+func TestChildData_officeAndFlatRate(t *testing.T) {
+	l := newLunch(t)
+	l.goTo(2027, 1, 12)
+	l.save(func(s *mealsv1.MealSettings) { s.WeekdaysBy = office })
+	l.must(l.bills(flat(950), 2027, 2))
+	f, ctx := l.svc.ChildData(), l.as(andrea)
+	p, _ := session.PrincipalFrom(ctx)
+	take := func(from time.Time, days ...int32) {
+		t.Helper()
+		l.must(pgx.BeginFunc(context.Background(), l.pool, func(tx pgx.Tx) error {
+			return f.Take(ctx, tx, childdata.Taking{Now: l.clock.Now(), Actor: p, Asker: l.user(mirjam), Student: l.leo, From: from,
+				After: &corev1.ChildValue{Value: &corev1.ChildValue_Lunch{Lunch: &corev1.ChildLunch{Weekdays: days, Menu: "VEGETARIAN"}}}})
+		}))
+	}
+	take(time.Date(2027, 2, 1, 0, 0, 0, 0, time.UTC), 2, 4)
+	if got := l.told(meals.KindSubscribed); got == "" {
+		t.Error("the guardians hear nothing")
+	}
+	l.goTo(2027, 2, 3)
+	take(time.Date(2027, 2, 9, 0, 0, 0, 0, time.UTC), 1, 2, 4)
+	if got := l.told(meals.KindChanged); got == "" {
+		t.Error("the guardians hear nothing of the change")
+	}
+	if l.goTo(2027, 3, 1); l.billed(l.leo) != "FLAT:2027-02 7500, FLAT:2027-03 10500" {
+		t.Errorf("billed %s", l.billed(l.leo))
 	}
 }

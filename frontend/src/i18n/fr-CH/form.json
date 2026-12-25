@@ -164,6 +164,7 @@
   "office.decline.of": "Refuser {name}",
   "office.day": "Valable dès le",
   "office.day.help": "Le premier jour de la nouvelle année scolaire est proposé.",
+  "office.day.preparation": "La prochaine année scolaire est encore en préparation. Si cela ne doit valoir qu'à partir de là, laisse la modification en attente jusqu'à la publication de l'année.",
   "office.reason": "Motif",
   "office.reason.help": "La famille le lit.",
   "office.reason.rule": "Il reste à l'école.",

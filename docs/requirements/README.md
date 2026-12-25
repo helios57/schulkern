@@ -6,13 +6,13 @@
 
 | Area | Prefix | File | # |
 | :--- | :--- | :--- | ---: |
-| Academics, half-days, epoch modules | `REQ-CUST-ACAD` | [customer/01](customer/01-core-academics-and-schedules.md) | 75 |
-| Absences, meals, bus, care | `REQ-CUST-OPS` | [customer/02](customer/02-daily-operations-meals-bus-care.md) | 20 |
+| Academics, half-days, epoch modules | `REQ-CUST-ACAD` | [customer/01](customer/01-core-academics-and-schedules.md) | 81 |
+| Absences, meals, bus, care | `REQ-CUST-OPS` | [customer/02](customer/02-daily-operations-meals-bus-care.md) | 21 |
 | Communication, conferences, calendar | `REQ-CUST-COMM` | [customer/03](customer/03-communication-and-calendar.md) | 22 |
 | Tuition, QR-bills, accounting | `REQ-CUST-FIN` | [customer/04](customer/04-tuition-billing-and-accounting.md) | 21 |
-| Governance, privacy, accounts, people, settings, theme, M365 | `REQ-CUST-GOV` | [customer/05](customer/05-governance-privacy-and-m365.md) | 45 |
+| Governance, privacy, accounts, people, settings, theme, M365 | `REQ-CUST-GOV` | [customer/05](customer/05-governance-privacy-and-m365.md) | 58 |
 | Admissions & lifecycle | `REQ-CUST-ADM` | [customer/06](customer/06-admissions-and-student-lifecycle.md) | 11 |
-| Attendance, safety, emergencies | `REQ-CUST-SAFE` | [customer/07](customer/07-attendance-safety-and-emergencies.md) | 12 |
+| Attendance, safety, emergencies | `REQ-CUST-SAFE` | [customer/07](customer/07-attendance-safety-and-emergencies.md) | 15 |
 | Payroll (staff salaries) | `REQ-CUST-PAY` | [customer/08](customer/08-payroll.md) | 14 |
 | Runtime, footprint, dependencies | `REQ-TECH-SYS` | [technical/01](technical/01-runtime-hardware-and-kiss.md) | 11 |
 | Transport, realtime, frontend | `REQ-TECH-RPC` | [technical/02](technical/02-transport-realtime-and-frontend.md) | 17 |

@@ -32,7 +32,11 @@ func (s *Service) ChildData() childdata.Field {
 			if err != nil {
 				return nil, err
 			}
-			list := st.coming(st.today)
+			day, err := childdata.AsOf(ctx, tx, st.today, student)
+			if err != nil {
+				return nil, err
+			}
+			list := st.coming(day)
 			// One that somebody has ended is no lunch any more.
 			if n := len(list); n > 0 && list[n-1].End == nil {
 				return lunchValue(list[n-1].Weekdays.List(), list[n-1].Menu), nil

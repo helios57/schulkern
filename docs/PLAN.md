@@ -10,8 +10,8 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 | **Milestone** | 1D, 3A, 6B, 6C, 7B, 8A, 9B, 11A |
 | **Accepted build** | `v0.1.9` (`914af62`, milestone 0) |
 | **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 1D.15, 1D.16, 1D.17, 1D.18, 1D.19, 1D.20, 1D.21, 1D.22, 1D.23, 1D.24, 1D.25, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2C.1, 2C.2, 2C.3, 2C.4, 2C.5, 2C.9, 2C.10, 2D.1, 2D.2, 2D.3, 2D.4, 2D.5, 2D.6, 2D.7, 2D.8, 2D.9, 2D.10, 2D.11, 2D.12, 2D.13, 2D.15, 2D.16, 2D.17, 2D.18, 2D.19, 2D.20, 2D.21, 2D.22, 2D.23, 2D.24, 2D.25, 2D.26, 2E.1, 2E.2, 2E.3, 2E.4, 2E.5, 2E.5a, 2E.6, 2E.7, 2E.8, 2E.9, 2E.10, 2F.1, 2F.2, 2F.3, 2F.4, 2F.5, 2F.6, 2F.7, 2F.8, 2F.9, 2F.9a, 2F.9b, 2F.9c, 2F.9d, 2F.9e, 2F.9f, 2F.9g, 2F.9h, 2F.9i, 2F.10, 2F.11, 2F.12, 2F.13, 2F.14, 2F.15, 2F.16, 2F.17, 2F.18, 2F.19, 2F.20, 2F.21, 2F.22, 2F.23, 2F.24, 2F.25, 2F.26, 2F.27, 2F.28, 2F.29, 2F.30, 2F.31, 2F.32, 2G.1, 2G.2, 2G.3, 2G.4, 2G.5, 2G.6, 2G.7, 2H.1, 2H.2, 2H.3, 3A.1, 3A.2, 3A.3, 3A.5, 3A.6, 3A.7, 5A.1, 5A.2, 5A.3, 5A.4, 5B.1, 5B.2, 5B.3, 5C.1, 5C.2, 5C.3, 5C.4, 6A.1, 6A.2, 6A.3, 6A.4, 6B.2, 6B.3, 6B.4, 6B.5, 6B.6, 6B.7, 6B.8, 6B.9, 6C.0, 6C.1, 6C.2, 7B.1, 7B.2, 7B.3, 7B.4, 7B.5, 7B.6, 7B.7, 7B.8, 7B.9, 8A.1, 8A.2, 8A.3, 8A.4, 8A.5, 8A.6, 8A.7, 8A.8, 8A.10, 9B.2, 9B.5, 9B.6, 9B.7, 9B.8, 9B.9, 9B.12, 9B.13, 9B.14, 9B.15, 9B.16, 9B.17, 9B.18, 11A.2a, 11A.2b |
-| **Steps green** | 636 of 680 in phases 0–2, 19 of phase 3, 52 of phase 5, 82 of phase 6, 37 of phase 7, 39 of phase 8, 104 of phase 9 and 12 of phase 11: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
-| **Last green commit** | `4c4c54310` (`main`), full gates green in CI |
+| **Steps green** | 636 of 680 in phases 0–2, 19 of phase 3, 52 of phase 5, 82 of phase 6, 37 of phase 7, 39 of phase 8, 105 of phase 9 and 12 of phase 11: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
+| **Last green commit** | `5ddd82471` (`main`), full gates green in CI |
 | **Build on the test instance** | the newest green `main` image: the hosting project rolls the demo and test instance forward by itself ([CLAUDE.md](../CLAUDE.md) rule 13) |
 | **Order of phases 3–10** | owner, 2026-12-08: Phase 3 is `finance` and `meals`, directly after milestone 2G, because the partner school wants to drop its old databases and licences soon; Phase 4 is the small `payroll` feature, so the school can also drop its old staff database ([ADR-28](DECISIONS.md)); Phases 5–10 follow in the order listed below ([ADR-24](DECISIONS.md)) |
 | **Open feedback** | none |
@@ -250,10 +250,11 @@ Related issues are built together ([WORKFLOW §1](WORKFLOW.md)). The rows stand 
 
 | Lane | Bundle | Issues | What they share |
 | :---: | :--- | :--- | :--- |
-| A | Lunch lists | #410, #411 | subscriptions, days and the kitchen |
+| A | People and lists | #502, #503, #505 to #508, #512 | the lists of the children, their search and their PDFs |
 | A | Roll call and pickup | #297, #299, #304, #306, #309, #370, #371, #372, #313, #289 | presence of the day and who may fetch a child |
 | A | Bus and care in daily use | #272, #275, #279, #282, #286, #293, #367, #368, #369, #322 | trips, care groups and urgent alarms |
 | A | Accidents, medication, outings, closure | #312, #315, #317, #318, #373 | an incident, who is told and what is logged |
+| B | Notices, menu, who is free | #504, #509, #514 | the frame of every page, the notices and the timetable |
 | B | The form of the families | #491, #492 | one directory of a child's data, reports and confirmation |
 | B | List builder | #493, #494 | the same directory gives the columns |
 | B | Support plans | #255 | the document store |
@@ -266,6 +267,7 @@ Related issues are built together ([WORKFLOW §1](WORKFLOW.md)). The rows stand 
 | B | Admission | #301, #305, #308, #311, #314, #316 | the application of a child |
 | B | Release | #200, #201, #284, #300, #303 | accounts, full import and operations |
 | B | Volunteer shifts | #291 | what families take on |
+| C | Dates of the school year | #510, #511, #513, the additions of #447 | the page *Termine* |
 | C | The next school year | #415 to #421 | a school year in preparation |
 | C | Own roles | #438, #439 | `authz` and the settings of the roles |
 | C | Invoices and payments | #326 to #338 | the invoice run and the bank files |
@@ -847,7 +849,7 @@ Milestone issue: [#234](https://github.com/helios57/schulkern/issues/234) (its s
 | **9B.15** The week plans of all coachees below each other, and all of them in one PDF | Story, acceptance criteria, tests and definition of done: [#459](https://github.com/helios57/schulkern/issues/459) | `UJ-16.S81`, `S82`, `S83`, `S84`, `E81`, `E82` (`go`) | — | — | — | 2C.1, 2E.5, 9B.7 |
 | **9B.16** The emergency list to hang up, and the important information of a child | Story, acceptance criteria, tests and definition of done: [#463](https://github.com/helios57/schulkern/issues/463) | `UJ-06.S80`, `S81`, `S82`, `S83`, `S84`, `E80`, `E81`, `E82` (`go`) | — | — | — | 6A.1, 6A.3, 9B.5 |
 | **9B.17** The diagnoses of the children with a sealed store for their documents | Story, acceptance criteria, tests and definition of done: [#489](https://github.com/helios57/schulkern/issues/489) | `UJ-06.S85`, `S86`, `S87`, `S88`, `E83`, `E84` (`go`), `E85` (`go`) | — | — | — | 9B.16, 9B.2 |
-| **9B.18** The form of the families: put together, filled in, checked | Story, acceptance criteria, tests and definition of done: [#490](https://github.com/helios57/schulkern/issues/490) | `UJ-17.S160`, `S161`, `S162`, `S163`, `S164`, `E160` (`go`), `E161` (`go`), `E162` (`go`), `E163` | — | — | — | 9B.16, 9B.17 |
+| **9B.18** The form of the families: put together, filled in, checked | Story, acceptance criteria, tests and definition of done: [#490](https://github.com/helios57/schulkern/issues/490) | `UJ-17.S160`, `S161`, `S162`, `S163`, `S164`, `E160` (`go`), `E161` (`go`), `E162` (`go`), `E163`, `E164` | — | — | — | 9B.16, 9B.17 |
 
 ### Milestone 10A: Privacy Rights, Retention, Microsoft 365 (14 Steps)
 
@@ -1186,7 +1188,7 @@ Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E2`, 
 | 9B.15 | UJ-16.S81, UJ-16.S82, UJ-16.S83, UJ-16.S84, UJ-16.E81, UJ-16.E82 |
 | 9B.16 | UJ-06.S80, UJ-06.S81, UJ-06.S82, UJ-06.S83, UJ-06.S84, UJ-06.E80, UJ-06.E81, UJ-06.E82 |
 | 9B.17 | UJ-06.S85, UJ-06.S86, UJ-06.S87, UJ-06.S88, UJ-06.E83, UJ-06.E84, UJ-06.E85 |
-| 9B.18 | UJ-17.S160, UJ-17.S161, UJ-17.S162, UJ-17.S163, UJ-17.S164, UJ-17.E160, UJ-17.E161, UJ-17.E162, UJ-17.E163 |
+| 9B.18 | UJ-17.S160, UJ-17.S161, UJ-17.S162, UJ-17.S163, UJ-17.S164, UJ-17.E160, UJ-17.E161, UJ-17.E162, UJ-17.E163, UJ-17.E164 |
 | 10A.1 | UJ-06.S2, UJ-06.E9, UJ-06.E4, UJ-10.E4, UJ-06.S42 |
 | 10A.2 | UJ-06.S3, UJ-06.E6, UJ-06.E8, UJ-06.E27 |
 | 10A.3 | UJ-06.S4, UJ-10.S5, UJ-06.S40, UJ-06.S41 |

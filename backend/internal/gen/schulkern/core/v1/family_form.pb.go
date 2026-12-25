@@ -2791,10 +2791,12 @@ type GetFamilyFormChangesResponse struct {
 	Child *FamilyFormChangesOf `protobuf:"bytes,1,opt,name=child,proto3" json:"child,omitempty"`
 	// The changes, in the order of the form.
 	Changes []*FamilyFormChange `protobuf:"bytes,2,rep,name=changes,proto3" json:"changes,omitempty"`
-	// The first day of the next school year, the usual day for the half-days and the lunch; absent while none is entered.
-	NextYear      *v1.LocalDate `protobuf:"bytes,3,opt,name=next_year,json=nextYear,proto3" json:"next_year,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// The first day of the next school year, the usual day for the half-days and the lunch; absent while none is released.
+	NextYear *v1.LocalDate `protobuf:"bytes,3,opt,name=next_year,json=nextYear,proto3" json:"next_year,omitempty"`
+	// The next school year is in preparation: half-days and lunch can begin with it once the school admin has released it, and the change waits until then.
+	NextYearInPreparation bool `protobuf:"varint,4,opt,name=next_year_in_preparation,json=nextYearInPreparation,proto3" json:"next_year_in_preparation,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *GetFamilyFormChangesResponse) Reset() {
@@ -2846,6 +2848,13 @@ func (x *GetFamilyFormChangesResponse) GetNextYear() *v1.LocalDate {
 		return x.NextYear
 	}
 	return nil
+}
+
+func (x *GetFamilyFormChangesResponse) GetNextYearInPreparation() bool {
+	if x != nil {
+		return x.NextYearInPreparation
+	}
+	return false
 }
 
 // Decides about a change.
@@ -3400,11 +3409,12 @@ const file_schulkern_core_v1_family_form_proto_rawDesc = "" +
 	"\vblock_title\x18\v \x01(\tR\n" +
 	"blockTitle\x12\x16\n" +
 	"\x06lapsed\x18\f \x01(\bR\x06lapsed\x12\x1b\n" +
-	"\tpassed_on\x18\r \x01(\bR\bpassedOn\"\xd8\x01\n" +
+	"\tpassed_on\x18\r \x01(\bR\bpassedOn\"\x91\x02\n" +
 	"\x1cGetFamilyFormChangesResponse\x12<\n" +
 	"\x05child\x18\x01 \x01(\v2&.schulkern.core.v1.FamilyFormChangesOfR\x05child\x12=\n" +
 	"\achanges\x18\x02 \x03(\v2#.schulkern.core.v1.FamilyFormChangeR\achanges\x12;\n" +
-	"\tnext_year\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bnextYear\"\x9c\x02\n" +
+	"\tnext_year\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bnextYear\x127\n" +
+	"\x18next_year_in_preparation\x18\x04 \x01(\bR\x15nextYearInPreparation\"\x9c\x02\n" +
 	"\x1dDecideFamilyFormChangeRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +

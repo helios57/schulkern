@@ -2,6 +2,7 @@ package familyform_test
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -256,4 +257,24 @@ func TestForm_liveForTheTeam(t *testing.T) {
 	if count() == was {
 		t.Error("the coach's page does not follow")
 	}
+}
+
+// REQ-CUST-GOV-076 (UJ-17.E164): the office finds the first day of the next school year once the year is released, and before that that it is in preparation.
+func TestForm_theNextSchoolYear(t *testing.T) {
+	s := newSite(t)
+	says := func(what, day string, preparation bool) {
+		t.Helper()
+		out, got := s.changes(andrea), ""
+		if d := out.NextYear; d != nil {
+			got = fmt.Sprintf("%d-%02d-%02d", d.Year, d.Month, d.Day)
+		}
+		if got != day || out.NextYearInPreparation != preparation {
+			t.Errorf("%s: %q, in preparation %t", what, got, out.NextYearInPreparation)
+		}
+	}
+	says("without a next year", "", false)
+	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+	says("in preparation", "", true)
+	s.exec(`UPDATE academic_years SET released_at = '2027-01-11' WHERE name = '2027/28'`)
+	says("released", "2027-08-16", false)
 }

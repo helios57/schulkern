@@ -98,6 +98,12 @@ export class FormChangesPage {
   protected readonly dayError = computed(() =>
     this.tried() && !parseDate(this.decision()?.day ?? '') ? this.i18n.t('form.date.wrong') : undefined,
   );
+  /** What stands at the day: that the next school year is proposed, or why it is not. */
+  protected readonly dayHelp = computed(() => {
+    const data = this.data();
+    if (data?.nextYear) return this.i18n.t('form.office.day.help');
+    return data?.nextYearInPreparation ? this.i18n.t('form.office.day.preparation') : undefined;
+  });
   protected readonly reasonError = computed(() =>
     this.tried() && !this.decision()?.reason.trim() ? this.i18n.t('form.office.reason.missing') : undefined,
   );

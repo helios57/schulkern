@@ -10,6 +10,8 @@ Under each block stands who reads it. A phone number is agreed to for the reader
 
 Every value stands once, where it always stood: a directory in core names what there is about a child, its kind and who reads it. The first language, the nationality and the answers to the school's own questions stand on the page of the child, each only for those who may read them.
 
+Half-days and lunch can begin with the next school year once it is released; while it is in preparation the office reads that the change can wait for that. In the summer the form shows the half-days and the lunch of the year that ended.
+
 The demo has a form with a block of its own, one family that is half way and one whose changes wait.
 ## 2026-12-25: the next school year in preparation (issues 413 and 414, wish 401)
 

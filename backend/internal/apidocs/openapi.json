@@ -9695,7 +9695,11 @@
           },
           "nextYear": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
-            "description": "The first day of the next school year, the usual day for the half-days and the lunch; absent while none is entered."
+            "description": "The first day of the next school year, the usual day for the half-days and the lunch; absent while none is released."
+          },
+          "nextYearInPreparation": {
+            "description": "The next school year is in preparation: half-days and lunch can begin with it once the school admin has released it, and the change waits until then.",
+            "type": "boolean"
           }
         },
         "type": "object"

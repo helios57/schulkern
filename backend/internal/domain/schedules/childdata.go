@@ -35,7 +35,11 @@ func (s *Service) ChildData(hooks *people.Hooks) childdata.Field {
 			if err != nil {
 				return nil, err
 			}
-			return weekValue(t.latest(dayOf(now)), parts.HasMidday()), nil
+			day, err := childdata.AsOf(ctx, tx, dayOf(now), student)
+			if err != nil {
+				return nil, err
+			}
+			return weekValue(t.latest(day), parts.HasMidday()), nil
 		},
 		Check: func(ctx context.Context, tx pgx.Tx, _ time.Time, _ string, v *corev1.ChildValue) (*corev1.ChildValue, error) {
 			parts, err := settings.ReadParts(ctx, tx)
@@ -51,9 +55,9 @@ func (s *Service) ChildData(hooks *people.Hooks) childdata.Field {
 		Take: s.takeWeek}
 }
 
-// latest is the week that was decided last for a day from today on, also in a coming school year; without any she attends every half-day.
-func (t timetable) latest(today time.Time) week {
-	if n := len(t.rows); n > 0 && t.rows[n-1].to.After(today) {
+// latest is the week that was decided last for a day from the given one on, also in a coming school year; without any she attends every half-day.
+func (t timetable) latest(day time.Time) week {
+	if n := len(t.rows); n > 0 && t.rows[n-1].to.After(day) {
 		return t.rows[n-1].week
 	}
 	return week{mask: halfdays.All}

@@ -500,6 +500,8 @@ export class Shell {
   private readonly sheetHost = viewChild('sheetHost', { read: ViewContainerRef });
   private sheetRef: ComponentRef<unknown> | null = null;
 
+  /** The shell can go while a part of it still loads. */
+  private readonly ends = inject(DestroyRef);
   private readonly hintHost = viewChild('hintHost', { read: ViewContainerRef });
 
   /**
@@ -510,7 +512,7 @@ export class Shell {
     host.clear();
     if (!wanted()) return;
     const { PhoneHint } = await import('../../features/comm/phone-hint');
-    if (wanted() && host.length === 0) host.createComponent(PhoneHint);
+    if (!this.ends.destroyed && wanted() && host.length === 0) host.createComponent(PhoneHint);
   }
 
   private readonly alarmHost = viewChild('alarmHost', { read: ViewContainerRef });
@@ -520,7 +522,7 @@ export class Shell {
     if (!wanted()) return host.clear();
     if (host.length > 0) return;
     const [{ AlarmStrip }] = await Promise.all([import('../../features/safety/alarm-strip'), loadStyles(assemblyCss)]);
-    if (wanted() && host.length === 0) host.createComponent(AlarmStrip);
+    if (!this.ends.destroyed && wanted() && host.length === 0) host.createComponent(AlarmStrip);
   }
 
   /** Opens the sheet: its code, store and texts load only now (a lazy chunk). */
@@ -529,7 +531,7 @@ export class Shell {
     this.sheet.set(route);
     const [{ FeedbackSheet }] = await Promise.all([import('../feedback/feedback.sheet'), loadStyles(feedbackCss)]);
     const host = this.sheetHost();
-    if (!host || this.sheet() !== route || this.sheetRef) return;
+    if (this.ends.destroyed || !host || this.sheet() !== route || this.sheetRef) return;
     const ref = host.createComponent(FeedbackSheet);
     ref.setInput('route', route);
     ref.instance.closed.subscribe(() => this.closeFeedback());

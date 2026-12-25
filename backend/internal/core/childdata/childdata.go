@@ -273,6 +273,21 @@ func Teachers(hooks *people.Hooks) func(ctx context.Context, tx pgx.Tx, now time
 	}
 }
 
+// AsOf is the day whose half-days and lunch are those of a child: today, and once her last school year is over the last day of it, until an enrolment for a later
+// one is entered. Between two years what she had is not gone, and a year in preparation says nothing about her (REQ-CUST-GOV-062).
+func AsOf(ctx context.Context, tx pgx.Tx, today time.Time, student string) (time.Time, error) {
+	var goes bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM student_enrollments WHERE student_id = $1::uuid AND (upper_inf(active_period) OR upper(active_period) > $2::date))`,
+		student, command.ISO(today)).Scan(&goes); err != nil || goes {
+		return today, err
+	}
+	here, _, err := attending.At(ctx, tx, today, student)
+	if day, ok := here[student]; ok {
+		return day, err
+	}
+	return today, err
+}
+
 // Order sorts the fields as the blocks of the program and then those of the school stand, for a page that shows no form.
 func Order(fields []Field) {
 	place := map[string]int{"PERSONAL": 1, "OWN_CONTACT": 2, "CONTACTS": 3, "PHONES": 4, "HALF_DAYS": 5, "LUNCH": 6, "TRAVELCARD": 7, "IMPORTANT": 8, "DIAGNOSES": 9, "SKILLS": 10}

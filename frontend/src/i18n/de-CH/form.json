@@ -164,6 +164,7 @@
   "office.decline.of": "{name} ablehnen",
   "office.day": "Gilt ab",
   "office.day.help": "Vorgeschlagen ist der erste Tag des neuen Schuljahres.",
+  "office.day.preparation": "Das nächste Schuljahr ist noch in Vorbereitung. Soll es erst dann gelten, lass die Änderung bis zur Freigabe stehen.",
   "office.reason": "Begründung",
   "office.reason.help": "Die Familie liest sie.",
   "office.reason.rule": "Sie bleibt in der Schule.",

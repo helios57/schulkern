@@ -82,11 +82,7 @@
       @if (r.decision; as d) {
         <form class="sk-form" novalidate (submit)="$event.preventDefault(); send()">
           @if (d.accept && r.field.dated) {
-            <sk-field
-              [label]="i18n.t('form.office.day')"
-              [help]="data()?.nextYear ? i18n.t('form.office.day.help') : undefined"
-              [error]="dayError()"
-            >
+            <sk-field [label]="i18n.t('form.office.day')" [help]="dayHelp()" [error]="dayError()">
               <input
                 skInput
                 skDate

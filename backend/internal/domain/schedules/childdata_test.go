@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 
+	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/childdata"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
@@ -91,6 +92,21 @@ func TestChildData(t *testing.T) {
 	}
 	s.mustAsk(s.as("Mirjam Keller"), leo, leoWeek, date(2027, 2, 1))
 	want(t, take(week(leoLow, ""), day(2027, 2, 1), "x"), codes.FailedPrecondition, "open_request")
+	// In the summer she keeps the week of the year that ended, until she is enrolled for a later one; a year in preparation has no day to begin on.
+	now, last := s.clock.Now(), read().GetWeek().HalfDays
+	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+	s.clock.Set(time.Date(2027, 7, 20, 8, 0, 0, 0, clock.Zurich))
+	want(t, take(week(leoWeek, ""), day(2027, 8, 16), ""), codes.FailedPrecondition, "not_enrolled")
+	if got := read().GetWeek().HalfDays; got != last || got == "1111111111" {
+		t.Errorf("the summer: %s, before %s", got, last)
+	}
+	s.exec(`UPDATE academic_years SET released_at = '2027-07-01' WHERE name = '2027/28'`)
+	s.exec(`WITH c AS (INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Neu' FROM academic_years WHERE name = '2027/28' RETURNING class_id)
+		INSERT INTO student_enrollments (student_id, class_id, grade, active_period) SELECT $1::uuid, class_id, 5, '[2027-08-16,2028-07-08)' FROM c`, leo)
+	if got := read().GetWeek().HalfDays; got != "1111111111" {
+		t.Errorf("enrolled for the next year without a week: %s", got)
+	}
+	s.clock.Set(now)
 	s.exec(`DELETE FROM student_weekly_schedules`)
 	if got := read().GetWeek().HalfDays; got != "1111111111" {
 		t.Errorf("without a week: %s", got)

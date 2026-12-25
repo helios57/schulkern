@@ -84,6 +84,30 @@ describe('Shell', () => {
     expect(at('shell.nav.settings')).toBeNull();
   });
 
+  it('a part that arrives after she has signed out has no place any more', async () => {
+    const lost: unknown[] = [];
+    const note = (event: PromiseRejectionEvent) => {
+      event.preventDefault();
+      lost.push(event.reason);
+    };
+    addEventListener('unhandledrejection', note);
+    try {
+      const { fixture, store } = await render([Role.ROLE_TEACHER]);
+      store.me.set({ ...mirjam, roles: [Role.ROLE_TEACHER, Role.ROLE_GUARDIAN], features: ['safety', 'comm'] });
+      fixture.detectChanges();
+      fixture.destroy();
+      await Promise.all([import('../../features/safety/alarm-strip'), import('../../features/comm/phone-hint')]);
+      await new Promise((done) => {
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = done;
+        port2.postMessage('');
+      });
+      expect(lost).toEqual([]);
+    } finally {
+      removeEventListener('unhandledrejection', note);
+    }
+  });
+
   it('gives the office the core navigation without Start', async () => {
     const entries = (el: HTMLElement) =>
       [...el.querySelectorAll<HTMLElement>('nav a')].map((a) => a.getAttribute('data-e2e'));

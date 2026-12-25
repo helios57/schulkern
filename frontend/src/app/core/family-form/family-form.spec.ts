@@ -422,6 +422,15 @@ describe('the changes for the office', () => {
     expect(p.texts('changes.done')).toEqual(['Übernommen. Alles ist entschieden.']);
   });
 
+  it('no day is proposed while the next school year is in preparation, and the page says why', async () => {
+    const p = await render(FormChangesPage, {
+      changesOf: () => Promise.resolve({ ...answer(), nextYear: undefined, nextYearInPreparation: true }),
+    });
+    await p.click('changes.take');
+    expect((p.all('changes.day')[0] as HTMLInputElement).value).toBe('');
+    expect(p.texts('changes.change')[0]).toContain('Das nächste Schuljahr ist noch in Vorbereitung.');
+  });
+
   it('declining needs a reason, and what somebody else decided is said', async () => {
     const decide = vi.fn(() => Promise.reject(refusal(GrpcStatus.FAILED_PRECONDITION, 'decided')));
     let now = answer();

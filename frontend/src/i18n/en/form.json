@@ -164,6 +164,7 @@
   "office.decline.of": "Decline {name}",
   "office.day": "Holds from",
   "office.day.help": "The first day of the new school year is suggested.",
+  "office.day.preparation": "The next school year is still in preparation. If this is to begin with it, leave the change open until the year is released.",
   "office.reason": "Reason",
   "office.reason.help": "The family reads it.",
   "office.reason.rule": "It stays in the school.",

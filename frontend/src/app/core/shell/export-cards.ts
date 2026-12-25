@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ViewContainerRef,
   afterNextRender,
   inject,
@@ -25,6 +26,7 @@ import { mealExportOn } from './features';
 export class ExportCards {
   private readonly session = inject(SessionStore);
   private readonly i18n = inject(I18n);
+  private readonly page = inject(DestroyRef);
   private readonly host = viewChild.required('host', { read: ViewContainerRef });
   /** One of the cards has exported something: the page reads its history again. */
   readonly exported = output<void>();
@@ -41,6 +43,7 @@ export class ExportCards {
       loadStyles(mealsCss),
     ]);
     await this.i18n.register('meals', mealsDictionary);
+    if (this.page.destroyed) return; // she has left the page while the card was loading
     const card = this.host().createComponent(MealExportCard);
     card.setInput('history', false);
     card.instance.exported.subscribe(() => this.exported.emit());

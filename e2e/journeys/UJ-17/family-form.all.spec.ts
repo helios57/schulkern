@@ -4,9 +4,10 @@ import { blocks, change, field, form, idOf } from '../../fixtures/family-form';
 import { withRpc } from '../../fixtures/health';
 import { MAEL, SANDRA_EMAIL } from '../../fixtures/lists';
 import { signIn, useSession } from '../../fixtures/login';
+import { createYear } from '../../fixtures/school-year';
 import { seed } from '../../fixtures/seed';
 
-// UJ-17.S164, E163: what the form of the families asks for the features (slice 9B.18; REQ-CUST-GOV-074 to -076; boards FamilyForm, FormReview): each value stands
+// UJ-17.S164, E163, E164: what the form of the families asks for the features (slice 9B.18; REQ-CUST-GOV-074 to -076; boards FamilyForm, FormReview): each value stands
 // where its feature keeps it, and the half-days and the lunch begin on a day. The blocks without a feature: family-form.spec.ts.
 
 const { andrea } = seed.people;
@@ -153,4 +154,47 @@ test('a week against the rules of the school is for a school admin: the secretar
   await hers.getByTestId('changes.send').click();
   await expect(admin.getByTestId('changes.done')).toContainText('Alles ist entschieden.');
   await expect(week.getByTestId('form.field.waiting')).toHaveCount(0);
+});
+
+test('half-days cannot begin with a school year that is still in preparation @UJ-17.E164', async ({
+  page,
+  server,
+  mail,
+  newPage,
+  shot,
+}) => {
+  await signIn(page, server, mail, SANDRA_EMAIL);
+  await page.goto('/');
+  await page.getByTestId('week.form').click();
+  const week = field(page, 'schedules.week');
+  await week.getByTestId('form.field.edit').click();
+  await week.getByRole('checkbox', { name: 'Mittwoch, Nachmittag' }).check();
+  await week.getByTestId('form.field.keep').click();
+  await expect(week.getByTestId('form.field.answer')).toBeVisible();
+  await page.getByTestId('form.confirm.send').click();
+  await expect(week.getByTestId('form.field.waiting')).toBeVisible();
+
+  const admin = await newPage();
+  await useSession(admin, 'karin');
+  await createYear(admin, server);
+
+  const office = await newPage();
+  await useSession(office, 'andrea');
+  await office.goto(`/family-form/changes/${await idOf(office, server, MAEL.name)}`);
+  const c = change(office, 'Belegung');
+  await c.getByTestId('changes.take').click();
+  await expect(c.getByTestId('changes.day')).toHaveValue('');
+  await expect(c).toContainText(
+    'Das nächste Schuljahr ist noch in Vorbereitung. Soll es erst dann gelten, lass die Änderung bis zur Freigabe stehen.',
+  );
+  await shot('UJ-17.E164', 'FormReview', office);
+  await c.getByTestId('changes.day').fill('16.08.2027');
+  await c.getByTestId('changes.send').click();
+  await expect(office.getByTestId('changes.problem')).toContainText('noch keiner Klasse zugeteilt');
+  await expect(week.getByTestId('form.field.waiting')).toBeVisible();
+  // Once the year is released its first day is proposed.
+  await server.releaseYear();
+  await office.reload();
+  await c.getByTestId('changes.take').click();
+  await expect(c.getByTestId('changes.day')).toHaveValue('16.08.2027');
 });

@@ -467,3 +467,41 @@ func TestLunchList_live(t *testing.T) {
 		return b.cancel(b.as(andrea), b.signUp("Emma Vogel", veg, 2), day(2027, 1, 12))
 	})
 }
+
+// REQ-CUST-GOV-062: a lunch that goes on by the month meets a school year in preparation. On its first days nobody eats, the week names no child and no month is
+// billed; once the year is released and she is enrolled, the list has her and the month its flat rate.
+func TestLunchList_overAYearInPreparation(t *testing.T) {
+	b := newBoard(t)
+	b.exec(`UPDATE meal_settings SET periods = ARRAY['YEAR', 'MONTH']`)
+	b.must(b.bills(flat(950), 2027, 2))
+	b.subscribe(b.as(andrea), b.leo, tueThu(month, day(2027, 1, 14)))
+	b.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+	b.exec(`WITH y AS (SELECT academic_year_id FROM academic_years WHERE name = '2027/28') SELECT prepare_year(academic_year_id) FROM y`)
+	b.goTo(2027, 8, 31)
+	children := func(view mealsv1.LunchListView) (n int) {
+		t.Helper()
+		for _, d := range b.list(b.as(elena), &mealsv1.GetLunchListRequest{View: view, Day: day(2027, 8, 31)}).Days {
+			for _, g := range d.Groups {
+				if g.Kind == mealsv1.LunchGroupKind_LUNCH_GROUP_KIND_LEVEL {
+					n += len(g.People)
+				}
+			}
+			n += len(d.OwnFood)
+		}
+		return n
+	}
+	autumn := func() string {
+		return b.one(`SELECT coalesce(string_agg(account_key || ' ' || amount_rappen, ', ' ORDER BY account_key), '') FROM billable_lines WHERE student_id = $1::uuid AND account_key LIKE 'FLAT:%' AND account_key >= 'FLAT:2027-08'`, b.leo)
+	}
+	if d, w, billed := children(onDay), children(inWeek), autumn(); d != 0 || w != 0 || billed != "" {
+		t.Errorf("in preparation: %d on the day, %d in the week, billed %q", d, w, billed)
+	}
+	b.exec(`UPDATE academic_years SET released_at = '2027-08-31' WHERE name = '2027/28'`)
+	b.exec(`INSERT INTO student_enrollments (student_id, class_id, grade, active_period)
+		SELECT $1::uuid, class_id, 4, '[2027-08-16,2028-07-08)' FROM classes JOIN academic_years USING (academic_year_id) WHERE academic_years.name = '2027/28' ORDER BY classes.name LIMIT 1`, b.leo)
+	b.settle()
+	// In the week she eats on Tuesday and Thursday and brings her own food on the other three days.
+	if d, w, billed := children(onDay), children(inWeek), autumn(); d != 1 || w != 5 || billed != "FLAT:2027-08 7500" {
+		t.Errorf("released: %d on the day, %d in the week, billed %q", d, w, billed)
+	}
+}

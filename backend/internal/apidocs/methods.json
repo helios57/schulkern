@@ -10980,7 +10980,13 @@
       "name": "next_year",
       "json": "nextYear",
       "type": "LocalDate",
-      "description": "The first day of the next school year, the usual day for the half-days and the lunch; absent while none is entered."
+      "description": "The first day of the next school year, the usual day for the half-days and the lunch; absent while none is released."
+     },
+     {
+      "name": "next_year_in_preparation",
+      "json": "nextYearInPreparation",
+      "type": "bool",
+      "description": "The next school year is in preparation: half-days and lunch can begin with it once the school admin has released it, and the change waits until then."
      }
     ]
    },

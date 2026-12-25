@@ -501,8 +501,10 @@ message GetFamilyFormChangesResponse {
   FamilyFormChangesOf child = 1;
   // The changes, in the order of the form.
   repeated FamilyFormChange changes = 2;
-  // The first day of the next school year, the usual day for the half-days and the lunch; absent while none is entered.
+  // The first day of the next school year, the usual day for the half-days and the lunch; absent while none is released.
   schulkern.common.v1.LocalDate next_year = 3;
+  // The next school year is in preparation: half-days and lunch can begin with it once the school admin has released it, and the change waits until then.
+  bool next_year_in_preparation = 4;
 }
 
 // Decides about a change.

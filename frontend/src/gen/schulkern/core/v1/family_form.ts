@@ -668,8 +668,12 @@ export interface GetFamilyFormChangesResponse {
     | undefined;
   /** The changes, in the order of the form. */
   changes: FamilyFormChange[];
-  /** The first day of the next school year, the usual day for the half-days and the lunch; absent while none is entered. */
-  nextYear: LocalDate | undefined;
+  /** The first day of the next school year, the usual day for the half-days and the lunch; absent while none is released. */
+  nextYear:
+    | LocalDate
+    | undefined;
+  /** The next school year is in preparation: half-days and lunch can begin with it once the school admin has released it, and the change waits until then. */
+  nextYearInPreparation: boolean;
 }
 
 /** Decides about a change. */
@@ -4943,7 +4947,7 @@ export const FamilyFormChange: MessageFns<FamilyFormChange> = {
 };
 
 function createBaseGetFamilyFormChangesResponse(): GetFamilyFormChangesResponse {
-  return { child: undefined, changes: [], nextYear: undefined };
+  return { child: undefined, changes: [], nextYear: undefined, nextYearInPreparation: false };
 }
 
 export const GetFamilyFormChangesResponse: MessageFns<GetFamilyFormChangesResponse> = {
@@ -4956,6 +4960,9 @@ export const GetFamilyFormChangesResponse: MessageFns<GetFamilyFormChangesRespon
     }
     if (message.nextYear !== undefined) {
       LocalDate.encode(message.nextYear, writer.uint32(26).fork()).join();
+    }
+    if (message.nextYearInPreparation !== false) {
+      writer.uint32(32).bool(message.nextYearInPreparation);
     }
     return writer;
   },
@@ -4997,6 +5004,14 @@ export const GetFamilyFormChangesResponse: MessageFns<GetFamilyFormChangesRespon
             message.nextYear = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.nextYearInPreparation = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5020,6 +5035,11 @@ export const GetFamilyFormChangesResponse: MessageFns<GetFamilyFormChangesRespon
         : isSet(object.next_year)
         ? LocalDate.fromJSON(object.next_year)
         : undefined,
+      nextYearInPreparation: isSet(object.nextYearInPreparation)
+        ? globalThis.Boolean(object.nextYearInPreparation)
+        : isSet(object.next_year_in_preparation)
+        ? globalThis.Boolean(object.next_year_in_preparation)
+        : false,
     };
   },
 
@@ -5033,6 +5053,9 @@ export const GetFamilyFormChangesResponse: MessageFns<GetFamilyFormChangesRespon
     }
     if (message.nextYear !== undefined) {
       obj.nextYear = LocalDate.toJSON(message.nextYear);
+    }
+    if (message.nextYearInPreparation !== false) {
+      obj.nextYearInPreparation = message.nextYearInPreparation;
     }
     return obj;
   },
@@ -5049,6 +5072,7 @@ export const GetFamilyFormChangesResponse: MessageFns<GetFamilyFormChangesRespon
     message.nextYear = (object.nextYear !== undefined && object.nextYear !== null)
       ? LocalDate.fromPartial(object.nextYear)
       : undefined;
+    message.nextYearInPreparation = object.nextYearInPreparation ?? false;
     return message;
   },
 };
