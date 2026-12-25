@@ -155,11 +155,11 @@ test.describe('UJ-17 a teacher reads a student’s person page', () => {
     for (const link of [...(await phones.all()), parent.getByTestId('people.read.guardian.email')])
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
-    // Angaben für die Statistik: four values, no AHV number.
+    // Angaben für die Statistik: neither the AHV number nor the nationality; the first language is for the teachers of the child.
     const stats = page.getByTestId('people.read.stats');
     await expect(stats.getByTestId('people.read.stats.sex')).toHaveText('weiblich');
-    await expect(stats.getByTestId('people.read.stats.nationality')).toHaveText('Schweiz');
-    await expect(stats.getByTestId('people.read.stats.firstLanguage')).toHaveText('Deutsch');
+    await expect(stats).not.toContainText('Schweiz');
+    await expect(stats).not.toContainText('Deutsch');
     await expect(stats.getByTestId('people.read.stats.curriculum')).toHaveText('Regulärer Lehrplan');
 
     // Nothing the page must not show, and no action at all.

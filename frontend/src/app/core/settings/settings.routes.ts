@@ -41,6 +41,11 @@ export const settingsRoutes: Routes = [
       },
       // The kinds of visits and the time of their reminder (slice 7B.8, board SettingsDaily).
       { path: 'visits', loadChildren: () => import('../visits/visits.routes').then((m) => m.visitSettingsRoutes) },
+      // The form of the families (slice 9B.18, board FormSettings).
+      {
+        path: 'family-form',
+        loadChildren: () => import('../family-form/form.routes').then((m) => m.formSettingsRoutes),
+      },
       // The master data of the daily features (slice 6C.0), each only while its feature is on.
       {
         path: 'bus',

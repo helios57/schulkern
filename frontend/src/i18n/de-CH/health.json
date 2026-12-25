@@ -486,5 +486,6 @@
   "log.why.DOCUMENT_SENT": "Dokument hochgeladen",
   "log.why.DOCUMENT_OPENED": "Dokument geöffnet",
   "log.why.DOCUMENT_CHECKED": "Dokument geprüft",
-  "log.why.DOCUMENT_REMOVED": "Dokument gelöscht"
+  "log.why.DOCUMENT_REMOVED": "Dokument gelöscht",
+  "log.why.FAMILY_FORM": "Formular der Familie"
 }

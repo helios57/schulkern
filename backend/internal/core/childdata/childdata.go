@@ -1,0 +1,281 @@
+// Package childdata is the directory of the data of a child (REQ-CUST-GOV-074; ADR-24): for each field its name, what it holds, how it is protected, who
+// reads it, how it is read, and how a change is taken over. Nothing is stored here. Core registers its own fields (core.go), an enabled feature those it
+// keeps; the fields of a feature that is off are missing. The form of the families reads and writes through it (package familyform), and whatever lists the
+// children by their data takes its columns from it.
+package childdata
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/protobuf/proto"
+
+	"github.com/helios57/schulkern/backend/internal/core/attending"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/command"
+	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/session"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+)
+
+// ErrUnreadable is a sealed value that does not open now: it is neither empty nor may anything take its place.
+var ErrUnreadable = errors.New("childdata: the value does not open")
+
+// MaxText is the longest text of a field that names no limit of its own.
+const MaxText = 1000
+
+// Taking is a change that the office takes over.
+type Taking struct {
+	Now time.Time
+	// Actor decides, in the office; Asker is the guardian who asked, at AskedAt.
+	Actor   session.Principal
+	Asker   string
+	AskedAt time.Time
+	Student string
+	// Before is what the guardian found, Now is not it when somebody changed it since; After what she wants.
+	Before, After *corev1.ChildValue
+	// From is the day a dated field holds from; Reason why a rule of the school is left aside, "" for none.
+	From   time.Time
+	Reason string
+}
+
+// Field is a field of a child.
+type Field struct {
+	// Key names it for good: "<feature>.<field>".
+	Key string
+	// Block is the block of the form it belongs to: the builtin code, or the ID of a block of the school.
+	Block string
+	// Name is the name of a field of the school, "" for one of the program.
+	Name       string
+	Kind       corev1.ChildFieldKind
+	Options    []*corev1.ChildFieldOption
+	Protection corev1.ChildFieldProtection
+	// Choices reads the options where a setting of the school has them; nil: Options are all.
+	Choices func(ctx context.Context, tx pgx.Tx) ([]*corev1.ChildFieldOption, error)
+	// Dated: a change holds from a day on. Personal: it is about the guardian who reads it, not about the child.
+	Dated, Personal bool
+	// ReadBy says whether somebody of the staff reads it of the child; it is never asked about a child of her own. A guardian with custody reads every field.
+	ReadBy func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string) (bool, error)
+	// Read returns what holds, nil for nothing; ErrUnreadable. reader is the guardian whom a personal field is about.
+	Read func(ctx context.Context, tx pgx.Tx, now time.Time, reader, student string) (*corev1.ChildValue, error)
+	// Seen keeps in the access log that p saw the value of the child; opened is false when it did not open. Nil without a log.
+	Seen func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string, opened bool) error
+	// Check returns the value as it is stored, or INVALID_ARGUMENT; it is never asked about nothing. Nil: Clean says enough.
+	Check func(ctx context.Context, tx pgx.Tx, now time.Time, student string, v *corev1.ChildValue) (*corev1.ChildValue, error)
+	// Take puts the value where it stands, with the rights, the log and the notices of that place.
+	Take func(ctx context.Context, tx pgx.Tx, t Taking) error
+}
+
+// Proto is the field as the pages get it.
+func (f Field) Proto() *corev1.ChildField {
+	return &corev1.ChildField{Key: f.Key, Name: f.Name, Kind: f.Kind, Options: f.Options, Protection: f.Protection, Dated: f.Dated}
+}
+
+// Health reports whether the field belongs to the health tier.
+func (f Field) Health() bool {
+	return f.Protection == corev1.ChildFieldProtection_CHILD_FIELD_PROTECTION_HEALTH
+}
+
+// Source has fields that are read anew every time: the school's own.
+type Source func(ctx context.Context, tx pgx.Tx) ([]Field, error)
+
+// Directory are the fields of core and of the enabled features, registered once at start and read-only afterwards.
+type Directory struct {
+	fields  []Field
+	sources []Source
+}
+
+// Add registers fields.
+func (d *Directory) Add(fields ...Field) { d.fields = append(d.fields, fields...) }
+
+// AddSource registers a source of fields.
+func (d *Directory) AddSource(s Source) { d.sources = append(d.sources, s) }
+
+// Fields returns every field.
+func (d *Directory) Fields(ctx context.Context, tx pgx.Tx) ([]Field, error) {
+	out := slices.Clone(d.fields)
+	for i, f := range out {
+		if f.Choices == nil {
+			continue
+		}
+		var err error
+		if out[i].Options, err = f.Choices(ctx, tx); err != nil {
+			return nil, err
+		}
+	}
+	for _, s := range d.sources {
+		more, err := s(ctx, tx)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, more...)
+	}
+	return out, nil
+}
+
+// Equal reports whether two values say the same; nothing and an empty value are the same.
+func Equal(a, b *corev1.ChildValue) bool {
+	if Empty(a) || Empty(b) {
+		return Empty(a) && Empty(b)
+	}
+	return proto.Equal(a, b)
+}
+
+// Empty reports whether a value says nothing.
+func Empty(v *corev1.ChildValue) bool {
+	switch x := v.GetValue().(type) {
+	case nil:
+		return true
+	case *corev1.ChildValue_Text:
+		return x.Text == ""
+	case *corev1.ChildValue_Codes:
+		return len(x.Codes.GetCodes()) == 0
+	case *corev1.ChildValue_Contacts:
+		return len(x.Contacts.GetContacts()) == 0
+	case *corev1.ChildValue_Phones:
+		return len(x.Phones.GetPhones()) == 0
+	case *corev1.ChildValue_Lunch:
+		return len(x.Lunch.GetWeekdays()) == 0
+	case *corev1.ChildValue_OwnContact:
+		return x.OwnContact.GetAddress() == nil && len(x.OwnContact.GetPhones()) == 0
+	}
+	return false
+}
+
+// Text is a value of a text, nil for "".
+func Text(text string) *corev1.ChildValue {
+	if text == "" {
+		return nil
+	}
+	return &corev1.ChildValue{Value: &corev1.ChildValue_Text{Text: text}}
+}
+
+// CleanText trims a text of several lines and refuses one that is longer than most.
+func CleanText(v *corev1.ChildValue, most int) (string, error) {
+	text := strings.TrimSpace(strings.ReplaceAll(v.GetText(), "\r\n", "\n"))
+	if utf8.RuneCountInString(text) > most {
+		return "", command.Invalid("text")
+	}
+	return text, nil
+}
+
+// kinds says which value a kind has.
+func fits(k corev1.ChildFieldKind, v *corev1.ChildValue) bool {
+	ok := false
+	switch v.GetValue().(type) {
+	case *corev1.ChildValue_Text:
+		ok = k == corev1.ChildFieldKind_CHILD_FIELD_KIND_TEXT || k == corev1.ChildFieldKind_CHILD_FIELD_KIND_NUMBER || k == corev1.ChildFieldKind_CHILD_FIELD_KIND_CHOICE
+	case *corev1.ChildValue_YesNo:
+		ok = k == corev1.ChildFieldKind_CHILD_FIELD_KIND_YES_NO
+	case *corev1.ChildValue_Day:
+		ok = k == corev1.ChildFieldKind_CHILD_FIELD_KIND_DAY
+	case *corev1.ChildValue_Codes:
+		ok = k == corev1.ChildFieldKind_CHILD_FIELD_KIND_CODES
+	case *corev1.ChildValue_Contacts:
+		ok = k == corev1.ChildFieldKind_CHILD_FIELD_KIND_CONTACTS
+	case *corev1.ChildValue_OwnContact:
+		ok = k == corev1.ChildFieldKind_CHILD_FIELD_KIND_OWN_CONTACT
+	case *corev1.ChildValue_Phones:
+		ok = k == corev1.ChildFieldKind_CHILD_FIELD_KIND_PHONES
+	case *corev1.ChildValue_Week:
+		ok = k == corev1.ChildFieldKind_CHILD_FIELD_KIND_WEEK
+	case *corev1.ChildValue_Lunch:
+		ok = k == corev1.ChildFieldKind_CHILD_FIELD_KIND_LUNCH
+	}
+	return ok
+}
+
+// Clean checks a value against the field and returns it as it is stored, nil for nothing.
+func (f Field) Clean(ctx context.Context, tx pgx.Tx, now time.Time, student string, v *corev1.ChildValue) (*corev1.ChildValue, error) {
+	if v.GetValue() == nil {
+		return nil, nil
+	}
+	if !fits(f.Kind, v) {
+		return nil, command.Invalid("value")
+	}
+	var err error
+	switch f.Kind {
+	case corev1.ChildFieldKind_CHILD_FIELD_KIND_NUMBER:
+		v, err = number(v.GetText())
+	case corev1.ChildFieldKind_CHILD_FIELD_KIND_CHOICE:
+		if v.GetText() != "" && !slices.ContainsFunc(f.Options, func(o *corev1.ChildFieldOption) bool { return o.Id == v.GetText() }) {
+			err = command.Invalid("option")
+		}
+	}
+	if err != nil || Empty(v) && f.Kind != corev1.ChildFieldKind_CHILD_FIELD_KIND_WEEK {
+		return nil, err
+	}
+	if f.Check == nil {
+		if f.Kind != corev1.ChildFieldKind_CHILD_FIELD_KIND_TEXT {
+			return v, nil
+		}
+		text, err := CleanText(v, MaxText)
+		return Text(text), err
+	}
+	return f.Check(ctx, tx, now, student, v)
+}
+
+// number reads a number as people write it: 12, 1.5, 1,5 or 1'200.
+func number(text string) (*corev1.ChildValue, error) {
+	text = strings.NewReplacer("'", "", "’", "", " ", "", ",", ".").Replace(text)
+	if text == "" {
+		return nil, nil
+	}
+	n, err := strconv.ParseFloat(text, 64)
+	if err != nil || n > 1e12 || n < -1e12 {
+		return nil, command.Invalid("number")
+	}
+	return Text(strconv.FormatFloat(n, 'f', -1, 64)), nil
+}
+
+// ByOffice lets the office alone read a field.
+func ByOffice(_ context.Context, _ pgx.Tx, _ time.Time, p session.Principal, _ string) (bool, error) {
+	return p.Roles&authz.Office != 0, nil
+}
+
+// Teachers lets the office, the coach and her deputy, the class teacher and the teachers of the child read a field. Between two school years those of her
+// last day count (attending.At).
+func Teachers(hooks *people.Hooks) func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string) (bool, error) {
+	return func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string) (bool, error) {
+		if p.Roles&authz.Office != 0 {
+			return true, nil
+		}
+		if !p.Roles.Has(authz.RoleTeacher) {
+			return false, nil
+		}
+		today := command.Today(now)
+		here, _, err := attending.At(ctx, tx, today, student)
+		if err != nil {
+			return false, err
+		}
+		day, ok := here[student]
+		if !ok {
+			return false, nil
+		}
+		rel, err := people.CoachRelationsAt(ctx, tx, day, today, p.UserID, student)
+		if err != nil || rel.Coachees[student] || rel.ClassMembers[student] {
+			return err == nil, err
+		}
+		taught, err := hooks.Teaching(ctx, tx, day, p.UserID, student)
+		return len(taught) > 0, err
+	}
+}
+
+// Order sorts the fields as the blocks of the program and then those of the school stand, for a page that shows no form.
+func Order(fields []Field) {
+	place := map[string]int{"PERSONAL": 1, "OWN_CONTACT": 2, "CONTACTS": 3, "PHONES": 4, "HALF_DAYS": 5, "LUNCH": 6, "TRAVELCARD": 7, "IMPORTANT": 8, "DIAGNOSES": 9, "SKILLS": 10}
+	at := func(f Field) int {
+		if n := place[f.Block]; n > 0 {
+			return n
+		}
+		return len(place) + 1
+	}
+	slices.SortStableFunc(fields, func(a, b Field) int { return cmp.Compare(at(a), at(b)) })
+}

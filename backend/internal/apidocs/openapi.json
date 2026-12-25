@@ -7240,6 +7240,108 @@
         "properties": {},
         "type": "object"
       },
+      "schulkern.core.v1.ChildCodes": {
+        "description": "Several codes.",
+        "properties": {
+          "codes": {
+            "description": "The codes, the main one first.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ChildDatum": {
+        "description": "A field with its value.",
+        "properties": {
+          "field": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ChildField",
+            "description": "The field."
+          },
+          "unreadable": {
+            "description": "It does not open now.",
+            "type": "boolean"
+          },
+          "value": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ChildValue",
+            "description": "What holds; nothing set for a question nobody has answered."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ChildField": {
+        "description": "A field of a child.",
+        "properties": {
+          "dated": {
+            "description": "A change holds from a day on, which the office chooses.",
+            "type": "boolean"
+          },
+          "key": {
+            "description": "The key of the field (\"core.birth_date\", \"form.\u003cID\u003e\").",
+            "type": "string"
+          },
+          "kind": {
+            "description": "What it holds.",
+            "enum": [
+              "CHILD_FIELD_KIND_UNSPECIFIED",
+              "CHILD_FIELD_KIND_TEXT",
+              "CHILD_FIELD_KIND_NUMBER",
+              "CHILD_FIELD_KIND_YES_NO",
+              "CHILD_FIELD_KIND_CHOICE",
+              "CHILD_FIELD_KIND_DAY",
+              "CHILD_FIELD_KIND_CODES",
+              "CHILD_FIELD_KIND_CONTACTS",
+              "CHILD_FIELD_KIND_OWN_CONTACT",
+              "CHILD_FIELD_KIND_PHONES",
+              "CHILD_FIELD_KIND_WEEK",
+              "CHILD_FIELD_KIND_LUNCH"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "The name of a field of the school; empty for one of the program, which the dictionaries name by its key.",
+            "type": "string"
+          },
+          "options": {
+            "description": "The options of a choice, in their order; the roles of a person for the contacts; for the phone list of the parents one, whose code says whom the list is for (\"LEVEL\", \"CLASS\").",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.ChildFieldOption"
+            },
+            "type": "array"
+          },
+          "protection": {
+            "description": "How it is protected.",
+            "enum": [
+              "CHILD_FIELD_PROTECTION_UNSPECIFIED",
+              "CHILD_FIELD_PROTECTION_PLAIN",
+              "CHILD_FIELD_PROTECTION_OFFICE",
+              "CHILD_FIELD_PROTECTION_HEALTH"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ChildFieldOption": {
+        "description": "An option of a choice.",
+        "properties": {
+          "builtin": {
+            "description": "The code of an option of the program (\"GA\"); empty for one of the school.",
+            "type": "string"
+          },
+          "id": {
+            "description": "Its ID; empty for a new one.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name, at most 60 characters; empty for one of the program, which the dictionaries name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.ChildLink": {
         "description": "A child of a guardian, with the rights the guardian holds for her.",
         "properties": {
@@ -7258,6 +7360,133 @@
           },
           "studentId": {
             "description": "The ID of the student.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ChildLunch": {
+        "description": "The lunch of a child.",
+        "properties": {
+          "menu": {
+            "description": "The menu: \"STANDARD\", \"VEGETARIAN\" or \"VEGAN\"; empty without a weekday.",
+            "type": "string"
+          },
+          "weekdays": {
+            "description": "The weekdays, 1 Monday to 5 Friday; none for no lunch.",
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ChildOwnContact": {
+        "description": "The address and the numbers of a guardian.",
+        "properties": {
+          "address": {
+            "$ref": "#/components/schemas/schulkern.core.v1.Address",
+            "description": "Her address; absent for none."
+          },
+          "phones": {
+            "description": "Her numbers, one per kind.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.Phone"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ChildPhone": {
+        "description": "An entry of the phone list of the parents.",
+        "properties": {
+          "label": {
+            "description": "Who answers, at most 30 characters.",
+            "type": "string"
+          },
+          "number": {
+            "description": "The number: E.164 in answers; on input also the Swiss national form.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ChildPhones": {
+        "description": "The entries of a child in the phone list of the parents.",
+        "properties": {
+          "phones": {
+            "description": "The entries.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.ChildPhone"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ChildValue": {
+        "description": "What a field holds; nothing set for a question nobody has answered.",
+        "properties": {
+          "codes": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ChildCodes",
+            "description": "Several codes. Part of the oneof group value: set at most one field of the group.",
+            "x-schulkern-oneof": "value"
+          },
+          "contacts": {
+            "$ref": "#/components/schemas/schulkern.core.v1.EmergencyContacts",
+            "description": "The people the school calls; the guardians among them keep their place and nothing else. Part of the oneof group value: set at most one field of the group.",
+            "x-schulkern-oneof": "value"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "A day. Part of the oneof group value: set at most one field of the group.",
+            "x-schulkern-oneof": "value"
+          },
+          "lunch": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ChildLunch",
+            "description": "The lunch. Part of the oneof group value: set at most one field of the group.",
+            "x-schulkern-oneof": "value"
+          },
+          "ownContact": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ChildOwnContact",
+            "description": "Her own address and numbers. Part of the oneof group value: set at most one field of the group.",
+            "x-schulkern-oneof": "value"
+          },
+          "phones": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ChildPhones",
+            "description": "The entries in the phone list of the parents. Part of the oneof group value: set at most one field of the group.",
+            "x-schulkern-oneof": "value"
+          },
+          "text": {
+            "description": "A text, a number as text with a decimal point, or the ID of an option. Part of the oneof group value: set at most one field of the group.",
+            "type": "string",
+            "x-schulkern-oneof": "value"
+          },
+          "week": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ChildWeek",
+            "description": "The week. Part of the oneof group value: set at most one field of the group.",
+            "x-schulkern-oneof": "value"
+          },
+          "yesNo": {
+            "description": "Yes or no. Part of the oneof group value: set at most one field of the group.",
+            "type": "boolean",
+            "x-schulkern-oneof": "value"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ChildWeek": {
+        "description": "The week of a child.",
+        "properties": {
+          "halfDays": {
+            "description": "The ten half-days, \"1\" for one she attends: the mornings from Monday to Friday, then the afternoons.",
+            "type": "string"
+          },
+          "middays": {
+            "description": "The middays that are added on a day with one half-day, five from Monday on. A day with both half-days has its midday by itself.",
             "type": "string"
           }
         },
@@ -7728,6 +7957,42 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.ConfirmFamilyFormRequest": {
+        "description": "Confirms the form.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          },
+          "seen": {
+            "description": "The code of the form she saw.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ConfirmFamilyFormResponse": {
+        "description": "The confirmed form.",
+        "properties": {
+          "changes": {
+            "description": "How many changes went to the office.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "toldNames": {
+            "description": "The names of the other guardians who are told.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.ContactPerson": {
         "description": "Somebody the school calls about a child.",
         "properties": {
@@ -8180,6 +8445,51 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.DecideFamilyFormChangeRequest": {
+        "description": "Decides about a change.",
+        "properties": {
+          "accept": {
+            "description": "Takes it over; false declines it.",
+            "type": "boolean"
+          },
+          "changeId": {
+            "description": "The change.",
+            "type": "string"
+          },
+          "fromDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day from which a dated field holds; required for one."
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why it is declined, which the family reads; or why a rule of the school is left aside, which it does not read. At most 500 characters.",
+            "type": "string"
+          },
+          "seen": {
+            "description": "The code of what the office saw.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.DecideFamilyFormChangeResponse": {
+        "description": "The decision.",
+        "properties": {
+          "waiting": {
+            "description": "How many changes of the child still wait.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.DecideOverrideRequestRequest": {
         "description": "Asks to approve or decline one override request.",
         "properties": {
@@ -8602,6 +8912,303 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.FamilyFormAnswer": {
+        "description": "An answer that is not confirmed yet.",
+        "properties": {
+          "outdated": {
+            "description": "What holds or waits is another one than when she answered.",
+            "type": "boolean"
+          },
+          "rowVersion": {
+            "description": "Its version, for the next save.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "value": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ChildValue",
+            "description": "The answer; nothing set when she takes away what stands there."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.FamilyFormBlock": {
+        "description": "A block of the form.",
+        "properties": {
+          "builtin": {
+            "description": "The code of a block of the program (\"CONTACTS\"); empty for one of the school.",
+            "type": "string"
+          },
+          "fields": {
+            "description": "The fields, in their order.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.ChildField"
+            },
+            "type": "array"
+          },
+          "id": {
+            "description": "Its ID (UUID).",
+            "type": "string"
+          },
+          "note": {
+            "description": "What the family reads under the title; empty for none, and for a block of the program.",
+            "type": "string"
+          },
+          "readers": {
+            "description": "Who reads the answers to a block of the school.",
+            "enum": [
+              "FAMILY_FORM_READERS_UNSPECIFIED",
+              "FAMILY_FORM_READERS_OFFICE",
+              "FAMILY_FORM_READERS_TEACHERS"
+            ],
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version, for a change.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "title": {
+            "description": "The title of a block of the school; empty for one of the program, which the dictionaries name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.FamilyFormChange": {
+        "description": "A change that waits for a decision.",
+        "properties": {
+          "after": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ChildValue",
+            "description": "How it should be."
+          },
+          "at": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When."
+          },
+          "before": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ChildValue",
+            "description": "What holds now."
+          },
+          "blockBuiltin": {
+            "description": "The builtin code or the title of its block.",
+            "type": "string"
+          },
+          "blockTitle": {
+            "description": "The title of its block when it is one of the school.",
+            "type": "string"
+          },
+          "byName": {
+            "description": "Who asked.",
+            "type": "string"
+          },
+          "field": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ChildField",
+            "description": "The field."
+          },
+          "id": {
+            "description": "The ID of the change.",
+            "type": "string"
+          },
+          "outdated": {
+            "description": "What holds is another one than when the family asked.",
+            "type": "boolean"
+          },
+          "seen": {
+            "description": "A code of what holds now, for the decision.",
+            "type": "string"
+          },
+          "unreadable": {
+            "description": "One of the values does not open now, so nothing can be taken over.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.FamilyFormChangesOf": {
+        "description": "The changes of a child at a glance.",
+        "properties": {
+          "changes": {
+            "description": "How many changes wait.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "className": {
+            "description": "Her class.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Her name.",
+            "type": "string"
+          },
+          "since": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When the oldest was asked for."
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.FamilyFormDeclined": {
+        "description": "A change that the office declined.",
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When."
+          },
+          "reason": {
+            "description": "Why.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.FamilyFormItem": {
+        "description": "A field of the form as a guardian finds it.",
+        "properties": {
+          "answer": {
+            "$ref": "#/components/schemas/schulkern.core.v1.FamilyFormAnswer",
+            "description": "The caller's own answer that she has not confirmed yet; absent for none."
+          },
+          "declined": {
+            "$ref": "#/components/schemas/schulkern.core.v1.FamilyFormDeclined",
+            "description": "Her change that the office declined since she confirmed last; absent for none."
+          },
+          "field": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ChildField",
+            "description": "The field."
+          },
+          "seen": {
+            "description": "A code of what holds and waits, for her next answer.",
+            "type": "string"
+          },
+          "unreadable": {
+            "description": "It is sealed and does not open now, so it can be neither read nor changed.",
+            "type": "boolean"
+          },
+          "value": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ChildValue",
+            "description": "What holds now."
+          },
+          "waiting": {
+            "$ref": "#/components/schemas/schulkern.core.v1.FamilyFormWaiting",
+            "description": "What was asked for and waits for the office; absent for nothing."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.FamilyFormLevel": {
+        "description": "Which blocks a level shows.",
+        "properties": {
+          "blockIds": {
+            "description": "The blocks it shows, in their order.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "everything": {
+            "description": "Nobody has chosen for this level yet: it shows every block.",
+            "type": "boolean"
+          },
+          "levelId": {
+            "description": "The level.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version, for a change; 0 while nobody has chosen.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.FamilyFormSection": {
+        "description": "A block of a form.",
+        "properties": {
+          "block": {
+            "$ref": "#/components/schemas/schulkern.core.v1.FamilyFormBlock",
+            "description": "The block; its fields are empty, they stand in items."
+          },
+          "items": {
+            "description": "The fields.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.FamilyFormItem"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.FamilyFormState": {
+        "description": "The form of a child at a glance.",
+        "properties": {
+          "answers": {
+            "description": "How many of her own answers the caller has not confirmed yet.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "confirmedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When a guardian confirmed last; absent for never."
+          },
+          "confirmedByName": {
+            "description": "Who confirmed last.",
+            "type": "string"
+          },
+          "firstName": {
+            "description": "Her first name.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          },
+          "waiting": {
+            "description": "How many changes wait for the office.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.FamilyFormWaiting": {
+        "description": "A change that waits for the office.",
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When."
+          },
+          "byName": {
+            "description": "Who asked for it.",
+            "type": "string"
+          },
+          "changeId": {
+            "description": "The ID of the change.",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ChildValue",
+            "description": "How it should be."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.FeedbackImage": {
         "description": "An image attached to a feedback item.",
         "properties": {
@@ -8759,6 +9366,29 @@
             "description": "The accounts, by last name.",
             "items": {
               "$ref": "#/components/schemas/schulkern.core.v1.PickupPersonMatch"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.GetChildDataRequest": {
+        "description": "Asks for the data of a child.",
+        "properties": {
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.GetChildDataResponse": {
+        "description": "The data of a child.",
+        "properties": {
+          "data": {
+            "description": "The fields the caller may read.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.ChildDatum"
             },
             "type": "array"
           }
@@ -9011,6 +9641,93 @@
             "description": "Invited people whose address the mail server refused.",
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.GetFamilyFormChangesRequest": {
+        "description": "Asks for the changes of a child.",
+        "properties": {
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.GetFamilyFormChangesResponse": {
+        "description": "The changes of a child.",
+        "properties": {
+          "changes": {
+            "description": "The changes, in the order of the form.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.FamilyFormChange"
+            },
+            "type": "array"
+          },
+          "child": {
+            "$ref": "#/components/schemas/schulkern.core.v1.FamilyFormChangesOf",
+            "description": "The child."
+          },
+          "nextYear": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day of the next school year, the usual day for the half-days and the lunch; absent while none is entered."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.GetFamilyFormRequest": {
+        "description": "Asks for the form of a child.",
+        "properties": {
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.GetFamilyFormResponse": {
+        "description": "The form of a child.",
+        "properties": {
+          "sections": {
+            "description": "The blocks of her level, in their order.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.FamilyFormSection"
+            },
+            "type": "array"
+          },
+          "seen": {
+            "description": "A code of everything the form shows now: she confirms what she saw.",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/schulkern.core.v1.FamilyFormState",
+            "description": "The child at a glance."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.GetFamilyFormSettingsRequest": {
+        "description": "Asks for the settings.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.GetFamilyFormSettingsResponse": {
+        "description": "The settings.",
+        "properties": {
+          "blocks": {
+            "description": "Every block that can be shown; those of a feature that is off are missing.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.FamilyFormBlock"
+            },
+            "type": "array"
+          },
+          "levels": {
+            "description": "The levels of the school.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.FamilyFormLevel"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -10076,6 +10793,42 @@
             "description": "One entry per student the caller may see, with her assignments and checks.",
             "items": {
               "$ref": "#/components/schemas/schulkern.core.v1.ChoreStudent"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ListFamilyFormChangesRequest": {
+        "description": "Asks for the children with changes.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.ListFamilyFormChangesResponse": {
+        "description": "The children with changes.",
+        "properties": {
+          "children": {
+            "description": "The children, the oldest change first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.FamilyFormChangesOf"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ListFamilyFormsRequest": {
+        "description": "Asks for the children of the caller.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.ListFamilyFormsResponse": {
+        "description": "The children of the caller.",
+        "properties": {
+          "forms": {
+            "description": "The children, by first name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.FamilyFormState"
             },
             "type": "array"
           }
@@ -11955,6 +12708,25 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.RemoveFamilyFormBlockRequest": {
+        "description": "Removes a block of the school.",
+        "properties": {
+          "blockId": {
+            "description": "The block.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.RemoveFamilyFormBlockResponse": {
+        "description": "Nothing more to say.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.core.v1.RemoveSchoolDateRequest": {
         "description": "Asks to remove a date.",
         "properties": {
@@ -12679,6 +13451,129 @@
           "savedAt": {
             "$ref": "#/components/schemas/google.protobuf.Timestamp",
             "description": "When it was saved."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveFamilyFormAnswerRequest": {
+        "description": "Keeps an answer.",
+        "properties": {
+          "drop": {
+            "description": "Forgets her answer: what holds stays.",
+            "type": "boolean"
+          },
+          "fieldKey": {
+            "description": "The key of the field.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version of her answer that this one replaces, 0 for the first.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "seen": {
+            "description": "The code of the field as she saw it. When it says something else now, the answer is kept and marked as outdated: she decides once she has seen it.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ChildValue",
+            "description": "The answer; nothing set takes away what stands there. Ignored with drop."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveFamilyFormAnswerResponse": {
+        "description": "The kept answer.",
+        "properties": {
+          "outdated": {
+            "description": "What holds or waits is another one than she saw: the form has to be read again.",
+            "type": "boolean"
+          },
+          "rowVersion": {
+            "description": "Its version; 0 when it says what holds or waits already, so there is nothing to keep.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveFamilyFormBlockRequest": {
+        "description": "Adds or changes a block of the school.",
+        "properties": {
+          "block": {
+            "$ref": "#/components/schemas/schulkern.core.v1.FamilyFormBlock",
+            "description": "The block: an empty ID for a new one. A field with an empty key is new; its name (at most 80 characters) and its kind (text, number, yes or no, choice) are required, a choice has 2 to 20 options. At most 20 fields."
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveFamilyFormBlockResponse": {
+        "description": "The saved block.",
+        "properties": {
+          "blockId": {
+            "description": "Its ID.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveFamilyFormLevelRequest": {
+        "description": "Saves what a level shows.",
+        "properties": {
+          "blockIds": {
+            "description": "The blocks, in their order.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          },
+          "levelId": {
+            "description": "The level.",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version that was opened.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveFamilyFormLevelResponse": {
+        "description": "The saved level.",
+        "properties": {
+          "rowVersion": {
+            "description": "Its new version.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
           }
         },
         "type": "object"
@@ -50168,6 +51063,951 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.core.v1.FamilyFormService/ConfirmFamilyForm": {
+      "post": {
+        "description": "Confirms that everything is right: her answers go to the office, the other guardians with custody are told that something changes. What somebody else changed since she answered is not replaced: ABORTED \"stale\" and the form shows it.\n\nRights: roles GUARDIAN (row \"Form of the families\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "FamilyFormService_ConfirmFamilyForm",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "seen": "\u003cseen\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.ConfirmFamilyFormRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.ConfirmFamilyFormResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Confirms that everything is right: her answers go to the office, the other guardians with custody are told that something changes.",
+        "tags": [
+          "FamilyFormService"
+        ],
+        "x-schulkern-action": "familyform.fill",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Form of the families",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.FamilyFormService/DecideFamilyFormChange": {
+      "post": {
+        "description": "Takes over a change or declines it with a reason, which the family reads. Until then what stood before holds. FAILED_PRECONDITION \"STEP_UP_REQUIRED\", \"decided\", \"unreadable\", \"gone\" when who asked has no custody any more, \"reason_required\" when a rule of the school needs one, or what the place where it stands refuses (\"not_enrolled\", \"open_request\", \"no_meals\", \"full\"); INVALID_ARGUMENT \"reason\", \"from_day\" or what is wrong with the value; ABORTED \"stale\" when the value is another one than the office saw; PERMISSION_DENIED \"student\"; NOT_FOUND \"change\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Form of the families\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
+        "operationId": "FamilyFormService_DecideFamilyFormChange",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "changeId": "\u003cid from a List... answer\u003e",
+                "accept": "\u003ctrue or false: ask the person\u003e",
+                "reason": "\u003cfree text from the person\u003e",
+                "fromDay": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "seen": "\u003cseen\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.DecideFamilyFormChangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.DecideFamilyFormChangeResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Takes over a change or declines it with a reason, which the family reads.",
+        "tags": [
+          "FamilyFormService"
+        ],
+        "x-schulkern-action": "familyform.decide",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
+          "INVALID_ARGUMENT",
+          "ABORTED",
+          "PERMISSION_DENIED",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Form of the families",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "step_up_required",
+          "decided",
+          "unreadable",
+          "gone",
+          "reason_required",
+          "not_enrolled",
+          "open_request",
+          "no_meals",
+          "full",
+          "reason",
+          "from_day",
+          "stale",
+          "student",
+          "change"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.FamilyFormService/GetChildData": {
+      "post": {
+        "description": "Reads the data of a child that the caller may read, as they hold now. PERMISSION_DENIED \"student\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Data of a child from the form\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "FamilyFormService_GetChildData",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.GetChildDataRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.GetChildDataResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads the data of a child that the caller may read, as they hold now.",
+        "tags": [
+          "FamilyFormService"
+        ],
+        "x-schulkern-action": "childdata.read",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Data of a child from the form",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.FamilyFormService/GetFamilyForm": {
+      "post": {
+        "description": "Reads the form of a child, filled in with what the school has. PERMISSION_DENIED \"student\" for a child she has no custody of.\n\nRights: roles GUARDIAN (row \"Form of the families\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "FamilyFormService_GetFamilyForm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.GetFamilyFormRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.GetFamilyFormResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads the form of a child, filled in with what the school has.",
+        "tags": [
+          "FamilyFormService"
+        ],
+        "x-schulkern-action": "familyform.fill",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Form of the families",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.FamilyFormService/GetFamilyFormChanges": {
+      "post": {
+        "description": "Reads the changes of a child that wait, each as it is and as it should be. PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"STEP_UP_REQUIRED\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Form of the families\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
+        "operationId": "FamilyFormService_GetFamilyFormChanges",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.GetFamilyFormChangesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.GetFamilyFormChangesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads the changes of a child that wait, each as it is and as it should be.",
+        "tags": [
+          "FamilyFormService"
+        ],
+        "x-schulkern-action": "familyform.decide",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Form of the families",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student",
+          "step_up_required"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.FamilyFormService/GetFamilyFormSettings": {
+      "post": {
+        "description": "Reads the blocks of the school and what each level shows.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "FamilyFormService_GetFamilyFormSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.GetFamilyFormSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.GetFamilyFormSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads the blocks of the school and what each level shows.",
+        "tags": [
+          "FamilyFormService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.FamilyFormService/ListFamilyFormChanges": {
+      "post": {
+        "description": "Lists the children with changes that wait for the office, the oldest first, without what they say.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Form of the families\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "FamilyFormService_ListFamilyFormChanges",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.ListFamilyFormChangesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.ListFamilyFormChangesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Lists the children with changes that wait for the office, the oldest first, without what they say.",
+        "tags": [
+          "FamilyFormService"
+        ],
+        "x-schulkern-action": "familyform.decide",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Form of the families",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.FamilyFormService/ListFamilyForms": {
+      "post": {
+        "description": "Lists the children for whom the caller fills in the form: those she has custody of.\n\nRights: roles GUARDIAN (row \"Form of the families\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "FamilyFormService_ListFamilyForms",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.ListFamilyFormsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.ListFamilyFormsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Lists the children for whom the caller fills in the form: those she has custody of.",
+        "tags": [
+          "FamilyFormService"
+        ],
+        "x-schulkern-action": "familyform.fill",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Form of the families",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.FamilyFormService/RemoveFamilyFormBlock": {
+      "post": {
+        "description": "Removes a block of the school. FAILED_PRECONDITION \"in_use\" when a child has an answer in it: then it is taken off the levels instead. NOT_FOUND \"block\".\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "FamilyFormService_RemoveFamilyFormBlock",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "blockId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.RemoveFamilyFormBlockRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.RemoveFamilyFormBlockResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Removes a block of the school.",
+        "tags": [
+          "FamilyFormService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "in_use",
+          "block"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.FamilyFormService/SaveFamilyFormAnswer": {
+      "post": {
+        "description": "Keeps an answer she has not confirmed yet, so she goes on later, on any device; the school does not see it. PERMISSION_DENIED \"student\"; NOT_FOUND \"field\" for one the form does not hold; INVALID_ARGUMENT names what is wrong with the value; FAILED_PRECONDITION \"unreadable\"; ABORTED \"stale\" when she saved another answer meanwhile, on another device.\n\nRights: roles GUARDIAN (row \"Form of the families\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "FamilyFormService_SaveFamilyFormAnswer",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "fieldKey": "\u003cfield key\u003e",
+                "value": {
+                  "text": "\u003ctext\u003e"
+                },
+                "drop": "\u003ctrue or false: ask the person\u003e",
+                "rowVersion": "\u003cnumber\u003e",
+                "seen": "\u003cseen\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SaveFamilyFormAnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SaveFamilyFormAnswerResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Keeps an answer she has not confirmed yet, so she goes on later, on any device; the school does not see it.",
+        "tags": [
+          "FamilyFormService"
+        ],
+        "x-schulkern-action": "familyform.fill",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "NOT_FOUND",
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Form of the families",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student",
+          "field",
+          "unreadable",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.FamilyFormService/SaveFamilyFormBlock": {
+      "post": {
+        "description": "Adds or changes a block of the school with its fields. INVALID_ARGUMENT names the field: \"title\", \"note\", \"readers\", \"fields\", \"field_name\", \"field_kind\", \"options\"; ALREADY_EXISTS \"title\"; FAILED_PRECONDITION \"in_use\" when a field or an option goes, or a field gets another kind, that a child has an answer to; NOT_FOUND \"block\" (also for a block that is not the school's own); ABORTED \"stale\".\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "FamilyFormService_SaveFamilyFormBlock",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "block": {
+                  "id": "\u003cid from a List... answer\u003e",
+                  "builtin": "\u003cbuiltin\u003e",
+                  "title": "\u003ctitle\u003e",
+                  "note": "\u003cfree text from the person\u003e",
+                  "readers": "\u003cone of: FAMILY_FORM_READERS_OFFICE, FAMILY_FORM_READERS_TEACHERS\u003e",
+                  "fields": [
+                    {
+                      "key": "\u003ckey\u003e",
+                      "name": "\u003cname\u003e",
+                      "kind": "\u003cone of: CHILD_FIELD_KIND_TEXT, CHILD_FIELD_KIND_NUMBER, CHILD_FIELD_KIND_YES_NO, CHILD_FIELD_KIND_CHOICE, CHILD_FIELD_KIND_DAY, CHILD_FIELD_KIND_CODES, CHILD_FIELD_KIND_CONTACTS, CHILD_FIELD_KIND_OWN_CONTACT, CHILD_FIELD_KIND_PHONES, CHILD_FIELD_KIND_WEEK, CHILD_FIELD_KIND_LUNCH\u003e",
+                      "protection": "\u003cone of: CHILD_FIELD_PROTECTION_PLAIN, CHILD_FIELD_PROTECTION_OFFICE, CHILD_FIELD_PROTECTION_HEALTH\u003e",
+                      "dated": "\u003ctrue or false: ask the person\u003e"
+                    }
+                  ],
+                  "rowVersion": "\u003cnumber\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SaveFamilyFormBlockRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SaveFamilyFormBlockResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Adds or changes a block of the school with its fields.",
+        "tags": [
+          "FamilyFormService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ALREADY_EXISTS",
+          "FAILED_PRECONDITION",
+          "NOT_FOUND",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "title",
+          "note",
+          "readers",
+          "fields",
+          "field_name",
+          "field_kind",
+          "options",
+          "in_use",
+          "block",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.FamilyFormService/SaveFamilyFormLevel": {
+      "post": {
+        "description": "Saves which blocks a level shows, in their order. NOT_FOUND \"level\"; INVALID_ARGUMENT \"block_ids\" for an unknown block or one named twice; ABORTED \"stale\".\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "FamilyFormService_SaveFamilyFormLevel",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "levelId": "\u003cid from a List... answer\u003e",
+                "rowVersion": "\u003cnumber\u003e",
+                "blockIds": [
+                  "\u003cid from a List... answer\u003e"
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SaveFamilyFormLevelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SaveFamilyFormLevelResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves which blocks a level shows, in their order.",
+        "tags": [
+          "FamilyFormService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "INVALID_ARGUMENT",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "level",
+          "block_ids",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.core.v1.FamilyService/ListMyChildren": {
       "post": {
         "description": "The children the caller is a guardian of today, sorted by first name.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Own account and notifications\" of PROFILES §3); a read-only key may call it.",
@@ -84861,6 +86701,10 @@
     {
       "description": "The RPCs of schulkern.core.v1.FamilyChangeService.",
       "name": "FamilyChangeService"
+    },
+    {
+      "description": "The RPCs of schulkern.core.v1.FamilyFormService.",
+      "name": "FamilyFormService"
     },
     {
       "description": "The RPCs of schulkern.core.v1.FamilyService.",

@@ -111,5 +111,6 @@
   "restriction.calendar": "Le lien de calendrier de l’enfant a été arrêté. Donne-lui-en un nouveau sur la page de l’enfant.",
   "restriction.ended.mistaken": "Levée et notée comme saisie par erreur.",
   "restriction.error.match": "Choisis s’il s’agit de l’une de ces personnes.",
-  "restriction.error.why": "Indique brièvement ce qui était faux."
+  "restriction.error.why": "Indique brièvement ce qui était faux.",
+  "form.open": "Organisation: vérifier et confirmer"
 }

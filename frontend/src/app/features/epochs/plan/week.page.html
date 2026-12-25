@@ -49,6 +49,12 @@
 }
 
 @if (child(); as c) {
+  @if (c.custody) {
+    <a class="sk-row" [routerLink]="['/family-form', c.studentId]" data-e2e="week.form"
+      ><span class="sk-grow sk-strong">{{ i18n.t('family.form.open') }}</span
+      ><sk-icon name="chevron"
+    /></a>
+  }
   <section class="sk-card sk-vstack" aria-labelledby="mw-kid" data-e2e="week.kid">
     <h2 class="sk-h3 sk-m0" id="mw-kid">
       {{ c.firstName }} {{ c.lastName }} <span class="sk-sm sk-muted">{{ c.className }}</span>

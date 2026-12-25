@@ -115,5 +115,6 @@
   "asOf": "Stand: {date}",
   "persons.loadFailed": "Die Bezugspersonen liessen sich nicht laden. Bitte die Seite neu laden.",
   "tab.emergencyList": "Notfallliste",
-  "tab.diagnoses": "Diagnosen"
+  "tab.diagnoses": "Diagnosen",
+  "tab.forms": "Formulare"
 }

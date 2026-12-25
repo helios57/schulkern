@@ -1414,5 +1414,7 @@
   "trail.action.DIAGNOSIS_SETTINGS_CHANGED": "Paramètres des diagnostics",
   "trail.action.STAFF_LUNCH_SAVED": "Repas de midi du personnel",
   "trail.change.mealMonthWaived": "Repas de midi {month}, forfait non facturé ({amount})",
-  "trail.action.LUNCH_WEEK_PRINTED": "Semaine du repas de midi imprimée"
+  "trail.action.LUNCH_WEEK_PRINTED": "Semaine du repas de midi imprimée",
+  "trail.action.FAMILY_FORM_CHANGED": "Formulaire des familles",
+  "trail.action.FAMILY_FORM_ANSWER_TAKEN": "Donnée du formulaire reprise"
 }

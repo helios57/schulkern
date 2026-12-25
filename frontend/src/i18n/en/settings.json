@@ -441,5 +441,7 @@
   "api.keys.empty": "Nobody has created an API key yet.",
   "api.keys.failed": "The keys cannot be loaded right now.",
   "api.revokeQuestion": "Revoke the key \"{name}\" of {owner}? The person gets a notification and an email.",
-  "tw.coaching.mark": "Coaching selectable"
+  "tw.coaching.mark": "Coaching selectable",
+  "familyForm.title": "Form of the families",
+  "familyForm.hint": "Blocks per level and questions of your own"
 }

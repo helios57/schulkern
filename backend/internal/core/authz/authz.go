@@ -733,6 +733,15 @@ const (
 	ActionDiagnosesPrint Action = "health.diagnoses.print"
 )
 
+// The form of the families (FamilyFormService, slice 9B.18; REQ-CUST-GOV-074 to -076), the rows "Form of the families": ActionFamilyForm is filling it in, ◐ a
+// guardian with custody; ActionFamilyFormDecide is taking over or declining a change, ✓ the office, never for a child of its own; and "Data of a child from the
+// form": ActionChildData, ◐ a teacher who coaches or teaches the child, ✓ the office. The service decides which child and which field.
+const (
+	ActionFamilyForm       Action = "familyform.fill"
+	ActionFamilyFormDecide Action = "familyform.decide"
+	ActionChildData        Action = "childdata.read"
+)
+
 // ActionDailySettings is keeping the lines of the bus, the groups of the care and the prepared broadcasts (slice 6C.0): the PROFILES §3
 // row "Settings of absences, bus, care and roll call", the school admin alone.
 const ActionDailySettings Action = "daily.settings"
@@ -933,6 +942,12 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&Office != 0
 	case ActionEmergencyList:
 		return s.Roles&(RoleTeacher|RoleCareStaff|Office) != 0
+	case ActionFamilyForm:
+		return s.Roles.Has(RoleGuardian)
+	case ActionFamilyFormDecide:
+		return s.Roles&Office != 0
+	case ActionChildData:
+		return s.Roles&(RoleTeacher|Office) != 0
 	case ActionDiagnosis:
 		return s.Roles&(RoleGuardian|RoleTeacher|RoleCareStaff|Office) != 0
 	case ActionDiagnoses:

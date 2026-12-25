@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Änderungen einer Familie</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{me}}"><span class="sk-avatar" aria-hidden="true">{{init}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{me}}</strong><span class="sk-xs sk-muted">{{role}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{init}}</span><span><strong>{{me}}</strong><span class="sk-xs sk-muted">{{role}}</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead"><div><a class="sk-btn sk-btn--ghost sk-btn--flush" href="FormChanges.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Formulare</a><h1 class="sk-h1">Mael Wyss: Organisatorisches</h1></div></header>
+<sc-if value="{{shut}}" hint-placeholder-val="{{ false }}">      <div class="sk-empty"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/></svg><div>Diese Angaben öffnen sich erst, wenn du dich nochmals ausgewiesen hast.</div><button type="button" class="sk-btn sk-btn--primary">Öffnen</button></div>
+</sc-if>
+<sc-if value="{{done}}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0">Übernommen. Alles ist entschieden.</p>      <div class="sk-empty"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg><div>Hier wartet nichts mehr.</div></div>
+</sc-if>
+<sc-if value="{{stale}}" hint-placeholder-val="{{ false }}"><p class="sk-error" role="alert" style="margin: 0">Die Angaben haben sich inzwischen geändert. Schau sie nochmals an.</p></sc-if>
+    <sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+      <section class="sk-card" style="display: flex; flex-direction: column; gap: 10px"><div><h2 class="sk-h3" style="margin: 0">Personalien: Muttersprache</h2><span class="sk-xs sk-muted sk-num">Sandra Wyss, 10.01.2027</span></div><sc-if value="{{stale}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Seit der Anfrage geändert</span></sc-if><div style="display: flex; flex-wrap: wrap; gap: 8px"><div style="flex: 1 1 220px; min-width: 0; padding: 10px 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r)"><div class="sk-label">Bisher</div><span class="sk-muted">keine Angabe</span></div><div style="flex: 1 1 220px; min-width: 0; padding: 10px 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r); background: var(--sk-primary-soft)"><div class="sk-label">Neu</div><strong>Deutsch, Italienisch</strong></div></div><div class="sk-actions"><button type="button" class="sk-btn" aria-label="Personalien: Muttersprache ablehnen">Ablehnen</button><button type="button" class="sk-btn sk-btn--primary" aria-label="Personalien: Muttersprache übernehmen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg>Übernehmen</button></div></section>
+      <section class="sk-card" style="display: flex; flex-direction: column; gap: 10px"><div><h2 class="sk-h3" style="margin: 0">Kenntnisse und Hobbies der Eltern</h2><span class="sk-xs sk-muted sk-num">Sandra Wyss, 10.01.2027</span></div><div style="display: flex; flex-wrap: wrap; gap: 8px"><div style="flex: 1 1 220px; min-width: 0; padding: 10px 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r)"><div class="sk-label">Bisher</div><span class="sk-muted">keine Angabe</span></div><div style="flex: 1 1 220px; min-width: 0; padding: 10px 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r); background: var(--sk-primary-soft)"><div class="sk-label">Neu</div><strong>Backen</strong></div></div><sc-if value="{{no}}" hint-placeholder-val="{{ false }}"><label class="sk-field"><span class="sk-label">Begründung</span><textarea class="sk-input" rows="3">Bitte zuerst mit der Klasse absprechen.</textarea><span class="sk-help">Die Familie liest sie.</span></label><div class="sk-actions"><button type="button" class="sk-btn">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary">Ablehnen</button></div></sc-if><sc-if value="{{buttons}}" hint-placeholder-val="{{ true }}"><div class="sk-actions"><button type="button" class="sk-btn" aria-label="Kenntnisse und Hobbies der Eltern ablehnen">Ablehnen</button><button type="button" class="sk-btn sk-btn--primary" aria-label="Kenntnisse und Hobbies der Eltern übernehmen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg>Übernehmen</button></div></sc-if></section>
+      <section class="sk-card" style="display: flex; flex-direction: column; gap: 10px"><div><h2 class="sk-h3" style="margin: 0">Belegung</h2><span class="sk-xs sk-muted sk-num">Sandra Wyss, 10.01.2027</span></div><div style="display: flex; flex-wrap: wrap; gap: 8px"><div style="flex: 1 1 220px; min-width: 0; padding: 10px 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r)"><div class="sk-label">Bisher</div><span style="display: block">Vormittag: Mo, Di, Do, Fr</span><span style="display: block">Nachmittag: Di, Do</span></div><div style="flex: 1 1 220px; min-width: 0; padding: 10px 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r); background: var(--sk-primary-soft)"><div class="sk-label">Neu</div><span style="display: block">Vormittag: Mo, Di, Do, Fr</span><strong style="display: block">Nachmittag: Di, Mi, Do</strong></div></div><sc-if value="{{from}}" hint-placeholder-val="{{ false }}"><label class="sk-field"><span class="sk-label">Gilt ab</span><input class="sk-input sk-num" value="23.08.2027"><span class="sk-help">Vorgeschlagen ist der erste Tag des neuen Schuljahres.</span></label></sc-if><sc-if value="{{rule}}" hint-placeholder-val="{{ false }}"><label class="sk-field"><span class="sk-label">Begründung</span><textarea class="sk-input" rows="3"></textarea><span class="sk-help">Sie bleibt in der Schule.</span></label><p class="sk-error" role="alert" style="margin: 0">Das weicht von den Regeln der Schule ab. Begründe, warum es trotzdem geht.</p></sc-if><sc-if value="{{from}}" hint-placeholder-val="{{ false }}"><div class="sk-actions"><button type="button" class="sk-btn">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary">Übernehmen</button></div></sc-if><sc-if value="{{weekButtons}}" hint-placeholder-val="{{ true }}"><div class="sk-actions"><button type="button" class="sk-btn" aria-label="Belegung ablehnen">Ablehnen</button><button type="button" class="sk-btn sk-btn--primary" aria-label="Belegung übernehmen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg>Übernehmen</button></div></sc-if></section>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"Änderungen","options":["Änderungen","ablehnen","Halbtage übernehmen","Regel verletzt","inzwischen geändert","entschieden","noch nicht bestätigt"],"section":"Zustand"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const z = this.props.zustand ?? 'Änderungen';
+    const p = { me: 'Karin Tobler', init: 'KT', role: 'Schulleitung' };
+    return Object.assign(this.look(), p, { shut: z === 'noch nicht bestätigt', done: z === 'entschieden', open: z !== 'noch nicht bestätigt' && z !== 'entschieden', stale: z === 'inzwischen geändert', no: z === 'ablehnen', buttons: z !== 'ablehnen', from: z === 'Halbtage übernehmen' || z === 'Regel verletzt', rule: z === 'Regel verletzt', weekButtons: z !== 'Halbtage übernehmen' && z !== 'Regel verletzt' });
+  }
+
+  look() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    return { hue: this.props.hue ?? 220, scheme: mode === 'dark' ? 'dark' : 'light', contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1200px' };
+  }
+}
+</script>
+</body>
+</html>

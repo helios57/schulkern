@@ -79,6 +79,9 @@ SECTIONS = [
         ('LoginSlipPdf', 'PDF: slip of a child (A4)')]),
     ('Dates of the school year', [
         ('Dates', 'Dates of the school year'), ('DateForm', 'Dates: add or move'), ('DateKinds', 'Dates: the kinds'), ('DateLetters', 'Dates: who has the letter')]),
+    ('The form of the families', [
+        ('FormSettings', 'Form of the families: put together'), ('FamilyForms', 'Form: the children of a guardian'), ('FamilyForm', 'Form of a child'), ('FormChanges', 'Office: families that wait'),
+        ('FormReview', 'Office: old beside new')]),
     ('Lunch: subscriptions, kitchen, shared devices', [
         ('MealSubscription', 'Lunch subscription'), ('Kitchen', 'Kitchen view (tablet)'), ('LunchList', 'Lunch list'), ('LunchWeekPdf', 'PDF: lunch list of the week (A4)'), ('MenuPlan', 'Weekly menu'), ('StaffMeals', 'Staff and guest meals'),
         ('MealImport', 'Import of the subscriptions (CSV)'), ('Devices', 'Shared devices'), ('DevicePairing', 'Pairing screen on the device')]),

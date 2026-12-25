@@ -27,7 +27,11 @@ func Feature() feature.Feature {
 		YearMoved:  followYear,
 		SchoolYear: feature.SchoolYear{Owed: "11A.2f: the timetable of a child ends with her enrolment"},
 		Register: func(r *feature.Registrar) error {
-			r.Service(&schedulesv1.ScheduleService_ServiceDesc, NewService(r.Pool, r.Clock, r.Log, r.HalfDays))
+			s := NewService(r.Pool, r.Clock, r.Log, r.HalfDays)
+			r.Service(&schedulesv1.ScheduleService_ServiceDesc, s)
+			if r.ChildData != nil {
+				r.ChildData.Add(s.ChildData(r.People))
+			}
 			// The approved timetables are what the other features know of the half-days (slice 5B.3).
 			if r.HalfDays != nil {
 				r.HalfDays.SetPresence(presence{})

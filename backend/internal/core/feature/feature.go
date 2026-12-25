@@ -26,6 +26,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/billing"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
+	"github.com/helios57/schulkern/backend/internal/core/childdata"
 	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
@@ -139,6 +140,9 @@ type Deps struct {
 	Presence *presence.Hooks
 	// Onsite answers who is where; a feature that knows the place of a child during the day registers itself (AddPlaces).
 	Onsite *onsite.Hooks
+	// ChildData is the directory of the data of a child (slice 9B.18; REQ-CUST-GOV-074): a feature that keeps some of it adds its fields; nil where nothing
+	// asks.
+	ChildData *childdata.Directory
 }
 
 // WakeJobs calls Wake when there is one.

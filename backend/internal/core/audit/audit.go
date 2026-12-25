@@ -159,6 +159,11 @@ const (
 	DiagnosesPrinted Action = "DIAGNOSES_PRINTED"
 	// DiagnosisSettingsChanged: how many years the diagnoses stay after a child left (subject the school, field "diagnosis_retention_years", 0 for ever).
 	DiagnosisSettingsChanged Action = "DIAGNOSIS_SETTINGS_CHANGED"
+	// FamilyFormChanged: the form of the families was put together otherwise (subject the school, field "family_form", before and after a level with its blocks or
+	// the title of a block).
+	FamilyFormChanged Action = "FAMILY_FORM_CHANGED"
+	// FamilyFormAnswerTaken: the office took over the answer to a field that the form keeps (subject the student, field its key), never the answer.
+	FamilyFormAnswerTaken Action = "FAMILY_FORM_ANSWER_TAKEN"
 	// ContactRoleSet: what a guardian is to a student (related_id), field "contact_role", before and after the names of the roles.
 	ContactRoleSet Action = "CONTACT_ROLE_SET"
 

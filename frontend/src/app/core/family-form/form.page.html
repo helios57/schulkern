@@ -1,0 +1,180 @@
+<header class="sk-pagehead">
+  <div>
+    <a sk-back skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/family-form">{{
+      i18n.t('form.title')
+    }}</a>
+    <h1 class="sk-h1" data-e2e="form.child">
+      {{ name() ? i18n.t('form.title.of', { name: name() }) : i18n.t('form.title') }}
+    </h1>
+  </div>
+</header>
+<sk-leave />
+
+@if (missing()) {
+  <div class="sk-empty" data-e2e="form.missing">
+    <sk-icon name="lock" />
+    <div>{{ i18n.t('form.missing') }}</div>
+  </div>
+} @else if (failed()) {
+  <div class="sk-banner" role="alert" data-e2e="form.failed">
+    <sk-icon name="alert" />
+    <div class="sk-grow">{{ i18n.t('form.failed') }}</div>
+    <button skButton (click)="load()">{{ i18n.t('form.retry') }}</button>
+  </div>
+}
+
+@if (form()) {
+  <p class="sk-m0">{{ i18n.t('form.lead') }}</p>
+  <p class="sk-sm sk-muted sk-num sk-m0" data-e2e="form.confirmed">{{ confirmed() }}</p>
+  @for (s of sections(); track s.id) {
+    <section class="sk-card sk-vstack" [attr.aria-labelledby]="`ff-${s.id}`" data-e2e="form.block">
+      <h2 class="sk-h3 sk-m0" [id]="`ff-${s.id}`" data-e2e="form.block.title">{{ s.title }}</h2>
+      @if (s.hint) {
+        <p class="sk-help sk-wrap-anywhere sk-m0" data-e2e="form.block.hint">{{ s.hint }}</p>
+      }
+      @for (x of s.items; track x.key) {
+        <div class="sk-ff-field" [attr.data-field]="x.key" data-e2e="form.field">
+          @if (x.draft; as d) {
+            <form class="sk-form" novalidate (submit)="$event.preventDefault(); keep(x.item)">
+              <sk-child-edit
+                [field]="x.field"
+                [value]="d.value"
+                (valueChange)="type(x.key, { value: $event })"
+                [noDate]="d.noDate"
+                (noDateChange)="type(x.key, { noDate: $event })"
+                [error]="errors()[x.key] || undefined"
+                [disabled]="saving() === x.key"
+              />
+              <div class="sk-actions">
+                <button skButton [disabled]="saving() === x.key" (click)="close(x.key)" data-e2e="form.field.cancel">
+                  {{ i18n.t('form.cancel') }}
+                </button>
+                <button
+                  skButton
+                  variant="primary"
+                  type="submit"
+                  [disabled]="!!saving() || d.noDate"
+                  data-e2e="form.field.keep"
+                >
+                  {{ i18n.t('form.keep') }}
+                </button>
+              </div>
+            </form>
+          } @else {
+            <div class="sk-ff-head">
+              <div class="sk-grow sk-min0">
+                @if (x.name !== s.title) {
+                  <div class="sk-label" data-e2e="form.field.name">{{ x.name }}</div>
+                }
+                @if (x.locked) {
+                  <p class="sk-error sk-m0" data-e2e="form.field.unreadable">{{ i18n.t('form.problem.unreadable') }}</p>
+                } @else {
+                  <sk-child-value [field]="x.field" [value]="x.item.value" data-e2e="form.field.value" />
+                }
+              </div>
+              @if (!x.locked) {
+                <button
+                  skButton
+                  [disabled]="!!saving()"
+                  [attr.aria-label]="i18n.t('form.edit.of', { name: x.name })"
+                  (click)="edit(x.item)"
+                  data-e2e="form.field.edit"
+                >
+                  <sk-icon name="edit" />{{ i18n.t('form.edit') }}
+                </button>
+              }
+            </div>
+            @if (x.item.waiting; as w) {
+              <div class="sk-ff-note" data-e2e="form.field.waiting">
+                <span skChip tone="accent"><sk-icon name="clock" />{{ i18n.t('form.waits') }}</span>
+                <sk-child-value [field]="x.field" [value]="w.value" [before]="x.item.value" [compare]="true" />
+                <span class="sk-xs sk-muted sk-num">{{ x.by }}</span>
+              </div>
+            }
+            @if (x.item.declined; as no) {
+              <div class="sk-ff-note" data-e2e="form.field.declined">
+                <span skChip tone="warn"><sk-icon name="alert" />{{ i18n.t('form.declined') }}</span>
+                @if (no.reason) {
+                  <span class="sk-wrap-anywhere">{{ i18n.t('form.declined.why', { reason: no.reason }) }}</span>
+                }
+                <span class="sk-xs sk-muted">{{ i18n.t('form.declined.holds') }}</span>
+              </div>
+            }
+            @if (x.item.answer; as a) {
+              <div class="sk-ff-note sk-ff-note--own" data-e2e="form.field.answer">
+                @if (a.outdated) {
+                  <span skChip tone="warn"><sk-icon name="alert" />{{ i18n.t('form.outdated') }}</span>
+                  <span class="sk-sm">{{ i18n.t('form.outdated.what') }}</span>
+                } @else {
+                  <span skChip tone="primary"><sk-icon name="edit" />{{ i18n.t('form.new') }}</span>
+                }
+                <sk-child-value [field]="x.field" [value]="a.value" [before]="x.item.value" [compare]="true" />
+                <div class="sk-actions">
+                  <button
+                    skButton
+                    [disabled]="!!saving()"
+                    [attr.aria-label]="a.outdated ? null : i18n.t('form.drop.of', { name: x.name })"
+                    (click)="drop(x.item)"
+                    data-e2e="form.field.drop"
+                  >
+                    {{ i18n.t(a.outdated ? 'form.outdated.theirs' : 'form.drop') }}
+                  </button>
+                  @if (a.outdated) {
+                    <button
+                      skButton
+                      variant="primary"
+                      [disabled]="!!saving()"
+                      (click)="again(x.item)"
+                      data-e2e="form.field.again"
+                    >
+                      {{ i18n.t('form.outdated.mine') }}
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+            @if (errors()[x.key]; as e) {
+              <p class="sk-error sk-m0" role="alert" data-e2e="form.field.problem">{{ e }}</p>
+            }
+          }
+        </div>
+      }
+      @if (s.documents) {
+        <a
+          skButton
+          class="sk-self-start"
+          routerLink="/health"
+          [queryParams]="{ student: id() }"
+          data-e2e="form.documents"
+          ><sk-icon name="file" />{{ i18n.t('form.documents') }}</a
+        >
+      }
+    </section>
+  }
+
+  <section class="sk-card sk-vstack" aria-labelledby="ff-confirm" data-e2e="form.confirm">
+    <h2 class="sk-h3 sk-m0" id="ff-confirm">{{ i18n.t('form.confirm.title') }}</h2>
+    @if (!done() || answers() > 0) {
+      <p class="sk-m0" data-e2e="form.confirm.summary">{{ summary() }}</p>
+    }
+    <p class="sk-help sk-m0">{{ i18n.t('form.confirm.what') }}</p>
+    <button
+      skButton
+      variant="primary"
+      class="sk-self-start"
+      [disabled]="confirming() || !!saving()"
+      (click)="confirm()"
+      data-e2e="form.confirm.send"
+    >
+      <sk-icon name="check" />{{ i18n.t('form.confirm') }}
+    </button>
+    <div role="status">
+      @if (done()) {
+        <p class="sk-m0" data-e2e="form.confirm.done">{{ done() }}</p>
+      }
+    </div>
+    @if (problem()) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="form.confirm.problem">{{ problem() }}</p>
+    }
+  </section>
+}

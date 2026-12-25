@@ -115,5 +115,6 @@
   "asOf": "As of {date}",
   "persons.loadFailed": "The contact persons could not be loaded. Please reload the page.",
   "tab.emergencyList": "Emergency list",
-  "tab.diagnoses": "Diagnoses"
+  "tab.diagnoses": "Diagnoses",
+  "tab.forms": "Forms"
 }

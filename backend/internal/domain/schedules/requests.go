@@ -420,64 +420,73 @@ func (s *Service) ApproveScheduleChange(ctx context.Context, req *schedulesv1.Ap
 		if r.state != submitted {
 			return errDecided
 		}
-		set, err := loadRules(ctx, tx, true)
-		if err != nil {
-			return err
-		}
-		t, err := loadTimetable(ctx, tx, r.student)
-		if err != nil {
-			return err
-		}
-		if t.version != req.GetScheduleVersion() {
-			return status.Error(codes.Aborted, "schedule_changed")
-		}
-		pieces, preview, err := s.judge(ctx, tx, set, t, r.proposal())
-		if err != nil {
-			return err
-		}
-		if preview.Problem != 0 {
-			return status.Error(codes.FailedPrecondition, "not_enrolled")
-		}
-		if r.middaysOnly() && !set.midday {
-			return status.Error(codes.FailedPrecondition, "no_midday")
-		}
-		if len(preview.Warnings) == 0 {
-			reason = ""
-		} else if reason == "" {
-			return status.Error(codes.FailedPrecondition, "reason_required")
-		}
-		if err := apply(ctx, tx, r.student, pieces, ruling{minimum: set.minimum, reason: reason, requestID: r.id, by: p.UserID, at: now, version: t.version + 1}); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `
-			UPDATE schedule_change_requests SET state = 'APPROVED', decided_by = $2::uuid, decided_at = $3, decided_from = $4::text::bit(10),
-			       decided_to = $5::text::bit(10), override_reason = NULLIF($6, ''), decided_from_middays = $7::text::bit(5), decided_to_middays = $8::text::bit(5),
-			       row_version = row_version + 1
-			WHERE request_id = $1::uuid`, r.id, p.UserID, now, preview.Before, preview.After, reason, preview.BeforeMiddays, preview.AfterMiddays); err != nil {
-			return err
-		}
-		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.ScheduleChanged, SubjectKind: audit.KindStudent,
-			SubjectID: r.student, Field: "half_days", Before: stored(preview.Before, preview.BeforeMiddays, set.midday),
-			After: stored(preview.After, preview.AfterMiddays, set.midday) + " " + iso(firstChange(pieces, set.midday).from), Reason: reason, Override: reason != ""}); err != nil {
-			return err
-		}
-		if r, err = loadRequest(ctx, tx, p, r.id); err != nil {
+		if r, err = s.approve(ctx, tx, now, p, r, &req.ScheduleVersion, reason); err != nil {
 			return err
 		}
 		out.Request = r.proto(true)
-		r.changes = firstChange(pieces, set.midday).from
-		if err := tellDecided(ctx, tx, now, p, r); err != nil {
-			return err
-		}
-		if err := s.hooks.HalfDaysChanged(ctx, tx, now, p.UserID, changeOf(r.student, pieces)); err != nil {
-			return err
-		}
-		return changed(ctx, tx, now, r, true)
+		return nil
 	})
 	if err != nil {
 		return nil, s.done("approving a request", err)
 	}
 	return out, nil
+}
+
+// approve applies an open request to the timetable, tells everybody concerned and lets the other features follow; the caller holds the student. version is
+// the timetable that the decider saw, nil when nobody showed her one. "" for reason when no rule is left aside.
+func (s *Service) approve(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, r request, version *int64, reason string) (request, error) {
+	set, err := loadRules(ctx, tx, true)
+	if err != nil {
+		return r, err
+	}
+	t, err := loadTimetable(ctx, tx, r.student)
+	if err != nil {
+		return r, err
+	}
+	if version != nil && t.version != *version {
+		return r, status.Error(codes.Aborted, "schedule_changed")
+	}
+	pieces, preview, err := s.judge(ctx, tx, set, t, r.proposal())
+	if err != nil {
+		return r, err
+	}
+	if preview.Problem != 0 {
+		return r, status.Error(codes.FailedPrecondition, "not_enrolled")
+	}
+	if r.middaysOnly() && !set.midday {
+		return r, status.Error(codes.FailedPrecondition, "no_midday")
+	}
+	if len(preview.Warnings) == 0 {
+		reason = ""
+	} else if reason == "" {
+		return r, status.Error(codes.FailedPrecondition, "reason_required")
+	}
+	if err := apply(ctx, tx, r.student, pieces, ruling{minimum: set.minimum, reason: reason, requestID: r.id, by: p.UserID, at: now, version: t.version + 1}); err != nil {
+		return r, err
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE schedule_change_requests SET state = 'APPROVED', decided_by = $2::uuid, decided_at = $3, decided_from = $4::text::bit(10),
+		       decided_to = $5::text::bit(10), override_reason = NULLIF($6, ''), decided_from_middays = $7::text::bit(5), decided_to_middays = $8::text::bit(5),
+		       row_version = row_version + 1
+		WHERE request_id = $1::uuid`, r.id, p.UserID, now, preview.Before, preview.After, reason, preview.BeforeMiddays, preview.AfterMiddays); err != nil {
+		return r, err
+	}
+	if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.ScheduleChanged, SubjectKind: audit.KindStudent,
+		SubjectID: r.student, Field: "half_days", Before: stored(preview.Before, preview.BeforeMiddays, set.midday),
+		After: stored(preview.After, preview.AfterMiddays, set.midday) + " " + iso(firstChange(pieces, set.midday).from), Reason: reason, Override: reason != ""}); err != nil {
+		return r, err
+	}
+	if r, err = loadRequest(ctx, tx, p, r.id); err != nil {
+		return r, err
+	}
+	r.changes = firstChange(pieces, set.midday).from
+	if err := tellDecided(ctx, tx, now, p, r); err != nil {
+		return r, err
+	}
+	if err := s.hooks.HalfDaysChanged(ctx, tx, now, p.UserID, changeOf(r.student, pieces)); err != nil {
+		return r, err
+	}
+	return r, changed(ctx, tx, now, r, true)
 }
 
 // people of a student who are told of a decision (PROFILES §3, *Changes and who is informed*).

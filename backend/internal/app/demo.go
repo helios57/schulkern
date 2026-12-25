@@ -143,6 +143,9 @@ func DemoResetCommand(ctx context.Context, getenv func(string) string, c clock.C
 	if err := seed.WriteDemoDiagnoses(ctx, conn, blobs, keys, now); err != nil {
 		return fmt.Errorf("demo-reset: the diagnoses: %w", err)
 	}
+	if err := seed.WriteDemoFamilyForm(ctx, conn, keys, now); err != nil {
+		return fmt.Errorf("demo-reset: the form of the families: %w", err)
+	}
 	if err := seed.WriteDemoDaily(ctx, conn, now); err != nil {
 		return fmt.Errorf("demo-reset: the daily life: %w", err)
 	}

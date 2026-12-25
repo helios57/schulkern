@@ -9,8 +9,9 @@ import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { BackLink } from '../back-link';
 import { SessionStore } from '../rpc/session.store';
-import { CURRICULA, SEXES, addressLine, countryName, formatPhone, languageName, phoneKey } from './contact';
+import { CURRICULA, SEXES, addressLine, countryName, formatPhone, phoneKey } from './contact';
 import { gradeText, numericDate } from './labels';
+import { ChildDataSlot } from '../family-form/data-slot';
 import { HealthSlot } from './health-slot';
 import { ReportSlot } from './report-slot';
 import { isGone } from './gone';
@@ -25,7 +26,7 @@ import { levelLine, nextLine } from './student-level';
  */
 @Component({
   selector: 'sk-person-read-page',
-  imports: [BackLink, Button, Chip, HealthSlot, ReportSlot, Icon, RouterLink],
+  imports: [BackLink, Button, Chip, ChildDataSlot, HealthSlot, ReportSlot, Icon, RouterLink],
   templateUrl: './person-read.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -91,24 +92,13 @@ export class PersonReadPage {
     return [levelLine(this.i18n, level), nextLine(this.i18n, level)].filter((x) => x !== '').join('. ');
   }
 
-  /** *Angaben für die Statistik*: four values, never the AHV number. */
+  /** *Angaben für die Statistik*: what every teacher reads; the nationality and the first language are not among them (REQ-CUST-GOV-074). */
   private statRows(st: StudentStatistics | undefined): { key: I18nKey; value: string; e2e: string }[] {
-    const locale = this.i18n.locale();
     const none = this.i18n.t('people.unknown');
     const sex = SEXES.find((x) => x.code === st?.sex);
     const curriculum = CURRICULA.find((x) => x.code === st?.curriculumStatus);
     return [
       { key: 'people.stats.sex', value: sex ? this.i18n.t(sex.key) : none, e2e: 'sex' },
-      {
-        key: 'people.stats.nationality',
-        value: countryName(st?.nationality ?? '', locale) || none,
-        e2e: 'nationality',
-      },
-      {
-        key: 'people.stats.firstLanguage',
-        value: languageName(st?.firstLanguage ?? '', locale) || none,
-        e2e: 'firstLanguage',
-      },
       { key: 'people.stats.curriculum', value: curriculum ? this.i18n.t(curriculum.key) : none, e2e: 'curriculum' },
     ];
   }

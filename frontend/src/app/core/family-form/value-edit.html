@@ -1,0 +1,442 @@
+@switch (field().kind) {
+  @case (Kind.CHILD_FIELD_KIND_TEXT) {
+    <sk-field [label]="label()" [error]="error()">
+      @if (digits()) {
+        <input
+          skInput
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [readOnly]="disabled()"
+          [value]="line()"
+          (input)="setText(text($event))"
+          data-e2e="form.edit.text"
+        />
+      } @else {
+        <textarea
+          skInput
+          rows="4"
+          maxlength="2000"
+          [readOnly]="disabled()"
+          [value]="line()"
+          (input)="setText(text($event))"
+          data-e2e="form.edit.text"
+        ></textarea>
+      }
+    </sk-field>
+  }
+  @case (Kind.CHILD_FIELD_KIND_NUMBER) {
+    <sk-field [label]="label()" [error]="error()">
+      <input
+        skInput
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        [readOnly]="disabled()"
+        [value]="line()"
+        (input)="setText(text($event))"
+        data-e2e="form.edit.number"
+      />
+    </sk-field>
+  }
+  @case (Kind.CHILD_FIELD_KIND_CHOICE) {
+    <sk-field [label]="label()" [error]="error()">
+      <select skInput [disabled]="disabled()" (change)="setText(text($event))" data-e2e="form.edit.choice">
+        <option value="" [selected]="line() === ''">{{ i18n.t('form.choose') }}</option>
+        @for (o of options(); track o.id) {
+          <option [value]="o.id" [selected]="line() === o.id">{{ o.name }}</option>
+        }
+      </select>
+    </sk-field>
+  }
+  @case (Kind.CHILD_FIELD_KIND_DAY) {
+    <sk-field
+      [label]="label()"
+      [help]="i18n.t('form.date.help')"
+      [error]="noDate() ? i18n.t('form.date.wrong') : error()"
+    >
+      <input
+        skInput
+        skDate
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        [readOnly]="disabled()"
+        [value]="date()"
+        (input)="setDate(text($event))"
+        data-e2e="form.edit.day"
+      />
+    </sk-field>
+  }
+  @default {
+    <fieldset class="sk-ff-set">
+      <legend class="sk-label">{{ label() }}</legend>
+      @switch (field().kind) {
+        @case (Kind.CHILD_FIELD_KIND_YES_NO) {
+          <div class="sk-seg" role="group" [attr.aria-label]="label()">
+            <button
+              type="button"
+              [attr.aria-pressed]="yesNo() === true"
+              [disabled]="disabled()"
+              (click)="set({ $case: 'yesNo', yesNo: true })"
+              data-e2e="form.edit.yes"
+            >
+              {{ i18n.t('form.yes') }}
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="yesNo() === false"
+              [disabled]="disabled()"
+              (click)="set({ $case: 'yesNo', yesNo: false })"
+              data-e2e="form.edit.no"
+            >
+              {{ i18n.t('form.no') }}
+            </button>
+          </div>
+        }
+        @case (Kind.CHILD_FIELD_KIND_CODES) {
+          @for (p of places(); track $index; let i = $index) {
+            <select
+              class="sk-input"
+              [attr.aria-label]="p.label"
+              [disabled]="disabled()"
+              (change)="setCode(i, text($event))"
+              data-e2e="form.edit.code"
+            >
+              <option value="" [selected]="p.code === ''">{{ p.none }}</option>
+              @for (c of allCodes(); track c.code) {
+                <option [value]="c.code" [selected]="c.code === p.code">{{ c.name }}</option>
+              }
+            </select>
+          }
+        }
+        @case (Kind.CHILD_FIELD_KIND_WEEK) {
+          @if (week(); as w) {
+            <table class="sk-ff-week">
+              <thead>
+                <tr>
+                  <td></td>
+                  @for (d of days(); track d.day) {
+                    <th scope="col">
+                      <span aria-hidden="true">{{ d.short }}</span><span class="sk-vh">{{ d.name }}</span>
+                    </th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (p of parts(); track p.part) {
+                  <tr>
+                    <th scope="row">{{ i18n.t(p.key) }}</th>
+                    @for (d of days(); track d.day) {
+                      <td>
+                        <label class="sk-ff-tick"
+                          ><span class="sk-vh">{{ d.name }}, {{ i18n.t(p.key) }}</span
+                          ><input
+                            type="checkbox"
+                            [checked]="p.there(w, d.day)"
+                            [disabled]="disabled() || fixed(w, d.day, p.part)"
+                            (change)="toggle(w, d.day, p.part)"
+                            [attr.data-e2e]="`form.edit.week.${p.part}`"
+                        /></label>
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+            @if (w.middays) {
+              <p class="sk-help sk-m0">{{ i18n.t('form.week.help') }}</p>
+            }
+          }
+        }
+        @case (Kind.CHILD_FIELD_KIND_LUNCH) {
+          <div class="sk-cluster">
+            @for (d of days(); track d.day) {
+              <label class="sk-check"
+                ><input
+                  type="checkbox"
+                  [checked]="lunch().weekdays.includes(d.day + 1)"
+                  [disabled]="disabled()"
+                  (change)="toggleLunch(d.day + 1, checked($event))"
+                  data-e2e="form.edit.lunch.day"
+                /><span>{{ d.name }}</span></label
+              >
+            }
+          </div>
+          @if (lunch().weekdays.length > 0) {
+            <sk-field [label]="i18n.t('form.menu')">
+              <select skInput [disabled]="disabled()" (change)="setMenu(text($event))" data-e2e="form.edit.lunch.menu">
+                @for (m of menus; track m.menu) {
+                  <option [value]="m.menu" [selected]="lunch().menu === m.menu">{{ i18n.t(m.key) }}</option>
+                }
+              </select>
+            </sk-field>
+          }
+        }
+        @case (Kind.CHILD_FIELD_KIND_PHONES) {
+          @for (p of phones(); track $index) {
+            <div class="sk-ff-row" data-e2e="form.edit.phone">
+              <input
+                class="sk-input"
+                type="text"
+                maxlength="30"
+                autocomplete="off"
+                [attr.aria-label]="i18n.t('form.phones.label', { n: $index + 1 })"
+                [placeholder]="i18n.t('form.phones.label.hint')"
+                [readOnly]="disabled()"
+                [value]="p.label"
+                (input)="setPhone($index, { label: text($event) })"
+                data-e2e="form.edit.phone.label"
+              />
+              <input
+                class="sk-input"
+                type="tel"
+                autocomplete="off"
+                [attr.aria-label]="i18n.t('form.phones.number', { n: $index + 1 })"
+                [placeholder]="i18n.t('form.phones.number.hint')"
+                [readOnly]="disabled()"
+                [value]="p.number"
+                (input)="setPhone($index, { number: text($event) })"
+                data-e2e="form.edit.phone.number"
+              />
+              <button
+                skButton
+                class="sk-btn--icon"
+                [disabled]="disabled()"
+                [attr.aria-label]="i18n.t('form.remove.of', { name: p.label || $index + 1 })"
+                (click)="withoutPhone($index)"
+                data-e2e="form.edit.phone.remove"
+              >
+                <sk-icon name="close" />
+              </button>
+            </div>
+          }
+          <button
+            skButton
+            class="sk-self-start"
+            [disabled]="disabled()"
+            (click)="addPhone()"
+            data-e2e="form.edit.phone.add"
+          >
+            <sk-icon name="plus" />{{ i18n.t('form.phones.add') }}
+          </button>
+        }
+        @case (Kind.CHILD_FIELD_KIND_OWN_CONTACT) {
+          <div class="sk-fieldrow">
+            <sk-field [label]="i18n.t('form.address.street')">
+              <input
+                skInput
+                type="text"
+                maxlength="70"
+                autocomplete="off"
+                [readOnly]="disabled()"
+                [value]="address()?.street ?? ''"
+                (input)="setAddress({ street: text($event) })"
+                data-e2e="form.edit.street"
+              />
+            </sk-field>
+            <sk-field [label]="i18n.t('form.address.number')">
+              <input
+                skInput
+                type="text"
+                maxlength="16"
+                autocomplete="off"
+                [readOnly]="disabled()"
+                [value]="address()?.buildingNumber ?? ''"
+                (input)="setAddress({ buildingNumber: text($event) })"
+                data-e2e="form.edit.building"
+              />
+            </sk-field>
+            <sk-field [label]="i18n.t('form.address.postalCode')">
+              <input
+                skInput
+                type="text"
+                maxlength="16"
+                autocomplete="off"
+                [readOnly]="disabled()"
+                [value]="address()?.postalCode ?? ''"
+                (input)="setAddress({ postalCode: text($event) })"
+                data-e2e="form.edit.postalCode"
+              />
+            </sk-field>
+            <sk-field [label]="i18n.t('form.address.town')">
+              <input
+                skInput
+                type="text"
+                maxlength="35"
+                autocomplete="off"
+                [readOnly]="disabled()"
+                [value]="address()?.town ?? ''"
+                (input)="setAddress({ town: text($event) })"
+                data-e2e="form.edit.town"
+              />
+            </sk-field>
+            <sk-field [label]="i18n.t('form.address.country')">
+              <input
+                skInput
+                type="text"
+                maxlength="2"
+                autocomplete="off"
+                [readOnly]="disabled()"
+                [value]="address()?.countryCode ?? 'CH'"
+                (input)="setAddress({ countryCode: text($event) })"
+                data-e2e="form.edit.country"
+              />
+            </sk-field>
+            @for (k of kinds; track k.kind) {
+              <sk-field [label]="i18n.t(k.key)">
+                <input
+                  skInput
+                  type="tel"
+                  autocomplete="off"
+                  [readOnly]="disabled()"
+                  [value]="ownNumber(k.kind)"
+                  (input)="setNumber(k.kind, text($event))"
+                  data-e2e="form.edit.ownPhone"
+                />
+              </sk-field>
+            }
+          </div>
+        }
+        @case (Kind.CHILD_FIELD_KIND_CONTACTS) {
+          <ol class="sk-ff-people">
+            @for (c of contacts(); track $index; let i = $index) {
+              <li class="sk-ff-person" data-e2e="form.edit.contact">
+                <div class="sk-ff-head">
+                  <span class="sk-rank sk-rank--soft">{{ i + 1 }}</span>
+                  <span class="sk-grow sk-min0">
+                    <span class="sk-strong sk-block sk-wrap-anywhere">{{ c.name || i18n.t('form.contact.new') }}</span>
+                    @if (c.guardian) {
+                      <span class="sk-xs sk-muted">{{ c.relationship || i18n.t('form.contact.guardian') }}</span>
+                    }
+                  </span>
+                  @if (i > 0) {
+                    <button
+                      skButton
+                      class="sk-btn--icon"
+                      [disabled]="disabled()"
+                      [attr.aria-label]="i18n.t('form.contact.up', { name: c.name || i + 1 })"
+                      (click)="up(i)"
+                      data-e2e="form.edit.contact.up"
+                    >
+                      <sk-icon name="up" />
+                    </button>
+                  }
+                  @if (!c.guardian) {
+                    <button
+                      skButton
+                      class="sk-btn--icon"
+                      [disabled]="disabled()"
+                      [attr.aria-label]="i18n.t('form.remove.of', { name: c.name || i + 1 })"
+                      (click)="withoutContact(i)"
+                      data-e2e="form.edit.contact.remove"
+                    >
+                      <sk-icon name="close" />
+                    </button>
+                  }
+                </div>
+                @if (!c.guardian) {
+                  <div class="sk-fieldrow">
+                    <sk-field [label]="i18n.t('form.contact.name')">
+                      <input
+                        skInput
+                        type="text"
+                        maxlength="80"
+                        autocomplete="off"
+                        [readOnly]="disabled()"
+                        [value]="c.name"
+                        (input)="setContact(i, { name: text($event) })"
+                        data-e2e="form.edit.contact.name"
+                      />
+                    </sk-field>
+                    <sk-field [label]="i18n.t('form.contact.role')">
+                      <select
+                        skInput
+                        [disabled]="disabled()"
+                        (change)="setRole(i, text($event))"
+                        data-e2e="form.edit.contact.role"
+                      >
+                        @for (o of options(); track o.id) {
+                          <option [value]="o.id" [selected]="c.roleId === o.id">{{ o.name }}</option>
+                        }
+                        <option [value]="other" [selected]="!c.roleId">{{ i18n.t('form.contact.other') }}</option>
+                      </select>
+                    </sk-field>
+                    @if (!c.roleId) {
+                      <sk-field [label]="i18n.t('form.contact.relationship')">
+                        <input
+                          skInput
+                          type="text"
+                          maxlength="40"
+                          autocomplete="off"
+                          [readOnly]="disabled()"
+                          [value]="c.relationship"
+                          (input)="setContact(i, { relationship: text($event) })"
+                          data-e2e="form.edit.contact.relationship"
+                        />
+                      </sk-field>
+                    }
+                    <sk-field [label]="i18n.t('form.contact.phone')">
+                      <input
+                        skInput
+                        type="tel"
+                        autocomplete="off"
+                        [readOnly]="disabled()"
+                        [value]="c.phones[0] ?? ''"
+                        (input)="setContactPhone(i, 0, text($event))"
+                        data-e2e="form.edit.contact.phone"
+                      />
+                    </sk-field>
+                    <sk-field [label]="i18n.t('form.contact.phone2')">
+                      <input
+                        skInput
+                        type="tel"
+                        autocomplete="off"
+                        [readOnly]="disabled()"
+                        [value]="c.phones[1] ?? ''"
+                        (input)="setContactPhone(i, 1, text($event))"
+                        data-e2e="form.edit.contact.phone2"
+                      />
+                    </sk-field>
+                    <sk-field [label]="i18n.t('form.contact.email')">
+                      <input
+                        skInput
+                        type="email"
+                        autocomplete="off"
+                        [readOnly]="disabled()"
+                        [value]="c.email"
+                        (input)="setContact(i, { email: text($event) })"
+                        data-e2e="form.edit.contact.email"
+                      />
+                    </sk-field>
+                  </div>
+                  <label class="sk-check"
+                    ><input
+                      type="checkbox"
+                      [checked]="c.pickup"
+                      [disabled]="disabled()"
+                      (change)="setContact(i, { pickup: checked($event) })"
+                      data-e2e="form.edit.contact.pickup"
+                    /><span>{{ i18n.t('form.contact.mayPickup') }}</span></label
+                  >
+                }
+              </li>
+            }
+          </ol>
+          <button
+            skButton
+            class="sk-self-start"
+            [disabled]="disabled()"
+            (click)="addContact()"
+            data-e2e="form.edit.contact.add"
+          >
+            <sk-icon name="plus" />{{ i18n.t('form.contact.add') }}
+          </button>
+        }
+      }
+      @if (error(); as e) {
+        <span class="sk-error" role="alert" data-e2e="form.edit.error">{{ e }}</span>
+      }
+    </fieldset>
+  }
+}

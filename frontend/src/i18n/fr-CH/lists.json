@@ -115,5 +115,6 @@
   "asOf": "État au {date}",
   "persons.loadFailed": "Les personnes de référence n'ont pas pu être chargées. Merci de recharger la page.",
   "tab.emergencyList": "Liste d'urgence",
-  "tab.diagnoses": "Diagnostics"
+  "tab.diagnoses": "Diagnostics",
+  "tab.forms": "Formulaires"
 }

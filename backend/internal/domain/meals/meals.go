@@ -55,6 +55,9 @@ func Feature() feature.Feature {
 			}
 			r.OnFact(presence.FactAbsencesFollow, s.AbsencesFollow)
 			r.OnFact(presence.FactAbsenceChanged, s.AbsenceChanged)
+			if r.ChildData != nil {
+				r.ChildData.Add(s.ChildData())
+			}
 			RegisterTopics()
 			if r.Topics != nil {
 				r.Topics.Register(Name, i18n.NoticeTopicMeals)

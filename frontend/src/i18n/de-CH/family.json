@@ -111,5 +111,6 @@
   "restriction.calendar": "Der Kalender-Link des Kindes wurde beendet. Gib ihm auf der Seite des Kindes einen neuen.",
   "restriction.ended.mistaken": "Beendet und als irrtümlich erfasst vermerkt.",
   "restriction.error.match": "Bitte wähle, ob es eine dieser Personen ist.",
-  "restriction.error.why": "Bitte sag kurz, was falsch war."
+  "restriction.error.why": "Bitte sag kurz, was falsch war.",
+  "form.open": "Organisatorisches: prüfen und bestätigen"
 }

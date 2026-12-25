@@ -59,7 +59,8 @@ const (
 	markPersonal          = "Einzelstunde Marks" // the title of the module of her personal offering
 	markRestriction       = "KESB 2026-114"
 	markInfo              = "Zmarkasthma" // her important information
-	markPlace             = "ZMARK"       // begins everything that says where the child is: a room, a title, a note, an event
+	formService           = "/schulkern.core.v1.FamilyFormService/"
+	markPlace             = "ZMARK" // begins everything that says where the child is: a room, a title, a note, an event
 )
 
 // ownNotices are the notices about a matter of his own that he still reads as a guardian, with his account as the subject.
@@ -424,6 +425,26 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 	unary(t, sandra, "/schulkern.health.v1.DiagnosisService/SetDiagnosisConsent", &healthv1.SetDiagnosisConsentRequest{IdempotencyKey: key(), StudentId: w.mael, Agree: true}, &healthv1.SetDiagnosisConsentResponse{})
 	w.exec(`INSERT INTO student_documents (document_id, student_id, shelf, info_sealed, file_sha256, content_type, size_bytes, by_family, uploaded_by, uploaded_at)
 		VALUES (uuidv7(), $1::uuid, 'DIAGNOSES', decode(repeat('01', 40), 'hex'), repeat('0', 64), 'application/pdf', 1, true, $2::uuid, '2026-10-01')`, w.mael, w.sandraUser)
+	// The form: Sandra asks for a change of her health data and of what the school asks, and one she has not confirmed.
+	form := func() *corev1.GetFamilyFormResponse {
+		var f corev1.GetFamilyFormResponse
+		unary(t, sandra, formService+"GetFamilyForm", &corev1.GetFamilyFormRequest{StudentId: w.mael}, &f)
+		return &f
+	}
+	answer := func(field, text string) {
+		for _, x := range form().Sections {
+			for _, i := range x.Items {
+				if i.Field.Key == field {
+					unary(t, sandra, formService+"SaveFamilyFormAnswer", &corev1.SaveFamilyFormAnswerRequest{IdempotencyKey: key(), StudentId: w.mael, FieldKey: field, Seen: i.Seen,
+						Value: &corev1.ChildValue{Value: &corev1.ChildValue_Text{Text: text}}}, &corev1.SaveFamilyFormAnswerResponse{})
+				}
+			}
+		}
+	}
+	answer("health.important", markInfo+", Inhalator")
+	answer("form.skills", markPlace+"SKILLS")
+	unary(t, sandra, formService+"ConfirmFamilyForm", &corev1.ConfirmFamilyFormRequest{IdempotencyKey: key(), StudentId: w.mael, Seen: form().Seen}, &corev1.ConfirmFamilyFormResponse{})
+	answer("form.skills", markPlace+"LATER")
 	// The overview of the week plans is on for every level, and a date of the school is for hers.
 	w.exec(`INSERT INTO plan_overview_levels (level_id, enabled, updated_at) SELECT level_id, true, '2026-10-01' FROM school_levels ON CONFLICT (level_id) DO UPDATE SET enabled = true`)
 	w.exec(`WITH d AS (INSERT INTO school_dates (academic_year_id, kind_id, title, first_day, last_day) SELECT (SELECT academic_year_id FROM academic_years WHERE period @> date '2026-11-16'),
@@ -478,6 +499,8 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		"category_id": one(`SELECT category_id::text FROM absence_categories WHERE builtin = 'ILLNESS'`), "list_id": {w.text(`SELECT student_level_id($1::uuid, '2026-11-16', '2026-11-16')::text`, w.mael), ""}, "role_id": one(`SELECT role_id::text FROM contact_roles ORDER BY 1 LIMIT 1`), "thread_id": one(`SELECT thread_id::text FROM threads WHERE topic = 'ZMARKTHREAD'`),
 		"driver_user_id": {w.userID(seed.Beat)}, "co_teacher_id": {""}, "responsible_user_id": {lukasID}, "reader_user_id": {lukasID}, "seen_user_id": {""}, "date_ids": one(`SELECT date_id::text FROM school_dates WHERE title = 'Stufenabend'`), "date_id": one(`SELECT date_id::text FROM school_dates WHERE title = 'Stufenabend'`),
 		"print_id":    one(`SELECT print_id::text FROM emergency_list_prints`),
+		"change_id":   one(`SELECT change_id::text FROM family_form_changes WHERE field_key = 'form.skills'`),
+		"block_ids":   one(`SELECT block_id::text FROM family_form_blocks WHERE builtin = 'SKILLS'`),
 		"document_id": one(`SELECT document_id::text FROM student_documents`),
 		"level_ids":   one(`SELECT student_level_id($1::uuid, '2026-11-16', '2026-11-16')::text`, w.mael),
 	}

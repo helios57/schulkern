@@ -115,5 +115,6 @@
   "asOf": "Stato al {date}",
   "persons.loadFailed": "Le persone di riferimento non sono state caricate. Ricarica la pagina.",
   "tab.emergencyList": "Lista di emergenza",
-  "tab.diagnoses": "Diagnosi"
+  "tab.diagnoses": "Diagnosi",
+  "tab.forms": "Moduli"
 }

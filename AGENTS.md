@@ -15,7 +15,7 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 
 ## 1. Numbers (Keep Current)
 
-313 requirements (278 MUST · 30 SHOULD · 5 COULD) · 15 personas · 19 journeys with 1333 steps · 31 ADRs. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
+316 requirements (281 MUST · 30 SHOULD · 5 COULD) · 15 personas · 19 journeys with 1341 steps · 31 ADRs. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
 
 ## 2. What to Read
 
@@ -123,6 +123,7 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 - Whoever a pickup restriction names learns nothing about where the child is, in no role, and what a guardian it names reports waits for the office (`REQ-CUST-SAFE-012`). It is enforced in front of every call (`people.Keeper`): her reads run on a connection where the child is not there, a request that names the child ends with `PERMISSION_DENIED` `student`, and a new RPC is closed until `authz.OpenToNamed` lists it with a reason; the walk of `UJ-10.E50` calls every RPC in every role. So no query names the schema `public`, and `GROUP BY` lists every column that is read (a view has no key).
 - Staff read about their own child, and about a child a pickup restriction keeps from them, only what they read as a guardian (`people.OwnChildren`).
 - **Documents of a child** (`core/documents`, `REQ-CUST-GOV-073`): a file is sealed while it arrives, under a key of its own that stands with its name as one sealed value in the row (`AAD = student_id ":" document_id`), so `rotate-keys` never touches a file; the feature that keeps a shelf decides who sends, reads, checks and deletes, and writes the access log.
+- **A child's data** (`core/childdata`, `REQ-CUST-GOV-074`): the one directory of what the school keeps about a child; a form, a list or an export takes its fields, their kind and their readers from there, and whoever owns a value registers it once. What a family changes in the form (`core/familyform`) lies sealed until the office takes it over, and is then stored where the value always stood.
 - Diet/allergen tags are a consent-gated projection in core, not health tier.
 - `users.roles` holds the fixed roles of today; a first or last day stands in `role_terms`, and every read that decides who somebody is goes through `roles_at`. *Schulleitung*, *Finanzen* and *Datenschutz* are given by the school admin alone (`authz.AdminOnlyRoles`). An own role of the school narrows a fixed one inside `authz` and never sets its bit ([ADR-30](docs/DECISIONS.md)).
 - **Logins for external services** (`logins`, [ADR-07](docs/DECISIONS.md)): the school gives these passwords out and must be able to read them, so every value is sealed with `AAD = student_id ":" service_id "/" field_id` and never leaves in a list, event, email, notice, export, log line, stored answer or address; one RPC uncovers one service of one child and writes one entry of `login_log`, after `auth.Confirmed` (second factor ≤ 10 min, a person without one a sign-in ≤ 10 min). The rights are one function, asked at the moment of every call. An API key reaches none of them.

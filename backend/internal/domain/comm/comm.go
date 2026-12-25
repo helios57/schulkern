@@ -61,6 +61,9 @@ func Feature() feature.Feature {
 				r.Route("POST "+MessageFilesPath, http.NewCrossOriginProtection().Handler(s.upload(messageFiles)))
 				r.Route("GET "+MessageFilesPath+"/{id}", s.download(s.messageFile))
 			}
+			if r.ChildData != nil {
+				r.ChildData.AddSource(PhoneListService{Service: s}.ChildData)
+			}
 			RegisterTopics()
 			if r.Topics != nil {
 				r.Topics.Register(Name, i18n.NoticeTopicAnnouncement)

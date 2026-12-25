@@ -1,0 +1,55 @@
+package i18n
+
+// The notices about the form of the families (REQ-CUST-GOV-075, -076): {student} is the child, {reason} why the office declined a change.
+const (
+	NoticeTopicFamilyForm    Key = "notice.topic.familyform"
+	NoticeFamilyFormAsked    Key = "notice.familyform.asked"
+	NoticeFamilyFormOther    Key = "notice.familyform.other"
+	NoticeFamilyFormTaken    Key = "notice.familyform.taken"
+	NoticeFamilyFormDeclined Key = "notice.familyform.declined"
+	NoticeFamilyFormReason   Key = "notice.familyform.reason"
+)
+
+func init() {
+	for locale, texts := range familyFormCatalogs {
+		for key, text := range texts {
+			catalogs[locale][key] = text
+		}
+	}
+}
+
+// Swiss German writes ss, never the sharp s (AGENTS.md §5).
+var familyFormCatalogs = map[Locale]map[Key]string{
+	DeCH: {
+		NoticeTopicFamilyForm:    "Formular «Organisatorisches»",
+		NoticeFamilyFormAsked:    "Die Familie von {student} hat Angaben geändert. Bitte prüfen.",
+		NoticeFamilyFormOther:    "Im Formular von {student} wurden Angaben geändert. Das Sekretariat prüft sie.",
+		NoticeFamilyFormTaken:    "Das Sekretariat hat die Änderungen im Formular von {student} geprüft.",
+		NoticeFamilyFormDeclined: "Das Sekretariat hat eine Änderung im Formular von {student} nicht übernommen. Die bisherige Angabe gilt weiter.",
+		NoticeFamilyFormReason:   "Begründung: {reason}",
+	},
+	FrCH: {
+		NoticeTopicFamilyForm:    "Formulaire «Organisation»",
+		NoticeFamilyFormAsked:    "La famille de {student} a modifié des données. Merci de les vérifier.",
+		NoticeFamilyFormOther:    "Des données ont été modifiées dans le formulaire de {student}. Le secrétariat les vérifie.",
+		NoticeFamilyFormTaken:    "Le secrétariat a vérifié les modifications dans le formulaire de {student}.",
+		NoticeFamilyFormDeclined: "Le secrétariat n'a pas repris une modification dans le formulaire de {student}. La donnée précédente reste valable.",
+		NoticeFamilyFormReason:   "Motif: {reason}",
+	},
+	ItCH: {
+		NoticeTopicFamilyForm:    "Modulo «Organizzazione»",
+		NoticeFamilyFormAsked:    "La famiglia di {student} ha modificato dei dati. Da verificare.",
+		NoticeFamilyFormOther:    "Nel modulo di {student} sono stati modificati dei dati. Il segretariato li verifica.",
+		NoticeFamilyFormTaken:    "Il segretariato ha verificato le modifiche nel modulo di {student}.",
+		NoticeFamilyFormDeclined: "Il segretariato non ha ripreso una modifica nel modulo di {student}. Vale ancora il dato precedente.",
+		NoticeFamilyFormReason:   "Motivo: {reason}",
+	},
+	En: {
+		NoticeTopicFamilyForm:    "Form “Organisation”",
+		NoticeFamilyFormAsked:    "The family of {student} changed some details. Please check them.",
+		NoticeFamilyFormOther:    "Some details were changed in the form of {student}. The office is checking them.",
+		NoticeFamilyFormTaken:    "The office has checked the changes in the form of {student}.",
+		NoticeFamilyFormDeclined: "The office did not take over a change in the form of {student}. What was there before still holds.",
+		NoticeFamilyFormReason:   "Reason: {reason}",
+	},
+}

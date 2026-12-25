@@ -828,7 +828,7 @@ func TestGetPerson_teacherReadsStudentOnly(t *testing.T) {
 		n.GetGuardians()[0].GetAddress().GetPostalCode() == "" || len(n.GetGuardians()[0].GetPhones()) != 2 {
 		t.Fatalf("guardians: %v", n.GetGuardians())
 	}
-	if st := n.GetStatistics(); st.GetSex() == "" || st.GetNationality() == "" || st.GetFirstLanguage() == "" || st.GetCurriculumStatus() == "" {
+	if st := n.GetStatistics(); st.GetSex() == "" || st.GetNationality() != "" || st.GetFirstLanguage() != "" || st.GetCurriculumStatus() == "" {
 		t.Fatalf("statistics: %v", st)
 	}
 	// Every sensitive field is absent, not only empty in the page.

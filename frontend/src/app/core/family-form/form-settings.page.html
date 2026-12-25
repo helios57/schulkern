@@ -1,0 +1,280 @@
+<header class="sk-pagehead">
+  <div>
+    <a sk-back skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/settings">{{
+      i18n.t('settings.title')
+    }}</a>
+    <h1 class="sk-h1">{{ i18n.t('form.settings.title') }}</h1>
+  </div>
+</header>
+<sk-leave />
+<p class="sk-m0">{{ i18n.t('form.settings.lead') }}</p>
+@if (failed()) {
+  <p class="sk-error sk-m0" role="alert" data-e2e="form.settings.unloaded">{{ i18n.t('form.failed') }}</p>
+}
+
+@if (level(); as l) {
+  <section class="sk-card sk-vstack" aria-labelledby="fs-level" data-e2e="form.settings.level">
+    <h2 class="sk-h3 sk-m0" id="fs-level">{{ i18n.t('form.settings.levels') }}</h2>
+    <sk-field [label]="i18n.t('form.settings.level')">
+      <select skInput [disabled]="busy()" (change)="choose($event)" data-e2e="form.settings.level.choose">
+        @for (x of levels(); track x.levelId) {
+          <option [value]="x.levelId" [selected]="x.levelId === l.levelId">{{ x.name }}</option>
+        }
+      </select>
+    </sk-field>
+    <p class="sk-help sk-m0">{{ i18n.t('form.settings.level.help') }}</p>
+    <ol class="sk-ff-list" data-e2e="form.settings.blocks">
+      @for (b of shown(); track b.id) {
+        <li class="sk-ff-block" [attr.data-block]="b.id" data-e2e="form.settings.block">
+          <label class="sk-check sk-grow sk-min0"
+            ><input
+              type="checkbox"
+              [checked]="b.shown"
+              [disabled]="busy()"
+              (change)="toggle(b.id, !b.shown)"
+              data-e2e="form.settings.block.shown"
+            /><span class="sk-wrap-anywhere" data-e2e="form.settings.block.name">{{ b.name }}</span></label
+          >
+          @if (b.shown) {
+            <button
+              skButton
+              class="sk-btn--icon"
+              data-move="-1"
+              [disabled]="busy() || $first"
+              [attr.aria-label]="i18n.t('form.settings.up', { name: b.name })"
+              (click)="move(b.id, -1)"
+              data-e2e="form.settings.block.up"
+            >
+              <sk-icon name="up" />
+            </button>
+            <button
+              skButton
+              class="sk-btn--icon"
+              data-move="1"
+              [disabled]="busy() || b.last"
+              [attr.aria-label]="i18n.t('form.settings.down', { name: b.name })"
+              (click)="move(b.id, 1)"
+              data-e2e="form.settings.block.down"
+            >
+              <sk-icon name="down" />
+            </button>
+          }
+        </li>
+      }
+    </ol>
+    <button
+      skButton
+      variant="primary"
+      class="sk-self-start"
+      [disabled]="busy() || !l.touched"
+      (click)="saveLevel()"
+      data-e2e="form.settings.save"
+    >
+      {{ i18n.t('form.save') }}
+    </button>
+    <sk-save-note
+      okId="form.settings.saved"
+      badId="form.settings.failed"
+      [saved]="saved()"
+      [failed]="problem()"
+      [stale]="stale()"
+      (reload)="reload()"
+    />
+  </section>
+}
+
+@if (data()) {
+  <section class="sk-card sk-vstack" aria-labelledby="fs-own" data-e2e="form.settings.own">
+    <h2 class="sk-h3 sk-m0" id="fs-own">{{ i18n.t('form.settings.own') }}</h2>
+    <p class="sk-help sk-m0">{{ i18n.t('form.settings.own.help') }}</p>
+    <ul class="sk-ff-list">
+      @for (o of own(); track o.block.id) {
+        <li class="sk-ff-block sk-ff-block--own" data-e2e="form.settings.ownBlock">
+          <span class="sk-grow sk-min0">
+            <span class="sk-strong sk-block sk-wrap-anywhere">{{ o.block.title }}</span>
+            <span class="sk-xs sk-muted sk-block sk-wrap-anywhere">{{ o.fields }}</span>
+          </span>
+          @if (removing() === o.block.id) {
+            <span class="sk-actions">
+              <button skButton [disabled]="busy()" (click)="removing.set('')">{{ i18n.t('form.cancel') }}</button>
+              <button
+                skButton
+                variant="danger"
+                [disabled]="busy()"
+                (click)="remove(o.block.id)"
+                data-e2e="form.settings.own.gone"
+              >
+                {{ i18n.t('form.settings.remove.yes') }}
+              </button>
+            </span>
+          } @else {
+            <button
+              skButton
+              class="sk-btn--icon"
+              [disabled]="busy() || !!block()"
+              [attr.aria-label]="i18n.t('form.edit.of', { name: o.block.title })"
+              (click)="edit(o.block)"
+              data-e2e="form.settings.own.edit"
+            >
+              <sk-icon name="edit" />
+            </button>
+            <button
+              skButton
+              class="sk-btn--icon"
+              [disabled]="busy() || !!block()"
+              [attr.aria-label]="i18n.t('form.remove.of', { name: o.block.title })"
+              (click)="removing.set(o.block.id)"
+              data-e2e="form.settings.own.remove"
+            >
+              <sk-icon name="trash" />
+            </button>
+          }
+        </li>
+      } @empty {
+        <li class="sk-sm sk-muted">{{ i18n.t('form.settings.own.none') }}</li>
+      }
+    </ul>
+
+    @if (block(); as b) {
+      <form class="sk-form sk-ff-own" novalidate (submit)="$event.preventDefault(); saveBlock()">
+        <sk-field [label]="i18n.t('form.settings.name')">
+          <input
+            skInput
+            type="text"
+            maxlength="80"
+            autocomplete="off"
+            [readOnly]="busy()"
+            [value]="b.title"
+            (input)="type({ title: value($event) })"
+            data-e2e="form.block.name"
+          />
+        </sk-field>
+        <sk-field [label]="i18n.t('form.settings.note')" [help]="i18n.t('form.settings.note.help')">
+          <textarea
+            skInput
+            rows="2"
+            maxlength="500"
+            [readOnly]="busy()"
+            [value]="b.note"
+            (input)="type({ note: value($event) })"
+            data-e2e="form.block.note"
+          ></textarea>
+        </sk-field>
+        <sk-field [label]="i18n.t('form.settings.readers')">
+          <select
+            skInput
+            [disabled]="busy()"
+            (change)="type({ readers: +value($event) })"
+            data-e2e="form.block.readers"
+          >
+            @for (r of readers; track r.who) {
+              <option [value]="r.who" [selected]="r.who === b.readers">{{ i18n.t(r.key) }}</option>
+            }
+          </select>
+        </sk-field>
+        <h3 class="sk-label sk-m0">{{ i18n.t('form.settings.fields') }}</h3>
+        @for (f of b.fields; track f.row; let i = $index) {
+          <fieldset class="sk-ff-person" data-e2e="form.block.field">
+            <legend class="sk-vh">{{ i18n.t('form.settings.field', { n: i + 1 }) }}</legend>
+            <div class="sk-fieldrow">
+              <sk-field [label]="i18n.t('form.settings.field', { n: i + 1 })">
+                <input
+                  skInput
+                  type="text"
+                  maxlength="80"
+                  autocomplete="off"
+                  [readOnly]="busy()"
+                  [value]="f.name"
+                  (input)="typeField(f.row, { name: value($event) })"
+                  data-e2e="form.block.field.name"
+                />
+              </sk-field>
+              <sk-field [label]="i18n.t('form.settings.kind')">
+                <select
+                  skInput
+                  [disabled]="busy()"
+                  (change)="setKind(f, +value($event))"
+                  data-e2e="form.block.field.kind"
+                >
+                  @for (k of kinds; track k.kind) {
+                    <option [value]="k.kind" [selected]="k.kind === f.kind">{{ i18n.t(k.key) }}</option>
+                  }
+                </select>
+              </sk-field>
+            </div>
+            @if (f.kind === Choice) {
+              @for (o of f.options; track $index; let n = $index) {
+                <div class="sk-ff-row sk-ff-row--one">
+                  <input
+                    class="sk-input"
+                    type="text"
+                    maxlength="60"
+                    autocomplete="off"
+                    [attr.aria-label]="i18n.t('form.settings.option', { n: n + 1 })"
+                    [placeholder]="i18n.t('form.settings.option', { n: n + 1 })"
+                    [readOnly]="busy()"
+                    [value]="o.name"
+                    (input)="setOption(f, n, value($event))"
+                    data-e2e="form.block.option"
+                  />
+                  <button
+                    skButton
+                    class="sk-btn--icon"
+                    [disabled]="busy() || $count <= 2"
+                    [attr.aria-label]="i18n.t('form.remove.of', { name: o.name || n + 1 })"
+                    (click)="withoutOption(f, n)"
+                  >
+                    <sk-icon name="close" />
+                  </button>
+                </div>
+              }
+              <button
+                skButton
+                class="sk-self-start"
+                [disabled]="busy()"
+                (click)="addOption(f)"
+                data-e2e="form.block.option.add"
+              >
+                <sk-icon name="plus" />{{ i18n.t('form.settings.option.add') }}
+              </button>
+            }
+            @if ($count > 1) {
+              <button
+                skButton
+                class="sk-self-start"
+                [disabled]="busy()"
+                (click)="withoutField(f.row)"
+                data-e2e="form.block.field.remove"
+              >
+                <sk-icon name="trash" />{{ i18n.t('form.settings.field.remove') }}
+              </button>
+            }
+          </fieldset>
+        }
+        <button skButton class="sk-self-start" [disabled]="busy()" (click)="addField()" data-e2e="form.block.field.add">
+          <sk-icon name="plus" />{{ i18n.t('form.settings.field.add') }}
+        </button>
+        <div class="sk-actions">
+          <button skButton [disabled]="busy()" (click)="closeBlock()" data-e2e="form.block.cancel">
+            {{ i18n.t('form.cancel') }}
+          </button>
+          <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="form.block.save">
+            {{ i18n.t('form.save') }}
+          </button>
+        </div>
+      </form>
+    } @else {
+      <button skButton class="sk-self-start" [disabled]="busy()" (click)="edit()" data-e2e="form.settings.own.add">
+        <sk-icon name="plus" />{{ i18n.t('form.settings.own.add') }}
+      </button>
+    }
+    <div role="status">
+      @if (blockDone()) {
+        <p class="sk-sm sk-m0" data-e2e="form.settings.own.done">{{ blockDone() }}</p>
+      }
+    </div>
+    @if (blockProblem()) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="form.settings.own.problem">{{ blockProblem() }}</p>
+    }
+  </section>
+}

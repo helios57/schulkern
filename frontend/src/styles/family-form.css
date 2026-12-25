@@ -1,0 +1,119 @@
+/* The form of the families (slice 9B.18): the fields of a child, what a family changes, and how the school puts it together. */
+.sk-ff-list,
+.sk-ff-people {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sk-ff-field {
+  display: grid;
+  gap: 8px;
+}
+.sk-ff-field + .sk-ff-field {
+  padding-top: 12px;
+  border-top: 1px solid var(--sk-border);
+}
+.sk-ff-head,
+.sk-ff-block {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sk-ff-head {
+  flex-wrap: wrap;
+}
+.sk-ff-block {
+  min-height: 44px;
+}
+.sk-ff-block--own {
+  flex-wrap: wrap;
+}
+.sk-ff-note {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding: 10px 12px;
+  border-radius: var(--sk-r);
+  background: var(--sk-sunken);
+}
+.sk-ff-note--own {
+  background: var(--sk-primary-soft);
+}
+.sk-ff-set {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.sk-ff-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.sk-ff-row--one {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.sk-ff-person,
+.sk-ff-own {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-r);
+}
+.sk-ff-week {
+  width: 100%;
+  max-width: 460px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.sk-ff-week th[scope='row'] {
+  width: 96px;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.sk-ff-week th {
+  font-size: 13px;
+  font-weight: 600;
+}
+.sk-ff-week td,
+.sk-ff-week th {
+  padding: 0;
+}
+.sk-ff-tick {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+}
+.sk-ff-tick input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--sk-primary);
+}
+.sk-ff-compare {
+  display: grid;
+  gap: 8px;
+}
+.sk-ff-side {
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: var(--sk-r);
+  background: var(--sk-sunken);
+}
+.sk-ff-side--new {
+  background: var(--sk-primary-soft);
+}
+@media (min-width: 700px) {
+  .sk-ff-compare {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.sk-ff-block input[type='checkbox'] {
+  flex: none;
+}

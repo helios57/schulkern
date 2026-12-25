@@ -1,0 +1,155 @@
+<header class="sk-pagehead">
+  <div>
+    <a sk-back skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/family-form/changes">{{
+      i18n.t('form.office.title')
+    }}</a>
+    <h1 class="sk-h1" data-e2e="changes.name">
+      {{ name() ? i18n.t('form.title.of', { name: name() }) : i18n.t('form.office.title') }}
+    </h1>
+  </div>
+</header>
+<sk-leave />
+
+@if (missing()) {
+  <div class="sk-empty" data-e2e="changes.missing">
+    <sk-icon name="lock" />
+    <div>{{ i18n.t('form.missing') }}</div>
+  </div>
+} @else if (closed()) {
+  <div class="sk-empty" data-e2e="changes.closed">
+    <sk-icon name="lock" />
+    <div>{{ i18n.t('form.office.closed') }}</div>
+    <button skButton variant="primary" (click)="load(true)" data-e2e="changes.open">
+      {{ i18n.t('form.office.open') }}
+    </button>
+  </div>
+} @else if (failed()) {
+  <div class="sk-banner" role="alert" data-e2e="changes.failed">
+    <sk-icon name="alert" />
+    <div class="sk-grow">{{ i18n.t('form.failed') }}</div>
+    <button skButton (click)="load(true)">{{ i18n.t('form.retry') }}</button>
+  </div>
+}
+
+<div role="status">
+  @if (done()) {
+    <p class="sk-m0" data-e2e="changes.done">{{ done() }}</p>
+  }
+</div>
+@if (problem()) {
+  <p class="sk-error sk-m0" role="alert" data-e2e="changes.problem">{{ problem() }}</p>
+}
+
+@if (data()) {
+  @for (r of rows(); track r.change.id) {
+    <section
+      class="sk-card sk-vstack"
+      [attr.aria-labelledby]="`fc-${r.change.id}`"
+      [attr.data-change]="r.change.id"
+      data-e2e="changes.change"
+    >
+      <div class="sk-vstack sk-vstack--tight">
+        <h2 class="sk-h3 sk-m0" [id]="`fc-${r.change.id}`" data-e2e="changes.field">{{ r.name }}</h2>
+        <span class="sk-xs sk-muted sk-num" data-e2e="changes.by">{{ r.by }}</span>
+      </div>
+      @if (r.change.outdated) {
+        <span skChip tone="warn" data-e2e="changes.outdated"
+          ><sk-icon name="alert" />{{ i18n.t('form.office.outdated') }}</span
+        >
+      }
+      @if (r.change.unreadable) {
+        <p class="sk-error sk-m0" data-e2e="changes.unreadable">{{ i18n.t('form.problem.unreadable') }}</p>
+      } @else {
+        <div class="sk-ff-compare">
+          <div class="sk-ff-side" data-e2e="changes.before">
+            <div class="sk-label">{{ i18n.t('form.office.before') }}</div>
+            <sk-child-value [field]="r.field" [value]="r.change.before" />
+          </div>
+          <div class="sk-ff-side sk-ff-side--new" data-e2e="changes.after">
+            <div class="sk-label">{{ i18n.t('form.office.after') }}</div>
+            <sk-child-value [field]="r.field" [value]="r.change.after" [before]="r.change.before" [compare]="true" />
+          </div>
+        </div>
+      }
+      @if (r.decision; as d) {
+        <form class="sk-form" novalidate (submit)="$event.preventDefault(); send()">
+          @if (d.accept && r.field.dated) {
+            <sk-field
+              [label]="i18n.t('form.office.day')"
+              [help]="data()?.nextYear ? i18n.t('form.office.day.help') : undefined"
+              [error]="dayError()"
+            >
+              <input
+                skInput
+                skDate
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [readOnly]="busy()"
+                [value]="d.day"
+                (input)="type({ day: value($event) })"
+                data-e2e="changes.day"
+              />
+            </sk-field>
+          }
+          @if (d.needsReason) {
+            <sk-field
+              [label]="i18n.t('form.office.reason')"
+              [help]="i18n.t(d.accept ? 'form.office.reason.rule' : 'form.office.reason.help')"
+              [error]="reasonError()"
+            >
+              <textarea
+                skInput
+                rows="3"
+                maxlength="500"
+                [readOnly]="busy()"
+                [value]="d.reason"
+                (input)="type({ reason: value($event) })"
+                data-e2e="changes.reason"
+              ></textarea>
+            </sk-field>
+          }
+          @if (d.needsReason || r.field.dated) {
+            <div class="sk-actions">
+              <button skButton [disabled]="busy()" (click)="stop()" data-e2e="changes.cancel">
+                {{ i18n.t('form.cancel') }}
+              </button>
+              <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="changes.send">
+                {{ i18n.t(d.accept ? 'form.office.take' : 'form.office.decline') }}
+              </button>
+            </div>
+          }
+        </form>
+      } @else {
+        <div class="sk-actions">
+          <button
+            skButton
+            [disabled]="busy()"
+            [attr.aria-label]="i18n.t('form.office.decline.of', { name: r.name })"
+            (click)="decline(r.change)"
+            data-e2e="changes.decline"
+          >
+            {{ i18n.t('form.office.decline') }}
+          </button>
+          @if (!r.change.unreadable) {
+            <button
+              skButton
+              variant="primary"
+              [disabled]="busy()"
+              [attr.aria-label]="i18n.t('form.office.take.of', { name: r.name })"
+              (click)="take(r.change)"
+              data-e2e="changes.take"
+            >
+              <sk-icon name="check" />{{ i18n.t('form.office.take') }}
+            </button>
+          }
+        </div>
+      }
+    </section>
+  } @empty {
+    <div class="sk-empty" data-e2e="changes.empty">
+      <sk-icon name="check" />
+      <div>{{ i18n.t('form.office.nothing') }}</div>
+    </div>
+  }
+}

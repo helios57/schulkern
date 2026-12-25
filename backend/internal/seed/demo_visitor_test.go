@@ -105,6 +105,11 @@ var visitorSettings = [][2]string{
 	{"emergency_list_settings", `UPDATE emergency_list_settings SET phone = '+41440003399', numbers = 'x', sentence = 'y'`},
 	{"emergency_list_prints", `INSERT INTO emergency_list_prints (only_important, content, printed_at) VALUES (true, decode(repeat('01', 32), 'hex'), now())`},
 	{"diagnosis_settings", `UPDATE diagnosis_settings SET retention_years = 3, row_version = row_version + 1`},
+	{"family_form_blocks", `INSERT INTO family_form_blocks (title, place) VALUES ('Block der Besucher', 99)`},
+	{"family_form_fields", `INSERT INTO family_form_fields (block_id, name, kind, place) SELECT block_id, 'Frage', 'CHOICE', 1 FROM family_form_blocks WHERE title = 'Block der Besucher'`},
+	{"family_form_options", `INSERT INTO family_form_options (field_id, name, place) SELECT field_id, 'Antwort', 1 FROM family_form_fields WHERE name = 'Frage'`},
+	{"family_form_levels", `INSERT INTO family_form_levels (level_id) SELECT level_id FROM school_levels LIMIT 1`},
+	{"family_form_level_blocks", `INSERT INTO family_form_level_blocks (level_id, block_id, place) SELECT level_id, block_id, 1 FROM family_form_levels, family_form_blocks WHERE title = 'Block der Besucher'`},
 	{"student_documents", `INSERT INTO student_documents (document_id, student_id, shelf, info_sealed, file_sha256, content_type, size_bytes, by_family, uploaded_at)
 		SELECT uuidv7(), student_id, 'DIAGNOSES', decode(repeat('01', 40), 'hex'), repeat('0', 64), 'application/pdf', 1, true, now() FROM students LIMIT 1`},
 	{"login_services", `INSERT INTO login_services (name, all_levels) VALUES ('Dienst der Besucher', false)`},

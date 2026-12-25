@@ -435,50 +435,56 @@ func (s *Diagnoses) SaveDiagnosis(ctx context.Context, req *healthv1.SaveDiagnos
 	out := &healthv1.SaveDiagnosisResponse{}
 	return out, s.keepDiagnosis(ctx, req.GetIdempotencyKey(), "SaveDiagnosis", req.GetStudentId(), out, func(st sight) bool { return st.change },
 		func(tx pgx.Tx, now time.Time, p session.Principal, st sight, child pupil) error {
-			all, err := s.readDiagnoses(ctx, tx, []string{child.ID})
-			if err != nil {
-				return err
-			}
-			was := all[child.ID]
-			if was.version != req.GetRowVersion() {
-				return status.Error(codes.Aborted, "stale")
-			}
-			if was.text.Unreadable() {
-				return status.Error(codes.FailedPrecondition, "unreadable")
-			}
-			out.RowVersion, out.TextChanged = was.version, was.text.Failure != nil || was.text.Value != text
-			var fields []string
-			if out.TextChanged {
-				fields = append(fields, FieldDiagnosis)
-			}
-			if was.handedIn != req.GetDocumentsHandedIn() {
-				fields = append(fields, fieldHandedIn)
-			}
-			if len(fields) == 0 {
-				return nil
-			}
-			if out.RowVersion, err = s.writeDiagnosis(ctx, tx, now, child.ID, p.UserID, text, req.GetDocumentsHandedIn()); err != nil {
-				return err
-			}
-			// Of a child who has left no guardian reads anything here any more.
-			if out.TextChanged && child.left.IsZero() {
-				if out.GuardiansTold, err = tellCustodians(ctx, tx, now, p.UserID, child.ID); err != nil {
-					return err
-				}
-			}
-			if err := diagnosisChanged(ctx, tx, now, child); err != nil {
-				return err
-			}
-			action := accesslog.Update
-			switch {
-			case out.TextChanged && text == "":
-				action = accesslog.Delete
-			case out.TextChanged && !was.text.Stored:
-				action = accesslog.Create
-			}
-			_, err = accesslog.Append(ctx, tx, accesslog.Entry{At: now, Actor: p.UserID, Role: st.role, Action: action, Student: child.ID, Fields: fields, Purpose: purposeDiagnosis})
-			return err
+			return s.saveDiagnosis(ctx, tx, now, p, st, child, req.GetRowVersion(), text, req.GetDocumentsHandedIn(), out)
 		})
+}
+
+// saveDiagnosis changes the text and whether the documents have been handed in over the version somebody saw. The caller holds the child's row.
+func (s *Diagnoses) saveDiagnosis(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, st sight, child pupil, version int64, text string, handedIn bool,
+	out *healthv1.SaveDiagnosisResponse) error {
+	all, err := s.readDiagnoses(ctx, tx, []string{child.ID})
+	if err != nil {
+		return err
+	}
+	was := all[child.ID]
+	if was.version != version {
+		return status.Error(codes.Aborted, "stale")
+	}
+	if was.text.Unreadable() {
+		return status.Error(codes.FailedPrecondition, "unreadable")
+	}
+	out.RowVersion, out.TextChanged = was.version, was.text.Failure != nil || was.text.Value != text
+	var fields []string
+	if out.TextChanged {
+		fields = append(fields, FieldDiagnosis)
+	}
+	if was.handedIn != handedIn {
+		fields = append(fields, fieldHandedIn)
+	}
+	if len(fields) == 0 {
+		return nil
+	}
+	if out.RowVersion, err = s.writeDiagnosis(ctx, tx, now, child.ID, p.UserID, text, handedIn); err != nil {
+		return err
+	}
+	// Of a child who has left no guardian reads anything here any more.
+	if out.TextChanged && child.left.IsZero() {
+		if out.GuardiansTold, err = tellCustodians(ctx, tx, now, p.UserID, child.ID); err != nil {
+			return err
+		}
+	}
+	if err := diagnosisChanged(ctx, tx, now, child); err != nil {
+		return err
+	}
+	action := accesslog.Update
+	switch {
+	case out.TextChanged && text == "":
+		action = accesslog.Delete
+	case out.TextChanged && !was.text.Stored:
+		action = accesslog.Create
+	}
+	_, err = accesslog.Append(ctx, tx, accesslog.Entry{At: now, Actor: p.UserID, Role: st.role, Action: action, Student: child.ID, Fields: fields, Purpose: purposeDiagnosis})
+	return err
 }
 
 // tellCustodians tells the guardians with custody that something about the child changed and says whether one of them reads it now: an account that

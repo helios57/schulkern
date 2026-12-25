@@ -195,6 +195,7 @@ var notCarriedOut = map[string]string{
 	"/schulkern.comm.v1.PhoneListService/SavePhoneEntry":                            aboutOne,
 	"/schulkern.core.v1.EmergencyContactService/MoveEmergencyContact":               aboutOne,
 	"/schulkern.core.v1.EmergencyContactService/RemoveEmergencyContact":             aboutOne,
+	"/schulkern.core.v1.FamilyFormService/SaveFamilyFormAnswer":                     aboutOne,
 	"/schulkern.core.v1.EmergencyContactService/SaveEmergencyContact":               aboutOne,
 	"/schulkern.core.v1.FeedbackService/Send":                                       aboutThem,
 	"/schulkern.core.v1.MasterDataService/SetRoles":                                 aboutThem,

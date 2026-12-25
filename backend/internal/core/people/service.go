@@ -439,9 +439,10 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 }
 
 // teacherView is what a teacher reads of a student's page: the master data, the class and coach by name, her
-// contact address, the guardians' names, address, phone numbers and email, and the statistics without the AHV
-// number. Everything else is left out on the server.
+// contact address, the guardians' names, address, phone numbers and email, and the statistics without the AHV number, the nationality (the office alone) and the
+// first language (the coach and the teachers of the child, childdata.Teachers). Everything else is left out on the server.
 func teacherView(p *corev1.Person, st Statistics) *corev1.Person {
+	st.Nationality, st.FirstLanguage = "", ""
 	out := &corev1.Person{
 		Id: p.Id, Kind: p.Kind, FirstName: p.FirstName, LastName: p.LastName, BirthDate: p.BirthDate, Grade: p.Grade,
 		ClassName: p.ClassName, ClassTeacherName: p.ClassTeacherName, CoachName: p.CoachName,

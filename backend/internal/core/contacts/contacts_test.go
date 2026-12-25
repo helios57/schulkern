@@ -2,6 +2,7 @@ package contacts_test
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"strings"
@@ -9,6 +10,7 @@ import (
 	"time"
 	"uuid"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -302,5 +304,55 @@ func TestSave_atTheSameMoment(t *testing.T) {
 	want(t, "the second", b, codes.Aborted, "stale")
 	if l := s.list(s.as("Sandra Wyss")).List; len(l.Contacts) != 3 || l.RowVersion != 1 {
 		t.Errorf("the list: %+v", l)
+	}
+}
+
+// The whole list at once (the form of the families): the family puts it in its order, a guardian with custody always stays, and who entered a contact stays
+// while nothing about her changes.
+func TestReplace(t *testing.T) {
+	s := newSite(t)
+	day := duty.DayOf(testfx.FixtureStart())
+	sandra := s.text(`SELECT user_id::text FROM users WHERE email = 'sandra@example.ch'`)
+	role := s.text(`SELECT role_id::text FROM contact_roles ORDER BY name LIMIT 1`)
+	replace := func(version int64, in ...contacts.Input) (l contacts.List, err error) {
+		return l, s.inTx(func(tx pgx.Tx) error {
+			l, err = contacts.Replace(context.Background(), tx, testfx.FixtureStart(), day, s.mael, sandra, version, in)
+			return err
+		})
+	}
+	was, err := contacts.Of(context.Background(), s.pool, day, s.mael)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, second := contacts.Input{ID: was.Contacts[0].ID}, contacts.Input{ID: was.Contacts[1].ID}
+	rosa := contacts.Input{Name: "Rosa", RoleID: role, Phones: []string{"026 000 11 22"}}
+	l, err := replace(0, second, second, rosa, contacts.Input{ID: key()})
+	if err != nil || len(l.Contacts) != 3 || l.Contacts[0].ID != second.ID || l.Contacts[1].Name != "Rosa" || l.Contacts[1].Relationship == "" || l.Contacts[2].ID != first.ID {
+		t.Fatalf("the list: %+v, %v", l, err)
+	}
+	rosa.ID = l.Contacts[1].ID
+	s.exec(`UPDATE emergency_contacts SET set_at = '2026-01-01' WHERE contact_id = $1::uuid`, rosa.ID)
+	if l, err = replace(1, first, rosa, second); err != nil || l.Contacts[1].ID != rosa.ID || s.text(`SELECT set_at::date::text FROM emergency_contacts WHERE contact_id = $1::uuid`, rosa.ID) != "2026-01-01" {
+		t.Errorf("only another order: %+v, %v", l, err)
+	}
+	if _, err := replace(1, first); !errors.Is(err, contacts.ErrStale) {
+		t.Errorf("an old version: %v", err)
+	}
+	var field contacts.InvalidError
+	for want, in := range map[string]contacts.Input{"name": {Phones: rosa.Phones}, "role_id": {Name: "x", RoleID: key(), Phones: rosa.Phones}} {
+		if _, err := replace(2, in); !errors.As(err, &field) || field.Field != want {
+			t.Errorf("%s: %v", want, err)
+		}
+	}
+	many := make([]contacts.Input, contacts.MaxContacts)
+	for i := range many {
+		many[i] = contacts.Input{Name: "x", Phones: rosa.Phones}
+	}
+	if _, err := replace(2, many...); !errors.Is(err, contacts.ErrFull) {
+		t.Errorf("too many: %v", err)
+	}
+	s.exec(`UPDATE student_guardians SET custody = false WHERE student_id = $1::uuid`, s.mael)
+	if _, err := replace(2); !errors.Is(err, contacts.ErrLast) {
+		t.Errorf("nobody: %v", err)
 	}
 }

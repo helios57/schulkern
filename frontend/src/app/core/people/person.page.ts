@@ -46,6 +46,7 @@ import {
   zurichDay,
 } from './labels';
 import { StepUpCancelled } from '../auth/step-up';
+import { ChildDataSlot } from '../family-form/data-slot';
 import { HealthSlot } from './health-slot';
 import { ReportSlot } from './report-slot';
 import { isGone } from './gone';
@@ -82,6 +83,7 @@ import { StudentLevelPanel } from './student-level';
     Icon,
     CoachRole,
     ContactPersons,
+    ChildDataSlot,
     HealthSlot,
     ReportSlot,
     RestrictionBanner,

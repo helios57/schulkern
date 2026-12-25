@@ -2,6 +2,13 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-25: the form of the families (issue 490, wish 450)
+
+The school admin puts *Organisatorisches* together for each level: which blocks, in which order, and blocks of the school's own with text, number, yes or no and choice. A guardian finds it on the start page filled with what the school knows, corrects field by field, goes on later, and confirms. The office sees old and new side by side and takes each field over or declines it with a reason; half-days and lunch begin with the new school year or on a day it chooses. The other parent reads what changes (migrations 0491 and 0530).
+
+Every value stands once, where it always stood: a directory in core names what there is about a child, its kind and who reads it. The first language, the nationality and the answers to the school's own questions stand on the page of the child, each only for those who may read them.
+
+The demo has a form with a block of its own, one family that is half way and one whose changes wait.
 ## 2026-12-25: the next school year in preparation (issues 413 and 414, wish 401)
 
 The school admin creates the next school year while the current one runs, and it is in preparation (migrations 0510 to 0513). Schulkern copies the classes and proposes for every child whether she stays or finishes, her grade, class, level and coach, by the settings of the school. The proposal follows the current year by itself, and nothing of it stands where the rest of the program reads who is enrolled. A year created before this change that has no children yet is in preparation too.

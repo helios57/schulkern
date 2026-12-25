@@ -338,7 +338,13 @@ export class Shell {
           short: 'shell.nav.emergency.short',
         },
       this.office() && { id: 'overview', link: '/overview', icon: 'overview', label: 'shell.nav.overview' },
-      this.office() && { id: 'people', link: '/people', also: ['/lists'], icon: 'people', label: 'shell.nav.people' },
+      this.office() && {
+        id: 'people',
+        link: '/people',
+        also: ['/lists', '/family-form'],
+        icon: 'people',
+        label: 'shell.nav.people',
+      },
       (this.office() || this.teacher()) &&
         this.modules() && { id: 'modules', link: '/modules', icon: 'calendar', label: 'shell.nav.modules' },
       this.meals() && {

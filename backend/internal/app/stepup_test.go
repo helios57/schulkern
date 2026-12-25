@@ -20,6 +20,8 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/adapters"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/childdata"
+	"github.com/helios57/schulkern/backend/internal/core/familyform"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/staff"
@@ -91,6 +93,14 @@ func TestStepUp_everyMarkedRPCRefuses(t *testing.T) {
 			w.exit(ruth, "ENDED")
 			_, err := w.staff.CompleteStaffHandover(ctx, &corev1.CompleteStaffHandoverRequest{IdempotencyKey: newKey(), UserId: w.user(ruth),
 				SuccessorUserId: w.user("lukas.meier@example.ch"), Version: 1})
+			return err
+		},
+		"/schulkern.core.v1.FamilyFormService/GetFamilyFormChanges": func(ctx context.Context, w *stepUpWorld) error {
+			_, err := w.form.GetFamilyFormChanges(ctx, &corev1.GetFamilyFormChangesRequest{StudentId: w.leo()})
+			return err
+		},
+		"/schulkern.core.v1.FamilyFormService/DecideFamilyFormChange": func(ctx context.Context, w *stepUpWorld) error {
+			_, err := w.form.DecideFamilyFormChange(ctx, &corev1.DecideFamilyFormChangeRequest{IdempotencyKey: newKey(), StudentId: w.leo(), ChangeId: newKey(), Reason: "Kein Platz"})
 			return err
 		},
 		"/schulkern.core.v1.AdapterService/ApplyRoster": func(ctx context.Context, w *stepUpWorld) error {
@@ -267,6 +277,7 @@ type stepUpWorld struct {
 	meals    meals.MealImportService
 	health   *health.Service
 	logins   *logins.Service
+	form     *familyform.Service
 }
 
 // dropped is a stream nobody reads.
@@ -307,6 +318,7 @@ func newStepUpWorld(t *testing.T) *stepUpWorld {
 	if err := pgx.BeginFunc(context.Background(), w.pool, func(tx pgx.Tx) error { return logins.WriteExample(context.Background(), tx, keys, w.clock.Now()) }); err != nil {
 		t.Fatal(err)
 	}
+	w.form = familyform.NewService(w.pool, w.clock, log, keys, &childdata.Directory{}, nil, nil)
 	// Another school admin, so nothing is refused for want of one.
 	w.exec(`UPDATE users SET roles = roles | $1 WHERE email = 'petra.lang@example.ch'`, int32(authz.RoleSchoolAdmin))
 	w.exec(`UPDATE school_settings SET api_access = 'staff'`)

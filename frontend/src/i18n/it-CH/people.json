@@ -1414,5 +1414,7 @@
   "trail.action.DIAGNOSIS_SETTINGS_CHANGED": "Impostazioni delle diagnosi",
   "trail.action.STAFF_LUNCH_SAVED": "Pranzo del personale",
   "trail.change.mealMonthWaived": "Mensa {month}, forfait non fatturato ({amount})",
-  "trail.action.LUNCH_WEEK_PRINTED": "Settimana del pranzo stampata"
+  "trail.action.LUNCH_WEEK_PRINTED": "Settimana del pranzo stampata",
+  "trail.action.FAMILY_FORM_CHANGED": "Modulo delle famiglie",
+  "trail.action.FAMILY_FORM_ANSWER_TAKEN": "Dato del modulo ripreso"
 }

@@ -65,6 +65,9 @@ func Feature() feature.Feature {
 			}
 			r.OnDenied(s.Denied)
 			r.OnFact(settings.CoDecideGradeChanged{}.FactName(), GradeChanged)
+			if r.ChildData != nil {
+				r.ChildData.Add(s.EmergencyList().ChildData(), diagnoses.ChildData())
+			}
 			RegisterTopics()
 			if r.Notices != nil {
 				for kind, renderer := range Renderers() {

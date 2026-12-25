@@ -34,12 +34,14 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/billing"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
+	"github.com/helios57/schulkern/backend/internal/core/childdata"
 	"github.com/helios57/schulkern/backend/internal/core/chores"
 	"github.com/helios57/schulkern/backend/internal/core/contacts"
 	"github.com/helios57/schulkern/backend/internal/core/dates"
 	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/familyform"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/feedback"
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
@@ -264,7 +266,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	var peopleService *people.Service
 	maintain := func(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 		// The files that no record names any more go last, when the features have dropped theirs.
-		err := errors.Join(a.features.Maintain(ctx, pool, now), peopleService.ApplyRoleTerms(ctx), onsite.ForgetVisits(ctx, pool, now))
+		err := errors.Join(a.features.Maintain(ctx, pool, now), peopleService.ApplyRoleTerms(ctx), onsite.ForgetVisits(ctx, pool, now), familyform.Maintain(ctx, pool, now))
 		_, unused := a.blobs.RemoveUnused(ctx, pool, now)
 		_, broken := a.blobs.RemoveBroken(now)
 		return errors.Join(err, unused, broken)
@@ -446,6 +448,12 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	corev1.RegisterEmergencyContactServiceServer(rpc, contacts.NewService(a.pool, a.clock, a.log, dutyHooks))
 	corev1.RegisterContactListServiceServer(rpc, lists.NewService(a.pool, a.clock, a.log, dutyHooks))
 
+	// The directory of the data of a child and the form of the families that fills it (slice 9B.18): the enabled features add their fields below.
+	childData := &childdata.Directory{}
+	childData.Add(childdata.Core(cfg.FieldKeys, peopleHooks, peopleService.DataChanged)...)
+	corev1.RegisterFamilyFormServiceServer(rpc, familyform.NewService(a.pool, a.clock, a.log, cfg.FieldKeys, childData, peopleHooks, a.jobs.Wake))
+	familyform.Register(notices, topics)
+
 	// Feedback on a test build (ADR-25): everywhere but in production, which answers 404 and UNIMPLEMENTED.
 	feedbackStore := feedback.NewStore(a.pool)
 	routes := feedback.Disabled
@@ -487,7 +495,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	who.SetAttends(presence.ByWeek(halfDays))
 	who.SetMiddays(presence.MiddaysByWeek(halfDays))
 	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides, Calendar: calendar, Topics: topics, HalfDays: halfDays, Presence: who, Onsite: there, Billing: invoices,
-		FieldKeys: cfg.FieldKeys, Duty: dutyHooks, Blobs: a.blobs, Person: person, Around: around, Wake: a.jobs.Wake}, rpc, a.jobs); err != nil {
+		FieldKeys: cfg.FieldKeys, Duty: dutyHooks, Blobs: a.blobs, Person: person, Around: around, Wake: a.jobs.Wake, ChildData: childData}, rpc, a.jobs); err != nil {
 		return nil, fmt.Errorf("app: %w", err)
 	}
 	coreRoutes := routes

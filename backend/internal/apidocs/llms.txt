@@ -203,6 +203,21 @@
 - /api/v1/schulkern.core.v1.FamilyChangeService/CompleteContractCheck  [roles FINANCE_ADMIN,SCHOOL_ADMIN]: Marks a contract as checked; one audit row, nobody is told.
 - /api/v1/schulkern.core.v1.FamilyChangeService/ListFamilyChanges  [read only; roles FINANCE_ADMIN,SCHOOL_ADMIN]: The contracts to check, the oldest first, and those checked in the last 30 days.
 
+### FamilyFormService
+
+- /api/v1/schulkern.core.v1.FamilyFormService/ConfirmFamilyForm  [browser only]: Confirms that everything is right: her answers go to the office, the other guardians with custody are told that something changes.
+- /api/v1/schulkern.core.v1.FamilyFormService/DecideFamilyFormChange  [browser only]: Takes over a change or declines it with a reason, which the family reads.
+- /api/v1/schulkern.core.v1.FamilyFormService/GetChildData  [browser only]: Reads the data of a child that the caller may read, as they hold now.
+- /api/v1/schulkern.core.v1.FamilyFormService/GetFamilyForm  [browser only]: Reads the form of a child, filled in with what the school has.
+- /api/v1/schulkern.core.v1.FamilyFormService/GetFamilyFormChanges  [browser only]: Reads the changes of a child that wait, each as it is and as it should be.
+- /api/v1/schulkern.core.v1.FamilyFormService/GetFamilyFormSettings  [browser only]: Reads the blocks of the school and what each level shows.
+- /api/v1/schulkern.core.v1.FamilyFormService/ListFamilyFormChanges  [browser only]: Lists the children with changes that wait for the office, the oldest first, without what they say.
+- /api/v1/schulkern.core.v1.FamilyFormService/ListFamilyForms  [browser only]: Lists the children for whom the caller fills in the form: those she has custody of.
+- /api/v1/schulkern.core.v1.FamilyFormService/RemoveFamilyFormBlock  [browser only]: Removes a block of the school.
+- /api/v1/schulkern.core.v1.FamilyFormService/SaveFamilyFormAnswer  [browser only]: Keeps an answer she has not confirmed yet, so she goes on later, on any device; the school does not see it.
+- /api/v1/schulkern.core.v1.FamilyFormService/SaveFamilyFormBlock  [browser only]: Adds or changes a block of the school with its fields.
+- /api/v1/schulkern.core.v1.FamilyFormService/SaveFamilyFormLevel  [browser only]: Saves which blocks a level shows, in their order.
+
 ### FamilyService
 
 - /api/v1/schulkern.core.v1.FamilyService/ListMyChildren  [read only; every role]: The children the caller is a guardian of today, sorted by first name.

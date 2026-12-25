@@ -368,6 +368,70 @@ func Remove(ctx context.Context, tx TxDB, now, day time.Time, studentID, userID 
 	})
 }
 
+// Arrange is the list as it stands with these people in this order: a guardian with custody is named by her ID alone and always stays on it, at the end when
+// nobody named her; anybody else who is not named goes, and one without an ID is new. An ID that the list does not have is a new person too, so what was
+// removed meanwhile comes back as the family wants it.
+func Arrange(ctx context.Context, tx TxDB, l List, in []Input) (List, error) {
+	out := List{Version: l.Version}
+	for _, x := range in {
+		i := l.index(x.ID)
+		switch {
+		case i >= 0 && l.Contacts[i].Guardian:
+			if out.index(x.ID) < 0 {
+				out.Contacts = append(out.Contacts, l.Contacts[i])
+			}
+			continue
+		case x.Name == "" && x.ID != "":
+			continue // a guardian whose custody has ended
+		case i < 0 || out.index(x.ID) >= 0:
+			x.ID = ""
+		}
+		c, err := x.check()
+		if err != nil {
+			return List{}, err
+		}
+		if c.Relationship = c.words; c.RoleID != "" {
+			if err := tx.QueryRow(ctx, `SELECT name FROM contact_roles WHERE role_id = $1::uuid FOR SHARE`, c.RoleID).Scan(&c.Relationship); errors.Is(err, pgx.ErrNoRows) {
+				return List{}, InvalidError{"role_id"}
+			} else if err != nil {
+				return List{}, fmt.Errorf("contacts: reading a role: %w", err)
+			}
+		}
+		if c.ID == "" {
+			c.ID = uuid.NewV7().String()
+		}
+		if i >= 0 && l.Contacts[i].same(c) {
+			c = l.Contacts[i] // who entered her stays
+		}
+		out.Contacts = append(out.Contacts, c)
+	}
+	for _, c := range l.Contacts {
+		if c.Guardian && out.index(c.ID) < 0 {
+			out.Contacts = append(out.Contacts, c)
+		}
+	}
+	switch n := len(out.Contacts); {
+	case n == 0:
+		return List{}, ErrLast
+	case n > MaxContacts && n > len(l.Contacts):
+		return List{}, ErrFull
+	}
+	return out, nil
+}
+
+// same reports whether two contacts say the same.
+func (c Contact) same(o Contact) bool {
+	return c.Name == o.Name && c.words == o.words && c.RoleID == o.RoleID && c.Email == o.Email && c.Pickup == o.Pickup && slices.Equal(c.Phones, o.Phones) && slices.Equal(c.Kinds, o.Kinds)
+}
+
+// Replace puts these people on the list in the place of those who are there (Arrange).
+func Replace(ctx context.Context, tx TxDB, now, day time.Time, studentID, userID string, version int64, in []Input) (List, error) {
+	return change(ctx, tx, now, day, studentID, userID, version, func(l *List) (err error) {
+		*l, err = Arrange(ctx, tx, *l, in)
+		return err
+	})
+}
+
 // Fill gives a child whose list nobody has ever changed the people a source holds (the roster; REQ-CUST-GOV-051), after her guardians; it returns
 // their names, none when somebody changed the list before or everybody is on it. With write false it only says what it would do. The input must
 // be checked (CheckInput).

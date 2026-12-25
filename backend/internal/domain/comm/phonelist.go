@@ -70,108 +70,113 @@ func keepsNumbers(ctx context.Context, db querier, p session.Principal, today ti
 func (s PhoneListService) SavePhoneEntry(ctx context.Context, req *commv1.SavePhoneEntryRequest) (*commv1.SavePhoneEntryResponse, error) {
 	out := &commv1.SavePhoneEntryResponse{}
 	return out, s.command(ctx, req.GetIdempotencyKey(), "SavePhoneEntry", out, func(tx pgx.Tx, p session.Principal, now time.Time) error {
-		student := req.GetStudentId()
+		return s.enter(ctx, tx, p, now, req)
+	})
+}
+
+// enter releases a number or changes an entry in the name of p.
+func (s PhoneListService) enter(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, req *commv1.SavePhoneEntryRequest) error {
+	student := req.GetStudentId()
+	switch {
+	case !isUUID(student):
+		return invalid("student_id")
+	case req.GetEntryId() != "" && !isUUID(req.GetEntryId()):
+		return invalid("entry_id")
+	}
+	office, err := s.holdPupil(ctx, tx, p, now, student)
+	if err != nil {
+		return err
+	}
+	e := phoneEntry{student: student, label: line(req.GetLabel())}
+	if e.label == "" || tooLong(e.label, MaxPhoneLabel) {
+		return invalid("label")
+	}
+	var ok bool
+	if e.number, ok = people.NormalizePhone(req.GetNumber()); !ok {
+		return invalid("number")
+	}
+	// The school that changes its lists at this moment ends this entry too, or she is refused.
+	r, err := readRules(ctx, tx, " FOR SHARE")
+	if err != nil {
+		return err
+	}
+	switch {
+	case !r.phoneList:
+		return refused("not_offered")
+	case req.GetTextVersion() != phoneText || req.GetPer() != phonePers[r.phonePer]:
+		return errStale() // she read another text than the one that holds now
+	}
+	all, err := phoneEntries(ctx, tx, dayOf(now), []string{student})
+	if err != nil {
+		return err
+	}
+	there := all[student]
+	var was phoneEntry
+	if req.GetEntryId() != "" {
+		at := slices.IndexFunc(there, func(x phoneEntry) bool { return x.id == req.GetEntryId() })
 		switch {
-		case !isUUID(student):
-			return invalid("student_id")
-		case req.GetEntryId() != "" && !isUUID(req.GetEntryId()):
-			return invalid("entry_id")
+		case at < 0:
+			return missing("entry")
+		case there[at].version != req.GetVersion():
+			return errStale()
 		}
-		office, err := s.holdPupil(ctx, tx, p, now, student)
-		if err != nil {
-			return err
+		was = there[at]
+	}
+	if was.number == e.number {
+		// Another label does not make it somebody else's number.
+		e.owner, e.numberBy = was.owner, was.numberBy
+	} else {
+		if !office {
+			e.numberBy = p.UserID
 		}
-		e := phoneEntry{student: student, label: line(req.GetLabel())}
-		if e.label == "" || tooLong(e.label, MaxPhoneLabel) {
-			return invalid("label")
-		}
-		var ok bool
-		if e.number, ok = people.NormalizePhone(req.GetNumber()); !ok {
-			return invalid("number")
-		}
-		// The school that changes its lists at this moment ends this entry too, or she is refused.
-		r, err := readRules(ctx, tx, " FOR SHARE")
-		if err != nil {
-			return err
-		}
-		switch {
-		case !r.phoneList:
-			return refused("not_offered")
-		case req.GetTextVersion() != phoneText || req.GetPer() != phonePers[r.phonePer]:
-			return errStale() // she read another text than the one that holds now
-		}
-		all, err := phoneEntries(ctx, tx, dayOf(now), []string{student})
-		if err != nil {
-			return err
-		}
-		there := all[student]
-		var was phoneEntry
-		if req.GetEntryId() != "" {
-			at := slices.IndexFunc(there, func(x phoneEntry) bool { return x.id == req.GetEntryId() })
-			switch {
-			case at < 0:
-				return missing("entry")
-			case there[at].version != req.GetVersion():
-				return errStale()
-			}
-			was = there[at]
-		}
-		if was.number == e.number {
-			// Another label does not make it somebody else's number.
-			e.owner, e.numberBy = was.owner, was.numberBy
-		} else {
-			if !office {
-				e.numberBy = p.UserID
-			}
-			if err := tx.QueryRow(ctx, `
+		if err := tx.QueryRow(ctx, `
 				SELECT coalesce((SELECT ph.guardian_id::text FROM guardian_phones ph JOIN student_guardians sg USING (guardian_id)
 				WHERE ph.number = $1 AND sg.student_id = $2::uuid AND sg.valid_period @> $3::date ORDER BY ph.guardian_id LIMIT 1), '')`,
-				e.number, student, iso(dayOf(now))).Scan(&e.owner); err != nil {
-				return err
-			}
-		}
-		hides, err := phoneBans(ctx, tx, dayOf(now), []string{student})
-		if err != nil {
+			e.number, student, iso(dayOf(now))).Scan(&e.owner); err != nil {
 			return err
 		}
-		if hides(e) || was.hidden && was.number == e.number {
-			return refused("restricted")
+	}
+	hides, err := phoneBans(ctx, tx, dayOf(now), []string{student})
+	if err != nil {
+		return err
+	}
+	if hides(e) || was.hidden && was.number == e.number {
+		return refused("restricted")
+	}
+	if slices.ContainsFunc(there, func(x phoneEntry) bool { return x.number == e.number && x.id != req.GetEntryId() }) {
+		return status.Error(codes.AlreadyExists, "number")
+	}
+	action, what := "RELEASED", entryNew
+	if req.GetEntryId() == "" {
+		if len(there) >= r.phoneMost {
+			return refused("full")
 		}
-		if slices.ContainsFunc(there, func(x phoneEntry) bool { return x.number == e.number && x.id != req.GetEntryId() }) {
-			return status.Error(codes.AlreadyExists, "number")
-		}
-		action, what := "RELEASED", entryNew
-		if req.GetEntryId() == "" {
-			if len(there) >= r.phoneMost {
-				return refused("full")
-			}
-			err = tx.QueryRow(ctx, `
+		err = tx.QueryRow(ctx, `
 				INSERT INTO phone_entries (student_id, label, number, owner_id, number_by, text_version, by_office, released_by, released_at)
 				VALUES ($1::uuid, $2, $3, NULLIF($4, '')::uuid, NULLIF($5, '')::uuid, $6, $7, $8::uuid, $9) RETURNING entry_id::text`,
-				student, e.label, e.number, e.owner, e.numberBy, phoneText, office, p.UserID, now).Scan(&e.id)
-		} else {
-			action, what, e.id = "CHANGED", entryChanged, was.id
-			if was.label == e.label && was.number == e.number {
-				return nil
-			}
-			_, err = tx.Exec(ctx, `
+			student, e.label, e.number, e.owner, e.numberBy, phoneText, office, p.UserID, now).Scan(&e.id)
+	} else {
+		action, what, e.id = "CHANGED", entryChanged, was.id
+		if was.label == e.label && was.number == e.number {
+			return nil
+		}
+		_, err = tx.Exec(ctx, `
 				WITH unread AS (DELETE FROM phone_entry_seen WHERE entry_id = $1::uuid)
 				UPDATE phone_entries SET label = $2, number = $3, owner_id = NULLIF($4, '')::uuid, number_by = NULLIF($5, '')::uuid, text_version = $6, by_office = $7,
 				       released_by = $8::uuid, released_at = $9, row_version = row_version + 1 WHERE entry_id = $1::uuid`,
-				e.id, e.label, e.number, e.owner, e.numberBy, phoneText, office, p.UserID, now)
-		}
-		if err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO phone_entry_log (entry_id, student_id, action, done_at, done_by) VALUES ($1::uuid, $2::uuid, $3, $4, $5::uuid)`,
-			e.id, student, action, now, p.UserID); err != nil {
-			return err
-		}
-		if err := tellPhones(ctx, tx, now, p.UserID, what, []string{student}); err != nil {
-			return err
-		}
-		return phonesLater(ctx, tx, now)
-	})
+			e.id, e.label, e.number, e.owner, e.numberBy, phoneText, office, p.UserID, now)
+	}
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO phone_entry_log (entry_id, student_id, action, done_at, done_by) VALUES ($1::uuid, $2::uuid, $3, $4, $5::uuid)`,
+		e.id, student, action, now, p.UserID); err != nil {
+		return err
+	}
+	if err := tellPhones(ctx, tx, now, p.UserID, what, []string{student}); err != nil {
+		return err
+	}
+	return phonesLater(ctx, tx, now)
 }
 
 // holdPupil holds the child, so two people who enter a number at once follow each other, and returns whether the caller decides as the office;
@@ -203,26 +208,31 @@ func (s PhoneListService) holdPupil(ctx context.Context, tx pgx.Tx, p session.Pr
 func (s PhoneListService) RemovePhoneEntry(ctx context.Context, req *commv1.RemovePhoneEntryRequest) (*commv1.RemovePhoneEntryResponse, error) {
 	out := &commv1.RemovePhoneEntryResponse{}
 	return out, s.command(ctx, req.GetIdempotencyKey(), "RemovePhoneEntry", out, func(tx pgx.Tx, p session.Principal, now time.Time) error {
-		if !isUUID(req.GetEntryId()) {
-			return invalid("entry_id")
-		}
-		var student string
-		err := tx.QueryRow(ctx, `SELECT student_id::text FROM phone_entries WHERE entry_id = $1::uuid`, req.GetEntryId()).Scan(&student)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return missing("entry")
-		}
-		if err != nil {
-			return err
-		}
-		if _, err := s.holdPupil(ctx, tx, p, now, student); err != nil {
-			return err
-		}
-		n, err := endEntries(ctx, tx, now, "WITHDRAWN", p.UserID, `entry_id = $4::uuid`, req.GetEntryId())
-		if err != nil || n == 0 {
-			return cmp.Or(err, missing("entry")) // somebody else withdrew it meanwhile
-		}
-		return tellPhones(ctx, tx, now, p.UserID, entryGone, []string{student})
+		return s.withdraw(ctx, tx, p, now, req)
 	})
+}
+
+// withdraw ends an entry in the name of p.
+func (s PhoneListService) withdraw(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, req *commv1.RemovePhoneEntryRequest) error {
+	if !isUUID(req.GetEntryId()) {
+		return invalid("entry_id")
+	}
+	var student string
+	err := tx.QueryRow(ctx, `SELECT student_id::text FROM phone_entries WHERE entry_id = $1::uuid`, req.GetEntryId()).Scan(&student)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return missing("entry")
+	}
+	if err != nil {
+		return err
+	}
+	if _, err := s.holdPupil(ctx, tx, p, now, student); err != nil {
+		return err
+	}
+	n, err := endEntries(ctx, tx, now, "WITHDRAWN", p.UserID, `entry_id = $4::uuid`, req.GetEntryId())
+	if err != nil || n == 0 {
+		return cmp.Or(err, missing("entry")) // somebody else withdrew it meanwhile
+	}
+	return tellPhones(ctx, tx, now, p.UserID, entryGone, []string{student})
 }
 
 // ConfirmPhoneEntries keeps that the caller has read what the office entered for her children: the entries she names, as they were when she read them. One

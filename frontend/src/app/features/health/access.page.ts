@@ -92,6 +92,7 @@ const PURPOSE_KEYS: Readonly<Record<string, I18nKey>> = {
   IMPORTANT_INFO_REPORT: 'health.log.why.IMPORTANT_INFO_REPORT',
   EMERGENCY_LIST: 'health.log.why.EMERGENCY_LIST',
   DIAGNOSIS: 'health.log.why.DIAGNOSIS',
+  FAMILY_FORM: 'health.log.why.FAMILY_FORM',
   DIAGNOSIS_LIST: 'health.log.why.DIAGNOSIS_LIST',
   DOCUMENT_SENT: 'health.log.why.DOCUMENT_SENT',
   DOCUMENT_OPENED: 'health.log.why.DOCUMENT_OPENED',

@@ -139,6 +139,11 @@ export const shellRoutes: Routes = [
         canMatch: [officeOrTeacher],
         loadChildren: () => import('../requests/requests.routes').then((m) => m.requestsRoutes),
       },
+      // The form of the families (slice 9B.18): a guardian's children, and the changes that the office checks.
+      {
+        path: 'family-form',
+        loadChildren: () => import('../family-form/form.routes').then((m) => withEnd(m.formRoutes)),
+      },
       // The dates of the school year (issue 447, boards Dates, DateKinds, DateLetters): everyone signed in, each those that concern her.
       { path: 'dates', loadChildren: () => import('../dates/dates.routes').then((m) => withEnd(m.datesRoutes)) },
       // The notification list of everyone signed in (slice 1A.9, board Notifications).

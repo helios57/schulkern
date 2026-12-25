@@ -1414,5 +1414,7 @@
   "trail.action.DIAGNOSIS_SETTINGS_CHANGED": "Settings of the diagnoses",
   "trail.action.STAFF_LUNCH_SAVED": "Lunch of the staff",
   "trail.change.mealMonthWaived": "Lunch {month}, flat rate not billed ({amount})",
-  "trail.action.LUNCH_WEEK_PRINTED": "Week of the lunch printed"
+  "trail.action.LUNCH_WEEK_PRINTED": "Week of the lunch printed",
+  "trail.action.FAMILY_FORM_CHANGED": "Form of the families",
+  "trail.action.FAMILY_FORM_ANSWER_TAKEN": "Answer from the form taken over"
 }

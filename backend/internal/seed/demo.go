@@ -209,6 +209,9 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if err := clearDiagnoses(ctx, tx, now); err != nil {
 			return err
 		}
+		if err := clearFamilyForm(ctx, tx); err != nil {
+			return err
+		}
 		// A tablet paired by a visitor is paired no more.
 		for _, sql := range []string{`DELETE FROM device_codes`, `DELETE FROM device_pairings`, `UPDATE school_settings SET device_days = 90, device_person_minutes = 15, new_guardian_flags = 0`,
 			// The rules of the next school year (slice 11A.2a); its preparation goes with the classes and the students, and writeNextYear makes it anew.

@@ -38,6 +38,12 @@
               ><sk-icon name="chevron"
             /></a>
           }
+          @if (c.custody) {
+            <a class="sk-row" [routerLink]="['/family-form', c.studentId]" data-e2e="shell.child.form"
+              ><span class="sk-grow sk-strong">{{ i18n.t('family.form.open') }}</span
+              ><sk-icon name="chevron"
+            /></a>
+          }
           @if (health() && c.custody) {
             <a
               class="sk-row"

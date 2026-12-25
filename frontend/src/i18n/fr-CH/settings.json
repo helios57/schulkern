@@ -441,5 +441,7 @@
   "api.keys.empty": "Personne n’a encore créé de clé API.",
   "api.keys.failed": "Les clés ne peuvent pas être chargées pour le moment.",
   "api.revokeQuestion": "Révoquer la clé « {name} » de {owner} ? La personne reçoit une notification et un e-mail.",
-  "tw.coaching.mark": "Coaching possible"
+  "tw.coaching.mark": "Coaching possible",
+  "familyForm.title": "Formulaire des familles",
+  "familyForm.hint": "Blocs par niveau et questions propres"
 }
