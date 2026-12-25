@@ -478,7 +478,7 @@
 
 ### `UJ-17.S181` — A Calendar at a Date Field
 1. **Action:** In the form of a new date `UP-09` clicks the field *Von*, goes to the next month and clicks 3 February; then she takes 10 February with the keys, looks a month further and presses Escape; then she types `15022027` (screens: `DateForm`).
-2. **Expected:** The calendar opens under the field with January 2027 and marks the 11th as today, by the clock of the server. A click or Enter puts the day into the field, closes the calendar and leaves the focus in the field; Escape closes it and changes nothing. Typing works as before and closes the calendar. On a phone the sign at the right end of the field opens it without the keypad. A check of the templates fails for a date field without the calendar.
+2. **Expected:** The calendar opens under the field with January 2027 and marks the 11th as today, by the clock of the server. A click or Enter puts the day into the field, closes the calendar and leaves the focus in the field; Escape closes it and changes nothing. Typing works as before and closes the calendar. On a phone the sign at the right end of the field opens it without the keypad, and the keypad stays closed when a day was taken. A check of the templates fails for a date field without the calendar.
 
 ### `UJ-17.S136` — Removing a Service
 1. **Action:** While `UP-03` has *Zugangsdaten* open, `UP-09` clicks *Entfernen* at *Lernplattform*, *Abbrechen*, then *Entfernen* and *Entfernen* (screens: `LoginServices`, `AuditTrail`).

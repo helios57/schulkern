@@ -13,10 +13,11 @@ test('Karin takes the days of a date from the calendar, with the mouse and with 
   await page.getByTestId('dates.add').click();
   const first = page.getByTestId('date.form.from');
   const calendar = page.getByTestId('calendar');
+  const phone = info.project.name.startsWith('phone');
   const open = async () => {
     // With a finger the sign at the right end opens it, so the keypad stays closed.
     const box = (await first.boundingBox())!;
-    if (info.project.name.startsWith('phone')) await first.tap({ position: { x: box.width - 16, y: box.height / 2 } });
+    if (phone) await first.tap({ position: { x: box.width - 16, y: box.height / 2 } });
     else await first.click();
   };
   await open();
@@ -28,7 +29,9 @@ test('Karin takes the days of a date from the calendar, with the mouse and with 
   await calendar.getByRole('button', { name: 'Mittwoch, 3. Februar 2027' }).click();
   await expect(first).toHaveValue('03.02.2027');
   await expect(calendar).toHaveCount(0);
-  await expect(first).toBeFocused();
+  // The focus is back in the field, but not after a finger: it would open the keypad.
+  if (phone) await expect(first).not.toBeFocused();
+  else await expect(first).toBeFocused();
 
   // The keys: down into the calendar, a week on, and Enter; Escape goes back and changes nothing.
   await first.press('ArrowDown');
