@@ -54,20 +54,13 @@
         </select>
       </div>
     </sk-place-filter>
-    <div class="sk-field sk-lp-search">
-      <label class="sk-label" for="cq">{{ i18n.t('lists.search.text') }}</label>
-      <input
-        class="sk-input"
-        id="cq"
-        #search
-        type="search"
-        autocomplete="off"
-        [placeholder]="i18n.t('lists.classes.hint')"
-        [value]="text()"
-        (input)="text.set(value($event))"
-        data-e2e="lists.classes.search"
-      />
-    </div>
+    <sk-people-search
+      class="sk-lp-search"
+      [search]="search"
+      [hint]="i18n.t('lists.classes.hint')"
+      [shown]="shown()"
+      name="lists.classes.search"
+    />
     <div class="sk-field sk-lp-column">
       <label class="sk-label" for="cc">{{ i18n.t('lists.search.column') }}</label>
       <select class="sk-input" id="cc" (change)="chooseColumn(value($event))" data-e2e="lists.classes.column">
@@ -145,20 +138,17 @@
         }
       </section>
     } @empty {
-      <div class="sk-empty" data-e2e="lists.classes.empty">
-        <sk-icon name="search" />
-        <div>{{ i18n.t('lists.notFound') }}</div>
-        <div class="sk-actions">
-          @if (searching()) {
-            <button skButton (click)="clearSearch()" data-e2e="lists.classes.clear">
-              {{ i18n.t('lists.search.clear') }}
-            </button>
+      @if (!search.on() || narrowed()) {
+        <div class="sk-empty" data-e2e="lists.classes.empty">
+          @if (!search.on()) {
+            <sk-icon name="search" />
+            <div>{{ i18n.t('lists.notFound') }}</div>
           }
           @if (narrowed()) {
             <button skButton (click)="showAll()" data-e2e="lists.classes.showAll">{{ i18n.t('lists.showAll') }}</button>
           }
         </div>
-      </div>
+      }
     }
     @if (shown() > 0) {
       <p class="sk-cg-total sk-num" data-e2e="lists.classes.total">

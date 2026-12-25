@@ -4,7 +4,7 @@
     <sk-post-tabs />
   </div>
   <div class="sk-actions">
-    <button skButton [disabled]="printing() || !any()" (click)="pdf()" data-e2e="phones.pdf">
+    <button skButton [disabled]="printing() || shown().length === 0" (click)="pdf()" data-e2e="phones.pdf">
       <sk-icon name="download" />{{ i18n.t('comm.phones.pdf') }}
     </button>
   </div>
@@ -35,16 +35,13 @@
         [attr.data-kept]="kept.saved()"
         (picked)="kept.pick($event)"
       />
-      <sk-field class="sk-lp-search" [label]="i18n.t('comm.phones.search')">
-        <input
-          skInput
-          type="search"
-          autocomplete="off"
-          [value]="text()"
-          (input)="text.set(value($event))"
-          data-e2e="phones.search"
-        />
-      </sk-field>
+      <sk-people-search
+        class="sk-lp-search"
+        [search]="search"
+        [shown]="shown().length"
+        [of]="listed().length"
+        name="phones.search"
+      />
     </div>
     @if (kept.failed()) {
       <p class="sk-error" role="alert" data-e2e="phones.notKept">{{ i18n.t('lists.notKept') }}</p>
@@ -58,9 +55,11 @@
         <sk-phone-rows [pupils]="g.pupils" />
       </section>
     } @empty {
-      <div class="sk-card sk-empty" data-e2e="phones.empty">
-        <div class="sk-strong">{{ i18n.t(any() ? 'lists.notFound' : 'comm.phones.none') }}</div>
-      </div>
+      @if (!any()) {
+        <div class="sk-card sk-empty" data-e2e="phones.empty">
+          <div class="sk-strong">{{ i18n.t('comm.phones.none') }}</div>
+        </div>
+      }
     }
     @if (d.canEnter) {
       <section class="sk-vstack sk-cm-wide" aria-labelledby="ph-enter" data-e2e="phones.office">

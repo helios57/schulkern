@@ -6,6 +6,8 @@ import {
   TeacherSlot,
 } from '../../../gen/schulkern/comm/v1/conferences';
 import { Role } from '../../../gen/schulkern/core/v1/session';
+import { PeopleSearch } from '../../core/lists/people-search';
+import { ListSearch } from '../../core/lists/search';
 import { I18n } from '../../core/i18n/i18n';
 import { checked, numericDate, value } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
@@ -52,7 +54,7 @@ const ASK = {
  */
 @Component({
   selector: 'sk-teacher-conferences-page',
-  imports: [Button, Chip, ConferenceForm, Field, Icon, Input, PostTabs],
+  imports: [Button, Chip, ConferenceForm, Field, Icon, Input, PeopleSearch, PostTabs],
   templateUrl: './teacher-conferences.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,9 +67,23 @@ export class TeacherConferencesPage {
   protected readonly office = computed(() => this.session.view() !== Role.ROLE_TEACHER);
   protected readonly ASK = ASK;
   protected readonly value = value;
+  protected readonly search = new ListSearch();
   protected readonly checked = checked;
 
   protected readonly list = signal<TeacherConference[] | undefined>(undefined);
+  /** The conferences with the families whom the search finds; a free slot has nobody to find. */
+  protected readonly shown = computed(() =>
+    (this.list() ?? [])
+      .map((c) => ({
+        c,
+        slots: this.search.find(c.slots, (s) => (s.bookingId ? [s.studentName, ...s.guardianNames] : [])),
+      }))
+      .filter((x) => x.slots.length > 0 || !this.search.on()),
+  );
+  private readonly booked = (lists: readonly { slots: readonly { bookingId: string }[] }[]) =>
+    lists.reduce((n, x) => n + x.slots.filter((s) => s.bookingId).length, 0);
+  protected readonly found = computed(() => this.booked(this.shown()));
+  protected readonly of = computed(() => this.booked(this.list() ?? []));
   protected readonly failed = signal(false);
   protected readonly creating = signal(false);
   protected readonly asked = signal<Asked | undefined>(undefined);

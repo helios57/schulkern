@@ -9,16 +9,7 @@
   @if (list()) {
     <section class="sk-ml-listcol" aria-labelledby="ml-t-list">
       <h2 class="sk-h3" id="ml-t-list" data-e2e="meals.list.title">{{ title() }}</h2>
-      <sk-field [label]="i18n.t('meals.list.search')">
-        <input
-          skInput
-          type="search"
-          autocomplete="off"
-          [value]="search()"
-          (input)="search.set(value($event))"
-          data-e2e="meals.list.search"
-        />
-      </sk-field>
+      <sk-people-search [search]="search" [shown]="rows().length" [of]="placed().length" name="meals.list.search" />
       @if (sites().length > 0) {
         <sk-field [label]="i18n.t('meals.site')">
           <select skInput (change)="site.set(value($event))" data-e2e="meals.list.site">
@@ -74,7 +65,7 @@
           </button>
         }
       </div>
-      @if (rows().length === 0) {
+      @if (rows().length === 0 && !search.on()) {
         <div class="sk-empty" data-e2e="meals.list.empty">{{ i18n.t('meals.list.none') }}</div>
       }
       <div class="sk-actions">

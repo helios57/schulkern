@@ -7,6 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../google/protobuf/timestamp";
+import { ListSearch } from "../../common/v1/types";
 import { ListFile, ListHead, PhoneListChild } from "../../core/v1/lists";
 import { Role, roleFromJSON, roleToJSON } from "../../core/v1/session";
 import { SealedText } from "./health";
@@ -194,6 +195,8 @@ export interface PrintEmergencyListRequest {
   onlyImportant: boolean;
   /** By first name; else by last name. */
   byFirstName: boolean;
+  /** The search on the page, unset for none. */
+  search: ListSearch | undefined;
 }
 
 /** A piece of the file. */
@@ -1928,7 +1931,7 @@ export const EmergencyListChild: MessageFns<EmergencyListChild> = {
 };
 
 function createBasePrintEmergencyListRequest(): PrintEmergencyListRequest {
-  return { siteId: "", levelId: "", classId: "", onlyImportant: false, byFirstName: false };
+  return { siteId: "", levelId: "", classId: "", onlyImportant: false, byFirstName: false, search: undefined };
 }
 
 export const PrintEmergencyListRequest: MessageFns<PrintEmergencyListRequest> = {
@@ -1947,6 +1950,9 @@ export const PrintEmergencyListRequest: MessageFns<PrintEmergencyListRequest> = 
     }
     if (message.byFirstName !== false) {
       writer.uint32(40).bool(message.byFirstName);
+    }
+    if (message.search !== undefined) {
+      ListSearch.encode(message.search, writer.uint32(50).fork()).join();
     }
     return writer;
   },
@@ -2004,6 +2010,14 @@ export const PrintEmergencyListRequest: MessageFns<PrintEmergencyListRequest> = 
             message.byFirstName = reader.bool();
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.search = ListSearch.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2043,6 +2057,7 @@ export const PrintEmergencyListRequest: MessageFns<PrintEmergencyListRequest> = 
         : isSet(object.by_first_name)
         ? globalThis.Boolean(object.by_first_name)
         : false,
+      search: isSet(object.search) ? ListSearch.fromJSON(object.search) : undefined,
     };
   },
 
@@ -2063,6 +2078,9 @@ export const PrintEmergencyListRequest: MessageFns<PrintEmergencyListRequest> = 
     if (message.byFirstName !== false) {
       obj.byFirstName = message.byFirstName;
     }
+    if (message.search !== undefined) {
+      obj.search = ListSearch.toJSON(message.search);
+    }
     return obj;
   },
 
@@ -2076,6 +2094,9 @@ export const PrintEmergencyListRequest: MessageFns<PrintEmergencyListRequest> = 
     message.classId = object.classId ?? "";
     message.onlyImportant = object.onlyImportant ?? false;
     message.byFirstName = object.byFirstName ?? false;
+    message.search = (object.search !== undefined && object.search !== null)
+      ? ListSearch.fromPartial(object.search)
+      : undefined;
     return message;
   },
 };

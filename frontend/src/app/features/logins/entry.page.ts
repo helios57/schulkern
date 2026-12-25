@@ -11,6 +11,8 @@ import {
 import { RouterLink } from '@angular/router';
 import type { ListLoginsResponse, LoginEntryRow, LoginValue, NewLogin } from '../../../gen/schulkern/logins/v1/logins';
 import { GrpcStatus } from 'nggorpc';
+import { PeopleSearch } from '../../core/lists/people-search';
+import { ListSearch } from '../../core/lists/search';
 import { StepUp, StepUpCancelled } from '../../core/auth/step-up';
 import { I18n } from '../../core/i18n/i18n';
 import { KeptChoice } from '../../core/lists/kept-choice';
@@ -40,7 +42,20 @@ type Typed = ReadonlyMap<string, ReadonlyMap<string, string>>;
  */
 @Component({
   selector: 'sk-login-entry-page',
-  imports: [Button, Chip, DemoWarning, Field, Icon, Input, LeaveQuestion, PlaceFilter, PrintHint, RouterLink, SaveNote],
+  imports: [
+    Button,
+    Chip,
+    DemoWarning,
+    Field,
+    Icon,
+    Input,
+    LeaveQuestion,
+    PeopleSearch,
+    PlaceFilter,
+    PrintHint,
+    RouterLink,
+    SaveNote,
+  ],
   templateUrl: './entry.page.html',
   host: { class: 'sk-page sk-lg-private' },
   providers: [Leave],
@@ -61,8 +76,11 @@ export class LoginEntryPage {
   protected readonly narrowed = computed<Narrowed>(() => ({
     ...shownChoice(this.kept.picked(), this.list()?.sites ?? [], this.list()?.levels ?? [], this.writable()),
     classId: this.classId(),
-    text: '',
+    text: this.search.text(),
   }));
+  /** It hides rows as the filter does; what is typed in them stays, and the count names the hidden ones. */
+  protected readonly search = new ListSearch();
+  protected readonly placed = computed(() => shownStudents(this.held(), { ...this.narrowed(), text: '' }).length);
   protected readonly failed = signal(false);
   /** What was typed and differs from what is stored, by child and field. */
   private readonly typed = signal<Typed>(new Map());

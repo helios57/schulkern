@@ -1,4 +1,4 @@
-import { LocalDate } from '../../../../gen/schulkern/common/v1/types';
+import { ListSearch, LocalDate } from '../../../../gen/schulkern/common/v1/types';
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
@@ -65,9 +65,13 @@ export class CoachApi {
   }
 
   /** The week overview of the caller's coachees for an epoch as an A4 PDF (slice 2E.5). */
-  async weekOverviewPdf(epochId: string, coachUserId = ''): Promise<ExportFile> {
+  async weekOverviewPdf(epochId: string, coachUserId = '', search?: ListSearch): Promise<ExportFile> {
     const answer = await firstValueFrom(
-      this.transport.request(this.service, this.service.methods.getWeekOverviewPdf, { coachUserId, epochId }),
+      this.transport.request(this.service, this.service.methods.getWeekOverviewPdf, {
+        coachUserId,
+        epochId,
+        search,
+      }),
     );
     return answer.file!;
   }

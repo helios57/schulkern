@@ -123,7 +123,9 @@ describe('the page of the class list', () => {
     expect(p.text('lists.classes.count')).toEqual(['1 von 4 Kindern']);
     expect(p.text('lists.level.count')).toEqual(['Oberstufe: 1 Kind']);
     expect(p.text('lists.classes.total')).toEqual(['Total: 1 Kind']);
-    expect(p.text('lists.printed')).toEqual(['Stand: 11.01.2027 · Alle Standorte · Alle Stufen · 1 von 4 Kindern']);
+    expect(p.text('lists.printed')).toEqual([
+      'Stand: 11.01.2027 · Alle Standorte · Alle Stufen · 1 von 4 Kindern · «lukas»',
+    ]);
   });
 
   it('prints what it shows in its order, with the coach only when asked for', async () => {
@@ -134,8 +136,8 @@ describe('the page of the class list', () => {
     await p.act('lists.classes.pdf');
     const everywhere = { siteId: '', levelId: '' };
     expect(p.printed).toEqual([
-      ['y1', everywhere, ['Ben Aeschlimann', 'Mia Frei', 'Nora Keller', 'Lara Wenger'], false],
-      ['y1', everywhere, ['Ben Aeschlimann', 'Mia Frei', 'Lara Wenger', 'Nora Keller'], true],
+      ['y1', everywhere, ['Ben Aeschlimann', 'Mia Frei', 'Nora Keller', 'Lara Wenger'], false, undefined],
+      ['y1', everywhere, ['Ben Aeschlimann', 'Mia Frei', 'Lara Wenger', 'Nora Keller'], true, undefined],
     ]);
     expect(p.all('lists.classes.notPrinted')).toHaveLength(1);
     expect(p.all('lists.level')[0]!.classList.contains('sk-cg--coach')).toBe(true);
@@ -176,10 +178,10 @@ describe('the page of the class list', () => {
   it('leads out of a search that finds nobody', async () => {
     const p = await render();
     await p.act('lists.classes.search', 'zzz');
-    expect(p.text('lists.classes.empty')[0]).toContain('Niemand gefunden.');
+    expect(p.text('search.none')[0]).toContain('Niemand gefunden.');
     expect(p.all('lists.class')).toHaveLength(0);
     document.body.append(p.el);
-    await p.act('lists.classes.clear');
+    await p.act('search.clear');
     expect(document.activeElement).toBe(p.all('lists.classes.search')[0]);
     expect(p.text('lists.pupil.lastName')).toEqual(['Keller', 'Wenger']);
   });

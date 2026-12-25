@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
@@ -250,6 +251,27 @@ func (s *Service) GetDashboard(ctx context.Context, _ *corev1.GetDashboardReques
 	return out, nil
 }
 
+// roleNames are the names of the roles in the language of the caller, the school's own ones first.
+func (s *Service) roleNames(ctx context.Context) (map[authz.Role]string, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var locale string
+	if err := s.pool.QueryRow(ctx, `SELECT coalesce((SELECT preferred_locale FROM users WHERE user_id = NULLIF($1, '')::uuid), '')`, p.UserID).Scan(&locale); err != nil {
+		return nil, err
+	}
+	own, err := settings.ReadRoleNames(ctx, s.pool)
+	if err != nil {
+		return nil, err
+	}
+	out := map[authz.Role]string{}
+	for i, name := range authz.RoleNames() {
+		out[1<<i] = own.Of(i18n.Parse(locale), name)
+	}
+	return out, nil
+}
+
 // ListPeople lists one group.
 func (s *Service) ListPeople(ctx context.Context, req *corev1.ListPeopleRequest) (*corev1.ListPeopleResponse, error) {
 	kind, ok := kindOf(req.GetKind())
@@ -262,9 +284,19 @@ func (s *Service) ListPeople(ctx context.Context, req *corev1.ListPeopleRequest)
 	if req.GetSiteId() != "" && !isUUID(req.GetSiteId()) {
 		return nil, status.Error(codes.InvalidArgument, "site_id")
 	}
+	if utf8.RuneCountInString(req.GetQuery()) > maxQuery {
+		return nil, status.Error(codes.InvalidArgument, "query")
+	}
 	today := s.today()
+	var roles map[authz.Role]string
+	if kind == KindStaff && strings.TrimSpace(req.GetQuery()) != "" {
+		var err error
+		if roles, err = s.roleNames(ctx); err != nil {
+			return nil, s.internal("the names of the roles", err)
+		}
+	}
 	rows, matched, err := List(ctx, s.pool, today, Filter{
-		Kind: kind, Query: req.GetQuery(), ClassID: req.GetClassId(), SiteID: req.GetSiteId(), Status: statusOf(req.GetStatus()), Limit: int(req.GetLimit()),
+		Kind: kind, Query: req.GetQuery(), RoleNames: roles, ClassID: req.GetClassId(), SiteID: req.GetSiteId(), Status: statusOf(req.GetStatus()), Limit: int(req.GetLimit()),
 	})
 	if err != nil {
 		return nil, s.internal("the people list", err)

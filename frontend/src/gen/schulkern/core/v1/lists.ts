@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
-import { LocalDate } from "../../common/v1/types";
+import { ListSearch, LocalDate } from "../../common/v1/types";
 import { Address, Phone } from "./people";
 
 export const protobufPackage = "schulkern.core.v1";
@@ -252,6 +252,8 @@ export interface ExportPhoneListRequest {
   levelId: string;
   /** The children on the page, in their order there. */
   studentIds: string[];
+  /** The search on the page, unset for none; only its word is read, because student_ids are the children it left. */
+  search: ListSearch | undefined;
 }
 
 /** A piece of the PDF. */
@@ -318,6 +320,8 @@ export interface ExportClassListPdfRequest {
   studentIds: string[];
   /** The column with the coach is on the printout. */
   withCoach: boolean;
+  /** The search on the page, unset for none; only its word is read, because student_ids are the children it left. */
+  search: ListSearch | undefined;
 }
 
 /** A piece of the PDF. */
@@ -504,6 +508,8 @@ export interface CoachListChild {
   levelId: string;
   /** The user ID of her coach, empty for none. */
   coachUserId: string;
+  /** Her last name, for the search alone: the list and its printout show the initial. */
+  lastName: string;
 }
 
 /** Asks for the PDF of the coach list. */
@@ -518,6 +524,8 @@ export interface ExportCoachListPdfRequest {
   coachUserId: string;
   /** Each coach begins on a page of her own. */
   pagePerCoach: boolean;
+  /** The search on the page, unset for none. */
+  search: ListSearch | undefined;
 }
 
 /** A piece of the PDF. */
@@ -1963,7 +1971,7 @@ export const SetListScopeResponse: MessageFns<SetListScopeResponse> = {
 };
 
 function createBaseExportPhoneListRequest(): ExportPhoneListRequest {
-  return { siteId: "", levelId: "", studentIds: [] };
+  return { siteId: "", levelId: "", studentIds: [], search: undefined };
 }
 
 export const ExportPhoneListRequest: MessageFns<ExportPhoneListRequest> = {
@@ -1976,6 +1984,9 @@ export const ExportPhoneListRequest: MessageFns<ExportPhoneListRequest> = {
     }
     for (const v of message.studentIds) {
       writer.uint32(26).string(v!);
+    }
+    if (message.search !== undefined) {
+      ListSearch.encode(message.search, writer.uint32(34).fork()).join();
     }
     return writer;
   },
@@ -2017,6 +2028,14 @@ export const ExportPhoneListRequest: MessageFns<ExportPhoneListRequest> = {
             message.studentIds.push(reader.string());
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.search = ListSearch.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2046,6 +2065,7 @@ export const ExportPhoneListRequest: MessageFns<ExportPhoneListRequest> = {
         : globalThis.Array.isArray(object?.student_ids)
         ? object.student_ids.map((e: any) => globalThis.String(e))
         : [],
+      search: isSet(object.search) ? ListSearch.fromJSON(object.search) : undefined,
     };
   },
 
@@ -2060,6 +2080,9 @@ export const ExportPhoneListRequest: MessageFns<ExportPhoneListRequest> = {
     if (message.studentIds?.length) {
       obj.studentIds = message.studentIds;
     }
+    if (message.search !== undefined) {
+      obj.search = ListSearch.toJSON(message.search);
+    }
     return obj;
   },
 
@@ -2071,6 +2094,9 @@ export const ExportPhoneListRequest: MessageFns<ExportPhoneListRequest> = {
     message.siteId = object.siteId ?? "";
     message.levelId = object.levelId ?? "";
     message.studentIds = object.studentIds?.map((e) => e) || [];
+    message.search = (object.search !== undefined && object.search !== null)
+      ? ListSearch.fromPartial(object.search)
+      : undefined;
     return message;
   },
 };
@@ -2621,7 +2647,7 @@ export const ClassListChild: MessageFns<ClassListChild> = {
 };
 
 function createBaseExportClassListPdfRequest(): ExportClassListPdfRequest {
-  return { yearId: "", siteId: "", levelId: "", studentIds: [], withCoach: false };
+  return { yearId: "", siteId: "", levelId: "", studentIds: [], withCoach: false, search: undefined };
 }
 
 export const ExportClassListPdfRequest: MessageFns<ExportClassListPdfRequest> = {
@@ -2640,6 +2666,9 @@ export const ExportClassListPdfRequest: MessageFns<ExportClassListPdfRequest> = 
     }
     if (message.withCoach !== false) {
       writer.uint32(40).bool(message.withCoach);
+    }
+    if (message.search !== undefined) {
+      ListSearch.encode(message.search, writer.uint32(50).fork()).join();
     }
     return writer;
   },
@@ -2697,6 +2726,14 @@ export const ExportClassListPdfRequest: MessageFns<ExportClassListPdfRequest> = 
             message.withCoach = reader.bool();
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.search = ListSearch.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2736,6 +2773,7 @@ export const ExportClassListPdfRequest: MessageFns<ExportClassListPdfRequest> = 
         : isSet(object.with_coach)
         ? globalThis.Boolean(object.with_coach)
         : false,
+      search: isSet(object.search) ? ListSearch.fromJSON(object.search) : undefined,
     };
   },
 
@@ -2756,6 +2794,9 @@ export const ExportClassListPdfRequest: MessageFns<ExportClassListPdfRequest> = 
     if (message.withCoach !== false) {
       obj.withCoach = message.withCoach;
     }
+    if (message.search !== undefined) {
+      obj.search = ListSearch.toJSON(message.search);
+    }
     return obj;
   },
 
@@ -2769,6 +2810,9 @@ export const ExportClassListPdfRequest: MessageFns<ExportClassListPdfRequest> = 
     message.levelId = object.levelId ?? "";
     message.studentIds = object.studentIds?.map((e) => e) || [];
     message.withCoach = object.withCoach ?? false;
+    message.search = (object.search !== undefined && object.search !== null)
+      ? ListSearch.fromPartial(object.search)
+      : undefined;
     return message;
   },
 };
@@ -4652,7 +4696,7 @@ export const ListCoach: MessageFns<ListCoach> = {
 };
 
 function createBaseCoachListChild(): CoachListChild {
-  return { studentId: "", name: "", className: "", siteId: "", levelId: "", coachUserId: "" };
+  return { studentId: "", name: "", className: "", siteId: "", levelId: "", coachUserId: "", lastName: "" };
 }
 
 export const CoachListChild: MessageFns<CoachListChild> = {
@@ -4674,6 +4718,9 @@ export const CoachListChild: MessageFns<CoachListChild> = {
     }
     if (message.coachUserId !== "") {
       writer.uint32(50).string(message.coachUserId);
+    }
+    if (message.lastName !== "") {
+      writer.uint32(58).string(message.lastName);
     }
     return writer;
   },
@@ -4739,6 +4786,14 @@ export const CoachListChild: MessageFns<CoachListChild> = {
             message.coachUserId = reader.string();
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.lastName = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4779,6 +4834,11 @@ export const CoachListChild: MessageFns<CoachListChild> = {
         : isSet(object.coach_user_id)
         ? globalThis.String(object.coach_user_id)
         : "",
+      lastName: isSet(object.lastName)
+        ? globalThis.String(object.lastName)
+        : isSet(object.last_name)
+        ? globalThis.String(object.last_name)
+        : "",
     };
   },
 
@@ -4802,6 +4862,9 @@ export const CoachListChild: MessageFns<CoachListChild> = {
     if (message.coachUserId !== "") {
       obj.coachUserId = message.coachUserId;
     }
+    if (message.lastName !== "") {
+      obj.lastName = message.lastName;
+    }
     return obj;
   },
 
@@ -4816,12 +4879,13 @@ export const CoachListChild: MessageFns<CoachListChild> = {
     message.siteId = object.siteId ?? "";
     message.levelId = object.levelId ?? "";
     message.coachUserId = object.coachUserId ?? "";
+    message.lastName = object.lastName ?? "";
     return message;
   },
 };
 
 function createBaseExportCoachListPdfRequest(): ExportCoachListPdfRequest {
-  return { yearId: "", siteId: "", levelId: "", coachUserId: "", pagePerCoach: false };
+  return { yearId: "", siteId: "", levelId: "", coachUserId: "", pagePerCoach: false, search: undefined };
 }
 
 export const ExportCoachListPdfRequest: MessageFns<ExportCoachListPdfRequest> = {
@@ -4840,6 +4904,9 @@ export const ExportCoachListPdfRequest: MessageFns<ExportCoachListPdfRequest> = 
     }
     if (message.pagePerCoach !== false) {
       writer.uint32(40).bool(message.pagePerCoach);
+    }
+    if (message.search !== undefined) {
+      ListSearch.encode(message.search, writer.uint32(50).fork()).join();
     }
     return writer;
   },
@@ -4897,6 +4964,14 @@ export const ExportCoachListPdfRequest: MessageFns<ExportCoachListPdfRequest> = 
             message.pagePerCoach = reader.bool();
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.search = ListSearch.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4936,6 +5011,7 @@ export const ExportCoachListPdfRequest: MessageFns<ExportCoachListPdfRequest> = 
         : isSet(object.page_per_coach)
         ? globalThis.Boolean(object.page_per_coach)
         : false,
+      search: isSet(object.search) ? ListSearch.fromJSON(object.search) : undefined,
     };
   },
 
@@ -4956,6 +5032,9 @@ export const ExportCoachListPdfRequest: MessageFns<ExportCoachListPdfRequest> = 
     if (message.pagePerCoach !== false) {
       obj.pagePerCoach = message.pagePerCoach;
     }
+    if (message.search !== undefined) {
+      obj.search = ListSearch.toJSON(message.search);
+    }
     return obj;
   },
 
@@ -4969,6 +5048,9 @@ export const ExportCoachListPdfRequest: MessageFns<ExportCoachListPdfRequest> = 
     message.levelId = object.levelId ?? "";
     message.coachUserId = object.coachUserId ?? "";
     message.pagePerCoach = object.pagePerCoach ?? false;
+    message.search = (object.search !== undefined && object.search !== null)
+      ? ListSearch.fromPartial(object.search)
+      : undefined;
     return message;
   },
 };

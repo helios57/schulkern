@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { LetterFamily, ListDateLettersResponse } from '../../../gen/schulkern/core/v1/dates';
+import { PeopleSearch } from '../lists/people-search';
+import { ListSearch } from '../lists/search';
 import { BackLink } from '../back-link';
 import { Button } from '../../ui/button';
 import { DateDots } from '../../ui/date-input';
@@ -18,7 +20,7 @@ import { order } from './words';
  */
 @Component({
   selector: 'sk-date-letters-page',
-  imports: [BackLink, Button, DateDots, Field, Icon, Input, RouterLink],
+  imports: [BackLink, Button, DateDots, Field, Icon, Input, PeopleSearch, RouterLink],
   template: `
     <header class="sk-pagehead">
       <div class="sk-vstack sk-vstack--tight">
@@ -69,9 +71,10 @@ import { order } from './words';
           {{ i18n.t('dates.letters.open', { n: open().length }) }}
         </button>
         <button [attr.aria-pressed]="done()" (click)="done.set(true)" data-e2e="letters.done">
-          {{ i18n.t('dates.letters.done', { n: s.families.length - open().length }) }}
+          {{ i18n.t('dates.letters.done', { n: received().length }) }}
         </button>
       </div>
+      <sk-people-search [search]="search" [shown]="shown().length" [of]="of()" />
       <p class="sk-vh" role="status" data-e2e="letters.said">{{ said() }}</p>
       <ul class="sk-dt-list sk-dt-narrow">
         @for (f of shown(); track f.children[0]!.id) {
@@ -103,9 +106,11 @@ import { order } from './words';
             </button>
           </li>
         } @empty {
-          <li class="sk-card sk-empty" data-e2e="letters.empty">
-            {{ i18n.t(done() ? 'dates.letters.none' : 'dates.letters.all') }}
-          </li>
+          @if (!search.on()) {
+            <li class="sk-card sk-empty" data-e2e="letters.empty">
+              {{ i18n.t(done() ? 'dates.letters.none' : 'dates.letters.all') }}
+            </li>
+          }
         }
       </ul>
     }
@@ -119,6 +124,7 @@ export class DateLettersPage {
   private readonly session = inject(SessionStore);
   protected readonly value = value;
   protected readonly numericDate = numericDate;
+  protected readonly search = new ListSearch();
 
   protected readonly state = signal<ListDateLettersResponse | null>(null);
   protected readonly yearId = signal('');
@@ -131,9 +137,17 @@ export class DateLettersPage {
     const day = parseDate(this.day());
     return !day || order(day) > order(this.session.me()?.today) ? this.i18n.t('dates.letters.wrongDay') : undefined;
   });
-  protected readonly open = computed(() => this.state()?.families.filter((f) => !f.receivedOn) ?? []);
-  protected readonly shown = computed(() =>
-    this.done() ? (this.state()?.families.filter((f) => f.receivedOn) ?? []) : this.open(),
+  private readonly found = computed(() =>
+    this.search.find(this.state()?.families ?? [], (f) => [
+      ...f.children.flatMap((c) => [c.name, c.className]),
+      ...f.guardians,
+    ]),
+  );
+  protected readonly open = computed(() => this.found().filter((f) => !f.receivedOn));
+  protected readonly received = computed(() => this.found().filter((f) => f.receivedOn));
+  protected readonly shown = computed(() => (this.done() ? this.received() : this.open()));
+  protected readonly of = computed(
+    () => (this.state()?.families ?? []).filter((f) => !!f.receivedOn === this.done()).length,
   );
 
   constructor() {

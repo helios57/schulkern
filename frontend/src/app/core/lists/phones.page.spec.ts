@@ -145,7 +145,7 @@ describe('the page of the telephone list', () => {
     await p.act('lists.phones.search', 'wyss');
     expect(p.text('lists.phones.count')).toEqual(['0 von 1 Kindern']);
     expect((p.all('lists.phones.pdf')[0] as HTMLButtonElement).disabled).toBe(true);
-    expect(p.all('lists.phones.clear')).toHaveLength(1);
+    expect(p.all('search.clear')).toHaveLength(1);
     document.body.append(p.fixture.nativeElement);
     await p.act('lists.phones.showAll');
     expect(document.activeElement).toBe(p.all('lists.phones.search')[0]);
@@ -154,7 +154,7 @@ describe('the page of the telephone list', () => {
     expect(p.chosen).toEqual([{ siteId: '', levelId: '' }]);
     await p.act('lists.phones.search', 'xyz');
     expect(p.all('lists.phones.showAll')).toHaveLength(0);
-    await p.act('lists.phones.clear');
+    await p.act('search.clear');
     expect(p.text('lists.child.name')).toHaveLength(3);
   });
 

@@ -920,7 +920,9 @@ type ExportPhoneListRequest struct {
 	// The level the page is narrowed to, empty for all.
 	LevelId string `protobuf:"bytes,2,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
 	// The children on the page, in their order there.
-	StudentIds    []string `protobuf:"bytes,3,rep,name=student_ids,json=studentIds,proto3" json:"student_ids,omitempty"`
+	StudentIds []string `protobuf:"bytes,3,rep,name=student_ids,json=studentIds,proto3" json:"student_ids,omitempty"`
+	// The search on the page, unset for none; only its word is read, because student_ids are the children it left.
+	Search        *v1.ListSearch `protobuf:"bytes,4,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -972,6 +974,13 @@ func (x *ExportPhoneListRequest) GetLevelId() string {
 func (x *ExportPhoneListRequest) GetStudentIds() []string {
 	if x != nil {
 		return x.StudentIds
+	}
+	return nil
+}
+
+func (x *ExportPhoneListRequest) GetSearch() *v1.ListSearch {
+	if x != nil {
+		return x.Search
 	}
 	return nil
 }
@@ -1308,7 +1317,9 @@ type ExportClassListPdfRequest struct {
 	// The children on the page, in their order there.
 	StudentIds []string `protobuf:"bytes,4,rep,name=student_ids,json=studentIds,proto3" json:"student_ids,omitempty"`
 	// The column with the coach is on the printout.
-	WithCoach     bool `protobuf:"varint,5,opt,name=with_coach,json=withCoach,proto3" json:"with_coach,omitempty"`
+	WithCoach bool `protobuf:"varint,5,opt,name=with_coach,json=withCoach,proto3" json:"with_coach,omitempty"`
+	// The search on the page, unset for none; only its word is read, because student_ids are the children it left.
+	Search        *v1.ListSearch `protobuf:"bytes,6,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1376,6 +1387,13 @@ func (x *ExportClassListPdfRequest) GetWithCoach() bool {
 		return x.WithCoach
 	}
 	return false
+}
+
+func (x *ExportClassListPdfRequest) GetSearch() *v1.ListSearch {
+	if x != nil {
+		return x.Search
+	}
+	return nil
 }
 
 // A piece of the PDF.
@@ -2528,7 +2546,9 @@ type CoachListChild struct {
 	// Her level, empty when none holds her grade.
 	LevelId string `protobuf:"bytes,5,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
 	// The user ID of her coach, empty for none.
-	CoachUserId   string `protobuf:"bytes,6,opt,name=coach_user_id,json=coachUserId,proto3" json:"coach_user_id,omitempty"`
+	CoachUserId string `protobuf:"bytes,6,opt,name=coach_user_id,json=coachUserId,proto3" json:"coach_user_id,omitempty"`
+	// Her last name, for the search alone: the list and its printout show the initial.
+	LastName      string `protobuf:"bytes,7,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2605,6 +2625,13 @@ func (x *CoachListChild) GetCoachUserId() string {
 	return ""
 }
 
+func (x *CoachListChild) GetLastName() string {
+	if x != nil {
+		return x.LastName
+	}
+	return ""
+}
+
 // Asks for the PDF of the coach list.
 type ExportCoachListPdfRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2617,7 +2644,9 @@ type ExportCoachListPdfRequest struct {
 	// One coach alone, empty for all.
 	CoachUserId string `protobuf:"bytes,4,opt,name=coach_user_id,json=coachUserId,proto3" json:"coach_user_id,omitempty"`
 	// Each coach begins on a page of her own.
-	PagePerCoach  bool `protobuf:"varint,5,opt,name=page_per_coach,json=pagePerCoach,proto3" json:"page_per_coach,omitempty"`
+	PagePerCoach bool `protobuf:"varint,5,opt,name=page_per_coach,json=pagePerCoach,proto3" json:"page_per_coach,omitempty"`
+	// The search on the page, unset for none.
+	Search        *v1.ListSearch `protobuf:"bytes,6,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2685,6 +2714,13 @@ func (x *ExportCoachListPdfRequest) GetPagePerCoach() bool {
 		return x.PagePerCoach
 	}
 	return false
+}
+
+func (x *ExportCoachListPdfRequest) GetSearch() *v1.ListSearch {
+	if x != nil {
+		return x.Search
+	}
+	return nil
 }
 
 // A piece of the PDF.
@@ -2802,12 +2838,13 @@ const file_schulkern_core_v1_lists_proto_rawDesc = "" +
 	"\blevel_id\x18\x03 \x01(\tR\alevelId\x12/\n" +
 	"\x04list\x18\x04 \x01(\x0e2\x1b.schulkern.core.v1.ListKindR\x04list\"J\n" +
 	"\x14SetListScopeResponse\x122\n" +
-	"\x05scope\x18\x01 \x01(\v2\x1c.schulkern.core.v1.ListScopeR\x05scope\"m\n" +
+	"\x05scope\x18\x01 \x01(\v2\x1c.schulkern.core.v1.ListScopeR\x05scope\"\xa6\x01\n" +
 	"\x16ExportPhoneListRequest\x12\x17\n" +
 	"\asite_id\x18\x01 \x01(\tR\x06siteId\x12\x19\n" +
 	"\blevel_id\x18\x02 \x01(\tR\alevelId\x12\x1f\n" +
 	"\vstudent_ids\x18\x03 \x03(\tR\n" +
-	"studentIds\"J\n" +
+	"studentIds\x127\n" +
+	"\x06search\x18\x04 \x01(\v2\x1f.schulkern.common.v1.ListSearchR\x06search\"J\n" +
 	"\x17ExportPhoneListResponse\x12/\n" +
 	"\x04file\x18\x01 \x01(\v2\x1b.schulkern.core.v1.ListFileR\x04file\";\n" +
 	"\bListFile\x12\x1b\n" +
@@ -2831,7 +2868,7 @@ const file_schulkern_core_v1_lists_proto_rawDesc = "" +
 	"\asite_id\x18\x05 \x01(\tR\x06siteId\x12\x19\n" +
 	"\blevel_id\x18\x06 \x01(\tR\alevelId\x12\x1d\n" +
 	"\n" +
-	"coach_name\x18\a \x01(\tR\tcoachName\"\xa8\x01\n" +
+	"coach_name\x18\a \x01(\tR\tcoachName\"\xe1\x01\n" +
 	"\x19ExportClassListPdfRequest\x12\x17\n" +
 	"\ayear_id\x18\x01 \x01(\tR\x06yearId\x12\x17\n" +
 	"\asite_id\x18\x02 \x01(\tR\x06siteId\x12\x19\n" +
@@ -2839,7 +2876,8 @@ const file_schulkern_core_v1_lists_proto_rawDesc = "" +
 	"\vstudent_ids\x18\x04 \x03(\tR\n" +
 	"studentIds\x12\x1d\n" +
 	"\n" +
-	"with_coach\x18\x05 \x01(\bR\twithCoach\"M\n" +
+	"with_coach\x18\x05 \x01(\bR\twithCoach\x127\n" +
+	"\x06search\x18\x06 \x01(\v2\x1f.schulkern.common.v1.ListSearchR\x06search\"M\n" +
 	"\x1aExportClassListPdfResponse\x12/\n" +
 	"\x04file\x18\x01 \x01(\v2\x1b.schulkern.core.v1.ListFileR\x04file\"9\n" +
 	"\x18GetContactPersonsRequest\x12\x1d\n" +
@@ -2912,7 +2950,7 @@ const file_schulkern_core_v1_lists_proto_rawDesc = "" +
 	"\aheading\x18\x02 \x01(\tR\aheading\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12\x19\n" +
 	"\bsite_ids\x18\x04 \x03(\tR\asiteIds\x12\x1b\n" +
-	"\tmay_coach\x18\x05 \x01(\bR\bmayCoach\"\xba\x01\n" +
+	"\tmay_coach\x18\x05 \x01(\bR\bmayCoach\"\xd7\x01\n" +
 	"\x0eCoachListChild\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
@@ -2921,13 +2959,15 @@ const file_schulkern_core_v1_lists_proto_rawDesc = "" +
 	"class_name\x18\x03 \x01(\tR\tclassName\x12\x17\n" +
 	"\asite_id\x18\x04 \x01(\tR\x06siteId\x12\x19\n" +
 	"\blevel_id\x18\x05 \x01(\tR\alevelId\x12\"\n" +
-	"\rcoach_user_id\x18\x06 \x01(\tR\vcoachUserId\"\xb2\x01\n" +
+	"\rcoach_user_id\x18\x06 \x01(\tR\vcoachUserId\x12\x1b\n" +
+	"\tlast_name\x18\a \x01(\tR\blastName\"\xeb\x01\n" +
 	"\x19ExportCoachListPdfRequest\x12\x17\n" +
 	"\ayear_id\x18\x01 \x01(\tR\x06yearId\x12\x17\n" +
 	"\asite_id\x18\x02 \x01(\tR\x06siteId\x12\x19\n" +
 	"\blevel_id\x18\x03 \x01(\tR\alevelId\x12\"\n" +
 	"\rcoach_user_id\x18\x04 \x01(\tR\vcoachUserId\x12$\n" +
-	"\x0epage_per_coach\x18\x05 \x01(\bR\fpagePerCoach\"M\n" +
+	"\x0epage_per_coach\x18\x05 \x01(\bR\fpagePerCoach\x127\n" +
+	"\x06search\x18\x06 \x01(\v2\x1f.schulkern.common.v1.ListSearchR\x06search\"M\n" +
 	"\x1aExportCoachListPdfResponse\x12/\n" +
 	"\x04file\x18\x01 \x01(\v2\x1b.schulkern.core.v1.ListFileR\x04file*\xc7\x01\n" +
 	"\bListKind\x12\x19\n" +
@@ -3015,6 +3055,7 @@ var file_schulkern_core_v1_lists_proto_goTypes = []any{
 	(*v1.LocalDate)(nil),                    // 42: schulkern.common.v1.LocalDate
 	(*Address)(nil),                         // 43: schulkern.core.v1.Address
 	(*Phone)(nil),                           // 44: schulkern.core.v1.Phone
+	(*v1.ListSearch)(nil),                   // 45: schulkern.common.v1.ListSearch
 }
 var file_schulkern_core_v1_lists_proto_depIdxs = []int32{
 	6,  // 0: schulkern.core.v1.GetPhoneListResponse.head:type_name -> schulkern.core.v1.ListHead
@@ -3029,54 +3070,57 @@ var file_schulkern_core_v1_lists_proto_depIdxs = []int32{
 	44, // 9: schulkern.core.v1.ContactPerson.phones:type_name -> schulkern.core.v1.Phone
 	0,  // 10: schulkern.core.v1.SetListScopeRequest.list:type_name -> schulkern.core.v1.ListKind
 	3,  // 11: schulkern.core.v1.SetListScopeResponse.scope:type_name -> schulkern.core.v1.ListScope
-	14, // 12: schulkern.core.v1.ExportPhoneListResponse.file:type_name -> schulkern.core.v1.ListFile
-	6,  // 13: schulkern.core.v1.GetClassListResponse.head:type_name -> schulkern.core.v1.ListHead
-	1,  // 14: schulkern.core.v1.GetClassListResponse.years:type_name -> schulkern.core.v1.ListPlace
-	17, // 15: schulkern.core.v1.GetClassListResponse.children:type_name -> schulkern.core.v1.ClassListChild
-	14, // 16: schulkern.core.v1.ExportClassListPdfResponse.file:type_name -> schulkern.core.v1.ListFile
-	9,  // 17: schulkern.core.v1.GetContactPersonsResponse.persons:type_name -> schulkern.core.v1.ContactPerson
-	24, // 18: schulkern.core.v1.GetContactPersonsResponse.roles:type_name -> schulkern.core.v1.ContactRole
-	24, // 19: schulkern.core.v1.GetContactRolesResponse.roles:type_name -> schulkern.core.v1.ContactRole
-	24, // 20: schulkern.core.v1.SaveContactRolesRequest.roles:type_name -> schulkern.core.v1.ContactRole
-	33, // 21: schulkern.core.v1.GetRoleHoldersResponse.holders:type_name -> schulkern.core.v1.RoleHolder
-	6,  // 22: schulkern.core.v1.GetCoachListResponse.head:type_name -> schulkern.core.v1.ListHead
-	1,  // 23: schulkern.core.v1.GetCoachListResponse.years:type_name -> schulkern.core.v1.ListPlace
-	38, // 24: schulkern.core.v1.GetCoachListResponse.coaches:type_name -> schulkern.core.v1.ListCoach
-	39, // 25: schulkern.core.v1.GetCoachListResponse.children:type_name -> schulkern.core.v1.CoachListChild
-	14, // 26: schulkern.core.v1.ExportCoachListPdfResponse.file:type_name -> schulkern.core.v1.ListFile
-	4,  // 27: schulkern.core.v1.ContactListService.GetPhoneList:input_type -> schulkern.core.v1.GetPhoneListRequest
-	10, // 28: schulkern.core.v1.ContactListService.SetListScope:input_type -> schulkern.core.v1.SetListScopeRequest
-	12, // 29: schulkern.core.v1.ContactListService.ExportPhoneList:input_type -> schulkern.core.v1.ExportPhoneListRequest
-	15, // 30: schulkern.core.v1.ContactListService.GetClassList:input_type -> schulkern.core.v1.GetClassListRequest
-	18, // 31: schulkern.core.v1.ContactListService.ExportClassListPdf:input_type -> schulkern.core.v1.ExportClassListPdfRequest
-	36, // 32: schulkern.core.v1.ContactListService.GetCoachList:input_type -> schulkern.core.v1.GetCoachListRequest
-	40, // 33: schulkern.core.v1.ContactListService.ExportCoachListPdf:input_type -> schulkern.core.v1.ExportCoachListPdfRequest
-	20, // 34: schulkern.core.v1.ContactListService.GetContactPersons:input_type -> schulkern.core.v1.GetContactPersonsRequest
-	22, // 35: schulkern.core.v1.ContactListService.SetGuardianRole:input_type -> schulkern.core.v1.SetGuardianRoleRequest
-	31, // 36: schulkern.core.v1.ContactListService.GetRoleHolders:input_type -> schulkern.core.v1.GetRoleHoldersRequest
-	34, // 37: schulkern.core.v1.ContactListService.ClearContactRole:input_type -> schulkern.core.v1.ClearContactRoleRequest
-	25, // 38: schulkern.core.v1.ContactListService.GetContactRoles:input_type -> schulkern.core.v1.GetContactRolesRequest
-	27, // 39: schulkern.core.v1.ContactListService.SaveContactRoles:input_type -> schulkern.core.v1.SaveContactRolesRequest
-	29, // 40: schulkern.core.v1.ContactListService.SaveContactListSettings:input_type -> schulkern.core.v1.SaveContactListSettingsRequest
-	5,  // 41: schulkern.core.v1.ContactListService.GetPhoneList:output_type -> schulkern.core.v1.GetPhoneListResponse
-	11, // 42: schulkern.core.v1.ContactListService.SetListScope:output_type -> schulkern.core.v1.SetListScopeResponse
-	13, // 43: schulkern.core.v1.ContactListService.ExportPhoneList:output_type -> schulkern.core.v1.ExportPhoneListResponse
-	16, // 44: schulkern.core.v1.ContactListService.GetClassList:output_type -> schulkern.core.v1.GetClassListResponse
-	19, // 45: schulkern.core.v1.ContactListService.ExportClassListPdf:output_type -> schulkern.core.v1.ExportClassListPdfResponse
-	37, // 46: schulkern.core.v1.ContactListService.GetCoachList:output_type -> schulkern.core.v1.GetCoachListResponse
-	41, // 47: schulkern.core.v1.ContactListService.ExportCoachListPdf:output_type -> schulkern.core.v1.ExportCoachListPdfResponse
-	21, // 48: schulkern.core.v1.ContactListService.GetContactPersons:output_type -> schulkern.core.v1.GetContactPersonsResponse
-	23, // 49: schulkern.core.v1.ContactListService.SetGuardianRole:output_type -> schulkern.core.v1.SetGuardianRoleResponse
-	32, // 50: schulkern.core.v1.ContactListService.GetRoleHolders:output_type -> schulkern.core.v1.GetRoleHoldersResponse
-	35, // 51: schulkern.core.v1.ContactListService.ClearContactRole:output_type -> schulkern.core.v1.ClearContactRoleResponse
-	26, // 52: schulkern.core.v1.ContactListService.GetContactRoles:output_type -> schulkern.core.v1.GetContactRolesResponse
-	28, // 53: schulkern.core.v1.ContactListService.SaveContactRoles:output_type -> schulkern.core.v1.SaveContactRolesResponse
-	30, // 54: schulkern.core.v1.ContactListService.SaveContactListSettings:output_type -> schulkern.core.v1.SaveContactListSettingsResponse
-	41, // [41:55] is the sub-list for method output_type
-	27, // [27:41] is the sub-list for method input_type
-	27, // [27:27] is the sub-list for extension type_name
-	27, // [27:27] is the sub-list for extension extendee
-	0,  // [0:27] is the sub-list for field type_name
+	45, // 12: schulkern.core.v1.ExportPhoneListRequest.search:type_name -> schulkern.common.v1.ListSearch
+	14, // 13: schulkern.core.v1.ExportPhoneListResponse.file:type_name -> schulkern.core.v1.ListFile
+	6,  // 14: schulkern.core.v1.GetClassListResponse.head:type_name -> schulkern.core.v1.ListHead
+	1,  // 15: schulkern.core.v1.GetClassListResponse.years:type_name -> schulkern.core.v1.ListPlace
+	17, // 16: schulkern.core.v1.GetClassListResponse.children:type_name -> schulkern.core.v1.ClassListChild
+	45, // 17: schulkern.core.v1.ExportClassListPdfRequest.search:type_name -> schulkern.common.v1.ListSearch
+	14, // 18: schulkern.core.v1.ExportClassListPdfResponse.file:type_name -> schulkern.core.v1.ListFile
+	9,  // 19: schulkern.core.v1.GetContactPersonsResponse.persons:type_name -> schulkern.core.v1.ContactPerson
+	24, // 20: schulkern.core.v1.GetContactPersonsResponse.roles:type_name -> schulkern.core.v1.ContactRole
+	24, // 21: schulkern.core.v1.GetContactRolesResponse.roles:type_name -> schulkern.core.v1.ContactRole
+	24, // 22: schulkern.core.v1.SaveContactRolesRequest.roles:type_name -> schulkern.core.v1.ContactRole
+	33, // 23: schulkern.core.v1.GetRoleHoldersResponse.holders:type_name -> schulkern.core.v1.RoleHolder
+	6,  // 24: schulkern.core.v1.GetCoachListResponse.head:type_name -> schulkern.core.v1.ListHead
+	1,  // 25: schulkern.core.v1.GetCoachListResponse.years:type_name -> schulkern.core.v1.ListPlace
+	38, // 26: schulkern.core.v1.GetCoachListResponse.coaches:type_name -> schulkern.core.v1.ListCoach
+	39, // 27: schulkern.core.v1.GetCoachListResponse.children:type_name -> schulkern.core.v1.CoachListChild
+	45, // 28: schulkern.core.v1.ExportCoachListPdfRequest.search:type_name -> schulkern.common.v1.ListSearch
+	14, // 29: schulkern.core.v1.ExportCoachListPdfResponse.file:type_name -> schulkern.core.v1.ListFile
+	4,  // 30: schulkern.core.v1.ContactListService.GetPhoneList:input_type -> schulkern.core.v1.GetPhoneListRequest
+	10, // 31: schulkern.core.v1.ContactListService.SetListScope:input_type -> schulkern.core.v1.SetListScopeRequest
+	12, // 32: schulkern.core.v1.ContactListService.ExportPhoneList:input_type -> schulkern.core.v1.ExportPhoneListRequest
+	15, // 33: schulkern.core.v1.ContactListService.GetClassList:input_type -> schulkern.core.v1.GetClassListRequest
+	18, // 34: schulkern.core.v1.ContactListService.ExportClassListPdf:input_type -> schulkern.core.v1.ExportClassListPdfRequest
+	36, // 35: schulkern.core.v1.ContactListService.GetCoachList:input_type -> schulkern.core.v1.GetCoachListRequest
+	40, // 36: schulkern.core.v1.ContactListService.ExportCoachListPdf:input_type -> schulkern.core.v1.ExportCoachListPdfRequest
+	20, // 37: schulkern.core.v1.ContactListService.GetContactPersons:input_type -> schulkern.core.v1.GetContactPersonsRequest
+	22, // 38: schulkern.core.v1.ContactListService.SetGuardianRole:input_type -> schulkern.core.v1.SetGuardianRoleRequest
+	31, // 39: schulkern.core.v1.ContactListService.GetRoleHolders:input_type -> schulkern.core.v1.GetRoleHoldersRequest
+	34, // 40: schulkern.core.v1.ContactListService.ClearContactRole:input_type -> schulkern.core.v1.ClearContactRoleRequest
+	25, // 41: schulkern.core.v1.ContactListService.GetContactRoles:input_type -> schulkern.core.v1.GetContactRolesRequest
+	27, // 42: schulkern.core.v1.ContactListService.SaveContactRoles:input_type -> schulkern.core.v1.SaveContactRolesRequest
+	29, // 43: schulkern.core.v1.ContactListService.SaveContactListSettings:input_type -> schulkern.core.v1.SaveContactListSettingsRequest
+	5,  // 44: schulkern.core.v1.ContactListService.GetPhoneList:output_type -> schulkern.core.v1.GetPhoneListResponse
+	11, // 45: schulkern.core.v1.ContactListService.SetListScope:output_type -> schulkern.core.v1.SetListScopeResponse
+	13, // 46: schulkern.core.v1.ContactListService.ExportPhoneList:output_type -> schulkern.core.v1.ExportPhoneListResponse
+	16, // 47: schulkern.core.v1.ContactListService.GetClassList:output_type -> schulkern.core.v1.GetClassListResponse
+	19, // 48: schulkern.core.v1.ContactListService.ExportClassListPdf:output_type -> schulkern.core.v1.ExportClassListPdfResponse
+	37, // 49: schulkern.core.v1.ContactListService.GetCoachList:output_type -> schulkern.core.v1.GetCoachListResponse
+	41, // 50: schulkern.core.v1.ContactListService.ExportCoachListPdf:output_type -> schulkern.core.v1.ExportCoachListPdfResponse
+	21, // 51: schulkern.core.v1.ContactListService.GetContactPersons:output_type -> schulkern.core.v1.GetContactPersonsResponse
+	23, // 52: schulkern.core.v1.ContactListService.SetGuardianRole:output_type -> schulkern.core.v1.SetGuardianRoleResponse
+	32, // 53: schulkern.core.v1.ContactListService.GetRoleHolders:output_type -> schulkern.core.v1.GetRoleHoldersResponse
+	35, // 54: schulkern.core.v1.ContactListService.ClearContactRole:output_type -> schulkern.core.v1.ClearContactRoleResponse
+	26, // 55: schulkern.core.v1.ContactListService.GetContactRoles:output_type -> schulkern.core.v1.GetContactRolesResponse
+	28, // 56: schulkern.core.v1.ContactListService.SaveContactRoles:output_type -> schulkern.core.v1.SaveContactRolesResponse
+	30, // 57: schulkern.core.v1.ContactListService.SaveContactListSettings:output_type -> schulkern.core.v1.SaveContactListSettingsResponse
+	44, // [44:58] is the sub-list for method output_type
+	30, // [30:44] is the sub-list for method input_type
+	30, // [30:30] is the sub-list for extension type_name
+	30, // [30:30] is the sub-list for extension extendee
+	0,  // [0:30] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_core_v1_lists_proto_init() }

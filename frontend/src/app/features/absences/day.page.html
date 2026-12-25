@@ -75,6 +75,9 @@
   }
 </div>
 
+@if (of() > 0) {
+  <sk-people-search [search]="search" [shown]="children()" [of]="of()" />
+}
 <sk-save-note okId="absences.saved" badId="absences.notSaved" [saved]="saved()" />
 @if (rows().length > 0) {
   <ul class="sk-list" [attr.aria-label]="i18n.t('absences.title')">
@@ -118,7 +121,7 @@
   </ul>
 } @else if (list()?.noSchool) {
   <p class="sk-empty" data-e2e="absences.day.noSchool">{{ i18n.t('absences.day.noSchool') }}</p>
-} @else if (list()) {
+} @else if (list() && !search.on()) {
   <p class="sk-empty" data-e2e="absences.day.none">{{ i18n.t('absences.day.none') }}</p>
 }
 @if (list() && !office()) {

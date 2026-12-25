@@ -156,7 +156,14 @@
 
   <section class="sk-vstack" aria-labelledby="od-part-title">
     <h2 class="sk-h3" id="od-part-title">{{ i18n.t('epochs.od.participants') }}</h2>
-    @if (roster()!.participants.length > 0) {
+    @if (roster()!.participants.length + roster()!.waitlist.length > 0) {
+      <sk-people-search
+        [search]="search"
+        [shown]="participants().length + waiting().length"
+        [of]="roster()!.participants.length + roster()!.waitlist.length"
+      />
+    }
+    @if (participants().length > 0) {
       <table class="sk-table sk-table--cards" data-e2e="offeringDetail.participants">
         <thead>
           <tr>
@@ -167,7 +174,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (p of roster()!.participants; track p.enrolmentId) {
+          @for (p of participants(); track p.enrolmentId) {
             <tr data-e2e="offeringDetail.participant">
               <td data-e2e="offeringDetail.participant.name">{{ p.name }}</td>
               <td [attr.data-label]="i18n.t('epochs.od.col.class')">{{ p.className }}</td>
@@ -195,7 +202,7 @@
           }
         </tbody>
       </table>
-    } @else {
+    } @else if (roster()!.participants.length === 0) {
       <div class="sk-sm sk-muted" data-e2e="offeringDetail.noParticipants">
         {{ i18n.t('epochs.od.noParticipants') }}
       </div>
@@ -214,7 +221,7 @@
         <div class="sk-sm" role="status" data-e2e="offeringDetail.drawStatus">{{ drawStatus() }}</div>
       }
       <ol class="sk-list-plain" data-e2e="offeringDetail.waitlist">
-        @for (q of roster()!.waitlist; track q.enrolmentId) {
+        @for (q of waiting(); track q.enrolmentId) {
           <li class="sk-row" data-e2e="offeringDetail.waitlist.row">
             <span
               class="sk-rank sk-rank--soft"

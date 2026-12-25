@@ -7,7 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../google/protobuf/timestamp";
-import { LocalDate } from "../../common/v1/types";
+import { ListSearch, LocalDate } from "../../common/v1/types";
 import { ListFile, ListHead } from "../../core/v1/lists";
 import { Role, roleFromJSON, roleToJSON } from "../../core/v1/session";
 import { HealthStudent, SealedText } from "./health";
@@ -246,6 +246,8 @@ export interface PrintDiagnosesRequest {
   levelId: string;
   /** The children on the screen (UUIDs); each has to belong to the site and the level. */
   studentIds: string[];
+  /** The search on the page, unset for none; only its word is read, because student_ids are the children it left. */
+  search: ListSearch | undefined;
 }
 
 /** A piece of the file. */
@@ -2431,7 +2433,7 @@ export const DiagnosisRow: MessageFns<DiagnosisRow> = {
 };
 
 function createBasePrintDiagnosesRequest(): PrintDiagnosesRequest {
-  return { siteId: "", levelId: "", studentIds: [] };
+  return { siteId: "", levelId: "", studentIds: [], search: undefined };
 }
 
 export const PrintDiagnosesRequest: MessageFns<PrintDiagnosesRequest> = {
@@ -2444,6 +2446,9 @@ export const PrintDiagnosesRequest: MessageFns<PrintDiagnosesRequest> = {
     }
     for (const v of message.studentIds) {
       writer.uint32(26).string(v!);
+    }
+    if (message.search !== undefined) {
+      ListSearch.encode(message.search, writer.uint32(34).fork()).join();
     }
     return writer;
   },
@@ -2485,6 +2490,14 @@ export const PrintDiagnosesRequest: MessageFns<PrintDiagnosesRequest> = {
             message.studentIds.push(reader.string());
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.search = ListSearch.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2514,6 +2527,7 @@ export const PrintDiagnosesRequest: MessageFns<PrintDiagnosesRequest> = {
         : globalThis.Array.isArray(object?.student_ids)
         ? object.student_ids.map((e: any) => globalThis.String(e))
         : [],
+      search: isSet(object.search) ? ListSearch.fromJSON(object.search) : undefined,
     };
   },
 
@@ -2528,6 +2542,9 @@ export const PrintDiagnosesRequest: MessageFns<PrintDiagnosesRequest> = {
     if (message.studentIds?.length) {
       obj.studentIds = message.studentIds;
     }
+    if (message.search !== undefined) {
+      obj.search = ListSearch.toJSON(message.search);
+    }
     return obj;
   },
 
@@ -2539,6 +2556,9 @@ export const PrintDiagnosesRequest: MessageFns<PrintDiagnosesRequest> = {
     message.siteId = object.siteId ?? "";
     message.levelId = object.levelId ?? "";
     message.studentIds = object.studentIds?.map((e) => e) || [];
+    message.search = (object.search !== undefined && object.search !== null)
+      ? ListSearch.fromPartial(object.search)
+      : undefined;
     return message;
   },
 };

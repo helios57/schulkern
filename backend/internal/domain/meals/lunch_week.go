@@ -23,6 +23,7 @@ type lunchWeek struct {
 	days      []listDay
 	noNumbers bool
 	ask       string
+	search    lists.Search
 }
 
 const (
@@ -67,7 +68,7 @@ func (w *lunchWeek) column(d listDay) (out []row) {
 	case !w.noNumbers:
 		out = append(out, row{w.t(i18n.LunchWeekPortions, map[string]string{"n": strconv.Itoa(d.portions)}), true})
 	}
-	if w.levelID != "" && d.served && !w.noNumbers {
+	if w.levelID != "" && d.served && !w.noNumbers && !w.search.On() {
 		// Only the children of a level stand below, the number is everybody's.
 		of := i18n.LunchWeekOfAll
 		if w.site != "" {
@@ -123,7 +124,7 @@ func (w *lunchWeek) render() []byte {
 			if w.site != "" {
 				title += " " + w.site
 			}
-			y = page.Header(title, w.look.School.Name+" · "+w.t(i18n.LunchWeekOf, map[string]string{"date": w.monday.Format("02.01.2006")}), lh)
+			y = page.Header(title, w.look.School.Name+" · "+strings.TrimSuffix(w.t(i18n.LunchWeekOf, map[string]string{"date": w.monday.Format("02.01.2006")})+" · "+w.search.Line(w.look.Locale), " · "), lh)
 			if w.noNumbers {
 				for _, t := range pdf.Wrap(w.t(i18n.LunchWeekAsk, map[string]string{"name": w.ask}), lunchWidth, 9, true, 0) {
 					page.TextIn(true, 9, pdf.Margin, y-9, lunchWidth, t)

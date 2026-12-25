@@ -4,6 +4,7 @@ syntax = "proto3";
 
 package schulkern.comm.v1;
 
+import "schulkern/common/v1/types.proto";
 import "google/protobuf/timestamp.proto";
 import "schulkern/core/v1/lists.proto";
 import "schulkern/core/v1/session.proto";
@@ -140,6 +141,8 @@ message ExportPhoneListPdfRequest {
   string level_id = 3;
   // The view she calls in, when she has several.
   optional schulkern.core.v1.Role view = 4;
+  // The search on the page, unset for none.
+  schulkern.common.v1.ListSearch search = 5;
 }
 
 // The PDF.

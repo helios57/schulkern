@@ -69,6 +69,10 @@
       (epochPick)="pickEpoch($event)"
     />
 
+    @if (size(d.statistics) > 0) {
+      <sk-people-search [search]="search" [shown]="size(statistics())" [of]="size(d.statistics)" />
+    }
+
     @if (printable()) {
       <div class="sk-actions" data-e2e="cr.pdfs">
         <sk-print-button
@@ -199,7 +203,7 @@
           <span><span class="sk-key sk-key--tick" aria-hidden="true"></span>{{ i18n.t('reports.legend.target') }}</span>
         </div>
       </section>
-    } @else if (feedback().length === 0) {
+    } @else if (feedback().length === 0 && !search.on()) {
       <div class="sk-empty sk-rp-empty" data-e2e="cr.empty">
         <div class="sk-strong">{{ i18n.t('reports.stat.none') }}</div>
       </div>

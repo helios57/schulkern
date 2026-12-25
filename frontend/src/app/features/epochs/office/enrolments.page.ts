@@ -9,6 +9,8 @@ import {
   untracked,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { PeopleSearch } from '../../../core/lists/people-search';
+import { ListSearch } from '../../../core/lists/search';
 import { SingleFlight } from '../../../core/rpc/single-flight';
 import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { PlanReminder, StudentWithoutPlan } from '../../../../gen/schulkern/epochs/v1/enrolments';
@@ -47,7 +49,7 @@ import { STATE_LOOK, rangeText } from './epochs';
  */
 @Component({
   selector: 'sk-enrolments-page',
-  imports: [RouterLink, Button, CancelPanel, Chip, Icon, BackLink],
+  imports: [BackLink, Button, CancelPanel, Chip, Icon, PeopleSearch, RouterLink],
   templateUrl: './enrolments.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,6 +77,7 @@ export class EnrolmentsPage {
   protected readonly confirmed = signal(0);
   protected readonly submitted = signal(0);
   protected readonly without = signal<readonly StudentWithoutPlan[]>([]);
+  protected readonly found = computed(() => this.search.find(this.without(), (w) => [w.name, this.whoText(w)]));
   protected readonly overbooked = signal(0);
   /** The newest reminder of the epoch (UJ-02.S5) and the state of the button. */
   protected readonly reminder = signal<PlanReminder | undefined>(undefined);
@@ -107,6 +110,7 @@ export class EnrolmentsPage {
     return r ? reminderText(this.i18n, r) : this.i18n.t('epochs.enrol.remind.note');
   });
   protected readonly loaded = signal(false);
+  protected readonly search = new ListSearch();
   protected readonly failed = signal(false);
   /** Set when the page goes: a late answer must not name a route for a page that is gone. */
   private destroyed = false;

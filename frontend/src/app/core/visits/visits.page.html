@@ -176,7 +176,10 @@
   (reload)="reload()"
 />
 
-@if (answer()) {
+@if (answer(); as a) {
+  @if (a.visits.length > 0) {
+    <sk-people-search [search]="search" by="names" [shown]="visits().length" [of]="a.visits.length" />
+  }
   @for (d of days(); track d.id) {
     <section class="sk-vstack" [attr.aria-label]="d.name" data-e2e="visits.dayOf">
       <h2 class="sk-h3 sk-m0">{{ d.name }}</h2>
@@ -202,7 +205,9 @@
       </ul>
     </section>
   } @empty {
-    <div class="sk-card sk-empty" data-e2e="visits.none">{{ i18n.t('visits.none') }}</div>
+    @if (!search.on()) {
+      <div class="sk-card sk-empty" data-e2e="visits.none">{{ i18n.t('visits.none') }}</div>
+    }
   }
   <p class="sk-xs sk-muted sk-m0">{{ i18n.t('visits.deleted.short') }}</p>
 }

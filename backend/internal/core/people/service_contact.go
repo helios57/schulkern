@@ -111,11 +111,12 @@ const classListLimit = 100000
 // ClassListFilter is what an export of the class list records in the audit trail: the filters as
 // the office chose them (names, not IDs) and the number of rows.
 type ClassListFilter struct {
-	Class  string `json:"class,omitempty"`
-	Site   string `json:"site,omitempty"`
-	Query  string `json:"query,omitempty"`
-	Status string `json:"status,omitempty"`
-	Rows   int    `json:"rows"`
+	Class string `json:"class,omitempty"`
+	Site  string `json:"site,omitempty"`
+	// Searched: the page was searched. For what stands nowhere (REQ-CUST-GOV-078).
+	Searched bool   `json:"searched,omitempty"`
+	Status   string `json:"status,omitempty"`
+	Rows     int    `json:"rows"`
 }
 
 // ExportClassList returns the class list of the filtered students and audits the export. It holds
@@ -143,7 +144,7 @@ func (s *Service) ExportClassList(ctx context.Context, req *corev1.ExportClassLi
 		if out.Rows, err = classList(ctx, tx, today, rows); err != nil {
 			return err
 		}
-		filter := ClassListFilter{Query: strings.TrimSpace(req.GetQuery()), Status: string(statusOf(req.GetStatus())), Rows: len(out.Rows)}
+		filter := ClassListFilter{Searched: strings.TrimSpace(req.GetQuery()) != "", Status: string(statusOf(req.GetStatus())), Rows: len(out.Rows)}
 		if err := tx.QueryRow(ctx, `
 			SELECT coalesce((SELECT name FROM classes WHERE class_id = NULLIF($1, '')::uuid), ''),
 			       coalesce((SELECT name FROM sites WHERE site_id = NULLIF($2, '')::uuid), '')`,

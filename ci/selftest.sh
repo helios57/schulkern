@@ -332,6 +332,17 @@ sed '/imports:/,/]/s/DateDots,//' "$T/$AWAY.ts" > "$T/away.planted" && mv "$T/aw
 must_fail "a template with skDate without its directive" 'away-card\.ts: a template with skDate' node "$DATES"
 restore "$AWAY.ts"
 
+# --- the lists with people (frontend/scripts/check-lists.mjs) ---------------------------------------
+LISTS="$T/frontend/scripts/check-lists.mjs"
+must_pass "the lists with people" node "$LISTS"
+echo 'export const planted = 1;' > "$T/frontend/src/app/core/people/planted.page.ts"
+must_fail "a new page that says nothing about people" 'core/people/planted\.page\.ts is new' node "$LISTS"
+rm "$T/frontend/src/app/core/people/planted.page.ts"
+VISITS=frontend/src/app/core/visits/visits.page.html
+sed 's/<sk-people-search/<sk-planted/' "$T/$VISITS" > "$T/visits.planted" && mv "$T/visits.planted" "$T/$VISITS"
+must_fail "a list with people without the search field" 'visits\.page lists people and has no search field' node "$LISTS"
+restore "$VISITS"
+
 # --- generated stylesheets (frontend/scripts/port-sk-css.mjs --check) ----------------------------
 must_pass "generated stylesheets" node "$T/frontend/scripts/port-sk-css.mjs" --check
 TOKENS=frontend/src/styles/tokens.css

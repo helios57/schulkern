@@ -73,6 +73,8 @@ message LunchPerson {
   repeated KitchenTag tags = 7;
   // For the office: she is registered on a weekday on which her week has no midday.
   bool no_midday = 8;
+  // What names this row in the search of a file (ListSearch), and nothing else.
+  string id = 9;
 }
 
 // People who eat, or who bring their own food.
@@ -165,6 +167,8 @@ message ExportLunchWeekRequest {
   string site_id = 2;
   // The level of the children; empty for all.
   string level_id = 3;
+  // The search on the page, unset for none.
+  schulkern.common.v1.ListSearch search = 4;
 }
 
 // A piece of the file.

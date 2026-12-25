@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { ContractCheck, FamilyChangeServiceDefinition } from '../../../gen/schulkern/core/v1/family_changes';
+import { PeopleSearch } from '../lists/people-search';
+import { ListSearch } from '../lists/search';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
@@ -18,7 +20,7 @@ export const FAMILY_CHANGES_EVENT = 'schulkern.core.v1.FamilyChangesChanged';
  */
 @Component({
   selector: 'sk-family-changes-page',
-  imports: [Button, Chip, Icon],
+  imports: [Button, Chip, Icon, PeopleSearch],
   templateUrl: './family-changes.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,6 +32,10 @@ export class FamilyChangesPage {
   protected readonly day = numericDate;
   protected readonly at = zurichDateTime;
   protected readonly contracts = signal<readonly ContractCheck[] | null>(null);
+  protected readonly search = new ListSearch();
+  protected readonly shown = computed(() =>
+    this.search.find(this.contracts() ?? [], (c) => [c.studentName, c.guardianName]),
+  );
   protected readonly failed = signal(false);
   protected readonly busy = signal('');
   protected readonly notSaved = signal('');

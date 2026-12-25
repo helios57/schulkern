@@ -194,7 +194,7 @@ describe('the page of the coach list', () => {
     await p.act(p.all('coaches.paged')[0]!);
     await p.act(p.all('coaches.coach')[0]!, 'petra');
     await p.act(p.all('coaches.pdf')[0]!);
-    expect(p.calls).toEqual([['pdf', 'y1', { siteId: '', levelId: '' }, 'petra', true]]);
+    expect(p.calls).toEqual([['pdf', 'y1', { siteId: '', levelId: '' }, 'petra', true, undefined]]);
     expect(p.all('coaches.notPrinted')).toHaveLength(1);
   });
 });

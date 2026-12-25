@@ -8,6 +8,8 @@ import {
   StudentMeals,
 } from '../../../gen/schulkern/meals/v1/meals';
 import { Role } from '../../../gen/schulkern/core/v1/session';
+import { PeopleSearch } from '../../core/lists/people-search';
+import { ListSearch } from '../../core/lists/search';
 import { I18n } from '../../core/i18n/i18n';
 import { checked, value } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
@@ -28,7 +30,7 @@ import { StudentMealsView } from './student-meals';
  */
 @Component({
   selector: 'sk-office-meals-page',
-  imports: [Button, Chip, Field, Icon, Input, MealForm, MealsTabs, SaveNote, StudentMealsView],
+  imports: [Button, Chip, Field, Icon, Input, MealForm, MealsTabs, PeopleSearch, SaveNote, StudentMealsView],
   templateUrl: './office.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,7 +49,7 @@ export class OfficeMealsPage {
   protected readonly detail = signal<GetStudentMealsResponse | undefined>(undefined);
   protected readonly failed = signal(false);
   protected readonly picked = signal('');
-  protected readonly search = signal('');
+  protected readonly search = new ListSearch();
   /** The site the list is limited to; empty for all. */
   protected readonly site = signal('');
   /** *Nur «Wochentage bestätigen»* (slice 3A.7), on offer while there is such a subscription. */
@@ -71,17 +73,14 @@ export class OfficeMealsPage {
     return sites.length > 1 ? sites : [];
   });
 
-  protected readonly rows = computed(() => {
-    const q = this.search().trim().toLowerCase();
+  protected readonly placed = computed(() => {
     const site = this.site();
     const open = this.onlyOpen() && this.someOpen();
     return this.all().filter(
-      (r) =>
-        this.name(r).toLowerCase().includes(q) &&
-        (!site || r.subscription?.siteId === site) &&
-        (!open || r.subscription?.weekdaysUnconfirmed),
+      (r) => (!site || r.subscription?.siteId === site) && (!open || r.subscription?.weekdaysUnconfirmed),
     );
   });
+  protected readonly rows = computed(() => this.search.find(this.placed(), (r) => [this.name(r), r.className]));
   protected readonly title = computed(() => {
     const n = this.rows().length;
     return this.i18n.t(n === 1 ? 'meals.list.one' : 'meals.list.many', { n });

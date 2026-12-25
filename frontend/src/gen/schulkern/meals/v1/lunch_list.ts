@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
-import { LocalDate } from "../../common/v1/types";
+import { ListSearch, LocalDate } from "../../common/v1/types";
 import { KitchenTag, MealMenu, mealMenuFromJSON, mealMenuToJSON } from "./meals";
 
 export const protobufPackage = "schulkern.meals.v1";
@@ -186,6 +186,8 @@ export interface LunchPerson {
   tags: KitchenTag[];
   /** For the office: she is registered on a weekday on which her week has no midday. */
   noMidday: boolean;
+  /** What names this row in the search of a file (ListSearch), and nothing else. */
+  id: string;
 }
 
 /** People who eat, or who bring their own food. */
@@ -288,6 +290,8 @@ export interface ExportLunchWeekRequest {
   siteId: string;
   /** The level of the children; empty for all. */
   levelId: string;
+  /** The search on the page, unset for none. */
+  search: ListSearch | undefined;
 }
 
 /** A piece of the file. */
@@ -299,7 +303,7 @@ export interface ExportLunchWeekResponse {
 }
 
 function createBaseLunchPerson(): LunchPerson {
-  return { name: "", siteId: "", note: 0, from: "", until: "", menu: 0, tags: [], noMidday: false };
+  return { name: "", siteId: "", note: 0, from: "", until: "", menu: 0, tags: [], noMidday: false, id: "" };
 }
 
 export const LunchPerson: MessageFns<LunchPerson> = {
@@ -327,6 +331,9 @@ export const LunchPerson: MessageFns<LunchPerson> = {
     }
     if (message.noMidday !== false) {
       writer.uint32(64).bool(message.noMidday);
+    }
+    if (message.id !== "") {
+      writer.uint32(74).string(message.id);
     }
     return writer;
   },
@@ -408,6 +415,14 @@ export const LunchPerson: MessageFns<LunchPerson> = {
             message.noMidday = reader.bool();
             continue;
           }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -438,6 +453,7 @@ export const LunchPerson: MessageFns<LunchPerson> = {
         : isSet(object.no_midday)
         ? globalThis.Boolean(object.no_midday)
         : false,
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
     };
   },
 
@@ -467,6 +483,9 @@ export const LunchPerson: MessageFns<LunchPerson> = {
     if (message.noMidday !== false) {
       obj.noMidday = message.noMidday;
     }
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
     return obj;
   },
 
@@ -483,6 +502,7 @@ export const LunchPerson: MessageFns<LunchPerson> = {
     message.menu = object.menu ?? 0;
     message.tags = object.tags?.map((e) => KitchenTag.fromPartial(e)) || [];
     message.noMidday = object.noMidday ?? false;
+    message.id = object.id ?? "";
     return message;
   },
 };
@@ -1324,7 +1344,7 @@ export const GetLunchListResponse: MessageFns<GetLunchListResponse> = {
 };
 
 function createBaseExportLunchWeekRequest(): ExportLunchWeekRequest {
-  return { day: undefined, siteId: "", levelId: "" };
+  return { day: undefined, siteId: "", levelId: "", search: undefined };
 }
 
 export const ExportLunchWeekRequest: MessageFns<ExportLunchWeekRequest> = {
@@ -1337,6 +1357,9 @@ export const ExportLunchWeekRequest: MessageFns<ExportLunchWeekRequest> = {
     }
     if (message.levelId !== "") {
       writer.uint32(26).string(message.levelId);
+    }
+    if (message.search !== undefined) {
+      ListSearch.encode(message.search, writer.uint32(34).fork()).join();
     }
     return writer;
   },
@@ -1378,6 +1401,14 @@ export const ExportLunchWeekRequest: MessageFns<ExportLunchWeekRequest> = {
             message.levelId = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.search = ListSearch.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1403,6 +1434,7 @@ export const ExportLunchWeekRequest: MessageFns<ExportLunchWeekRequest> = {
         : isSet(object.level_id)
         ? globalThis.String(object.level_id)
         : "",
+      search: isSet(object.search) ? ListSearch.fromJSON(object.search) : undefined,
     };
   },
 
@@ -1417,6 +1449,9 @@ export const ExportLunchWeekRequest: MessageFns<ExportLunchWeekRequest> = {
     if (message.levelId !== "") {
       obj.levelId = message.levelId;
     }
+    if (message.search !== undefined) {
+      obj.search = ListSearch.toJSON(message.search);
+    }
     return obj;
   },
 
@@ -1428,6 +1463,9 @@ export const ExportLunchWeekRequest: MessageFns<ExportLunchWeekRequest> = {
     message.day = (object.day !== undefined && object.day !== null) ? LocalDate.fromPartial(object.day) : undefined;
     message.siteId = object.siteId ?? "";
     message.levelId = object.levelId ?? "";
+    message.search = (object.search !== undefined && object.search !== null)
+      ? ListSearch.fromPartial(object.search)
+      : undefined;
     return message;
   },
 };

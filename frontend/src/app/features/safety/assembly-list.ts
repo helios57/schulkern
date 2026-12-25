@@ -17,6 +17,8 @@ import {
   EvacuationPerson,
   EvacuationState,
 } from '../../../gen/schulkern/safety/v1/evacuation';
+import { PeopleSearch } from '../../core/lists/people-search';
+import { ListSearch } from '../../core/lists/search';
 import { I18n } from '../../core/i18n/i18n';
 import { value } from '../../core/people/labels';
 import { Button } from '../../ui/button';
@@ -60,7 +62,7 @@ function placeOf(p: EvacuationPerson): Place {
  */
 @Component({
   selector: 'sk-assembly-list',
-  imports: [Button, Field, Icon, Input, NgTemplateOutlet],
+  imports: [Button, Field, Icon, Input, NgTemplateOutlet, PeopleSearch],
   templateUrl: './assembly-list.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -68,6 +70,7 @@ export class AssemblyList {
   protected readonly i18n = inject(I18n);
   protected readonly desk = inject(AlarmDesk);
   protected readonly value = value;
+  protected readonly search = new ListSearch();
 
   readonly view = input.required<AlarmView>();
   /** Whether what needs the school (ending it, somebody who is there in addition) can be reached from here. */
@@ -113,9 +116,18 @@ export class AssemblyList {
   });
   private readonly shown = computed(() => {
     const level = this.levels().some((l) => l.id === this.levelId()) ? this.levelId() : '';
-    return this.all()
-      .filter((p) => !level || p.levelId === level)
+    return this.search
+      .find(
+        this.all().filter((p) => !level || p.levelId === level),
+        (p) => [p.name, p.fullName, p.className],
+      )
       .map((p): Row => ({ p, id: p.id, name: p.name, meta: metaText(this.i18n, p), place: placeOf(p) }));
+  });
+  /** The number of the missing above stays whole, whatever is searched for: nobody shall think that all are there (REQ-CUST-GOV-078). */
+  protected readonly found = computed(() => this.shown().length);
+  protected readonly searched = computed(() => {
+    const level = this.levels().some((l) => l.id === this.levelId()) ? this.levelId() : '';
+    return this.numbers() ? this.all().filter((p) => !level || p.levelId === level).length : undefined;
   });
   /** Where everybody stood when she tapped last: the rows keep their places for a moment, so the next tap meets whom she aims at. */
   private readonly held = signal<ReadonlyMap<string, Place> | undefined>(undefined);

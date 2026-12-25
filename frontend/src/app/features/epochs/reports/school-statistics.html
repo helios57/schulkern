@@ -76,6 +76,10 @@
     </div>
   </div>
 
+  @if (!bySubject() && size(d.statistics) > 0) {
+    <sk-people-search [search]="search" [shown]="size(statistics())" [of]="size(d.statistics)" />
+  }
+
   <section class="sk-vstack" aria-labelledby="cr-school">
     <div>
       <h3 class="sk-h3" id="cr-school">
@@ -83,7 +87,7 @@
       </h3>
       <div class="sk-sm sk-muted" role="status" data-e2e="cr.school.count">{{ count() }}</div>
     </div>
-    @if (bySubject() ? subjects().length === 0 : rows().length === 0) {
+    @if (bySubject() ? subjects().length === 0 : rows().length === 0 && !search.on()) {
       <div class="sk-empty sk-rp-empty" data-e2e="cr.school.empty">
         <div class="sk-strong">{{ i18n.t('reports.school.empty') }}</div>
       </div>
@@ -126,7 +130,7 @@
           }
         </tbody>
       </table>
-    } @else {
+    } @else if (rows().length > 0) {
       <table class="sk-table sk-table--cards sk-table--compact" data-e2e="cr.people">
         <thead>
           <tr>

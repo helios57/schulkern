@@ -1,0 +1,10 @@
+{
+  "label": "Search",
+  "children": "Last name, first name or class",
+  "adults": "Last name, first name or role",
+  "all": "Name, class or role",
+  "names": "Last or first name",
+  "found": "{n} of {of}",
+  "none": "Nobody found.",
+  "clear": "Clear the search"
+}

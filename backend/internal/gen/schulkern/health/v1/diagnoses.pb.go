@@ -1215,7 +1215,9 @@ type PrintDiagnosesRequest struct {
 	// The level, empty for all.
 	LevelId string `protobuf:"bytes,2,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
 	// The children on the screen (UUIDs); each has to belong to the site and the level.
-	StudentIds    []string `protobuf:"bytes,3,rep,name=student_ids,json=studentIds,proto3" json:"student_ids,omitempty"`
+	StudentIds []string `protobuf:"bytes,3,rep,name=student_ids,json=studentIds,proto3" json:"student_ids,omitempty"`
+	// The search on the page, unset for none; only its word is read, because student_ids are the children it left.
+	Search        *v11.ListSearch `protobuf:"bytes,4,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1267,6 +1269,13 @@ func (x *PrintDiagnosesRequest) GetLevelId() string {
 func (x *PrintDiagnosesRequest) GetStudentIds() []string {
 	if x != nil {
 		return x.StudentIds
+	}
+	return nil
+}
+
+func (x *PrintDiagnosesRequest) GetSearch() *v11.ListSearch {
+	if x != nil {
+		return x.Search
 	}
 	return nil
 }
@@ -1679,12 +1688,13 @@ const file_schulkern_health_v1_diagnoses_proto_rawDesc = "" +
 	"\awaiting\x18\t \x01(\x05R\awaiting\x127\n" +
 	"\aleft_on\x18\n" +
 	" \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x06leftOn\x12\x10\n" +
-	"\x03own\x18\v \x01(\bR\x03own\"l\n" +
+	"\x03own\x18\v \x01(\bR\x03own\"\xa5\x01\n" +
 	"\x15PrintDiagnosesRequest\x12\x17\n" +
 	"\asite_id\x18\x01 \x01(\tR\x06siteId\x12\x19\n" +
 	"\blevel_id\x18\x02 \x01(\tR\alevelId\x12\x1f\n" +
 	"\vstudent_ids\x18\x03 \x03(\tR\n" +
-	"studentIds\"I\n" +
+	"studentIds\x127\n" +
+	"\x06search\x18\x04 \x01(\v2\x1f.schulkern.common.v1.ListSearchR\x06search\"I\n" +
 	"\x16PrintDiagnosesResponse\x12/\n" +
 	"\x04file\x18\x01 \x01(\v2\x1b.schulkern.core.v1.ListFileR\x04file\"\x1d\n" +
 	"\x1bGetDiagnosisSettingsRequest\"h\n" +
@@ -1757,7 +1767,8 @@ var file_schulkern_health_v1_diagnoses_proto_goTypes = []any{
 	(*timestamppb.Timestamp)(nil),           // 26: google.protobuf.Timestamp
 	(*v11.LocalDate)(nil),                   // 27: schulkern.common.v1.LocalDate
 	(*v1.ListHead)(nil),                     // 28: schulkern.core.v1.ListHead
-	(*v1.ListFile)(nil),                     // 29: schulkern.core.v1.ListFile
+	(*v11.ListSearch)(nil),                  // 29: schulkern.common.v1.ListSearch
+	(*v1.ListFile)(nil),                     // 30: schulkern.core.v1.ListFile
 }
 var file_schulkern_health_v1_diagnoses_proto_depIdxs = []int32{
 	23, // 0: schulkern.health.v1.GetDiagnosisRequest.view:type_name -> schulkern.core.v1.Role
@@ -1775,33 +1786,34 @@ var file_schulkern_health_v1_diagnoses_proto_depIdxs = []int32{
 	24, // 12: schulkern.health.v1.DiagnosisRow.student:type_name -> schulkern.health.v1.HealthStudent
 	25, // 13: schulkern.health.v1.DiagnosisRow.text:type_name -> schulkern.health.v1.SealedText
 	27, // 14: schulkern.health.v1.DiagnosisRow.left_on:type_name -> schulkern.common.v1.LocalDate
-	29, // 15: schulkern.health.v1.PrintDiagnosesResponse.file:type_name -> schulkern.core.v1.ListFile
-	26, // 16: schulkern.health.v1.SaveDiagnosisSettingsResponse.saved_at:type_name -> google.protobuf.Timestamp
-	0,  // 17: schulkern.health.v1.DiagnosisService.GetDiagnosis:input_type -> schulkern.health.v1.GetDiagnosisRequest
-	3,  // 18: schulkern.health.v1.DiagnosisService.SaveDiagnosis:input_type -> schulkern.health.v1.SaveDiagnosisRequest
-	5,  // 19: schulkern.health.v1.DiagnosisService.SetDiagnosisConsent:input_type -> schulkern.health.v1.SetDiagnosisConsentRequest
-	7,  // 20: schulkern.health.v1.DiagnosisService.CheckDiagnosisDocument:input_type -> schulkern.health.v1.CheckDiagnosisDocumentRequest
-	9,  // 21: schulkern.health.v1.DiagnosisService.DeleteDiagnosisDocument:input_type -> schulkern.health.v1.DeleteDiagnosisDocumentRequest
-	11, // 22: schulkern.health.v1.DiagnosisService.OpenDiagnosisDocument:input_type -> schulkern.health.v1.OpenDiagnosisDocumentRequest
-	13, // 23: schulkern.health.v1.DiagnosisService.ListDiagnoses:input_type -> schulkern.health.v1.ListDiagnosesRequest
-	16, // 24: schulkern.health.v1.DiagnosisService.PrintDiagnoses:input_type -> schulkern.health.v1.PrintDiagnosesRequest
-	18, // 25: schulkern.health.v1.DiagnosisService.GetDiagnosisSettings:input_type -> schulkern.health.v1.GetDiagnosisSettingsRequest
-	20, // 26: schulkern.health.v1.DiagnosisService.SaveDiagnosisSettings:input_type -> schulkern.health.v1.SaveDiagnosisSettingsRequest
-	1,  // 27: schulkern.health.v1.DiagnosisService.GetDiagnosis:output_type -> schulkern.health.v1.GetDiagnosisResponse
-	4,  // 28: schulkern.health.v1.DiagnosisService.SaveDiagnosis:output_type -> schulkern.health.v1.SaveDiagnosisResponse
-	6,  // 29: schulkern.health.v1.DiagnosisService.SetDiagnosisConsent:output_type -> schulkern.health.v1.SetDiagnosisConsentResponse
-	8,  // 30: schulkern.health.v1.DiagnosisService.CheckDiagnosisDocument:output_type -> schulkern.health.v1.CheckDiagnosisDocumentResponse
-	10, // 31: schulkern.health.v1.DiagnosisService.DeleteDiagnosisDocument:output_type -> schulkern.health.v1.DeleteDiagnosisDocumentResponse
-	12, // 32: schulkern.health.v1.DiagnosisService.OpenDiagnosisDocument:output_type -> schulkern.health.v1.OpenDiagnosisDocumentResponse
-	14, // 33: schulkern.health.v1.DiagnosisService.ListDiagnoses:output_type -> schulkern.health.v1.ListDiagnosesResponse
-	17, // 34: schulkern.health.v1.DiagnosisService.PrintDiagnoses:output_type -> schulkern.health.v1.PrintDiagnosesResponse
-	19, // 35: schulkern.health.v1.DiagnosisService.GetDiagnosisSettings:output_type -> schulkern.health.v1.GetDiagnosisSettingsResponse
-	21, // 36: schulkern.health.v1.DiagnosisService.SaveDiagnosisSettings:output_type -> schulkern.health.v1.SaveDiagnosisSettingsResponse
-	27, // [27:37] is the sub-list for method output_type
-	17, // [17:27] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	29, // 15: schulkern.health.v1.PrintDiagnosesRequest.search:type_name -> schulkern.common.v1.ListSearch
+	30, // 16: schulkern.health.v1.PrintDiagnosesResponse.file:type_name -> schulkern.core.v1.ListFile
+	26, // 17: schulkern.health.v1.SaveDiagnosisSettingsResponse.saved_at:type_name -> google.protobuf.Timestamp
+	0,  // 18: schulkern.health.v1.DiagnosisService.GetDiagnosis:input_type -> schulkern.health.v1.GetDiagnosisRequest
+	3,  // 19: schulkern.health.v1.DiagnosisService.SaveDiagnosis:input_type -> schulkern.health.v1.SaveDiagnosisRequest
+	5,  // 20: schulkern.health.v1.DiagnosisService.SetDiagnosisConsent:input_type -> schulkern.health.v1.SetDiagnosisConsentRequest
+	7,  // 21: schulkern.health.v1.DiagnosisService.CheckDiagnosisDocument:input_type -> schulkern.health.v1.CheckDiagnosisDocumentRequest
+	9,  // 22: schulkern.health.v1.DiagnosisService.DeleteDiagnosisDocument:input_type -> schulkern.health.v1.DeleteDiagnosisDocumentRequest
+	11, // 23: schulkern.health.v1.DiagnosisService.OpenDiagnosisDocument:input_type -> schulkern.health.v1.OpenDiagnosisDocumentRequest
+	13, // 24: schulkern.health.v1.DiagnosisService.ListDiagnoses:input_type -> schulkern.health.v1.ListDiagnosesRequest
+	16, // 25: schulkern.health.v1.DiagnosisService.PrintDiagnoses:input_type -> schulkern.health.v1.PrintDiagnosesRequest
+	18, // 26: schulkern.health.v1.DiagnosisService.GetDiagnosisSettings:input_type -> schulkern.health.v1.GetDiagnosisSettingsRequest
+	20, // 27: schulkern.health.v1.DiagnosisService.SaveDiagnosisSettings:input_type -> schulkern.health.v1.SaveDiagnosisSettingsRequest
+	1,  // 28: schulkern.health.v1.DiagnosisService.GetDiagnosis:output_type -> schulkern.health.v1.GetDiagnosisResponse
+	4,  // 29: schulkern.health.v1.DiagnosisService.SaveDiagnosis:output_type -> schulkern.health.v1.SaveDiagnosisResponse
+	6,  // 30: schulkern.health.v1.DiagnosisService.SetDiagnosisConsent:output_type -> schulkern.health.v1.SetDiagnosisConsentResponse
+	8,  // 31: schulkern.health.v1.DiagnosisService.CheckDiagnosisDocument:output_type -> schulkern.health.v1.CheckDiagnosisDocumentResponse
+	10, // 32: schulkern.health.v1.DiagnosisService.DeleteDiagnosisDocument:output_type -> schulkern.health.v1.DeleteDiagnosisDocumentResponse
+	12, // 33: schulkern.health.v1.DiagnosisService.OpenDiagnosisDocument:output_type -> schulkern.health.v1.OpenDiagnosisDocumentResponse
+	14, // 34: schulkern.health.v1.DiagnosisService.ListDiagnoses:output_type -> schulkern.health.v1.ListDiagnosesResponse
+	17, // 35: schulkern.health.v1.DiagnosisService.PrintDiagnoses:output_type -> schulkern.health.v1.PrintDiagnosesResponse
+	19, // 36: schulkern.health.v1.DiagnosisService.GetDiagnosisSettings:output_type -> schulkern.health.v1.GetDiagnosisSettingsResponse
+	21, // 37: schulkern.health.v1.DiagnosisService.SaveDiagnosisSettings:output_type -> schulkern.health.v1.SaveDiagnosisSettingsResponse
+	28, // [28:38] is the sub-list for method output_type
+	18, // [18:28] is the sub-list for method input_type
+	18, // [18:18] is the sub-list for extension type_name
+	18, // [18:18] is the sub-list for extension extendee
+	0,  // [0:18] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_health_v1_diagnoses_proto_init() }

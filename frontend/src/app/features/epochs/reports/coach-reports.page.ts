@@ -13,10 +13,18 @@ import {
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { foundIn } from './found';
+import { PeopleSearch } from '../../../core/lists/people-search';
+import { ListSearch } from '../../../core/lists/search';
 import { focusAfterRender } from '../../../core/focus';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
-import { GetCoachStatisticsResponse, ReportChoice, ReportState } from '../../../../gen/schulkern/epochs/v1/reports';
+import {
+  GetCoachStatisticsResponse,
+  ReportChoice,
+  ReportState,
+  Statistics,
+} from '../../../../gen/schulkern/epochs/v1/reports';
 import { I18n } from '../../../core/i18n/i18n';
 import { WayBack } from '../../../core/way-back';
 import { SessionStore } from '../../../core/rpc/session.store';
@@ -43,16 +51,17 @@ import { coachLabel, feedbackRows, groupTiles, personRows } from './statistics';
 @Component({
   selector: 'sk-coach-reports-page',
   imports: [
+    Chip,
     CoacheeReport,
     FeedbackTable,
     Icon,
+    PeopleSearch,
     PeriodBar,
     PrintButton,
     ReportFilterBar,
     ReportTiles,
     RouterLink,
     SchoolStatisticsView,
-    Chip,
   ],
   providers: [ReportsApi],
   templateUrl: './coach-reports.page.html',
@@ -67,6 +76,7 @@ export class CoachReportsPage {
 
   protected readonly data = signal<GetCoachStatisticsResponse | undefined>(undefined);
   protected readonly failed = signal(false);
+  protected readonly search = new ListSearch();
   /** The view the person asked for last; `year` is the one on the screen, which changes together with the figures. */
   private readonly wantYear = signal(false);
   protected readonly year = computed(() => !!this.data()?.period && !this.data()?.period?.epochId);
@@ -96,7 +106,9 @@ export class CoachReportsPage {
   private stale = false;
   protected readonly mayNarrow = (): Promise<boolean> => this.mayLeave();
 
-  protected readonly statistics = computed(() => this.data()?.statistics);
+  /** The figures of those whom the search finds; a remark that is being typed keeps its row. */
+  protected readonly statistics = computed(() => foundIn(this.data()?.statistics, this.search, this.year()));
+  protected readonly size = (s: Statistics | undefined) => (s?.rows.length ?? 0) + (s?.feedback.length ?? 0);
   protected readonly coaches = computed(() =>
     (this.data()?.coaches ?? []).map((c) => ({ id: c.userId, label: coachLabel(this.i18n, c) })),
   );
@@ -132,10 +144,11 @@ export class CoachReportsPage {
   protected readonly printable = computed(
     () => !this.planned() && !!this.data()?.coach && this.rows().length + this.feedback().length > 0,
   );
+  private readonly printed = () => this.search.printed([...this.rows(), ...this.feedback()].map((r) => r.id));
   protected readonly groupPdf = (): Promise<ExportFile> =>
-    this.api.overviewPdf(this.coachId(), this.epochId(), this.year(), this.shown());
+    this.api.overviewPdf(this.coachId(), this.epochId(), this.year(), this.shown(), this.printed());
   protected readonly allPdf = (): Promise<ExportFile> =>
-    this.api.allPdf(this.coachId(), this.epochId(), this.year(), this.shown());
+    this.api.allPdf(this.coachId(), this.epochId(), this.year(), this.shown(), this.printed());
   /** The choice of the figures on the screen: while a newer one waits for its answer or for the person, the PDFs are of these. */
   private readonly shown = () => this.data()?.filter?.asked ?? this.asked();
 

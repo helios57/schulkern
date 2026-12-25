@@ -12,6 +12,8 @@ import { RouterLink } from '@angular/router';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
 import { TeacherYear, YearModule } from '../../../../gen/schulkern/epochs/v1/reports';
+import { PeopleSearch } from '../../../core/lists/people-search';
+import { ListSearch } from '../../../core/lists/search';
 import { I18n } from '../../../core/i18n/i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { BackLink } from '../../../core/back-link';
@@ -28,7 +30,7 @@ import { ReportsApi } from './reports.api';
  */
 @Component({
   selector: 'sk-teacher-year-page',
-  imports: [Chip, Icon, PrintButton, RouterLink, BackLink],
+  imports: [BackLink, Chip, Icon, PeopleSearch, PrintButton, RouterLink],
   providers: [ReportsApi],
   templateUrl: './teacher-year.page.html',
   host: { class: 'sk-page' },
@@ -41,11 +43,12 @@ export class TeacherYearPage {
   protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
   protected readonly data = signal<TeacherYear | undefined>(undefined);
   protected readonly failed = signal(false);
+  protected readonly search = new ListSearch();
   private readonly teacher = signal('');
   /** One epoch of the year; empty for all. */
   protected readonly epoch = signal('');
   /** The choice whose list is on the screen. */
-  private shown = { teacher: '', epoch: '' };
+  private last = { teacher: '', epoch: '' };
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   /** Counts the requests, so a slow answer never replaces a newer one. */
   private turn = 0;
@@ -60,13 +63,16 @@ export class TeacherYearPage {
       : this.i18n.t('reports.students.of', { name });
   });
   protected readonly count = computed(() => {
-    const n = this.data()?.students.length ?? 0;
+    const n = this.shown().length;
     return this.i18n.t(n === 1 ? 'reports.school.count.one' : 'reports.school.count', { n });
   });
+  protected readonly shown = computed(() =>
+    this.search.find(this.data()?.students ?? [], (s) => [s.name, s.className, s.coachName]),
+  );
   protected readonly rows = computed(() => {
     const d = this.data();
     const numbers = new Map((d?.epochs ?? []).map((e) => [e.id, e.number]));
-    return (d?.students ?? []).map((s) => ({
+    return this.shown().map((s) => ({
       id: s.studentId,
       name: s.name,
       meta: [s.className, s.coachName ? this.i18n.t('reports.coach', { name: s.coachName }) : '']
@@ -125,18 +131,18 @@ export class TeacherYearPage {
       const answer = await this.api.teacherYear(asked.teacher, asked.epoch);
       if (turn !== this.turn) return;
       this.data.set(answer);
-      this.shown = asked;
+      this.last = asked;
       this.failed.set(false);
     } catch (e) {
       if (turn !== this.turn) return;
       console.warn('the students of the year did not load', e);
       this.failed.set(true);
       // The list on the screen stays, and the choice goes back to it.
-      this.teacher.set(this.shown.teacher);
-      this.epoch.set(this.shown.epoch);
+      this.teacher.set(this.last.teacher);
+      this.epoch.set(this.last.epoch);
       for (const [id, value] of [
         ['ty.teacher', this.teacherId()],
-        ['ty.epoch', this.shown.epoch],
+        ['ty.epoch', this.last.epoch],
       ]) {
         const select = this.host.nativeElement.querySelector<HTMLSelectElement>(`[data-e2e="${id}"]`);
         if (select) select.value = value!;

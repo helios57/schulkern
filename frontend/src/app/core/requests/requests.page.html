@@ -62,8 +62,11 @@
         {{ i18n.t(decided() ? 'requests.emptyDecided' : 'requests.empty') }}
       </p>
     }
+    @if (items().length > 0) {
+      <sk-people-search [search]="search" [shown]="listed().length" [of]="items().length" />
+    }
     <ul class="sk-rq-list">
-      @for (r of items(); track r.id) {
+      @for (r of listed(); track r.id) {
         <li>
           <button
             type="button"

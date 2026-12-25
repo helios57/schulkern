@@ -7978,6 +7978,12 @@
        "ROLE_SCHOOL_ADMIN",
        "ROLE_DPO_AUDITOR"
       ]
+     },
+     {
+      "name": "search",
+      "json": "search",
+      "type": "ListSearch",
+      "description": "The search on the page, unset for none."
      }
     ]
    },
@@ -8004,9 +8010,15 @@
     "listId": "\u003cid from a List... answer\u003e",
     "siteId": "\u003cid from a List... answer\u003e",
     "levelId": "\u003cid from a List... answer\u003e",
-    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e",
+    "search": {
+     "text": "\u003ctext\u003e",
+     "ids": [
+      "\u003cid from a List... answer\u003e"
+     ]
+    }
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"listId\":\"\u003cid from a List... answer\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.PhoneListService/ExportPhoneListPdf"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"listId\":\"\u003cid from a List... answer\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\",\"search\":{\"text\":\"\u003ctext\u003e\",\"ids\":[\"\u003cid from a List... answer\u003e\"]}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.PhoneListService/ExportPhoneListPdf"
   },
   {
    "service": "PhoneListService",
@@ -13227,7 +13239,7 @@
    "name": "ListPeople",
    "path": "/api/v1/schulkern.core.v1.MasterDataService/ListPeople",
    "summary": "One group of people, filtered, sorted by last name, at most limit rows (0, a negative value or more than 500 means 500).",
-   "description": "One group of people, filtered, sorted by last name, at most limit rows (0, a negative value or more than 500 means 500). INVALID_ARGUMENT \"kind\" for a group other than students, guardians or staff, \"class_id\" or \"site_id\" (no UUID). class_id and site_id narrow students only; an unknown ID matches nobody.",
+   "description": "One group of people, filtered, sorted by last name, at most limit rows (0, a negative value or more than 500 means 500). INVALID_ARGUMENT \"kind\" for a group other than students, guardians or staff, \"class_id\" or \"site_id\" (no UUID), \"query\" (too long). class_id and site_id narrow students only; an unknown ID matches nobody.",
    "command": false,
    "template": false,
    "notes": [],
@@ -13250,7 +13262,8 @@
    "reasons": [
     "kind",
     "class_id",
-    "site_id"
+    "site_id",
+    "query"
    ],
    "warningCodes": [],
    "request": {
@@ -13274,7 +13287,7 @@
       "name": "query",
       "json": "query",
       "type": "string",
-      "description": "Part of \"first last\" name, any case; empty for all."
+      "description": "What somebody typed, at most 100 characters; empty for all. Every word is part of the first or last name, of the class of a student or of the name of a role of the staff in the language of the caller; capital letters and accents do not count."
      },
      {
       "name": "class_id",
@@ -23928,6 +23941,12 @@
       "json": "epochId",
       "type": "string",
       "description": "The epoch; empty for the epoch being planned."
+     },
+     {
+      "name": "search",
+      "json": "search",
+      "type": "ListSearch",
+      "description": "The search on the page, unset for none."
      }
     ]
    },
@@ -23946,9 +23965,15 @@
    },
    "example": {
     "coachUserId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "search": {
+     "text": "Beispiel",
+     "ids": [
+      "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+     ]
+    }
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"coachUserId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CoachService/GetWeekOverviewPdf"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"coachUserId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"search\":{\"text\":\"Beispiel\",\"ids\":[\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"]}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CoachService/GetWeekOverviewPdf"
   },
   {
    "service": "CoachService",
@@ -33470,6 +33495,12 @@
       "json": "choice",
       "type": "ReportChoice",
       "description": "The site and the level of the coachees; unset for the choice kept last. Its coach is not read: coach_user_id names her."
+     },
+     {
+      "name": "search",
+      "json": "search",
+      "type": "ListSearch",
+      "description": "The search on the page, unset for none."
      }
     ]
    },
@@ -33495,9 +33526,15 @@
      "siteId": "\u003cid from a List... answer\u003e",
      "levelId": "\u003cid from a List... answer\u003e",
      "coachUserId": "\u003cid from a List... answer\u003e"
+    },
+    "search": {
+     "text": "\u003ctext\u003e",
+     "ids": [
+      "\u003cid from a List... answer\u003e"
+     ]
     }
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"coachUserId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\",\"wholeYear\":\"\u003ctrue or false: ask the person\u003e\",\"yearId\":\"\u003cid from a List... answer\u003e\",\"choice\":{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"coachUserId\":\"\u003cid from a List... answer\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/GetCoachOverviewPdf"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"coachUserId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\",\"wholeYear\":\"\u003ctrue or false: ask the person\u003e\",\"yearId\":\"\u003cid from a List... answer\u003e\",\"choice\":{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"coachUserId\":\"\u003cid from a List... answer\u003e\"},\"search\":{\"text\":\"\u003ctext\u003e\",\"ids\":[\"\u003cid from a List... answer\u003e\"]}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/GetCoachOverviewPdf"
   },
   {
    "service": "ReportService",
@@ -33564,6 +33601,12 @@
       "json": "choice",
       "type": "ReportChoice",
       "description": "The site and the level of the coachees; unset for the choice kept last. Its coach is not read: coach_user_id names her."
+     },
+     {
+      "name": "search",
+      "json": "search",
+      "type": "ListSearch",
+      "description": "The search on the page, unset for none."
      }
     ]
    },
@@ -33589,9 +33632,15 @@
      "siteId": "\u003cid from a List... answer\u003e",
      "levelId": "\u003cid from a List... answer\u003e",
      "coachUserId": "\u003cid from a List... answer\u003e"
+    },
+    "search": {
+     "text": "\u003ctext\u003e",
+     "ids": [
+      "\u003cid from a List... answer\u003e"
+     ]
     }
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"coachUserId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\",\"wholeYear\":\"\u003ctrue or false: ask the person\u003e\",\"yearId\":\"\u003cid from a List... answer\u003e\",\"choice\":{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"coachUserId\":\"\u003cid from a List... answer\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/GetCoachReportsPdf"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"coachUserId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\",\"wholeYear\":\"\u003ctrue or false: ask the person\u003e\",\"yearId\":\"\u003cid from a List... answer\u003e\",\"choice\":{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"coachUserId\":\"\u003cid from a List... answer\u003e\"},\"search\":{\"text\":\"\u003ctext\u003e\",\"ids\":[\"\u003cid from a List... answer\u003e\"]}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/GetCoachReportsPdf"
   },
   {
    "service": "ReportService",
@@ -34101,6 +34150,12 @@
       "json": "choice",
       "type": "ReportChoice",
       "description": "What to narrow the figures to; unset for the choice kept last."
+     },
+     {
+      "name": "search",
+      "json": "search",
+      "type": "ListSearch",
+      "description": "The search on the page, unset for none."
      }
     ]
    },
@@ -34129,9 +34184,15 @@
      "siteId": "\u003cid from a List... answer\u003e",
      "levelId": "\u003cid from a List... answer\u003e",
      "coachUserId": "\u003cid from a List... answer\u003e"
+    },
+    "search": {
+     "text": "\u003ctext\u003e",
+     "ids": [
+      "\u003cid from a List... answer\u003e"
+     ]
     }
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"epochId\":\"\u003cid from a List... answer\u003e\",\"wholeYear\":\"\u003ctrue or false: ask the person\u003e\",\"yearId\":\"\u003cid from a List... answer\u003e\",\"grades\":[\"\u003cnumber\u003e\"],\"bySubject\":\"\u003ctrue or false: ask the person\u003e\",\"choice\":{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"coachUserId\":\"\u003cid from a List... answer\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/GetSchoolStatisticsPdf"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"epochId\":\"\u003cid from a List... answer\u003e\",\"wholeYear\":\"\u003ctrue or false: ask the person\u003e\",\"yearId\":\"\u003cid from a List... answer\u003e\",\"grades\":[\"\u003cnumber\u003e\"],\"bySubject\":\"\u003ctrue or false: ask the person\u003e\",\"choice\":{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"coachUserId\":\"\u003cid from a List... answer\u003e\"},\"search\":{\"text\":\"\u003ctext\u003e\",\"ids\":[\"\u003cid from a List... answer\u003e\"]}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReportService/GetSchoolStatisticsPdf"
   },
   {
    "service": "ReportService",

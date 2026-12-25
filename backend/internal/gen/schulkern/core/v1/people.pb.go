@@ -2057,7 +2057,8 @@ type ListPeopleRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The group to list: students, guardians or staff.
 	Kind PersonKind `protobuf:"varint,1,opt,name=kind,proto3,enum=schulkern.core.v1.PersonKind" json:"kind,omitempty"`
-	// Part of "first last" name, any case; empty for all.
+	// What somebody typed, at most 100 characters; empty for all. Every word is part of the first or last name, of the class of a student or of the name of
+	// a role of the staff in the language of the caller; capital letters and accents do not count.
 	Query string `protobuf:"bytes,2,opt,name=query,proto3" json:"query,omitempty"`
 	// Students only: a class of the current year; empty for all.
 	ClassId string `protobuf:"bytes,3,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`

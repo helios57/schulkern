@@ -47,20 +47,13 @@
         (picked)="kept.pick($event)"
       />
     }
-    <div class="sk-field sk-lp-search">
-      <label class="sk-label" for="lp-q">{{ i18n.t('lists.search.text') }}</label>
-      <input
-        class="sk-input"
-        id="lp-q"
-        #search
-        type="search"
-        autocomplete="off"
-        [placeholder]="i18n.t('lists.search.hint')"
-        [value]="text()"
-        (input)="text.set(value($event))"
-        data-e2e="lists.phones.search"
-      />
-    </div>
+    <sk-people-search
+      class="sk-lp-search"
+      [search]="search"
+      [hint]="i18n.t('lists.search.hint')"
+      [shown]="shown().length"
+      name="lists.phones.search"
+    />
     <div class="sk-field sk-lp-column">
       <label class="sk-label" for="lp-c">{{ i18n.t('lists.search.column') }}</label>
       <select class="sk-input" id="lp-c" (change)="chooseColumn(value($event))" data-e2e="lists.phones.column">
@@ -107,20 +100,17 @@
   } @else {
     <p class="sk-sm sk-muted sk-num sk-m0" role="status" data-e2e="lists.phones.count">{{ count() }}</p>
     @if (shown().length === 0) {
-      <div class="sk-empty" data-e2e="lists.phones.empty">
-        <sk-icon name="search" />
-        <div>{{ i18n.t('lists.notFound') }}</div>
-        <div class="sk-actions">
-          @if (searching()) {
-            <button skButton (click)="clearSearch()" data-e2e="lists.phones.clear">
-              {{ i18n.t('lists.search.clear') }}
-            </button>
+      @if (!search.on() || narrowed()) {
+        <div class="sk-empty" data-e2e="lists.phones.empty">
+          @if (!search.on()) {
+            <sk-icon name="search" />
+            <div>{{ i18n.t('lists.notFound') }}</div>
           }
           @if (narrowed()) {
             <button skButton (click)="showAll()" data-e2e="lists.phones.showAll">{{ i18n.t('lists.showAll') }}</button>
           }
         </div>
-      </div>
+      }
     } @else {
       <table class="sk-lp" data-e2e="lists.phones.table">
         <thead>

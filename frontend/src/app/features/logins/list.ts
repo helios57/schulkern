@@ -1,5 +1,6 @@
 import { LoginState, LoginStudent } from '../../../gen/schulkern/logins/v1/logins';
 import type { Place, PlaceChoice } from '../../core/lists/place-filter';
+import { has, words } from '../../core/lists/search';
 
 /** What the lists of the logins are narrowed to; '' is all. */
 export interface Narrowed extends PlaceChoice {
@@ -9,25 +10,13 @@ export interface Narrowed extends PlaceChoice {
 
 export const ALL: Narrowed = { siteId: '', levelId: '', classId: '', text: '' };
 
-const plain = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase();
-
 const fits = (s: LoginStudent, f: Narrowed) =>
   (!f.siteId || s.siteId === f.siteId) &&
   (!f.levelId || s.levelId === f.levelId) &&
   (!f.classId || s.classId === f.classId);
 
-/** Whether every word of the search begins a part of the child's name. */
-function named(s: LoginStudent, text: string): boolean {
-  const parts = plain(`${s.firstName} ${s.lastName}`).split(/[\s-]+/);
-  return plain(text)
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((word) => parts.some((p) => p.startsWith(word)));
-}
+/** Whether the search finds her, as on every list: by her name or her class. */
+const named = (s: LoginStudent, text: string): boolean => has(words(text), [s.firstName, s.lastName, s.className]);
 
 /** From how many letters on a teacher's search finds the children she may not open, too: then the page says who helps. */
 export const OTHERS_FROM = 2;

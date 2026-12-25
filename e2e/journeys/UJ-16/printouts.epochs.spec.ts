@@ -174,7 +174,11 @@ test.describe('UJ-16 printouts', () => {
       );
       const coach = CoachServiceDefinition;
       const hers = await firstValueFrom(
-        admin.transport.request(coach, coach.methods.getWeekOverviewPdf, { coachUserId: me.userId, epochId: '' }),
+        admin.transport.request(coach, coach.methods.getWeekOverviewPdf, {
+          coachUserId: me.userId,
+          epochId: '',
+          search: undefined,
+        }),
       );
       expect(Buffer.from(hers.file!.data).equals(overview)).toBe(true);
     } finally {

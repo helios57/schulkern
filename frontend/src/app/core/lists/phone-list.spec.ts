@@ -1,6 +1,7 @@
 import { PhoneListChild } from '../../../gen/schulkern/core/v1/lists';
 import { PhoneKind } from '../../../gen/schulkern/core/v1/people';
-import { ChildRow, Column, childRows, fold, found, numberHas, phoneQuery, sorted } from './phone-list';
+import { ChildRow, Column, childRows, found, numberHas, phoneQuery, sorted } from './phone-list';
+import { fold } from './search';
 
 const { PHONE_KIND_MOBILE: MOBILE, PHONE_KIND_PRIVATE: PRIVATE, PHONE_KIND_WORK: WORK } = PhoneKind;
 

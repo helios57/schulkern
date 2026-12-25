@@ -38,10 +38,13 @@
 }
 
 @if (data(); as d) {
-  @if (d.earlier.length > 0) {
+  @if (of() > 0) {
+    <sk-people-search [search]="search" [shown]="size()" [of]="of()" />
+  }
+  @if (found().earlier.length > 0) {
     <section class="sk-card sk-vstack sk-yr-wider" aria-labelledby="yo-t-late" data-e2e="yo.earlier">
       <h2 class="sk-h3 sk-m0" id="yo-t-late">{{ earlier(d) }}</h2>
-      <sk-yr-coachees [coachees]="d.earlier" [later]="true" (reminded)="load()" />
+      <sk-yr-coachees [coachees]="found().earlier" [later]="true" (reminded)="load()" />
     </section>
   }
   @if (complete()) {
@@ -103,7 +106,13 @@
             }}</span>
           </div>
           @for (c of one.children; track c.studentId) {
-            <article class="sk-yr-kid" [attr.aria-label]="c.name" [attr.data-name]="c.name" data-e2e="yo.child">
+            <article
+              class="sk-yr-kid"
+              [style.display]="found().ids.has(c.studentId) ? null : 'none'"
+              [attr.aria-label]="c.name"
+              [attr.data-name]="c.name"
+              data-e2e="yo.child"
+            >
               <h3 class="sk-sm sk-strong sk-m0">
                 <span data-e2e="yo.child.name">{{ c.name }}</span>
                 <span class="sk-xs sk-muted">{{ c.className }}</span>
@@ -128,12 +137,12 @@
       }
     </div>
   }
-  @if (d.coachees.length > 0) {
+  @if (found().coachees.length > 0) {
     <section class="sk-card sk-vstack sk-yr-wider" aria-labelledby="yo-t-mine" data-e2e="yo.coachees">
       <h2 class="sk-h3 sk-m0" id="yo-t-mine">
         {{ i18n.t(admin() ? 'learning.mine.title.admin' : 'learning.mine.title') }}
       </h2>
-      <sk-yr-coachees [coachees]="d.coachees" (reminded)="load()" />
+      <sk-yr-coachees [coachees]="found().coachees" (reminded)="load()" />
     </section>
   }
 }

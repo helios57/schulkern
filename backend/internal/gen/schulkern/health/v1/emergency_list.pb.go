@@ -12,6 +12,7 @@
 package healthv1
 
 import (
+	v11 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	v1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -954,7 +955,9 @@ type PrintEmergencyListRequest struct {
 	// Only the children with important information.
 	OnlyImportant bool `protobuf:"varint,4,opt,name=only_important,json=onlyImportant,proto3" json:"only_important,omitempty"`
 	// By first name; else by last name.
-	ByFirstName   bool `protobuf:"varint,5,opt,name=by_first_name,json=byFirstName,proto3" json:"by_first_name,omitempty"`
+	ByFirstName bool `protobuf:"varint,5,opt,name=by_first_name,json=byFirstName,proto3" json:"by_first_name,omitempty"`
+	// The search on the page, unset for none.
+	Search        *v11.ListSearch `protobuf:"bytes,6,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1022,6 +1025,13 @@ func (x *PrintEmergencyListRequest) GetByFirstName() bool {
 		return x.ByFirstName
 	}
 	return false
+}
+
+func (x *PrintEmergencyListRequest) GetSearch() *v11.ListSearch {
+	if x != nil {
+		return x.Search
+	}
+	return nil
 }
 
 // A piece of the file.
@@ -1716,7 +1726,7 @@ var File_schulkern_health_v1_emergency_list_proto protoreflect.FileDescriptor
 
 const file_schulkern_health_v1_emergency_list_proto_rawDesc = "" +
 	"\n" +
-	"(schulkern/health/v1/emergency_list.proto\x12\x13schulkern.health.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1dschulkern/core/v1/lists.proto\x1a\x1fschulkern/core/v1/session.proto\x1a schulkern/health/v1/health.proto\"s\n" +
+	"(schulkern/health/v1/emergency_list.proto\x12\x13schulkern.health.v1\x1a\x1fschulkern/common/v1/types.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1dschulkern/core/v1/lists.proto\x1a\x1fschulkern/core/v1/session.proto\x1a schulkern/health/v1/health.proto\"s\n" +
 	"\x17GetImportantInfoRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x120\n" +
@@ -1794,13 +1804,14 @@ const file_schulkern_health_v1_emergency_list_proto_rawDesc = "" +
 	"\x05child\x18\x01 \x01(\v2!.schulkern.core.v1.PhoneListChildR\x05child\x12\x19\n" +
 	"\bclass_id\x18\x02 \x01(\tR\aclassId\x12\x1c\n" +
 	"\timportant\x18\x03 \x01(\bR\timportant\x12\x12\n" +
-	"\x04text\x18\x04 \x01(\tR\x04text\"\xb5\x01\n" +
+	"\x04text\x18\x04 \x01(\tR\x04text\"\xee\x01\n" +
 	"\x19PrintEmergencyListRequest\x12\x17\n" +
 	"\asite_id\x18\x01 \x01(\tR\x06siteId\x12\x19\n" +
 	"\blevel_id\x18\x02 \x01(\tR\alevelId\x12\x19\n" +
 	"\bclass_id\x18\x03 \x01(\tR\aclassId\x12%\n" +
 	"\x0eonly_important\x18\x04 \x01(\bR\ronlyImportant\x12\"\n" +
-	"\rby_first_name\x18\x05 \x01(\bR\vbyFirstName\"M\n" +
+	"\rby_first_name\x18\x05 \x01(\bR\vbyFirstName\x127\n" +
+	"\x06search\x18\x06 \x01(\v2\x1f.schulkern.common.v1.ListSearchR\x06search\"M\n" +
 	"\x1aPrintEmergencyListResponse\x12/\n" +
 	"\x04file\x18\x01 \x01(\v2\x1b.schulkern.core.v1.ListFileR\x04file\"\x1e\n" +
 	"\x1cGetEmergencyListTasksRequest\"\xaf\x01\n" +
@@ -1905,7 +1916,8 @@ var file_schulkern_health_v1_emergency_list_proto_goTypes = []any{
 	(*timestamppb.Timestamp)(nil),             // 29: google.protobuf.Timestamp
 	(*v1.ListHead)(nil),                       // 30: schulkern.core.v1.ListHead
 	(*v1.PhoneListChild)(nil),                 // 31: schulkern.core.v1.PhoneListChild
-	(*v1.ListFile)(nil),                       // 32: schulkern.core.v1.ListFile
+	(*v11.ListSearch)(nil),                    // 32: schulkern.common.v1.ListSearch
+	(*v1.ListFile)(nil),                       // 33: schulkern.core.v1.ListFile
 }
 var file_schulkern_health_v1_emergency_list_proto_depIdxs = []int32{
 	27, // 0: schulkern.health.v1.GetImportantInfoRequest.view:type_name -> schulkern.core.v1.Role
@@ -1918,39 +1930,40 @@ var file_schulkern_health_v1_emergency_list_proto_depIdxs = []int32{
 	30, // 7: schulkern.health.v1.GetEmergencyListResponse.head:type_name -> schulkern.core.v1.ListHead
 	13, // 8: schulkern.health.v1.GetEmergencyListResponse.children:type_name -> schulkern.health.v1.EmergencyListChild
 	31, // 9: schulkern.health.v1.EmergencyListChild.child:type_name -> schulkern.core.v1.PhoneListChild
-	32, // 10: schulkern.health.v1.PrintEmergencyListResponse.file:type_name -> schulkern.core.v1.ListFile
-	18, // 11: schulkern.health.v1.GetEmergencyListTasksResponse.reports:type_name -> schulkern.health.v1.OpenImportantInfoReport
-	19, // 12: schulkern.health.v1.GetEmergencyListTasksResponse.outdated:type_name -> schulkern.health.v1.OutdatedEmergencyList
-	29, // 13: schulkern.health.v1.OpenImportantInfoReport.reported_at:type_name -> google.protobuf.Timestamp
-	29, // 14: schulkern.health.v1.OutdatedEmergencyList.printed_at:type_name -> google.protobuf.Timestamp
-	29, // 15: schulkern.health.v1.SaveEmergencyListSettingsResponse.saved_at:type_name -> google.protobuf.Timestamp
-	0,  // 16: schulkern.health.v1.EmergencyListService.GetImportantInfo:input_type -> schulkern.health.v1.GetImportantInfoRequest
-	3,  // 17: schulkern.health.v1.EmergencyListService.SaveImportantInfo:input_type -> schulkern.health.v1.SaveImportantInfoRequest
-	5,  // 18: schulkern.health.v1.EmergencyListService.ReportImportantInfo:input_type -> schulkern.health.v1.ReportImportantInfoRequest
-	7,  // 19: schulkern.health.v1.EmergencyListService.DecideImportantInfoReport:input_type -> schulkern.health.v1.DecideImportantInfoReportRequest
-	9,  // 20: schulkern.health.v1.EmergencyListService.SetEmergencyListConsent:input_type -> schulkern.health.v1.SetEmergencyListConsentRequest
-	11, // 21: schulkern.health.v1.EmergencyListService.GetEmergencyList:input_type -> schulkern.health.v1.GetEmergencyListRequest
-	14, // 22: schulkern.health.v1.EmergencyListService.PrintEmergencyList:input_type -> schulkern.health.v1.PrintEmergencyListRequest
-	16, // 23: schulkern.health.v1.EmergencyListService.GetEmergencyListTasks:input_type -> schulkern.health.v1.GetEmergencyListTasksRequest
-	20, // 24: schulkern.health.v1.EmergencyListService.TakeDownEmergencyList:input_type -> schulkern.health.v1.TakeDownEmergencyListRequest
-	22, // 25: schulkern.health.v1.EmergencyListService.GetEmergencyListSettings:input_type -> schulkern.health.v1.GetEmergencyListSettingsRequest
-	24, // 26: schulkern.health.v1.EmergencyListService.SaveEmergencyListSettings:input_type -> schulkern.health.v1.SaveEmergencyListSettingsRequest
-	1,  // 27: schulkern.health.v1.EmergencyListService.GetImportantInfo:output_type -> schulkern.health.v1.GetImportantInfoResponse
-	4,  // 28: schulkern.health.v1.EmergencyListService.SaveImportantInfo:output_type -> schulkern.health.v1.SaveImportantInfoResponse
-	6,  // 29: schulkern.health.v1.EmergencyListService.ReportImportantInfo:output_type -> schulkern.health.v1.ReportImportantInfoResponse
-	8,  // 30: schulkern.health.v1.EmergencyListService.DecideImportantInfoReport:output_type -> schulkern.health.v1.DecideImportantInfoReportResponse
-	10, // 31: schulkern.health.v1.EmergencyListService.SetEmergencyListConsent:output_type -> schulkern.health.v1.SetEmergencyListConsentResponse
-	12, // 32: schulkern.health.v1.EmergencyListService.GetEmergencyList:output_type -> schulkern.health.v1.GetEmergencyListResponse
-	15, // 33: schulkern.health.v1.EmergencyListService.PrintEmergencyList:output_type -> schulkern.health.v1.PrintEmergencyListResponse
-	17, // 34: schulkern.health.v1.EmergencyListService.GetEmergencyListTasks:output_type -> schulkern.health.v1.GetEmergencyListTasksResponse
-	21, // 35: schulkern.health.v1.EmergencyListService.TakeDownEmergencyList:output_type -> schulkern.health.v1.TakeDownEmergencyListResponse
-	23, // 36: schulkern.health.v1.EmergencyListService.GetEmergencyListSettings:output_type -> schulkern.health.v1.GetEmergencyListSettingsResponse
-	25, // 37: schulkern.health.v1.EmergencyListService.SaveEmergencyListSettings:output_type -> schulkern.health.v1.SaveEmergencyListSettingsResponse
-	27, // [27:38] is the sub-list for method output_type
-	16, // [16:27] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	32, // 10: schulkern.health.v1.PrintEmergencyListRequest.search:type_name -> schulkern.common.v1.ListSearch
+	33, // 11: schulkern.health.v1.PrintEmergencyListResponse.file:type_name -> schulkern.core.v1.ListFile
+	18, // 12: schulkern.health.v1.GetEmergencyListTasksResponse.reports:type_name -> schulkern.health.v1.OpenImportantInfoReport
+	19, // 13: schulkern.health.v1.GetEmergencyListTasksResponse.outdated:type_name -> schulkern.health.v1.OutdatedEmergencyList
+	29, // 14: schulkern.health.v1.OpenImportantInfoReport.reported_at:type_name -> google.protobuf.Timestamp
+	29, // 15: schulkern.health.v1.OutdatedEmergencyList.printed_at:type_name -> google.protobuf.Timestamp
+	29, // 16: schulkern.health.v1.SaveEmergencyListSettingsResponse.saved_at:type_name -> google.protobuf.Timestamp
+	0,  // 17: schulkern.health.v1.EmergencyListService.GetImportantInfo:input_type -> schulkern.health.v1.GetImportantInfoRequest
+	3,  // 18: schulkern.health.v1.EmergencyListService.SaveImportantInfo:input_type -> schulkern.health.v1.SaveImportantInfoRequest
+	5,  // 19: schulkern.health.v1.EmergencyListService.ReportImportantInfo:input_type -> schulkern.health.v1.ReportImportantInfoRequest
+	7,  // 20: schulkern.health.v1.EmergencyListService.DecideImportantInfoReport:input_type -> schulkern.health.v1.DecideImportantInfoReportRequest
+	9,  // 21: schulkern.health.v1.EmergencyListService.SetEmergencyListConsent:input_type -> schulkern.health.v1.SetEmergencyListConsentRequest
+	11, // 22: schulkern.health.v1.EmergencyListService.GetEmergencyList:input_type -> schulkern.health.v1.GetEmergencyListRequest
+	14, // 23: schulkern.health.v1.EmergencyListService.PrintEmergencyList:input_type -> schulkern.health.v1.PrintEmergencyListRequest
+	16, // 24: schulkern.health.v1.EmergencyListService.GetEmergencyListTasks:input_type -> schulkern.health.v1.GetEmergencyListTasksRequest
+	20, // 25: schulkern.health.v1.EmergencyListService.TakeDownEmergencyList:input_type -> schulkern.health.v1.TakeDownEmergencyListRequest
+	22, // 26: schulkern.health.v1.EmergencyListService.GetEmergencyListSettings:input_type -> schulkern.health.v1.GetEmergencyListSettingsRequest
+	24, // 27: schulkern.health.v1.EmergencyListService.SaveEmergencyListSettings:input_type -> schulkern.health.v1.SaveEmergencyListSettingsRequest
+	1,  // 28: schulkern.health.v1.EmergencyListService.GetImportantInfo:output_type -> schulkern.health.v1.GetImportantInfoResponse
+	4,  // 29: schulkern.health.v1.EmergencyListService.SaveImportantInfo:output_type -> schulkern.health.v1.SaveImportantInfoResponse
+	6,  // 30: schulkern.health.v1.EmergencyListService.ReportImportantInfo:output_type -> schulkern.health.v1.ReportImportantInfoResponse
+	8,  // 31: schulkern.health.v1.EmergencyListService.DecideImportantInfoReport:output_type -> schulkern.health.v1.DecideImportantInfoReportResponse
+	10, // 32: schulkern.health.v1.EmergencyListService.SetEmergencyListConsent:output_type -> schulkern.health.v1.SetEmergencyListConsentResponse
+	12, // 33: schulkern.health.v1.EmergencyListService.GetEmergencyList:output_type -> schulkern.health.v1.GetEmergencyListResponse
+	15, // 34: schulkern.health.v1.EmergencyListService.PrintEmergencyList:output_type -> schulkern.health.v1.PrintEmergencyListResponse
+	17, // 35: schulkern.health.v1.EmergencyListService.GetEmergencyListTasks:output_type -> schulkern.health.v1.GetEmergencyListTasksResponse
+	21, // 36: schulkern.health.v1.EmergencyListService.TakeDownEmergencyList:output_type -> schulkern.health.v1.TakeDownEmergencyListResponse
+	23, // 37: schulkern.health.v1.EmergencyListService.GetEmergencyListSettings:output_type -> schulkern.health.v1.GetEmergencyListSettingsResponse
+	25, // 38: schulkern.health.v1.EmergencyListService.SaveEmergencyListSettings:output_type -> schulkern.health.v1.SaveEmergencyListSettingsResponse
+	28, // [28:39] is the sub-list for method output_type
+	17, // [17:28] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_health_v1_emergency_list_proto_init() }

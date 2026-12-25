@@ -2,6 +2,7 @@ import type { ContactPerson, PhoneListChild } from '../../../gen/schulkern/core/
 import { PhoneKind } from '../../../gen/schulkern/core/v1/people';
 import { addressLine, formatPhone } from '../people/contact';
 import { numericDate } from '../people/labels';
+import { fold, words as typed } from './search';
 
 /** The columns of the telephone list that can be searched and sorted (REQ-CUST-GOV-049; UJ-17.S121). */
 export const COLUMNS = ['name', 'birth', 'class', 'role', 'private', 'work', 'mobile', 'email', 'address'] as const;
@@ -49,20 +50,6 @@ export interface ChildRow {
   readonly numbers: Readonly<Partial<Record<Column, readonly string[]>>>;
   /** What each column is sorted by, '' for nothing. */
   readonly sort: Readonly<Record<Column, string>>;
-}
-
-/** Letters that no accent makes: "Łukasz" is found with "lukasz", "Yıldız" with "yildiz". */
-const PLAIN: Readonly<Record<string, string>> = { đ: 'd', ł: 'l', ı: 'i', ø: 'o', æ: 'ae', œ: 'oe', '\u00df': 'ss' };
-
-/** Text without accents and capital letters: "Zürich" is found with "zurich". */
-export function fold(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[đłıøæœ\u00df]/g, (c) => PLAIN[c]!)
-    .replace(/\s+/g, ' ')
-    .trim();
 }
 
 /**
@@ -181,7 +168,7 @@ export interface Search {
 
 /** The children whom the search finds: every word stands in the column, or the number typed is one of its numbers. */
 export function found(rows: readonly ChildRow[], search: Search): readonly ChildRow[] {
-  const words = fold(search.text).split(' ').filter(Boolean);
+  const words = typed(search.text);
   if (words.length === 0) return rows;
   const digits = phoneQuery(search.text);
   const columns = search.column ? [search.column] : COLUMNS;

@@ -681,7 +681,10 @@ export interface AuditEntry {
 export interface ListPeopleRequest {
   /** The group to list: students, guardians or staff. */
   kind: PersonKind;
-  /** Part of "first last" name, any case; empty for all. */
+  /**
+   * What somebody typed, at most 100 characters; empty for all. Every word is part of the first or last name, of the class of a student or of the name of
+   * a role of the staff in the language of the caller; capital letters and accents do not count.
+   */
   query: string;
   /** Students only: a class of the current year; empty for all. */
   classId: string;
@@ -16027,7 +16030,7 @@ export const MasterDataServiceDefinition = {
     /**
      * One group of people, filtered, sorted by last name, at most limit rows (0, a negative value or more than 500
      * means 500). INVALID_ARGUMENT "kind" for a group other than students, guardians or staff, "class_id" or
-     * "site_id" (no UUID). class_id and site_id narrow students only; an unknown ID matches nobody.
+     * "site_id" (no UUID), "query" (too long). class_id and site_id narrow students only; an unknown ID matches nobody.
      */
     listPeople: {
       name: "ListPeople",

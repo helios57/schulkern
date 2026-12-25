@@ -6,6 +6,8 @@ import {
   InvitationWave,
   WaitingPerson,
 } from '../../../gen/schulkern/core/v1/people';
+import { PeopleSearch } from '../lists/people-search';
+import { ListSearch } from '../lists/search';
 import { Button } from '../../ui/button';
 import { Card } from '../../ui/card';
 import { Chip } from '../../ui/chip';
@@ -40,7 +42,7 @@ const LIST_KIND: Readonly<Record<number, string>> = {
  */
 @Component({
   selector: 'sk-invitations-page',
-  imports: [RouterLink, Button, Card, Chip, Icon, PeopleTabs],
+  imports: [Button, Card, Chip, Icon, PeopleSearch, PeopleTabs, RouterLink],
   templateUrl: './invitations.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,6 +50,8 @@ const LIST_KIND: Readonly<Record<number, string>> = {
 export class InvitationsPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(PeopleApi);
+  /** It narrows what is shown of the recipients, never who gets an invitation. */
+  protected readonly search = new ListSearch();
 
   protected readonly data = signal<GetInvitationsResponse | null>(null);
   protected readonly failed = signal(false);
@@ -76,6 +80,9 @@ export class InvitationsPage {
   /** Everyone who can be invited now. */
   private readonly invitable = computed(() => (this.data()?.waiting ?? []).filter((w) => !w.noOwnAddress));
   protected readonly recipients = computed(() => this.invitable().filter((w) => this.on().has(w.group)));
+  protected readonly shown = computed(() =>
+    this.search.find(this.recipients(), (p) => [p.name, p.email, this.groupName(p.group)]),
+  );
   /** The languages of the recipients, in the order of the language list. */
   protected readonly languages = computed(() =>
     LANGUAGES.filter((l) => this.recipients().some((r) => r.locale === l.locale)).map((l) => ({

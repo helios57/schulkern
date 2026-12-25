@@ -17,6 +17,8 @@ import {
   ScheduleRequest,
   ScheduleRequestState,
 } from '../../../gen/schulkern/schedules/v1/schedules';
+import { PeopleSearch } from '../../core/lists/people-search';
+import { ListSearch } from '../../core/lists/search';
 import { zurichTime } from '../../core/format/zurich-time';
 import { I18n } from '../../core/i18n/i18n';
 import { numericDate, value, zurichDateTime } from '../../core/people/labels';
@@ -47,7 +49,7 @@ const EMPTY: Draft = { request: '', reason: '', rejecting: false, missing: false
  */
 @Component({
   selector: 'sk-schedule-decision-page',
-  imports: [Button, Chip, HalfWeek, Icon, RouterLink, BackLink],
+  imports: [BackLink, Button, Chip, HalfWeek, Icon, PeopleSearch, RouterLink],
   templateUrl: './decision.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,6 +62,11 @@ export class ScheduleDecisionPage {
 
   protected readonly open = signal<readonly ScheduleRequest[]>([]);
   protected readonly decided = signal<readonly ScheduleRequest[]>([]);
+  protected readonly search = new ListSearch();
+  private readonly found = (list: readonly ScheduleRequest[]) =>
+    this.search.find(list, (x) => [x.studentName, x.requestedByName]);
+  protected readonly shownOpen = computed(() => this.found(this.open()));
+  protected readonly shownDecided = computed(() => this.found(this.decided()));
   protected readonly hasMidday = signal(false);
   protected readonly loaded = signal(false);
   protected readonly failed = signal(false);

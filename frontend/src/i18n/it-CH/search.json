@@ -1,0 +1,10 @@
+{
+  "label": "Cercare",
+  "children": "Cognome, nome o classe",
+  "adults": "Cognome, nome o ruolo",
+  "all": "Nome, classe o ruolo",
+  "names": "Cognome o nome",
+  "found": "{n} di {of}",
+  "none": "Nessuno trovato.",
+  "clear": "Svuotare la ricerca"
+}

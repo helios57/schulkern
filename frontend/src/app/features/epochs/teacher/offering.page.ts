@@ -1,4 +1,6 @@
 import { Role } from '../../../../gen/schulkern/core/v1/session';
+import { PeopleSearch } from '../../../core/lists/people-search';
+import { ListSearch } from '../../../core/lists/search';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { weekLabel } from '../plan/plan-texts';
 import {
@@ -47,16 +49,17 @@ import { TeacherApi } from './teacher.api';
 @Component({
   selector: 'sk-teacher-offering-page',
   imports: [
+    BackLink,
     Chip,
     CompletionPanel,
     DecisionCard,
     FeedbackPanel,
     Icon,
     ListDownloads,
+    PeopleSearch,
     RequestList,
     RouterLink,
     SeveralPanel,
-    BackLink,
   ],
   providers: [EvaluationApi],
   templateUrl: './offering.page.html',
@@ -133,11 +136,16 @@ export class TeacherOfferingPage {
       ? this.i18n.t('epochs.tm.places.of', { n: o.enrolled, max })
       : this.i18n.t('epochs.tm.places.n', { n: o.enrolled });
   });
+  protected readonly search = new ListSearch();
+  protected readonly of = computed(() => this.data()?.participants.length ?? 0);
+  private readonly found = computed(() =>
+    this.search.find(this.data()?.participants ?? [], (p) => [p.name, p.className, p.coachName]),
+  );
   protected readonly confirmed = computed(() =>
-    (this.data()?.participants ?? []).filter((p) => p.status === EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED),
+    this.found().filter((p) => p.status === EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED),
   );
   protected readonly others = computed(() =>
-    (this.data()?.participants ?? []).filter((p) => p.status !== EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED),
+    this.found().filter((p) => p.status !== EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED),
   );
 
   /** What the participants wrote into their plans for the week of today, by student (issue 426): only for the teachers of the offering. */

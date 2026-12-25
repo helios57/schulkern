@@ -86,10 +86,11 @@
       </p>
     }
     @if (without().length > 0) {
+      <sk-people-search [search]="search" [shown]="found().length" [of]="without().length" />
       <div class="sk-sm" data-e2e="enrolments.without">
         <span class="sk-strong">{{ i18n.t('epochs.enrol.without') }}</span>
         <ul class="sk-en-without">
-          @for (w of without(); track w.studentId) {
+          @for (w of found(); track w.studentId) {
             <li data-e2e="enrolments.without.item">
               <span data-e2e="enrolments.without.name">{{ w.name }}</span>&nbsp;({{ whoText(w) }})
             </li>

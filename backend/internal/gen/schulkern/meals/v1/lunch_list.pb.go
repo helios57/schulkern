@@ -214,7 +214,9 @@ type LunchPerson struct {
 	// The tags a consent covers, for the kitchen and the care staff, as on the kitchen list.
 	Tags []*KitchenTag `protobuf:"bytes,7,rep,name=tags,proto3" json:"tags,omitempty"`
 	// For the office: she is registered on a weekday on which her week has no midday.
-	NoMidday      bool `protobuf:"varint,8,opt,name=no_midday,json=noMidday,proto3" json:"no_midday,omitempty"`
+	NoMidday bool `protobuf:"varint,8,opt,name=no_midday,json=noMidday,proto3" json:"no_midday,omitempty"`
+	// What names this row in the search of a file (ListSearch), and nothing else.
+	Id            string `protobuf:"bytes,9,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -303,6 +305,13 @@ func (x *LunchPerson) GetNoMidday() bool {
 		return x.NoMidday
 	}
 	return false
+}
+
+func (x *LunchPerson) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
 }
 
 // People who eat, or who bring their own food.
@@ -796,7 +805,9 @@ type ExportLunchWeekRequest struct {
 	// The site; empty for all.
 	SiteId string `protobuf:"bytes,2,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
 	// The level of the children; empty for all.
-	LevelId       string `protobuf:"bytes,3,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
+	LevelId string `protobuf:"bytes,3,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
+	// The search on the page, unset for none.
+	Search        *v1.ListSearch `protobuf:"bytes,4,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -850,6 +861,13 @@ func (x *ExportLunchWeekRequest) GetLevelId() string {
 		return x.LevelId
 	}
 	return ""
+}
+
+func (x *ExportLunchWeekRequest) GetSearch() *v1.ListSearch {
+	if x != nil {
+		return x.Search
+	}
+	return nil
 }
 
 // A piece of the file.
@@ -911,7 +929,7 @@ var File_schulkern_meals_v1_lunch_list_proto protoreflect.FileDescriptor
 
 const file_schulkern_meals_v1_lunch_list_proto_rawDesc = "" +
 	"\n" +
-	"#schulkern/meals/v1/lunch_list.proto\x12\x12schulkern.meals.v1\x1a\x1fschulkern/common/v1/types.proto\x1a\x1eschulkern/meals/v1/meals.proto\"\x9a\x02\n" +
+	"#schulkern/meals/v1/lunch_list.proto\x12\x12schulkern.meals.v1\x1a\x1fschulkern/common/v1/types.proto\x1a\x1eschulkern/meals/v1/meals.proto\"\xaa\x02\n" +
 	"\vLunchPerson\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x17\n" +
 	"\asite_id\x18\x02 \x01(\tR\x06siteId\x121\n" +
@@ -920,7 +938,8 @@ const file_schulkern_meals_v1_lunch_list_proto_rawDesc = "" +
 	"\x05until\x18\x05 \x01(\tR\x05until\x120\n" +
 	"\x04menu\x18\x06 \x01(\x0e2\x1c.schulkern.meals.v1.MealMenuR\x04menu\x122\n" +
 	"\x04tags\x18\a \x03(\v2\x1e.schulkern.meals.v1.KitchenTagR\x04tags\x12\x1b\n" +
-	"\tno_midday\x18\b \x01(\bR\bnoMidday\"\xac\x01\n" +
+	"\tno_midday\x18\b \x01(\bR\bnoMidday\x12\x0e\n" +
+	"\x02id\x18\t \x01(\tR\x02id\"\xac\x01\n" +
 	"\n" +
 	"LunchGroup\x126\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\".schulkern.meals.v1.LunchGroupKindR\x04kind\x12\x19\n" +
@@ -959,11 +978,12 @@ const file_schulkern_meals_v1_lunch_list_proto_rawDesc = "" +
 	"no_numbers\x18\t \x01(\bR\tnoNumbers\x12\x19\n" +
 	"\bask_name\x18\n" +
 	" \x01(\tR\aaskName\x12\x14\n" +
-	"\x05hints\x18\v \x01(\bR\x05hints\"~\n" +
+	"\x05hints\x18\v \x01(\bR\x05hints\"\xb7\x01\n" +
 	"\x16ExportLunchWeekRequest\x120\n" +
 	"\x03day\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03day\x12\x17\n" +
 	"\asite_id\x18\x02 \x01(\tR\x06siteId\x12\x19\n" +
-	"\blevel_id\x18\x03 \x01(\tR\alevelId\"J\n" +
+	"\blevel_id\x18\x03 \x01(\tR\alevelId\x127\n" +
+	"\x06search\x18\x04 \x01(\v2\x1f.schulkern.common.v1.ListSearchR\x06search\"J\n" +
 	"\x17ExportLunchWeekResponse\x12\x1b\n" +
 	"\tfile_name\x18\x01 \x01(\tR\bfileName\x12\x12\n" +
 	"\x04data\x18\x02 \x01(\fR\x04data*c\n" +
@@ -1016,6 +1036,7 @@ var file_schulkern_meals_v1_lunch_list_proto_goTypes = []any{
 	(MealMenu)(0),                   // 12: schulkern.meals.v1.MealMenu
 	(*KitchenTag)(nil),              // 13: schulkern.meals.v1.KitchenTag
 	(*v1.LocalDate)(nil),            // 14: schulkern.common.v1.LocalDate
+	(*v1.ListSearch)(nil),           // 15: schulkern.common.v1.ListSearch
 }
 var file_schulkern_meals_v1_lunch_list_proto_depIdxs = []int32{
 	2,  // 0: schulkern.meals.v1.LunchPerson.note:type_name -> schulkern.meals.v1.LunchNote
@@ -1035,15 +1056,16 @@ var file_schulkern_meals_v1_lunch_list_proto_depIdxs = []int32{
 	6,  // 14: schulkern.meals.v1.GetLunchListResponse.levels:type_name -> schulkern.meals.v1.LunchPlace
 	7,  // 15: schulkern.meals.v1.GetLunchListResponse.pairs:type_name -> schulkern.meals.v1.LunchPair
 	14, // 16: schulkern.meals.v1.ExportLunchWeekRequest.day:type_name -> schulkern.common.v1.LocalDate
-	8,  // 17: schulkern.meals.v1.LunchListService.GetLunchList:input_type -> schulkern.meals.v1.GetLunchListRequest
-	10, // 18: schulkern.meals.v1.LunchListService.ExportLunchWeek:input_type -> schulkern.meals.v1.ExportLunchWeekRequest
-	9,  // 19: schulkern.meals.v1.LunchListService.GetLunchList:output_type -> schulkern.meals.v1.GetLunchListResponse
-	11, // 20: schulkern.meals.v1.LunchListService.ExportLunchWeek:output_type -> schulkern.meals.v1.ExportLunchWeekResponse
-	19, // [19:21] is the sub-list for method output_type
-	17, // [17:19] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	15, // 17: schulkern.meals.v1.ExportLunchWeekRequest.search:type_name -> schulkern.common.v1.ListSearch
+	8,  // 18: schulkern.meals.v1.LunchListService.GetLunchList:input_type -> schulkern.meals.v1.GetLunchListRequest
+	10, // 19: schulkern.meals.v1.LunchListService.ExportLunchWeek:input_type -> schulkern.meals.v1.ExportLunchWeekRequest
+	9,  // 20: schulkern.meals.v1.LunchListService.GetLunchList:output_type -> schulkern.meals.v1.GetLunchListResponse
+	11, // 21: schulkern.meals.v1.LunchListService.ExportLunchWeek:output_type -> schulkern.meals.v1.ExportLunchWeekResponse
+	20, // [20:22] is the sub-list for method output_type
+	18, // [18:20] is the sub-list for method input_type
+	18, // [18:18] is the sub-list for extension type_name
+	18, // [18:18] is the sub-list for extension extendee
+	0,  // [0:18] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_meals_v1_lunch_list_proto_init() }

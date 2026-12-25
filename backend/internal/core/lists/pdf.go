@@ -232,7 +232,7 @@ func (l Look) phones(list []Child, what Export) []byte {
 		pages = append(pages, page)
 		y = pdf.PageHeight - pdf.Margin
 		if len(pages) == 1 {
-			line := slices.DeleteFunc([]string{l.School.Name, l.day(), l.narrowed(what), l.count(what)}, func(s string) bool { return s == "" })
+			line := slices.DeleteFunc([]string{l.School.Name, l.day(), l.narrowed(what), l.count(what), what.search.Line(l.Locale)}, func(s string) bool { return s == "" })
 			y = page.Header(l.t(i18n.ListPhonesTitle, nil), strings.Join(line, " · "), lh)
 		}
 		header()

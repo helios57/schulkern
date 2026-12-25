@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
+import { PeopleSearch } from '../../../core/lists/people-search';
+import { ListSearch } from '../../../core/lists/search';
 import { SingleFlight } from '../../../core/rpc/single-flight';
 import { LocalDate } from '../../../../gen/schulkern/common/v1/types';
 import {
@@ -61,7 +63,19 @@ const REFUSED: Readonly<Record<string, I18nKey>> = {
  */
 @Component({
   selector: 'sk-survey-admin-page',
-  imports: [Button, Chip, DateDots, Field, Icon, Input, RouterLink, SaveNote, SurveySettingsCard, BackLink],
+  imports: [
+    BackLink,
+    Button,
+    Chip,
+    DateDots,
+    Field,
+    Icon,
+    Input,
+    PeopleSearch,
+    RouterLink,
+    SaveNote,
+    SurveySettingsCard,
+  ],
   templateUrl: './admin.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -117,6 +131,8 @@ export class SurveyAdminPage {
   /** The survey whose missing students are shown, and their names. */
   protected readonly missingOf = signal('');
   protected readonly missing = signal<readonly SurveyMissing[]>([]);
+  protected readonly search = new ListSearch();
+  protected readonly found = computed(() => this.search.find(this.missing(), (x) => [x.name, x.className]));
   protected readonly missingFailed = signal(false);
 
   protected readonly note = signal<Note>(NOTHING);
@@ -151,6 +167,7 @@ export class SurveyAdminPage {
   /** *Wer fehlt noch?*: opens the names, or closes them again. */
   protected async showMissing(s: Survey): Promise<void> {
     this.missing.set([]);
+    this.search.text.set('');
     this.missingFailed.set(false);
     this.missingOf.update((id) => (id === s.id ? '' : s.id));
     if (this.missingOf()) await this.loadMissing();

@@ -17,6 +17,8 @@ import {
   YearReportRow,
   YearReportScope,
 } from '../../../gen/schulkern/learning/v1/year_report';
+import { PeopleSearch } from '../../core/lists/people-search';
+import { ListSearch } from '../../core/lists/search';
 import { I18n } from '../../core/i18n/i18n';
 import { gradeText, numericDate, value } from '../../core/people/labels';
 import { officeView } from '../../core/people/office';
@@ -37,7 +39,7 @@ import { ReportTabs } from './report-tabs';
  */
 @Component({
   selector: 'sk-yr-reports-page',
-  imports: [BackLink, Button, Chip, Icon, PrintCard, ReportTabs, RouterLink],
+  imports: [BackLink, Button, Chip, Icon, PeopleSearch, PrintCard, ReportTabs, RouterLink],
   templateUrl: './reports.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,8 +75,11 @@ export class YearReportsPage {
   /** The query parameter: only the reports of one stage. */
   readonly stage = queryParam('stage');
   /** Whoever left stands apart and in no stage. */
-  protected readonly gone = computed(() => this.rows().filter((r) => r.leftOn));
-  private readonly present = computed(() => this.rows().filter((r) => !r.leftOn));
+  protected readonly search = new ListSearch();
+  private readonly found = computed(() => this.search.find(this.rows(), (r) => [r.name, r.coachName, this.who(r)]));
+  protected readonly missing = computed(() => this.search.find(this.data()?.missing ?? [], (m) => [m.name]));
+  protected readonly gone = computed(() => this.found().filter((r) => r.leftOn));
+  private readonly present = computed(() => this.found().filter((r) => !r.leftOn));
   /** The reports with a stage: not those in which she has only fields of her own. */
   protected readonly staged = computed(() => this.present().filter((r) => r.stage));
   protected readonly shown = computed(() =>

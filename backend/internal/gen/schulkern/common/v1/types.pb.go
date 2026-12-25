@@ -87,6 +87,62 @@ func (x *LocalDate) GetDay() int32 {
 	return 0
 }
 
+// What somebody typed into the search field of a list with people, for a file of what she sees (REQ-CUST-GOV-078). The search itself is made on her page;
+// the file holds the rows it left and names the word in its head. The word stands in no log, no audit row and no stored answer.
+type ListSearch struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The word, at most 100 characters; empty for a list that is not searched.
+	Text string `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
+	// The rows the search left (UUIDs), as the list names them. A row the caller could not read without a search is never in the file.
+	Ids           []string `protobuf:"bytes,2,rep,name=ids,proto3" json:"ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSearch) Reset() {
+	*x = ListSearch{}
+	mi := &file_schulkern_common_v1_types_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSearch) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSearch) ProtoMessage() {}
+
+func (x *ListSearch) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_common_v1_types_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSearch.ProtoReflect.Descriptor instead.
+func (*ListSearch) Descriptor() ([]byte, []int) {
+	return file_schulkern_common_v1_types_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ListSearch) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *ListSearch) GetIds() []string {
+	if x != nil {
+		return x.Ids
+	}
+	return nil
+}
+
 // A student's level and how she has it (slice 2D.15; REQ-CUST-GOV-028): the level that holds her grade, or the level
 // her coach or the school admin set by hand from a day of the school year on (issue #361). A student without a level
 // (her grade is in none) has an empty level_id.
@@ -121,7 +177,7 @@ type StudentLevel struct {
 
 func (x *StudentLevel) Reset() {
 	*x = StudentLevel{}
-	mi := &file_schulkern_common_v1_types_proto_msgTypes[1]
+	mi := &file_schulkern_common_v1_types_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -133,7 +189,7 @@ func (x *StudentLevel) String() string {
 func (*StudentLevel) ProtoMessage() {}
 
 func (x *StudentLevel) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_common_v1_types_proto_msgTypes[1]
+	mi := &file_schulkern_common_v1_types_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -146,7 +202,7 @@ func (x *StudentLevel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StudentLevel.ProtoReflect.Descriptor instead.
 func (*StudentLevel) Descriptor() ([]byte, []int) {
-	return file_schulkern_common_v1_types_proto_rawDescGZIP(), []int{1}
+	return file_schulkern_common_v1_types_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *StudentLevel) GetLevelId() string {
@@ -234,7 +290,11 @@ const file_schulkern_common_v1_types_proto_rawDesc = "" +
 	"\tLocalDate\x12\x12\n" +
 	"\x04year\x18\x01 \x01(\x05R\x04year\x12\x14\n" +
 	"\x05month\x18\x02 \x01(\x05R\x05month\x12\x10\n" +
-	"\x03day\x18\x03 \x01(\x05R\x03day\"\xa2\x03\n" +
+	"\x03day\x18\x03 \x01(\x05R\x03day\"2\n" +
+	"\n" +
+	"ListSearch\x12\x12\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\x12\x10\n" +
+	"\x03ids\x18\x02 \x03(\tR\x03ids\"\xa2\x03\n" +
 	"\fStudentLevel\x12\x19\n" +
 	"\blevel_id\x18\x01 \x01(\tR\alevelId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x17\n" +
@@ -262,10 +322,11 @@ func file_schulkern_common_v1_types_proto_rawDescGZIP() []byte {
 	return file_schulkern_common_v1_types_proto_rawDescData
 }
 
-var file_schulkern_common_v1_types_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_schulkern_common_v1_types_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_schulkern_common_v1_types_proto_goTypes = []any{
 	(*LocalDate)(nil),    // 0: schulkern.common.v1.LocalDate
-	(*StudentLevel)(nil), // 1: schulkern.common.v1.StudentLevel
+	(*ListSearch)(nil),   // 1: schulkern.common.v1.ListSearch
+	(*StudentLevel)(nil), // 2: schulkern.common.v1.StudentLevel
 }
 var file_schulkern_common_v1_types_proto_depIdxs = []int32{
 	0, // 0: schulkern.common.v1.StudentLevel.from_day:type_name -> schulkern.common.v1.LocalDate
@@ -288,7 +349,7 @@ func file_schulkern_common_v1_types_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_common_v1_types_proto_rawDesc), len(file_schulkern_common_v1_types_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

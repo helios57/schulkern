@@ -206,6 +206,10 @@ func (s *EmergencyList) PrintEmergencyList(req *healthv1.PrintEmergencyListReque
 
 func (s *EmergencyList) print(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, req *healthv1.PrintEmergencyListRequest) (string, []byte, error) {
 	site, level, class, only := req.GetSiteId(), req.GetLevelId(), req.GetClassId(), req.GetOnlyImportant()
+	search, err := lists.ReadSearch(req.GetSearch())
+	if err != nil {
+		return "", nil, err
+	}
 	places, err := placeNames(ctx, tx, site, level, class)
 	if err != nil {
 		return "", nil, err
@@ -229,7 +233,7 @@ func (s *EmergencyList) print(ctx context.Context, tx pgx.Tx, now time.Time, p s
 			delete(got.read, r.ID)
 		}
 	}
-	rows := narrow(got.rows, site, level, class, only)
+	rows := lists.Found(search, narrow(got.rows, site, level, class, only), func(r lists.EmergencyRow) string { return r.ID })
 	for _, r := range rows {
 		partly = partly || r.NameOnly
 	}
@@ -244,7 +248,7 @@ func (s *EmergencyList) print(ctx context.Context, tx pgx.Tx, now time.Time, p s
 		return "", nil, err
 	}
 	page := foot.sheet(rows, places)
-	page.Only = only
+	page.Only, page.Search = only, search
 	// A teacher whose school shows her only her own sites reads on the paper too which ones it holds.
 	if site == "" && got.seen.OwnSite {
 		head, err := (lists.Reader{Now: now, Duty: s.duty}).Head(ctx, tx, p.UserID, lists.ListEmergency, got.seen)
@@ -263,8 +267,8 @@ func (s *EmergencyList) print(ctx context.Context, tx pgx.Tx, now time.Time, p s
 	}
 	// Every print has an ID of its own: *Hängt nicht mehr* on a hint of the print before must not forget this one.
 	// The office hears when this list is out of date, once it holds every child of its places: a teacher whose school shows her only her own sites may
-	// have printed a part of it, and a print with a name alone is no list to hang up.
-	if whole := narrow(all.rows, site, level, class, only); len(whole) == len(rows) && !partly {
+	// have printed a part of it, and neither a print with a name alone nor one of a search is a list to hang up.
+	if whole := narrow(all.rows, site, level, class, only); len(whole) == len(rows) && !partly && !search.On() {
 		content, err := lists.Digest(foot.sheet(whole, places))
 		if err != nil {
 			return "", nil, err

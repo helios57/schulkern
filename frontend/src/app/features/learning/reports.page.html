@@ -106,11 +106,14 @@
     @if (office()) {
       <sk-yr-print [rows]="rows()" [choice]="choice()" [print]="d.print" (asked)="load()" />
     }
-    @if (d.missing.length > 0) {
+    @if (rows().length > 0) {
+      <sk-people-search [search]="search" [shown]="shown().length + gone().length" [of]="rows().length" />
+    }
+    @if (missing().length > 0) {
       <section class="sk-card sk-vstack sk-vstack--tight" aria-labelledby="yv-t-miss" data-e2e="yr.missing">
         <h2 class="sk-h3 sk-m0" id="yv-t-miss">{{ i18n.t('learning.missing.title') }}</h2>
         <ul class="sk-yr-lines">
-          @for (m of d.missing; track m.studentId) {
+          @for (m of missing(); track m.studentId) {
             <li data-e2e="yr.missing.row">
               <span class="sk-grow sk-min0">
                 <a [routerLink]="personLink(m.studentId)">{{ m.name }}</a>
@@ -259,7 +262,7 @@
             }
           </tbody>
         </table>
-      } @else {
+      } @else if (!search.on()) {
         <p class="sk-card sk-empty sk-m0" data-e2e="yr.list.none">{{ i18n.t('learning.list.none') }}</p>
       }
     </section>

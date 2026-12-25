@@ -17,7 +17,6 @@ import { SessionStore } from '../../core/rpc/session.store';
 import { commDictionary } from './comm.i18n';
 import { PhoneHint } from './phone-hint';
 import { PhoneListPage } from './phone-list.page';
-import { found } from './phone-rows';
 import { PhoneApi, Release } from './phone.api';
 import { SchoolPhoneListPage } from './school-phone-list.page';
 
@@ -162,12 +161,6 @@ async function render<T>(page: Type<T>, school: School, role = Role.ROLE_GUARDIA
 }
 
 describe('the phone numbers of the parents', () => {
-  it('finds a child by any part of both names, without accents', () => {
-    const jose = PhoneListPupil.fromPartial({ firstName: 'José', lastName: 'Müller' });
-    expect(['jose', 'mul jos', ' MÜLLER ', ''].map((t) => found(jose, t))).toEqual([true, true, true, true]);
-    expect(found(jose, 'jose keller')).toBe(false);
-  });
-
   it('names the site only when there are several, and the class when a list is for one', async () => {
     const school = new School();
     const p = await render(PhoneListPage, school);
@@ -242,14 +235,15 @@ describe('the phone numbers of the parents', () => {
     expect(p.text('phones.section.name')).toEqual(['Unterstufe', 'Mittelstufe']);
     expect(p.text('phones.pupil.name')).toEqual(['Mia Frei', 'Leo Keller']);
     await p.type('phones.search', 'zzz');
-    expect(p.text('phones.empty')).toEqual(['Niemand gefunden.']);
+    expect(p.text('search.none')[0]).toContain('Niemand gefunden.');
+    expect(p.all('phones.empty')).toHaveLength(0);
     await p.type('phones.search', '');
     school.per = PhoneListPer.PHONE_LIST_PER_CLASS;
     school.changes.update((n) => n + 1);
     await p.settle();
     await p.click('phones.pdf');
     expect(p.text('phones.section.name')).toEqual(['Klasse u', 'Klasse m']);
-    expect(school.calls.at(-1)).toEqual(['pdf', { listId: '', siteId: '', levelId: '' }]);
+    expect(school.calls.at(-1)).toEqual(['pdf', { listId: '', siteId: '', levelId: '', search: undefined }]);
     expect(p.all('phones.notPrinted')).toHaveLength(1);
     await p.type('phones.office.child', 'Ben Wyss');
     await p.click('phones.add');

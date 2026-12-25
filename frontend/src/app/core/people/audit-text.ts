@@ -641,7 +641,7 @@ export class AuditText {
 
   /** The filter of a class list export and its rows: "Klasse OS 7/8 · 12 Zeilen". */
   classList(value: string): string {
-    let f: { class?: string; site?: string; query?: string; status?: string; rows?: number } = {};
+    let f: { class?: string; site?: string; searched?: boolean; query?: string; status?: string; rows?: number } = {};
     try {
       f = JSON.parse(value) as typeof f;
     } catch {
@@ -650,7 +650,8 @@ export class AuditText {
     const parts: string[] = [];
     if (f.class) parts.push(this.i18n.t('people.export.audit.class', { name: f.class }));
     if (f.site) parts.push(this.i18n.t('people.export.audit.site', { name: f.site }));
-    if (f.query) parts.push(this.i18n.t('people.export.audit.query', { query: f.query }));
+    // An older entry holds the word itself, which is shown no more (REQ-CUST-GOV-078).
+    if (f.searched || f.query) parts.push(this.i18n.t('people.export.audit.searched'));
     const look = f.status ? STATUS[personStatusFromJSON('PERSON_STATUS_' + f.status)] : undefined;
     if (look) parts.push(this.i18n.t(look.key));
     if (parts.length === 0) parts.push(this.i18n.t('people.export.audit.all'));

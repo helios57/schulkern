@@ -20,6 +20,8 @@ import {
   LunchPerson,
 } from '../../../gen/schulkern/meals/v1/lunch_list';
 import { KitchenTag, KitchenTagState, MealMenu } from '../../../gen/schulkern/meals/v1/meals';
+import { PeopleSearch } from '../../core/lists/people-search';
+import { ListSearch } from '../../core/lists/search';
 import { I18n } from '../../core/i18n/i18n';
 import { KeptChoice } from '../../core/lists/kept-choice';
 import { PlaceChoice, PlaceFilter } from '../../core/lists/place-filter';
@@ -44,7 +46,7 @@ import { allergenName } from './menu-plan';
  */
 @Component({
   selector: 'sk-lunch-page',
-  imports: [DateDots, Button, Chip, DailyTabs, Field, Icon, Input, PlaceFilter],
+  imports: [DateDots, Button, Chip, DailyTabs, Field, Icon, Input, PeopleSearch, PlaceFilter],
   templateUrl: './lunch.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,6 +57,7 @@ export class LunchPage {
   private readonly session = inject(SessionStore);
   private readonly document = inject(DOCUMENT);
   protected readonly value = value;
+  protected readonly search = new ListSearch();
 
   protected readonly week = signal(true);
   protected readonly dayTyped = signal<string | undefined>(undefined);
@@ -85,22 +88,49 @@ export class LunchPage {
     const a = this.answer();
     // Until the other view has answered, the days of the one before do not stand under its name.
     if (this.answered() !== this.week()) return [];
-    return (a?.days ?? []).map((d) => ({
-      id: numericDate(d.day),
-      name: `${weekdayName(this.i18n, weekdayOf(d.day!))}, ${numericDate(d.day)}`,
-      total: a!.noNumbers ? '' : this.portions(d.portions),
-      none: this.none(d),
-      groups: d.groups.map((g, n) => ({
-        id: `${g.kind} ${g.levelId} ${n}`,
-        head: this.head(g),
-        people: this.rows(g.people),
-      })),
-      own: {
-        head: this.counted(this.i18n.t('meals.lunch.own'), d.ownFood.length),
-        people: this.rows(d.ownFood),
-        names: d.ownFood.map((p) => p.name).join(', '),
-      },
-    }));
+    return (a?.days ?? [])
+      .map((full) => ({ full, d: this.found(full) }))
+      .map(({ full, d }) => ({
+        id: numericDate(d.day),
+        name: `${weekdayName(this.i18n, weekdayOf(d.day!))}, ${numericDate(d.day)}`,
+        total: a!.noNumbers ? '' : this.search.on() ? this.some(d, full.portions) : this.portions(d.portions),
+        none: this.none(full),
+        groups: d.groups.map((g, n) => ({
+          id: `${g.kind} ${g.levelId} ${n}`,
+          head: this.head(g),
+          people: this.rows(g.people),
+        })),
+        own: {
+          head: this.counted(this.i18n.t('meals.lunch.own'), d.ownFood.length),
+          people: this.rows(d.ownFood),
+          names: d.ownFood.map((p) => p.name).join(', '),
+        },
+      }));
+  });
+
+  /** The day with whom the search leaves, by the name that is shown and the level. */
+  private found(d: LunchDay): LunchDay {
+    if (!this.search.on()) return d;
+    const groups = d.groups.map((g) => ({ ...g, people: [...this.search.find(g.people, (p) => [p.name, g.name])] }));
+    return {
+      ...d,
+      groups: groups.filter((g) => g.people.length > 0),
+      ownFood: [...this.search.find(d.ownFood, (p) => [p.name])],
+    };
+  }
+  /** "2 von 31 Portionen": how many of a day the search found. */
+  private some(d: LunchDay, of: number): string {
+    return this.i18n.t('meals.lunch.portions.found', { n: d.groups.reduce((n, g) => n + g.people.length, 0), of });
+  }
+  private readonly rowsOf = (d: LunchDay) => [...d.groups.flatMap((g) => g.people), ...d.ownFood];
+  private readonly here = computed(() =>
+    this.answered() === this.week() ? (this.answer()?.days ?? []).flatMap((d) => this.rowsOf(this.found(d))) : [],
+  );
+  protected readonly shown = computed(() => new Set(this.here().map((p) => p.id)).size);
+  protected readonly of = computed(() => {
+    const a = this.answer();
+    // Whoever reads no numbers gets none by a search either.
+    return a?.noNumbers ? undefined : new Set((a?.days ?? []).flatMap((d) => this.rowsOf(d)).map((p) => p.id)).size;
   });
 
   private readonly picks = signal(0);
@@ -238,7 +268,11 @@ export class LunchPage {
     this.printing.set(true);
     this.printFailed.set(false);
     try {
-      saveFile(this.document, await this.api.week(day, this.choice()));
+      const ids = this.here().map((p) => p.id);
+      saveFile(
+        this.document,
+        await this.api.week(day, this.choice(), this.week() ? this.search.printed(ids) : undefined),
+      );
     } catch (error) {
       console.warn('the week was not made', error);
       this.printFailed.set(true);

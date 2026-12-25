@@ -76,12 +76,15 @@ func CountAll(ctx context.Context, db Querier, today time.Time) (Counts, error) 
 
 // Filter selects rows of one group.
 type Filter struct {
-	Kind    Kind
-	Query   string // part of the name
-	ClassID string // students only
-	SiteID  string // students only: the site of their class (slice 1B.2)
-	Status  Status // "" for all
-	Limit   int
+	Kind Kind
+	// Query is what somebody typed: each word is part of the name, of the class of a student or of a role of the staff.
+	Query string
+	// RoleNames are the names of the roles as the reader sees them, by role; for the staff.
+	RoleNames map[authz.Role]string
+	ClassID   string // students only
+	SiteID    string // students only: the site of their class (slice 1B.2)
+	Status    Status // "" for all
+	Limit     int
 }
 
 // Row is one row of the people list.
@@ -114,13 +117,23 @@ type Child struct {
 	Flags     Flags
 }
 
-// pattern is the ILIKE pattern of a name search: the query anywhere in "first last".
-func pattern(query string) string {
-	q := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(strings.TrimSpace(query))
-	if q == "" {
-		return ""
+// patterns are the LIKE patterns of a search, one per word: a row is found when each word stands somewhere in its texts (foundSQL). None finds everybody.
+func patterns(query string) []string {
+	out := []string{}
+	for _, w := range strings.Fields(query) {
+		out = append(out, "%"+strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(w)+"%")
 	}
-	return "%" + q + "%"
+	return out
+}
+
+// plainSQL is a text without capital letters and accents: "Zürich" is found with "zurich", as on every list (REQ-CUST-GOV-078).
+func plainSQL(text string) string {
+	return `translate(lower(regexp_replace(normalize(` + text + `, NFD), '[\u0300-\u036f]', '', 'g')), 'đłıø', 'dlio')`
+}
+
+// foundSQL is the condition of a search: words is the parameter with the patterns, text what a row is found by.
+func foundSQL(words, text string) string {
+	return `NOT EXISTS (SELECT 1 FROM unnest(` + words + `::text[]) w WHERE ` + plainSQL(text) + ` NOT LIKE ` + plainSQL("w") + `)`
 }
 
 // List returns the rows of one group that match the filter, sorted by last name, at most
@@ -155,13 +168,13 @@ func listStudents(ctx context.Context, db Querier, today time.Time, f Filter) ([
 		)
 		SELECT id, first_name, last_name, status, imported, grade, class_name, coach_name, count(*) OVER ()
 		FROM r
-		WHERE ($3 = '' OR (first_name || ' ' || last_name) ILIKE $3)
+		WHERE `+foundSQL("$3", `first_name || ' ' || last_name || ' ' || class_name`)+`
 		  AND ($4 = '' OR class_id = $4)
 		  AND ($5 = '' OR status = $5)
 		  AND ($7 = '' OR site_id = $7)
 		ORDER BY `+byName+`
 		LIMIT $6`,
-		today.Format(time.DateOnly), LoginGrade, pattern(f.Query), f.ClassID, string(f.Status), f.Limit, f.SiteID)
+		today.Format(time.DateOnly), LoginGrade, patterns(f.Query), f.ClassID, string(f.Status), f.Limit, f.SiteID)
 	if err != nil {
 		return nil, 0, fmt.Errorf("people: listing students: %w", err)
 	}
@@ -189,11 +202,11 @@ func listGuardians(ctx context.Context, db Querier, today time.Time, f Filter) (
 		)
 		SELECT id, first_name, last_name, status, imported, email, count(*) OVER ()
 		FROM r
-		WHERE ($2 = '' OR (first_name || ' ' || last_name) ILIKE $2)
+		WHERE `+foundSQL("$2", `first_name || ' ' || last_name`)+`
 		  AND ($3 = '' OR status = $3)
 		ORDER BY `+byName+`
 		LIMIT $4`,
-		today.Format(time.DateOnly), pattern(f.Query), string(f.Status), f.Limit)
+		today.Format(time.DateOnly), patterns(f.Query), string(f.Status), f.Limit)
 	if err != nil {
 		return nil, 0, fmt.Errorf("people: listing guardians: %w", err)
 	}
@@ -264,6 +277,10 @@ var staffColumns = `u.roles,
 
 // listStaff lists the staff, or with StatusLeft those who left.
 func listStaff(ctx context.Context, db Querier, today time.Time, f Filter) ([]Row, int, error) {
+	bits, names := []int32{}, []string{}
+	for role, name := range f.RoleNames {
+		bits, names = append(bits, int32(role)), append(names, name)
+	}
 	who, state := `u.roles & $2 <> 0`, accountStatus
 	if f.Status == StatusLeft {
 		who, state = `$2::integer IS NOT NULL AND `+LeftSQL, `'LEFT'`
@@ -277,11 +294,11 @@ func listStaff(ctx context.Context, db Querier, today time.Time, f Filter) ([]Ro
 		)
 		SELECT r.*, count(*) OVER ()
 		FROM r
-		WHERE ($3 = '' OR (first_name || ' ' || last_name) ILIKE $3)
+		WHERE `+foundSQL("$3", `first_name || ' ' || last_name || ' ' || coalesce((SELECT string_agg(t.name, ' ') FROM unnest($6::int[], $7::text[]) t (bit, name) WHERE r.roles & t.bit <> 0), '')`)+`
 		  AND ($4 = '' OR status = $4)
 		ORDER BY `+byName+`
 		LIMIT $5`,
-		today.Format(time.DateOnly), int32(staffMask), pattern(f.Query), string(f.Status), f.Limit)
+		today.Format(time.DateOnly), int32(staffMask), patterns(f.Query), string(f.Status), f.Limit, bits, names)
 	if err != nil {
 		return nil, 0, fmt.Errorf("people: listing staff: %w", err)
 	}

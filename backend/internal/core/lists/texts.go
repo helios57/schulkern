@@ -21,6 +21,8 @@ type TextSheet struct {
 	Rows        []TextRow
 	// Of is how many children the list has of which Rows are a selection.
 	Of int
+	// Search is what the page was searched for.
+	Search Search
 	// Note stands above the children, "" for none.
 	Note, Foot string
 }
@@ -55,7 +57,7 @@ func (l Look) texts(s TextSheet) []byte {
 		pages = append(pages, page)
 		y = pdf.PageHeight - pdf.Margin
 		if len(pages) == 1 {
-			y = l.titled(page, s.Title, l.School.Name+" · "+l.day()+" · "+l.count(Export{Children: len(s.Rows), Of: s.Of}), lh)
+			y = l.titled(page, s.Title, l.School.Name+" · "+l.day()+" · "+strings.TrimSuffix(l.count(Export{Children: len(s.Rows), Of: s.Of})+" · "+s.Search.Line(l.Locale), " · "), lh)
 			if s.Note != "" {
 				for _, t := range pdf.Wrap(s.Note, listWidth, textSize, false, 0) {
 					page.TextIn(false, textSize, pdf.Margin, y-textLead+2, listWidth, t)

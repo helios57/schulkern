@@ -4,6 +4,8 @@ import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { DaySheetAbsent, GetDaySheetResponse, NotThereMark } from '../../../../gen/schulkern/epochs/v1/daysheet';
 import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
+import { PeopleSearch } from '../../../core/lists/people-search';
+import { ListSearch } from '../../../core/lists/search';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { checked, numericDate, value, zurichDateTime } from '../../../core/people/labels';
 import { SessionStore } from '../../../core/rpc/session.store';
@@ -38,7 +40,7 @@ const WEEKDAYS: readonly { n: number; key: I18nKey }[] = [
  */
 @Component({
   selector: 'sk-day-sheet-page',
-  imports: [DateDots, DailyTabs, Icon, PrintButton, RouterLink],
+  imports: [DateDots, DailyTabs, Icon, PeopleSearch, PrintButton, RouterLink],
   templateUrl: './day-sheet.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,6 +62,7 @@ export class DaySheetPage {
   protected readonly grids = signal<GetDaySheetResponse['grids']>([]);
   protected readonly marks = signal<NotThereMark[]>([]);
   protected readonly loaded = signal(false);
+  protected readonly search = new ListSearch();
   protected readonly failed = signal(false);
   protected readonly error = signal('');
 
@@ -89,7 +92,8 @@ export class DaySheetPage {
     return list.find((w) => w.id === this.windowId()) ?? list.find((w) => !w.fixed) ?? list[0];
   });
   protected readonly classes = computed(() => classesOf(this.data()?.students ?? []));
-  protected readonly students = computed(() => inClass(this.data()?.students ?? [], this.className()));
+  protected readonly here = computed(() => inClass(this.data()?.students ?? [], this.className()));
+  protected readonly students = computed(() => this.search.find(this.here(), (s) => [s.name, s.className]));
   protected readonly markedKeys = computed(() => new Set(this.marks().map((m) => markKey(m.studentId, m.windowId))));
   protected readonly readonly = computed(() => (this.data()?.students ?? []).some((s) => !s.canMark));
   protected readonly first = computed(() => isoOf(this.data()?.epoch?.dates?.firstDay));

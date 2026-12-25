@@ -163,9 +163,13 @@ func narrowedTo(f *epochsv1.ReportFilter) string {
 // GroupOverview is the overview of a coach's group as a PDF.
 func GroupOverview(c Context, coach *epochsv1.StatisticsCoach, p *epochsv1.StatisticsPeriod, st *epochsv1.Statistics, f *epochsv1.ReportFilter) []byte {
 	name, days := c.periodName(p)
-	group := c.count(i18n.StatisticsCoachee, i18n.StatisticsCoachees, coach.Coachees)
+	size := coach.Coachees
+	if c.Search != "" {
+		size = int32(len(st.Rows) + len(st.Feedback))
+	}
+	group := c.count(i18n.StatisticsCoachee, i18n.StatisticsCoachees, size)
 	lh := c.letterhead([]pdf.Fact{{Label: c.t(i18n.ExportColCoach, nil), Value: coach.Name}, {Label: c.t(i18n.StatisticsGroup, nil), Value: group}})
-	s := c.newSheet(c.t(i18n.StatisticsGroupTitle, map[string]string{"period": name}), c.School.ShortName+" · "+days+narrowedTo(f), lh)
+	s := c.newSheet(c.t(i18n.StatisticsGroupTitle, map[string]string{"period": name}), c.School.ShortName+" · "+days+narrowedTo(f)+c.searched(), lh)
 	s.stand(st.State, st.AsOf)
 	s.boxes(c.statisticsBoxes(c.t(i18n.StatisticsColCoachees, nil), st))
 	if len(st.Rows) > 0 {
@@ -221,7 +225,7 @@ func SchoolStatistics(c Context, st *epochsv1.SchoolStatistics, grades []string,
 		count += " · " + c.n(i18n.StatisticsPlusFeedback, int32(n))
 	}
 	lh := c.letterhead([]pdf.Fact{{Label: c.t(i18n.StatisticsGrades, nil), Value: who}, {Label: c.t(i18n.StatisticsCount, nil), Value: count}})
-	sh := c.newSheet(c.t(key, map[string]string{"period": name}), c.School.ShortName+" · "+days+narrowedTo(st.Filter), lh)
+	sh := c.newSheet(c.t(key, map[string]string{"period": name}), c.School.ShortName+" · "+days+narrowedTo(st.Filter)+c.searched(), lh)
 	sh.stand(s.State, s.AsOf)
 	sh.boxes(c.statisticsBoxes(c.t(i18n.StatisticsReports, nil), s))
 	sh.y -= 6

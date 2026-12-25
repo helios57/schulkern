@@ -29,8 +29,11 @@
     <p class="sk-sm sk-pre sk-m0" data-e2e="fb.general.read">{{ f.generalText || i18n.t('epochs.fb.none') }}</p>
   }
 </div>
+@if (rows().length > 0) {
+  <sk-people-search [search]="search" [shown]="shown().length" [of]="rows().length" />
+}
 <ul class="sk-tk-rows">
-  @for (r of rows(); track r.row.studentId) {
+  @for (r of shown(); track r.row.studentId) {
     <li class="sk-vstack sk-of-row" data-e2e="fb.row">
       <div class="sk-cluster">
         <span class="sk-strong sk-grow" data-e2e="fb.row.name">{{ r.row.name }}</span>

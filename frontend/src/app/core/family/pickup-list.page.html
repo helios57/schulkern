@@ -13,17 +13,7 @@
   <sk-report-slot />
 }
 
-<sk-field [label]="i18n.t('family.pickup.search')" class="sk-pk-search">
-  <input
-    skInput
-    type="search"
-    autocomplete="off"
-    maxlength="100"
-    [value]="query()"
-    (input)="query.set(value($event))"
-    data-e2e="pickup.search"
-  />
-</sk-field>
+<sk-people-search class="sk-pk-search" [search]="search" [shown]="data()?.children?.length" name="pickup.search" />
 
 @if (failed()) {
   <p class="sk-error" role="alert" data-e2e="pickup.failed">{{ i18n.t('family.failed') }}</p>
@@ -33,9 +23,9 @@
   <p class="sk-sm sk-muted sk-m0" role="status" data-e2e="pickup.count">
     {{ i18n.t('family.pickup.count', { n: d.children.length, of: d.total }) }}
   </p>
-  @if (d.children.length === 0) {
+  @if (d.children.length === 0 && !search.on()) {
     <div class="sk-card sk-empty" data-e2e="pickup.empty">
-      {{ i18n.t(query().trim() ? 'family.pickup.noMatch' : 'family.pickup.none') }}
+      {{ i18n.t('family.pickup.none') }}
     </div>
   }
   <ul class="sk-pk-list">

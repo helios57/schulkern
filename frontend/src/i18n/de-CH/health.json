@@ -149,7 +149,6 @@
   "readers.mail": "E-Mails, Mitteilungen und Kalender enthalten nie eine Gesundheitsangabe.",
   "cards.title": "Notfallkarten",
   "cards.lead": "Deine Klasse und deine Coachees. Öffnen verlangt den zweiten Faktor und wird protokolliert.",
-  "cards.search": "Name suchen",
   "cards.noHit": "Kein Kind mit diesem Namen in deiner Klasse oder unter deinen Coachees.",
   "cards.empty": "Du hast heute keine Klasse und keine Coachees.",
   "cards.ownClass": "deine Klasse",

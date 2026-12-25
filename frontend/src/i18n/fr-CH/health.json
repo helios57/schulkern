@@ -149,7 +149,6 @@
   "readers.mail": "Les e-mails, les messages et les calendriers ne contiennent jamais de donnée de santé.",
   "cards.title": "Fiches d'urgence",
   "cards.lead": "Ta classe et tes coachés. L'ouverture demande le deuxième facteur et est consignée.",
-  "cards.search": "Chercher un nom",
   "cards.noHit": "Aucun enfant de ce nom dans ta classe ou parmi tes coachés.",
   "cards.empty": "Tu n'as aujourd'hui ni classe ni coachés.",
   "cards.ownClass": "ta classe",

@@ -228,6 +228,8 @@ message ExportPhoneListRequest {
   string level_id = 2;
   // The children on the page, in their order there.
   repeated string student_ids = 3;
+  // The search on the page, unset for none; only its word is read, because student_ids are the children it left.
+  schulkern.common.v1.ListSearch search = 4;
 }
 
 // A piece of the PDF.
@@ -292,6 +294,8 @@ message ExportClassListPdfRequest {
   repeated string student_ids = 4;
   // The column with the coach is on the printout.
   bool with_coach = 5;
+  // The search on the page, unset for none; only its word is read, because student_ids are the children it left.
+  schulkern.common.v1.ListSearch search = 6;
 }
 
 // A piece of the PDF.
@@ -471,6 +475,8 @@ message CoachListChild {
   string level_id = 5;
   // The user ID of her coach, empty for none.
   string coach_user_id = 6;
+  // Her last name, for the search alone: the list and its printout show the initial.
+  string last_name = 7;
 }
 
 // Asks for the PDF of the coach list.
@@ -485,6 +491,8 @@ message ExportCoachListPdfRequest {
   string coach_user_id = 4;
   // Each coach begins on a page of her own.
   bool page_per_coach = 5;
+  // The search on the page, unset for none.
+  schulkern.common.v1.ListSearch search = 6;
 }
 
 // A piece of the PDF.

@@ -7,6 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../google/protobuf/timestamp";
+import { ListSearch } from "../../common/v1/types";
 import { ListHead } from "../../core/v1/lists";
 import { Role, roleFromJSON, roleToJSON } from "../../core/v1/session";
 
@@ -153,7 +154,11 @@ export interface ExportPhoneListPdfRequest {
   /** Staff: the level, empty for all. */
   levelId: string;
   /** The view she calls in, when she has several. */
-  view?: Role | undefined;
+  view?:
+    | Role
+    | undefined;
+  /** The search on the page, unset for none. */
+  search: ListSearch | undefined;
 }
 
 /** The PDF. */
@@ -1120,7 +1125,7 @@ export const GetSchoolPhoneListResponse: MessageFns<GetSchoolPhoneListResponse> 
 };
 
 function createBaseExportPhoneListPdfRequest(): ExportPhoneListPdfRequest {
-  return { listId: "", siteId: "", levelId: "", view: undefined };
+  return { listId: "", siteId: "", levelId: "", view: undefined, search: undefined };
 }
 
 export const ExportPhoneListPdfRequest: MessageFns<ExportPhoneListPdfRequest> = {
@@ -1136,6 +1141,9 @@ export const ExportPhoneListPdfRequest: MessageFns<ExportPhoneListPdfRequest> = 
     }
     if (message.view !== undefined) {
       writer.uint32(32).int32(message.view);
+    }
+    if (message.search !== undefined) {
+      ListSearch.encode(message.search, writer.uint32(42).fork()).join();
     }
     return writer;
   },
@@ -1185,6 +1193,14 @@ export const ExportPhoneListPdfRequest: MessageFns<ExportPhoneListPdfRequest> = 
             message.view = reader.int32() as any;
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.search = ListSearch.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1215,6 +1231,7 @@ export const ExportPhoneListPdfRequest: MessageFns<ExportPhoneListPdfRequest> = 
         ? globalThis.String(object.level_id)
         : "",
       view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
+      search: isSet(object.search) ? ListSearch.fromJSON(object.search) : undefined,
     };
   },
 
@@ -1232,6 +1249,9 @@ export const ExportPhoneListPdfRequest: MessageFns<ExportPhoneListPdfRequest> = 
     if (message.view !== undefined) {
       obj.view = roleToJSON(message.view);
     }
+    if (message.search !== undefined) {
+      obj.search = ListSearch.toJSON(message.search);
+    }
     return obj;
   },
 
@@ -1244,6 +1264,9 @@ export const ExportPhoneListPdfRequest: MessageFns<ExportPhoneListPdfRequest> = 
     message.siteId = object.siteId ?? "";
     message.levelId = object.levelId ?? "";
     message.view = object.view ?? undefined;
+    message.search = (object.search !== undefined && object.search !== null)
+      ? ListSearch.fromPartial(object.search)
+      : undefined;
     return message;
   },
 };

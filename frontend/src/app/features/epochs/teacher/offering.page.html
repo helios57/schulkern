@@ -120,6 +120,9 @@
           <sk-icon name="alert" />{{ i18n.t('epochs.status.failed') }}
         </p>
       }
+      @if (of() > 0) {
+        <sk-people-search [search]="search" [shown]="confirmed().length + others().length" [of]="of()" />
+      }
       <ul class="sk-tk-rows">
         @for (p of confirmed(); track p.studentId) {
           <li class="sk-tk-row sk-tk-row--people" data-e2e="tm.participant">
@@ -185,7 +188,9 @@
             >
           </li>
         } @empty {
-          <li class="sk-sm sk-muted" data-e2e="tm.participants.none">{{ i18n.t('epochs.tm.participants.none') }}</li>
+          @if (!search.on()) {
+            <li class="sk-sm sk-muted" data-e2e="tm.participants.none">{{ i18n.t('epochs.tm.participants.none') }}</li>
+          }
         }
       </ul>
       @if (others().length > 0) {

@@ -1,0 +1,266 @@
+{
+  "lists": {
+    "core/dates/letters.page": {
+      "path": "/dates/letters",
+      "as": "andrea"
+    },
+    "core/family/family-changes.page": {
+      "path": "/family-changes"
+    },
+    "core/family/pickup-list.page": {
+      "path": "/pickup"
+    },
+    "core/family/restrictions.page": {
+      "path": "/people/restrictions"
+    },
+    "core/lists/class-list.page": {
+      "path": "/lists/classes",
+      "as": "andrea"
+    },
+    "core/lists/coach-list.page": {
+      "path": "/lists/coaches",
+      "as": "andrea"
+    },
+    "core/lists/phones.page": {
+      "path": "/lists/phones",
+      "as": "andrea"
+    },
+    "core/people/classes.page": {
+      "path": "/people/classes",
+      "as": "andrea"
+    },
+    "core/people/invitations.page": {
+      "path": "/people/invitations"
+    },
+    "core/people/people.page": {
+      "path": "/people",
+      "as": "andrea"
+    },
+    "core/people/person-calendars": {
+      "path": "/settings"
+    },
+    "core/requests/requests.page": {
+      "path": "/requests"
+    },
+    "core/staff/staff-plan.page": {
+      "path": "/people/staff-plan",
+      "as": "andrea"
+    },
+    "core/visits/visits.page": {
+      "path": "/visits"
+    },
+    "features/absences/day.page": {
+      "path": "/absences"
+    },
+    "features/bus/riders.page": {
+      "path": "/bus"
+    },
+    "features/comm/detail.page": {
+      "path": "/post/announcements/:id"
+    },
+    "features/comm/phone-list.page": {
+      "path": "/post/phones"
+    },
+    "features/comm/school-phone-list.page": {
+      "path": "/post/phones"
+    },
+    "features/comm/teacher-conferences.page": {
+      "path": "/post/conferences"
+    },
+    "features/epochs/coach/coach.page": {
+      "path": "/coachees",
+      "as": "lukas"
+    },
+    "features/epochs/coach/plan-overview.page": {
+      "path": "/coachees/overview"
+    },
+    "features/epochs/office/day-sheet.page": {
+      "path": "/modules/daysheet"
+    },
+    "features/epochs/office/enrolments.page": {
+      "path": "/modules/enrolments"
+    },
+    "features/epochs/office/offering-detail.page": {
+      "path": "/modules/offerings/:id"
+    },
+    "features/epochs/reports/coach-reports.page": {
+      "path": "/coachees/reports"
+    },
+    "features/epochs/reports/school-statistics": {
+      "path": "/coachees/reports"
+    },
+    "features/epochs/reports/teacher-year.page": {
+      "path": "/modules/students"
+    },
+    "features/epochs/surveys/admin.page": {
+      "path": "/surveys"
+    },
+    "features/epochs/teacher/completion.panel": {
+      "path": "/modules/offering/:id"
+    },
+    "features/epochs/teacher/feedback.panel": {
+      "path": "/modules/offering/:id"
+    },
+    "features/epochs/teacher/offering.page": {
+      "path": "/modules/offering/:id"
+    },
+    "features/health/cards.page": {
+      "path": "/health/cards"
+    },
+    "features/health/diagnoses.page": {
+      "path": "/lists/diagnoses"
+    },
+    "features/health/emergency-list.page": {
+      "path": "/lists/emergency"
+    },
+    "features/learning/open.page": {
+      "path": "/year-reports/open"
+    },
+    "features/learning/reports.page": {
+      "path": "/year-reports"
+    },
+    "features/logins/entry.page": {
+      "path": "/logins/enter"
+    },
+    "features/logins/overview.page": {
+      "path": "/logins"
+    },
+    "features/meals/kitchen.page": {
+      "path": "/kitchen"
+    },
+    "features/meals/lunch.page": {
+      "path": "/lunch",
+      "as": "andrea"
+    },
+    "features/meals/office.page": {
+      "path": "/meals"
+    },
+    "features/meals/staff.page": {
+      "path": "/meals/staff"
+    },
+    "features/safety/assembly-list": {
+      "path": "/attendance/assembly/:id"
+    },
+    "features/safety/attendance.page": {
+      "path": "/attendance",
+      "as": "andrea"
+    },
+    "features/schedules/decision.page": {
+      "path": "/half-days/requests"
+    }
+  },
+  "without": {
+    "signing in, before anybody is known": [
+      "core/auth/demo.page",
+      "core/auth/invite.page",
+      "core/auth/login-confirm.page",
+      "core/auth/login-sent.page",
+      "core/auth/login.page",
+      "core/auth/second-factor-setup.page",
+      "core/auth/totp.page"
+    ],
+    "her own account, notices and devices": [
+      "core/account/account.page",
+      "core/account/api-access.page",
+      "core/account/api-docs.page",
+      "core/account/appearance.page",
+      "core/devices/device.page",
+      "core/devices/devices.page",
+      "core/notifications/notification-open.page",
+      "core/notifications/notifications.page"
+    ],
+    "one person or one record": [
+      "core/people/guardian-rights.page",
+      "core/people/person-edit.page",
+      "core/people/person-new.page",
+      "core/people/person-read.page",
+      "core/people/person.page",
+      "core/staff/staff-member.page",
+      "core/staff/staff-person.page",
+      "features/comm/thread.page",
+      "features/epochs/coach/self-module-review.page",
+      "features/epochs/reports/report.page",
+      "features/health/card.page",
+      "features/health/case.page",
+      "features/health/diagnosis.page",
+      "features/health/profile.page",
+      "features/learning/report.page",
+      "features/safety/missing.page"
+    ],
+    "a family, a student or a member of the staff sees only what is her own": [
+      "core/staff/my-week.page",
+      "features/absences/family.page",
+      "features/comm/child-calendar.page",
+      "features/comm/consents.page",
+      "features/comm/family-conferences.page",
+      "features/epochs/plan/browse.page",
+      "features/epochs/plan/my-completions.page",
+      "features/epochs/plan/my-reflection.page",
+      "features/epochs/plan/offering-info.page",
+      "features/epochs/plan/planner.page",
+      "features/epochs/plan/reflections.page",
+      "features/epochs/plan/self-module.page",
+      "features/epochs/plan/week.page",
+      "features/epochs/surveys/answer.page",
+      "features/epochs/surveys/mine.page",
+      "features/learning/documents.page",
+      "features/learning/family-report.page",
+      "features/logins/family.page",
+      "features/meals/family.page",
+      "features/schedules/schedule.page"
+    ],
+    "settings, dates, modules, messages: its rows are no people": [
+      "core/dates/dates.page",
+      "core/dates/kinds.page",
+      "core/lists/roles.page",
+      "core/settings/settings.page",
+      "core/settings/theme.page",
+      "core/settings/time-windows.page",
+      "core/visits/visit-settings.page",
+      "features/bus/routes.page",
+      "features/care/offers.page",
+      "features/comm/edit.page",
+      "features/comm/list.page",
+      "features/comm/messages.page",
+      "features/epochs/exports/exports.page",
+      "features/epochs/office/catalog.page",
+      "features/epochs/office/epochs.page",
+      "features/epochs/office/module-import.page",
+      "features/epochs/teacher/module-edit.page",
+      "features/epochs/teacher/modules.page",
+      "features/epochs/teacher/offering-edit.page",
+      "features/learning/template.page",
+      "features/learning/templates.page",
+      "features/logins/services.page",
+      "features/meals/export.page",
+      "features/meals/import.page",
+      "features/meals/menu.page",
+      "features/safety/missing-settings.page",
+      "features/safety/templates.page"
+    ],
+    "results of a survey never name who answered; a coach or an offering is no row to look for": [
+      "features/epochs/surveys/results-list.page",
+      "features/epochs/surveys/results.page"
+    ],
+    "a start page: a few tasks and links": [
+      "core/people/dashboard.page",
+      "core/shell/start.page",
+      "features/safety/assembly-start.page"
+    ],
+    "a trail by time, with filters of its own for the person": [
+      "core/people/audit.page",
+      "features/health/access.page",
+      "features/logins/log.page",
+      "features/safety/alarm-log.page"
+    ],
+    "she looks for one person and gets no list: the field is the page": [
+      "features/comm/new-message.page",
+      "features/comm/office-consents.page",
+      "features/epochs/teacher/week.page",
+      "features/health/emergency.page"
+    ],
+    "the report of one import, by row of the file": ["core/people/roster-import.page"],
+    "the list stands in a part of it, assembly-list": ["features/safety/assembly.page", "features/safety/standby.page"],
+    "the few children with a safety flag, whose names somebody has to see at once": ["features/health/flags.page"]
+  }
+}

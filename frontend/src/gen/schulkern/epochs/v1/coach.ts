@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
-import { LocalDate, StudentLevel } from "../../common/v1/types";
+import { ListSearch, LocalDate, StudentLevel } from "../../common/v1/types";
 import { Epoch } from "./catalog";
 import { ExportFile } from "./exports";
 import { GetWeekGridResponse, GridUnlocks, Plan, PlanState, planStateFromJSON, planStateToJSON } from "./plans";
@@ -321,6 +321,8 @@ export interface GetWeekOverviewPdfRequest {
   coachUserId: string;
   /** The epoch; empty for the epoch being planned. */
   epochId: string;
+  /** The search on the page, unset for none. */
+  search: ListSearch | undefined;
 }
 
 /** The week overview as a file. */
@@ -2664,7 +2666,7 @@ export const SetTargetBandResponse: MessageFns<SetTargetBandResponse> = {
 };
 
 function createBaseGetWeekOverviewPdfRequest(): GetWeekOverviewPdfRequest {
-  return { coachUserId: "", epochId: "" };
+  return { coachUserId: "", epochId: "", search: undefined };
 }
 
 export const GetWeekOverviewPdfRequest: MessageFns<GetWeekOverviewPdfRequest> = {
@@ -2674,6 +2676,9 @@ export const GetWeekOverviewPdfRequest: MessageFns<GetWeekOverviewPdfRequest> = 
     }
     if (message.epochId !== "") {
       writer.uint32(18).string(message.epochId);
+    }
+    if (message.search !== undefined) {
+      ListSearch.encode(message.search, writer.uint32(26).fork()).join();
     }
     return writer;
   },
@@ -2707,6 +2712,14 @@ export const GetWeekOverviewPdfRequest: MessageFns<GetWeekOverviewPdfRequest> = 
             message.epochId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.search = ListSearch.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2731,6 +2744,7 @@ export const GetWeekOverviewPdfRequest: MessageFns<GetWeekOverviewPdfRequest> = 
         : isSet(object.epoch_id)
         ? globalThis.String(object.epoch_id)
         : "",
+      search: isSet(object.search) ? ListSearch.fromJSON(object.search) : undefined,
     };
   },
 
@@ -2742,6 +2756,9 @@ export const GetWeekOverviewPdfRequest: MessageFns<GetWeekOverviewPdfRequest> = 
     if (message.epochId !== "") {
       obj.epochId = message.epochId;
     }
+    if (message.search !== undefined) {
+      obj.search = ListSearch.toJSON(message.search);
+    }
     return obj;
   },
 
@@ -2752,6 +2769,9 @@ export const GetWeekOverviewPdfRequest: MessageFns<GetWeekOverviewPdfRequest> = 
     const message = createBaseGetWeekOverviewPdfRequest();
     message.coachUserId = object.coachUserId ?? "";
     message.epochId = object.epochId ?? "";
+    message.search = (object.search !== undefined && object.search !== null)
+      ? ListSearch.fromPartial(object.search)
+      : undefined;
     return message;
   },
 };

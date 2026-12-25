@@ -8,6 +8,8 @@ import {
   Coachee,
   GetCoachingResponse,
 } from '../../../gen/schulkern/core/v1/people';
+import { PeopleSearch } from '../lists/people-search';
+import { ListSearch } from '../lists/search';
 import { Button } from '../../ui/button';
 import { Card } from '../../ui/card';
 import { Chip } from '../../ui/chip';
@@ -42,16 +44,17 @@ interface Outcome {
 @Component({
   selector: 'sk-classes-page',
   imports: [
-    CoachDeputies,
-    NgComponentOutlet,
-    RouterLink,
     Button,
     Card,
     Chip,
+    CoachDeputies,
     CoachSetting,
     EffectLine,
     Icon,
+    NgComponentOutlet,
+    PeopleSearch,
     PeopleTabs,
+    RouterLink,
   ],
   templateUrl: './classes.page.html',
   host: { class: 'sk-page' },
@@ -64,6 +67,7 @@ export class ClassesPage {
   /** Only the school admin edits the classes (slice 1D.17). */
   protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
   protected readonly value = value;
+  protected readonly search = new ListSearch();
   protected readonly maxMessage = MAX_MESSAGE;
 
   /**
@@ -120,14 +124,37 @@ export class ClassesPage {
   /** Who can get the coachees: whoever can be a coach by the setting of the school. */
   protected readonly targets = computed(() => (this.data()?.coaches ?? []).filter((c) => c.mayCoach));
 
+  private readonly found = computed(
+    () =>
+      new Set(
+        this.search
+          .find(this.data()?.coachees ?? [], (c) => [c.firstName, c.lastName, c.className])
+          .map((c) => c.studentId),
+      ),
+  );
+  /** The coaches whom the search finds, by their own name or by one of their coachees. */
+  protected readonly coaches = computed(() => {
+    const d = this.data();
+    const hers = new Set(d?.coachees.filter((c) => this.found().has(c.studentId)).map((c) => c.coachUserId));
+    const byName = new Set(this.search.find(d?.coaches ?? [], (c) => [c.name]).map((c) => c.userId));
+    return (d?.coaches ?? []).filter((c) => !this.search.on() || hers.has(c.userId) || byName.has(c.userId));
+  });
+
   protected readonly coach = computed(() => this.data()?.coaches.find((c) => c.userId === this.coachId()));
   protected readonly coachees = computed(() =>
     (this.data()?.coachees ?? []).filter((c) => c.coachUserId === this.coachId()),
   );
+  /** What the list shows: with a search only whom it finds, unless it found the coach by her own name. What is ticked stays ticked and is named below. */
+  protected readonly listed = computed(() => {
+    const hers = this.coachees().filter((c) => this.found().has(c.studentId));
+    return hers.length > 0
+      ? hers
+      : this.coachees().filter(() => this.coaches().some((c) => c.userId === this.coachId()));
+  });
   /** The chosen coachees that are still the coach's (a reload may have moved some). */
   protected readonly chosen = computed(() => this.coachees().filter((c) => this.picked().has(c.studentId)));
   protected readonly allPicked = computed(
-    () => this.coachees().length > 0 && this.chosen().length === this.coachees().length,
+    () => this.listed().length > 0 && this.listed().every((c) => this.picked().has(c.studentId)),
   );
   /** "5 Klassen · 6 Lehrpersonen · 55 Schülerinnen und Schüler" (of the site, when one is chosen). */
   protected readonly counts = computed(() => {
@@ -275,7 +302,11 @@ export class ClassesPage {
   }
 
   protected toggleAll(): void {
-    this.picked.set(this.allPicked() ? new Set() : new Set(this.coachees().map((c) => c.studentId)));
+    const [all, next] = [this.allPicked(), new Set(this.picked())];
+    for (const c of this.listed())
+      if (all) next.delete(c.studentId);
+      else next.add(c.studentId);
+    this.picked.set(next);
     this.outcome.set(null);
   }
 

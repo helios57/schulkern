@@ -10,6 +10,8 @@ import {
   SiteRef,
 } from '../../../gen/schulkern/core/v1/people';
 import { Role } from '../../../gen/schulkern/core/v1/session';
+import { PeopleSearch } from '../lists/people-search';
+import { ListSearch } from '../lists/search';
 import { Button } from '../../ui/button';
 import { Card } from '../../ui/card';
 import { Chip } from '../../ui/chip';
@@ -70,7 +72,7 @@ const STATUS_PARAMS: Readonly<Record<string, PersonStatus>> = {
  */
 @Component({
   selector: 'sk-people-page',
-  imports: [RouterLink, Button, Card, Chip, Icon, PeopleTabs],
+  imports: [Button, Card, Chip, Icon, PeopleSearch, PeopleTabs, RouterLink],
   templateUrl: './people.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -89,9 +91,10 @@ export class PeoplePage {
   );
   protected readonly status = STATUS;
   protected readonly value = value;
+  protected readonly search = new ListSearch();
 
   protected readonly group = signal<(typeof GROUPS)[number]>(GROUPS[0]);
-  protected readonly query = signal('');
+  protected readonly staffKind = PersonKind.PERSON_KIND_STAFF;
   protected readonly classId = signal('');
   /** The site of the students' classes (slice 1B.2); offered from two sites on. */
   protected readonly siteId = signal('');
@@ -115,12 +118,13 @@ export class PeoplePage {
   protected readonly failed = signal(false);
 
   protected readonly students = computed(() => this.group().kind === PersonKind.PERSON_KIND_STUDENT);
-  protected readonly filtered = computed(
+  /** A choice beside the search narrows the list. */
+  protected readonly chosen = computed(
     () =>
-      this.query().trim() !== '' ||
       this.statusFilter() !== PersonStatus.PERSON_STATUS_UNSPECIFIED ||
       (this.students() && (this.classId() !== '' || this.siteId() !== '')),
   );
+  protected readonly filtered = computed(() => this.search.on() || this.chosen());
   protected readonly total = computed(() => {
     const a = this.answer();
     if (!a) return 0;
@@ -179,7 +183,6 @@ export class PeoplePage {
     this.statusFilter.set(STATUS_PARAMS[params.get('status') ?? ''] ?? PersonStatus.PERSON_STATUS_UNSPECIFIED);
     const wayBack = inject(WayBack);
     wayBack.keep('people.group', this.group);
-    wayBack.keep('people.query', this.query);
     wayBack.keep('people.class', this.classId);
     wayBack.keep('people.site', this.siteId);
     wayBack.keep('people.status', this.statusFilter);
@@ -192,12 +195,16 @@ export class PeoplePage {
       },
       (error: unknown) => console.warn('the classes did not load', error),
     );
+    // Another search begins with the first rows again.
+    effect(() => {
+      if (this.search.text()) untracked(() => this.limit.set(PAGE));
+    });
     let latest = 0;
     effect(() => {
       this.api.changes();
       const request = {
         kind: this.group().kind,
-        query: this.query(),
+        query: this.search.text(),
         classId: this.students() ? this.classId() : '',
         siteId: this.students() ? this.siteId() : '',
         status: this.statusFilter(),
@@ -276,7 +283,7 @@ export class PeoplePage {
     this.exportFailed.set(false);
     try {
       const answer = await this.api.exportClassList({
-        query: this.query(),
+        query: this.search.text(),
         classId: this.classId(),
         status: this.statusFilter(),
         siteId: this.siteId(),
@@ -304,15 +311,10 @@ export class PeoplePage {
     this.picked.set(new Map());
     this.sent.set('');
     this.group.set(group);
-    this.query.set('');
+    this.search.text.set('');
     this.classId.set('');
     this.siteId.set('');
     this.statusFilter.set(PersonStatus.PERSON_STATUS_UNSPECIFIED);
-    this.limit.set(PAGE);
-  }
-
-  protected search(value: string): void {
-    this.query.set(value);
     this.limit.set(PAGE);
   }
 
@@ -332,7 +334,7 @@ export class PeoplePage {
   }
 
   protected reset(): void {
-    this.query.set('');
+    this.search.text.set('');
     this.classId.set('');
     this.siteId.set('');
     this.statusFilter.set(PersonStatus.PERSON_STATUS_UNSPECIFIED);

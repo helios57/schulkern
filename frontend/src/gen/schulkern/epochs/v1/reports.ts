@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
-import { LocalDate } from "../../common/v1/types";
+import { ListSearch, LocalDate } from "../../common/v1/types";
 import { Role, roleFromJSON, roleToJSON } from "../../core/v1/session";
 import { Epoch } from "./catalog";
 import { CompletionStatus, completionStatusFromJSON, completionStatusToJSON } from "./completions";
@@ -804,7 +804,11 @@ export interface GetCoachOverviewPdfRequest {
   /** The school year for whole_year; empty for the one that began last. */
   yearId: string;
   /** The site and the level of the coachees; unset for the choice kept last. Its coach is not read: coach_user_id names her. */
-  choice: ReportChoice | undefined;
+  choice:
+    | ReportChoice
+    | undefined;
+  /** The search on the page, unset for none. */
+  search: ListSearch | undefined;
 }
 
 /** The answer of GetCoachOverviewPdf. */
@@ -824,7 +828,11 @@ export interface GetCoachReportsPdfRequest {
   /** The school year for whole_year; empty for the one that began last. */
   yearId: string;
   /** The site and the level of the coachees; unset for the choice kept last. Its coach is not read: coach_user_id names her. */
-  choice: ReportChoice | undefined;
+  choice:
+    | ReportChoice
+    | undefined;
+  /** The search on the page, unset for none. */
+  search: ListSearch | undefined;
 }
 
 /** The answer of GetCoachReportsPdf. */
@@ -896,7 +904,11 @@ export interface GetSchoolStatisticsPdfRequest {
   /** The view per subject instead of per student. */
   bySubject: boolean;
   /** What to narrow the figures to; unset for the choice kept last. */
-  choice: ReportChoice | undefined;
+  choice:
+    | ReportChoice
+    | undefined;
+  /** The search on the page, unset for none. */
+  search: ListSearch | undefined;
 }
 
 /** The answer of GetSchoolStatisticsPdf. */
@@ -5999,7 +6011,7 @@ export const GetCoachStatisticsResponse: MessageFns<GetCoachStatisticsResponse> 
 };
 
 function createBaseGetCoachOverviewPdfRequest(): GetCoachOverviewPdfRequest {
-  return { coachUserId: "", epochId: "", wholeYear: false, yearId: "", choice: undefined };
+  return { coachUserId: "", epochId: "", wholeYear: false, yearId: "", choice: undefined, search: undefined };
 }
 
 export const GetCoachOverviewPdfRequest: MessageFns<GetCoachOverviewPdfRequest> = {
@@ -6018,6 +6030,9 @@ export const GetCoachOverviewPdfRequest: MessageFns<GetCoachOverviewPdfRequest> 
     }
     if (message.choice !== undefined) {
       ReportChoice.encode(message.choice, writer.uint32(42).fork()).join();
+    }
+    if (message.search !== undefined) {
+      ListSearch.encode(message.search, writer.uint32(50).fork()).join();
     }
     return writer;
   },
@@ -6075,6 +6090,14 @@ export const GetCoachOverviewPdfRequest: MessageFns<GetCoachOverviewPdfRequest> 
             message.choice = ReportChoice.decode(reader, reader.uint32());
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.search = ListSearch.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6110,6 +6133,7 @@ export const GetCoachOverviewPdfRequest: MessageFns<GetCoachOverviewPdfRequest> 
         ? globalThis.String(object.year_id)
         : "",
       choice: isSet(object.choice) ? ReportChoice.fromJSON(object.choice) : undefined,
+      search: isSet(object.search) ? ListSearch.fromJSON(object.search) : undefined,
     };
   },
 
@@ -6130,6 +6154,9 @@ export const GetCoachOverviewPdfRequest: MessageFns<GetCoachOverviewPdfRequest> 
     if (message.choice !== undefined) {
       obj.choice = ReportChoice.toJSON(message.choice);
     }
+    if (message.search !== undefined) {
+      obj.search = ListSearch.toJSON(message.search);
+    }
     return obj;
   },
 
@@ -6144,6 +6171,9 @@ export const GetCoachOverviewPdfRequest: MessageFns<GetCoachOverviewPdfRequest> 
     message.yearId = object.yearId ?? "";
     message.choice = (object.choice !== undefined && object.choice !== null)
       ? ReportChoice.fromPartial(object.choice)
+      : undefined;
+    message.search = (object.search !== undefined && object.search !== null)
+      ? ListSearch.fromPartial(object.search)
       : undefined;
     return message;
   },
@@ -6219,7 +6249,7 @@ export const GetCoachOverviewPdfResponse: MessageFns<GetCoachOverviewPdfResponse
 };
 
 function createBaseGetCoachReportsPdfRequest(): GetCoachReportsPdfRequest {
-  return { coachUserId: "", epochId: "", wholeYear: false, yearId: "", choice: undefined };
+  return { coachUserId: "", epochId: "", wholeYear: false, yearId: "", choice: undefined, search: undefined };
 }
 
 export const GetCoachReportsPdfRequest: MessageFns<GetCoachReportsPdfRequest> = {
@@ -6238,6 +6268,9 @@ export const GetCoachReportsPdfRequest: MessageFns<GetCoachReportsPdfRequest> = 
     }
     if (message.choice !== undefined) {
       ReportChoice.encode(message.choice, writer.uint32(42).fork()).join();
+    }
+    if (message.search !== undefined) {
+      ListSearch.encode(message.search, writer.uint32(50).fork()).join();
     }
     return writer;
   },
@@ -6295,6 +6328,14 @@ export const GetCoachReportsPdfRequest: MessageFns<GetCoachReportsPdfRequest> = 
             message.choice = ReportChoice.decode(reader, reader.uint32());
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.search = ListSearch.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6330,6 +6371,7 @@ export const GetCoachReportsPdfRequest: MessageFns<GetCoachReportsPdfRequest> = 
         ? globalThis.String(object.year_id)
         : "",
       choice: isSet(object.choice) ? ReportChoice.fromJSON(object.choice) : undefined,
+      search: isSet(object.search) ? ListSearch.fromJSON(object.search) : undefined,
     };
   },
 
@@ -6350,6 +6392,9 @@ export const GetCoachReportsPdfRequest: MessageFns<GetCoachReportsPdfRequest> = 
     if (message.choice !== undefined) {
       obj.choice = ReportChoice.toJSON(message.choice);
     }
+    if (message.search !== undefined) {
+      obj.search = ListSearch.toJSON(message.search);
+    }
     return obj;
   },
 
@@ -6364,6 +6409,9 @@ export const GetCoachReportsPdfRequest: MessageFns<GetCoachReportsPdfRequest> = 
     message.yearId = object.yearId ?? "";
     message.choice = (object.choice !== undefined && object.choice !== null)
       ? ReportChoice.fromPartial(object.choice)
+      : undefined;
+    message.search = (object.search !== undefined && object.search !== null)
+      ? ListSearch.fromPartial(object.search)
       : undefined;
     return message;
   },
@@ -6943,7 +6991,15 @@ export const GetSchoolStatisticsResponse: MessageFns<GetSchoolStatisticsResponse
 };
 
 function createBaseGetSchoolStatisticsPdfRequest(): GetSchoolStatisticsPdfRequest {
-  return { epochId: "", wholeYear: false, yearId: "", grades: [], bySubject: false, choice: undefined };
+  return {
+    epochId: "",
+    wholeYear: false,
+    yearId: "",
+    grades: [],
+    bySubject: false,
+    choice: undefined,
+    search: undefined,
+  };
 }
 
 export const GetSchoolStatisticsPdfRequest: MessageFns<GetSchoolStatisticsPdfRequest> = {
@@ -6969,6 +7025,9 @@ export const GetSchoolStatisticsPdfRequest: MessageFns<GetSchoolStatisticsPdfReq
     }
     if (message.choice !== undefined) {
       ReportChoice.encode(message.choice, writer.uint32(50).fork()).join();
+    }
+    if (message.search !== undefined) {
+      ListSearch.encode(message.search, writer.uint32(58).fork()).join();
     }
     return writer;
   },
@@ -7044,6 +7103,14 @@ export const GetSchoolStatisticsPdfRequest: MessageFns<GetSchoolStatisticsPdfReq
             message.choice = ReportChoice.decode(reader, reader.uint32());
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.search = ListSearch.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -7080,6 +7147,7 @@ export const GetSchoolStatisticsPdfRequest: MessageFns<GetSchoolStatisticsPdfReq
         ? globalThis.Boolean(object.by_subject)
         : false,
       choice: isSet(object.choice) ? ReportChoice.fromJSON(object.choice) : undefined,
+      search: isSet(object.search) ? ListSearch.fromJSON(object.search) : undefined,
     };
   },
 
@@ -7103,6 +7171,9 @@ export const GetSchoolStatisticsPdfRequest: MessageFns<GetSchoolStatisticsPdfReq
     if (message.choice !== undefined) {
       obj.choice = ReportChoice.toJSON(message.choice);
     }
+    if (message.search !== undefined) {
+      obj.search = ListSearch.toJSON(message.search);
+    }
     return obj;
   },
 
@@ -7118,6 +7189,9 @@ export const GetSchoolStatisticsPdfRequest: MessageFns<GetSchoolStatisticsPdfReq
     message.bySubject = object.bySubject ?? false;
     message.choice = (object.choice !== undefined && object.choice !== null)
       ? ReportChoice.fromPartial(object.choice)
+      : undefined;
+    message.search = (object.search !== undefined && object.search !== null)
+      ? ListSearch.fromPartial(object.search)
       : undefined;
     return message;
   },

@@ -6,6 +6,8 @@ import { map } from 'rxjs';
 import { GuardianLink, PersonKind, PersonRow, PersonStatus } from '../../../gen/schulkern/core/v1/people';
 import { PickupPersonMatch, PickupRestriction, PickupRestrictionState } from '../../../gen/schulkern/core/v1/pickup';
 import { Role } from '../../../gen/schulkern/core/v1/session';
+import { PeopleSearch } from '../lists/people-search';
+import { ListSearch } from '../lists/search';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { DateDots } from '../../ui/date-input';
@@ -40,7 +42,7 @@ interface Draft {
  */
 @Component({
   selector: 'sk-restrictions-page',
-  imports: [RouterLink, Button, Chip, DateDots, Field, Icon, Input],
+  imports: [Button, Chip, DateDots, Field, Icon, Input, PeopleSearch, RouterLink],
   templateUrl: './restrictions.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,6 +57,7 @@ export class RestrictionsPage {
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap.pipe(map((p) => p)), { requireSync: true });
   protected readonly value = value;
   protected readonly checked = checked;
+  protected readonly search = new ListSearch();
   protected readonly nobody = NOBODY;
   protected readonly other = OTHER;
   protected readonly active = PickupRestrictionState.PICKUP_RESTRICTION_STATE_ACTIVE;
@@ -62,6 +65,7 @@ export class RestrictionsPage {
 
   protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
   protected readonly list = signal<readonly PickupRestriction[] | null>(null);
+  protected readonly shown = computed(() => this.search.find(this.list() ?? [], (r) => [r.studentName, r.personName]));
   protected readonly failed = signal(false);
   protected readonly note = signal<I18nKey | null>(null);
 

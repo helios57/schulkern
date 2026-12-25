@@ -13,6 +13,8 @@ import {
 import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { DayPart } from '../../../gen/schulkern/core/v1/staff_plan';
 import { ListVisitsResponse, Visit } from '../../../gen/schulkern/core/v1/visits';
+import { PeopleSearch } from '../lists/people-search';
+import { ListSearch } from '../lists/search';
 import { Button } from '../../ui/button';
 import { DateDots } from '../../ui/date-input';
 import { Field, Input } from '../../ui/field';
@@ -36,7 +38,7 @@ import { VisitsApi } from './visits.api';
  */
 @Component({
   selector: 'sk-visits-page',
-  imports: [Button, DailyTabs, DateDots, Field, Icon, Input, LeaveQuestion, SaveNote],
+  imports: [Button, DailyTabs, DateDots, Field, Icon, Input, LeaveQuestion, PeopleSearch, SaveNote],
   providers: [Leave],
   templateUrl: './visits.page.html',
   host: { class: 'sk-page' },
@@ -57,6 +59,7 @@ export class VisitsPage {
   protected readonly form = new EditState<VisitDraft>();
   protected readonly cancelling = signal(false);
   protected readonly saved = signal('');
+  protected readonly search = new ListSearch();
   /** The day of the form has no school. */
   protected readonly noSchool = signal(false);
   private readonly today = computed<LocalDate>(() => this.session.me()?.today ?? { year: 1970, month: 1, day: 1 });
@@ -66,10 +69,13 @@ export class VisitsPage {
       .filter((p) => p !== DayPart.DAY_PART_MIDDAY || this.answer()?.places?.hasMidday)
       .map((p) => ({ id: p, name: this.i18n.t(PARTS[p]!) })),
   );
+  protected readonly visits = computed(() =>
+    this.search.find(this.answer()?.visits ?? [], (v) => [v.firstName, v.lastName]),
+  );
   protected readonly days = computed(() => {
     const a = this.answer();
     const out: { id: string; name: string; visits: { v: Visit; name: string; when: string; where: string }[] }[] = [];
-    for (const v of a?.visits ?? []) {
+    for (const v of this.visits()) {
       const id = numericDate(v.day);
       if (out.at(-1)?.id !== id) {
         const today = id === numericDate(this.today());

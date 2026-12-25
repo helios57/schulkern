@@ -120,7 +120,7 @@ func (s *Service) GetCoachList(req *corev1.GetCoachListRequest, stream grpc.Serv
 		n := min(childrenPerPiece, len(list))
 		for _, c := range list[:n] {
 			piece.Children = append(piece.Children, &corev1.CoachListChild{StudentId: c.ID, Name: c.Name, ClassName: c.ClassName, SiteId: c.SiteID, LevelId: c.LevelID,
-				CoachUserId: c.CoachID})
+				CoachUserId: c.CoachID, LastName: c.LastName})
 		}
 		if err := stream.Send(piece); err != nil {
 			return err
@@ -142,9 +142,13 @@ func (s *Service) ExportCoachListPdf(req *corev1.ExportCoachListPdfRequest, stre
 	if req.GetCoachUserId() != "" && !isUUID(req.GetCoachUserId()) {
 		return invalid("coach_user_id")
 	}
+	search, err := ReadSearch(req.GetSearch())
+	if err != nil {
+		return err
+	}
 	var name string
 	data, err := s.export(ctx, p, audit.CoachListPrinted, "coach_list_pdf", func(tx pgx.Tx, r Reader, look Look) ([]byte, Export, error) {
-		var what Export
+		what := Export{search: search}
 		var err error
 		if what.Site, err = place(ctx, tx, "site", req.GetSiteId(), false); err != nil {
 			return nil, what, err
@@ -176,7 +180,7 @@ func (s *Service) ExportCoachListPdf(req *corev1.ExportCoachListPdfRequest, stre
 				continue
 			}
 			what.Of++
-			if req.GetCoachUserId() == "" || c.CoachID == req.GetCoachUserId() {
+			if (req.GetCoachUserId() == "" || c.CoachID == req.GetCoachUserId()) && search.Has(c.ID) {
 				what.Children++
 				of[c.CoachID] = append(of[c.CoachID], c)
 			}
@@ -201,7 +205,7 @@ func (l Look) coaches(coaches []Coach, of map[string][]CoachChild, what Export, 
 	const band, lead, size, gap = 26.0, 19.0, 13.0, 14.0
 	lh := l.Letterhead()
 	title := l.t(i18n.ListCoachesTitle, nil)
-	line := strings.Join(slices.DeleteFunc([]string{l.School.Name, what.Year, l.t(i18n.ListAsOf, map[string]string{"date": l.day()}), l.narrowed(what)},
+	line := strings.Join(slices.DeleteFunc([]string{l.School.Name, what.Year, l.t(i18n.ListAsOf, map[string]string{"date": l.day()}), l.narrowed(what), what.search.Line(l.Locale)},
 		func(s string) bool { return s == "" }), " · ")
 	var pages []*pdf.Page
 	var page *pdf.Page

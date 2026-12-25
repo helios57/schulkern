@@ -234,7 +234,12 @@ export async function tryLists(rpc: RawRpc, student: string): Promise<(number | 
     await code(
       firstValueFrom(
         transport
-          .request(lists, lists.methods.exportPhoneList, { siteId: '', levelId: '', studentIds: [student] })
+          .request(lists, lists.methods.exportPhoneList, {
+            siteId: '',
+            levelId: '',
+            studentIds: [student],
+            search: undefined,
+          })
           .pipe(toArray()),
       ),
     ),

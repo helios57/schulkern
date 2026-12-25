@@ -194,7 +194,7 @@ test.describe('UJ-01 Google and Microsoft', () => {
     // No account was made for the address.
     await page.goto('/people?kind=guardians');
     await page.getByTestId('people.list.search').fill('stranger@gmail.com');
-    await expect(page.getByTestId('people.list.empty')).toBeVisible();
+    await expect(page.getByTestId('search.none')).toBeVisible();
 
     // The sign-in form answers alike for a known and an unknown address.
     const answers: { status: number; lead: string }[] = [];

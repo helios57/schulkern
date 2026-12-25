@@ -174,9 +174,13 @@ func (s *Service) ExportClassListPdf(req *corev1.ExportClassListPdfRequest, stre
 	if err := checkIDs(req.GetStudentIds()); err != nil {
 		return err
 	}
+	search, err := ReadSearch(req.GetSearch())
+	if err != nil {
+		return err
+	}
 	var name string
 	data, err := s.export(ctx, p, audit.ClassListPrinted, "class_list_pdf", func(tx pgx.Tx, r Reader, look Look) ([]byte, Export, error) {
-		what := Export{Coach: req.GetWithCoach()}
+		what := Export{Coach: req.GetWithCoach(), search: search}
 		var err error
 		if what.Site, err = place(ctx, tx, "site", req.GetSiteId(), false); err != nil {
 			return nil, what, err
@@ -317,7 +321,7 @@ func (l Look) classes(groups []group, names map[string]string, byClass bool, wha
 		pages = append(pages, page)
 		y = pdf.PageHeight - pdf.Margin
 		if len(pages) == 1 {
-			line := []string{l.t(i18n.ListAsOf, map[string]string{"date": l.day()}), l.narrowed(what), l.count(what)}
+			line := []string{l.t(i18n.ListAsOf, map[string]string{"date": l.day()}), l.narrowed(what), l.count(what), what.search.Line(l.Locale)}
 			y = l.titled(page, l.t(i18n.ListClassesTitle, map[string]string{"school": l.School.Name, "year": what.Year}),
 				strings.Join(slices.DeleteFunc(line, func(s string) bool { return s == "" }), " · "), lh)
 		}

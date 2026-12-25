@@ -94,7 +94,7 @@ export function differsFromSource(
               />
             </sk-field>
           }
-          <!-- Right above the button: whoever saves has read who will know of it (#508). -->
+          <!-- Right above the button: whoever saves has read who will know of it. -->
           <p class="sk-notice-line sk-m0" data-e2e="studentClass.told">
             <sk-icon name="bell" /><span>{{ i18n.t('people.class.lead') }}</span>
           </p>

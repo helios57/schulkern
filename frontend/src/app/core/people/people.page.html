@@ -28,19 +28,13 @@
 </div>
 
 <div role="search" [attr.aria-label]="i18n.t('people.filter.label')" class="sk-cols sk-pp-filters">
-  <div class="sk-field sk-pp-search">
-    <label class="sk-label" for="pp-q">{{ i18n.t('people.filter.search') }}</label>
-    <input
-      class="sk-input"
-      id="pp-q"
-      type="search"
-      autocomplete="off"
-      [placeholder]="i18n.t('people.filter.searchHint')"
-      [value]="query()"
-      (input)="search(value($event))"
-      data-e2e="people.list.search"
-    />
-  </div>
+  <sk-people-search
+    class="sk-pp-search"
+    [search]="search"
+    [by]="students() ? 'children' : group().kind === staffKind ? 'adults' : 'names'"
+    [shown]="answer()?.rows?.length"
+    name="people.list.search"
+  />
   @if (students()) {
     <div class="sk-field sk-pp-select">
       <label class="sk-label" for="pp-class">{{ i18n.t('people.filter.class') }}</label>
@@ -196,7 +190,7 @@
         }
       </tbody>
     </table>
-  } @else {
+  } @else if (chosen() || !search.on()) {
     <div class="sk-empty" data-e2e="people.list.empty">
       <sk-icon name="search" />
       <div data-e2e="people.list.empty.text">{{ i18n.t('people.list.empty') }}</div>

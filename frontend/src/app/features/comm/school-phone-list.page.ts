@@ -7,6 +7,8 @@ import {
   PhoneListPupil,
 } from '../../../gen/schulkern/comm/v1/phone_list';
 import { ListKind } from '../../../gen/schulkern/core/v1/lists';
+import { PeopleSearch } from '../../core/lists/people-search';
+import { ListSearch } from '../../core/lists/search';
 import { I18n } from '../../core/i18n/i18n';
 import { KeptChoice, oneAtATime } from '../../core/lists/kept-choice';
 import { ListsApi } from '../../core/lists/lists.api';
@@ -18,7 +20,7 @@ import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { PhoneApi } from './phone.api';
 import { PhoneEntries } from './phone-entries';
-import { PhoneRows, found } from './phone-rows';
+import { PhoneRows } from './phone-rows';
 import { PostTabs } from './post-tabs';
 
 /** A heading of the page with its children. */
@@ -34,7 +36,7 @@ interface Group {
  */
 @Component({
   selector: 'sk-school-phone-list-page',
-  imports: [Button, Field, Icon, Input, PhoneEntries, PhoneRows, PlaceFilter, PostTabs],
+  imports: [Button, Field, Icon, Input, PeopleSearch, PhoneEntries, PhoneRows, PlaceFilter, PostTabs],
   templateUrl: './school-phone-list.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,9 +47,9 @@ export class SchoolPhoneListPage {
   private readonly lists = inject(ListsApi);
   private readonly document = inject(DOCUMENT);
   protected readonly value = value;
+  protected readonly search = new ListSearch();
   protected readonly data = signal<GetSchoolPhoneListResponse | undefined>(undefined);
   protected readonly failed = signal(false);
-  protected readonly text = signal('');
   protected readonly printing = signal(false);
   protected readonly notPrinted = signal(false);
   protected readonly kept = new KeptChoice((c) => this.lists.choose(ListKind.LIST_KIND_NUMBERS, c));
@@ -66,8 +68,10 @@ export class SchoolPhoneListPage {
       (p) => (!siteId || p.siteId === siteId) && (!levelId || p.levelId === levelId),
     );
   });
-  private readonly listed = computed(() => this.there().filter((p) => p.numbers.length > 0));
-  protected readonly shown = computed(() => this.listed().filter((p) => found(p, this.text())));
+  protected readonly listed = computed(() => this.there().filter((p) => p.numbers.length > 0));
+  protected readonly shown = computed(() =>
+    this.search.find(this.listed(), (p) => [p.firstName, p.lastName, p.className]),
+  );
   protected readonly any = computed(() => this.listed().length > 0);
   private readonly place = computed(() => placeLine(this.i18n, this.choice(), this.data()?.head));
   private readonly count = computed(() => {
@@ -137,11 +141,15 @@ export class SchoolPhoneListPage {
   }
 
   protected async pdf(): Promise<void> {
-    if (this.printing() || !this.any()) return;
+    if (this.printing() || this.shown().length === 0) return;
     this.printing.set(true);
     this.notPrinted.set(false);
     try {
-      const { fileName, data } = await this.api.pdf({ listId: '', ...this.choice() });
+      const { fileName, data } = await this.api.pdf({
+        listId: '',
+        ...this.choice(),
+        search: this.search.printed(this.shown().map((p) => p.studentId)),
+      });
       saveFile(this.document, { fileName, data, contentType: 'application/pdf' });
     } catch (error) {
       console.warn('the phone list was not exported', error);

@@ -10,7 +10,10 @@ import {
   untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import type { ListSearch as Printed } from '../../../gen/schulkern/common/v1/types';
 import { Role } from '../../../gen/schulkern/core/v1/session';
+import { PeopleSearch } from '../../core/lists/people-search';
+import { ListSearch } from '../../core/lists/search';
 import { StepUp, StepUpCancelled, needsStepUp } from '../../core/auth/step-up';
 import { I18n } from '../../core/i18n/i18n';
 import { KeptChoice, oneAtATime } from '../../core/lists/kept-choice';
@@ -35,6 +38,8 @@ interface Narrowed {
   readonly levelId: string;
   readonly classId: string;
   readonly onlyImportant: boolean;
+  /** What she searches for; the lists that hang on a wall have none. */
+  readonly search?: Printed;
 }
 
 /**
@@ -44,7 +49,19 @@ interface Narrowed {
  */
 @Component({
   selector: 'sk-emergency-list-page',
-  imports: [Button, Chip, Field, Icon, ImportantShown, Input, OutdatedLists, PeopleTabs, PlaceFilter, RouterLink],
+  imports: [
+    Button,
+    Chip,
+    Field,
+    Icon,
+    ImportantShown,
+    Input,
+    OutdatedLists,
+    PeopleSearch,
+    PeopleTabs,
+    PlaceFilter,
+    RouterLink,
+  ],
   providers: [EmergencyListApi],
   templateUrl: './emergency-list.page.html',
   host: { class: 'sk-page' },
@@ -58,6 +75,7 @@ export class EmergencyListPage {
   private readonly document = inject(DOCUMENT);
   protected readonly value = value;
   protected readonly checked = checked;
+  protected readonly search = new ListSearch();
 
   protected readonly list = signal<EmergencyListData | null>(null);
   protected readonly failed = signal(false);
@@ -114,11 +132,15 @@ export class EmergencyListPage {
     source: this.classes,
     computation: (classes, was) => (classes.some((c) => c.id === was?.value) ? was!.value : ''),
   });
+  protected readonly picked = computed(() =>
+    this.there().filter((r) => (!this.classId() || r.classId === this.classId()) && (!this.only() || r.important)),
+  );
+  /** The search finds a child by herself and by whom to call. */
   protected readonly shown = computed(() => {
     const by = this.by();
-    return this.there()
-      .filter((r) => (!this.classId() || r.classId === this.classId()) && (!this.only() || r.important))
-      .sort((a, b) => (this.byFirstName() && by.compare(a.firstName, b.firstName)) || by.compare(a.name, b.name));
+    return [...this.search.find(this.picked(), (r) => [r.text.name, r.className])].sort(
+      (a, b) => (this.byFirstName() && by.compare(a.firstName, b.firstName)) || by.compare(a.name, b.name),
+    );
   });
   protected readonly count = computed(() => {
     const n = this.shown().length;
@@ -145,7 +167,9 @@ export class EmergencyListPage {
     return head?.ownSiteOnly && !this.choice().siteId ? head.sites.map((s) => s.name).join(', ') : '';
   });
   protected readonly printLine = computed(() =>
-    [this.ownSites(), placeLine(this.i18n, this.choice(), this.list()?.head), this.count()].filter(Boolean).join(' · '),
+    [this.ownSites(), placeLine(this.i18n, this.choice(), this.list()?.head), this.count(), this.search.said()]
+      .filter(Boolean)
+      .join(' · '),
   );
 
   private latest = 0;
@@ -203,16 +227,17 @@ export class EmergencyListPage {
   }
 
   protected print(): Promise<void> {
-    return this.pdf({ ...this.choice(), classId: this.classId(), onlyImportant: this.only() });
+    const search = this.search.printed(this.shown().map((r) => r.id));
+    return this.pdf({ ...this.choice(), classId: this.classId(), onlyImportant: this.only(), search });
   }
 
-  protected async pdf({ siteId, levelId, classId, onlyImportant }: Narrowed): Promise<void> {
+  protected async pdf({ siteId, levelId, classId, onlyImportant, search }: Narrowed): Promise<void> {
     if (this.printing()) return;
     this.printing.set(true);
     this.notPrinted.set(false);
     this.printed.set('');
     try {
-      const request = { siteId, levelId, classId, onlyImportant, byFirstName: this.byFirstName() };
+      const request = { siteId, levelId, classId, onlyImportant, byFirstName: this.byFirstName(), search };
       saveFile(this.document, await this.confirmed(() => this.api.print(request)));
       const partly = this.partly()({ siteId, levelId, classId });
       this.printed.set(this.i18n.t(partly ? 'health.list.printed.partly' : 'health.list.printed'));
@@ -226,6 +251,7 @@ export class EmergencyListPage {
   }
 
   protected showAll(): void {
+    this.search.text.set('');
     this.classId.set('');
     this.only.set(false);
     void this.kept.pick({ siteId: '', levelId: '' });

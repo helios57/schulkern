@@ -14,8 +14,11 @@
   @if (list.length === 0) {
     <div class="sk-card sk-empty" data-e2e="familyChanges.empty">{{ i18n.t('family.changes.none') }}</div>
   }
+  @if (list.length > 0) {
+    <sk-people-search [search]="search" by="names" [shown]="shown().length" [of]="list.length" />
+  }
   <ul class="sk-pk-list">
-    @for (c of list; track c.id) {
+    @for (c of shown(); track c.id) {
       <li class="sk-card sk-vstack" data-e2e="familyChanges.contract">
         <div class="sk-cluster">
           <h2 class="sk-h3 sk-m0 sk-grow" data-e2e="familyChanges.contract.title">

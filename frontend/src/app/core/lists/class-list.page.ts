@@ -2,7 +2,6 @@ import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   computed,
   effect,
   inject,
@@ -11,6 +10,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { ListKind } from '../../../gen/schulkern/core/v1/lists';
+import { PeopleSearch } from './people-search';
+import { ListSearch } from './search';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
@@ -38,7 +39,7 @@ const LABELS: Readonly<Record<Searched, I18nKey>> = {
  */
 @Component({
   selector: 'sk-class-list-page',
-  imports: [Button, Icon, PeopleTabs, PlaceFilter],
+  imports: [Button, Icon, PeopleSearch, PeopleTabs, PlaceFilter],
   templateUrl: './class-list.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,7 +51,8 @@ export class ClassListPage {
   private readonly session = inject(SessionStore);
   private readonly document = inject(DOCUMENT);
   protected readonly value = value;
-  private readonly search = viewChild<ElementRef<HTMLInputElement>>('search');
+  protected readonly search = new ListSearch();
+  protected readonly field = viewChild(PeopleSearch);
   protected readonly checked = checked;
   protected readonly searched = SEARCHED;
   protected readonly sortable = SORTED;
@@ -61,7 +63,6 @@ export class ClassListPage {
   /** The year to show; '' for the running one. */
   protected readonly yearId = signal('');
   protected readonly kept = new KeptChoice((c) => this.api.choose(ListKind.LIST_KIND_CLASSES, c));
-  protected readonly text = signal('');
   protected readonly column = signal<Searched | ''>('');
   protected readonly sort = signal<Sorted>('lastName');
   /** *Coach mitdrucken*: off, so a printout leaves the coach out. */
@@ -86,7 +87,7 @@ export class ClassListPage {
     return all.filter((c) => (!siteId || c.siteId === siteId) && (!levelId || c.levelId === levelId));
   });
   private readonly found = computed(() =>
-    foundChildren(this.there(), this.text(), this.column(), this.list()?.head.levels ?? []),
+    foundChildren(this.there(), this.search.text(), this.column(), this.list()?.head.levels ?? []),
   );
   protected readonly groups = computed(() => {
     const head = this.list()?.head;
@@ -102,15 +103,15 @@ export class ClassListPage {
       this.i18n.t('lists.asOf', { date: numericDate(this.session.me()?.today) }),
       placeLine(this.i18n, this.choice(), this.list()?.head),
       this.count(),
+      this.search.said(),
     ]
       .filter(Boolean)
       .join(' · '),
   );
-  protected readonly searching = computed(() => this.text().trim() !== '');
   protected readonly narrowed = computed(() => this.choice().siteId !== '' || this.choice().levelId !== '');
   protected readonly shown = computed(() => this.found().length);
   protected readonly count = computed(() =>
-    this.searching()
+    this.search.on()
       ? this.i18n.t(this.shown() === 1 ? 'lists.count.foundOne' : 'lists.count.found', {
           n: this.shown(),
           of: this.there().length,
@@ -144,14 +145,8 @@ export class ClassListPage {
     return this.i18n.t(n === 1 ? 'lists.count.one' : 'lists.count.other', { n });
   }
 
-  /** Empties the search. The button goes with the empty list, so the focus moves to the field. */
-  protected clearSearch(): void {
-    this.text.set('');
-    this.search()?.nativeElement.focus();
-  }
-
   protected showAll(): void {
-    this.clearSearch();
+    this.field()?.clear();
     void this.kept.pick({ siteId: '', levelId: '' });
   }
 
@@ -170,7 +165,10 @@ export class ClassListPage {
     this.notPrinted.set(false);
     try {
       const ids = this.groups().flatMap((g) => g.classes.flatMap((c) => c.children.map((x) => x.studentId)));
-      saveFile(this.document, await this.api.classesPdf(l.yearId, this.choice(), ids, this.withCoach()));
+      saveFile(
+        this.document,
+        await this.api.classesPdf(l.yearId, this.choice(), ids, this.withCoach(), this.search.printed([])),
+      );
     } catch (error) {
       console.warn('the class list was not exported', error);
       this.notPrinted.set(true);

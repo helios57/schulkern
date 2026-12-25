@@ -17,6 +17,8 @@ import {
   KitchenTagState,
   KitchenTotal,
 } from '../../../gen/schulkern/meals/v1/meals';
+import { PeopleSearch } from '../../core/lists/people-search';
+import { ListSearch } from '../../core/lists/search';
 import { I18n } from '../../core/i18n/i18n';
 import { numericDate } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
@@ -33,7 +35,7 @@ import { MealsApi } from './meals.api';
  * *Personal* or *Gast* and the tags a consent covers, nothing else. */
 @Component({
   selector: 'sk-kitchen-page',
-  imports: [Button, Chip, Icon],
+  imports: [Button, Chip, Icon, PeopleSearch],
   templateUrl: './kitchen.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -74,10 +76,14 @@ export class KitchenPage {
     (this.data()?.totals ?? []).map((t) => ({ ...t, name: menuName(this.i18n, t.menu) })),
   );
   protected readonly total = computed(() => this.totals().reduce((sum, t) => sum + t.count, 0));
+  /** The numbers to cook stay whole, whatever is searched for (REQ-CUST-GOV-078). */
+  protected readonly search = new ListSearch();
+  protected readonly found = computed(() => this.search.find(this.data()?.guests ?? [], (g) => [g.name]));
   protected readonly groups = computed(() =>
     this.totals()
       .filter((t) => t.count > 0)
-      .map((t) => ({ ...t, guests: (this.data()?.guests ?? []).filter((g: KitchenGuest) => g.menu === t.menu) })),
+      .map((t) => ({ ...t, guests: this.found().filter((g: KitchenGuest) => g.menu === t.menu) }))
+      .filter((t) => t.guests.length > 0 || !this.search.on()),
   );
 
   constructor() {

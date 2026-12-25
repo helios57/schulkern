@@ -8,6 +8,8 @@ import {
 } from '../../../gen/schulkern/learning/v1/year_report';
 import { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { Role } from '../../../gen/schulkern/core/v1/session';
+import { PeopleSearch } from '../../core/lists/people-search';
+import { ListSearch } from '../../core/lists/search';
 import { SessionStore } from '../../core/rpc/session.store';
 import { SavedText } from '../../core/drafts/draft-field';
 import { I18n } from '../../core/i18n/i18n';
@@ -32,7 +34,7 @@ import { TextDraft } from './text-draft';
  */
 @Component({
   selector: 'sk-yr-open-page',
-  imports: [Button, Chip, CoacheeList, Icon, LeaveAsk, ReportField, ReportTabs, RouterLink, TextDraft],
+  imports: [Button, Chip, CoacheeList, Icon, LeaveAsk, PeopleSearch, ReportField, ReportTabs, RouterLink, TextDraft],
   templateUrl: './open.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,6 +54,25 @@ export class OpenFieldsPage {
   protected readonly shown = computed<YearReportFieldGroup | undefined>(() => {
     const groups = this.data()?.groups ?? [];
     return groups.find((g) => idOf(g) === this.group()) ?? groups[0];
+  });
+
+  /** It hides children and nothing else: a field that is being typed stays where it is, and what is left to write counts everybody. */
+  protected readonly search = new ListSearch();
+  protected readonly found = computed(() => {
+    const [d, group] = [this.data(), this.shown()];
+    const children = this.search.find(group?.children ?? [], (c) => [c.name, c.className]);
+    const coachees = this.search.find(d?.coachees ?? [], (c) => [c.name, c.className]);
+    const earlier = this.search.find(d?.earlier ?? [], (c) => [c.name, c.className]);
+    return { ids: new Set(children.map((c) => c.studentId)), coachees, earlier };
+  });
+  protected readonly size = computed(() => {
+    const f = this.found();
+    return new Set([...f.ids, ...f.coachees.map((c) => c.studentId), ...f.earlier.map((c) => c.studentId)]).size;
+  });
+  protected readonly of = computed(() => {
+    const [d, group] = [this.data(), this.shown()];
+    const all = [...(group?.children ?? []), ...(d?.coachees ?? []), ...(d?.earlier ?? [])];
+    return new Set(all.map((c) => c.studentId)).size;
   });
 
   constructor() {

@@ -83,6 +83,9 @@
         </div>
       }
     </section>
+    @if (d.guests.length > 0) {
+      <sk-people-search [search]="search" by="names" [shown]="found().length" [of]="d.guests.length" />
+    }
     <div class="sk-cols">
       @for (g of groups(); track g.menu) {
         <section class="sk-card sk-ml-card" [attr.aria-label]="g.name" [attr.data-e2e]="`kitchen.menu-${g.menu}`">

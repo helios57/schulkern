@@ -17,6 +17,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/lists"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/domain/health"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	healthv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/health/v1"
 	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -309,6 +310,18 @@ func TestPrintEmergencyList(t *testing.T) {
 	if name != "notfallliste-2026-11-18.pdf" || strings.Contains(text, "Keller Norah") {
 		t.Errorf("%s holds a child without important information", name)
 	}
+	// A print of a search holds whom it left and names the word; it is no list to hang up, so nobody is told when it is out of date (UJ-06.S83).
+	prints := s.text(`SELECT count(*)::text FROM emergency_list_prints`)
+	_, file, err = s.print(andrea, &healthv1.PrintEmergencyListRequest{OnlyImportant: true, Search: &commonv1.ListSearch{Text: "wyss", Ids: []string{mael, key()}}})
+	s.ok(err)
+	if text = string(pdftest.Plain(file)); !strings.Contains(text, "Wyss Mael") || strings.Contains(text, "Keller Leo") || !strings.Contains(text, "Suche: \xab"+"wyss\xbb") {
+		t.Error("the print of a search")
+	}
+	if got := s.text(`SELECT count(*)::text FROM emergency_list_prints`); got != prints {
+		t.Errorf("%s lists on the wall, want %s", got, prints)
+	}
+	_, _, err = s.print(andrea, &healthv1.PrintEmergencyListRequest{Search: &commonv1.ListSearch{Text: strings.Repeat("a", 101)}})
+	want(t, "a long search", err, codes.InvalidArgument, "search")
 	class := s.text(`SELECT class_id::text FROM classes WHERE name = '3./4. Klasse' ORDER BY class_id LIMIT 1`)
 	siteID := s.text(`INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`)
 	level := s.on(andrea, s.leo).Child.LevelId

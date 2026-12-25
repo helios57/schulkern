@@ -222,6 +222,8 @@
   </sk-field>
 }
 
+<sk-people-search [search]="search" [shown]="found()" [of]="searched()" />
+
 @if (missing().length > 0) {
   <section class="sk-vstack sk-vstack--tight" aria-labelledby="as-missing">
     <h2 class="sk-h2 sk-m0" id="as-missing">{{ i18n.t('alarm.missing') }}</h2>

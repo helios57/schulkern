@@ -446,6 +446,11 @@ func TestExportClassList(t *testing.T) {
 	if err != nil || len(got.GetRows()) != 0 {
 		t.Fatalf("no match: %v, %v", got, err)
 	}
+	// The trail says that it was a search, never for what.
+	var last string
+	if err := s.pool.QueryRow(context.Background(), `SELECT after_value FROM admin_audit_log ORDER BY entry_id DESC LIMIT 1`).Scan(&last); err != nil || last != `{"searched":true,"rows":0}` {
+		t.Errorf("the trail of a search: %s, %v", last, err)
+	}
 	if _, err := s.svc.ExportClassList(secretary, &corev1.ExportClassListRequest{ClassId: "nope"}); code(err) != codes.InvalidArgument {
 		t.Fatalf("a bad class: %v", err)
 	}

@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { EmergencyCardRow, ListEmergencyCardsResponse } from '../../../gen/schulkern/health/v1/health';
+import { PeopleSearch } from '../../core/lists/people-search';
+import { ListSearch } from '../../core/lists/search';
 import { I18n } from '../../core/i18n/i18n';
-import { WayBack } from '../../core/way-back';
 import { gradeLabel, value } from '../../core/people/labels';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
-import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
-import { allergyText, matches, studentName } from './health';
+import { allergyText, studentName } from './health';
 import { HealthApi } from './health.api';
 
 /**
@@ -18,7 +18,7 @@ import { HealthApi } from './health.api';
  */
 @Component({
   selector: 'sk-emergency-cards-page',
-  imports: [Button, Chip, Field, Icon, Input, RouterLink],
+  imports: [Button, Chip, Icon, PeopleSearch, RouterLink],
   template: `
     <header class="sk-pagehead">
       <div>
@@ -41,19 +41,16 @@ import { HealthApi } from './health.api';
       @if (d.rows.length === 0) {
         <p class="sk-card sk-empty sk-hp-narrow" data-e2e="cards.empty">{{ i18n.t('health.cards.empty') }}</p>
       } @else {
-        <sk-field class="sk-hp-search" [label]="i18n.t('health.cards.search')">
-          <input
-            skInput
-            type="search"
-            autocomplete="off"
-            [value]="search()"
-            (input)="search.set(value($event))"
-            data-e2e="cards.search"
-          />
-        </sk-field>
+        <sk-people-search
+          class="sk-hp-search"
+          [search]="search"
+          [shown]="rows().length"
+          [of]="d.rows.length"
+          name="cards.search"
+        />
         <div role="status">
-          @if (rows().length === 0) {
-            <p class="sk-card sk-empty sk-hp-narrow" data-e2e="cards.noHit">{{ i18n.t('health.cards.noHit') }}</p>
+          @if (search.on() && rows().length === 0) {
+            <p class="sk-help sk-hp-narrow" data-e2e="cards.noHit">{{ i18n.t('health.cards.noHit') }}</p>
           }
         </div>
         @if (rows().length > 0) {
@@ -88,21 +85,20 @@ export class EmergencyCardsPage {
   /** Whether she is on duty the server says; without a connection the way stands open, for 144 and what to do (issue 399). */
   protected readonly toEmergency = computed(() => this.data()?.onDuty ?? !this.api.connected());
   protected readonly failed = signal(false);
-  protected readonly search = signal('');
+  protected readonly search = new ListSearch();
   protected readonly rows = computed(() =>
-    (this.data()?.rows ?? [])
+    this.search
+      .find(this.data()?.rows ?? [], (r) => [studentName(r.student), this.meta(r)])
       .map((r) => ({
         id: r.student?.id ?? '',
         name: studentName(r.student),
         meta: this.meta(r),
         tags: r.safetyFlag ? [this.i18n.t('health.flag')] : r.allergies.map((a) => allergyText(this.i18n, a)),
         severe: r.safetyFlag || r.allergies.some((a) => a.lifeThreatening),
-      }))
-      .filter((r) => matches(r.name, this.search())),
+      })),
   );
 
   constructor() {
-    inject(WayBack).keep('cards.search', this.search);
     let latest = 0;
     effect(() => {
       this.api.health();

@@ -11,6 +11,7 @@
     "test": "ng test --no-watch",
     "lint": "ng lint",
     "check:sheets": "node scripts/check-sheets.mjs && node scripts/check-date-fields.mjs",
+    "check:lists": "node scripts/check-lists.mjs",
     "port:css": "node scripts/port-sk-css.mjs"
   },
   "dependencies": {

@@ -33,6 +33,7 @@ import type missing from '../../../i18n/de-CH/missing.json';
 import type alarm from '../../../i18n/de-CH/alarm.json';
 import type attendance from '../../../i18n/de-CH/attendance.json';
 import type safety from '../../../i18n/de-CH/safety.json';
+import type search from '../../../i18n/de-CH/search.json';
 import type settings from '../../../i18n/de-CH/settings.json';
 import type shell from '../../../i18n/de-CH/shell.json';
 import type staff from '../../../i18n/de-CH/staff.json';
@@ -71,6 +72,7 @@ interface Dictionaries {
   attendance: typeof attendance;
   safety: typeof safety;
   schoolyear: typeof schoolyear;
+  search: typeof search;
   settings: typeof settings;
   shell: typeof shell;
   staff: typeof staff;

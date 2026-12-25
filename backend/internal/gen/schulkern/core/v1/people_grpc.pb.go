@@ -80,7 +80,7 @@ type MasterDataServiceClient interface {
 	GetDashboard(ctx context.Context, in *GetDashboardRequest, opts ...grpc.CallOption) (*GetDashboardResponse, error)
 	// One group of people, filtered, sorted by last name, at most limit rows (0, a negative value or more than 500
 	// means 500). INVALID_ARGUMENT "kind" for a group other than students, guardians or staff, "class_id" or
-	// "site_id" (no UUID). class_id and site_id narrow students only; an unknown ID matches nobody.
+	// "site_id" (no UUID), "query" (too long). class_id and site_id narrow students only; an unknown ID matches nobody.
 	ListPeople(ctx context.Context, in *ListPeopleRequest, opts ...grpc.CallOption) (*ListPeopleResponse, error)
 	// One person. NOT_FOUND "no such person" for an unknown ID or one that is no UUID. The office reads every page;
 	// a teacher reads a student's page only, without the sealed and office-only parts (slice 2D.16), and gets
@@ -671,7 +671,7 @@ type MasterDataServiceServer interface {
 	GetDashboard(context.Context, *GetDashboardRequest) (*GetDashboardResponse, error)
 	// One group of people, filtered, sorted by last name, at most limit rows (0, a negative value or more than 500
 	// means 500). INVALID_ARGUMENT "kind" for a group other than students, guardians or staff, "class_id" or
-	// "site_id" (no UUID). class_id and site_id narrow students only; an unknown ID matches nobody.
+	// "site_id" (no UUID), "query" (too long). class_id and site_id narrow students only; an unknown ID matches nobody.
 	ListPeople(context.Context, *ListPeopleRequest) (*ListPeopleResponse, error)
 	// One person. NOT_FOUND "no such person" for an unknown ID or one that is no UUID. The office reads every page;
 	// a teacher reads a student's page only, without the sealed and office-only parts (slice 2D.16), and gets

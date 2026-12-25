@@ -41,7 +41,7 @@ func WeekOverview(c Context, e catalog.Epoch, coach string, coachees []*epochsv1
 	lh := c.letterhead([]pdf.Fact{
 		{Label: c.t(i18n.ExportColCoach, nil), Value: coach},
 		{Label: c.t(i18n.ExportFactEpoch, nil), Value: c.t(i18n.ExportEpoch, map[string]string{"n": strconv.Itoa(e.Number), "first": Day(e.First), "last": Day(e.Last)})},
-		{Label: c.t(i18n.PrintFactCoachees, nil), Value: strconv.Itoa(len(coachees))},
+		{Label: c.t(i18n.PrintFactCoachees, nil), Value: strconv.Itoa(len(coachees)) + c.searched()},
 	})
 	table := pdf.Table{
 		Title: c.t(i18n.PrintOverviewTitle, map[string]string{"name": coach}),

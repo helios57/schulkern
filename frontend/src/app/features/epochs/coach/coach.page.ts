@@ -1,3 +1,5 @@
+import { PeopleSearch } from '../../../core/lists/people-search';
+import { ListSearch } from '../../../core/lists/search';
 import { OwnText } from '../plan/own-text';
 import { PlanTexts } from '../plan/plan-texts';
 import { TextWeek } from '../plan/text-week';
@@ -108,17 +110,13 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
 @Component({
   selector: 'sk-coach-page',
   imports: [
-    OwnDeputies,
-    OwnText,
-    TextWeek,
-    CompletionProgressCard,
-    StudentFeedbackCard,
     Button,
     Chip,
     CoachingCard,
     CoachingForm,
-    CoachingUnplaced,
     CoachingSection,
+    CoachingUnplaced,
+    CompletionProgressCard,
     DecisionCard,
     Field,
     GridUnlockPanel,
@@ -128,12 +126,17 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
     Input,
     NgTemplateOutlet,
     NoFixedBlock,
+    OwnDeputies,
+    OwnText,
+    PeopleSearch,
     PlanNotes,
     PrintButton,
     RequestList,
     RouterLink,
     SeriesRemoval,
+    StudentFeedbackCard,
     StudentLevelPanel,
+    TextWeek,
   ],
   templateUrl: './coach.page.html',
   host: { class: 'sk-page' },
@@ -150,7 +153,12 @@ export class CoachPage {
   protected readonly i18n = inject(I18n);
   protected readonly value = value;
   /** *Wochenübersicht als PDF* of the epoch on the screen and *Wochenplan als PDF* of the coachee on the screen (slice 2E.5). */
-  protected readonly makeOverview = () => this.api.weekOverviewPdf(this.list()?.epoch?.id ?? this.epochId());
+  protected readonly makeOverview = () =>
+    this.api.weekOverviewPdf(
+      this.list()?.epoch?.id ?? this.epochId(),
+      '',
+      this.search.printed(this.found().map((c) => c.studentId)),
+    );
   protected readonly makeWeekPlan = () =>
     this.api.weekPlanPdf(this.selected(), this.planEpoch(), this.texts.weekDate());
   /** The epoch of the plan on the page, or of the one that is on its way: the list beside it may still be the one of the epoch before. */
@@ -216,6 +224,7 @@ export class CoachPage {
   protected readonly noteMissing = signal(false);
   /** The weekday the read-only view shows on a phone (the day tabs). */
   protected readonly tab = signal(1);
+  protected readonly search = new ListSearch();
 
   protected readonly state = PlanState;
   protected readonly en = EnrolmentStatus;
@@ -225,13 +234,25 @@ export class CoachPage {
   protected readonly withoutCoaching = signal(false);
   protected readonly missing = computed(() => this.all().filter((c) => c.coachingMissing).length);
   /** The coachees the list shows: the filter *ohne Coaching* applies, but a ticked one stays in sight while *Auswählen* is on. */
-  protected readonly coachees = computed(() =>
-    this.withoutCoaching()
-      ? this.all().filter((c) => c.coachingMissing || (this.selecting() && this.picked().has(c.studentId)))
-      : this.all(),
-  );
+  protected readonly coachees = computed(() => {
+    const ticked = (c: Coachee) => this.selecting() && this.picked().has(c.studentId);
+    const found = new Set(this.found().map((c) => c.studentId));
+    return this.all().filter(
+      (c) => ticked(c) || (found.has(c.studentId) && (!this.withoutCoaching() || c.coachingMissing)),
+    );
+  });
+  private readonly found = computed(() => this.search.find(this.all(), (c) => [c.name, c.className]));
   /** The coaches she stands in for today with their coachees (slice 2D.19): *In Stellvertretung für … · bis …*. */
   protected readonly deputyFor = computed(() => this.list()?.deputyFor ?? []);
+  protected readonly shownDeputies = computed(() =>
+    this.deputyFor()
+      .map((d) => ({ ...d, coachees: [...this.search.find(d.coachees, (c) => [c.name, c.className])] }))
+      .filter((d) => d.coachees.length > 0 || !this.search.on()),
+  );
+  private readonly size = (own: readonly unknown[], others: readonly { coachees: readonly unknown[] }[]) =>
+    others.reduce((n, d) => n + d.coachees.length, own.length);
+  protected readonly shown = computed(() => this.size(this.found(), this.shownDeputies()));
+  protected readonly of = computed(() => this.size(this.all(), this.deputyFor()));
   protected readonly epochs = computed(() => this.list()?.epochs ?? []);
   /** True while the open plan is the coach's view (GetCoacheePlan), also read-only for a past school year; false for a teacher who only reads. */
   protected readonly asCoach = signal(false);
@@ -239,7 +260,7 @@ export class CoachPage {
   protected readonly readOnly = computed(() => !!this.detail()?.readOnly);
   /** The epoch of the list has not opened its window yet: *Noch kein Plan*. */
   protected readonly notYet = computed(() => notYet(this.list()?.epoch));
-  protected readonly counts = computed(() => counts(this.all()));
+  protected readonly counts = computed(() => counts([...this.found()]));
   /** *Auswählen*: the coachees carry a box, and the chosen ones get another level unlocked in one step (slice 2D.18). */
   protected readonly selecting = signal(false);
   protected readonly picked = signal<ReadonlySet<string>>(new Set());

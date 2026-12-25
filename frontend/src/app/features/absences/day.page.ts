@@ -15,6 +15,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Absence, ListAbsencesResponse } from '../../../gen/schulkern/absences/v1/absences';
 import { LocalDate } from '../../../gen/schulkern/common/v1/types';
+import { PeopleSearch } from '../../core/lists/people-search';
+import { ListSearch } from '../../core/lists/search';
 import { longDate } from '../../core/format/local-date';
 import { Leave, LeaveQuestion } from '../../core/leave';
 import { I18n } from '../../core/i18n/i18n';
@@ -39,7 +41,19 @@ import { AbsencesApi } from './absences.api';
  */
 @Component({
   selector: 'sk-absence-day',
-  imports: [AbsenceChange, Button, Chip, DailyTabs, DateDots, Field, Icon, Input, LeaveQuestion, SaveNote],
+  imports: [
+    AbsenceChange,
+    Button,
+    Chip,
+    DailyTabs,
+    DateDots,
+    Field,
+    Icon,
+    Input,
+    LeaveQuestion,
+    PeopleSearch,
+    SaveNote,
+  ],
   providers: [Leave],
   templateUrl: './day.page.html',
   host: { class: 'sk-page' },
@@ -53,6 +67,7 @@ export class AbsenceDayPage {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
   protected readonly value = value;
+  protected readonly search = new ListSearch();
 
   protected readonly today = computed(() => this.session.me()?.today ?? { year: 1970, month: 1, day: 1 });
   protected readonly office = computed(() => officeView(this.session.view()));
@@ -72,8 +87,12 @@ export class AbsenceDayPage {
   /** The absences of the day and class shown; undefined while they load, so no child stands under a day that is not hers. */
   protected readonly list = computed(() => (this.answer()?.of === this.shown() ? this.answer()!.list : undefined));
   protected readonly classes = computed(() => this.answer()?.list.classes ?? []);
-  /** Who is absent, each child once, also with two reports of the day. */
-  protected readonly children = computed(() => new Set(this.list()?.absences.map((a) => a.studentId)).size);
+  private readonly found = computed(() =>
+    this.search.find(this.list()?.absences ?? [], (a) => [a.studentName, a.className]),
+  );
+  /** Who is absent, each child once, also with two reports of the day; with a search whom it finds. */
+  protected readonly children = computed(() => new Set(this.found().map((a) => a.studentId)).size);
+  protected readonly of = computed(() => new Set(this.list()?.absences.map((a) => a.studentId)).size);
   protected readonly failed = signal(false);
   protected readonly live = injectLive(this.failed);
   /** The absence whose change is open, and its place in the list: it stays there also when the family withdraws it meanwhile. */
@@ -88,7 +107,7 @@ export class AbsenceDayPage {
   protected readonly isToday = computed(() => dayNumber(this.day()) === dayNumber(this.today()));
 
   protected readonly rows = computed(() => {
-    const list = this.list()?.absences ?? [];
+    const list = this.found();
     const open = this.changing();
     if (!open || list.some((a) => a.id === open.absence.id)) return list;
     return [...list.slice(0, open.at), open.absence, ...list.slice(open.at)];

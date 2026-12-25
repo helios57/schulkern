@@ -20,6 +20,8 @@ import {
   SchoolYear,
 } from '../../../gen/schulkern/bus/v1/routes';
 import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
+import { PeopleSearch } from '../../core/lists/people-search';
+import { ListSearch } from '../../core/lists/search';
 import { WEEKDAYS, weekdayName } from '../../core/format/weekdays';
 import { Leave, LeaveQuestion } from '../../core/leave';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
@@ -66,7 +68,7 @@ import {
  */
 @Component({
   selector: 'sk-bus-riders',
-  imports: [Button, Chip, DailyTabs, DateDots, EffectLine, Field, Icon, Input, LeaveQuestion, SaveNote],
+  imports: [Button, Chip, DailyTabs, DateDots, EffectLine, Field, Icon, Input, LeaveQuestion, PeopleSearch, SaveNote],
   providers: [Leave],
   templateUrl: './riders.page.html',
   host: { class: 'sk-page' },
@@ -92,7 +94,7 @@ export class BusRidersPage {
   protected readonly routes = signal<readonly BusRoute[]>([]);
   private readonly years = signal<readonly SchoolYear[]>([]);
   protected readonly failed = signal(false);
-  protected readonly search = signal('');
+  protected readonly search = new ListSearch();
   /**
    * Which children the list shows: 'riding', 'all', 'site' (a line of another site), 'lastYear' (who rode last school year and has
    * nothing entered for this one), or the ID of a line. */
@@ -111,19 +113,19 @@ export class BusRidersPage {
 
   private readonly today = computed(() => this.session.me()?.today ?? { year: 1970, month: 1, day: 1 });
   protected readonly shown = computed(() => {
-    const words = this.search().toLocaleLowerCase('de-CH').split(/\s+/).filter(Boolean);
     const f = this.filter();
-    return (this.riders() ?? []).filter(
-      (r) =>
-        words.every((w) => `${r.studentName} ${r.className}`.toLocaleLowerCase('de-CH').includes(w)) &&
-        // Whoever searches looks for a child, also one who does not ride yet.
-        (f === 'all' ||
+    return this.search
+      .find(this.riders() ?? [], (r) => [r.studentName, r.className])
+      .filter(
+        (r) =>
+          // Whoever searches looks for a child, also one who does not ride yet.
+          f === 'all' ||
           (f === 'riding'
-            ? r.plans.length > 0 || words.length > 0
+            ? r.plans.length > 0 || this.search.on()
             : f === 'lastYear'
               ? r.lastYear !== undefined
-              : r.plans.some((p) => p.rides.some((x) => (f === 'site' ? x.otherSite : x.routeId === f))))),
-    );
+              : r.plans.some((p) => p.rides.some((x) => (f === 'site' ? x.otherSite : x.routeId === f)))),
+      );
   });
   /** How many children ride a line that serves another site than the one of their class. */
   protected readonly otherSite = computed(

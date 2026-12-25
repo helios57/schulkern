@@ -107,7 +107,11 @@
   @if (error(); as text) {
     <p class="sk-error" role="alert" data-e2e="conferences.error"><sk-icon name="alert" />{{ text }}</p>
   }
-  @for (c of conferences; track c.seriesId) {
+  @if (of() > 0) {
+    <sk-people-search [search]="search" by="names" [shown]="found()" [of]="of()" />
+  }
+  @for (x of shown(); track x.c.seriesId) {
+    @let c = x.c;
     <section class="sk-card sk-vstack sk-cm-wide" [attr.aria-label]="title(c)" data-e2e="conferences.series">
       <div class="sk-cluster">
         <h2 class="sk-h3 sk-grow">{{ title(c) }}</h2>
@@ -118,7 +122,7 @@
       </div>
       <p class="sk-sm sk-muted sk-m0" data-e2e="conferences.series.meta">{{ meta(c) }}</p>
       <ul class="sk-cm-homes">
-        @for (s of c.slots; track s.slotId) {
+        @for (s of x.slots; track s.slotId) {
           <li class="sk-cluster sk-cm-slotrow" data-e2e="conferences.row">
             <span class="sk-num sk-strong sk-cm-time">{{ s.startsAt }}</span>
             @if (s.bookingId) {

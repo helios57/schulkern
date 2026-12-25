@@ -10,7 +10,10 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
-import { ReportChoice, ReportState, SchoolStatistics } from '../../../../gen/schulkern/epochs/v1/reports';
+import { ReportChoice, ReportState, SchoolStatistics, Statistics } from '../../../../gen/schulkern/epochs/v1/reports';
+import { foundIn } from './found';
+import { PeopleSearch } from '../../../core/lists/people-search';
+import { ListSearch } from '../../../core/lists/search';
 import { I18n } from '../../../core/i18n/i18n';
 import { gradeLabel } from '../../../core/people/labels';
 import { Chip } from '../../../ui/chip';
@@ -30,7 +33,7 @@ import { feedbackRows, groupTiles, personRows, subjectRows } from './statistics'
  */
 @Component({
   selector: 'sk-school-statistics',
-  imports: [Chip, FeedbackTable, Icon, PeriodBar, PrintButton, ReportFilterBar, ReportTiles, RouterLink],
+  imports: [Chip, FeedbackTable, Icon, PeopleSearch, PeriodBar, PrintButton, ReportFilterBar, ReportTiles, RouterLink],
   templateUrl: './school-statistics.html',
   host: { class: 'sk-vstack sk-cr-list' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +43,7 @@ export class SchoolStatisticsView {
   private readonly api = inject(ReportsApi);
   protected readonly data = signal<SchoolStatistics | undefined>(undefined);
   protected readonly failed = signal(false);
+  protected readonly search = new ListSearch();
   /** The view the person asked for last; `year` is the one on the screen, which changes together with the figures. */
   private readonly wantYear = signal(false);
   protected readonly year = computed(() => !!this.data()?.period && !this.data()?.period?.epochId);
@@ -62,7 +66,12 @@ export class SchoolStatisticsView {
   private settled: ReportChoice | undefined;
   private seen = -1;
 
-  protected readonly statistics = computed(() => this.data()?.statistics);
+  /** The view by subject lists nobody: there the figures are everybody's. */
+  protected readonly statistics = computed(() => {
+    const all = this.data()?.statistics;
+    return this.bySubject() ? all : foundIn(all, this.search, this.year());
+  });
+  protected readonly size = (s: Statistics | undefined) => (s?.rows.length ?? 0) + (s?.feedback.length ?? 0);
   protected readonly epochId = computed(() => this.data()?.period?.epochId ?? '');
   protected readonly chips = computed(() =>
     (this.data()?.grades ?? []).map((g) => ({ g, label: gradeLabel(this.i18n, g), on: this.wantGrades().includes(g) })),
@@ -95,7 +104,13 @@ export class SchoolStatisticsView {
     return !!s && s.state !== ReportState.REPORT_STATE_PLANNED;
   });
   protected readonly pdf = (): Promise<ExportFile> =>
-    this.api.schoolPdf(this.epochId(), this.year(), [...this.grades()], this.bySubject());
+    this.api.schoolPdf(
+      this.epochId(),
+      this.year(),
+      [...this.grades()],
+      this.bySubject(),
+      this.bySubject() ? undefined : this.search.printed([...this.rows(), ...this.feedback()].map((r) => r.id)),
+    );
 
   constructor() {
     // An answer that comes after the view is gone changes no choice.

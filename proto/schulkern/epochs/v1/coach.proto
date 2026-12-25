@@ -317,6 +317,8 @@ message GetWeekOverviewPdfRequest {
   string coach_user_id = 1;
   // The epoch; empty for the epoch being planned.
   string epoch_id = 2;
+  // The search on the page, unset for none.
+  schulkern.common.v1.ListSearch search = 3;
 }
 
 // The week overview as a file.

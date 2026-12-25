@@ -14,6 +14,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/helios57/schulkern/backend/internal/core/lists"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/evaluation"
@@ -215,6 +216,10 @@ func (c *CoachService) GetWeekOverviewPdf(ctx context.Context, req *epochsv1.Get
 	if !isUUID(coach) {
 		return nil, status.Error(codes.InvalidArgument, "coach_user_id")
 	}
+	search, err := lists.ReadSearch(req.GetSearch())
+	if err != nil {
+		return nil, err
+	}
 	s := c.s
 	now := s.clock.Now()
 	var name string
@@ -232,6 +237,7 @@ func (c *CoachService) GetWeekOverviewPdf(ctx context.Context, req *epochsv1.Get
 	if err != nil {
 		return nil, s.done("listing the coachees", err)
 	}
+	coachees = lists.Found(search, coachees, (*epochsv1.Coachee).GetStudentId)
 	ids := make([]string, len(coachees))
 	for i, x := range coachees {
 		ids[i] = x.StudentId
@@ -253,7 +259,7 @@ func (c *CoachService) GetWeekOverviewPdf(ctx context.Context, req *epochsv1.Get
 	if pc.Completions, err = completionStates(ctx, s.pool, now, e, views...); err != nil {
 		return nil, s.done("reading the completions", err)
 	}
-	pc.Coaching = coaching
+	pc.Coaching, pc.Search = coaching, search.Line(pc.Locale)
 	if pc.Texts, pc.Week, err = s.printedTexts(ctx, p, now, e, nil, ids...); err != nil {
 		return nil, s.done("reading the texts", err)
 	}

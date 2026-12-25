@@ -21,6 +21,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/domain/health"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	healthv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/health/v1"
 	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 )
@@ -313,6 +314,7 @@ func TestDiagnosis_refusals(t *testing.T) {
 		{"student_id", third(d.open(andrea, "x", doc))},
 		{"document_id", third(d.open(andrea, d.leo, "x"))},
 		{"student_ids", third(d.print(karin, &healthv1.PrintDiagnosesRequest{StudentIds: []string{"x"}}))},
+		{"search", third(d.print(karin, &healthv1.PrintDiagnosesRequest{StudentIds: []string{d.leo}, Search: &commonv1.ListSearch{Text: strings.Repeat("a", 101)}}))},
 		{"idempotency_key", second(d.svc.SaveDiagnosis(andrea, &healthv1.SaveDiagnosisRequest{IdempotencyKey: "x", StudentId: d.leo}))},
 	} {
 		want(t, x.field, x.err, codes.InvalidArgument, x.field)

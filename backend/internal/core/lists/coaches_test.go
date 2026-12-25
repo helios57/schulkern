@@ -9,6 +9,7 @@ import (
 
 	"google.golang.org/grpc/codes"
 
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/pdf"
 	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
@@ -189,13 +190,28 @@ func TestExportCoachListPdf(t *testing.T) {
 	file = s.coachesPdf(claudia, &corev1.ExportCoachListPdfRequest{CoachUserId: s.user("Lukas Meier")})
 	in("Lukas", true)
 	in("Miriam", false)
+	// What the page was searched for stands in the head, and the file holds whom the search left (UJ-17.S171); of a child of another site nothing.
+	leo := &commonv1.ListSearch{Text: " leo ", Ids: []string{strings.ToUpper(s.student("Leo Keller")), s.student("Lara Wenger"), "x"}}
+	file = s.coachesPdf(claudia, &corev1.ExportCoachListPdfRequest{SiteId: s.spielhausen, Search: leo})
+	in("Leo K.", true)
+	in("Mael Š.", false)
+	in("Lara W.", false)
+	if !strings.Contains(file, "Suche: \xab"+"leo\xbb") {
+		t.Error("the search is not named")
+	}
 	if got := s.text(`SELECT string_agg(action || ' ' || field || ' ' || (after_value::jsonb - 'of')::text, '; ' ORDER BY entry_id) FROM admin_audit_log`); strings.Contains(got, "Lukas") ||
-		strings.Count(got, "COACH_LIST_PRINTED coach_list_pdf") != 3 || !strings.Contains(got, `"site": "Spielhausen"`) || !strings.Contains(got, `"year": "2026/27"`) {
+		strings.Count(got, "COACH_LIST_PRINTED coach_list_pdf") != 4 || strings.Contains(got, "leo") || !strings.Contains(got, `"site": "Spielhausen"`) || !strings.Contains(got, `"year": "2026/27"`) {
 		t.Errorf("the trail: %s", got)
 	}
 	send := func(req *corev1.ExportCoachListPdfRequest) error {
 		return s.svc.ExportCoachListPdf(req, &sent[corev1.ExportCoachListPdfResponse]{ctx: claudia})
 	}
+	long := &commonv1.ListSearch{Text: strings.Repeat("a", 101)}
+	want(t, "a long search", send(&corev1.ExportCoachListPdfRequest{Search: long}), codes.InvalidArgument, "search")
+	want(t, "a line in a search", send(&corev1.ExportCoachListPdfRequest{Search: &commonv1.ListSearch{Text: "a\nb"}}), codes.InvalidArgument, "search")
+	want(t, "nobody found", send(&corev1.ExportCoachListPdfRequest{Search: &commonv1.ListSearch{Text: "a"}}), codes.InvalidArgument, "coach_user_id")
+	want(t, "the telephone list", s.svc.ExportPhoneList(&corev1.ExportPhoneListRequest{StudentIds: []string{s.mael}, Search: long}, &sent[corev1.ExportPhoneListResponse]{ctx: s.as("Zoë Lang")}), codes.InvalidArgument, "search")
+	want(t, "the class list", s.svc.ExportClassListPdf(&corev1.ExportClassListPdfRequest{StudentIds: []string{s.mael}, Search: long}, &sent[corev1.ExportClassListPdfResponse]{ctx: s.as("Zoë Lang")}), codes.InvalidArgument, "search")
 	want(t, "no coach", send(&corev1.ExportCoachListPdfRequest{CoachUserId: "x"}), codes.InvalidArgument, "coach_user_id")
 	want(t, "nobody", send(&corev1.ExportCoachListPdfRequest{CoachUserId: idem()}), codes.InvalidArgument, "coach_user_id")
 	want(t, "no site", send(&corev1.ExportCoachListPdfRequest{SiteId: idem()}), codes.NotFound, "site")

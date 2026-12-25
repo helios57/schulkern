@@ -10,10 +10,12 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/lists"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/printouts"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -29,6 +31,7 @@ type group struct {
 	stats  *epochsv1.Statistics
 	facts  *facts
 	filter *epochsv1.ReportFilter
+	search lists.Search
 }
 
 type groupRequest interface {
@@ -37,10 +40,15 @@ type groupRequest interface {
 	GetWholeYear() bool
 	GetYearId() string
 	GetChoice() *epochsv1.ReportChoice
+	GetSearch() *commonv1.ListSearch
 }
 
 func (s *Service) groupOf(ctx context.Context, req groupRequest) (*group, error) {
 	p, err := caller(ctx, authz.ActionCoachPlans)
+	if err != nil {
+		return nil, err
+	}
+	search, err := lists.ReadSearch(req.GetSearch())
 	if err != nil {
 		return nil, err
 	}
@@ -63,7 +71,20 @@ func (s *Service) groupOf(ctx context.Context, req groupRequest) (*group, error)
 	if err != nil {
 		return nil, s.done("reading the statistics", err)
 	}
-	return &group{p: p, now: now, coach: coach, period: span, stats: stats, facts: f, filter: filter}, nil
+	if searched(stats, span, search); search.On() && len(stats.Rows)+len(stats.Feedback) == 0 {
+		return nil, status.Error(codes.FailedPrecondition, "empty")
+	}
+	return &group{p: p, now: now, coach: coach, period: span, stats: stats, facts: f, filter: filter, search: search}, nil
+}
+
+// searched leaves the students whom a search of the page found, and sums them up again.
+func searched(st *epochsv1.Statistics, p period, search lists.Search) {
+	if !search.On() {
+		return
+	}
+	st.Rows = lists.Found(search, st.Rows, (*epochsv1.StatisticsRow).GetStudentId)
+	st.Feedback = lists.Found(search, st.Feedback, (*epochsv1.FeedbackStatistics).GetStudentId)
+	st.Summary = summarize(st.Rows, p.epoch != nil, st.State)
 }
 
 // name is the period in a file name and in the audit trail.
@@ -112,6 +133,7 @@ func (s *Service) GetCoachOverviewPdf(ctx context.Context, req *epochsv1.GetCoac
 	if pc.PrintsTarget, err = printTargets(ctx, s.db, studentsOf(g.stats)); err != nil {
 		return nil, s.done("reading what is printed", err)
 	}
+	pc.Search = g.search.Line(pc.Locale)
 	name, _ := g.name()
 	file, err := pdfFile("gruppenuebersicht-"+name+".pdf", printouts.GroupOverview(pc, g.coach, g.period.proto(g.now), g.stats, g.filter), len(g.stats.Rows)+len(g.stats.Feedback))
 	if err != nil {

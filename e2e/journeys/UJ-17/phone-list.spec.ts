@@ -148,8 +148,8 @@ test.describe('UJ-17 the telephone list', () => {
     await search.fill('verena');
     await expect(names(page)).toHaveText([NAME]);
     await column.selectOption({ label: 'E-Mail' });
-    await expect(page.getByTestId('lists.phones.empty')).toContainText('Niemand gefunden.');
-    await page.getByTestId('lists.phones.clear').click();
+    await expect(page.getByTestId('search.none')).toContainText('Niemand gefunden.');
+    await page.getByTestId('search.clear').click();
     await expect(count(page)).toHaveText('55 Kinder');
 
     // The oldest first, then the youngest; then by name in both directions.
@@ -400,10 +400,10 @@ test.describe('UJ-17 the telephone list', () => {
 
     const search = page.getByTestId('lists.phones.search');
     await search.fill('xyz');
-    await expect(page.getByTestId('lists.phones.empty')).toContainText('Niemand gefunden.');
+    await expect(page.getByTestId('search.none')).toContainText('Niemand gefunden.');
     await expect(page.getByTestId('lists.phones.pdf')).toBeDisabled();
     await shot('UJ-17.E126', 'ContactList');
-    await page.getByTestId('lists.phones.clear').click();
+    await page.getByTestId('search.clear').click();
     await expect(count(page)).toHaveText('55 Kinder');
 
     await search.fill('keller');

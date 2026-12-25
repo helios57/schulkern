@@ -63,6 +63,9 @@
         </select>
       </div>
     </sk-place-filter>
+    @if (l.children.length > 0) {
+      <sk-people-search class="sk-lp-search" [search]="search" [shown]="shown()" [of]="of()" />
+    }
     @if (l.canChange) {
       <div class="sk-field sk-mc-message">
         <label class="sk-label" for="co-message">{{ i18n.t('lists.coaches.message') }}</label>

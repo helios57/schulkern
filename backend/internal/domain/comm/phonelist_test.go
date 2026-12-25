@@ -16,6 +16,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/domain/comm"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -556,6 +557,12 @@ func TestPhoneNumbers_pdf(t *testing.T) {
 	if strings.Contains(file, "Aeschlimann") {
 		t.Error("a child of another level is in Mirjam's file")
 	}
+	file = pdf(mirjam, &commv1.ExportPhoneListPdfRequest{ListId: list.ListId, Search: &commonv1.ListSearch{Text: "wyss", Ids: []string{mael, ben}}})
+	if !strings.Contains(file, "Mael Wyss") || strings.Contains(file, "Leo Keller") || strings.Contains(file, "Aeschlimann") || !strings.Contains(file, "1 Kind") || !strings.Contains(file, "wyss") {
+		t.Error("the file of a search")
+	}
+	_, err = s.phones.ExportPhoneListPdf(s.as(mirjam), &commv1.ExportPhoneListPdfRequest{ListId: list.ListId, Search: &commonv1.ListSearch{Text: strings.Repeat("a", 101)}})
+	s.want("a long search", err, codes.InvalidArgument, "search")
 	_, err = s.phones.ExportPhoneListPdf(s.as(marcoA), &commv1.ExportPhoneListPdfRequest{ListId: list.ListId})
 	s.want("the file of another level", err, codes.PermissionDenied, "list")
 	if n := get[int](s, `SELECT count(*)::int FROM admin_audit_log WHERE action = 'NUMBER_LIST_PRINTED'`); n != 0 {

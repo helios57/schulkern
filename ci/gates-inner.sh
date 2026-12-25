@@ -218,6 +218,7 @@ clock_gate() { node ci/check-now.mjs; }
 styles() {
   node ci/check-styles.mjs
   npm run --silent check:sheets -w frontend
+  npm run --silent check:lists -w frontend
 }
 locales() {
   node ci/check-locales.mjs

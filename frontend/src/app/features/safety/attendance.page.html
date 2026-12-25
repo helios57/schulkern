@@ -99,6 +99,8 @@
     }
   </div>
 
+  <sk-people-search [search]="search" by="names" [shown]="shown()" [of]="of()" />
+
   @if (a.noNumbers) {
     <div class="sk-notice-line" role="note" data-e2e="attendance.ask">
       <sk-icon name="info" />
@@ -183,7 +185,7 @@
       </ul>
     </section>
   } @empty {
-    @if (a.school && !before() && !after()) {
+    @if (a.school && !before() && !after() && !search.on()) {
       <div class="sk-card sk-empty" data-e2e="attendance.empty">{{ i18n.t('attendance.empty') }}</div>
     }
   }

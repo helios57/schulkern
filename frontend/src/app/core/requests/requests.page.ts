@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { OverrideRequest, OverrideStatus } from '../../../gen/schulkern/core/v1/override';
 import { RouterLink } from '@angular/router';
+import { PeopleSearch } from '../lists/people-search';
+import { ListSearch } from '../lists/search';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { I18n } from '../i18n/i18n';
@@ -17,7 +19,7 @@ import { RequestsApi } from './requests.api';
  */
 @Component({
   selector: 'sk-requests-page',
-  imports: [Chip, Icon, RequestCard, RouterLink],
+  imports: [Chip, Icon, PeopleSearch, RequestCard, RouterLink],
   templateUrl: './requests.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,6 +33,10 @@ export class RequestsPage {
 
   protected readonly decided = signal(false);
   protected readonly items = signal<OverrideRequest[]>([]);
+  protected readonly search = new ListSearch();
+  protected readonly listed = computed(() =>
+    this.search.find(this.items(), (r) => [r.studentName, r.className, whatText(this.i18n, r)]),
+  );
   /** The open reports of the same child that are left after the decision of one. */
   protected readonly left = signal<OverrideRequest[]>([]);
   protected readonly loaded = signal(false);

@@ -50,6 +50,7 @@
     }
   </div>
   @if (d.students.length > 0) {
+    <sk-people-search [search]="search" [shown]="shown().length" [of]="d.students.length" />
     <div class="sk-sm sk-muted" role="status" data-e2e="ty.count">{{ count() }}</div>
     @if (general().length > 0) {
       <section class="sk-card sk-vstack sk-vstack--tight" aria-labelledby="ty-general">

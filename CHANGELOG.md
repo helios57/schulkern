@@ -37,6 +37,14 @@ Nobody else learns of it. For families, students, finance, kitchen, bus and the 
 
 The demo always has a year in preparation.
 
+## 2026-12-25: one search on every list with people, and small faults of the lists (issues 502, 503, 505 to 508, 512)
+
+Every list with people has the same search field: first name, last name and class, for adults the role as well, in any order and without accents. The numbers, the sums of the evaluations and the PDF follow, the PDF names the word, and the word is kept nowhere; an export of the class list wrote it into the trail until now. The missing at the assembly point and the portions of the kitchen stay whole. A check fails when a list has no search or a new page does not say whether it lists people.
+
+*Fall öffnen* opens the case of this child: the page did open, but below the red boxes of all others, and the names changed places. Several cases of one alarm stand in one box with the number, the alarm and every name.
+
+The lines of the telephone list begin below the name, and the class list has one column for the name with the coach right beside it. The demo has the classes and coaches of the year before. The whole team reads *3. Klasse, 5H*; the official class stays with the school admin. The weekly hours of the levels stand beside their names, and before a class or a coach is changed the page says who will be told.
+
 ## 2026-12-25: the lunch list (issue 411, wish 396)
 
 *Mittagsliste* shows the kitchen, the care staff, the teachers and the office who is registered for lunch, by level, then the staff, the guests and the visits, each with first name and initial, and who is there at midday with her own food. The week is what is registered and prints as a PDF without hints; the day takes absences, single days, trips and visits into account, live, and counts by the same function as the kitchen. Menus and consented allergy tags stand there for the kitchen and the care staff alone.

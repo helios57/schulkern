@@ -12,6 +12,8 @@ import {
 import { RouterLink } from '@angular/router';
 import { DayPart } from '../../../gen/schulkern/core/v1/staff_plan';
 import { AttendancePhase, GetAttendanceResponse } from '../../../gen/schulkern/safety/v1/attendance';
+import { PeopleSearch } from '../../core/lists/people-search';
+import { ListSearch } from '../../core/lists/search';
 import { I18n } from '../../core/i18n/i18n';
 import { numericDate, parseDate, value } from '../../core/people/labels';
 import { officeView } from '../../core/people/office';
@@ -40,7 +42,7 @@ const MAX_WAIT_MS = 2 ** 31 - 1;
  */
 @Component({
   selector: 'sk-attendance-page',
-  imports: [Button, Chip, DailyTabs, DateDots, Field, Icon, Input, RouterLink],
+  imports: [Button, Chip, DailyTabs, DateDots, Field, Icon, Input, PeopleSearch, RouterLink],
   templateUrl: './attendance.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,6 +55,7 @@ export class AttendancePage {
   private readonly session = inject(SessionStore);
   private readonly document = inject(DOCUMENT);
   protected readonly value = value;
+  protected readonly search = new ListSearch();
 
   /** What was chosen: an empty site is the reader's own one, no day is today, part 0 is now. */
   protected readonly siteId = signal('');
@@ -89,9 +92,9 @@ export class AttendancePage {
     this.answer()?.levels.some((l) => l.id === this.levelId()) ? this.levelId() : '',
   );
   protected readonly groups = computed(() => {
-    const [a, level] = [this.answer(), this.level()];
-    return (a?.groups ?? [])
-      .filter((g) => !level || g.levelId === level)
+    const a = this.answer();
+    return this.counted()
+      .filter((g) => g.people.length > 0 || !this.search.on())
       .map((g) => {
         const name = g.levelId ? g.name : this.i18n.t(g.visits ? 'attendance.visits' : 'attendance.noLevel');
         return {
@@ -106,9 +109,32 @@ export class AttendancePage {
         };
       });
   });
-  private readonly counted = computed(() => {
+  private readonly placed = computed(() => {
     const level = this.level();
     return (this.answer()?.groups ?? []).filter((g) => !level || g.levelId === level);
+  });
+  /** The groups with whom the search leaves; every number counts these. */
+  private readonly counted = computed(() =>
+    this.placed().map((g) => ({
+      ...g,
+      people: [
+        ...this.search.find(g.people, (p) => [
+          p.name,
+          p.remark,
+          p.adult ? this.i18n.t('attendance.adult') : '',
+          g.name,
+        ]),
+      ],
+    })),
+  );
+  private readonly size = (groups: readonly { people: readonly unknown[] }[]) =>
+    groups.reduce((n, g) => n + g.people.length, 0);
+  protected readonly shown = computed(() => this.size(this.counted()) + this.size(this.beside()));
+  protected readonly of = computed(() => {
+    const a = this.answer();
+    return a && this.numbers()
+      ? this.size(this.placed()) + a.away.length + a.justLeft.length + a.coming.length
+      : undefined;
   });
   protected readonly all = computed(() => peopleText(this.i18n, this.counted()));
   protected readonly split = computed(() => splitText(this.i18n, this.counted()));
@@ -127,7 +153,9 @@ export class AttendancePage {
       id,
       name,
       text,
-      people: people.map((p) => ({ id: p.id, name: p.name, text: noteText(this.i18n, p, a.now) })),
+      people: this.search
+        .find(people, (p) => [p.name])
+        .map((p) => ({ id: p.id, name: p.name, text: noteText(this.i18n, p, a.now) })),
     });
     const t = this.i18n;
     return [

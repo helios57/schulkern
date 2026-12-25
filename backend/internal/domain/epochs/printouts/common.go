@@ -44,6 +44,16 @@ type Context struct {
 	Week  time.Time
 	// Student is whose view the timetable of all offerings is, with her enrolments marked; empty for the view of the staff.
 	Student string
+	// Search names what the list on the page was searched for, "Suche: «hofer»"; empty for the whole list (lists.Search.Line).
+	Search string
+}
+
+// searched is the search as the end of a line.
+func (c Context) searched() string {
+	if c.Search == "" {
+		return ""
+	}
+	return " · " + c.Search
 }
 
 func (c Context) t(key i18n.Key, params map[string]string) string {

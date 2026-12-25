@@ -12,7 +12,7 @@ import { SessionStore } from '../rpc/session.store';
 import { SaveNote } from '../settings/save-note';
 import { StaleSave } from '../settings/stale';
 import { ListsApi } from './lists.api';
-import { fold } from './phone-list';
+import { fold } from './search';
 
 /** A role as it is typed; `id` is empty for a new one, `key` tells the rows apart. */
 interface Draft {

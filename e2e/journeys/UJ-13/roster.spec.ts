@@ -98,7 +98,7 @@ test.describe('UJ-13 core alone: the roster from the existing system', () => {
       // 5 classes; the error row's pupil is not there.
       await expect(page.getByTestId('people.list.class').locator('option')).toHaveText(['Alle Klassen', ...classes]);
       await page.getByTestId('people.list.search').fill(`${errorRow['first_name']} ${errorRow['last_name']}`);
-      await expect(page.getByTestId('people.list.empty')).toBeVisible();
+      await expect(page.getByTestId('search.none')).toBeVisible();
       await page.getByTestId('people.list.search').fill('');
       // Every student comes from the import; pupils below the login grade have no login.
       await showAll(page, valid.length);
@@ -197,6 +197,6 @@ test.describe('UJ-13 core alone: the roster from the existing system', () => {
     await shot('UJ-13.E1', 'PersonDetail');
     await page.getByTestId('shell.nav.people').click();
     await page.getByTestId('people.list.search').fill(nora.name);
-    await expect(page.getByTestId('people.list.empty')).toBeVisible();
+    await expect(page.getByTestId('search.none')).toBeVisible();
   });
 });

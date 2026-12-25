@@ -49,6 +49,9 @@
     </button>
   </div>
 </sk-place-filter>
+@if (answer()) {
+  <sk-people-search [search]="search" by="adults" [shown]="shownAdults()" [of]="allAdults()" />
+}
 
 @if (failed()) {
   <p class="sk-error" role="alert">{{ i18n.t('staff.error.load') }}</p>
@@ -100,44 +103,46 @@
       </tbody>
     </table>
     <p class="sk-xs sk-muted sk-m0">{{ i18n.t(places().hasMidday ? 'staff.legend' : 'staff.legend.noMidday') }}</p>
-  } @else {
+  } @else if (!search.on()) {
     <div class="sk-card sk-empty" data-e2e="staff.none">{{ i18n.t('staff.none') }}</div>
   }
 
-  <section class="sk-card sk-vstack" aria-labelledby="sp-none" data-e2e="staff.without">
-    <h2 class="sk-h3 sk-m0" id="sp-none">{{ i18n.t('staff.without') }}</h2>
-    @if (a.withoutPlan.length) {
-      <ul class="sk-list" [attr.aria-label]="i18n.t('staff.without')">
-        @for (p of a.withoutPlan; track p.id) {
-          <li data-e2e="staff.without.row">
-            <span class="sk-list-main">
-              <span class="sk-list-title">{{ name(p) }}</span>
-              <span class="sk-list-meta">{{ roles(p) }}</span>
-            </span>
-            <a
-              skButton
-              [type]="null"
-              [routerLink]="['/people/staff-plan', p.id]"
-              [attr.aria-label]="i18n.t('staff.plan.label', { name: name(p) })"
-              data-e2e="staff.without.plan"
-              >{{ i18n.t('staff.plan') }}</a
-            >
-          </li>
-        }
-      </ul>
-    } @else {
-      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('staff.without.none') }}</p>
-    }
-    <a skButton class="sk-self-start" [type]="null" routerLink="/people/staff-plan/new" data-e2e="staff.member.new"
-      ><sk-icon name="plus" />{{ i18n.t('staff.noLogin.add') }}</a
-    >
-  </section>
+  @if (without().length || !search.on()) {
+    <section class="sk-card sk-vstack" aria-labelledby="sp-none" data-e2e="staff.without">
+      <h2 class="sk-h3 sk-m0" id="sp-none">{{ i18n.t('staff.without') }}</h2>
+      @if (without().length) {
+        <ul class="sk-list" [attr.aria-label]="i18n.t('staff.without')">
+          @for (p of without(); track p.id) {
+            <li data-e2e="staff.without.row">
+              <span class="sk-list-main">
+                <span class="sk-list-title">{{ name(p) }}</span>
+                <span class="sk-list-meta">{{ roles(p) }}</span>
+              </span>
+              <a
+                skButton
+                [type]="null"
+                [routerLink]="['/people/staff-plan', p.id]"
+                [attr.aria-label]="i18n.t('staff.plan.label', { name: name(p) })"
+                data-e2e="staff.without.plan"
+                >{{ i18n.t('staff.plan') }}</a
+              >
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="sk-sm sk-muted sk-m0">{{ i18n.t('staff.without.none') }}</p>
+      }
+      <a skButton class="sk-self-start" [type]="null" routerLink="/people/staff-plan/new" data-e2e="staff.member.new"
+        ><sk-icon name="plus" />{{ i18n.t('staff.noLogin.add') }}</a
+      >
+    </section>
+  }
 
-  @if (a.ended.length) {
+  @if (ended().length) {
     <section class="sk-card sk-vstack" aria-labelledby="sp-ended" data-e2e="staff.ended">
       <h2 class="sk-h3 sk-m0" id="sp-ended">{{ i18n.t('staff.ended') }}</h2>
       <ul class="sk-list" [attr.aria-label]="i18n.t('staff.ended')">
-        @for (p of a.ended; track p.id) {
+        @for (p of ended(); track p.id) {
           <li data-e2e="staff.ended.row">
             <span class="sk-list-main">
               <span class="sk-list-title">{{ name(p) }}</span>

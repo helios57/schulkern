@@ -1,3 +1,4 @@
+import type { ListSearch } from '../../../gen/schulkern/common/v1/types';
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
@@ -60,8 +61,15 @@ export class PhoneApi {
     return firstValueFrom(this.transport.request(this.service, this.methods.getPhoneEntries, { studentId }));
   }
 
-  pdf(request: { listId: string; siteId: string; levelId: string }): Promise<ExportPhoneListPdfResponse> {
-    return firstValueFrom(this.transport.request(this.service, this.methods.exportPhoneListPdf, request));
+  pdf(request: {
+    listId: string;
+    siteId: string;
+    levelId: string;
+    search?: ListSearch;
+  }): Promise<ExportPhoneListPdfResponse> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.methods.exportPhoneListPdf, { search: undefined, ...request }),
+    );
   }
 
   async save(r: Release): Promise<void> {

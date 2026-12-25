@@ -7,6 +7,8 @@ import {
   GetCompletionsResponse,
   GoalLevel,
 } from '../../../../gen/schulkern/epochs/v1/completions';
+import { PeopleSearch } from '../../../core/lists/people-search';
+import { ListSearch } from '../../../core/lists/search';
 import { I18n } from '../../../core/i18n/i18n';
 import type { I18nKey } from '../../../core/i18n/keys';
 import { Chip } from '../../../ui/chip';
@@ -38,7 +40,7 @@ import { GoalsEditor } from './goals-editor';
  */
 @Component({
   selector: 'sk-completion-panel',
-  imports: [DateDots, Chip, EffectLine, Field, GoalsEditor, Icon, Input],
+  imports: [DateDots, Chip, EffectLine, Field, GoalsEditor, Icon, Input, PeopleSearch],
   providers: [CompletionApi],
   templateUrl: './completion.panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,6 +75,9 @@ export class CompletionPanel {
   private version = 0;
 
   protected readonly rows = computed(() => this.data()?.rows ?? []);
+  /** The search hides rows and nothing else: what is entered in them is saved all the same. */
+  protected readonly search = new ListSearch();
+  protected readonly shown = computed(() => this.search.find(this.rows(), (r) => [r.name, r.className]));
   protected readonly canRecord = computed(() => this.data()?.canRecord ?? false);
   protected readonly progress = computed(() =>
     this.i18n.t('epochs.cmp.progress', { n: recorded(this.rows()), total: this.rows().length }),

@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { RouterLink } from '@angular/router';
 import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { ListStaffPlansResponse, StaffPerson, StaffWeek } from '../../../gen/schulkern/core/v1/staff_plan';
+import { PeopleSearch } from '../lists/people-search';
+import { ListSearch } from '../lists/search';
 import { Button } from '../../ui/button';
 import { DateDots } from '../../ui/date-input';
 import { Field, Input } from '../../ui/field';
@@ -22,7 +24,7 @@ import { absenceText, addDays, before, belongs, cellText, count, mondayOf, onDay
  */
 @Component({
   selector: 'sk-staff-plan-page',
-  imports: [Button, DateDots, Field, Icon, Input, PeopleTabs, PlaceFilter, RouterLink],
+  imports: [Button, DateDots, Field, Icon, Input, PeopleSearch, PeopleTabs, PlaceFilter, RouterLink],
   templateUrl: './staff-plan.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,6 +35,7 @@ export class StaffPlanPage {
   private readonly session = inject(SessionStore);
   protected readonly value = value;
   protected readonly numericDate = numericDate;
+  protected readonly search = new ListSearch();
   protected readonly days = WEEKDAYS;
 
   /** The week that was chosen; the page shows it when its answer is there. */
@@ -54,20 +57,29 @@ export class StaffPlanPage {
   protected readonly choice = computed(() =>
     shownChoice(this.api.choice(), this.places().sites, this.places().levels, this.pairs()),
   );
-  private readonly weeks = computed(() => this.answer()?.weeks ?? []);
+  /** The adults of the site and the level, and what the search leaves of them; the totals count these. */
+  private readonly placed = computed(() =>
+    (this.answer()?.weeks ?? []).filter((w) => belongs(w, this.choice().siteId, this.choice().levelId)),
+  );
+  private readonly weeks = computed(() => this.search.find(this.placed(), (w) => this.found(w.person!)));
+  protected readonly without = computed(() => this.search.find(this.answer()?.withoutPlan ?? [], (p) => this.found(p)));
+  protected readonly ended = computed(() => this.search.find(this.answer()?.ended ?? [], (p) => this.found(p)));
+  protected readonly shownAdults = computed(() => this.weeks().length + this.without().length + this.ended().length);
+  protected readonly allAdults = computed(() => {
+    const a = this.answer();
+    return this.placed().length + (a?.withoutPlan.length ?? 0) + (a?.ended.length ?? 0);
+  });
   protected readonly rows = computed(() => {
-    const [monday, places, { siteId, levelId }] = [this.shown()?.monday, this.places(), this.choice()];
+    const [monday, places, { siteId }] = [this.shown()?.monday, this.places(), this.choice()];
     if (!monday) return [];
-    return this.weeks()
-      .filter((w) => belongs(w, siteId, levelId))
-      .map((w) => ({
-        id: w.person!.id,
-        name: this.name(w.person!),
-        meta: this.meta(w, monday),
-        cells: this.days.map(
-          (d) => cellText(this.i18n, places, onDay(w, monday, d - 1), siteId) || this.i18n.t('staff.free'),
-        ),
-      }));
+    return this.weeks().map((w) => ({
+      id: w.person!.id,
+      name: this.name(w.person!),
+      meta: this.meta(w, monday),
+      cells: this.days.map(
+        (d) => cellText(this.i18n, places, onDay(w, monday, d - 1), siteId) || this.i18n.t('staff.free'),
+      ),
+    }));
   });
   /** "V 3 · M 3 · N 1" per weekday. */
   protected readonly totals = computed(() => {
@@ -136,6 +148,10 @@ export class StaffPlanPage {
 
   protected name(p: StaffPerson): string {
     return `${p.firstName} ${p.lastName}`;
+  }
+
+  private found(p: StaffPerson): string[] {
+    return [this.name(p), this.roles(p) || this.i18n.t('staff.noLogin.add')];
   }
 
   protected roles(p: StaffPerson): string {

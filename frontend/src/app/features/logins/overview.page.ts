@@ -11,6 +11,8 @@ import {
 import { RouterLink } from '@angular/router';
 import { GrpcStatus } from 'nggorpc';
 import type { ListLoginsResponse } from '../../../gen/schulkern/logins/v1/logins';
+import { PeopleSearch } from '../../core/lists/people-search';
+import { ListSearch } from '../../core/lists/search';
 import { StepUp, StepUpCancelled } from '../../core/auth/step-up';
 import { I18n } from '../../core/i18n/i18n';
 import { KeptChoice } from '../../core/lists/kept-choice';
@@ -24,7 +26,7 @@ import { Icon } from '../../ui/icon';
 import { ChildLogins, refusedFor } from './child-logins';
 import { DemoWarning } from './demo-warning';
 import { LeaveQuestion, Leave } from '../../core/leave';
-import { Narrowed, classesOf, fullOf, shownStudents } from './list';
+import { OTHERS_FROM, Narrowed, classesOf, fullOf, shownStudents } from './list';
 import { LoginsApi } from './logins.api';
 import { PrintHint } from './print-hint';
 
@@ -44,6 +46,7 @@ import { PrintHint } from './print-hint';
     Icon,
     Input,
     LeaveQuestion,
+    PeopleSearch,
     PlaceFilter,
     PrintHint,
     RouterLink,
@@ -59,16 +62,24 @@ export class LoginsPage {
   private readonly stepUp = inject(StepUp);
   private readonly document = inject(DOCUMENT);
   protected readonly value = value;
+  protected readonly search = new ListSearch();
 
   protected readonly data = signal<ListLoginsResponse | null>(null);
   protected readonly failed = signal(false);
   /** The site and the level are kept for her on the server, the class and the name only while the page is open. */
   protected readonly kept = new KeptChoice((c) => this.api.choose(c));
-  private readonly within = signal({ classId: '', text: '' });
+  private readonly within = signal({ classId: '' });
   protected readonly narrowed = computed<Narrowed>(() => ({
     ...shownChoice(this.kept.picked(), this.data()?.sites ?? [], this.data()?.levels ?? [], this.readable()),
     ...this.within(),
+    text: this.search.text(),
   }));
+  /** How many children the search looks through: from two letters on also those whose logins somebody else keeps. */
+  protected readonly placed = computed(() => {
+    const others = this.search.text().trim().length >= OTHERS_FROM;
+    const all = (this.data()?.students ?? []).map((s) => ({ ...s, readable: s.readable || others }));
+    return shownStudents(all, { ...this.narrowed(), text: '' }).length;
+  });
   private readonly leave = inject(Leave);
   /** The child whose logins are open. */
   protected readonly open = signal('');
@@ -110,6 +121,10 @@ export class LoginsPage {
       this.api.changes();
       untracked(() => void this.load());
     });
+    effect(() => {
+      this.search.text();
+      untracked(() => this.narrow({}));
+    });
   }
 
   /** A page that was left open shows whom she may open now when she comes back to it: an epoch may be over by then. */
@@ -143,7 +158,7 @@ export class LoginsPage {
     this.narrow({ classId: '' });
   }
 
-  protected narrow(change: Partial<{ classId: string; text: string }>): void {
+  protected narrow(change: Partial<{ classId: string }>): void {
     this.within.update((n) => ({ ...n, ...change }));
     this.printed.set(null);
     this.nothing.set(false);

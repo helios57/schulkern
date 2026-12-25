@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { PeopleSearch } from '../../../core/lists/people-search';
+import { ListSearch } from '../../../core/lists/search';
 import { SingleFlight } from '../../../core/rpc/single-flight';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
@@ -42,7 +44,18 @@ const ROLE_KEYS: Record<string, 'shell.role.SCHOOL_ADMIN' | 'epochs.od.wait.role
 
 @Component({
   selector: 'sk-offering-detail-page',
-  imports: [RouterLink, Button, CancelPanel, Chip, DecisionCard, Icon, ListDownloads, SeveralPanel, BackLink],
+  imports: [
+    BackLink,
+    Button,
+    CancelPanel,
+    Chip,
+    DecisionCard,
+    Icon,
+    ListDownloads,
+    PeopleSearch,
+    RouterLink,
+    SeveralPanel,
+  ],
   templateUrl: './offering-detail.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,6 +71,13 @@ export class OfferingDetailPage {
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
 
   protected readonly roster = signal<GetOfferingEnrolmentsResponse | null>(null);
+  protected readonly search = new ListSearch();
+  protected readonly participants = computed(() =>
+    this.search.find(this.roster()?.participants ?? [], (p) => [p.name, p.className, p.coachName]),
+  );
+  protected readonly waiting = computed(() =>
+    this.search.find(this.roster()?.waitlist ?? [], (q) => [q.name, q.className]),
+  );
   protected readonly offering = computed<Offering | null>(() => this.roster()?.offering ?? null);
   protected readonly failed = signal(false);
   protected readonly Status = EnrolmentStatus;

@@ -292,6 +292,8 @@ type Export struct {
 	Coach bool `json:"coach,omitempty"`
 	// bySite and byLevel: the reader's children are at several sites and of several levels, so the line under the title says which.
 	bySite, byLevel bool
+	// search is what the page was searched for; it goes into the head of the file and never into the audit row.
+	search Search
 }
 
 // picked returns the children of the site and the level among those the viewer may see, in the order of the IDs, and how many there are in all.
@@ -352,9 +354,13 @@ func (s *Service) ExportPhoneList(req *corev1.ExportPhoneListRequest, stream grp
 	if err := checkIDs(req.GetStudentIds()); err != nil {
 		return err
 	}
+	search, err := ReadSearch(req.GetSearch())
+	if err != nil {
+		return err
+	}
 	var name string
 	data, err := s.export(ctx, p, audit.PhoneListExported, "phone_list", func(tx pgx.Tx, r Reader, look Look) ([]byte, Export, error) {
-		var what Export
+		what := Export{search: search}
 		var err error
 		if what.Site, err = place(ctx, tx, "site", req.GetSiteId(), false); err != nil {
 			return nil, what, err

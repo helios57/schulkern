@@ -144,6 +144,9 @@
             ><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('comm.live') }}</span
           >
         </div>
+        @if (l.rows.length > 0) {
+          <sk-people-search [search]="search" [shown]="rows().length" [of]="l.rows.length" />
+        }
         <table class="sk-table sk-table--cards">
           <thead>
             <tr>
@@ -156,7 +159,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (r of l.rows; track r.studentId) {
+            @for (r of rows(); track r.studentId) {
               <tr data-e2e="comm.registrations.row">
                 <td>
                   {{ r.name }} <span class="sk-xs sk-muted">{{ r.className }}</span>

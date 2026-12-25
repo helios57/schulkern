@@ -130,6 +130,9 @@
         @if (readonly()) {
           <p class="sk-xs sk-muted sk-m0" data-e2e="ds.readonly">{{ i18n.t('epochs.ds.readonly') }}</p>
         }
+        @if (here().length > 0) {
+          <sk-people-search [search]="search" [shown]="students().length" [of]="here().length" />
+        }
         <ul class="sk-ds-list" data-e2e="ds.students">
           @for (s of students(); track s.studentId) {
             <li class="sk-ds-row" data-e2e="ds.row" [attr.data-student]="s.studentId">

@@ -120,6 +120,8 @@ type EmergencySheet struct {
 	// Places are the site, the level and the class it was narrowed to; Only: it holds the children with important information alone.
 	Places []string
 	Only   bool
+	// Search is what the page was searched for; such a print is no list to hang up.
+	Search Search
 	// SchoolPhone, Numbers and Sentence are the foot; "" for no phone and for the wording the list starts with.
 	SchoolPhone, Numbers, Sentence string
 }
@@ -258,7 +260,7 @@ func (l Look) emergency(s EmergencySheet) []byte {
 			if s.Only {
 				line = append(line, l.t(i18n.ListEmergencyOnly, nil))
 			}
-			y = page.Header(l.t(i18n.ListEmergencyTitle, map[string]string{"date": l.day()}), strings.Join(append(line, l.children(len(s.Rows))), " · "), lh)
+			y = page.Header(l.t(i18n.ListEmergencyTitle, map[string]string{"date": l.day()}), strings.TrimSuffix(strings.Join(append(line, l.children(len(s.Rows)), s.Search.Line(l.Locale)), " · "), " · "), lh)
 		}
 		page.Fill(pdf.RGB{R: .9, G: .9, B: .9}, pdf.Margin, y-wallLead-wallPad, listWidth, wallLead+wallPad)
 		x := pdf.Margin

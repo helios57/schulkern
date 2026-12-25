@@ -5,6 +5,7 @@ import (
 	"io"
 	"log/slog"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -175,6 +176,21 @@ func TestListPeople(t *testing.T) {
 	if !slices.Equal(lukas.GetRoles(), []corev1.Role{corev1.Role_ROLE_TEACHER}) || lukas.GetCoachees() != 10 ||
 		!slices.Equal(lukas.GetClassTeacherOf(), []string{"3./4. Klasse"}) || lukas.GetSecondFactor() || !lukas.GetImported() {
 		t.Fatalf("Lukas: %v", lukas)
+	}
+	// Every word counts, in any order and without accents: a name with a class, a guardian, a role as the caller reads it (UJ-17.S170).
+	student, guardian, member := corev1.PersonKind_PERSON_KIND_STUDENT, corev1.PersonKind_PERSON_KIND_GUARDIAN, corev1.PersonKind_PERSON_KIND_STAFF
+	for _, c := range []struct {
+		kind  corev1.PersonKind
+		query string
+		want  []string
+	}{{student, "keller nora os 7", []string{"Norah Keller"}}, {student, "keller 5./6.", nil}, {guardian, "favre helene", []string{"Hélène Favre"}},
+		{member, "meier lehrperson", []string{"Lukas Meier"}}, {member, "sekretariat", []string{"Andrea Brunner"}}, {member, "meier sekretariat", nil}} {
+		if got := names(list(&corev1.ListPeopleRequest{Kind: c.kind, Query: c.query, Limit: 10}).GetRows()); !slices.Equal(got, c.want) {
+			t.Errorf("%q finds %v, want %v", c.query, got, c.want)
+		}
+	}
+	if _, err := s.svc.ListPeople(ctx, &corev1.ListPeopleRequest{Kind: student, Query: strings.Repeat("a", 101)}); code(err) != codes.InvalidArgument {
+		t.Errorf("a long search: %v", err)
 	}
 	all := list(&corev1.ListPeopleRequest{Kind: corev1.PersonKind_PERSON_KIND_STAFF, Limit: 0})
 	if all.GetMatched() != 13 || len(all.GetRows()) != 13 {

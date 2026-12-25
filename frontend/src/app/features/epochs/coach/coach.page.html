@@ -43,6 +43,9 @@
       }
     </select>
   </div>
+  @if (of() > 0) {
+    <sk-people-search [search]="search" [shown]="shown()" [of]="of()" />
+  }
   <div class="sk-actions" data-e2e="coach.print">
     <sk-print-button
       [label]="i18n.t('epochs.coach.overview.pdf')"
@@ -135,7 +138,7 @@
             data-e2e="coach.unlockMany"
           />
         }
-        @if (withoutCoaching() && all().length > 0 && coachees().length === 0) {
+        @if (withoutCoaching() && !search.on() && all().length > 0 && coachees().length === 0) {
           <p class="sk-sm sk-muted" data-e2e="coach.filter.empty">{{ i18n.t('epochs.coach.filter.empty') }}</p>
         }
         <ul class="sk-co-rows">
@@ -146,7 +149,7 @@
           }
         </ul>
         <sk-own-deputies />
-        @for (dep of deputyFor(); track dep.coachUserId) {
+        @for (dep of shownDeputies(); track dep.coachUserId) {
           <section class="sk-co-deputy" [attr.aria-label]="deputyTitle(dep)" data-e2e="coach.deputy">
             <h2 class="sk-h3 sk-m0" data-e2e="coach.deputy.title">{{ deputyTitle(dep) }}</h2>
             <ul class="sk-co-rows">

@@ -82,6 +82,7 @@
       </select>
     </sk-field>
   </sk-place-filter>
+  <sk-people-search [search]="search" [shown]="shown().length" [of]="picked().length" />
   <label class="sk-check"
     ><input
       type="checkbox"
@@ -107,13 +108,13 @@
     </div>
   } @else {
     <p class="sk-sm sk-muted sk-num sk-m0" role="status" data-e2e="emergencyList.count">{{ count() }}</p>
-    @if (shown().length === 0) {
+    @if (shown().length === 0 && !search.on()) {
       <div class="sk-empty" data-e2e="emergencyList.empty">
         <sk-icon name="search" />
         <div>{{ i18n.t('lists.notFound') }}</div>
         <button skButton (click)="showAll()" data-e2e="emergencyList.showAll">{{ i18n.t('lists.showAll') }}</button>
       </div>
-    } @else {
+    } @else if (shown().length > 0) {
       <ul class="sk-el">
         @for (r of shown(); track r.id) {
           <li data-e2e="emergencyList.child">

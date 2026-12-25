@@ -48,16 +48,13 @@
             }
           </select>
         </sk-field>
-        <sk-field class="sk-place-pick" [label]="i18n.t('logins.search')">
-          <input
-            skInput
-            type="search"
-            autocomplete="off"
-            [value]="narrowed().text"
-            (input)="narrow({ text: value($event) })"
-            data-e2e="logins.search"
-          />
-        </sk-field>
+        <sk-people-search
+          class="sk-place-pick"
+          [search]="search"
+          [shown]="rows().length"
+          [of]="placed()"
+          name="logins.search"
+        />
       </sk-place-filter>
       @if (kept.failed()) {
         <p class="sk-xs sk-m0" role="status" data-e2e="logins.scope.failed">{{ i18n.t('logins.scope.failed') }}</p>
@@ -86,7 +83,7 @@
       @if (nothing()) {
         <p class="sk-sm sk-m0" data-e2e="logins.nothing">{{ i18n.t('logins.nothing') }}</p>
       }
-      @if (rows().length === 0) {
+      @if (rows().length === 0 && !search.on()) {
         <p class="sk-card sk-empty sk-m0" data-e2e="logins.noHit">
           {{ i18n.t(readable().length === 0 ? 'logins.nobody' : 'logins.noHit') }}
         </p>

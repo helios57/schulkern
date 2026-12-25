@@ -411,7 +411,7 @@ describe('the overview', () => {
     expect(page.all('logins.row.other')).toEqual(['Das Sekretariat oder der Coach kann weiterhelfen.']);
     expect(page.all('logins.open')).toHaveLength(1);
     await page.type('logins.search', 'niemand');
-    expect(page.text('logins.noHit')).toBe('Niemand passt zu dieser Auswahl.');
+    expect(page.text('search.none')).toContain('Niemand gefunden.');
     expect(page.at('logins.demo')).toBeNull();
   });
 

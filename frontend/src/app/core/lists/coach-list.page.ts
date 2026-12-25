@@ -12,6 +12,8 @@ import {
 } from '@angular/core';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { CoachListChild, ListKind } from '../../../gen/schulkern/core/v1/lists';
+import { PeopleSearch } from './people-search';
+import { ListSearch } from './search';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
@@ -46,7 +48,7 @@ const REFUSED: Readonly<Record<string, I18nKey>> = {
  */
 @Component({
   selector: 'sk-coach-list-page',
-  imports: [Button, Icon, PeopleTabs, PlaceFilter],
+  imports: [Button, Icon, PeopleSearch, PeopleTabs, PlaceFilter],
   templateUrl: './coach-list.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,6 +60,7 @@ export class CoachListPage {
   private readonly document = inject(DOCUMENT);
   protected readonly value = value;
   protected readonly checked = checked;
+  protected readonly search = new ListSearch();
   private readonly undoButton = viewChild<ElementRef<HTMLButtonElement>>('undoButton');
 
   protected readonly list = signal<CoachList | null>(null);
@@ -90,10 +93,21 @@ export class CoachListPage {
   protected readonly coach = computed(() =>
     this.coaches().some((c) => c.id === this.coachId()) ? this.coachId() : '',
   );
-  protected readonly groups = computed(() => {
+  private readonly all = computed(() => {
     const l = this.list();
     return l ? coachGroups(l.children, l.coaches, { ...this.choice(), coachId: this.coach() }) : [];
   });
+  /** What the search leaves: a coach who is found by her own name keeps all her children. */
+  protected readonly groups = computed(() =>
+    this.all()
+      .map((g) => ({
+        ...g,
+        children: this.search.find(g.children, (c) => [c.name, c.lastName, c.className, this.nameOf(g.id)]),
+      }))
+      .filter((g) => g.children.length > 0),
+  );
+  protected readonly shown = computed(() => this.groups().reduce((n, g) => n + g.children.length, 0));
+  protected readonly of = computed(() => this.all().reduce((n, g) => n + g.children.length, 0));
   /** A printout has no children without a coach. */
   protected readonly printable = computed(() => this.groups().some((g) => g.id));
   protected readonly year = computed(() => {
@@ -105,6 +119,7 @@ export class CoachListPage {
       this.year(),
       this.i18n.t('lists.asOf', { date: numericDate(this.session.me()?.today) }),
       placeLine(this.i18n, this.choice(), this.list()?.head),
+      this.search.said(),
     ]
       .filter(Boolean)
       .join(' · '),
@@ -220,7 +235,8 @@ export class CoachListPage {
     this.printing.set(true);
     this.notPrinted.set(false);
     try {
-      saveFile(this.document, await this.api.coachesPdf(l.yearId, this.choice(), this.coach(), this.paged()));
+      const search = this.search.printed(this.groups().flatMap((g) => g.children.map((c) => c.studentId)));
+      saveFile(this.document, await this.api.coachesPdf(l.yearId, this.choice(), this.coach(), this.paged(), search));
     } catch (error) {
       console.warn('the coach list was not exported', error);
       this.notPrinted.set(true);

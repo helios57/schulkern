@@ -13,16 +13,7 @@
       </button>
     }
   </div>
-  <sk-field [label]="i18n.t('people.calendars.search')">
-    <input
-      skInput
-      type="search"
-      autocomplete="off"
-      [value]="search()"
-      (input)="search.set(value($event))"
-      data-e2e="calendars.search"
-    />
-  </sk-field>
+  <sk-people-search [search]="search" by="all" [shown]="loaded() ? total() : undefined" name="calendars.search" />
   @if (failed()) {
     <p class="sk-error sk-m0" role="alert" data-e2e="calendars.failed">
       <sk-icon name="alert" />{{ i18n.t('people.calendars.loadFailed') }}
@@ -120,14 +111,9 @@
         </li>
       }
     </ul>
-    @if (total() === 0) {
+    @if (total() === 0 && !search.on()) {
       <div class="sk-empty" data-e2e="calendars.empty">
         <span>{{ i18n.t('people.calendars.empty') }}</span>
-        @if (search()) {
-          <button skButton (click)="search.set('')" data-e2e="calendars.clear">
-            {{ i18n.t('people.calendars.clear') }}
-          </button>
-        }
       </div>
     }
   }

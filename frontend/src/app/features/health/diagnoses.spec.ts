@@ -329,12 +329,12 @@ describe('Liste der Diagnosen', () => {
     await p.type('diagnoses.search', 'text B');
     expect(p.text('diagnoses.name')).toEqual(['Norah Keller']);
     await p.click('diagnoses.pdf');
-    expect(prints).toEqual([{ siteId: '', levelId: '', studentIds: ['b'] }]);
+    expect(prints).toEqual([{ siteId: '', levelId: '', studentIds: ['b'], search: { text: 'text B', ids: [] } }]);
     ok = false;
     await p.click('diagnoses.pdf');
     expect(p.all('diagnoses.notPrinted')).toHaveLength(1);
     await p.type('diagnoses.search', 'nichts');
-    await p.click('diagnoses.showAll');
+    await p.click('search.clear');
     await p.choose('diagnoses.class', 'a');
     expect(p.text('diagnoses.name')).toEqual(['Leo Keller']);
     await p.click('diagnoses.missing');

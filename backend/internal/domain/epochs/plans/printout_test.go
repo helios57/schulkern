@@ -13,6 +13,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 )
@@ -280,6 +281,15 @@ func TestWeekOverviewPdf(t *testing.T) {
 		if f := ask(ctx, &epochsv1.GetWeekOverviewPdfRequest{CoachUserId: lukas}); f.Rows != 10 {
 			t.Errorf("another reader: %d rows", f.Rows)
 		}
+	}
+	// Whom a search left, with their number and the word; whoever is no coachee of hers is not in it.
+	found := ask(s.as(lukas), &epochsv1.GetWeekOverviewPdfRequest{Search: &commonv1.ListSearch{Text: "keller", Ids: []string{nora, key()}}})
+	if found.Rows != 1 || bytes.Count(found.Data, []byte("/Type /Page ")) != 2 {
+		t.Errorf("a search: %d rows", found.Rows)
+	}
+	wants(t, found.Data, "1 · Suche: «keller»")
+	if _, err := coach.GetWeekOverviewPdf(s.as(lukas), &epochsv1.GetWeekOverviewPdfRequest{Search: &commonv1.ListSearch{Text: strings.Repeat("a", 101)}}); code(err) != codes.InvalidArgument {
+		t.Errorf("a long search: %v", err)
 	}
 	// The school admin coaches nobody: a summary page only.
 	if f := ask(s.as(s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin))), &epochsv1.GetWeekOverviewPdfRequest{}); f.Rows != 0 || bytes.Count(f.Data, []byte("/Type /Page ")) != 1 {

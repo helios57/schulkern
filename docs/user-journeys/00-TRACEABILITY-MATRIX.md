@@ -57,7 +57,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-023` | MUST | Epoch printouts: control sheet, week plan, coach overview and catalogue | `UP-04`, `UP-03`, `UP-01`, `UP-09`, `UP-12` | `UJ-16.S26`, `UJ-15.S31`, `UJ-16.S29`, `UJ-15.S34`, `UJ-16.E13`, `UJ-15.E23`, `UJ-15.S49`, `UJ-16.S67`, `UJ-15.S58`, `UJ-16.S83` |
 | `REQ-CUST-ACAD-024` | MUST | Weekly and epoch reflection | `UP-03`, `UP-04`, `UP-01` | `UJ-15.S32`, `UJ-15.E17`, `UJ-15.E24`, `UJ-15.S47`, `UJ-15.E33`, `UJ-15.E34` |
 | `REQ-CUST-ACAD-025` | MUST | Time log for self modules (*Zeiterfassung*) | `UP-03`, `UP-04` | `UJ-15.S33`, `UJ-15.E18`, `UJ-15.E25` |
-| `REQ-CUST-ACAD-026` | MUST | School statistics and a teacher's students of the year | `UP-09`, `UP-04` | `UJ-17.S56`, `UJ-16.S27`, `UJ-16.E14`, `UJ-17.S109`, `UJ-17.S151` |
+| `REQ-CUST-ACAD-026` | MUST | School statistics and a teacher's students of the year | `UP-09`, `UP-04` | `UJ-17.S56`, `UJ-16.S27`, `UJ-16.E14`, `UJ-17.S109`, `UJ-17.S151`, `UJ-17.S172` |
 | `REQ-CUST-ACAD-027` | MUST | Enrol several students at once | `UP-09`, `UP-12`, `UP-04`, `UP-03` | `UJ-17.S57`, `UJ-17.E29`, `UJ-17.S66`, `UJ-17.E37`, `UJ-16.S36`, `UJ-16.S37`, `UJ-16.E30`, `UJ-16.S42`, `UJ-16.E34`, `UJ-16.S45`, `UJ-16.E37`, `UJ-17.E101` |
 | `REQ-CUST-ACAD-028` | SHOULD | Module not counted in the evaluation | `UP-04`, `UP-03` | `UJ-14.S22`, `UJ-14.E15`, `UJ-17.S108` |
 | `REQ-CUST-ACAD-029` | SHOULD | Delete or archive a module | `UP-04`, `UP-09` | `UJ-14.S23`, `UJ-14.E14` |
@@ -220,7 +220,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-GOV-062` | MUST | Which school year a person sees | everybody | `UJ-07.S23`, `UJ-07.E20`, `UJ-07.E21`, `UJ-07.E25`, `UJ-07.E26`, `UJ-07.E33` |
 | `REQ-CUST-GOV-063` | MUST | Settings of the preparation | `UP-09` | `UJ-07.S3`, `UJ-07.S22`, `UJ-07.S34`, `UJ-07.E23`, `UJ-07.E33` |
 | `REQ-CUST-GOV-064` | MUST | Every feature prepares its part of the next school year | `UP-12`, `UP-01` | `UJ-07.S25`, `UJ-07.S28`, `UJ-07.S29`, `UJ-07.S30`, `UJ-07.E30`, `UJ-07.E31`, `UJ-07.E32`, `UJ-08.S4` |
-| `REQ-CUST-GOV-065` | MUST | Coach list with the change in the row and a printout for the wall | `UP-04`, `UP-07`, `UP-09`, `UP-12` | `UJ-17.S128`, `UJ-17.S129`, `UJ-17.E128`, `UJ-17.E129` |
+| `REQ-CUST-GOV-065` | MUST | Coach list with the change in the row and a printout for the wall | `UP-04`, `UP-07`, `UP-09`, `UP-12` | `UJ-17.S128`, `UJ-17.S129`, `UJ-17.E128`, `UJ-17.E129`, `UJ-17.S171` |
 | `REQ-CUST-GOV-066` | MUST | The fixed roles: own names, several of them, from and until a day | `UP-09`, `UP-12`, `UP-04` | `UJ-01.S11`, `UJ-11.S60`, `UJ-11.S61`, `UJ-11.E60`, `UJ-11.E61`, `UJ-11.E62` |
 | `REQ-CUST-GOV-067` | MUST | Own roles of the school, narrowed area by area | `UP-09`, `UP-12`, `UP-07` | `UJ-11.S62`, `UJ-11.S63`, `UJ-11.S64`, `UJ-11.S65`, `UJ-11.E63`, `UJ-11.E64`, `UJ-11.E65` |
 | `REQ-CUST-GOV-068` | MUST | The official class of the canton, a hint for the school admin | `UP-09` | `UJ-17.S140`, `UJ-17.S141`, `UJ-17.E140`, `UJ-17.E141` |
@@ -235,6 +235,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-GOV-074` | MUST | One directory of a child's data, and the form that the school puts together | `UP-09`, `UP-12`, `UP-04`, `UP-01` | `UJ-17.S160`, `UJ-17.S163`, `UJ-17.S164`, `UJ-17.E160`, `UJ-17.E162` |
 | `REQ-CUST-GOV-075` | MUST | A guardian fills in the form and confirms it | `UP-01`, `UP-02` | `UJ-17.S161`, `UJ-17.S164`, `UJ-17.E160`, `UJ-17.E161` |
 | `REQ-CUST-GOV-076` | MUST | The office checks what a family changed | `UP-12`, `UP-09`, `UP-01` | `UJ-17.S162`, `UJ-17.S163`, `UJ-17.S164`, `UJ-17.E160`, `UJ-17.E161`, `UJ-17.E163`, `UJ-17.E164` |
+| `REQ-CUST-GOV-078` | MUST | One search on every list with people | `UP-12`, `UP-09`, `UP-04`, `UP-07` | `UJ-17.S170`, `UJ-17.S171`, `UJ-17.S172`, `UJ-17.E150`, `UJ-09.S97` |
 | `REQ-CUST-ADM-001` | MUST | Public inquiry form | `UP-13`, `UP-12` | `UJ-08.S1`, `UJ-08.E1` |
 | `REQ-CUST-ADM-002` | MUST | Pipeline & waitlist | `UP-12`, `UP-09` | `UJ-08.S2`, `UJ-08.S3`, `UJ-08.E3`, `UJ-08.S1`, `UJ-08.S7`, `UJ-08.S31`, `UJ-08.S32` |
 | `REQ-CUST-ADM-003` | MUST | Info events & trial days | `UP-13`, `UP-04`, `UP-12` | `UJ-08.S2`, `UJ-08.S6`, `UJ-08.E6`, `UJ-08.S30`, `UJ-08.E30`, `UJ-08.E31`, `UJ-08.S32` |
@@ -253,7 +254,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-SAFE-005` | MUST | Planned leave requests | `UP-01`, `UP-09` | `UJ-09.S4`, `UJ-09.E2`, `UJ-09.E8`, `UJ-09.E56` |
 | `REQ-CUST-SAFE-006` | SHOULD | Attendance overview | `UP-04`, `UP-09` | `UJ-09.S10`, `UJ-09.S31` |
 | `REQ-CUST-SAFE-007` | MUST | Emergency broadcast | `UP-09`, `UP-12`, `UP-01` | `UJ-09.S5`, `UJ-09.E4`, `UJ-09.S70`, `UJ-09.E70` |
-| `REQ-CUST-SAFE-008` | MUST | Evacuation and assembly point | `UP-09`, `UP-04`, `UP-11`, `UP-07`, `UP-12` | `UJ-09.S6`, `UJ-09.E5`, `UJ-09.S42`, `UJ-09.E43`, `UJ-09.S51`, `UJ-09.E48`, `UJ-09.E49`, `UJ-09.E53`, `UJ-09.E54`, `UJ-09.E55`, `UJ-09.S84`, `UJ-09.S85`, `UJ-09.S86`, `UJ-09.E81`, `UJ-09.E82`, `UJ-09.E83`, `UJ-09.E84`, `UJ-09.S89`, `UJ-09.S90`, `UJ-09.S91`, `UJ-09.S92`, `UJ-09.E87`, `UJ-09.E88`, `UJ-09.E90`, `UJ-09.E91`, `UJ-09.E92`, `UJ-09.S96` |
+| `REQ-CUST-SAFE-008` | MUST | Evacuation and assembly point | `UP-09`, `UP-04`, `UP-11`, `UP-07`, `UP-12` | `UJ-09.S6`, `UJ-09.E5`, `UJ-09.S42`, `UJ-09.E43`, `UJ-09.S51`, `UJ-09.E48`, `UJ-09.E49`, `UJ-09.E53`, `UJ-09.E54`, `UJ-09.E55`, `UJ-09.S84`, `UJ-09.S85`, `UJ-09.S86`, `UJ-09.E81`, `UJ-09.E82`, `UJ-09.E83`, `UJ-09.E84`, `UJ-09.S89`, `UJ-09.S90`, `UJ-09.S91`, `UJ-09.S92`, `UJ-09.E87`, `UJ-09.E88`, `UJ-09.E90`, `UJ-09.E91`, `UJ-09.E92`, `UJ-09.S96`, `UJ-09.S97` |
 | `REQ-CUST-SAFE-009` | SHOULD | Incident reports (*Unfallmeldung*) | `UP-04`, `UP-01` | `UJ-09.S7`, `UJ-09.E6` |
 | `REQ-CUST-SAFE-010` | SHOULD | Medication | `UP-07`, `UP-01` | `UJ-09.S12`, `UJ-09.S33`, `UJ-09.S43`, `UJ-09.S44`, `UJ-09.E44`, `UJ-09.S48`, `UJ-09.S53`, `UJ-09.E50` |
 | `REQ-CUST-SAFE-011` | SHOULD | Excursion mode | `UP-04` | `UJ-09.S9`, `UJ-09.E46`, `UJ-09.S55` |

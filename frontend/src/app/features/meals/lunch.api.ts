@@ -2,7 +2,7 @@ import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom, toArray } from 'rxjs';
 import { ContactListServiceDefinition, ListKind } from '../../../gen/schulkern/core/v1/lists';
-import { LocalDate } from '../../../gen/schulkern/common/v1/types';
+import { ListSearch, LocalDate } from '../../../gen/schulkern/common/v1/types';
 import {
   GetLunchListRequest,
   GetLunchListResponse,
@@ -42,10 +42,10 @@ export class LunchApi {
     return firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.getLunchList, request));
   }
 
-  async week(day: LocalDate, choice: PlaceChoice): Promise<ReturnType<typeof pdfOf>> {
+  async week(day: LocalDate, choice: PlaceChoice, search?: ListSearch): Promise<ReturnType<typeof pdfOf>> {
     return pdfOf(
       await firstValueFrom(
-        this.transport.request(this.rpc, this.rpc.methods.exportLunchWeek, { day, ...choice }).pipe(toArray()),
+        this.transport.request(this.rpc, this.rpc.methods.exportLunchWeek, { day, ...choice, search }).pipe(toArray()),
       ),
     );
   }

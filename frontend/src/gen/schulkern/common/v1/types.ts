@@ -24,6 +24,17 @@ export interface LocalDate {
 }
 
 /**
+ * What somebody typed into the search field of a list with people, for a file of what she sees (REQ-CUST-GOV-078). The search itself is made on her page;
+ * the file holds the rows it left and names the word in its head. The word stands in no log, no audit row and no stored answer.
+ */
+export interface ListSearch {
+  /** The word, at most 100 characters; empty for a list that is not searched. */
+  text: string;
+  /** The rows the search left (UUIDs), as the list names them. A row the caller could not read without a search is never in the file. */
+  ids: string[];
+}
+
+/**
  * A student's level and how she has it (slice 2D.15; REQ-CUST-GOV-028): the level that holds her grade, or the level
  * her coach or the school admin set by hand from a day of the school year on (issue #361). A student without a level
  * (her grade is in none) has an empty level_id.
@@ -157,6 +168,91 @@ export const LocalDate: MessageFns<LocalDate> = {
     message.year = object.year ?? 0;
     message.month = object.month ?? 0;
     message.day = object.day ?? 0;
+    return message;
+  },
+};
+
+function createBaseListSearch(): ListSearch {
+  return { text: "", ids: [] };
+}
+
+export const ListSearch: MessageFns<ListSearch> = {
+  encode(message: ListSearch, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.text !== "") {
+      writer.uint32(10).string(message.text);
+    }
+    for (const v of message.ids) {
+      writer.uint32(18).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListSearch {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListSearch();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.ids.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListSearch {
+    return {
+      text: isSet(object.text) ? globalThis.String(object.text) : "",
+      ids: globalThis.Array.isArray(object?.ids) ? object.ids.map((e: any) => globalThis.String(e)) : [],
+    };
+  },
+
+  toJSON(message: ListSearch): unknown {
+    const obj: any = {};
+    if (message.text !== "") {
+      obj.text = message.text;
+    }
+    if (message.ids?.length) {
+      obj.ids = message.ids;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListSearch>): ListSearch {
+    return ListSearch.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListSearch>): ListSearch {
+    const message = createBaseListSearch();
+    message.text = object.text ?? "";
+    message.ids = object.ids?.map((e) => e) || [];
     return message;
   },
 };

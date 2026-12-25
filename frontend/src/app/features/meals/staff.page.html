@@ -11,8 +11,11 @@
   @if (data(); as d) {
     <section class="sk-ml-listcol" aria-labelledby="ml-t-people" data-e2e="staff.people">
       <h2 class="sk-h3" id="ml-t-people">{{ i18n.t('meals.weekly.people') }}</h2>
+      @if (eaters().length > 0) {
+        <sk-people-search [search]="search" by="names" [shown]="found().length" [of]="eaters().length" />
+      }
       <ul class="sk-ml-list">
-        @for (p of eaters(); track p.personId) {
+        @for (p of found(); track p.personId) {
           <li data-e2e="staff.people.row">
             <span class="sk-ml-main">
               <span class="sk-sm sk-strong">{{ p.name }}</span>
@@ -33,7 +36,9 @@
             }
           </li>
         } @empty {
-          <li class="sk-muted sk-sm">{{ i18n.t('meals.weekly.nobody') }}</li>
+          @if (!search.on()) {
+            <li class="sk-muted sk-sm">{{ i18n.t('meals.weekly.nobody') }}</li>
+          }
         }
       </ul>
       @if (d.mayEnter) {

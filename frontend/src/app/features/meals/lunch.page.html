@@ -43,6 +43,7 @@
       </sk-field>
     }
   </sk-place-filter>
+  <sk-people-search [search]="search" by="names" [shown]="shown()" [of]="of()" />
   @if (kept.failed()) {
     <p class="sk-error sk-m0" role="alert">{{ i18n.t('lists.notKept') }}</p>
   }

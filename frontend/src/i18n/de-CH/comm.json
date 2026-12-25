@@ -296,7 +296,6 @@
   "phones.at": "Standort {site}, {name}",
   "phones.noLevel": "ohne Stufe",
   "phones.help": "Hier stehen nur Kinder, deren Eltern eine Nummer freigegeben haben. Nutze die Nummern bitte nur zum Abmachen.",
-  "phones.search": "Suchen nach Vorname oder Name",
   "phones.pdf": "PDF",
   "phones.count.one": "1 Kind",
   "phones.count.many": "{n} Kinder",

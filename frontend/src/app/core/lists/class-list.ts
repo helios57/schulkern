@@ -1,5 +1,5 @@
 import type { ClassListChild } from '../../../gen/schulkern/core/v1/lists';
-import { fold } from './phone-list';
+import { has, words } from './search';
 import type { Place } from './place-filter';
 
 /** What the class list can be searched in and sorted by (REQ-CUST-GOV-052; UJ-17.S125). */
@@ -34,8 +34,8 @@ export function foundChildren(
   column: Searched | '',
   levels: readonly Place[],
 ): readonly ClassListChild[] {
-  const words = fold(text).split(' ').filter(Boolean);
-  if (words.length === 0) return children;
+  const looked = words(text);
+  if (looked.length === 0) return children;
   return children.filter((c) => {
     const texts: Record<Searched, string> = {
       class: c.className,
@@ -44,8 +44,7 @@ export function foundChildren(
       level: nameOf(levels, c.levelId),
       coach: c.coachName,
     };
-    const where = fold((column ? [texts[column]] : Object.values(texts)).join(' '));
-    return words.every((w) => where.includes(w));
+    return has(looked, column ? [texts[column]] : Object.values(texts));
   });
 }
 

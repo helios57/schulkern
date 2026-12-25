@@ -189,6 +189,10 @@ func (s *Diagnoses) PrintDiagnoses(req *healthv1.PrintDiagnosesRequest, stream g
 		}
 		chosen[id] = true
 	}
+	search, err := lists.ReadSearch(req.GetSearch())
+	if err != nil {
+		return err
+	}
 	now := s.clock.Now()
 	var name string
 	var data []byte
@@ -197,7 +201,7 @@ func (s *Diagnoses) PrintDiagnoses(req *healthv1.PrintDiagnosesRequest, stream g
 			return err
 		}
 		var err error
-		name, data, err = s.printDiagnoses(ctx, tx, now, p, req.GetSiteId(), req.GetLevelId(), chosen)
+		name, data, err = s.printDiagnoses(ctx, tx, now, p, req.GetSiteId(), req.GetLevelId(), chosen, search)
 		return err
 	}); err != nil {
 		return s.done("printing the list of the diagnoses", err)
@@ -212,7 +216,7 @@ func (s *Diagnoses) PrintDiagnoses(req *healthv1.PrintDiagnosesRequest, stream g
 }
 
 // printDiagnoses renders the chosen children of a site and a level ("" for all) who have a text and are at the school.
-func (s *Diagnoses) printDiagnoses(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, site, level string, chosen map[string]bool) (string, []byte, error) {
+func (s *Diagnoses) printDiagnoses(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, site, level string, chosen map[string]bool, search lists.Search) (string, []byte, error) {
 	what := printed{}
 	for _, x := range []struct {
 		site, level string
@@ -241,7 +245,7 @@ func (s *Diagnoses) printDiagnoses(ctx context.Context, tx pgx.Tx, now time.Time
 		return "", nil, err
 	}
 	t := func(k i18n.Key, params map[string]string) string { return i18n.T(locale, k, params) }
-	sheet := lists.TextSheet{Title: t(i18n.DiagnosesTitle, nil), File: t(i18n.DiagnosesFile, nil), Of: all,
+	sheet := lists.TextSheet{Title: t(i18n.DiagnosesTitle, nil), File: t(i18n.DiagnosesFile, nil), Of: all, Search: search,
 		Heads: [3]string{t(i18n.DiagnosesName, nil), t(i18n.DiagnosesText, nil), t(i18n.DiagnosesHandedIn, nil)},
 		Foot:  t(i18n.DiagnosesFoot, map[string]string{"date": now.In(clock.Zurich).Format("02.01.2006")})}
 	if where := strings.TrimSpace(what.Level + " " + what.Site); where != "" {

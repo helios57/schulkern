@@ -12,6 +12,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/lists"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/printouts"
@@ -189,10 +190,19 @@ func (s *Service) GetSchoolStatisticsPdf(ctx context.Context, req *epochsv1.GetS
 	if err != nil {
 		return nil, err
 	}
+	search, err := lists.ReadSearch(req.GetSearch())
+	if err != nil {
+		return nil, err
+	}
 	stats, span, now, err := s.school(ctx, p.UserID, req)
 	if err != nil {
 		return nil, err
 	}
+	// The view by subject lists nobody, so there is nobody to search for.
+	if req.GetBySubject() {
+		search = lists.Search{}
+	}
+	searched(stats.Statistics, span, search)
 	if covered := span.covered(); len(covered) == 0 || covered[0].First.After(catalog.Day(now)) {
 		return nil, status.Error(codes.FailedPrecondition, "not_started")
 	}
@@ -203,6 +213,7 @@ func (s *Service) GetSchoolStatisticsPdf(ctx context.Context, req *epochsv1.GetS
 	if pc.PrintsTarget, err = printTargets(ctx, s.db, studentsOf(stats.Statistics)); err != nil {
 		return nil, s.done("reading what is printed", err)
 	}
+	pc.Search = search.Line(pc.Locale)
 	g := &group{p: p, now: now, period: span}
 	name, _ := g.name()
 	labels, err := gradeNames(ctx, s.db, req.GetGrades())

@@ -69,7 +69,12 @@ export async function tryDiagnoses(
     await codeOf(
       firstValueFrom(
         transport
-          .request(service, methods.printDiagnoses, { siteId: '', levelId: '', studentIds: [studentId] })
+          .request(service, methods.printDiagnoses, {
+            siteId: '',
+            levelId: '',
+            studentIds: [studentId],
+            search: undefined,
+          })
           .pipe(toArray()),
       ),
     ),

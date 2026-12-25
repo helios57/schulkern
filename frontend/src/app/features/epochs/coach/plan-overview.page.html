@@ -69,6 +69,7 @@
           </select>
         </div>
       </sk-place-filter>
+      <sk-people-search [search]="search" [shown]="children().length" [of]="all().length" />
       <div class="sk-actions">
         @if (h.ownCoachId) {
           <button

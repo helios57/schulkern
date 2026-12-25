@@ -15,6 +15,15 @@ message LocalDate {
   int32 day = 3;
 }
 
+// What somebody typed into the search field of a list with people, for a file of what she sees (REQ-CUST-GOV-078). The search itself is made on her page;
+// the file holds the rows it left and names the word in its head. The word stands in no log, no audit row and no stored answer.
+message ListSearch {
+  // The word, at most 100 characters; empty for a list that is not searched.
+  string text = 1;
+  // The rows the search left (UUIDs), as the list names them. A row the caller could not read without a search is never in the file.
+  repeated string ids = 2;
+}
+
 // A student's level and how she has it (slice 2D.15; REQ-CUST-GOV-028): the level that holds her grade, or the level
 // her coach or the school admin set by hand from a day of the school year on (issue #361). A student without a level
 // (her grade is in none) has an empty level_id.

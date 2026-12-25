@@ -1,9 +1,10 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CalendarGroup, PersonCalendar } from '../../../gen/schulkern/core/v1/calendars';
+import { PeopleSearch } from '../lists/people-search';
+import { ListSearch } from '../lists/search';
 import { Button } from '../../ui/button';
 import { EffectLine } from '../../ui/effect-line';
-import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { zurichDay } from '../format/zurich-time';
 import { I18n, I18nKey } from '../i18n/i18n';
@@ -18,12 +19,6 @@ const GROUPS: readonly { value: CalendarGroup; id: string; key: I18nKey }[] = [
   { value: CalendarGroup.CALENDAR_GROUP_STUDENTS, id: 'students', key: 'people.calendars.students' },
 ];
 
-/** The people whose name holds every word of the search, in the order of the list. */
-export function matching(people: readonly PersonCalendar[], search: string): readonly PersonCalendar[] {
-  const words = search.toLocaleLowerCase('de-CH').split(/\s+/).filter(Boolean);
-  return people.filter((p) => words.every((w) => p.name.toLocaleLowerCase('de-CH').includes(w)));
-}
-
 /**
  * *Kalender* on the office's *Exporte* (slice 5A.4; REQ-CUST-COMM-009; UJ-17.S44; board Exports): the calendar of a teacher or
  * a student as a file, or as a subscription link that is shown only when it is made. A renewed link ends the old one, and the
@@ -31,7 +26,7 @@ export function matching(people: readonly PersonCalendar[], search: string): rea
  */
 @Component({
   selector: 'sk-person-calendars',
-  imports: [Button, EffectLine, Field, Icon, Input],
+  imports: [Button, EffectLine, Icon, PeopleSearch],
   providers: [PersonCalendarsApi],
   templateUrl: './person-calendars.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,7 +39,7 @@ export class PersonCalendars {
   protected readonly groups = GROUPS;
 
   protected readonly group = signal(CalendarGroup.CALENDAR_GROUP_TEACHERS);
-  protected readonly search = signal('');
+  protected readonly search = new ListSearch();
   private readonly people = signal<readonly PersonCalendar[]>([]);
   protected readonly loaded = signal(false);
   protected readonly failed = signal(false);
@@ -59,7 +54,7 @@ export class PersonCalendars {
   protected readonly note = signal<{ id: string; text: string; bad?: boolean } | null>(null);
 
   protected readonly students = computed(() => this.group() === CalendarGroup.CALENDAR_GROUP_STUDENTS);
-  private readonly found = computed(() => matching(this.people(), this.search()));
+  private readonly found = computed(() => this.search.find(this.people(), (p) => [p.name, this.meta(p)]));
   protected readonly rows = computed(() => this.found().slice(0, SHOWN));
   protected readonly total = computed(() => this.found().length);
 

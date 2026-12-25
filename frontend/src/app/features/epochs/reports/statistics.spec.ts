@@ -1,3 +1,5 @@
+import { ListSearch } from '../../../core/lists/search';
+import { foundIn, summarize } from './found';
 import { describe, expect, it } from 'vitest';
 import {
   ReportState,
@@ -59,6 +61,40 @@ const group = (state: ReportState) =>
       openModules: 1,
     },
   });
+
+describe('the figures of those whom a search finds', () => {
+  it('adds up everybody as the server does, and those who are found on their own', () => {
+    const search = new ListSearch();
+    for (const state of [ENDED, RUNNING]) {
+      const g = group(state);
+      if (state === ENDED) expect(summarize(g.rows, false, state)).toEqual(g.summary);
+      expect(foundIn(g, search, false)).toBe(g);
+    }
+    search.text.set('keller');
+    const found = foundIn(group(ENDED), search, false)!;
+    expect(found.rows.map((r) => r.name)).toEqual(['Nora Keller']);
+    expect(found.feedback.map((r) => r.name)).toEqual(['Leo Keller']);
+    expect(found.summary).toMatchObject({ students: 1, withHours: 1, openModules: 0, belowTarget: ['Nora Keller'] });
+    search.text.set('wyss');
+    expect(foundIn(group(ENDED), search, false)!.summary).toMatchObject({
+      students: 1,
+      withHours: 0,
+      averaged: 0,
+      judged: 0,
+    });
+    // Of a year only those with an epoch in their average count, and it is rounded half up.
+    const year = group(RUNNING).rows.map((r) => ({
+      ...r,
+      figures: { ...r.figures!, byModules: false },
+      averageCompletedTenths: 15,
+    }));
+    expect(summarize([...year, { ...year[0]!, averageCompletedTenths: 16 }], true, RUNNING)).toMatchObject({
+      averaged: 2,
+      averageCompletedTenths: 16,
+    });
+    expect(summarize(year, false, PLANNED).judged).toBe(0);
+  });
+});
 
 describe('the statistics of a coach', () => {
   it('writes a row per coachee, and modules for one without weekly hours', () => {

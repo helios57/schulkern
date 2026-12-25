@@ -1,3 +1,4 @@
+import type { ListSearch as Printed } from '../../../gen/schulkern/common/v1/types';
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom, toArray } from 'rxjs';
@@ -85,10 +86,10 @@ export class ListsApi {
   }
 
   /** The PDF of the children, in the order of the page. */
-  async phonesPdf(choice: PlaceChoice, studentIds: string[]) {
+  async phonesPdf(choice: PlaceChoice, studentIds: string[], search?: Printed) {
     const pieces = await firstValueFrom(
       this.transport
-        .request(this.service, this.service.methods.exportPhoneList, { ...choice, studentIds })
+        .request(this.service, this.service.methods.exportPhoneList, { ...choice, studentIds, search })
         .pipe(toArray()),
     );
     return pdfOf(pieces.map((p) => p.file!));
@@ -109,8 +110,8 @@ export class ListsApi {
   }
 
   /** The PDF of the children, in the order of the page. */
-  async classesPdf(yearId: string, choice: PlaceChoice, studentIds: string[], withCoach: boolean) {
-    const request = { yearId, ...choice, studentIds, withCoach };
+  async classesPdf(yearId: string, choice: PlaceChoice, studentIds: string[], withCoach: boolean, search?: Printed) {
+    const request = { yearId, ...choice, studentIds, withCoach, search };
     const pieces = await firstValueFrom(
       this.transport.request(this.service, this.service.methods.exportClassListPdf, request).pipe(toArray()),
     );
@@ -133,8 +134,8 @@ export class ListsApi {
     };
   }
 
-  async coachesPdf(yearId: string, choice: PlaceChoice, coachUserId: string, pagePerCoach: boolean) {
-    const request = { yearId, ...choice, coachUserId, pagePerCoach };
+  async coachesPdf(yearId: string, choice: PlaceChoice, coachUserId: string, pagePerCoach: boolean, search?: Printed) {
+    const request = { yearId, ...choice, coachUserId, pagePerCoach, search };
     const pieces = await firstValueFrom(
       this.transport.request(this.service, this.service.methods.exportCoachListPdf, request).pipe(toArray()),
     );

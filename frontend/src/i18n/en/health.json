@@ -149,7 +149,6 @@
   "readers.mail": "Emails, messages and calendars never hold a health detail.",
   "cards.title": "Emergency cards",
   "cards.lead": "Your class and your coachees. Opening asks for the second factor and is logged.",
-  "cards.search": "Search a name",
   "cards.noHit": "No child of this name in your class or among your coachees.",
   "cards.empty": "You have no class and no coachees today.",
   "cards.ownClass": "your class",

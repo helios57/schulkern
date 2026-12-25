@@ -10,6 +10,8 @@ import {
   untracked,
 } from '@angular/core';
 import { FeedbackRow, LevelEvaluationMode, OfferingFeedback } from '../../../../gen/schulkern/epochs/v1/evaluation';
+import { PeopleSearch } from '../../../core/lists/people-search';
+import { ListSearch } from '../../../core/lists/search';
 import { I18n } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
 import { Button } from '../../../ui/button';
@@ -32,7 +34,7 @@ const MAX_PERSONAL = 400;
  */
 @Component({
   selector: 'sk-feedback-panel',
-  imports: [Button, Chip, DraftConflict, EffectLine, Field, Input, YearSummaryEditor],
+  imports: [Button, Chip, DraftConflict, EffectLine, Field, Input, PeopleSearch, YearSummaryEditor],
   templateUrl: './feedback.panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -56,6 +58,9 @@ export class FeedbackPanel {
   );
   private readonly fields = new Map<string, DraftField>();
   protected readonly rows = computed(() => this.feedback().rows.map((row) => ({ row, field: this.fieldOf(row) })));
+  /** The search hides rows and nothing else: what is typed in them is saved all the same. */
+  protected readonly search = new ListSearch();
+  protected readonly shown = computed(() => this.search.find(this.rows(), (r) => [r.row.name, r.row.className]));
 
   constructor() {
     effect(() => {

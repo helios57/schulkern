@@ -16,6 +16,8 @@ import {
   RegistrationRow,
 } from '../../../gen/schulkern/comm/v1/announcements';
 import { Role } from '../../../gen/schulkern/core/v1/session';
+import { PeopleSearch } from '../../core/lists/people-search';
+import { ListSearch } from '../../core/lists/search';
 import { I18n } from '../../core/i18n/i18n';
 import { numericDate, zurichDateTime, zurichDay } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
@@ -39,7 +41,19 @@ import { RegisterCard } from './register-card';
  */
 @Component({
   selector: 'sk-announcement-page',
-  imports: [Button, Chip, CommPhoto, ConsentCard, Icon, PlainText, ReceiptsCard, RegisterCard, RouterLink, BackLink],
+  imports: [
+    BackLink,
+    Button,
+    Chip,
+    CommPhoto,
+    ConsentCard,
+    Icon,
+    PeopleSearch,
+    PlainText,
+    ReceiptsCard,
+    RegisterCard,
+    RouterLink,
+  ],
   templateUrl: './detail.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -79,6 +93,8 @@ export class AnnouncementPage {
       return [this.i18n.t(p.hiddenWider ? 'comm.photo.hidden.wider' : 'comm.photo.hidden.ended', { n })];
     }),
   );
+  protected readonly search = new ListSearch();
+  protected readonly rows = computed(() => this.search.find(this.list()?.rows ?? [], (r) => [r.name, r.className]));
   protected readonly cancelled = computed(() => this.item()?.state === AnnouncementState.ANNOUNCEMENT_STATE_CANCELLED);
   protected readonly over = computed(() => {
     const c = this.item()?.content;

@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { MealBillingMode } from '../../../gen/schulkern/meals/v1/meals';
 import { GetStaffMealOverviewResponse, StaffMeal, StaffMealPerson } from '../../../gen/schulkern/meals/v1/menu';
+import { PeopleSearch } from '../../core/lists/people-search';
+import { ListSearch } from '../../core/lists/search';
 import { I18n } from '../../core/i18n/i18n';
 import { mealStaffView } from '../../core/people/office';
 import { numericDate, parseDate, value } from '../../core/people/labels';
@@ -20,7 +22,7 @@ import { StaffWeekly } from './staff-weekly';
  */
 @Component({
   selector: 'sk-staff-meals-page',
-  imports: [Chip, Field, Input, MealsTabs, StaffForm, StaffWeekly],
+  imports: [Chip, Field, Input, MealsTabs, PeopleSearch, StaffForm, StaffWeekly],
   templateUrl: './staff.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,6 +51,8 @@ export class StaffMealsPage {
   protected readonly person = signal('');
   private readonly people = computed(() => this.data()?.people ?? []);
   protected readonly eaters = computed(() => this.people().filter((p) => p.subscriptions.length > 0));
+  protected readonly search = new ListSearch();
+  protected readonly found = computed(() => this.search.find(this.eaters(), (p) => [p.name]));
   protected readonly others = computed(() => this.people().filter((p) => p.subscriptions.length === 0));
   protected readonly priced = computed(() => this.data()?.billing !== MealBillingMode.MEAL_BILLING_MODE_NONE);
 

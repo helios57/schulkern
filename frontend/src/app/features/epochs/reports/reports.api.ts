@@ -1,3 +1,4 @@
+import type { ListSearch } from '../../../../gen/schulkern/common/v1/types';
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
@@ -182,6 +183,7 @@ export class ReportsApi {
     epochId: string,
     wholeYear: boolean,
     choice: ReportChoice | undefined,
+    search?: ListSearch,
   ): Promise<ExportFile> {
     return firstValueFrom(
       this.transport.request(this.service, this.service.methods.getCoachOverviewPdf, {
@@ -190,6 +192,7 @@ export class ReportsApi {
         wholeYear,
         yearId: '',
         choice,
+        search,
       }),
     ).then((r) => r.file!);
   }
@@ -200,6 +203,7 @@ export class ReportsApi {
     epochId: string,
     wholeYear: boolean,
     choice: ReportChoice | undefined,
+    search?: ListSearch,
   ): Promise<ExportFile> {
     return firstValueFrom(
       this.transport.request(this.service, this.service.methods.getCoachReportsPdf, {
@@ -208,6 +212,7 @@ export class ReportsApi {
         wholeYear,
         yearId: '',
         choice,
+        search,
       }),
     ).then((r) => r.file!);
   }
@@ -225,7 +230,13 @@ export class ReportsApi {
     ).then((r) => r.statistics!);
   }
 
-  schoolPdf(epochId: string, wholeYear: boolean, grades: number[], bySubject: boolean): Promise<ExportFile> {
+  schoolPdf(
+    epochId: string,
+    wholeYear: boolean,
+    grades: number[],
+    bySubject: boolean,
+    search?: ListSearch,
+  ): Promise<ExportFile> {
     return firstValueFrom(
       this.transport.request(this.service, this.service.methods.getSchoolStatisticsPdf, {
         epochId,
@@ -234,6 +245,7 @@ export class ReportsApi {
         grades,
         bySubject,
         choice: this.choice(),
+        search,
       }),
     ).then((r) => r.file!);
   }

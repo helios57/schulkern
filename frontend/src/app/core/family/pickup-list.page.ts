@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import type { GetPickupListResponse } from '../../../gen/schulkern/core/v1/pickup';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import type { Phone } from '../../../gen/schulkern/core/v1/people';
-import { Field, Input } from '../../ui/field';
+import { PeopleSearch } from '../lists/people-search';
+import { ListSearch } from '../lists/search';
 import { I18n } from '../i18n/i18n';
 import { formatPhone, phoneKey } from '../people/contact';
 import { numericDate, value } from '../people/labels';
@@ -18,7 +19,7 @@ import { RestrictionBanner } from './restriction-banner';
  */
 @Component({
   selector: 'sk-pickup-list-page',
-  imports: [Field, Input, ReportSlot, RestrictionBanner],
+  imports: [PeopleSearch, ReportSlot, RestrictionBanner],
   templateUrl: './pickup-list.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,7 +29,7 @@ export class PickupListPage {
   private readonly api = inject(PickupApi);
   protected readonly value = value;
   protected readonly day = numericDate;
-  protected readonly query = signal('');
+  protected readonly search = new ListSearch();
   protected readonly data = signal<GetPickupListResponse | null>(null);
   protected readonly failed = signal(false);
   protected readonly live = injectLive(this.failed);
@@ -40,7 +41,7 @@ export class PickupListPage {
     let latest = 0;
     effect(() => {
       this.api.changes();
-      const query = this.query().trim();
+      const query = this.search.text().trim();
       const call = ++latest;
       untracked(() =>
         this.api.list(query).then(

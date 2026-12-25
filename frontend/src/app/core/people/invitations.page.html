@@ -92,6 +92,12 @@
                 <span skChip data-e2e="people.invitations.langCount">{{ l.name }} {{ l.count }}</span>
               }
             </div>
+            <sk-people-search [search]="search" by="adults" [shown]="shown().length" [of]="recipients().length" />
+            @if (search.on()) {
+              <p class="sk-help sk-m0" data-e2e="people.invitations.searchNote">
+                {{ i18n.t('people.invitations.searchNote', { n: recipients().length }) }}
+              </p>
+            }
             <table class="sk-table sk-table--cards">
               <thead>
                 <tr>
@@ -102,7 +108,7 @@
                 </tr>
               </thead>
               <tbody>
-                @for (p of recipients(); track p.id) {
+                @for (p of shown(); track p.id) {
                   <tr data-e2e="people.invitations.recipient">
                     <td data-e2e="people.invitations.recipient.name">{{ p.name }}</td>
                     <td

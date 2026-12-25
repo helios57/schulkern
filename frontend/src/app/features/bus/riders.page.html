@@ -193,16 +193,12 @@
     <p class="sk-empty" data-e2e="bus.riders.noRoutes">{{ i18n.t('bus.riders.noRoutes') }}</p>
   } @else {
     <div class="sk-fieldrow">
-      <sk-field [label]="i18n.t('bus.riders.search')">
-        <input
-          skInput
-          type="search"
-          autocomplete="off"
-          [value]="search()"
-          (input)="search.set(value($event))"
-          data-e2e="bus.riders.search"
-        />
-      </sk-field>
+      <sk-people-search
+        [search]="search"
+        [shown]="shown().length"
+        [of]="riders()?.length ?? 0"
+        name="bus.riders.search"
+      />
       <sk-field [label]="i18n.t('bus.riders.filter')">
         <select skInput (change)="filter.set(value($event))" data-e2e="bus.riders.filter">
           <option value="riding" [selected]="filter() === 'riding'">{{ i18n.t('bus.riders.riding') }}</option>
@@ -294,10 +290,8 @@
         </li>
       }
     </ul>
-    @if (shown().length === 0) {
-      <p class="sk-empty" data-e2e="bus.riders.empty">
-        {{ i18n.t(search() ? 'bus.riders.noMatch' : 'bus.riders.nobody') }}
-      </p>
+    @if (shown().length === 0 && !search.on()) {
+      <p class="sk-empty" data-e2e="bus.riders.empty">{{ i18n.t('bus.riders.nobody') }}</p>
     }
   }
 }

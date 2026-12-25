@@ -152,8 +152,8 @@ describe('the contact and statistics data (slice 1A.10)', () => {
     expect(text.classList('{"class":"OS 7/8","rows":12}')).toBe(
       'people.export.audit.class{"name":"OS 7/8"} · people.export.audit.rows.other{"n":12}',
     );
-    expect(text.classList('{"query":"kel","status":"INVITED","rows":1}')).toBe(
-      'people.export.audit.query{"query":"kel"} · people.status.invited · people.export.audit.rows.one{"n":1}',
+    expect(text.classList('{"searched":true,"status":"INVITED","rows":1}')).toBe(
+      'people.export.audit.searched · people.status.invited · people.export.audit.rows.one{"n":1}',
     );
     expect(text.classList('nonsense')).toBe('people.export.audit.all · people.export.audit.rows.other{"n":0}');
   });

@@ -5,7 +5,7 @@
   </div>
   @if (data()?.pupils?.length) {
     <div class="sk-actions">
-      <button skButton [disabled]="printing()" (click)="pdf()" data-e2e="phones.pdf">
+      <button skButton [disabled]="printing() || pupils().length === 0" (click)="pdf()" data-e2e="phones.pdf">
         <sk-icon name="download" />{{ i18n.t('comm.phones.pdf') }}
       </button>
     </div>
@@ -59,16 +59,13 @@
             ><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('comm.live') }}</span
           >
         </div>
-        <sk-field [label]="i18n.t('comm.phones.search')">
-          <input
-            skInput
-            type="search"
-            autocomplete="off"
-            [value]="text()"
-            (input)="text.set(value($event))"
-            data-e2e="phones.search"
-          />
-        </sk-field>
+        <sk-people-search
+          [search]="search"
+          by="names"
+          [shown]="pupils().length"
+          [of]="data()?.pupils?.length ?? 0"
+          name="phones.search"
+        />
         <sk-phone-rows [pupils]="pupils()" />
       </section>
     } @else {

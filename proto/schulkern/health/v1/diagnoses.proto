@@ -257,6 +257,8 @@ message PrintDiagnosesRequest {
   string level_id = 2;
   // The children on the screen (UUIDs); each has to belong to the site and the level.
   repeated string student_ids = 3;
+  // The search on the page, unset for none; only its word is read, because student_ids are the children it left.
+  schulkern.common.v1.ListSearch search = 4;
 }
 
 // A piece of the file.

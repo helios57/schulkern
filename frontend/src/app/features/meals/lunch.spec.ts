@@ -193,7 +193,7 @@ describe('LunchPage', () => {
     await x.press('lunch.retry');
     expect(x.all('lunch.failed')).toHaveLength(0);
     await x.press('lunch.pdf');
-    expect(x.printed).toEqual([[day(12), { siteId: 'l', levelId: '' }]]);
+    expect(x.printed).toEqual([[day(12), { siteId: 'l', levelId: '' }, undefined]]);
     expect(x.all('lunch.notPrinted')).toHaveLength(1);
   });
 });

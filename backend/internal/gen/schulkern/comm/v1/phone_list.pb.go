@@ -10,6 +10,7 @@
 package commv1
 
 import (
+	v11 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	v1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -582,7 +583,9 @@ type ExportPhoneListPdfRequest struct {
 	// Staff: the level, empty for all.
 	LevelId string `protobuf:"bytes,3,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
 	// The view she calls in, when she has several.
-	View          *v1.Role `protobuf:"varint,4,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
+	View *v1.Role `protobuf:"varint,4,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
+	// The search on the page, unset for none.
+	Search        *v11.ListSearch `protobuf:"bytes,5,opt,name=search,proto3" json:"search,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -643,6 +646,13 @@ func (x *ExportPhoneListPdfRequest) GetView() v1.Role {
 		return *x.View
 	}
 	return v1.Role(0)
+}
+
+func (x *ExportPhoneListPdfRequest) GetSearch() *v11.ListSearch {
+	if x != nil {
+		return x.Search
+	}
+	return nil
 }
 
 // The PDF.
@@ -1499,7 +1509,7 @@ var File_schulkern_comm_v1_phone_list_proto protoreflect.FileDescriptor
 
 const file_schulkern_comm_v1_phone_list_proto_rawDesc = "" +
 	"\n" +
-	"\"schulkern/comm/v1/phone_list.proto\x12\x11schulkern.comm.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1dschulkern/core/v1/lists.proto\x1a\x1fschulkern/core/v1/session.proto\";\n" +
+	"\"schulkern/comm/v1/phone_list.proto\x12\x11schulkern.comm.v1\x1a\x1fschulkern/common/v1/types.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1dschulkern/core/v1/lists.proto\x1a\x1fschulkern/core/v1/session.proto\";\n" +
 	"\vPhoneNumber\x12\x14\n" +
 	"\x05label\x18\x01 \x01(\tR\x05label\x12\x16\n" +
 	"\x06number\x18\x02 \x01(\tR\x06number\"\xf8\x01\n" +
@@ -1537,12 +1547,13 @@ const file_schulkern_comm_v1_phone_list_proto_rawDesc = "" +
 	"\x04head\x18\x02 \x01(\v2\x1b.schulkern.core.v1.ListHeadR\x04head\x129\n" +
 	"\x06pupils\x18\x03 \x03(\v2!.schulkern.comm.v1.PhoneListPupilR\x06pupils\x12\x1b\n" +
 	"\tcan_enter\x18\x04 \x01(\bR\bcanEnter\x121\n" +
-	"\x03per\x18\x05 \x01(\x0e2\x1f.schulkern.comm.v1.PhoneListPerR\x03per\"\xa3\x01\n" +
+	"\x03per\x18\x05 \x01(\x0e2\x1f.schulkern.comm.v1.PhoneListPerR\x03per\"\xdc\x01\n" +
 	"\x19ExportPhoneListPdfRequest\x12\x17\n" +
 	"\alist_id\x18\x01 \x01(\tR\x06listId\x12\x17\n" +
 	"\asite_id\x18\x02 \x01(\tR\x06siteId\x12\x19\n" +
 	"\blevel_id\x18\x03 \x01(\tR\alevelId\x120\n" +
-	"\x04view\x18\x04 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x04view\x18\x04 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01\x127\n" +
+	"\x06search\x18\x05 \x01(\v2\x1f.schulkern.common.v1.ListSearchR\x06searchB\a\n" +
 	"\x05_view\"M\n" +
 	"\x1aExportPhoneListPdfResponse\x12\x1b\n" +
 	"\tfile_name\x18\x01 \x01(\tR\bfileName\x12\x12\n" +
@@ -1659,7 +1670,8 @@ var file_schulkern_comm_v1_phone_list_proto_goTypes = []any{
 	(*PhoneListChanged)(nil),            // 21: schulkern.comm.v1.PhoneListChanged
 	(v1.Role)(0),                        // 22: schulkern.core.v1.Role
 	(*v1.ListHead)(nil),                 // 23: schulkern.core.v1.ListHead
-	(*timestamppb.Timestamp)(nil),       // 24: google.protobuf.Timestamp
+	(*v11.ListSearch)(nil),              // 24: schulkern.common.v1.ListSearch
+	(*timestamppb.Timestamp)(nil),       // 25: google.protobuf.Timestamp
 }
 var file_schulkern_comm_v1_phone_list_proto_depIdxs = []int32{
 	1,  // 0: schulkern.comm.v1.PhoneListPupil.numbers:type_name -> schulkern.comm.v1.PhoneNumber
@@ -1671,35 +1683,36 @@ var file_schulkern_comm_v1_phone_list_proto_depIdxs = []int32{
 	2,  // 6: schulkern.comm.v1.GetSchoolPhoneListResponse.pupils:type_name -> schulkern.comm.v1.PhoneListPupil
 	0,  // 7: schulkern.comm.v1.GetSchoolPhoneListResponse.per:type_name -> schulkern.comm.v1.PhoneListPer
 	22, // 8: schulkern.comm.v1.ExportPhoneListPdfRequest.view:type_name -> schulkern.core.v1.Role
-	22, // 9: schulkern.comm.v1.GetPhoneEntriesRequest.view:type_name -> schulkern.core.v1.Role
-	0,  // 10: schulkern.comm.v1.GetPhoneEntriesResponse.per:type_name -> schulkern.comm.v1.PhoneListPer
-	12, // 11: schulkern.comm.v1.GetPhoneEntriesResponse.children:type_name -> schulkern.comm.v1.PhoneEntryChild
-	13, // 12: schulkern.comm.v1.PhoneEntryChild.entries:type_name -> schulkern.comm.v1.PhoneEntry
-	24, // 13: schulkern.comm.v1.PhoneEntry.at:type_name -> google.protobuf.Timestamp
-	0,  // 14: schulkern.comm.v1.SavePhoneEntryRequest.per:type_name -> schulkern.comm.v1.PhoneListPer
-	22, // 15: schulkern.comm.v1.SavePhoneEntryRequest.view:type_name -> schulkern.core.v1.Role
-	22, // 16: schulkern.comm.v1.RemovePhoneEntryRequest.view:type_name -> schulkern.core.v1.Role
-	22, // 17: schulkern.comm.v1.ConfirmPhoneEntriesRequest.view:type_name -> schulkern.core.v1.Role
-	19, // 18: schulkern.comm.v1.ConfirmPhoneEntriesRequest.entries:type_name -> schulkern.comm.v1.ReadPhoneEntry
-	4,  // 19: schulkern.comm.v1.PhoneListService.GetPhoneList:input_type -> schulkern.comm.v1.GetPhoneListRequest
-	6,  // 20: schulkern.comm.v1.PhoneListService.GetSchoolPhoneList:input_type -> schulkern.comm.v1.GetSchoolPhoneListRequest
-	8,  // 21: schulkern.comm.v1.PhoneListService.ExportPhoneListPdf:input_type -> schulkern.comm.v1.ExportPhoneListPdfRequest
-	10, // 22: schulkern.comm.v1.PhoneListService.GetPhoneEntries:input_type -> schulkern.comm.v1.GetPhoneEntriesRequest
-	14, // 23: schulkern.comm.v1.PhoneListService.SavePhoneEntry:input_type -> schulkern.comm.v1.SavePhoneEntryRequest
-	16, // 24: schulkern.comm.v1.PhoneListService.RemovePhoneEntry:input_type -> schulkern.comm.v1.RemovePhoneEntryRequest
-	18, // 25: schulkern.comm.v1.PhoneListService.ConfirmPhoneEntries:input_type -> schulkern.comm.v1.ConfirmPhoneEntriesRequest
-	5,  // 26: schulkern.comm.v1.PhoneListService.GetPhoneList:output_type -> schulkern.comm.v1.GetPhoneListResponse
-	7,  // 27: schulkern.comm.v1.PhoneListService.GetSchoolPhoneList:output_type -> schulkern.comm.v1.GetSchoolPhoneListResponse
-	9,  // 28: schulkern.comm.v1.PhoneListService.ExportPhoneListPdf:output_type -> schulkern.comm.v1.ExportPhoneListPdfResponse
-	11, // 29: schulkern.comm.v1.PhoneListService.GetPhoneEntries:output_type -> schulkern.comm.v1.GetPhoneEntriesResponse
-	15, // 30: schulkern.comm.v1.PhoneListService.SavePhoneEntry:output_type -> schulkern.comm.v1.SavePhoneEntryResponse
-	17, // 31: schulkern.comm.v1.PhoneListService.RemovePhoneEntry:output_type -> schulkern.comm.v1.RemovePhoneEntryResponse
-	20, // 32: schulkern.comm.v1.PhoneListService.ConfirmPhoneEntries:output_type -> schulkern.comm.v1.ConfirmPhoneEntriesResponse
-	26, // [26:33] is the sub-list for method output_type
-	19, // [19:26] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	24, // 9: schulkern.comm.v1.ExportPhoneListPdfRequest.search:type_name -> schulkern.common.v1.ListSearch
+	22, // 10: schulkern.comm.v1.GetPhoneEntriesRequest.view:type_name -> schulkern.core.v1.Role
+	0,  // 11: schulkern.comm.v1.GetPhoneEntriesResponse.per:type_name -> schulkern.comm.v1.PhoneListPer
+	12, // 12: schulkern.comm.v1.GetPhoneEntriesResponse.children:type_name -> schulkern.comm.v1.PhoneEntryChild
+	13, // 13: schulkern.comm.v1.PhoneEntryChild.entries:type_name -> schulkern.comm.v1.PhoneEntry
+	25, // 14: schulkern.comm.v1.PhoneEntry.at:type_name -> google.protobuf.Timestamp
+	0,  // 15: schulkern.comm.v1.SavePhoneEntryRequest.per:type_name -> schulkern.comm.v1.PhoneListPer
+	22, // 16: schulkern.comm.v1.SavePhoneEntryRequest.view:type_name -> schulkern.core.v1.Role
+	22, // 17: schulkern.comm.v1.RemovePhoneEntryRequest.view:type_name -> schulkern.core.v1.Role
+	22, // 18: schulkern.comm.v1.ConfirmPhoneEntriesRequest.view:type_name -> schulkern.core.v1.Role
+	19, // 19: schulkern.comm.v1.ConfirmPhoneEntriesRequest.entries:type_name -> schulkern.comm.v1.ReadPhoneEntry
+	4,  // 20: schulkern.comm.v1.PhoneListService.GetPhoneList:input_type -> schulkern.comm.v1.GetPhoneListRequest
+	6,  // 21: schulkern.comm.v1.PhoneListService.GetSchoolPhoneList:input_type -> schulkern.comm.v1.GetSchoolPhoneListRequest
+	8,  // 22: schulkern.comm.v1.PhoneListService.ExportPhoneListPdf:input_type -> schulkern.comm.v1.ExportPhoneListPdfRequest
+	10, // 23: schulkern.comm.v1.PhoneListService.GetPhoneEntries:input_type -> schulkern.comm.v1.GetPhoneEntriesRequest
+	14, // 24: schulkern.comm.v1.PhoneListService.SavePhoneEntry:input_type -> schulkern.comm.v1.SavePhoneEntryRequest
+	16, // 25: schulkern.comm.v1.PhoneListService.RemovePhoneEntry:input_type -> schulkern.comm.v1.RemovePhoneEntryRequest
+	18, // 26: schulkern.comm.v1.PhoneListService.ConfirmPhoneEntries:input_type -> schulkern.comm.v1.ConfirmPhoneEntriesRequest
+	5,  // 27: schulkern.comm.v1.PhoneListService.GetPhoneList:output_type -> schulkern.comm.v1.GetPhoneListResponse
+	7,  // 28: schulkern.comm.v1.PhoneListService.GetSchoolPhoneList:output_type -> schulkern.comm.v1.GetSchoolPhoneListResponse
+	9,  // 29: schulkern.comm.v1.PhoneListService.ExportPhoneListPdf:output_type -> schulkern.comm.v1.ExportPhoneListPdfResponse
+	11, // 30: schulkern.comm.v1.PhoneListService.GetPhoneEntries:output_type -> schulkern.comm.v1.GetPhoneEntriesResponse
+	15, // 31: schulkern.comm.v1.PhoneListService.SavePhoneEntry:output_type -> schulkern.comm.v1.SavePhoneEntryResponse
+	17, // 32: schulkern.comm.v1.PhoneListService.RemovePhoneEntry:output_type -> schulkern.comm.v1.RemovePhoneEntryResponse
+	20, // 33: schulkern.comm.v1.PhoneListService.ConfirmPhoneEntries:output_type -> schulkern.comm.v1.ConfirmPhoneEntriesResponse
+	27, // [27:34] is the sub-list for method output_type
+	20, // [20:27] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_comm_v1_phone_list_proto_init() }

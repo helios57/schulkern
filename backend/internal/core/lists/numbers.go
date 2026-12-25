@@ -34,8 +34,9 @@ type NumberRow struct {
 }
 
 // NumbersPDF renders a list of children with their numbers and the day, in the language of the reader, and returns it with its file name. The site and
-// the place (a level or a class) stand in the title, each "" for none; the groups have a heading when there are several.
-func NumbersPDF(ctx context.Context, tx pgx.Tx, now time.Time, userID, site, place string, groups []NumberGroup) (name string, data []byte, err error) {
+// the place (a level or a class) stand in the title, each "" for none, and what the page was searched for below it; the groups have a heading when there are
+// several.
+func NumbersPDF(ctx context.Context, tx pgx.Tx, now time.Time, userID, site, place string, search Search, groups []NumberGroup) (name string, data []byte, err error) {
 	l, err := ReadLook(ctx, tx, now, userID)
 	if err != nil {
 		return "", nil, err
@@ -51,10 +52,10 @@ func NumbersPDF(ctx context.Context, tx pgx.Tx, now time.Time, userID, site, pla
 	if len(where) > 0 {
 		title += " – " + strings.Join(where, ", ")
 	}
-	return l.t(i18n.ListNumbersFile, nil) + "-" + l.Now.Format(time.DateOnly) + ".pdf", l.numbersPage(title, groups), nil
+	return l.t(i18n.ListNumbersFile, nil) + "-" + l.Now.Format(time.DateOnly) + ".pdf", l.numbersPage(title, search, groups), nil
 }
 
-func (l Look) numbersPage(title string, groups []NumberGroup) []byte {
+func (l Look) numbersPage(title string, search Search, groups []NumberGroup) []byte {
 	const size, lead, pad, labels = 10.0, 13.0, 5.0, listWidth * .42
 	lh := l.Letterhead()
 	var pages []*pdf.Page
@@ -72,7 +73,7 @@ func (l Look) numbersPage(title string, groups []NumberGroup) []byte {
 		pages = append(pages, page)
 		y = pdf.PageHeight - pdf.Margin
 		if len(pages) == 1 {
-			y = l.titled(page, title, l.School.Name+" · "+l.t(i18n.ListAsOf, map[string]string{"date": l.day()})+" · "+l.children(children), lh)
+			y = l.titled(page, title, l.School.Name+" · "+l.t(i18n.ListAsOf, map[string]string{"date": l.day()})+" · "+strings.TrimSuffix(l.children(children)+" · "+search.Line(l.Locale), " · "), lh)
 		}
 	}
 	height := func(r NumberRow) float64 { return float64(max(1, len(r.Numbers)))*lead + pad }

@@ -102,16 +102,13 @@
       }
     </sk-place-filter>
   }
-  <sk-field [label]="i18n.t('health.diagnoses.search')">
-    <input
-      skInput
-      type="search"
-      autocomplete="off"
-      [value]="search()"
-      (input)="search.set(value($event))"
-      data-e2e="diagnoses.search"
-    />
-  </sk-field>
+  <sk-people-search
+    [search]="search"
+    [hint]="i18n.t('health.diagnoses.search')"
+    [shown]="shown().length"
+    [of]="from().length"
+    name="diagnoses.search"
+  />
   @if (!left()) {
     <label class="sk-check"
       ><input
@@ -143,13 +140,13 @@
     </div>
   } @else {
     <p class="sk-sm sk-muted sk-num sk-m0" role="status" data-e2e="diagnoses.count">{{ count() }}</p>
-    @if (shown().length === 0) {
+    @if (shown().length === 0 && !search.on()) {
       <div class="sk-empty" data-e2e="diagnoses.empty">
         <sk-icon name="search" />
         <div>{{ i18n.t('lists.notFound') }}</div>
         <button skButton (click)="showAll()" data-e2e="diagnoses.showAll">{{ i18n.t('lists.showAll') }}</button>
       </div>
-    } @else {
+    } @else if (shown().length > 0) {
       <ul class="sk-el">
         @for (r of shown(); track r.student?.id) {
           <li data-e2e="diagnoses.child">

@@ -8,6 +8,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/reports"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -40,6 +41,40 @@ func TestCoachPDFs(t *testing.T) {
 	has(t, lines, "Gruppenübersicht Epoche 2", "Lukas Meier", "10 Coachees", "Norah Keller", "20,5", "19", "unter dem Ziel", "Mit Rückmeldung (keine Abschlüsse, kein Ziel)")
 	for _, r := range list.Rows {
 		has(t, lines, r.Name)
+	}
+
+	// UJ-17.S172 (Go): a search leaves whom it found, and the sums are theirs; the same for the statistics of the school per student, not per subject.
+	keller := &commonv1.ListSearch{Text: "norah", Ids: []string{nora, newKey()}}
+	f, err = s.overviewPDF(lukas, &epochsv1.GetCoachOverviewPdfRequest{Search: keller})
+	if err != nil || f.Rows != 1 {
+		t.Fatalf("a search: %v, %v", f.GetRows(), err)
+	}
+	lines = linesOf(f.Data)
+	has(t, lines, "1 Coachee", "Norah Keller")
+	if text := strings.Join(lines, " "); !strings.Contains(text, "Suche: «norah»") || strings.Contains(text, "Mael Wyss") {
+		t.Errorf("a search: %s", text)
+	}
+	if f, err := s.reportsPDF(lukas, &epochsv1.GetCoachReportsPdfRequest{Search: keller}); err != nil || f.Rows != 1 {
+		t.Errorf("the reports of a search: %v, %v", f.GetRows(), err)
+	}
+	if _, err := s.reportsPDF(lukas, &epochsv1.GetCoachReportsPdfRequest{Search: &commonv1.ListSearch{Text: "x"}}); says(err) != "FailedPrecondition empty" {
+		t.Errorf("nobody found: %v", err)
+	}
+	long := &commonv1.ListSearch{Text: strings.Repeat("a", 101)}
+	if _, err := s.overviewPDF(lukas, &epochsv1.GetCoachOverviewPdfRequest{Search: long}); says(err) != "InvalidArgument search" {
+		t.Errorf("a long search: %v", err)
+	}
+	if _, err := s.svc.GetSchoolStatisticsPdf(lukas, &epochsv1.GetSchoolStatisticsPdfRequest{Search: long}); says(err) != "InvalidArgument search" {
+		t.Errorf("a long search of the school: %v", err)
+	}
+	for _, bySubject := range []bool{false, true} {
+		got, err := s.svc.GetSchoolStatisticsPdf(lukas, &epochsv1.GetSchoolStatisticsPdfRequest{Search: keller, BySubject: bySubject})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if named := strings.Contains(strings.Join(linesOf(got.File.Data), " "), "Suche: «norah»"); named == bySubject || !bySubject && got.File.Rows != 1 {
+			t.Errorf("by subject %t: the search is named: %t, %d rows", bySubject, named, got.File.Rows)
+		}
 	}
 
 	f, err = s.reportsPDF(lukas, &epochsv1.GetCoachReportsPdfRequest{})

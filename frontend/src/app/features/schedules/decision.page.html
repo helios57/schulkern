@@ -34,6 +34,14 @@
   }
 </div>
 
+@if (open().length + decided().length > 0) {
+  <sk-people-search
+    [search]="search"
+    by="names"
+    [shown]="shownOpen().length + shownDecided().length"
+    [of]="open().length + decided().length"
+  />
+}
 @if (loaded() && open().length === 0) {
   <div class="sk-card sk-empty" data-e2e="decide.empty">{{ i18n.t('schedules.decide.empty') }}</div>
 }
@@ -42,7 +50,7 @@
   <div class="sk-hd-split" [class.sk-split]="open().length > 0">
     @if (open().length > 0) {
       <ul class="sk-list" [attr.aria-label]="i18n.t('schedules.decide.open')">
-        @for (x of open(); track x.id) {
+        @for (x of shownOpen(); track x.id) {
           <li>
             <button
               type="button"
@@ -240,7 +248,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (x of decided(); track x.id) {
+        @for (x of shownDecided(); track x.id) {
           <tr data-e2e="decide.decided.row">
             <td>
               {{ x.studentName }}<br /><span class="sk-xs sk-muted">{{ x.requestedByName }}</span>

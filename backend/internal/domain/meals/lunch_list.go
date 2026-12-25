@@ -52,6 +52,8 @@ type listDay struct {
 	served   bool
 	portions int
 	eat, own []listed
+	// shown are the names of everybody of the day before a search.
+	shown map[string]string
 }
 
 // lunchList is what the page and the paper show.
@@ -207,8 +209,24 @@ func (d listDay) at(siteID string) listDay {
 	return d
 }
 
+// found is a day with whom a search left; the number of portions is theirs then.
+func (d listDay) found(search lists.Search) listDay {
+	if !search.On() {
+		return d
+	}
+	// The names stay as the page shows them: two who read alike are told apart also when only one of them is found.
+	d.shown = d.names()
+	id := func(x listed) string { return x.id }
+	d.eat, d.own = lists.Found(search, d.eat, id), lists.Found(search, d.own, id)
+	d.portions = len(d.eat)
+	return d
+}
+
 // names are the names of a day: first name and initial, or both whole where two would read alike; of a guest what the kitchen reads.
 func (d listDay) names() map[string]string {
+	if d.shown != nil {
+		return d.shown
+	}
 	var v onsite.View
 	for _, x := range slices.Concat(d.eat, d.own) {
 		if x.Kind != mealsv1.KitchenGuestKind_KITCHEN_GUEST_KIND_GUEST {
@@ -459,7 +477,7 @@ func (w *listWriter) hints(ctx context.Context, tx pgx.Tx, p session.Principal, 
 }
 
 func (w *listWriter) person(x listed, names map[string]string) *mealsv1.LunchPerson {
-	out := &mealsv1.LunchPerson{Name: names[x.id], SiteId: x.Site, From: x.entry.From, Until: x.entry.Until, NoMidday: w.office && x.noMidday}
+	out := &mealsv1.LunchPerson{Id: x.id, Name: names[x.id], SiteId: x.Site, From: x.entry.From, Until: x.entry.Until, NoMidday: w.office && x.noMidday}
 	switch x.entry.Why {
 	case onsite.OnTrip:
 		out.Note = mealsv1.LunchNote_LUNCH_NOTE_AWAY
@@ -512,6 +530,10 @@ func (s LunchListService) ExportLunchWeek(req *mealsv1.ExportLunchWeekRequest, s
 	if !ok {
 		return invalid("day")
 	}
+	search, err := lists.ReadSearch(req.GetSearch())
+	if err != nil {
+		return err
+	}
 	now := s.clock.Now()
 	var name string
 	var file []byte
@@ -524,7 +546,7 @@ func (s LunchListService) ExportLunchWeek(req *mealsv1.ExportLunchWeekRequest, s
 		if !l.knows(req.GetSiteId()) {
 			return invalid("site_id")
 		}
-		paper := lunchWeek{list: l, monday: monday, levelID: req.GetLevelId()}
+		paper := lunchWeek{list: l, monday: monday, levelID: req.GetLevelId(), search: search}
 		if i := slices.IndexFunc(l.sites, func(x people.Ref) bool { return x.ID == req.GetSiteId() }); i >= 0 {
 			paper.site = l.sites[i].Name
 		}
@@ -539,7 +561,7 @@ func (s LunchListService) ExportLunchWeek(req *mealsv1.ExportLunchWeekRequest, s
 			if err != nil {
 				return err
 			}
-			paper.days = append(paper.days, d)
+			paper.days = append(paper.days, d.found(search))
 		}
 		name, file = paper.name(), paper.render()
 		after, err := json.Marshal(map[string]string{"site": paper.site, "week": iso(monday)})

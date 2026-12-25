@@ -619,6 +619,8 @@ message GetCoachOverviewPdfRequest {
   string year_id = 4;
   // The site and the level of the coachees; unset for the choice kept last. Its coach is not read: coach_user_id names her.
   ReportChoice choice = 5;
+  // The search on the page, unset for none.
+  schulkern.common.v1.ListSearch search = 6;
 }
 
 // The answer of GetCoachOverviewPdf.
@@ -639,6 +641,8 @@ message GetCoachReportsPdfRequest {
   string year_id = 4;
   // The site and the level of the coachees; unset for the choice kept last. Its coach is not read: coach_user_id names her.
   ReportChoice choice = 5;
+  // The search on the page, unset for none.
+  schulkern.common.v1.ListSearch search = 6;
 }
 
 // The answer of GetCoachReportsPdf.
@@ -707,6 +711,8 @@ message GetSchoolStatisticsPdfRequest {
   bool by_subject = 5;
   // What to narrow the figures to; unset for the choice kept last.
   ReportChoice choice = 6;
+  // The search on the page, unset for none.
+  schulkern.common.v1.ListSearch search = 7;
 }
 
 // The answer of GetSchoolStatisticsPdf.

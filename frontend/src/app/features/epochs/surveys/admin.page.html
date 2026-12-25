@@ -157,8 +157,11 @@
                   <sk-icon name="alert" />{{ i18n.t('survey.admin.missing.failed') }}
                 </p>
               }
+              @if (missing().length > 0) {
+                <sk-people-search [search]="search" [shown]="found().length" [of]="missing().length" />
+              }
               <ul class="sk-sv-missing">
-                @for (x of missing(); track x.studentId) {
+                @for (x of found(); track x.studentId) {
                   <li class="sk-sm" data-e2e="survey.missing.name">
                     {{ x.name }} <span class="sk-muted">{{ x.className }}</span>
                   </li>

@@ -3,15 +3,6 @@ import { PhoneListPupil } from '../../../gen/schulkern/comm/v1/phone_list';
 import { I18n } from '../../core/i18n/i18n';
 import { formatPhone } from '../../core/people/contact';
 
-/** Whether a child is found by what somebody typed: every word in the first or the last name, without accents. */
-export function found(p: PhoneListPupil, text: string): boolean {
-  const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-  const name = plain(`${p.firstName} ${p.lastName}`);
-  return plain(text)
-    .split(/\s+/)
-    .every((word) => name.includes(word));
-}
-
 /** The children of a list with their numbers, each one to call (boards PhoneList and SchoolPhoneList; REQ-CUST-COMM-017, -019). */
 @Component({
   selector: 'sk-phone-rows',

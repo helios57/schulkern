@@ -286,6 +286,10 @@ func (s PhoneListService) ExportPhoneListPdf(ctx context.Context, req *commv1.Ex
 	if err != nil {
 		return nil, err
 	}
+	search, err := lists.ReadSearch(req.GetSearch())
+	if err != nil {
+		return nil, err
+	}
 	out := &commv1.ExportPhoneListPdfResponse{}
 	err = pgx.BeginTxFunc(ctx, s.Pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead}, func(tx pgx.Tx) error {
 		now := s.Clock.Now()
@@ -321,7 +325,7 @@ func (s PhoneListService) ExportPhoneListPdf(ctx context.Context, req *commv1.Ex
 		children := 0
 		for _, c := range b.seen.List {
 			x := b.pupil(c)
-			if len(x.Numbers) == 0 || !asked(c) {
+			if len(x.Numbers) == 0 || !asked(c) || !search.Has(c.ID) {
 				continue
 			}
 			id := b.listOf(c)
@@ -341,7 +345,7 @@ func (s PhoneListService) ExportPhoneListPdf(ctx context.Context, req *commv1.Ex
 			return refused("empty")
 		}
 		slices.SortStableFunc(groups, func(x, y lists.NumberGroup) int { return strings.Compare(x.Name, y.Name) })
-		if out.FileName, out.Data, err = lists.NumbersPDF(ctx, tx, now, p.UserID, site, place, groups); err != nil || !staff {
+		if out.FileName, out.Data, err = lists.NumbersPDF(ctx, tx, now, p.UserID, site, place, search, groups); err != nil || !staff {
 			return err
 		}
 		what, err := json.Marshal(lists.Export{Site: site, Level: place, Children: children, Of: children})

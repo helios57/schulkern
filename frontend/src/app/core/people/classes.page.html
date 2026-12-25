@@ -114,9 +114,10 @@
       <sk-coach-setting [required]="d.coachRoleRequired" [version]="d.coachSettingsVersion" />
     }
 
+    <sk-people-search [search]="search" [shown]="coaches().length" [of]="d.coaches.length" />
     <div class="sk-cols">
       <div class="sk-cl-coaches" role="group" [attr.aria-label]="i18n.t('people.classes.pickCoach')">
-        @for (c of d.coaches; track c.userId) {
+        @for (c of coaches(); track c.userId) {
           <button
             type="button"
             class="sk-row sk-cl-coach"
@@ -144,7 +145,7 @@
               {{ i18n.t('people.classes.coacheesOf', { name: from.name }) }}
             </h3>
             <span class="sk-sm sk-muted sk-num" data-e2e="people.classes.coachees.count">{{
-              countText(coachees().length)
+              countText(listed().length)
             }}</span>
           </div>
 
@@ -156,7 +157,7 @@
             (changed)="api.changes.update(more)"
           />
 
-          @if (coachees().length > 0) {
+          @if (listed().length > 0) {
             <label class="sk-check"
               ><input
                 type="checkbox"
@@ -166,7 +167,7 @@
               />{{ i18n.t('people.select.all') }}</label
             >
             <ul class="sk-cl-list">
-              @for (c of coachees(); track c.studentId) {
+              @for (c of listed(); track c.studentId) {
                 <li data-e2e="people.classes.coachee">
                   <label class="sk-check">
                     <input
@@ -187,7 +188,7 @@
                 </li>
               }
             </ul>
-          } @else {
+          } @else if (coachees().length === 0) {
             <div class="sk-empty" data-e2e="people.classes.coachees.empty">
               <sk-icon name="people" />
               <div>{{ i18n.t('people.classes.empty', { name: from.name }) }}</div>

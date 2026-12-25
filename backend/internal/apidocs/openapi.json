@@ -3739,6 +3739,10 @@
             "description": "A guardian: the list.",
             "type": "string"
           },
+          "search": {
+            "$ref": "#/components/schemas/schulkern.common.v1.ListSearch",
+            "description": "The search on the page, unset for none."
+          },
           "siteId": {
             "description": "Staff: the site, empty for all.",
             "type": "string"
@@ -6587,6 +6591,23 @@
           "child": {
             "$ref": "#/components/schemas/schulkern.comm.v1.ChildRegistration",
             "description": "The registration of the child."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.common.v1.ListSearch": {
+        "description": "What somebody typed into the search field of a list with people, for a file of what she sees. The search itself is made on her page; the file holds the rows it left and names the word in its head. The word stands in no log, no audit row and no stored answer.",
+        "properties": {
+          "ids": {
+            "description": "The rows the search left (UUIDs), as the list names them. A row the caller could not read without a search is never in the file.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "text": {
+            "description": "The word, at most 100 characters; empty for a list that is not searched.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -11052,7 +11073,7 @@
             "type": "integer"
           },
           "query": {
-            "description": "Part of \"first last\" name, any case; empty for all.",
+            "description": "What somebody typed, at most 100 characters; empty for all. Every word is part of the first or last name, of the class of a student or of the name of a role of the staff in the language of the caller; capital letters and accents do not count.",
             "type": "string"
           },
           "siteId": {
@@ -20246,6 +20267,10 @@
             "description": "The epoch; empty for the last one that has started.",
             "type": "string"
           },
+          "search": {
+            "$ref": "#/components/schemas/schulkern.common.v1.ListSearch",
+            "description": "The search on the page, unset for none."
+          },
           "wholeYear": {
             "description": "The whole school year instead of an epoch.",
             "type": "boolean"
@@ -20281,6 +20306,10 @@
           "epochId": {
             "description": "The epoch; empty for the last one that has started.",
             "type": "string"
+          },
+          "search": {
+            "$ref": "#/components/schemas/schulkern.common.v1.ListSearch",
+            "description": "The search on the page, unset for none."
           },
           "wholeYear": {
             "description": "The whole school year instead of an epoch.",
@@ -21526,6 +21555,10 @@
             },
             "type": "array"
           },
+          "search": {
+            "$ref": "#/components/schemas/schulkern.common.v1.ListSearch",
+            "description": "The search on the page, unset for none."
+          },
           "wholeYear": {
             "description": "The whole school year instead of an epoch.",
             "type": "boolean"
@@ -22423,6 +22456,10 @@
           "epochId": {
             "description": "The epoch; empty for the epoch being planned.",
             "type": "string"
+          },
+          "search": {
+            "$ref": "#/components/schemas/schulkern.common.v1.ListSearch",
+            "description": "The search on the page, unset for none."
           }
         },
         "type": "object"
@@ -37949,6 +37986,10 @@
             "description": "\"HH:MM\" or empty.",
             "type": "string"
           },
+          "id": {
+            "description": "What names this row in the search of a file (ListSearch), and nothing else.",
+            "type": "string"
+          },
           "menu": {
             "description": "The menu, on the list of a day for the kitchen and the care staff; unset for everybody else.",
             "enum": [
@@ -48730,7 +48771,13 @@
                 "listId": "\u003cid from a List... answer\u003e",
                 "siteId": "\u003cid from a List... answer\u003e",
                 "levelId": "\u003cid from a List... answer\u003e",
-                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e",
+                "search": {
+                  "text": "\u003ctext\u003e",
+                  "ids": [
+                    "\u003cid from a List... answer\u003e"
+                  ]
+                }
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.comm.v1.ExportPhoneListPdfRequest"
@@ -53697,7 +53744,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/ListPeople": {
       "post": {
-        "description": "One group of people, filtered, sorted by last name, at most limit rows (0, a negative value or more than 500 means 500). INVALID_ARGUMENT \"kind\" for a group other than students, guardians or staff, \"class_id\" or \"site_id\" (no UUID). class_id and site_id narrow students only; an unknown ID matches nobody.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3); a read-only key may call it.",
+        "description": "One group of people, filtered, sorted by last name, at most limit rows (0, a negative value or more than 500 means 500). INVALID_ARGUMENT \"kind\" for a group other than students, guardians or staff, \"class_id\" or \"site_id\" (no UUID), \"query\" (too long). class_id and site_id narrow students only; an unknown ID matches nobody.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"People list, manual entry, local corrections\" of PROFILES §3); a read-only key may call it.",
         "operationId": "MasterDataService_ListPeople",
         "requestBody": {
           "content": {
@@ -53758,7 +53805,8 @@
         "x-schulkern-reasons": [
           "kind",
           "class_id",
-          "site_id"
+          "site_id",
+          "query"
         ],
         "x-schulkern-roles": [
           "SECRETARY",
@@ -63573,7 +63621,13 @@
             "application/json": {
               "example": {
                 "coachUserId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "search": {
+                  "text": "Beispiel",
+                  "ids": [
+                    "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                  ]
+                }
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.GetWeekOverviewPdfRequest"
@@ -71764,6 +71818,12 @@
                   "siteId": "\u003cid from a List... answer\u003e",
                   "levelId": "\u003cid from a List... answer\u003e",
                   "coachUserId": "\u003cid from a List... answer\u003e"
+                },
+                "search": {
+                  "text": "\u003ctext\u003e",
+                  "ids": [
+                    "\u003cid from a List... answer\u003e"
+                  ]
                 }
               },
               "schema": {
@@ -71843,6 +71903,12 @@
                   "siteId": "\u003cid from a List... answer\u003e",
                   "levelId": "\u003cid from a List... answer\u003e",
                   "coachUserId": "\u003cid from a List... answer\u003e"
+                },
+                "search": {
+                  "text": "\u003ctext\u003e",
+                  "ids": [
+                    "\u003cid from a List... answer\u003e"
+                  ]
                 }
               },
               "schema": {
@@ -72247,6 +72313,12 @@
                   "siteId": "\u003cid from a List... answer\u003e",
                   "levelId": "\u003cid from a List... answer\u003e",
                   "coachUserId": "\u003cid from a List... answer\u003e"
+                },
+                "search": {
+                  "text": "\u003ctext\u003e",
+                  "ids": [
+                    "\u003cid from a List... answer\u003e"
+                  ]
                 }
               },
               "schema": {

@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { RouterLink } from '@angular/router';
 import type { DiagnosisRow } from '../../../gen/schulkern/health/v1/diagnoses';
 import { Role } from '../../../gen/schulkern/core/v1/session';
+import { PeopleSearch } from '../../core/lists/people-search';
+import { ListSearch } from '../../core/lists/search';
 import { StepUp, StepUpCancelled, needsStepUp } from '../../core/auth/step-up';
 import { I18n } from '../../core/i18n/i18n';
 import { KeptChoice, oneAtATime } from '../../core/lists/kept-choice';
@@ -18,7 +20,6 @@ import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { DiagnosesApi, DiagnosisList } from './diagnoses.api';
-import { matches } from './health';
 import { closedKey } from './important-text';
 
 /**
@@ -28,7 +29,7 @@ import { closedKey } from './important-text';
  */
 @Component({
   selector: 'sk-diagnoses-page',
-  imports: [Button, Chip, Field, Icon, Input, PeopleTabs, PlaceFilter, RouterLink],
+  imports: [Button, Chip, Field, Icon, Input, PeopleSearch, PeopleTabs, PlaceFilter, RouterLink],
   providers: [DiagnosesApi],
   templateUrl: './diagnoses.page.html',
   host: { class: 'sk-page' },
@@ -52,7 +53,7 @@ export class DiagnosesPage {
   /** Something changed, and reading it needs the second factor again. */
   protected readonly old = signal(false);
   protected readonly kept = new KeptChoice((c) => this.api.choose(c));
-  protected readonly search = signal('');
+  protected readonly search = new ListSearch();
   protected readonly missing = signal(false);
   protected readonly left = signal(false);
   protected readonly printing = signal(false);
@@ -88,14 +89,16 @@ export class DiagnosesPage {
   protected readonly classId = computed(() =>
     this.classes().some((c) => c.id === this.picked()) ? this.picked() : '',
   );
-  protected readonly shown = computed(() => {
-    const from = this.left()
+  protected readonly from = computed(() =>
+    this.left()
       ? this.gone()
       : this.there().filter(
           (r) => (!this.classId() || r.classId === this.classId()) && (!this.missing() || !r.documentsHandedIn),
-        );
-    return from.filter((r) => matches(`${this.name(r)} ${lastFirst(r)} ${r.text?.text ?? ''}`, this.search()));
-  });
+        ),
+  );
+  protected readonly shown = computed(() =>
+    this.search.find(this.from(), (r) => [this.name(r), r.student?.className, r.text?.text]),
+  );
   protected readonly count = computed(() => {
     const n = this.shown().length;
     return this.i18n.t(n === 1 ? 'lists.count.one' : 'lists.count.other', { n });
@@ -122,7 +125,6 @@ export class DiagnosesPage {
   constructor() {
     // She opens a child and comes back: the list is as she left it.
     const back = inject(WayBack);
-    back.keep('diagnoses.search', this.search);
     back.keep('diagnoses.class', this.picked);
     back.keep('diagnoses.missing', this.missing);
     back.keep('diagnoses.left', this.left);
@@ -181,7 +183,11 @@ export class DiagnosesPage {
     this.notPrinted.set(false);
     this.printed.set('');
     try {
-      const request = { ...this.choice(), studentIds: this.shown().map((r) => r.student?.id ?? '') };
+      const request = {
+        ...this.choice(),
+        studentIds: this.shown().map((r) => r.student?.id ?? ''),
+        search: this.search.printed([]),
+      };
       saveFile(this.document, await this.confirmed(() => this.api.print(request)));
       this.printed.set(this.i18n.t('health.diagnoses.printed'));
     } catch (error) {
@@ -194,12 +200,9 @@ export class DiagnosesPage {
   }
 
   protected showAll(): void {
-    this.search.set('');
+    this.search.text.set('');
     this.picked.set('');
     this.missing.set(false);
     void this.kept.pick({ siteId: '', levelId: '' });
   }
 }
-
-/** *Keller Leo*, as many people type a name. */
-const lastFirst = (r: DiagnosisRow): string => `${r.student?.lastName ?? ''} ${r.student?.firstName ?? ''}`;

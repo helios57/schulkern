@@ -13,6 +13,8 @@ import {
 } from '../../../../gen/schulkern/epochs/v1/plan_overview';
 import { SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
+import { PeopleSearch } from '../../../core/lists/people-search';
+import { ListSearch } from '../../../core/lists/search';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { oneAtATime } from '../../../core/lists/kept-choice';
 import { PlaceChoice, PlaceFilter } from '../../../core/lists/place-filter';
@@ -50,7 +52,7 @@ const SELF_STATES: Partial<Record<SelfModuleState, I18nKey>> = {
  */
 @Component({
   selector: 'sk-plan-overview-page',
-  imports: [Icon, NgTemplateOutlet, PlaceFilter, PrintButton, RouterLink],
+  imports: [Icon, NgTemplateOutlet, PeopleSearch, PlaceFilter, PrintButton, RouterLink],
   templateUrl: './plan-overview.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -81,11 +83,14 @@ export class PlanOverviewPage {
 
   protected readonly office = computed(() => officeView(this.session.view()));
   protected readonly head = computed(() => this.overview()?.head);
+  protected readonly search = new ListSearch();
   /** Those with a week first: the others, of a level without the overview, are only there for the file. */
-  protected readonly children = computed(() => {
+  protected readonly all = computed(() => {
     const all = this.overview()?.children ?? [];
     return [...all.filter((c) => c.week), ...all.filter((c) => !c.week)];
   });
+  /** Whom the search leaves; the file holds those of them that are ticked. */
+  protected readonly children = computed(() => this.search.find(this.all(), (c) => [c.name, c.className, c.coachName]));
   protected readonly choice = computed(() => this.head()?.choice ?? EVERYTHING);
   /** The levels are those of the chosen site already. */
   protected readonly pairs = computed<PlaceChoice[]>(() =>

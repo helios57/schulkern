@@ -275,12 +275,12 @@ test.describe('UJ-17 the class list', () => {
     await signIn(page, server, mail, PETRA.email);
     await openClasses(page);
     await at(page, 'classes.search').fill('zzz');
-    await expect(at(page, 'classes.empty')).toContainText('Niemand gefunden.');
+    await expect(page.getByTestId('search.none')).toContainText('Niemand gefunden.');
     await expect(at(page, 'class')).toHaveCount(0);
     await expect(at(page, 'classes.total')).toHaveCount(0);
     await expect(at(page, 'classes.pdf')).toBeDisabled();
     await shot('UJ-17.E127', 'ClassList');
-    await at(page, 'classes.clear').click();
+    await page.getByTestId('search.clear').click();
     await expect(at(page, 'pupil').first()).toBeVisible();
     await expect(at(page, 'classes.search')).toBeFocused();
   });

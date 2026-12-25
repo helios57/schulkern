@@ -6,15 +6,16 @@ import {
   GetPhoneListResponse,
   PhoneListGroup,
 } from '../../../gen/schulkern/comm/v1/phone_list';
+import { PeopleSearch } from '../../core/lists/people-search';
+import { ListSearch } from '../../core/lists/search';
 import { I18n } from '../../core/i18n/i18n';
 import { value } from '../../core/people/labels';
 import { saveFile } from '../../core/save-file';
 import { Button } from '../../ui/button';
-import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { PhoneApi } from './phone.api';
 import { PhoneEntries } from './phone-entries';
-import { PhoneRows, found } from './phone-rows';
+import { PhoneRows } from './phone-rows';
 import { PostTabs } from './post-tabs';
 
 /**
@@ -23,7 +24,7 @@ import { PostTabs } from './post-tabs';
  */
 @Component({
   selector: 'sk-phone-list-page',
-  imports: [Button, Field, Icon, Input, PhoneEntries, PhoneRows, PostTabs],
+  imports: [Button, Icon, PeopleSearch, PhoneEntries, PhoneRows, PostTabs],
   templateUrl: './phone-list.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,13 +34,13 @@ export class PhoneListPage {
   private readonly api = inject(PhoneApi);
   private readonly document = inject(DOCUMENT);
   protected readonly value = value;
+  protected readonly search = new ListSearch();
   protected readonly data = signal<GetPhoneListResponse | undefined>(undefined);
   protected readonly entries = signal<GetPhoneEntriesResponse | undefined>(undefined);
   protected readonly failed = signal(false);
   /** There is no list for her: none of her children is at the school. */
   protected readonly nobody = signal(false);
   protected readonly listId = signal('');
-  protected readonly text = signal('');
   protected readonly printing = signal(false);
   protected readonly notPrinted = signal(false);
 
@@ -52,7 +53,9 @@ export class PhoneListPage {
     const g = this.group();
     return g ? `${this.i18n.t('comm.phones.title')} – ${this.where(g)}` : this.i18n.t('comm.phones.title');
   });
-  protected readonly pupils = computed(() => (this.data()?.pupils ?? []).filter((p) => found(p, this.text())));
+  protected readonly pupils = computed(() =>
+    this.search.find(this.data()?.pupils ?? [], (p) => [p.firstName, p.lastName]),
+  );
   protected readonly count = computed(() => {
     const n = this.pupils().length;
     return this.i18n.t(n === 1 ? 'comm.phones.count.one' : 'comm.phones.count.many', { n });
@@ -99,7 +102,12 @@ export class PhoneListPage {
     this.printing.set(true);
     this.notPrinted.set(false);
     try {
-      const { fileName, data } = await this.api.pdf({ listId, siteId: '', levelId: '' });
+      const { fileName, data } = await this.api.pdf({
+        listId,
+        siteId: '',
+        levelId: '',
+        search: this.search.printed(this.pupils().map((p) => p.studentId)),
+      });
       saveFile(this.document, { fileName, data, contentType: 'application/pdf' });
     } catch (error) {
       console.warn('the phone list was not exported', error);

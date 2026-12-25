@@ -343,6 +343,29 @@ func TestLunchList_paper(t *testing.T) {
 	}{{&mealsv1.ExportLunchWeekRequest{}, "day"}, {&mealsv1.ExportLunchWeekRequest{Day: day(2027, 1, 11), SiteId: key()}, "site_id"}} {
 		want(t, c.want, b.lists.ExportLunchWeek(c.req, &weekFile{ctx: b.as(karin)}), codes.InvalidArgument, c.want)
 	}
+	// A search leaves the people it found, their number and the word in the head.
+	week := b.list(b.as(karin), &mealsv1.GetLunchListRequest{View: inWeek, SiteId: b.lernwil, Day: day(2027, 1, 14)})
+	var emma string
+	for _, d := range week.Days {
+		for _, g := range d.Groups {
+			for _, x := range g.People {
+				if x.Name == "Emma V." {
+					emma = x.Id
+				}
+			}
+		}
+	}
+	f := &weekFile{ctx: b.as(karin)}
+	if err := b.lists.ExportLunchWeek(&mealsv1.ExportLunchWeekRequest{Day: day(2027, 1, 14), SiteId: b.lernwil, Search: &commonv1.ListSearch{Text: "emma", Ids: []string{emma}}}, f); err != nil {
+		t.Fatal(err)
+	}
+	found := string(pdftest.Plain(f.data))
+	for x, there := range map[string]bool{"Emma V.": true, "1 Portion": true, "Suche: \xab" + "emma\xbb": true, "Lukas M.": false, "Betreuungsteam": false, "2 Portionen": false} {
+		if strings.Contains(found, x) != there {
+			t.Errorf("the paper of a search: %q %v", x, !there)
+		}
+	}
+	want(t, "a long search", b.lists.ExportLunchWeek(&mealsv1.ExportLunchWeekRequest{Day: day(2027, 1, 14), Search: &commonv1.ListSearch{Text: strings.Repeat("a", 101)}}, f), codes.InvalidArgument, "search")
 	// With a level the number says that it is the whole site's.
 	level := b.one(`SELECT level_id::text FROM school_levels WHERE name = 'Primarschule'`)
 	if _, text := b.paper(b.as(karin), b.lists, b.lernwil, level); !strings.Contains(text, "ganzer Standort") || strings.Contains(text, "Lukas M.") {
