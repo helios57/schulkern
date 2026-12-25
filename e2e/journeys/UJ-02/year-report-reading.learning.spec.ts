@@ -76,6 +76,7 @@ test('UJ-02 a second person reads the report: corrected in the text, a note besi
   await expect(list.first()).toContainText('Daniel Ryser gibt dir einen Jahresbericht zum Gegenlesen, bis 21.06.2027.');
   await shot('UJ-02.S91', 'Notifications', petra);
   await list.first().getByRole('link').first().click();
+  await petra.getByTestId('notice.go').click();
   await expect(petra.getByTestId('yr.report.title')).toHaveText('Julia Widmer');
   await expect(petra.getByTestId('yr.reading')).toContainText('Du liest gegen');
   const last = await fieldOf(petra, 'Persönlicher Schlusssatz');
