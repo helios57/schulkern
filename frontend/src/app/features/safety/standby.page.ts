@@ -6,8 +6,11 @@ import { PageOwner, SERVER_WAIT_MS } from '../../core/page-owner';
 import { AlarmDesk } from './alarm-desk';
 import { AssemblyList } from './assembly-list';
 
-/** How often it asks for the server, besides at once when the device says that it has a network. */
-const ASK_MS = 15_000;
+/**
+ * How often it asks for the server. Many a network comes back without a word of the device (the Wi-Fi was there all the time, only the internet was not), and
+ * somebody waits to send her ticks.
+ */
+const ASK_MS = 1000;
 
 /**
  * The running alarm on a phone that has dropped the page while there is no network (board AssemblyPoint; UJ-09.S90): the list that this device keeps, and
@@ -50,12 +53,17 @@ export class StandbyPage {
     return inject(AlarmDesk);
   }
 
-  /** The server answers again: her own page opens, or the sign-in. */
+  private asking = false;
+
+  /** The server answers again: her own page opens, or the sign-in. One question at a time. */
   private async goOn(): Promise<void> {
+    if (this.asking) return;
+    this.asking = true;
     try {
       await this.auth.session(SERVER_WAIT_MS);
     } catch {
-      return; // still nobody there
+      this.asking = false; // still nobody there
+      return;
     }
     const alarm = this.desk.all()[0];
     // Without an alarm the page opens that she had asked for.
