@@ -95,13 +95,17 @@ export class NotificationOpenPage {
       this.i18n.locale();
       untracked(() => void this.open(id));
     });
-    // An entry that leaves the list while it is open may be one she may not see any more: the server decides.
-    let listed = '';
+    // The list was read again: whoever may not see the entry any more has lost it there. One the list does not hold, because it is gone or older than what
+    // the list loads, is asked for: the server decides.
+    let read = this.store.reads();
     effect(() => {
-      const id = this.id();
-      const there = this.store.items().some((n) => n.id === id);
-      if (!there && listed === id) untracked(() => void this.open(id));
-      listed = there ? id : '';
+      const reads = this.store.reads();
+      if (reads === read) return;
+      read = reads;
+      untracked(() => {
+        const id = this.id();
+        if (!this.missing() && !this.store.items().some((n) => n.id === id)) void this.open(id);
+      });
     });
   }
 

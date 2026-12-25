@@ -49,6 +49,8 @@ type Deputy struct {
 	Students []string
 	// Tell: the families of these coachees are told and see who stands in (issue #519).
 	Tell bool
+	// Told are the coachees whose families know that somebody stands in, with the name they were told: they hear when nobody does any more.
+	Told, ToldName []string
 }
 
 // covers reports whether the appointment holds for a coachee.
@@ -75,11 +77,17 @@ type DeputyChange struct {
 	Users  []string
 }
 
+// toldSQL are the told coachees of the appointment d who still are coachees of this coach.
+const toldSQL = `FROM coach_deputy_told t JOIN users p ON p.user_id = t.told_user_id WHERE t.deputy_id = d.deputy_id
+		             AND EXISTS (SELECT 1 FROM student_enrollments e JOIN classes c USING (class_id) WHERE e.student_id = t.student_id AND e.active_period && d.period
+		                         AND coalesce(e.coach_user_id, c.class_teacher_user_id) = d.coach_user_id) ORDER BY t.student_id`
+
 // deputySQL reads the columns of Deputy; a condition follows.
 const deputySQL = `
 		SELECT d.deputy_id::text, d.coach_user_id::text, d.deputy_user_id::text, u.first_name || ' ' || u.last_name,
 		       lower(d.period), upper(d.period) - 1, d.selected,
-		       ARRAY(SELECT s.student_id::text FROM coach_deputy_students s WHERE s.deputy_id = d.deputy_id ORDER BY s.student_id), d.tell_families
+		       ARRAY(SELECT s.student_id::text FROM coach_deputy_students s WHERE s.deputy_id = d.deputy_id ORDER BY s.student_id), d.tell_families,
+		       ARRAY(SELECT t.student_id::text ` + toldSQL + `), ARRAY(SELECT p.first_name || ' ' || p.last_name ` + toldSQL + `)
 		FROM coach_deputies d JOIN users u ON u.user_id = d.deputy_user_id`
 
 // ReadDeputies lists the deputies whose period has not ended on today, by coach and first day.
@@ -501,40 +509,42 @@ func tellDeputy(ctx context.Context, db TxDB, batch *notify.Batch, staff, admins
 	return nil
 }
 
-// tellDeputyFamilies tells the family of each coachee (herself with a login and her guardians with custody or academic view) what holds for this child now:
-// who stands in when the appointment is told to families and covers the child, and the end of what the family was told before. old and is are the
-// appointment before and after, nil for none. The coachees are those of the first day, or of today once the period has started.
+// tellDeputyFamilies tells the family of a coachee (herself with a login and her guardians with custody or academic view) who stands in, when the appointment is
+// told to families and covers the child. The end it tells only when nobody stands in for the child any more, and only to a family that heard of the
+// beginning: while somebody does, the tick that is taken away says nothing. old and is are the appointment before and after, nil for none. The coachees
+// are those of the first day, or of today once the period has started.
 func tellDeputyFamilies(ctx context.Context, db TxDB, today time.Time, batch *notify.Batch, coachName string, old, is *Deputy) error {
-	was := old
-	if old != nil && !old.Tell {
-		was = nil
-	}
-	now := is
-	if is != nil && !is.Tell {
-		now = nil
-	}
-	if was == nil && now == nil {
+	some := cmp.Or(is, old)
+	if (is == nil || !is.Tell) && (old == nil || len(old.Told) == 0) {
 		return nil
 	}
-	some := cmp.Or(now, was)
 	day := coacheesDay(today, some.First)
 	mine, err := OwnCoachees(ctx, db, day, some.CoachUserID)
 	if err != nil {
 		return err
 	}
+	knows := map[string]string{}
+	if old != nil {
+		for i, id := range old.Told {
+			knows[id] = old.ToldName[i]
+		}
+	}
+	covered := func(id string) bool { return is != nil && is.covers(id) }
+	if err := keepTold(ctx, db, old, is, slices.DeleteFunc(slices.Clone(mine), func(id string) bool { return !covered(id) })); err != nil {
+		return err
+	}
 	for _, id := range mine {
-		before, after := was != nil && was.covers(id), now != nil && now.covers(id)
 		var p notify.Params
 		switch {
-		case after:
-			p = notify.Params{Subject: now.Name, Message: coachName, After: periodText(now.First, now.Last)}
-			if before && was.UserID == now.UserID {
-				if p.Before = periodText(was.First, was.Last); p.Before == p.After {
+		case covered(id) && is.Tell:
+			p = notify.Params{Subject: is.Name, Message: coachName, After: periodText(is.First, is.Last)}
+			if old != nil && old.Tell && old.covers(id) && old.UserID == is.UserID {
+				if p.Before = periodText(old.First, old.Last); p.Before == p.After {
 					continue
 				}
 			}
-		case before:
-			p = notify.Params{Subject: was.Name, Message: coachName}
+		case !covered(id) && knows[id] != "":
+			p = notify.Params{Subject: knows[id], Message: coachName}
 		default:
 			continue
 		}
@@ -550,6 +560,30 @@ func tellDeputyFamilies(ctx context.Context, db TxDB, today time.Time, batch *no
 		if _, err := batch.Add(ctx, db, notify.Notice{Kind: notify.KindCoachDeputyFamily, SubjectKind: notify.SubjectStudent, SubjectID: id, Params: p}, recipients...); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// keepTold writes down whose families know of a deputy from now on: the covered coachees that are told by is, and those that knew before. What a deputy who
+// is replaced had goes to the one after her.
+func keepTold(ctx context.Context, db TxDB, old, is *Deputy, covered []string) error {
+	if is == nil {
+		if _, err := db.Exec(ctx, `DELETE FROM coach_deputy_told WHERE deputy_id = $1::uuid`, old.ID); err != nil {
+			return fmt.Errorf("people: writing who knows of the deputy: %w", err)
+		}
+		return nil
+	}
+	from := is.ID
+	if old != nil {
+		from = old.ID
+	}
+	if _, err := db.Exec(ctx, `
+		WITH known AS (DELETE FROM coach_deputy_told WHERE deputy_id = $1::uuid RETURNING student_id, told_user_id)
+		INSERT INTO coach_deputy_told (deputy_id, student_id, told_user_id)
+		SELECT $2::uuid, c.id, CASE WHEN $4 THEN $5::uuid ELSE k.told_user_id END
+		FROM unnest($3::uuid[]) AS c (id) LEFT JOIN known k ON k.student_id = c.id WHERE $4 OR k.student_id IS NOT NULL
+		ON CONFLICT (deputy_id, student_id) DO UPDATE SET told_user_id = excluded.told_user_id`, from, is.ID, covered, is.Tell, is.UserID); err != nil {
+		return fmt.Errorf("people: writing who knows of the deputy: %w", err)
 	}
 	return nil
 }

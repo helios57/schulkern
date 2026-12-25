@@ -18,7 +18,7 @@ export function withDots(text: string): string {
 const SIGN = 44;
 
 /**
- * `skDate` on an input that takes a date, as TT.MM.JJJJ or `type="date"`; every date field has it (date-input.spec.ts walks the templates).
+ * `skDate` on an input that takes a date, as TT.MM.JJJJ or `type="date"`; every date field has it (frontend/scripts/check-date-fields.mjs walks the templates).
  *
  * The dot comes with the next digit, never ahead, so deleting works as usual; a deletion and typing in the middle of the text change nothing.
  *
@@ -62,12 +62,12 @@ export class DateDots {
     input.addEventListener('click', (event) => {
       if (finger && !this.onSign(event)) return;
       event.preventDefault(); // the calendar of the browser does not open besides
-      void this.show(false);
+      void this.show(false, finger);
     });
     input.addEventListener('keydown', (event) => {
       if (event.key !== 'ArrowDown') return;
       event.preventDefault();
-      void this.show(true);
+      void this.show(true, false);
     });
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
@@ -79,7 +79,7 @@ export class DateDots {
     return event.clientX > this.input.getBoundingClientRect().right - SIGN;
   }
 
-  private async show(focus: boolean): Promise<void> {
+  private async show(focus: boolean, byTouch: boolean): Promise<void> {
     // Asked for only now: the session knows the day, and a page without one has no calendar.
     const today = this.injector.get(SessionStore, null, { optional: true })?.me()?.today;
     if (!today || this.input.disabled || this.input.readOnly || this.asked) return;
@@ -88,7 +88,7 @@ export class DateDots {
       if (!this.open()) {
         const { openCalendar } = await import('../core/calendar/calendar');
         if (this.destroyed) return;
-        const opened = await openCalendar(this.input, today, this.injector, () => this.open.set(null));
+        const opened = await openCalendar(this.input, today, this.injector, byTouch, () => this.open.set(null));
         this.open.set(opened);
         if (this.destroyed) return opened.close();
       }

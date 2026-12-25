@@ -59,8 +59,8 @@ type Renderer struct {
 	// may still see her (authz.SeesStudent; PROFILES §3). An entry that is not is about the reader's
 	// own account alone (the notice that a link was removed stays when the child is gone).
 	AboutStudent bool
-	// MessageInText: the text says what Params.Message holds (a name), so the list does not show it a second time as the message of
-	// the person who made the change.
+	// MessageInText: the text says what Params.Message holds in words of its own, or it is a name, so the list never shows it as the message of the
+	// person who made the change. A message that stands in the text as it is needs no mark (Registry.Message).
 	MessageInText bool
 	// Own: the entry is also written to a guardian about a matter of her own (her rights, her conference), with her account as the subject and the
 	// student as the other record. Nothing else about a student is listed for a reader whom a pickup restriction names for her, in no role, also
@@ -103,9 +103,9 @@ func NewRegistry() *Registry {
 	r.Register(KindStudentClass, Renderer{AboutStudent: true, Render: renderStudentClass})
 	r.Register(KindAPIKeyRevoked, Renderer{Render: renderAPIKeyRevoked})
 	r.Register(KindAPIAccessNarrowed, Renderer{Render: renderAPIAccess})
-	r.Register(KindCoachDeputy, Renderer{Render: renderDeputy, View: authz.RoleTeacher})
-	r.Register(KindCoachDeputyOffice, Renderer{Render: renderDeputy, View: authz.RoleSchoolAdmin})
-	r.Register(KindCoachDeputyFamily, Renderer{AboutStudent: true, Render: renderDeputy})
+	r.Register(KindCoachDeputy, Renderer{MessageInText: true, Render: renderDeputy, View: authz.RoleTeacher})
+	r.Register(KindCoachDeputyOffice, Renderer{MessageInText: true, Render: renderDeputy, View: authz.RoleSchoolAdmin})
+	r.Register(KindCoachDeputyFamily, Renderer{MessageInText: true, AboutStudent: true, Render: renderDeputy})
 	r.Register(KindLanguageOff, Renderer{Render: renderLanguageOff})
 	r.Register(KindProviderOff, Renderer{Render: renderProviderOff})
 	r.Register(KindCalendarRenewed, Renderer{Render: renderCalendar})

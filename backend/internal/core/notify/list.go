@@ -180,14 +180,10 @@ func (rd *Reader) render(l i18n.Locale, reader authz.Subject, r row) (Entry, boo
 	}
 	v.Params = params
 	v.By = by(l, r.roleNames, r.actorFirst, r.actorLast, authz.Role(r.actorRoles))
-	message := params.Message
-	if renderer.MessageInText {
-		message = ""
-	}
 	text, _ := rd.registry.Render(l, v)
 	return Entry{
 		ID: r.id, Kind: r.kind, CreatedAt: r.createdAt, Read: r.read, Text: text,
-		By: v.By, Message: message, View: viewOf(renderer, v),
+		By: v.By, Message: rd.registry.Message(l, v), View: viewOf(renderer, v),
 	}, true
 }
 

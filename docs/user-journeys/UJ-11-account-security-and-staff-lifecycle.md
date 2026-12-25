@@ -148,7 +148,7 @@
 
 ### `UJ-11.S70` — A Notice Opens, Leads On and Back
 1. **Action:** `UP-01` has nine notices about Leo's coach. She opens the list, clicks the eighth, reads it, clicks *Zur Woche von Leo* and there *Zurück zu den Mitteilungen* (screens: `Notifications`, `MyWeek`).
-2. **Expected:** Unread notices stand in bold. The page of the notice shows its topic, the whole text, who did it, the message and the time, and one button; the bell counts one less. Leo's week has the arrow *Zurück zu den Mitteilungen* at its top, which leads to the list at the place she left, where that notice is no longer bold. *(Go)* Every kind of notice has a button that says where it leads, for every role that reads it and in the four languages; the email about one notice and a push lead to its page.
+2. **Expected:** Unread notices stand in bold. The page of the notice shows its topic, the whole text, who did it, the message and the time, and one button; the bell counts one less. Leo's week has the arrow *Zurück zu den Mitteilungen* at its top, which leads to the list at the place she left, where that notice is no longer bold. A page she opens from the menu has no such arrow. What a text says itself does not stand below it a second time. *(Go)* Every kind of notice has a button that says where it leads, for every role that reads it and in the four languages; the email about one notice and a push lead to its page.
 
 ## Edge Cases
 

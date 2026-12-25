@@ -1152,6 +1152,8 @@ export interface CoachDeputy {
   tellFamilies: boolean;
   /** It holds for single coachees; true without a student_ids once none of them is left. */
   selected: boolean;
+  /** The coachees whose families were told that somebody stands in, by this appointment or the one it follows: they hear of the end. */
+  toldStudentIds: string[];
 }
 
 /** A student with her coach. */
@@ -8892,6 +8894,7 @@ function createBaseCoachDeputy(): CoachDeputy {
     studentIds: [],
     tellFamilies: false,
     selected: false,
+    toldStudentIds: [],
   };
 }
 
@@ -8920,6 +8923,9 @@ export const CoachDeputy: MessageFns<CoachDeputy> = {
     }
     if (message.selected !== false) {
       writer.uint32(64).bool(message.selected);
+    }
+    for (const v of message.toldStudentIds) {
+      writer.uint32(74).string(v!);
     }
     return writer;
   },
@@ -9001,6 +9007,14 @@ export const CoachDeputy: MessageFns<CoachDeputy> = {
             message.selected = reader.bool();
             continue;
           }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.toldStudentIds.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -9043,6 +9057,11 @@ export const CoachDeputy: MessageFns<CoachDeputy> = {
         ? globalThis.Boolean(object.tell_families)
         : false,
       selected: isSet(object.selected) ? globalThis.Boolean(object.selected) : false,
+      toldStudentIds: globalThis.Array.isArray(object?.toldStudentIds)
+        ? object.toldStudentIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.told_student_ids)
+        ? object.told_student_ids.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -9072,6 +9091,9 @@ export const CoachDeputy: MessageFns<CoachDeputy> = {
     if (message.selected !== false) {
       obj.selected = message.selected;
     }
+    if (message.toldStudentIds?.length) {
+      obj.toldStudentIds = message.toldStudentIds;
+    }
     return obj;
   },
 
@@ -9092,6 +9114,7 @@ export const CoachDeputy: MessageFns<CoachDeputy> = {
     message.studentIds = object.studentIds?.map((e) => e) || [];
     message.tellFamilies = object.tellFamilies ?? false;
     message.selected = object.selected ?? false;
+    message.toldStudentIds = object.toldStudentIds?.map((e) => e) || [];
     return message;
   },
 };
@@ -16117,7 +16140,8 @@ export const MasterDataServiceDefinition = {
      * UJ-17.S81, E59, E60, UJ-16.S95; REQ-CUST-GOV-030): from the first day to the end of the last day the deputy acts as the coach on
      * the coach's coachees of that day, or on those of student_ids. The office does it for every coach, a teacher for herself alone
      * (PERMISSION_DENIED "coach" for another one). One audit row; the deputy (the old and the new one when it changes) and the coach are told, the
-     * school admins when the coach did it, and the family of each coachee it holds for only with tell_families, one notice per child.
+     * school admins when the coach did it, and the family of each coachee it holds for only with tell_families, one notice per child; a family that
+     * was told hears of the end once nobody stands in for its child any more.
      * INVALID_ARGUMENT "student_ids" for one who is none of her coachees on the first day (today, once it has started), "coach" for an unknown
      * coach, "deputy_invalid" for the coach herself or someone without the teacher role, "period" for a last day before
      * the first or before today, or a change that moves the first day into the past (a started period keeps its first

@@ -14,6 +14,21 @@ CREATE TABLE coach_deputy_students (
 CREATE INDEX coach_deputy_students_student_idx ON coach_deputy_students (student_id);
 COMMENT ON TABLE coach_deputy_students IS 'retention: OPERATIONAL';
 
+-- The families that were told that somebody stands in for the coach of their child, and by whom: they hear when nobody does any more, whatever became of the
+-- appointment in between. The families of the appointments from before were all told.
+CREATE TABLE coach_deputy_told (
+    deputy_id    uuid NOT NULL REFERENCES coach_deputies (deputy_id) ON DELETE CASCADE,
+    student_id   uuid NOT NULL REFERENCES students (student_id) ON DELETE CASCADE,
+    told_user_id uuid NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
+    PRIMARY KEY (deputy_id, student_id)
+);
+CREATE INDEX coach_deputy_told_student_idx ON coach_deputy_told (student_id);
+COMMENT ON TABLE coach_deputy_told IS 'retention: OPERATIONAL';
+INSERT INTO coach_deputy_told (deputy_id, student_id, told_user_id)
+SELECT DISTINCT d.deputy_id, e.student_id, d.deputy_user_id
+FROM coach_deputies d JOIN student_enrollments e ON e.active_period && d.period JOIN classes c USING (class_id)
+WHERE coalesce(e.coach_user_id, c.class_teacher_user_id) = d.coach_user_id;
+
 -- Who stands in for the coach p_coach at one student on a day, NULL for nobody: the one definition of whom an appointment covers.
 CREATE FUNCTION coach_deputy_for(p_coach uuid, p_student uuid, p_day date) RETURNS uuid LANGUAGE sql STABLE AS $$
     SELECT d.deputy_user_id FROM coach_deputies d

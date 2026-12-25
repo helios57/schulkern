@@ -95,6 +95,12 @@ input.sk-day-field::-webkit-calendar-picker-indicator {
   background: var(--sk-sunken);
 }
 
+.sk-calendar button:disabled {
+  color: var(--sk-muted);
+  opacity: 0.55;
+  cursor: default;
+}
+
 .sk-calendar button.sk-calendar-other {
   color: var(--sk-muted);
 }

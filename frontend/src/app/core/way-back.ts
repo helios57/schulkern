@@ -12,6 +12,8 @@ interface Visit {
   readonly from: Visit | undefined;
   /** How far the content was scrolled when she left. */
   scroll: number;
+  /** She came here by the button of a notice (`pass`). */
+  readonly led: boolean;
   /** The choices of the page that its address does not hold (`keep`). */
   kept: ReadonlyMap<string, unknown>;
 }
@@ -121,7 +123,8 @@ export class WayBack {
   /** The open page only leads on: the next one goes back to the page at `path`, as she left it when she came from there, else under this name. */
   pass(path: string, name: string): void {
     const from = this.current?.from;
-    this.passed = from?.path === path ? from : { path, url: path, name, from: undefined, scroll: 0, kept: new Map() };
+    this.passed =
+      from?.path === path ? from : { path, url: path, name, from: undefined, led: false, scroll: 0, kept: new Map() };
   }
 
   /** A new page starts at its top; one she came back to at the place she left, as soon as its content is there. */
@@ -172,11 +175,12 @@ export class WayBack {
         url,
         name: '',
         from: passed ?? this.openedFrom(path),
+        led: passed?.path === NOTICES,
         scroll: 0,
         kept: new Map(),
       };
       this.origin.set(this.current.from ? this.current.from.name || this.i18n.t('shell.back') : '');
-      this.noticed.set(this.current.from?.path === NOTICES && !path.startsWith(NOTICES));
+      this.noticed.set(this.current.led);
     }
     this.current.url = url;
     this.visits.set(event.id, this.current);

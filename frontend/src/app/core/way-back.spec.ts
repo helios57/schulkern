@@ -195,6 +195,21 @@ describe('WayBack', () => {
     expect([router().url, main.scrollTop, wayBack.toNotices()]).toEqual(['/notifications', 120, false]);
   });
 
+  it('has no arrow to the notices after the menu, and keeps it for the way back to the page of a notice', async () => {
+    await go('/notifications');
+    await go('/list');
+    expect(wayBack.toNotices()).toBe(false);
+    await go('/notifications');
+    await go('/notifications/1');
+    wayBack.pass('/notifications', 'Back to the notices');
+    await go('/detail/1');
+    await go('/list');
+    expect(wayBack.toNotices()).toBe(false);
+    expect(wayBack.back('/detail/1')).toBe(true);
+    await harness.fixture.whenStable();
+    expect(wayBack.toNotices()).toBe(true);
+  });
+
   it('has a list to go back to for a notice that was opened by its address', async () => {
     await go('/notifications/1');
     wayBack.pass('/notifications', 'Back to the notices');

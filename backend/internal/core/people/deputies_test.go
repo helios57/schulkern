@@ -2,6 +2,7 @@ package people_test
 
 import (
 	"context"
+	"encoding/hex"
 	"slices"
 	"strings"
 	"testing"
@@ -714,4 +715,91 @@ func TestCoachDeputy_aChosenCoacheeLeaves(t *testing.T) {
 	if _, err := s.svc.GetOwnDeputies(ctx, &corev1.GetOwnDeputiesRequest{}); code(err) != codes.Unauthenticated {
 		t.Errorf("nobody: %v", err)
 	}
+}
+
+// A family hears of the end only when nobody stands in for its child any more, and only when it heard of the beginning: whoever takes the tick away, or gives the
+// days to somebody else without it, tells the families nothing, because their child still has a deputy. The end that comes later is told all the same.
+func TestCoachDeputy_familiesHearOfTheEndOnce(t *testing.T) {
+	s := newSite(t)
+	s.clock.Set(time.Date(2026, 11, 3, 9, 0, 0, 0, clock.Zurich))
+	lukas, petra, simon := s.user("Lukas", "Meier"), s.user("Petra", "Lang"), s.user("Simon", "Hunziker")
+	leo := s.ids(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)[0]
+	mael := s.ids(`SELECT student_id::text FROM students WHERE first_name = 'Mael' AND last_name = 'Wyss'`)[0]
+	n, month := 0, 0
+	own := s.asTeacher(lukas)
+	set := func(id, deputy string, tell bool, students ...string) string {
+		t.Helper()
+		n++
+		out, err := s.svc.SetCoachDeputy(own, &corev1.SetCoachDeputyRequest{IdempotencyKey: key(n), DeputyId: id, CoachUserId: lukas, DeputyUserId: deputy,
+			FirstDay: day(2026, 11+month, 3), LastDay: day(2026, 11+month, 20), StudentIds: students, TellFamilies: tell})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out.Deputy.Id
+	}
+	end := func(id string) {
+		t.Helper()
+		n++
+		if _, err := s.svc.RemoveCoachDeputy(own, &corev1.RemoveCoachDeputyRequest{IdempotencyKey: key(n), DeputyId: id}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// heard is what the family of a child reads since the last look: "Petra Lang from" or "Petra Lang ends".
+	seen := map[string]int{}
+	heard := func(child string) string {
+		t.Helper()
+		var out []string
+		all := s.ids(`SELECT encode(payload, 'hex') FROM notifications n JOIN guardians g USING (user_id) JOIN student_guardians sg USING (guardian_id)
+			WHERE n.kind = $1 AND n.subject_id = $2::uuid AND sg.student_id = $2::uuid AND g.guardian_id = (SELECT guardian_id FROM student_guardians WHERE student_id = $2::uuid AND custody ORDER BY guardian_id LIMIT 1)
+			ORDER BY n.created_at, n.notification_id`, notify.KindCoachDeputyFamily, child)
+		for _, x := range all[seen[child]:] {
+			b, err := hex.DecodeString(x)
+			if err != nil {
+				t.Fatal(err)
+			}
+			p, err := notify.ParseParams(b)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if p.After == "" {
+				out = append(out, p.Subject+" ends")
+			} else {
+				out = append(out, p.Subject+" from")
+			}
+		}
+		seen[child] = len(all)
+		return strings.Join(out, ", ")
+	}
+	want := func(what, ofLeo, ofMael string) {
+		t.Helper()
+		if l, m := heard(leo), heard(mael); l != ofLeo || m != ofMael {
+			t.Errorf("%s: Leo %q, Mael %q; want %q, %q", what, l, m, ofLeo, ofMael)
+		}
+	}
+
+	id := set("", petra, true)
+	want("told", "Petra Lang from", "Petra Lang from")
+	id = set(id, petra, false)
+	want("the tick goes, she goes on", "", "")
+	end(id)
+	want("ended early", "Petra Lang ends", "Petra Lang ends")
+
+	id = set("", petra, true)
+	want("told again", "Petra Lang from", "Petra Lang from")
+	s.clock.Set(time.Date(2026, 11, 5, 9, 0, 0, 0, clock.Zurich))
+	id = set(id, simon, false)
+	want("somebody else takes over without the tick", "", "")
+	end(id)
+	want("nobody stands in any more", "Petra Lang ends", "Petra Lang ends")
+
+	month = 1
+	id = set("", petra, true, leo, mael)
+	want("two of them", "Petra Lang from", "Petra Lang from")
+	id = set(id, petra, false, mael)
+	want("Leo goes out of it, Mael stays without the tick", "Petra Lang ends", "")
+	end(id)
+	want("the end for Mael", "", "Petra Lang ends")
+
+	end(set("", petra, false))
+	want("never told", "", "")
 }

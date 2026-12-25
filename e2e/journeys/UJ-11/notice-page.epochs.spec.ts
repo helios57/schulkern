@@ -1,5 +1,6 @@
 import { expect, test } from '../../fixtures';
 import { withRpc } from '../../fixtures/catalog';
+import { openEntry } from '../../fixtures/nav';
 import { signIn, useSession } from '../../fixtures/login';
 import { moveCoach } from '../../fixtures/deputy';
 import { seed } from '../../fixtures/seed';
@@ -68,7 +69,7 @@ test.describe('UJ-11 the page of a notice', () => {
     expect(await weight(7)).toBeLessThan(500);
     await expect.poll(() => page.getByTestId('shell.main').evaluate((e) => e.scrollTop)).toBe(place);
     // From the list on she goes her own ways: no arrow to the notices.
-    await page.goto('/');
+    await openEntry(page, 'start');
     await expect(page.getByTestId('week.title')).toBeVisible();
     await expect(page.getByTestId('shell.back.notices')).toHaveCount(0);
   });

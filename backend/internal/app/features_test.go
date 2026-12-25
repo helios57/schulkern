@@ -505,3 +505,31 @@ func TestNotices_everyKindSaysWhereItLeads(t *testing.T) {
 		t.Errorf("only %d pages: %v", len(seen), slices.Sorted(maps.Keys(seen)))
 	}
 }
+
+// What a text says itself does not stand below it a second time, as if the person who made the change had written it.
+func TestNotices_noMessageTwice(t *testing.T) {
+	var names []string
+	for _, f := range Catalog() {
+		names = append(names, f.Name)
+	}
+	x := startInstallation(t, testfx.NewPool(t), names, nil)
+	id := "01a29e53-d6f6-7d80-b6c7-47448ca07b82"
+	for kind := range x.app.notices.Kinds() {
+		for _, before := range []string{"", "1", "2026-11-02|2026-11-13", "approved", "2|2026-11-02", "BEHALF", "WAITLISTED"} {
+			for _, after := range []string{"", "2", "2026-11-02|2026-11-13"} {
+				v := notify.View{Kind: kind, SubjectKind: notify.SubjectStudent, SubjectID: id, RelatedID: id,
+					Params:  notify.Params{Before: before, After: after, Message: "ZMESSAGE", Subject: "3"},
+					Student: &notify.Student{ID: id, FirstName: "Leo", LastName: "Keller", Sight: authz.StudentSight{Guardian: true}},
+					Reader:  authz.Subject{UserID: id, Roles: authz.RoleGuardian | authz.RoleTeacher}}
+				text, _ := x.app.notices.Render(i18n.DeCH, v)
+				if strings.Contains(text.What, "ZMESSAGE") && x.app.notices.Message(i18n.DeCH, v) != "" {
+					t.Errorf("%s (%q, %q) says the message in its text and shows it once more", kind, before, after)
+				}
+			}
+		}
+	}
+	v := notify.View{Kind: notify.KindCoachChanged, Params: notify.Params{Before: "A", After: "B", Message: "ZMESSAGE"}, Student: &notify.Student{ID: id, FirstName: "Leo"}}
+	if got := x.app.notices.Message(i18n.DeCH, v); got != "ZMESSAGE" {
+		t.Errorf("what somebody wrote to the change of a coach: %q", got)
+	}
+}

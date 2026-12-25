@@ -82,6 +82,24 @@ func (r *Registry) Render(l i18n.Locale, v View) (Text, bool) {
 	return t, true
 }
 
+// said stands for the message while Message looks whether a text holds it; nobody can write it.
+const said = "\x00message\x00"
+
+// Message is what the person who made the change wrote, to stand below the text; "" when the text says it itself (a note in the sentence, the name of the
+// coach, a number), so it never stands there a second time as if somebody had written it.
+func (r *Registry) Message(l i18n.Locale, v View) string {
+	renderer, ok := r.lookup(v.Kind)
+	message := v.Params.Message
+	if !ok || message == "" || renderer.MessageInText {
+		return ""
+	}
+	v.Params.Message = said
+	if strings.Contains(renderer.Render(l, v).What, said) {
+		return ""
+	}
+	return message
+}
+
 // button completes the link of an entry and says where it leads: "Zur Woche von Leo". A family's start page is the week of a child where a feature shows it
 // (Registry.FamilyWeek), so the link names the child. "" is an entry that leads nowhere else than to the list.
 func (r *Registry) button(l i18n.Locale, link string, v View) (to, text string) {

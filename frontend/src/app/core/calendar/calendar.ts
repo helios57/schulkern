@@ -18,7 +18,7 @@ import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { I18n } from '../i18n/i18n';
 import { value } from '../people/labels';
 import { calendarDictionary } from './calendar.i18n';
-import { plusDays, plusMonths, readField, sameDay, weekday, weeksOf, writeField } from './days';
+import { before, plusDays, plusMonths, readField, sameDay, weekday, weeksOf, writeField } from './days';
 
 /** How many years before and after today the calendar offers: a birth date and the school years to come. */
 const [BEFORE, AFTER] = [100, 10];
@@ -77,6 +77,7 @@ const [BEFORE, AFTER] = [100, 10];
                   [attr.aria-label]="full(d)"
                   [attr.aria-current]="same(d, today()) ? 'date' : null"
                   [class.sk-calendar-other]="d.month !== at().month"
+                  [disabled]="off(d)"
                   (click)="picked.emit(d)"
                   data-e2e="calendar.day"
                 >
@@ -88,7 +89,13 @@ const [BEFORE, AFTER] = [100, 10];
         }
       </tbody>
     </table>
-    <button type="button" class="sk-calendar-today" (click)="picked.emit(today())" data-e2e="calendar.today">
+    <button
+      type="button"
+      class="sk-calendar-today"
+      [disabled]="off(today())"
+      (click)="picked.emit(today())"
+      data-e2e="calendar.today"
+    >
       {{ i18n.t('calendar.today') }}
     </button>
   `,
@@ -108,17 +115,20 @@ export class Calendar {
   readonly today = input.required<LocalDate>();
   /** The day of the field, none while it holds no date. */
   readonly chosen = input<LocalDate>();
+  /** The first and the last day the field takes, none for no limit. */
+  readonly min = input<LocalDate>();
+  readonly max = input<LocalDate>();
   readonly picked = output<LocalDate>();
-  readonly closed = output();
   protected readonly value = value;
   protected readonly same = sameDay;
   /** The day the keys move from; its month is the one that shows. */
-  protected readonly at = linkedSignal(() => this.chosen() ?? this.today());
+  protected readonly at = linkedSignal(() => this.within(this.chosen() ?? this.today()));
   protected readonly weeks = computed(() => weeksOf(this.at()));
   protected readonly years = computed(() => {
     const [first, last] = [this.today().year - BEFORE, this.today().year + AFTER];
     const all = Array.from({ length: last - first + 1 }, (_, i) => first + i);
-    return all.includes(this.at().year) ? all : [...all, this.at().year].sort((a, b) => a - b);
+    const years = all.includes(this.at().year) ? all : [...all, this.at().year].sort((a, b) => a - b);
+    return years.filter((y) => y >= (this.min()?.year ?? y) && y <= (this.max()?.year ?? y));
   });
   protected readonly months = computed(() =>
     Array.from({ length: 12 }, (_, i) => this.format({ month: 'long' }, { year: 2024, month: i + 1, day: 1 })),
@@ -142,12 +152,23 @@ export class Calendar {
     return this.format({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }, d);
   }
 
+  protected off(d: LocalDate): boolean {
+    return !sameDay(d, this.within(d));
+  }
+
+  /** The day, or the nearest one the field takes. */
+  private within(d: LocalDate): LocalDate {
+    const [min, max] = [this.min(), this.max()];
+    if (min && before(d, min)) return min;
+    return max && before(max, d) ? max : d;
+  }
+
   protected turn(months: number): void {
-    this.at.update((d) => plusMonths(d, months));
+    this.at.update((d) => this.within(plusMonths(d, months)));
   }
 
   protected show(change: Partial<LocalDate>): void {
-    this.at.update((d) => plusMonths({ ...d, ...change, day: 1 }, 0));
+    this.at.update((d) => this.within(plusMonths({ ...d, ...change, day: 1 }, 0)));
   }
 
   protected key(event: KeyboardEvent): void {
@@ -171,7 +192,7 @@ export class Calendar {
     const move = moves[event.key];
     if (!move) return;
     event.preventDefault();
-    this.at.set(move());
+    this.at.set(this.within(move()));
     this.focus();
   }
 
@@ -195,6 +216,7 @@ export async function openCalendar(
   field: HTMLInputElement,
   today: LocalDate,
   injector: Injector,
+  byTouch: boolean,
   gone: () => void,
 ): Promise<OpenCalendar> {
   await injector.get(I18n).register('calendar', calendarDictionary);
@@ -206,6 +228,8 @@ export async function openCalendar(
   });
   const element: HTMLElement = calendar.location.nativeElement;
   calendar.setInput('today', today);
+  calendar.setInput('min', readField(field.min));
+  calendar.setInput('max', readField(field.max));
   calendar.setInput('chosen', readField(field.value));
   app.attachView(calendar.hostView);
   (field.closest('dialog') ?? document.body).append(element);
@@ -227,7 +251,8 @@ export async function openCalendar(
   };
   const back = () => {
     close();
-    field.focus({ preventScroll: true });
+    // A focused field opens the keypad of a phone, which whoever chose the day with her finger does not want.
+    if (!byTouch) field.focus({ preventScroll: true });
   };
   calendar.instance.picked.subscribe((day) => {
     field.value = writeField(day, field.type === 'date');

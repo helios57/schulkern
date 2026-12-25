@@ -23,7 +23,7 @@ import (
 
 func deputyProto(d Deputy) *corev1.CoachDeputy {
 	return &corev1.CoachDeputy{Id: d.ID, UserId: d.UserID, Name: d.Name, FirstDay: dateProto(&d.First), LastDay: dateProto(&d.Last), Selected: d.Selected,
-		StudentIds: d.Students, TellFamilies: d.Tell}
+		StudentIds: d.Students, TellFamilies: d.Tell, ToldStudentIds: d.Told}
 }
 
 // SetCoachDeputy appoints a deputy for a coach or changes one. See the contract in people.proto.

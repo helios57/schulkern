@@ -24,6 +24,7 @@ describe('deputyOn', () => {
     firstDay: day(...first),
     lastDay: day(...last),
     studentIds: [],
+    toldStudentIds: [],
     tellFamilies: true,
     selected: false,
   });

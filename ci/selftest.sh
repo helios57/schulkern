@@ -322,6 +322,12 @@ for planted in 's/skDate//|away-card\.html:[0-9]+: a date field without skDate' 
   must_fail "a date field without the calendar: ${planted%%|*}" "${planted#*|}" node "$DATES"
   restore "$AWAY.html"
 done
+sed '/<input/,/\/>/{s/skDate//;s/i18n.t(.comm.date.format.)/dateHint/}' "$T/$AWAY.html" > "$T/away.planted" && mv "$T/away.planted" "$T/$AWAY.html"
+must_fail "a date field that only its name gives away" 'a date field without skDate' node "$DATES"
+restore "$AWAY.html"
+sed -i 's/^const attribute = .*/const attribute = () => "";/;/new RegExp(String.raw/d' "$T/frontend/scripts/check-date-fields.mjs"
+must_fail "a check that recognises no field" 'not measured: 0 date fields recognised' node "$DATES"
+restore frontend/scripts/check-date-fields.mjs
 sed '/imports:/,/]/s/DateDots,//' "$T/$AWAY.ts" > "$T/away.planted" && mv "$T/away.planted" "$T/$AWAY.ts"
 must_fail "a template with skDate without its directive" 'away-card\.ts: a template with skDate' node "$DATES"
 restore "$AWAY.ts"

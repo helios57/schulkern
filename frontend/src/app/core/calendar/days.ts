@@ -25,6 +25,11 @@ export function sameDay(a: LocalDate | undefined, b: LocalDate | undefined): boo
   return !!a && !!b && utc(a) === utc(b);
 }
 
+/** Whether the day lies before another one. */
+export function before(a: LocalDate, b: LocalDate): boolean {
+  return utc(a) < utc(b);
+}
+
 /** The weeks of the month of a day, from Monday to Sunday, with the days of the months beside it that fill the first and the last one. */
 export function weeksOf(d: LocalDate): LocalDate[][] {
   const first = { ...d, day: 1 };

@@ -24,6 +24,8 @@ export class NotificationStore {
   readonly unread = signal(0);
   /** The list has been loaded once. */
   readonly loaded = signal(false);
+  /** How often the list was read: an open page of an entry that is not in it asks again then. */
+  readonly reads = signal(0);
   private latest = 0;
 
   constructor() {
@@ -55,6 +57,7 @@ export class NotificationStore {
       this.items.set(answer.notifications);
       this.unread.set(answer.unread);
       this.loaded.set(true);
+      this.reads.update((n) => n + 1);
     } catch (error) {
       console.warn('the notification list did not load', error);
     }

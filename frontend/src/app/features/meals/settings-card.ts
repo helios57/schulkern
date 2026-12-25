@@ -14,6 +14,7 @@ import { cardTexts } from '../../core/lazy-card';
 import { zurichTime } from '../../core/format/zurich-time';
 import { numericDate, value } from '../../core/people/labels';
 import { SaveNote } from '../../core/settings/save-note';
+import { DateDots } from '../../ui/date-input';
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
@@ -50,7 +51,7 @@ const MONTHS = 12;
  */
 @Component({
   selector: 'sk-meal-settings-card',
-  imports: [RouterLink, Button, Field, Icon, Input, SaveNote],
+  imports: [DateDots, RouterLink, Button, Field, Icon, Input, SaveNote],
   providers: [MealsApi],
   templateUrl: './settings-card.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

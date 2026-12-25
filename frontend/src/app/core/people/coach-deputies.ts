@@ -51,6 +51,22 @@ export class DeputiesApi {
   }
 }
 
+/** Who hears of a saved form, by who fills it in and what it means for the families. */
+const TELLS: Record<'own' | 'office', Record<'told' | 'changed' | 'ended' | 'staff', I18nKey>> = {
+  own: {
+    told: 'people.classes.deputy.tell.own',
+    changed: 'people.classes.deputy.tell.own.changed',
+    ended: 'people.classes.deputy.tell.own.ended',
+    staff: 'people.classes.deputy.tell.own.staff',
+  },
+  office: {
+    told: 'people.classes.deputy.tell',
+    changed: 'people.classes.deputy.tell.changed',
+    ended: 'people.classes.deputy.tell.ended',
+    staff: 'people.classes.deputy.tell.staff',
+  },
+};
+
 /** Somebody to choose. */
 export interface Choice {
   id: string;
@@ -108,11 +124,15 @@ export class CoachDeputies {
   protected readonly done = signal('');
   /** The deputy whose *Entfernen* waits for the confirmation. */
   protected readonly removing = signal('');
-  /** Who will be told, before anyone saves. */
+  /** Who will be told, before anyone saves, as the server does it (people.tellDeputyFamilies). */
   protected readonly tells = computed(() => {
-    const families = this.form()?.tell;
-    const key = this.own() ? (families ? 'tell.own' : 'tell.own.staff') : families ? 'tell' : 'tell.staff';
-    return this.i18n.t(`people.classes.deputy.${key}`, { coach: this.coach().name });
+    const f = this.form();
+    const known = this.deputies().find((d) => d.id === f?.id)?.toldStudentIds ?? [];
+    const ends = f?.only ? known.some((id) => !f.only!.has(id)) : false;
+    const families = f?.tell ? (f.id ? 'changed' : 'told') : ends ? 'ended' : 'staff';
+    return this.i18n.t(TELLS[this.own() ? 'own' : 'office'][families], {
+      coach: this.coach().name,
+    });
   });
 
   constructor() {
@@ -219,8 +239,9 @@ export class CoachDeputies {
   }
 
   protected removeAsk(d: CoachDeputy): I18nKey {
-    if (this.own()) return `people.classes.deputy.${d.tellFamilies ? 'removeAskOwnFamilies' : 'removeAskOwn'}`;
-    return `people.classes.deputy.${d.tellFamilies ? 'removeAsk' : 'removeAskStaff'}`;
+    if (this.own())
+      return `people.classes.deputy.${d.toldStudentIds.length > 0 ? 'removeAskOwnFamilies' : 'removeAskOwn'}`;
+    return `people.classes.deputy.${d.toldStudentIds.length > 0 ? 'removeAsk' : 'removeAskStaff'}`;
   }
 
   /** *Entfernen*, after the confirmation. */

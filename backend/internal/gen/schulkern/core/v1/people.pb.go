@@ -4171,9 +4171,11 @@ type CoachDeputy struct {
 	// Their families were told and see who stands in.
 	TellFamilies bool `protobuf:"varint,7,opt,name=tell_families,json=tellFamilies,proto3" json:"tell_families,omitempty"`
 	// It holds for single coachees; true without a student_ids once none of them is left.
-	Selected      bool `protobuf:"varint,8,opt,name=selected,proto3" json:"selected,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Selected bool `protobuf:"varint,8,opt,name=selected,proto3" json:"selected,omitempty"`
+	// The coachees whose families were told that somebody stands in, by this appointment or the one it follows: they hear of the end.
+	ToldStudentIds []string `protobuf:"bytes,9,rep,name=told_student_ids,json=toldStudentIds,proto3" json:"told_student_ids,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CoachDeputy) Reset() {
@@ -4260,6 +4262,13 @@ func (x *CoachDeputy) GetSelected() bool {
 		return x.Selected
 	}
 	return false
+}
+
+func (x *CoachDeputy) GetToldStudentIds() []string {
+	if x != nil {
+		return x.ToldStudentIds
+	}
+	return nil
 }
 
 // A student with her coach.
@@ -8598,7 +8607,7 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\bcoachees\x18\x04 \x01(\x05R\bcoachees\x12:\n" +
 	"\bdeputies\x18\x05 \x03(\v2\x1e.schulkern.core.v1.CoachDeputyR\bdeputies\x12!\n" +
 	"\fcan_deputize\x18\x06 \x01(\bR\vcanDeputize\x12\x1b\n" +
-	"\tmay_coach\x18\a \x01(\bR\bmayCoach\"\xa4\x02\n" +
+	"\tmay_coach\x18\a \x01(\bR\bmayCoach\"\xce\x02\n" +
 	"\vCoachDeputy\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x12\n" +
@@ -8608,7 +8617,8 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\vstudent_ids\x18\x06 \x03(\tR\n" +
 	"studentIds\x12#\n" +
 	"\rtell_families\x18\a \x01(\bR\ftellFamilies\x12\x1a\n" +
-	"\bselected\x18\b \x01(\bR\bselected\"\xbd\x01\n" +
+	"\bselected\x18\b \x01(\bR\bselected\x12(\n" +
+	"\x10told_student_ids\x18\t \x03(\tR\x0etoldStudentIds\"\xbd\x01\n" +
 	"\aCoachee\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1d\n" +
