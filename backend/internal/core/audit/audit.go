@@ -335,6 +335,8 @@ const (
 	// field "meal", after the day); the office did it for a member of the staff (UJ-03.S90; subject the person).
 	MealDayCancelled Action = "MEAL_DAY_CANCELLED"
 	MealDayAdded     Action = "MEAL_DAY_ADDED"
+	// MealGuestCancelled: the office cancelled the meal of a guest of a member of the staff (subject the person, field "guest_meal", after the day).
+	MealGuestCancelled Action = "MEAL_GUEST_CANCELLED"
 
 	// MealLinesExported: the new lunch lines of a month went into a CSV for the accounting (slice 3A.6, UJ-03.E11; subject the school,
 	// field "meal_lines", after "month=2026-11; rows=5; missing=0"; reason and override when lines had no external ID).

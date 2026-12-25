@@ -144,9 +144,13 @@ func TestChildData_theWishHolds(t *testing.T) {
 		p, _ := session.PrincipalFrom(ctx)
 		take := func(from time.Time, days ...int32) {
 			t.Helper()
+			// No days: no lunch, as an empty answer is stored.
+			var wish *corev1.ChildValue
+			if len(days) > 0 {
+				wish = &corev1.ChildValue{Value: &corev1.ChildValue_Lunch{Lunch: &corev1.ChildLunch{Weekdays: days, Menu: "VEGETARIAN"}}}
+			}
 			l.must(pgx.BeginFunc(context.Background(), l.pool, func(tx pgx.Tx) error {
-				return f.Take(ctx, tx, childdata.Taking{Now: l.clock.Now(), Actor: p, Asker: l.user(mirjam), Student: l.leo, From: from,
-					After: &corev1.ChildValue{Value: &corev1.ChildValue_Lunch{Lunch: &corev1.ChildLunch{Weekdays: days, Menu: "VEGETARIAN"}}}})
+				return f.Take(ctx, tx, childdata.Taking{Now: l.clock.Now(), Actor: p, Asker: l.user(mirjam), Student: l.leo, From: from, After: wish})
 			}))
 		}
 		list := func() string {
@@ -182,6 +186,25 @@ func TestChildData_theWishHolds(t *testing.T) {
 		}
 		if take(on(2026, 11, 16), 1); list() != "2026-11-16 open 1" {
 			t.Errorf("other days: %s", list())
+		}
+	})
+	t.Run("no lunch from the first day of a planned one", func(t *testing.T) {
+		l, take, list := setup(t)
+		l.subscribe(l.as(andrea), l.leo, tueThu(month, day(2026, 11, 10)))
+		take(on(2027, 2, 1), 1)
+		if got := list(); got != "2026-11-10 2027-01-31 10, 2027-02-01 open 1" {
+			t.Fatalf("before: %s", got)
+		}
+		if take(on(2027, 2, 1)); list() != "2026-11-10 2027-01-31 10 2027-01-31" {
+			t.Errorf("the first one ends the day before, and nothing else is there: %s", list())
+		}
+	})
+	t.Run("a new one after Christmas", func(t *testing.T) {
+		l, take, list := setup(t)
+		l.exec(`UPDATE meal_settings SET periods = ARRAY['UNTIL_CHRISTMAS', 'UNTIL_EASTER', 'YEAR']`)
+		l.subscribe(l.as(andrea), l.leo, tueThu(christmas, day(2026, 11, 10)))
+		if take(on(2027, 1, 11), 1); l.one(`SELECT string_agg(period_kind || ' ' || first_day, ', ' ORDER BY first_day) FROM meal_subscriptions`) != "UNTIL_CHRISTMAS 2026-11-10, UNTIL_EASTER 2027-01-11" {
+			t.Errorf("%s", list())
 		}
 	})
 	t.Run("one of the next year stays behind it", func(t *testing.T) {

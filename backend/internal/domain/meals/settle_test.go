@@ -335,6 +335,30 @@ func TestStaffMeals_theOfficeTells(t *testing.T) {
 	}
 }
 
+// The guest of a colleague that the office cancels is her guest, not her lunch, for her and in the audit trail.
+func TestStaffMeals_theOfficeCancelsAGuest(t *testing.T) {
+	l := newLunch(t)
+	his := l.user(lukas)
+	if _, err := l.staff().BookStaffMeals(l.as(lukas), &mealsv1.BookStaffMealsRequest{IdempotencyKey: key(), Day: day(2026, 11, 17), GuestMenu: veg, Guest: "Frau Muster"}); err != nil {
+		t.Fatal(err)
+	}
+	_, err := l.staff().BookStaffMeals(l.as(andrea), &mealsv1.BookStaffMealsRequest{IdempotencyKey: key(), PersonId: his, Day: day(2026, 11, 18), GuestMenu: veg, Guest: "Gast"})
+	want(t, "everybody brings her own guest", err, codes.InvalidArgument, "guest")
+	if _, err := l.staff().CancelStaffMeal(l.as(andrea), &mealsv1.CancelStaffMealRequest{IdempotencyKey: key(), PersonId: his, StaffMealId: l.own(andrea, his).Meals[0].StaffMealId}); err != nil {
+		t.Fatal(err)
+	}
+	if got := l.one(`SELECT string_agg(n.kind || ' ' || u.first_name, ', ') FROM notifications n JOIN users u USING (user_id) WHERE n.kind LIKE 'meals.own%'`); got != "meals.own_guest_cancelled Lukas" {
+		t.Errorf("told: %s", got)
+	}
+	kind := "meals.own_guest_cancelled"
+	if text := meals.Renderers()[kind].Render(i18n.DeCH, notify.View{Kind: kind, Params: notify.Params{After: "2026-11-17"}}); text.What != "Das Schulbüro hat das Essen deines Gastes am Di 17.11.2026 abgemeldet." || text.Link != "/meals/staff" {
+		t.Errorf("the notice: %+v", text)
+	}
+	if got := l.one(`SELECT string_agg(action || ' ' || field || ' ' || after_value, ', ') FROM admin_audit_log WHERE action LIKE 'MEAL_%'`); got != "MEAL_GUEST_CANCELLED guest_meal 2026-11-17" {
+		t.Errorf("the trail: %s", got)
+	}
+}
+
 // A change in the middle of a month at the flat rate costs from the first month on whose first lunch day lies in it (REQ-CUST-OPS-004), and the form says so.
 func TestFlatRate_theFormNamesTheMonth(t *testing.T) {
 	l := newLunch(t)

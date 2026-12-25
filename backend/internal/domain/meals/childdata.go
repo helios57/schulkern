@@ -82,10 +82,16 @@ func (s *Service) takeLunch(ctx context.Context, tx pgx.Tx, t childdata.Taking) 
 	}
 	key := func() string { return uuid.New().String() }
 	if childdata.Empty(t.After) {
+		// A lunch that holds until the day before only because the next one follows would go on without it: it ends there, and the planned ones go.
+		before := t.From.AddDate(0, 0, -1)
+		if slices.ContainsFunc(st.subscriptions, func(x subscription) bool { return x.Last != nil && x.Last.Equal(before) && st.followed(x) }) {
+			_, err := on.EndMeals(ctx, &mealsv1.EndMealsRequest{IdempotencyKey: key(), StudentId: t.Student, LastDay: command.WireDay(before)})
+			return err
+		}
 		for _, x := range list {
 			if x.First.Before(t.From) {
 				// The planned ones behind it go with its end.
-				_, err := on.EndMeals(ctx, &mealsv1.EndMealsRequest{IdempotencyKey: key(), StudentId: t.Student, LastDay: command.WireDay(t.From.AddDate(0, 0, -1))})
+				_, err := on.EndMeals(ctx, &mealsv1.EndMealsRequest{IdempotencyKey: key(), StudentId: t.Student, LastDay: command.WireDay(before)})
 				return err
 			}
 			if _, err := on.EndMeals(ctx, &mealsv1.EndMealsRequest{IdempotencyKey: key(), StudentId: t.Student, WithdrawSubscriptionId: x.ID}); err != nil {
@@ -111,7 +117,14 @@ func (s *Service) takeLunch(ctx context.Context, tx pgx.Tx, t childdata.Taking) 
 	plan := func(first time.Time) *mealsv1.MealPlan {
 		return &mealsv1.MealPlan{Weekdays: t.After.GetLunch().GetWeekdays(), Menu: menu, FirstDay: command.WireDay(first)}
 	}
+	// subscribe begins one on the day, billed like the kind given when the school offers it and its period holds then, else the first way that does.
 	subscribe := func(kind string) error {
+		for _, k := range slices.Concat([]string{kind}, r.Periods) {
+			if _, ok := st.calendar.Period(k, t.From); ok && slices.Contains(r.Periods, k) {
+				kind = k
+				break
+			}
+		}
 		p := plan(t.From)
 		p.Period = mealsv1.MealPeriod(index(periodNames, kind))
 		_, err := on.SubscribeMeals(ctx, &mealsv1.SubscribeMealsRequest{IdempotencyKey: key(), StudentId: t.Student, Plan: p})
@@ -147,12 +160,10 @@ func (s *Service) takeLunch(ctx context.Context, tx pgx.Tx, t childdata.Taking) 
 	if len(list) > 0 {
 		return nil
 	}
-	// As the last one was billed, else the first way the school offers.
+	// As the last one was billed.
 	kind := ""
-	if n := len(st.subscriptions); n > 0 && slices.Contains(r.Periods, st.subscriptions[n-1].Kind) {
+	if n := len(st.subscriptions); n > 0 {
 		kind = st.subscriptions[n-1].Kind
-	} else if len(r.Periods) > 0 {
-		kind = r.Periods[0]
 	}
 	return subscribe(kind)
 }

@@ -78,6 +78,8 @@ export function mealChange(
     }
     case 'MEAL_DAY_CANCELLED':
       return i18n.t('people.trail.change.mealDayCancelled', { day: day(entry.after) });
+    case 'MEAL_GUEST_CANCELLED':
+      return i18n.t('people.trail.change.mealGuestCancelled', { day: day(entry.after) });
     case 'MEAL_DAY_ADDED':
       return i18n.t('people.trail.change.mealDayAdded', { day: day(entry.after) });
     case 'MEAL_SUBSCRIPTION_ENDED':

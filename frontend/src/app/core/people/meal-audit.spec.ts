@@ -15,6 +15,9 @@ describe('mealChange', () => {
     expect(mealChange(i18n, { action: 'MEAL_WAIVED', before: '2027-02', after: '-7500' })).toBe(
       'change.mealMonthWaived{"month":"02.2027","amount":"−CHF 75.00"}',
     );
+    expect(mealChange(i18n, { action: 'MEAL_GUEST_CANCELLED', before: '', after: '2026-11-17' })).toBe(
+      'change.mealGuestCancelled{"day":"17.11.2026"}',
+    );
     const staff = (before: string, after: string) => mealChange(i18n, { action: 'STAFF_LUNCH_SAVED', before, after });
     expect(staff('', 'days=2,4; from=2027-01-12')).toBe(
       'change.mealChanged{"from":"12.01.2027","plan":"offering.day.2, offering.day.4","before":"–"}',

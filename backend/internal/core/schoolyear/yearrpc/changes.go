@@ -310,8 +310,13 @@ func (s *Service) PreviewYearReset(ctx context.Context, req *corev1.PreviewYearR
 		if err != nil {
 			return err
 		}
-		out.Choices, out.Moves, out.Classes, out.Entries, out.Removable = int32(c.Choices), int32(c.Moves), int32(c.Classes), int32(c.Entries), c.Entries == 0
+		out.Choices, out.Moves, out.Classes, out.Entries = int32(c.Choices), int32(c.Moves), int32(c.Classes), int32(c.Entries)
 		out.Holidays, out.State = int32(c.Holidays), c.State
+		awaits, err := schoolyear.Awaits(ctx, tx, y.ID)
+		if err != nil {
+			return err
+		}
+		out.Removable = !awaits
 		for _, k := range s.keeps {
 			kept, err := k(ctx, tx, y.ID)
 			if err != nil {

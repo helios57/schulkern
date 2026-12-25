@@ -36,6 +36,8 @@ const (
 	// KindOwnAdded and KindOwnCancelled: the office signed a member of the staff in for a single day, or off (After the day); for her.
 	KindOwnAdded     = "meals.own_added"
 	KindOwnCancelled = "meals.own_cancelled"
+	// KindOwnGuestCancelled: the office cancelled the meal of a guest of hers (After the day).
+	KindOwnGuestCancelled = "meals.own_guest_cancelled"
 	// KindWithdrawn: staff took back a subscription that had not begun (After its first day).
 	KindWithdrawn = "meals.withdrawn"
 	// KindResumed: staff took back the end of the lunch (After the day it would have ended).
@@ -166,23 +168,24 @@ func Renderers() map[string]notify.Renderer {
 		}}
 	}
 	return map[string]notify.Renderer{
-		KindOwnAdded:     own(i18n.NoticeMealOwnAdded),
-		KindOwnCancelled: own(i18n.NoticeMealOwnCancelled),
-		KindWaivedMonth:  render(i18n.NoticeMealWaivedMonth),
-		KindWeekly:       weekly,
-		KindSubscribed:   render(i18n.NoticeMealSubscribed),
-		KindCancelled:    render(i18n.NoticeMealCancelled),
-		KindChanged:      render(i18n.NoticeMealChanged),
-		KindEnded:        render(i18n.NoticeMealEnded),
-		KindReduced:      render(i18n.NoticeMealReduced),
-		KindAdded:        render(i18n.NoticeMealAdded),
-		KindWaived:       render(i18n.NoticeMealWaived),
-		KindWithdrawn:    render(i18n.NoticeMealWithdrawn),
-		KindResumed:      render(i18n.NoticeMealResumed),
-		KindMoved:        render(i18n.NoticeMealMoved),
-		KindYearFirst:    render(i18n.NoticeMealYearFirst),
-		KindYear:         render(i18n.NoticeMealYear),
-		KindHalfDays:     render(i18n.NoticeMealHalfDays),
+		KindOwnAdded:          own(i18n.NoticeMealOwnAdded),
+		KindOwnCancelled:      own(i18n.NoticeMealOwnCancelled),
+		KindOwnGuestCancelled: own(i18n.NoticeMealOwnGuestCancelled),
+		KindWaivedMonth:       render(i18n.NoticeMealWaivedMonth),
+		KindWeekly:            weekly,
+		KindSubscribed:        render(i18n.NoticeMealSubscribed),
+		KindCancelled:         render(i18n.NoticeMealCancelled),
+		KindChanged:           render(i18n.NoticeMealChanged),
+		KindEnded:             render(i18n.NoticeMealEnded),
+		KindReduced:           render(i18n.NoticeMealReduced),
+		KindAdded:             render(i18n.NoticeMealAdded),
+		KindWaived:            render(i18n.NoticeMealWaived),
+		KindWithdrawn:         render(i18n.NoticeMealWithdrawn),
+		KindResumed:           render(i18n.NoticeMealResumed),
+		KindMoved:             render(i18n.NoticeMealMoved),
+		KindYearFirst:         render(i18n.NoticeMealYearFirst),
+		KindYear:              render(i18n.NoticeMealYear),
+		KindHalfDays:          render(i18n.NoticeMealHalfDays),
 	}
 }
 

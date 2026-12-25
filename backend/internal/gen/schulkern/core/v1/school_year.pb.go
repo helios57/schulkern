@@ -2270,7 +2270,7 @@ type PreviewYearResetResponse struct {
 	Classes int32 `protobuf:"varint,3,opt,name=classes,proto3" json:"classes,omitempty"`
 	// Children who enter: they stay.
 	Entries int32 `protobuf:"varint,4,opt,name=entries,proto3" json:"entries,omitempty"`
-	// No child enters with the year and no feature has planned anything in it, so it can be removed.
+	// Nothing is planned in the year, so it can be removed. It says nothing about why not, also when it is false and entries is 0.
 	Removable bool `protobuf:"varint,5,opt,name=removable,proto3" json:"removable,omitempty"`
 	// Its holidays: they stay after a reset and go with the year.
 	Holidays int32 `protobuf:"varint,6,opt,name=holidays,proto3" json:"holidays,omitempty"`

@@ -3,6 +3,7 @@
 package main
 
 import (
+	"strings"
 	"testing"
 	"uuid"
 
@@ -105,5 +106,19 @@ func TestSchoolYear_theResetOfSomebodyWhomARestrictionNames(t *testing.T) {
 	unary(t, named, service+"ResetYearPreparation", &corev1.ResetYearPreparationRequest{IdempotencyKey: uuid.New().String(), YearId: year, State: seen.GetState()}, &corev1.ResetYearPreparationResponse{})
 	if n := h.count(`SELECT count(*)::integer FROM year_student_choices`); n != 0 {
 		t.Errorf("%d choices after the reset", n)
+	}
+	// The child enters with the year: the page says at once that the year cannot be removed, without a number and without a reason, and the call says no more.
+	h.exec(`INSERT INTO student_entries (student_id, first_day, grade, source, entered_at) VALUES ($1::uuid, '2027-08-16', 5, 'OFFICE', '2026-10-06T07:00:00Z')`, mael)
+	h.exec(`DELETE FROM student_weekly_schedules WHERE student_id = $1::uuid`, mael)
+	h.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-03-01') WHERE student_id = $1::uuid`, mael)
+	var hers, theirs corev1.PreviewYearResetResponse
+	unary(t, named, service+"PreviewYearReset", &corev1.PreviewYearResetRequest{YearId: year}, &hers)
+	unary(t, karin, service+"PreviewYearReset", &corev1.PreviewYearResetRequest{YearId: year}, &theirs)
+	if hers.GetRemovable() || hers.GetEntries() != 0 || theirs.GetRemovable() || theirs.GetEntries() != 1 {
+		t.Errorf("she reads removable %t with %d entries, the others %t with %d", hers.GetRemovable(), hers.GetEntries(), theirs.GetRemovable(), theirs.GetEntries())
+	}
+	if code, msg := named.Unary(service+"RemoveSchoolYear", &corev1.RemoveSchoolYearRequest{IdempotencyKey: uuid.New().String(), YearId: year, State: hers.GetState()},
+		&corev1.RemoveSchoolYearResponse{}); code != codeFailedPrecondition || strings.Contains(msg, "student") || strings.Contains(msg, "child") {
+		t.Errorf("removing it: %d %s", code, msg)
 	}
 }

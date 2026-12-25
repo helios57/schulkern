@@ -525,7 +525,7 @@ export interface PreviewYearResetResponse {
   classes: number;
   /** Children who enter: they stay. */
   entries: number;
-  /** No child enters with the year and no feature has planned anything in it, so it can be removed. */
+  /** Nothing is planned in the year, so it can be removed. It says nothing about why not, also when it is false and entries is 0. */
   removable: boolean;
   /** Its holidays: they stay after a reset and go with the year. */
   holidays: number;

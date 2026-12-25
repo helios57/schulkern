@@ -443,7 +443,7 @@ message PreviewYearResetResponse {
   int32 classes = 3;
   // Children who enter: they stay.
   int32 entries = 4;
-  // No child enters with the year and no feature has planned anything in it, so it can be removed.
+  // Nothing is planned in the year, so it can be removed. It says nothing about why not, also when it is false and entries is 0.
   bool removable = 5;
   // Its holidays: they stay after a reset and go with the year.
   int32 holidays = 6;

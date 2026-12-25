@@ -12567,7 +12567,7 @@
             "type": "integer"
           },
           "removable": {
-            "description": "No child enters with the year and no feature has planned anything in it, so it can be removed.",
+            "description": "Nothing is planned in the year, so it can be removed. It says nothing about why not, also when it is false and entries is 0.",
             "type": "boolean"
           },
           "state": {

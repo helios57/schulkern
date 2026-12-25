@@ -361,21 +361,31 @@ func tellAdult(ctx context.Context, tx pgx.Tx, now time.Time, actor string, who 
 	return batch.Close(ctx, tx)
 }
 
+// dayChange is what the office did for a member of the staff on a single day: the entry of the trail with its field, and the notice.
+type dayChange struct {
+	action      audit.Action
+	kind, field string
+}
+
+// cancelledDay is a cancellation of her own meal or of that of a guest of hers.
+func cancelledDay(guest bool) dayChange {
+	if guest {
+		return dayChange{audit.MealGuestCancelled, KindOwnGuestCancelled, "guest_meal"}
+	}
+	return dayChange{audit.MealDayCancelled, KindOwnCancelled, "meal"}
+}
+
 // tellDay tells a member of the staff the single day the office changed for her, and the audit trail; what she does herself is neither.
-func tellDay(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, who onsite.Person, day time.Time, eats bool) error {
+func tellDay(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, who onsite.Person, day time.Time, c dayChange) error {
 	if who.ID == p.UserID {
 		return nil
 	}
-	action, kind := audit.MealDayCancelled, KindOwnCancelled
-	if eats {
-		action, kind = audit.MealDayAdded, KindOwnAdded
-	}
-	if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: action, SubjectKind: audit.KindStaff, SubjectID: who.ID,
-		Field: "meal", After: iso(day)}); err != nil || !who.Login() {
+	if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: c.action, SubjectKind: audit.KindStaff, SubjectID: who.ID,
+		Field: c.field, After: iso(day)}); err != nil || !who.Login() {
 		return err
 	}
 	batch := notify.NewBatch(p.UserID, now)
-	if _, err := batch.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectAccount, SubjectID: who.ID, Params: notify.Params{After: iso(day)}}, who.ID); err != nil {
+	if _, err := batch.Add(ctx, tx, notify.Notice{Kind: c.kind, SubjectKind: notify.SubjectAccount, SubjectID: who.ID, Params: notify.Params{After: iso(day)}}, who.ID); err != nil {
 		return err
 	}
 	return batch.Close(ctx, tx)

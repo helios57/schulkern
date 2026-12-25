@@ -163,7 +163,7 @@
   "reset.planned": "Vacances, époques et offres {year}",
   "reset.entries": "Les enfants qui arrivent ({n})",
   "reset.do": "Réinitialiser",
-  "reset.notEmpty": "Entre-temps, quelque chose est planifié pour l’année scolaire, ou un enfant arrive. Rien n’a été supprimé.",
+  "reset.notEmpty": "Entre-temps, quelque chose est planifié pour l’année scolaire. Rien n’a été supprimé.",
   "reset.stale": "Quelque chose a changé entre-temps. Rien n’a été fait ; voici le nouvel état.",
   "remove.title": "Supprimer l’année scolaire",
   "remove.text": "Rien n’est encore planifié pour l’année {year}. Tu peux la supprimer et la recréer.",

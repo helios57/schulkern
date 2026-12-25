@@ -445,6 +445,31 @@ describe('the changes for the office', () => {
     expect(p.all('changes.empty')).toHaveLength(1);
   });
 
+  it('a typed reason is asked for before another decision takes its place', async () => {
+    const two = GetFamilyFormChangesResponse.fromPartial({
+      child: { studentId: 'leo', name: 'Leo Keller' },
+      changes: ['c1', 'c2'].map((id) => ({
+        id,
+        field: field('schedules.week', Kind.CHILD_FIELD_KIND_WEEK, { dated: true }),
+        blockBuiltin: 'HALF_DAYS',
+        before: { value: { $case: 'week', week: { halfDays: '1111100000', middays: '' } } },
+        after: { value: { $case: 'week', week: { halfDays: '1111110000', middays: '' } } },
+        seen: id,
+      })),
+    });
+    const p = await render(FormChangesPage, { changesOf: () => Promise.resolve(two) });
+    await p.click('changes.decline');
+    await p.type('changes.reason', 'Zuerst besprechen');
+    await p.click('changes.take');
+    expect(p.all('changes.day')).toHaveLength(0);
+    await p.click('shell.leave.stay');
+    expect((p.all('changes.reason')[0] as HTMLTextAreaElement).value).toBe('Zuerst besprechen');
+    await p.click('changes.take');
+    await p.click('shell.leave.go');
+    expect(p.all('changes.reason')).toHaveLength(0);
+    expect(p.all('changes.day')).toHaveLength(1);
+  });
+
   it('a week against the rules goes from the secretary to the school admins and waits on', async () => {
     const asked: { accept: boolean; passOn: boolean }[] = [];
     let now = answer();

@@ -163,7 +163,7 @@
   "reset.planned": "Ferien, Epochen und Angebote {year}",
   "reset.entries": "Kinder, die neu kommen ({n})",
   "reset.do": "Zurücksetzen",
-  "reset.notEmpty": "Im Schuljahr ist inzwischen etwas geplant, oder ein Kind kommt neu. Es wurde nichts entfernt.",
+  "reset.notEmpty": "Im Schuljahr ist inzwischen etwas geplant. Es wurde nichts entfernt.",
   "reset.stale": "Inzwischen hat sich etwas geändert. Gemacht wurde nichts; hier steht der neue Stand.",
   "remove.title": "Schuljahr entfernen",
   "remove.text": "Im Schuljahr {year} ist noch nichts geplant. Du kannst es entfernen und neu anlegen.",

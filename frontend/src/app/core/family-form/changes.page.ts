@@ -176,16 +176,23 @@ export class FormChangesPage {
   }
 
   /** Takes over at once, unless there is a day to choose. */
-  protected take(change: FamilyFormChange): void {
+  protected async take(change: FamilyFormChange): Promise<void> {
+    if (!(await this.mayStart())) return;
     const day = change.field?.dated && this.data()?.nextYear ? numericDate(this.data()!.nextYear) : '';
     this.start({ change, accept: true, day, reason: '', needsReason: false });
     if (change.field?.dated) this.focus(change.id, '[data-e2e="changes.day"]');
     else void this.send();
   }
 
-  protected decline(change: FamilyFormChange): void {
+  protected async decline(change: FamilyFormChange): Promise<void> {
+    if (!(await this.mayStart())) return;
     this.start({ change, accept: false, day: '', reason: '', needsReason: true });
     this.focus(change.id, 'textarea');
+  }
+
+  /** What is typed for another change is asked for before this one takes its place. */
+  private async mayStart(): Promise<boolean> {
+    return !this.decision()?.touched || this.leave.mayLeave();
   }
 
   private start(d: Omit<Decision, 'key' | 'touched'>): void {

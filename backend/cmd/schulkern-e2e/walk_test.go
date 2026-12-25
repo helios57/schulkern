@@ -94,6 +94,7 @@ var noChild = map[string]string{
 	"meals.weekly":                     "her own lunch, no child",
 	"meals.own_added":                  "her own lunch, no child",
 	"meals.own_cancelled":              "her own lunch, no child",
+	"meals.own_guest_cancelled":        "a guest of hers, no child",
 	"comm.message_for":                 "about a child it is hidden; without one it names none",
 	"comm.message_urgent":              "about a child it is hidden; without one it names none",
 	"comm.quiet_hours":                 "who stands in for whom, no child",

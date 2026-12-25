@@ -163,7 +163,7 @@
   "reset.planned": "Holidays, epochs and offerings {year}",
   "reset.entries": "Children who enter ({n})",
   "reset.do": "Reset",
-  "reset.notEmpty": "Something is planned in the school year by now, or a new child enters. Nothing was removed.",
+  "reset.notEmpty": "Something is planned in the school year by now. Nothing was removed.",
   "reset.stale": "Something changed in the meantime. Nothing was done; here is the new state.",
   "remove.title": "Remove the school year",
   "remove.text": "Nothing is planned in the school year {year} yet. You can remove it and create it again.",

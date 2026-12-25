@@ -109,3 +109,9 @@ CREATE FUNCTION year_enrolments(p_year uuid, p_day date) RETURNS TABLE (
     LEFT JOIN classes t ON t.class_id = k.class_id
     WHERE y.academic_year_id = p_year AND NOT year_released(p_year)
 $$;
+
+-- Whether somebody enters with a year in preparation, so that the year cannot be removed: yes or no, over all children, also for a reader who finds one of
+-- them nowhere because a pickup restriction names her (people.PrepareConn puts views without the child in front of the tables). Nobody learns who or how many.
+CREATE FUNCTION year_awaits_somebody(p_year uuid) RETURNS boolean LANGUAGE sql STABLE SET search_path = public, pg_temp AS $$
+    SELECT EXISTS (SELECT 1 FROM year_enrolments(p_year, year_base_day(p_year)) WHERE from_class_id IS NULL)
+$$;

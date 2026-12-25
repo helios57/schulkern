@@ -224,6 +224,7 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   MEAL_WAIVED: 'people.trail.action.MEAL_WAIVED',
   MEAL_DAY_CANCELLED: 'people.trail.action.MEAL_DAY_CANCELLED',
   MEAL_DAY_ADDED: 'people.trail.action.MEAL_DAY_ADDED',
+  MEAL_GUEST_CANCELLED: 'people.trail.action.MEAL_GUEST_CANCELLED',
   MEAL_SUBSCRIBED: 'people.trail.action.MEAL_SUBSCRIBED',
   MEAL_SUBSCRIPTION_CHANGED: 'people.trail.action.MEAL_SUBSCRIPTION_CHANGED',
   MEAL_SUBSCRIPTION_ENDED: 'people.trail.action.MEAL_SUBSCRIPTION_ENDED',

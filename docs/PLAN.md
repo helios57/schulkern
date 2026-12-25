@@ -86,7 +86,7 @@ Rules live in [AGENTS §6 and §10](../AGENTS.md); this is the short form for a 
 
 ## 1a. Lanes and Merges
 
-Owner, 2026-12-25: **at most three slices build in parallel** («Erhöhen auf 3 Bahnen»), in different areas ([AGENTS §10](../AGENTS.md) *Ownership*), each in its own worktree `.worktrees/<slice>` on a short branch, rebased onto `main` and fast-forwarded ([AGENTS §10](../AGENTS.md), merge recipe). The lanes below only group the slices by area.
+Owner, 2026-12-25: **at most three slices build in parallel** («Erhöhen auf 3 Bahnen»), in different areas ([AGENTS §10](../AGENTS.md) *Ownership*), each in its own worktree `.worktrees/<slice>` on a short branch; finished bundles reach `main` together on one train ([AGENTS §10](../AGENTS.md) *Trains*, *Merge recipe*). The lanes below only group the slices by area.
 
 - **Order:** the [board](https://github.com/users/helios57/projects/2): a slice already started is finished first; otherwise the next slice is the topmost *Bereit* card, whose *Needs* are all on `main`. The orchestrator orders the cards by the lanes below (lane A, then lane B, per milestone) and the owner's priorities (AGENTS §9).
 - **Milestones:** when every slice of a milestone is built, the next milestone starts (1D is the exception, see its row); *Milestone* in Status lists the milestones with slices still open (`1D, 2D`). The milestone exit (security review, *Owner can test*) still closes each milestone.

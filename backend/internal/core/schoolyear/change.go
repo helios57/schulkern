@@ -558,6 +558,15 @@ func Reset(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, yearID st
 		SubjectID: audit.SchoolID, RelatedID: yearID, Field: "year_reset", Before: fmt.Sprintf("%d|%d|%d", p.Choices, p.Moves, p.Classes)})
 }
 
+// Awaits reports whether a child enters with a school year in preparation, which keeps the year from being removed. It is asked over all children, also for a
+// reader who may not know of one of them: she learns that the year stays, never that it is because of a child.
+func Awaits(ctx context.Context, db Querier, yearID string) (yes bool, err error) {
+	if err = db.QueryRow(ctx, `SELECT year_awaits_somebody($1::uuid)`, yearID).Scan(&yes); err != nil {
+		err = fmt.Errorf("schoolyear: asking who enters: %w", err)
+	}
+	return yes, err
+}
+
 // Keeps reports whether a feature keeps something in a school year that must not go with it (the epochs).
 type Keeps func(ctx context.Context, db Querier, yearID string) (bool, error)
 
@@ -567,11 +576,9 @@ func Remove(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, yearID s
 	if err := holdAlone(ctx, tx, yearID); err != nil {
 		return err
 	}
-	all, err := Count(ctx, tx, yearID)
-	if err != nil {
+	if awaits, err := Awaits(ctx, tx, yearID); err != nil {
 		return err
-	}
-	if all.Entries > 0 {
+	} else if awaits {
 		return ErrNotEmpty
 	}
 	for _, k := range keeps {

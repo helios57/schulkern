@@ -13,6 +13,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/onsite"
 	"github.com/helios57/schulkern/backend/internal/core/session"
@@ -222,7 +223,7 @@ func (s StaffMealService) BookStaffMeals(ctx context.Context, req *mealsv1.BookS
 			if _, err := settleAdult(ctx, tx, now, who, r, p.UserID); err != nil {
 				return err
 			}
-			if err := tellDay(ctx, tx, now, p, who, day, true); err != nil {
+			if err := tellDay(ctx, tx, now, p, who, day, dayChange{audit.MealDayAdded, KindOwnAdded, "meal"}); err != nil {
 				return err
 			}
 		}
@@ -366,6 +367,7 @@ func (s StaffMealService) CancelStaffMeal(ctx context.Context, req *mealsv1.Canc
 			return err
 		}
 		told := false // she knows already: the day is cancelled
+		guest := false
 		if weekly {
 			st, err := readAdult(ctx, tx, who, r, dayOf(now))
 			if err != nil {
@@ -378,15 +380,16 @@ func (s StaffMealService) CancelStaffMeal(ctx context.Context, req *mealsv1.Canc
 				return err
 			}
 		} else {
-			var owner string
+			var owner, kind string
 			err = tx.QueryRow(ctx, `
-				SELECT meal_date, coalesce(user_id, member_id)::text FROM staff_meals WHERE staff_meal_id = $1::uuid AND cancelled_at IS NULL FOR UPDATE`, req.GetStaffMealId()).Scan(&day, &owner)
+				SELECT meal_date, coalesce(user_id, member_id)::text, kind FROM staff_meals WHERE staff_meal_id = $1::uuid AND cancelled_at IS NULL FOR UPDATE`, req.GetStaffMealId()).Scan(&day, &owner, &kind)
 			if errors.Is(err, pgx.ErrNoRows) {
 				return status.Error(codes.NotFound, "staff_meal")
 			}
 			if err != nil {
 				return err
 			}
+			guest = kind == "GUEST"
 			switch {
 			case owner != who.ID:
 				return status.Error(codes.PermissionDenied, "staff_meal")
@@ -405,7 +408,7 @@ func (s StaffMealService) CancelStaffMeal(ctx context.Context, req *mealsv1.Canc
 			return err
 		}
 		if !told {
-			if err := tellDay(ctx, tx, now, p, who, day, false); err != nil {
+			if err := tellDay(ctx, tx, now, p, who, day, cancelledDay(guest)); err != nil {
 				return err
 			}
 		}
