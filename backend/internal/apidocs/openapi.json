@@ -13732,7 +13732,8 @@
               "LIST_KIND_CLASSES",
               "LIST_KIND_COACHES",
               "LIST_KIND_NUMBERS",
-              "LIST_KIND_EMERGENCY"
+              "LIST_KIND_EMERGENCY",
+              "LIST_KIND_DIAGNOSES"
             ],
             "type": "string"
           },
@@ -28772,6 +28773,29 @@
         },
         "type": "object"
       },
+      "schulkern.health.v1.CheckDiagnosisDocumentRequest": {
+        "description": "Notes that the office has looked at a document.",
+        "properties": {
+          "documentId": {
+            "description": "The id of the document (UUID).",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "The key of the command (UUID).",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The id of the student (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.health.v1.CheckDiagnosisDocumentResponse": {
+        "description": "It is noted.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.health.v1.CloseSafetyFlagRequest": {
         "description": "Closes a to-do.",
         "properties": {
@@ -28839,6 +28863,100 @@
         "properties": {},
         "type": "object"
       },
+      "schulkern.health.v1.DeleteDiagnosisDocumentRequest": {
+        "description": "Deletes a document.",
+        "properties": {
+          "documentId": {
+            "description": "The id of the document (UUID).",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "The key of the command (UUID).",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The id of the student (UUID).",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.health.v1.DeleteDiagnosisDocumentResponse": {
+        "description": "It is gone.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.health.v1.DiagnosisDocument": {
+        "description": "A document about the diagnoses of a child.",
+        "properties": {
+          "canDelete": {
+            "description": "The caller may delete it.",
+            "type": "boolean"
+          },
+          "canOpen": {
+            "description": "The caller may open it: the office and the coach.",
+            "type": "boolean"
+          },
+          "checkedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When the office checked it; unset while it waits."
+          },
+          "contentType": {
+            "description": "\"application/pdf\", \"image/jpeg\" or \"image/png\".",
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of the document (UUID).",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name of the file; empty for a guardian who did not send it herself, and when it does not open now.",
+            "type": "string"
+          },
+          "own": {
+            "description": "The caller sent it.",
+            "type": "boolean"
+          },
+          "size": {
+            "description": "The size in bytes.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "unreadable": {
+            "description": "It does not open now: a missing key or a damaged value. The operator is told.",
+            "type": "boolean"
+          },
+          "uploadedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it arrived."
+          },
+          "uploadedByName": {
+            "description": "Who sent it, empty for an account that is gone, and for a guardian whom a pickup restriction names, unless she did.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.health.v1.EmergencyCard": {
         "description": "The emergency card.",
         "properties": {
@@ -28904,6 +29022,131 @@
           "substitute": {
             "description": "The teacher stands in for her class teacher or coach today.",
             "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.health.v1.GetDiagnosisRequest": {
+        "description": "Asks for the diagnoses of a child.",
+        "properties": {
+          "studentId": {
+            "description": "The id of the student (UUID).",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.health.v1.GetDiagnosisResponse": {
+        "description": "What the caller reads about the diagnoses of a child.",
+        "properties": {
+          "canAgree": {
+            "description": "The caller says whether the team reads the text: a guardian.",
+            "type": "boolean"
+          },
+          "canChange": {
+            "description": "The caller changes the text, checks and deletes documents: the office.",
+            "type": "boolean"
+          },
+          "canUpload": {
+            "description": "The caller sends documents: the office and a guardian.",
+            "type": "boolean"
+          },
+          "changedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was changed last; unset while nobody has."
+          },
+          "changedByName": {
+            "description": "Who changed it last, empty for nobody, and for a guardian whom a pickup restriction names.",
+            "type": "string"
+          },
+          "consentAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When they agreed or, when it does not hold, took it back; unset when nobody ever did."
+          },
+          "consentByName": {
+            "description": "Who did; empty for a guardian whom a pickup restriction names.",
+            "type": "string"
+          },
+          "documentCount": {
+            "description": "How many documents there are.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "documents": {
+            "description": "The documents, the oldest first; empty for the team of the level, which reads only how many there are.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.health.v1.DiagnosisDocument"
+            },
+            "type": "array"
+          },
+          "documentsHandedIn": {
+            "description": "The documents have been handed in, says the office.",
+            "type": "boolean"
+          },
+          "leftOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day of the child at the school, once she has left."
+          },
+          "rowVersion": {
+            "description": "Its version; a change sends the one it saw. 0 while nobody has written any.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "student": {
+            "$ref": "#/components/schemas/schulkern.health.v1.HealthStudent",
+            "description": "Who she is."
+          },
+          "teamReads": {
+            "description": "The guardians agree that the team of the level reads the text.",
+            "type": "boolean"
+          },
+          "text": {
+            "$ref": "#/components/schemas/schulkern.health.v1.SealedText",
+            "description": "The text."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.health.v1.GetDiagnosisSettingsRequest": {
+        "description": "Asks for the settings.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.health.v1.GetDiagnosisSettingsResponse": {
+        "description": "The settings of the diagnoses.",
+        "properties": {
+          "retentionYears": {
+            "description": "How many years the diagnoses stay after a child left; 0: nothing is deleted.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "rowVersion": {
+            "description": "The version; a change sends the one it saw.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
           }
         },
         "type": "object"
@@ -29727,6 +29970,91 @@
         },
         "type": "object"
       },
+      "schulkern.health.v1.SaveDiagnosisRequest": {
+        "description": "Changes the text.",
+        "properties": {
+          "documentsHandedIn": {
+            "description": "The documents have been handed in.",
+            "type": "boolean"
+          },
+          "idempotencyKey": {
+            "description": "The key of the command (UUID).",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version on the screen.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "studentId": {
+            "description": "The id of the student (UUID).",
+            "type": "string"
+          },
+          "text": {
+            "description": "The text, at most 2000 characters.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.health.v1.SaveDiagnosisResponse": {
+        "description": "It is saved.",
+        "properties": {
+          "guardiansTold": {
+            "description": "A guardian who can sign in was told.",
+            "type": "boolean"
+          },
+          "rowVersion": {
+            "description": "The version now.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "textChanged": {
+            "description": "The text is another one than before.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.health.v1.SaveDiagnosisSettingsRequest": {
+        "description": "Changes the settings.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "The key of the command (UUID).",
+            "type": "string"
+          },
+          "retentionYears": {
+            "description": "How many years the diagnoses stay after a child left; 0: nothing is deleted.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "rowVersion": {
+            "description": "The version on the screen.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.health.v1.SaveDiagnosisSettingsResponse": {
+        "description": "They are saved.",
+        "properties": {
+          "savedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.health.v1.SaveEmergencyListSettingsRequest": {
         "description": "Changes the foot of the list.",
         "properties": {
@@ -29890,6 +30218,29 @@
             "type": "boolean"
           }
         },
+        "type": "object"
+      },
+      "schulkern.health.v1.SetDiagnosisConsentRequest": {
+        "description": "Says whether the team of the level may read the text.",
+        "properties": {
+          "agree": {
+            "description": "It may.",
+            "type": "boolean"
+          },
+          "idempotencyKey": {
+            "description": "The key of the command (UUID).",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The id of the student (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.health.v1.SetDiagnosisConsentResponse": {
+        "description": "It is noted.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.health.v1.SetEmergencyListConsentRequest": {
@@ -46501,7 +46852,7 @@
               "example": {
                 "siteId": "\u003cid from a List... answer\u003e",
                 "levelId": "\u003cid from a List... answer\u003e",
-                "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY\u003e"
+                "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY, LIST_KIND_DIAGNOSES\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SetListScopeRequest"
@@ -68932,6 +69283,592 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.health.v1.DiagnosisService/CheckDiagnosisDocument": {
+      "post": {
+        "description": "The office has looked at a document of a guardian; from then on the guardian cannot delete it any more. INVALID_ARGUMENT \"student_id\", \"document_id\" or \"idempotency_key\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"STEP_UP_REQUIRED\"; NOT_FOUND \"document\". One that was checked before is no error.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Diagnoses of a child\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature health is on; otherwise UNIMPLEMENTED.",
+        "operationId": "DiagnosisService_CheckDiagnosisDocument",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "documentId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.health.v1.CheckDiagnosisDocumentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.health.v1.CheckDiagnosisDocumentResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The office has looked at a document of a guardian; from then on the guardian cannot delete it any more.",
+        "tags": [
+          "DiagnosisService"
+        ],
+        "x-schulkern-action": "health.diagnosis.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "health",
+        "x-schulkern-profiles-row": "Diagnoses of a child",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student_id",
+          "document_id",
+          "idempotency_key",
+          "student",
+          "step_up_required",
+          "document"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.health.v1.DiagnosisService/DeleteDiagnosisDocument": {
+      "post": {
+        "description": "Deletes a document for good: the office any, a guardian her own until the office has checked it. The guardian whose document the office deletes is told. INVALID_ARGUMENT \"student_id\", \"document_id\" or \"idempotency_key\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"STEP_UP_REQUIRED\" for staff, \"checked\" for a guardian whose document was checked meanwhile; NOT_FOUND \"document\", also for the document of somebody else.\n\nRights: roles GUARDIAN, SECRETARY, SCHOOL_ADMIN (row \"Documents about the diagnoses\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature health is on; otherwise UNIMPLEMENTED.",
+        "operationId": "DiagnosisService_DeleteDiagnosisDocument",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "documentId": "\u003cid from a List... answer\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.health.v1.DeleteDiagnosisDocumentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.health.v1.DeleteDiagnosisDocumentResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Deletes a document for good: the office any, a guardian her own until the office has checked it.",
+        "tags": [
+          "DiagnosisService"
+        ],
+        "x-schulkern-action": "health.diagnosis.send",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "health",
+        "x-schulkern-profiles-row": "Documents about the diagnoses",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student_id",
+          "document_id",
+          "idempotency_key",
+          "student",
+          "step_up_required",
+          "checked",
+          "document"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.health.v1.DiagnosisService/GetDiagnosis": {
+      "post": {
+        "description": "Reads the text and the documents of a child: a guardian with custody, the coach and the office; the team of her site and level the text, while the guardians agree, and how many documents there are. INVALID_ARGUMENT \"student_id\"; PERMISSION_DENIED \"student\" for everyone else, also for an unknown student; FAILED_PRECONDITION \"STEP_UP_REQUIRED\" for staff without a second factor of the last ten minutes.\n\nRights: roles GUARDIAN, TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Diagnoses of a child\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature health is on; otherwise UNIMPLEMENTED.",
+        "operationId": "DiagnosisService_GetDiagnosis",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.health.v1.GetDiagnosisRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.health.v1.GetDiagnosisResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads the text and the documents of a child: a guardian with custody, the coach and the office; the team of her site and level the text, while the guardians agree, and how many documents there are.",
+        "tags": [
+          "DiagnosisService"
+        ],
+        "x-schulkern-action": "health.diagnosis",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "health",
+        "x-schulkern-profiles-row": "Diagnoses of a child",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student_id",
+          "student",
+          "step_up_required"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.health.v1.DiagnosisService/GetDiagnosisSettings": {
+      "post": {
+        "description": "Reads how long the diagnoses stay after a child left. PERMISSION_DENIED for everyone but the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); browser only: a key never calls it. Only while the feature health is on; otherwise UNIMPLEMENTED.",
+        "operationId": "DiagnosisService_GetDiagnosisSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.health.v1.GetDiagnosisSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.health.v1.GetDiagnosisSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads how long the diagnoses stay after a child left.",
+        "tags": [
+          "DiagnosisService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "health",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.health.v1.DiagnosisService/SaveDiagnosis": {
+      "post": {
+        "description": "Changes the text and whether the documents have been handed in: the office. An empty text removes it. The guardians with custody are told when the text changed, without it. INVALID_ARGUMENT \"student_id\", \"text\" (more than 2000 characters) or \"idempotency_key\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"STEP_UP_REQUIRED\", \"unreadable\" when the stored text does not open now, unless the operator gave it up; ABORTED \"stale\" when somebody saved meanwhile.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Diagnoses of a child\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature health is on; otherwise UNIMPLEMENTED.",
+        "operationId": "DiagnosisService_SaveDiagnosis",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "rowVersion": "\u003cnumber\u003e",
+                "text": "\u003ctext\u003e",
+                "documentsHandedIn": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.health.v1.SaveDiagnosisRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.health.v1.SaveDiagnosisResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Changes the text and whether the documents have been handed in: the office.",
+        "tags": [
+          "DiagnosisService"
+        ],
+        "x-schulkern-action": "health.diagnosis.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "health",
+        "x-schulkern-profiles-row": "Diagnoses of a child",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student_id",
+          "text",
+          "idempotency_key",
+          "student",
+          "step_up_required",
+          "unreadable",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.health.v1.DiagnosisService/SaveDiagnosisSettings": {
+      "post": {
+        "description": "Changes it. INVALID_ARGUMENT \"retention_years\" (0 to 50) or \"idempotency_key\"; PERMISSION_DENIED for everyone but the school admin; ABORTED \"stale\". One audit row.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); browser only: a key never calls it. Only while the feature health is on; otherwise UNIMPLEMENTED.",
+        "operationId": "DiagnosisService_SaveDiagnosisSettings",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "rowVersion": "\u003cnumber\u003e",
+                "retentionYears": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.health.v1.SaveDiagnosisSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.health.v1.SaveDiagnosisSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Changes it.",
+        "tags": [
+          "DiagnosisService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "health",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "retention_years",
+          "idempotency_key",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.health.v1.DiagnosisService/SetDiagnosisConsent": {
+      "post": {
+        "description": "A guardian with custody says whether the team of the level may read the text. It holds at once. INVALID_ARGUMENT \"student_id\" or \"idempotency_key\"; PERMISSION_DENIED \"student\". Saying again what holds already changes nothing.\n\nRights: roles GUARDIAN (row \"Diagnoses of a child\" of PROFILES §3); browser only: a key never calls it. Only while the feature health is on; otherwise UNIMPLEMENTED.",
+        "operationId": "DiagnosisService_SetDiagnosisConsent",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "agree": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.health.v1.SetDiagnosisConsentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.health.v1.SetDiagnosisConsentResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "A guardian with custody says whether the team of the level may read the text.",
+        "tags": [
+          "DiagnosisService"
+        ],
+        "x-schulkern-action": "health.diagnosis.agree",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "health",
+        "x-schulkern-profiles-row": "Diagnoses of a child",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student_id",
+          "idempotency_key",
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.health.v1.EmergencyListService/DecideImportantInfoReport": {
       "post": {
         "description": "The office confirms a report, then its text holds, or does not take it over; whoever reported it is told. INVALID_ARGUMENT \"student_id\" or \"idempotency_key\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"STEP_UP_REQUIRED\", \"unreadable\" when the report does not open now (nothing is taken over or thrown away unread, unless the operator gave it up) or when it confirms and the text it replaces does not; ABORTED \"stale\" when the report or the text is another one than on the screen.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Important information of a child\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature health is on; otherwise UNIMPLEMENTED.",
@@ -78675,6 +79612,10 @@
     {
       "description": "The RPCs of schulkern.account.v1.DeviceService.",
       "name": "DeviceService"
+    },
+    {
+      "description": "The RPCs of schulkern.health.v1.DiagnosisService.",
+      "name": "DiagnosisService"
     },
     {
       "description": "The RPCs of schulkern.core.v1.EmergencyContactService.",

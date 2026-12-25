@@ -190,6 +190,10 @@ func (s *Service) Denied(ctx context.Context, p session.Principal, fullMethod st
 		field = FieldNote
 	case "GetImportantInfo", methodSaveInfo, methodReportInfo, methodDecideInfo, methodListConsent:
 		field = importantinfo.Field
+	case "GetDiagnosis", "SaveDiagnosis", "SetDiagnosisConsent":
+		field = FieldDiagnosis
+	case "CheckDiagnosisDocument", "DeleteDiagnosisDocument", "OpenDiagnosisDocument":
+		field = fieldDocuments
 	case "GetHealthSummary":
 		return // the allergies are no health tier
 	}

@@ -118,6 +118,20 @@ a{color:inherit}
           <p class="sk-xs sk-muted sk-num" style="margin: 0">Zugestimmt am 11.01.2027 von Mirjam Keller. Du kannst die Zustimmung jederzeit zurückziehen.</p>
         </section>
 
+        <!-- The diagnoses: the text of the school, the documents the guardian sends, and the consent for the team of the level (slice 9B.17). -->
+        <section class="sk-card sk-vstack" aria-labelledby="hp-t-dg">
+          <h2 class="sk-h3" id="hp-t-dg">Diagnosen</h2>
+          <p class="sk-sm sk-muted" style="margin: 0">Das weiss die Schule über Diagnosen von Leo Keller, zum Beispiel eine Abklärung und was im Alltag hilft. Den Text schreibt das Sekretariat.</p>
+          <p style="margin: 0">Legasthenie, Abklärung im Mai</p>
+          <p class="sk-sm" style="margin: 0">Dokumente abgegeben: Ja</p>
+          <h3 class="sk-h3" style="margin: 0">Dokumente</h3>
+          <div class="sk-card" style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px; box-shadow: none"><strong>Abklärung Legasthenie.pdf</strong><span class="sk-xs sk-muted sk-num">11.01.2027 von Mirjam Keller, 340 KB</span><span class="sk-chip sk-chip--accent">Angekommen, wird geprüft</span><button type="button" class="sk-btn">Löschen</button></div>
+          <button type="button" class="sk-btn" style="align-self: flex-start">Dokument hochladen</button>
+          <p class="sk-xs sk-muted" style="margin: 0">PDF oder Foto (JPG, PNG), höchstens 20 MB. Schulleitung, Sekretariat und Coach können es öffnen. Bis es geprüft ist, kannst du es selbst löschen. Danach löscht es die Schule: Schreib ihr eine Nachricht.</p>
+          <label class="sk-check"><input type="checkbox" checked><span>Alle Lehr- und Betreuungspersonen der Stufe dürfen den Text über Leo Keller lesen.</span></label>
+          <p class="sk-xs sk-muted sk-num" style="margin: 0">Zugestimmt am 11.01.2027 von Mirjam Keller. Du kannst die Zustimmung jederzeit zurückziehen.</p>
+        </section>
+
         <section class="sk-card sk-vstack" aria-labelledby="hp-t-cont">
           <h2 class="sk-h3" id="hp-t-cont">Notfallkontakte</h2>
           <sc-if value="{{noWait}}" hint-placeholder-val="{{ true }}">

@@ -15,7 +15,7 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 
 ## 1. Numbers (Keep Current)
 
-303 requirements (268 MUST · 30 SHOULD · 5 COULD) · 15 personas · 19 journeys with 1291 steps · 30 ADRs. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
+305 requirements (270 MUST · 30 SHOULD · 5 COULD) · 15 personas · 19 journeys with 1298 steps · 30 ADRs. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
 
 ## 2. What to Read
 
@@ -116,9 +116,10 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 
 **Security & privacy**
 - Authorization only via `internal/core/authz` (deny by default; role + relationship facts + `device_scope`), tested against PROFILES §3. A refusal it decides reaches the feature through `Registrar.OnDenied`; the health tier logs it.
-- **Health tier** (health profiles, the important information of a child, support plans, medication, incident details): `AES-256-GCM`, `AAD = student_id ":" field_name`, `key_version`; every access through `audit.append(...)` into the separately owned `audit` schema. *Notfall* opens the emergency card without a second factor: on the paired care tablet for the day's roster (logged with the device), on the phone of a teacher on duty for any child at school today, and tells the guardians neutrally (ADR-18, `REQ-CUST-GOV-004`).
+- **Health tier** (health profiles, the important information of a child, her diagnoses, support plans, medication, incident details): `AES-256-GCM`, `AAD = student_id ":" field_name`, `key_version`; every access through `audit.append(...)` into the separately owned `audit` schema. *Notfall* opens the emergency card without a second factor: on the paired care tablet for the day's roster (logged with the device), on the phone of a teacher on duty for any child at school today, and tells the guardians neutrally (ADR-18, `REQ-CUST-GOV-004`).
 - Whoever a pickup restriction names learns nothing about where the child is, in no role, and what a guardian it names reports waits for the office (`REQ-CUST-SAFE-012`). It is enforced in front of every call (`people.Keeper`): her reads run on a connection where the child is not there, a request that names the child ends with `PERMISSION_DENIED` `student`, and a new RPC is closed until `authz.OpenToNamed` lists it with a reason; the walk of `UJ-10.E50` calls every RPC in every role. So no query names the schema `public`, and `GROUP BY` lists every column that is read (a view has no key).
 - Staff read about their own child, and about a child a pickup restriction keeps from them, only what they read as a guardian (`people.OwnChildren`).
+- **Documents of a child** (`core/documents`, `REQ-CUST-GOV-073`): a file is sealed while it arrives, under a key of its own that stands with its name as one sealed value in the row (`AAD = student_id ":" document_id`), so `rotate-keys` never touches a file; the feature that keeps a shelf decides who sends, reads, checks and deletes, and writes the access log.
 - Diet/allergen tags are a consent-gated projection in core, not health tier.
 - `users.roles` holds the fixed roles of today; a first or last day stands in `role_terms`, and every read that decides who somebody is goes through `roles_at`. *Schulleitung*, *Finanzen* and *Datenschutz* are given by the school admin alone (`authz.AdminOnlyRoles`). An own role of the school narrows a fixed one inside `authz` and never sets its bit ([ADR-30](docs/DECISIONS.md)).
 - **Logins for external services** (`logins`, [ADR-07](docs/DECISIONS.md)): the school gives these passwords out and must be able to read them, so every value is sealed with `AAD = student_id ":" service_id "/" field_id` and never leaves in a list, event, email, notice, export, log line, stored answer or address; one RPC uncovers one service of one child and writes one entry of `login_log`, after `auth.Confirmed` (second factor ≤ 10 min, a person without one a sign-in ≤ 10 min). The rights are one function, asked at the moment of every call. An API key reaches none of them.

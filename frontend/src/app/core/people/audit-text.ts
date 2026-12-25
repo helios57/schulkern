@@ -163,6 +163,8 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   // Slice 9B.7: the coach list and the role coach.
   EMERGENCY_LIST_PRINTED: 'people.trail.action.EMERGENCY_LIST_PRINTED',
   EMERGENCY_LIST_SETTINGS_CHANGED: 'people.trail.action.EMERGENCY_LIST_SETTINGS_CHANGED',
+  DIAGNOSES_PRINTED: 'people.trail.action.DIAGNOSES_PRINTED',
+  DIAGNOSIS_SETTINGS_CHANGED: 'people.trail.action.DIAGNOSIS_SETTINGS_CHANGED',
   COACH_LIST_PRINTED: 'people.trail.action.COACH_LIST_PRINTED',
   NUMBER_LIST_PRINTED: 'people.trail.action.NUMBER_LIST_PRINTED',
   COACH_ROLE_SET: 'people.trail.action.COACH_ROLE_SET',
@@ -301,6 +303,7 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
     actions: [
       'SETTINGS_CHANGED',
       'EMERGENCY_LIST_SETTINGS_CHANGED',
+      'DIAGNOSIS_SETTINGS_CHANGED',
       'LOGIN_SERVICE_CHANGED',
       'SCHOOL_DATE_CHANGED',
       'STAFF_PLACES_CHANGED',
@@ -321,6 +324,7 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
       'CLASS_LIST_PRINTED',
       'COACH_LIST_PRINTED',
       'EMERGENCY_LIST_PRINTED',
+      'DIAGNOSES_PRINTED',
       'NUMBER_LIST_PRINTED',
       'ENROLMENTS_EXPORTED',
       'CALENDAR_EXPORTED',

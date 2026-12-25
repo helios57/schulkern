@@ -26,12 +26,22 @@ import (
 type Column struct {
 	Table, ID, Column  string
 	Field, FieldColumn string
+	// Label is what the access log and the outputs call the values where FieldColumn says only which one it is, like the ID of a document.
+	Label string
 	// Health marks the health tier: its rotation is an entry of the access log.
 	Health bool
 }
 
 // Name is table.column.
 func (c Column) Name() string { return c.Table + "." + c.Column }
+
+// called is the name of a field for the access log.
+func (c Column) called(field string) string {
+	if c.Label != "" {
+		return c.Label
+	}
+	return field
+}
 
 // sql are the quoted parts of a statement about the column: row names one value by $1 and $2.
 func (c Column) sql() (table, id, column, field, row string) {
@@ -215,7 +225,7 @@ func count(list []closed) string {
 
 // of is what an output calls the values of a field: table.column, and the field where one column holds several.
 func (c Column) of(field string) string {
-	if c.FieldColumn != "" {
+	if c.FieldColumn != "" && c.Label == "" {
 		return c.Name() + " (" + field + ")"
 	}
 	return c.Name()
@@ -241,7 +251,7 @@ func (x closed) log(ctx context.Context, db DB, now time.Time) error {
 	if !x.column.Health {
 		return nil
 	}
-	e := accesslog.Entry{At: now, Role: "SYSTEM", Action: accesslog.Failed, Fields: []string{x.at.Field}, Purpose: "KEY_ROTATION"}
+	e := accesslog.Entry{At: now, Role: "SYSTEM", Action: accesslog.Failed, Fields: []string{x.column.called(x.at.Field)}, Purpose: "KEY_ROTATION"}
 	if x.column.ID == "student_id" {
 		e.Student = x.at.ID
 	}
@@ -291,7 +301,7 @@ func rotate(ctx context.Context, db DB, keys *crypto.Keys, now time.Time, c Colu
 	var name string
 	var n int
 	if _, err := pgx.ForEachRow(lost, []any{&name, &n}, func() error {
-		r.GivenUp[c.of(name)] = n
+		r.GivenUp[c.of(name)] += n
 		return nil
 	}); err != nil {
 		return r, err
@@ -314,12 +324,12 @@ func rotate(ctx context.Context, db DB, keys *crypto.Keys, now time.Time, c Colu
 			return r, nil
 		}
 		for _, x := range values {
-			if c.Health && !noted[x.Field] {
-				e := accesslog.Entry{At: now, Role: "SYSTEM", Action: accesslog.Update, Fields: []string{x.Field}, Purpose: "KEY_ROTATION"}
+			if name := c.called(x.Field); c.Health && !noted[name] {
+				e := accesslog.Entry{At: now, Role: "SYSTEM", Action: accesslog.Update, Fields: []string{name}, Purpose: "KEY_ROTATION"}
 				if _, err := accesslog.Append(ctx, db, e); err != nil {
 					return r, err
 				}
-				noted[x.Field] = true
+				noted[name] = true
 			}
 			done, err := one(ctx, db, keys, x, `SELECT `+column+` FROM `+table+row, `UPDATE `+table+` SET `+column+` = $3`+row+` AND `+column+` = $4`)
 			switch {

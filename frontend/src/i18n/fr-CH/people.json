@@ -1376,5 +1376,10 @@
   "restricted.anyway": "Vérifié, enregistrer quand même",
   "rights.restriction.unknown": "Impossible de charger s’il existe une interdiction de venir chercher l’enfant. Recharge la page avant de décider quoi que ce soit.",
   "dashboard.restricted": "Interdiction de venir chercher : un compte porte le nom de la personne",
-  "dashboard.restricted.hint": "Clarifie s’il s’agit de la même personne."
+  "dashboard.restricted.hint": "Clarifie s’il s’agit de la même personne.",
+  "audit.list.diagnoses": "Diagnostics imprimés",
+  "audit.diagnoses.years": "suppression après {n} ans",
+  "audit.diagnoses.never": "ne rien supprimer",
+  "trail.action.DIAGNOSES_PRINTED": "Diagnostics en PDF",
+  "trail.action.DIAGNOSIS_SETTINGS_CHANGED": "Paramètres des diagnostics"
 }

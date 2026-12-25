@@ -1,0 +1,194 @@
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1">{{ i18n.t('health.diagnoses.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('health.diagnoses.what') }}</p>
+  </div>
+  @if (admin() && !left()) {
+    <div class="sk-actions">
+      <button
+        skButton
+        variant="primary"
+        [disabled]="printing() || shown().length === 0"
+        [attr.aria-busy]="printing() ? 'true' : null"
+        (click)="print()"
+        data-e2e="diagnoses.pdf"
+      >
+        <sk-icon name="download" />{{ i18n.t('health.diagnoses.pdf') }}
+      </button>
+    </div>
+  }
+</header>
+
+<sk-people-tabs />
+
+<div role="status">
+  @if (printed(); as text) {
+    <p class="sk-sm sk-m0" data-e2e="diagnoses.printed">{{ text }}</p>
+  }
+</div>
+@if (notPrinted()) {
+  <p class="sk-error sk-m0" role="alert" data-e2e="diagnoses.notPrinted">{{ i18n.t('lists.notPrinted') }}</p>
+}
+@if (failed()) {
+  <div class="sk-vstack">
+    <p class="sk-error sk-m0" role="alert" data-e2e="diagnoses.failed">{{ i18n.t('lists.failed') }}</p>
+    <button skButton class="sk-self-start" (click)="open()" data-e2e="diagnoses.retry">
+      {{ i18n.t('health.retry') }}
+    </button>
+  </div>
+}
+@if (old()) {
+  <div class="sk-banner" role="status" data-e2e="diagnoses.old">
+    <sk-icon name="alert" />
+    <div class="sk-grow sk-min0 sk-vstack sk-vstack--tight">
+      <span>{{ i18n.t('health.list.old') }}</span>
+      <button skButton class="sk-self-start" (click)="open()" data-e2e="diagnoses.reload">
+        {{ i18n.t('health.list.reload') }}
+      </button>
+    </div>
+  </div>
+}
+
+@if (list(); as l) {
+  @if (waiting().length > 0) {
+    <section class="sk-card sk-vstack" aria-labelledby="ds-waiting" data-e2e="diagnoses.waiting">
+      <h2 class="sk-h3 sk-m0" id="ds-waiting">{{ i18n.t('health.diagnoses.waiting') }}</h2>
+      <div class="sk-list">
+        @for (r of waiting(); track r.student?.id) {
+          <a [routerLink]="['/lists/diagnoses', r.student?.id]" data-e2e="diagnoses.waiting.child">
+            <sk-icon name="file" />
+            <span class="sk-list-main"
+              ><span class="sk-list-title">{{ name(r) }}</span
+              ><span class="sk-list-meta">{{
+                i18n.t(r.waiting === 1 ? 'health.diagnoses.waiting.one' : 'health.diagnoses.waiting.other', {
+                  n: r.waiting,
+                })
+              }}</span></span
+            >
+            <sk-icon name="chevron" />
+          </a>
+        }
+      </div>
+    </section>
+  }
+  @if (admin()) {
+    <label class="sk-check"
+      ><input
+        type="checkbox"
+        [checked]="left()"
+        (change)="left.set(checked($event))"
+        data-e2e="diagnoses.left"
+      /><span>{{ i18n.t('health.diagnoses.left') }}</span></label
+    >
+  }
+  @if (!left()) {
+    <sk-place-filter
+      [sites]="l.head.sites"
+      [levels]="l.head.levels"
+      [pairs]="rows()"
+      [choice]="choice()"
+      [attr.data-kept]="kept.saved()"
+      (picked)="kept.pick($event)"
+    >
+      @if (classes().length > 1 || classId()) {
+        <sk-field class="sk-place-pick" [label]="i18n.t('lists.col.class')">
+          <select skInput (change)="pickClass(value($event))" data-e2e="diagnoses.class">
+            <option value="" [selected]="classId() === ''">{{ i18n.t('health.list.allClasses') }}</option>
+            @for (c of classes(); track c.id) {
+              <option [value]="c.id" [selected]="classId() === c.id">{{ c.name }}</option>
+            }
+          </select>
+        </sk-field>
+      }
+    </sk-place-filter>
+  }
+  <sk-field [label]="i18n.t('health.diagnoses.search')">
+    <input
+      skInput
+      type="search"
+      autocomplete="off"
+      [value]="search()"
+      (input)="search.set(value($event))"
+      data-e2e="diagnoses.search"
+    />
+  </sk-field>
+  @if (!left()) {
+    <label class="sk-check"
+      ><input
+        type="checkbox"
+        [checked]="missing()"
+        (change)="missing.set(checked($event))"
+        data-e2e="diagnoses.missing"
+      /><span>{{ i18n.t('health.diagnoses.missing') }}</span></label
+    >
+  }
+  @if (kept.failed()) {
+    <p class="sk-error sk-m0" role="alert" data-e2e="diagnoses.notKept">{{ i18n.t('lists.notKept') }}</p>
+  }
+  @if (l.without.length > 0) {
+    <p class="sk-sm sk-muted sk-m0" data-e2e="diagnoses.without">
+      {{ i18n.t('health.diagnoses.without', { names: l.without.join(', ') }) }}
+    </p>
+  }
+  @if ((left() ? gone() : rows()).length === 0) {
+    <div class="sk-empty" data-e2e="diagnoses.none">
+      <sk-icon name="shield" />
+      <div>
+        {{
+          i18n.t(
+            left() ? 'health.diagnoses.none.left' : office() ? 'health.diagnoses.none.office' : 'health.diagnoses.none'
+          )
+        }}
+      </div>
+    </div>
+  } @else {
+    <p class="sk-sm sk-muted sk-num sk-m0" role="status" data-e2e="diagnoses.count">{{ count() }}</p>
+    @if (shown().length === 0) {
+      <div class="sk-empty" data-e2e="diagnoses.empty">
+        <sk-icon name="search" />
+        <div>{{ i18n.t('lists.notFound') }}</div>
+        <button skButton (click)="showAll()" data-e2e="diagnoses.showAll">{{ i18n.t('lists.showAll') }}</button>
+      </div>
+    } @else {
+      <ul class="sk-el">
+        @for (r of shown(); track r.student?.id) {
+          <li data-e2e="diagnoses.child">
+            <div class="sk-cluster">
+              @if (r.own) {
+                <span class="sk-lp-name" data-e2e="diagnoses.name">{{ name(r) }}</span>
+              } @else {
+                <a class="sk-lp-name" [routerLink]="['/lists/diagnoses', r.student?.id]" data-e2e="diagnoses.name">{{
+                  name(r)
+                }}</a>
+              }
+              <span class="sk-xs sk-muted sk-num" data-e2e="diagnoses.place">{{
+                r.leftOn ? i18n.t('health.diagnosis.left', { date: date(r.leftOn) }) : r.student?.className
+              }}</span>
+            </div>
+            @if (r.text?.unreadable) {
+              <p class="sk-error sk-m0" data-e2e="diagnoses.unreadable">{{ i18n.t(closedKey(r.text)) }}</p>
+            } @else if (r.text?.text) {
+              <p class="sk-hp-text sk-wrap-anywhere sk-m0" data-e2e="diagnoses.text">{{ r.text?.text }}</p>
+            }
+            <div class="sk-cluster">
+              <span skChip [tone]="r.documentsHandedIn ? 'ok' : 'neutral'" data-e2e="diagnoses.handedIn"
+                ><sk-icon [name]="r.documentsHandedIn ? 'check' : 'clock'" />{{
+                  i18n.t(r.documentsHandedIn ? 'health.diagnosis.handedIn.yes' : 'health.diagnosis.handedIn.no')
+                }}</span
+              >
+              <span class="sk-xs sk-muted sk-num" data-e2e="diagnoses.documents">{{ documents(r) }}</span>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  }
+} @else if (shut()) {
+  <div class="sk-empty" data-e2e="diagnoses.shut">
+    <sk-icon name="lock" />
+    <div>{{ i18n.t('health.list.shut') }}</div>
+    <button skButton variant="primary" (click)="open()" data-e2e="diagnoses.open">
+      {{ i18n.t('health.list.open') }}
+    </button>
+  </div>
+}

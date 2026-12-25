@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Diagnosen eines Kindes</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{me}}"><span class="sk-avatar" aria-hidden="true">{{init}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{me}}</strong><span class="sk-xs sk-muted">{{role}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{init}}</span><span><strong>{{me}}</strong><span class="sk-xs sk-muted">{{role}}</span></span></div>
+
+    <main class="sk-main">
+    <header class="sk-pagehead"><div><a class="sk-btn sk-btn--ghost sk-btn--flush" href="Diagnoses.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Diagnosen</a><h1 class="sk-h1">Leo Keller</h1></div></header>
+    <sc-if value="{{denied}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-empty"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/></svg><div>Zu diesem Kind kannst du hier nichts lesen.</div></div>
+    </sc-if>
+    <sc-if value="{{shut}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-empty"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/></svg><div>Hier stehen Gesundheitsangaben. Bestätige zuerst, dass du es bist.</div><button type="button" class="sk-btn sk-btn--primary">Anzeigen</button></div>
+    </sc-if>
+    <sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+      <section class="sk-card" style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px">
+        <h2 class="sk-h3" style="margin: 0">Diagnosen</h2>
+        <sc-if value="{{edit}}" hint-placeholder-val="{{ false }}"><div style="align-self: stretch; display: flex; flex-direction: column; gap: 10px"><label class="sk-field"><span class="sk-label">Diagnosen</span><textarea class="sk-input" rows="6">Legasthenie, Abklärung im Mai</textarea><span class="sk-help">Zum Beispiel die Diagnose, wer sie wann gestellt hat und was das Kind im Schulalltag braucht.</span></label><label class="sk-check"><input type="checkbox" checked><span>Dokumente abgegeben</span></label><div class="sk-actions"><button type="button" class="sk-btn">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary">Speichern</button></div></div></sc-if>
+        <sc-if value="{{read}}" hint-placeholder-val="{{ true }}"><p style="margin: 0">Legasthenie, Abklärung im Mai</p><p class="sk-xs sk-muted sk-num" style="margin: 0">Geändert am 11.01.2027 von Andrea Brunner</p><p class="sk-sm" style="margin: 0">Dokumente abgegeben: Ja</p></sc-if>
+        <sc-if value="{{closed}}" hint-placeholder-val="{{ false }}"><p class="sk-error" style="margin: 0">Der Text lässt sich zurzeit nicht öffnen. Der Betrieb der Schule ist informiert.</p></sc-if>
+        <sc-if value="{{mayEdit}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Bearbeiten</button></sc-if>
+        <h3 class="sk-h3" style="margin: 0">Dokumente</h3>
+        <sc-if value="{{files}}" hint-placeholder-val="{{ true }}"><div style="align-self: stretch">
+        <div class="sk-card" style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px; box-shadow: none">
+          <div style="display: flex; gap: 8px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span><strong style="display: block">Abklärung Legasthenie.pdf</strong><span class="sk-xs sk-muted sk-num">11.01.2027 von Mirjam Keller, 340 KB</span></span></div>
+          <sc-if value="{{waits}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/></svg>Angekommen, wird geprüft</span></sc-if>
+          <sc-if value="{{checked}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Geprüft am 11.01.2027</span></sc-if>
+          <div class="sk-actions"><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Öffnen</button><sc-if value="{{check}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn sk-btn--primary">Als geprüft markieren</button></sc-if><sc-if value="{{office}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>Löschen</button></sc-if></div>
+          <sc-if value="{{sure}}" hint-placeholder-val="{{ false }}"><div class="sk-sheet" style="display: flex; flex-direction: column; gap: 10px; align-self: stretch"><p style="margin: 0">Das Dokument wird endgültig gelöscht.</p><div class="sk-actions"><button type="button" class="sk-btn">Abbrechen</button><button type="button" class="sk-btn sk-btn--danger">Endgültig löschen</button></div></div></sc-if>
+        </div></div></sc-if>
+        <sc-if value="{{team}}" hint-placeholder-val="{{ false }}"><p class="sk-sm sk-muted" style="margin: 0">1 Dokument abgelegt</p></sc-if>
+        <sc-if value="{{office}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Dokument hochladen</button><p class="sk-xs sk-muted" style="margin: 0">PDF oder Foto (JPG, PNG), höchstens 20 MB.</p><p class="sk-xs sk-muted" style="margin: 0">Die Eltern sind einverstanden, dass die Lehr- und Betreuungspersonen der Stufe den Text lesen.</p></sc-if>
+      </section>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"Sekretariat","options":["Sekretariat","bearbeiten","geprüft","löschen","Coach","Team der Stufe","nicht lesbar","kein Recht","noch nicht bestätigt"],"section":"Zustand"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const z = this.props.zustand ?? 'Sekretariat';
+    const office = !['Coach', 'Team der Stufe', 'kein Recht', 'noch nicht bestätigt'].includes(z);
+    const edit = z === 'bearbeiten', closed = z === 'nicht lesbar', team = z === 'Team der Stufe', checked = z === 'geprüft' || z === 'Coach';
+    return Object.assign(this.look(), { me: 'Karin Tobler', init: 'KT', role: 'Schulleitung', denied: z === 'kein Recht', shut: z === 'noch nicht bestätigt', open: z !== 'kein Recht' && z !== 'noch nicht bestätigt',
+      edit: edit, closed: closed, read: !edit && !closed, mayEdit: office && !edit && !closed, team: team, files: !team, office: office, checked: checked, waits: !checked,
+      check: office && !checked, sure: z === 'löschen' });
+  }
+
+  look() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    return { hue: this.props.hue ?? 220, scheme: mode === 'dark' ? 'dark' : 'light', contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 900px' };
+  }
+}
+</script>
+</body>
+</html>

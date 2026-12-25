@@ -187,6 +187,7 @@ var openAnswers = map[string]map[string]string{
 	"/schulkern.epochs.v1.EvaluationService/SaveOfferingFeedback":      {markModule: "the offering itself, without her"},
 	"/schulkern.meals.v1.MenuService/SaveMenuWeek":                     {"2026-12-02": "a day of the menu of the school"},
 	"/schulkern.health.v1.EmergencyListService/GetImportantInfo":       {markInfo: "what the team must know in an emergency, without who else wrote it"},
+	"/schulkern.health.v1.DiagnosisService/GetDiagnosis":               {markInfo: "what he reads as a guardian with custody, without who else wrote it", markChild: "his own child, by name", "ID": "his own child"},
 	"/schulkern.core.v1.FamilyService/ListMyChildren":                  {markChild: "his own child, by name", "ID": "his own child, by name"},
 	"/schulkern.core.v1.ChoreService/ListFamilyChores":                 {markChild: "the chores of his own child, no day and no place", "ID": "the chores of his own child"},
 	"/schulkern.account.v1.AccountService/ListNotifications":           {"ID": "his own rights link to the child"},
@@ -413,6 +414,11 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		len(scanAll(paper, []string{markInfo})) == 0 {
 		t.Fatalf("the emergency list: %d %q", code, msg)
 	}
+	// Her diagnosis, a document about it and the consent for the team of her level.
+	unary(t, karin, "/schulkern.health.v1.DiagnosisService/SaveDiagnosis", &healthv1.SaveDiagnosisRequest{IdempotencyKey: key(), StudentId: w.mael, Text: markInfo}, &healthv1.SaveDiagnosisResponse{})
+	unary(t, sandra, "/schulkern.health.v1.DiagnosisService/SetDiagnosisConsent", &healthv1.SetDiagnosisConsentRequest{IdempotencyKey: key(), StudentId: w.mael, Agree: true}, &healthv1.SetDiagnosisConsentResponse{})
+	w.exec(`INSERT INTO student_documents (document_id, student_id, shelf, info_sealed, file_sha256, content_type, size_bytes, by_family, uploaded_by, uploaded_at)
+		VALUES (uuidv7(), $1::uuid, 'DIAGNOSES', decode(repeat('01', 40), 'hex'), repeat('0', 64), 'application/pdf', 1, true, $2::uuid, '2026-10-01')`, w.mael, w.sandraUser)
 	// The overview of the week plans is on for every level, and a date of the school is for hers.
 	w.exec(`INSERT INTO plan_overview_levels (level_id, enabled, updated_at) SELECT level_id, true, '2026-10-01' FROM school_levels ON CONFLICT (level_id) DO UPDATE SET enabled = true`)
 	w.exec(`WITH d AS (INSERT INTO school_dates (academic_year_id, kind_id, title, first_day, last_day) SELECT (SELECT academic_year_id FROM academic_years WHERE period @> date '2026-11-16'),
@@ -454,8 +460,9 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		"absence_id":       one(`SELECT absence_id::text FROM absences WHERE note = 'ZMARKABSENCE'`), "route_id": {line.Route.Id}, "service_id": {service}, "field_id": {field}, "field_ids": {field},
 		"category_id": one(`SELECT category_id::text FROM absence_categories WHERE builtin = 'ILLNESS'`), "list_id": {w.text(`SELECT student_level_id($1::uuid, '2026-11-16', '2026-11-16')::text`, w.mael), ""}, "role_id": one(`SELECT role_id::text FROM contact_roles ORDER BY 1 LIMIT 1`), "thread_id": one(`SELECT thread_id::text FROM threads WHERE topic = 'ZMARKTHREAD'`),
 		"driver_user_id": {w.userID(seed.Beat)}, "co_teacher_id": {""}, "responsible_user_id": {lukasID}, "reader_user_id": {lukasID}, "seen_user_id": {""}, "date_ids": one(`SELECT date_id::text FROM school_dates WHERE title = 'Stufenabend'`), "date_id": one(`SELECT date_id::text FROM school_dates WHERE title = 'Stufenabend'`),
-		"print_id":  one(`SELECT print_id::text FROM emergency_list_prints`),
-		"level_ids": one(`SELECT student_level_id($1::uuid, '2026-11-16', '2026-11-16')::text`, w.mael),
+		"print_id":    one(`SELECT print_id::text FROM emergency_list_prints`),
+		"document_id": one(`SELECT document_id::text FROM student_documents`),
+		"level_ids":   one(`SELECT student_level_id($1::uuid, '2026-11-16', '2026-11-16')::text`, w.mael),
 	}
 	w.ids["visit_id"] = one(`INSERT INTO visits (day, parts, first_name, last_name, eats, updated_at) VALUES ('2026-11-20', B'100', 'Karl', 'Rundgang', false, '2026-11-01') RETURNING visit_id::text`)
 	// Nothing of these exists about the child here; the walk names nobody with them.

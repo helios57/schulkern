@@ -96,6 +96,8 @@ var withoutKey = map[string]string{
 	"/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport":      noPupil,
 	"/schulkern.epochs.v1.CatalogImportService/DryRunCatalogImport":     noPupil,
 	"/schulkern.events.v1.EventService/Subscribe":                       "the stream asks by itself (core/events)",
+	"/schulkern.health.v1.DiagnosisService/OpenDiagnosisDocument":       asks,
+	"/schulkern.health.v1.DiagnosisService/PrintDiagnoses":              asks,
 	"/schulkern.health.v1.EmergencyListService/PrintEmergencyList":      asks,
 	"/schulkern.health.v1.HealthAccessLogService/CheckAccessLog":        noPupil,
 	"/schulkern.health.v1.HealthService/OpenEmergencyCard":              asks,

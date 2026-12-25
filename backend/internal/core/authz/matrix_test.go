@@ -199,8 +199,19 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.health.v1.EmergencyListService/PrintEmergencyList":        listReaders,
 	"/schulkern.health.v1.EmergencyListService/GetEmergencyListSettings":  schoolAdmin,
 	"/schulkern.health.v1.EmergencyListService/SaveEmergencyListSettings": schoolAdmin,
-	"/schulkern.health.v1.HealthAccessLogService/ListHealthAccess":        dpoOnly,
-	"/schulkern.health.v1.HealthAccessLogService/CheckAccessLog":          dpoOnly,
+	// The diagnoses of the children (slice 9B.17; UJ-06.E83).
+	"/schulkern.health.v1.DiagnosisService/GetDiagnosis":            diagnosisReaders,
+	"/schulkern.health.v1.DiagnosisService/SaveDiagnosis":           office,
+	"/schulkern.health.v1.DiagnosisService/SetDiagnosisConsent":     guardianOnly,
+	"/schulkern.health.v1.DiagnosisService/CheckDiagnosisDocument":  office,
+	"/schulkern.health.v1.DiagnosisService/DeleteDiagnosisDocument": diagnosisSenders,
+	"/schulkern.health.v1.DiagnosisService/OpenDiagnosisDocument":   personReaders,
+	"/schulkern.health.v1.DiagnosisService/ListDiagnoses":           listReaders,
+	"/schulkern.health.v1.DiagnosisService/PrintDiagnoses":          schoolAdmin,
+	"/schulkern.health.v1.DiagnosisService/GetDiagnosisSettings":    schoolAdmin,
+	"/schulkern.health.v1.DiagnosisService/SaveDiagnosisSettings":   schoolAdmin,
+	"/schulkern.health.v1.HealthAccessLogService/ListHealthAccess":  dpoOnly,
+	"/schulkern.health.v1.HealthAccessLogService/CheckAccessLog":    dpoOnly,
 	// The dates of the school year: R everyone, which of them the service decides; ✓ UP-09 alone; the letters: UP-09, UP-12.
 	"/schulkern.core.v1.SchoolDatesService/ListSchoolDates":    everyone,
 	"/schulkern.core.v1.SchoolDatesService/SaveSchoolDate":     schoolAdmin,
@@ -818,6 +829,15 @@ var (
 	// importantReaders: a guardian with custody, the coach, the office; listReaders: the teachers, the care staff, the office.
 	importantReaders = map[string]bool{
 		"nobody": false, "UP-01": true, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+		"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
+	}
+	// diagnosisReaders: a guardian with custody, the teachers and the care staff of the level, the office; diagnosisSenders: a guardian and the office.
+	diagnosisReaders = map[string]bool{
+		"nobody": false, "UP-01": true, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+		"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
+	}
+	diagnosisSenders = map[string]bool{
+		"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
 		"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 	}
 	listReaders = map[string]bool{

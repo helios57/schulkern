@@ -3,6 +3,7 @@ package health_test
 import (
 	"context"
 	"log/slog"
+	"net/http"
 	"sync/atomic"
 	"testing"
 
@@ -12,6 +13,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/core/duty"
+	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/health"
 	healthv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/health/v1"
 )
@@ -57,10 +59,7 @@ func TestEveryStatementFails(t *testing.T) {
 	}
 	flag := func() string { return s.text(`SELECT flag_id::text FROM vital_interest_flags WHERE closed_at IS NULL`) }
 	// The calls in the order of a story: each one finds what the one before it left.
-	for _, call := range []struct {
-		name string
-		do   func() error
-	}{
+	everyStatement(t, fault, state, []faulted{
 		{"GetHealthProfile", func() error {
 			_, err := svc.GetHealthProfile(mirjam, &healthv1.GetHealthProfileRequest{StudentId: s.leo})
 			return err
@@ -134,7 +133,19 @@ func TestEveryStatementFails(t *testing.T) {
 			}
 			return nil
 		}},
-	} {
+	})
+}
+
+// faulted is a call whose statements fail one after the other.
+type faulted struct {
+	name string
+	do   func() error
+}
+
+// everyStatement runs each call as often as it has statements, with another one failing each time, and at last with all of them.
+func everyStatement(t *testing.T, fault *trip, state func() string, calls []faulted) {
+	t.Helper()
+	for _, call := range calls {
 		for n := int64(1); ; n++ {
 			before := state()
 			fault.n.Store(n)
@@ -158,4 +169,62 @@ func TestEveryStatementFails(t *testing.T) {
 			}
 		}
 	}
+}
+
+// The same for the diagnoses: no answer without its entry of the access log, no text without the guardians being told, and no file left without its row
+// or a row without its file.
+func TestEveryStatementFails_diagnoses(t *testing.T) {
+	t.Parallel()
+	d := newDesk(t)
+	andrea, karin, mirjam, lukas := d.as("Andrea Brunner"), d.as("Karin Tobler"), d.as("Mirjam Keller"), d.as("Lukas Meier")
+	fault := &trip{}
+	cfg := d.pool.Config().Copy()
+	cfg.ConnConfig.Tracer = fault
+	pool, err := pgxpool.NewWithConfig(context.Background(), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	d.svc = health.NewService(pool, d.clock, slog.New(slog.NewTextHandler(d.logged, nil)), d.keys, &duty.Hooks{Substitutions: d.away}).
+		Diagnoses(nil, d.blobs, func(r *http.Request) (session.Principal, bool) { return session.PrincipalFrom(r.Context()) })
+	state := func() string {
+		return d.text(`SELECT concat_ws(' ', (SELECT count(*) FROM audit.entries), (SELECT count(*) FROM notifications), (SELECT count(*) FROM processed_commands),
+			(SELECT count(*) FROM consents WHERE revoked_at IS NULL), (SELECT sum(row_version) FROM student_diagnoses), (SELECT string_agg(d::text, ' ') FROM student_documents d),
+			(SELECT count(*) FROM unused_files), (SELECT count(*) FROM domain_events), (SELECT s::text FROM diagnosis_settings s), (SELECT count(*) FROM admin_audit_log))`)
+	}
+	doc := func() string { return d.text(`SELECT document_id::text FROM student_documents`) }
+	answered := func(got, want string) error {
+		switch got {
+		case want:
+			return nil
+		case `500 {"error":"internal"}`:
+			return status.Error(codes.Internal, "internal")
+		}
+		return status.Error(codes.Unknown, got)
+	}
+	everyStatement(t, fault, state, []faulted{
+		{"an upload", func() error { return answered(d.upload(mirjam, d.leo, scan), "204") }},
+		{"SaveDiagnosis", func() error { return second(d.write(andrea, d.leo, 0, finding, true)) }},
+		{"SetDiagnosisConsent", func() error { return d.consent(mirjam, d.leo, true) }},
+		{"GetDiagnosis", func() error { return second(d.get(mirjam, d.leo)) }},
+		{"ListDiagnoses", func() error { return third(d.list(lukas)) }},
+		{"OpenDiagnosisDocument", func() error { return third(d.open(lukas, d.leo, doc())) }},
+		{"PrintDiagnoses", func() error {
+			return third(d.print(karin, &healthv1.PrintDiagnosesRequest{StudentIds: []string{d.leo}}))
+		}},
+		{"CheckDiagnosisDocument", func() error { return d.check(andrea, d.leo, doc()) }},
+		{"DeleteDiagnosisDocument", func() error { return d.remove(andrea, d.leo, doc()) }},
+		{"GetDiagnosisSettings", func() error {
+			return second(d.svc.GetDiagnosisSettings(karin, &healthv1.GetDiagnosisSettingsRequest{}))
+		}},
+		{"SaveDiagnosisSettings", func() error {
+			return second(d.svc.SaveDiagnosisSettings(karin, &healthv1.SaveDiagnosisSettingsRequest{IdempotencyKey: key(), RowVersion: 1, RetentionYears: 5}))
+		}},
+		{"DiagnosisRetention", func() error {
+			if health.DiagnosisRetention(context.Background(), pool, d.clock.Now().AddDate(30, 0, 0)) != nil {
+				return status.Error(codes.Internal, "internal")
+			}
+			return nil
+		}},
+	})
 }

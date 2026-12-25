@@ -64,6 +64,11 @@ const FIELD_KEYS: Readonly<Record<string, I18nKey>> = {
   important_info: 'health.log.field.important_info',
   important_info_report: 'health.log.field.important_info_report',
   emergency_list_consent: 'health.log.field.emergency_list_consent',
+  diagnosis: 'health.log.field.diagnosis',
+  diagnosis_documents: 'health.log.field.diagnosis_documents',
+  diagnosis_documents_handed_in: 'health.log.field.diagnosis_documents_handed_in',
+  diagnosis_consent: 'health.log.field.diagnosis_consent',
+  student_document: 'health.log.field.student_document',
 };
 const PURPOSE_KEYS: Readonly<Record<string, I18nKey>> = {
   PROFILE: 'health.log.why.PROFILE',
@@ -86,6 +91,12 @@ const PURPOSE_KEYS: Readonly<Record<string, I18nKey>> = {
   IMPORTANT_INFO: 'health.log.why.IMPORTANT_INFO',
   IMPORTANT_INFO_REPORT: 'health.log.why.IMPORTANT_INFO_REPORT',
   EMERGENCY_LIST: 'health.log.why.EMERGENCY_LIST',
+  DIAGNOSIS: 'health.log.why.DIAGNOSIS',
+  DIAGNOSIS_LIST: 'health.log.why.DIAGNOSIS_LIST',
+  DOCUMENT_SENT: 'health.log.why.DOCUMENT_SENT',
+  DOCUMENT_OPENED: 'health.log.why.DOCUMENT_OPENED',
+  DOCUMENT_CHECKED: 'health.log.why.DOCUMENT_CHECKED',
+  DOCUMENT_REMOVED: 'health.log.why.DOCUMENT_REMOVED',
   RESTORED: 'health.log.why.RESTORED',
 };
 

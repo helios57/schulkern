@@ -356,6 +356,8 @@ const (
 	ListNumbers = "NUMBERS"
 	// ListEmergency is the emergency list, which the feature health serves (slice 9B.16).
 	ListEmergency = "EMERGENCY"
+	// ListDiagnoses is the list of the diagnoses, which the feature health serves (slice 9B.17).
+	ListDiagnoses = "DIAGNOSES"
 )
 
 // ScopeLists says who may read each list and so keep a choice for it. A list that is new adds its line here and its value to ListKind
@@ -367,6 +369,7 @@ var ScopeLists = map[string]authz.Action{
 	ListNumbers: authz.ActionPhoneSchool,
 
 	ListEmergency: authz.ActionEmergencyList,
+	ListDiagnoses: authz.ActionDiagnoses,
 }
 
 // Scope is what somebody narrows a list to; "" is all.

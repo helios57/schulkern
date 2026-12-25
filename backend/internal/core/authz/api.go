@@ -313,6 +313,9 @@ var openToNamed = map[string]string{
 	"/schulkern.health.v1.EmergencyListService/GetImportantInfo":        "what the team must know in an emergency, without who else wrote it",
 	"/schulkern.health.v1.EmergencyListService/ReportImportantInfo":     "her own report, which waits for the office",
 	"/schulkern.health.v1.EmergencyListService/SetEmergencyListConsent": "her own consents",
+	"/schulkern.health.v1.DiagnosisService/GetDiagnosis":                "what she reads as a guardian with custody, without who else wrote or sent something",
+	"/schulkern.health.v1.DiagnosisService/SetDiagnosisConsent":         "her own consents",
+	"/schulkern.health.v1.DiagnosisService/DeleteDiagnosisDocument":     "her own document, which waits for the office",
 	"/schulkern.absences.v1.AbsenceService/GetFamilyAbsences":           "what she reported herself, as she sent it",
 	"/schulkern.absences.v1.AbsenceService/PreviewAbsence":              "her own report, without what follows from it",
 	"/schulkern.absences.v1.AbsenceService/ReportAbsence":               "her own report, which waits for the office",
@@ -344,6 +347,7 @@ func ClosedToNamed(fullMethod string) bool { return closedToNamed[fullMethod] !=
 var closedToNamed = map[string]string{
 	"/schulkern.meals.v1.MealBillingService/ExportMealLines":       "the file says who pays for every child, and the bookkeeping needs all of it",
 	"/schulkern.health.v1.EmergencyListService/PrintEmergencyList": "the paper hangs for the whole team, who would miss a child it leaves out",
+	"/schulkern.health.v1.DiagnosisService/PrintDiagnoses":         "the paper would pass for the whole list",
 	// A saved line that leaves her out would change her ride without a word; one that asks about her tells her stop and her times. Whether a trip is
 	// full counts her too.
 	"/schulkern.bus.v1.BusRouteService/SaveBusRoute":    "the answer names every child whose ride changes, and which trips are full",

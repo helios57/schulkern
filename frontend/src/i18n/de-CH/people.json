@@ -1376,5 +1376,10 @@
   "restricted.anyway": "Geprüft, trotzdem speichern",
   "rights.restriction.unknown": "Ob es ein Abholverbot gibt, konnte nicht geladen werden. Bitte lade die Seite neu, bevor du etwas entscheidest.",
   "dashboard.restricted": "Abholverbot: ein Konto trägt den Namen der Person",
-  "dashboard.restricted.hint": "Kläre, ob es dieselbe Person ist."
+  "dashboard.restricted.hint": "Kläre, ob es dieselbe Person ist.",
+  "audit.list.diagnoses": "Diagnosen gedruckt",
+  "audit.diagnoses.years": "löschen nach {n} Jahren",
+  "audit.diagnoses.never": "nichts löschen",
+  "trail.action.DIAGNOSES_PRINTED": "Diagnosen als PDF",
+  "trail.action.DIAGNOSIS_SETTINGS_CHANGED": "Einstellungen der Diagnosen"
 }

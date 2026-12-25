@@ -171,6 +171,33 @@ func TestStepUp_everyMarkedRPCRefuses(t *testing.T) {
 	calls[listRPC+"GetEmergencyList"] = func(ctx context.Context, w *stepUpWorld) error {
 		return w.health.EmergencyList().GetEmergencyList(&healthv1.GetEmergencyListRequest{}, &dropped[healthv1.GetEmergencyListResponse]{ctx: ctx})
 	}
+	const diagnosisRPC = "/schulkern.health.v1.DiagnosisService/"
+	diagnoses := func(w *stepUpWorld) *health.Diagnoses { return w.health.Diagnoses(nil, nil, nil) }
+	calls[diagnosisRPC+"GetDiagnosis"] = func(ctx context.Context, w *stepUpWorld) error {
+		_, err := diagnoses(w).GetDiagnosis(ctx, &healthv1.GetDiagnosisRequest{StudentId: w.leo()})
+		return err
+	}
+	calls[diagnosisRPC+"SaveDiagnosis"] = func(ctx context.Context, w *stepUpWorld) error {
+		_, err := diagnoses(w).SaveDiagnosis(ctx, &healthv1.SaveDiagnosisRequest{IdempotencyKey: newKey(), StudentId: w.leo(), Text: "Dyskalkulie"})
+		return err
+	}
+	calls[diagnosisRPC+"CheckDiagnosisDocument"] = func(ctx context.Context, w *stepUpWorld) error {
+		_, err := diagnoses(w).CheckDiagnosisDocument(ctx, &healthv1.CheckDiagnosisDocumentRequest{IdempotencyKey: newKey(), StudentId: w.leo(), DocumentId: newKey()})
+		return err
+	}
+	calls[diagnosisRPC+"DeleteDiagnosisDocument"] = func(ctx context.Context, w *stepUpWorld) error {
+		_, err := diagnoses(w).DeleteDiagnosisDocument(ctx, &healthv1.DeleteDiagnosisDocumentRequest{IdempotencyKey: newKey(), StudentId: w.leo(), DocumentId: newKey()})
+		return err
+	}
+	calls[diagnosisRPC+"OpenDiagnosisDocument"] = func(ctx context.Context, w *stepUpWorld) error {
+		return diagnoses(w).OpenDiagnosisDocument(&healthv1.OpenDiagnosisDocumentRequest{StudentId: w.leo(), DocumentId: newKey()}, &dropped[healthv1.OpenDiagnosisDocumentResponse]{ctx: ctx})
+	}
+	calls[diagnosisRPC+"ListDiagnoses"] = func(ctx context.Context, w *stepUpWorld) error {
+		return diagnoses(w).ListDiagnoses(&healthv1.ListDiagnosesRequest{}, &dropped[healthv1.ListDiagnosesResponse]{ctx: ctx})
+	}
+	calls[diagnosisRPC+"PrintDiagnoses"] = func(ctx context.Context, w *stepUpWorld) error {
+		return diagnoses(w).PrintDiagnoses(&healthv1.PrintDiagnosesRequest{}, &dropped[healthv1.PrintDiagnosesResponse]{ctx: ctx})
+	}
 	calls[listRPC+"PrintEmergencyList"] = func(ctx context.Context, w *stepUpWorld) error {
 		return w.health.EmergencyList().PrintEmergencyList(&healthv1.PrintEmergencyListRequest{}, &dropped[healthv1.PrintEmergencyListResponse]{ctx: ctx})
 	}

@@ -22,6 +22,22 @@ const (
 	NoticeImportantChanged  Key = "notice.health.important_changed"
 	NoticeImportantReported Key = "notice.health.important_reported"
 	NoticeImportantDeclined Key = "notice.health.important_declined"
+	// NoticeDiagnosisChanged and NoticeDocumentRemoved take {first_name}, NoticeDocumentSent {student}: never that it is about a diagnosis.
+	NoticeDiagnosisChanged Key = "notice.health.diagnosis_changed"
+	NoticeDocumentSent     Key = "notice.health.document_sent"
+	NoticeDocumentRemoved  Key = "notice.health.document_removed"
+	// The printed list of the diagnoses: DiagnosesTitleAt takes {places}, DiagnosesWithout {names}, DiagnosesFoot {date}.
+	DiagnosesTitle      Key = "health.diagnoses.title"
+	DiagnosesTitleAt    Key = "health.diagnoses.title_at"
+	DiagnosesFile       Key = "health.diagnoses.file"
+	DiagnosesName       Key = "health.diagnoses.name"
+	DiagnosesText       Key = "health.diagnoses.text"
+	DiagnosesHandedIn   Key = "health.diagnoses.handed_in"
+	DiagnosesYes        Key = "health.diagnoses.yes"
+	DiagnosesNo         Key = "health.diagnoses.no"
+	DiagnosesUnreadable Key = "health.diagnoses.unreadable"
+	DiagnosesWithout    Key = "health.diagnoses.without"
+	DiagnosesFoot       Key = "health.diagnoses.foot"
 	// MailAlertSubject and MailAlertBody are the alarm for the data protection officer; they take {first_name}, {problem} and {entry}, the sentence of MailAlertEntry or nothing.
 	MailAlertSubject Key = "mail.alert.subject"
 	MailAlertBody    Key = "mail.alert.body"
@@ -53,6 +69,20 @@ var healthCatalogs = map[Locale]map[Key]string{
 		NoticeImportantChanged:  "Die wichtigen Infos von {student} wurden geändert",
 		NoticeImportantReported: "Zu den wichtigen Infos von {student} ist eine Änderung gemeldet. Bitte prüfen",
 		NoticeImportantDeclined: "Die Schule hat deine Änderung bei den wichtigen Infos von {first_name} nicht übernommen. Bitte ruf im Sekretariat an",
+		NoticeDiagnosisChanged:  "Bei {first_name} wurde eine Angabe geändert. Bitte hier ansehen",
+		NoticeDocumentSent:      "Zu {student} ist ein Dokument eingetroffen. Bitte prüfen",
+		NoticeDocumentRemoved:   "Die Schule hat ein Dokument gelöscht, das du zu {first_name} hochgeladen hast",
+		DiagnosesTitle:          "Diagnosen Schüler:innen",
+		DiagnosesTitleAt:        "Diagnosen Schüler:innen – {places}",
+		DiagnosesFile:           "diagnosen",
+		DiagnosesName:           "Name",
+		DiagnosesText:           "Diagnosen",
+		DiagnosesHandedIn:       "Dokumente abgegeben",
+		DiagnosesYes:            "Ja",
+		DiagnosesNo:             "Nein",
+		DiagnosesUnreadable:     "Der Text lässt sich zurzeit nicht öffnen.",
+		DiagnosesWithout:        "Nicht auf dieser Liste: {names}, weil du über das eigene Kind hier nichts liest.",
+		DiagnosesFoot:           "Vertraulich: Gesundheitsdaten. Nicht liegen lassen, nicht aufhängen. Gedruckt am {date}.",
 		MailAlertEntry:          "Du findest es unter «Zugriffe», Eintrag {entry}.",
 		AlertRestored:           "Der Betrieb hat das Zugriffsprotokoll aus einer Sicherung zurückgeholt. Was nach der Sicherung eingetragen wurde, fehlt. Wer es war, die Sicherung und die fehlenden Einträge:",
 		AlertSettled:            "Der Betrieb hat einen Vorfall am Zugriffsprotokoll abgeschlossen. Der Eintrag nennt die betroffenen Einträge, wer es war und warum.",
@@ -77,6 +107,20 @@ var healthCatalogs = map[Locale]map[Key]string{
 		NoticeImportantChanged:  "Les informations importantes de {student} ont été modifiées",
 		NoticeImportantReported: "Une modification des informations importantes de {student} a été annoncée. À vérifier",
 		NoticeImportantDeclined: "L'école n'a pas repris ta modification des informations importantes de {first_name}. Appelle le secrétariat",
+		NoticeDiagnosisChanged:  "Une indication concernant {first_name} a été modifiée. À consulter ici",
+		NoticeDocumentSent:      "Un document concernant {student} est arrivé. À vérifier",
+		NoticeDocumentRemoved:   "L'école a supprimé un document que tu as envoyé pour {first_name}",
+		DiagnosesTitle:          "Diagnostics des élèves",
+		DiagnosesTitleAt:        "Diagnostics des élèves – {places}",
+		DiagnosesFile:           "diagnostics",
+		DiagnosesName:           "Nom",
+		DiagnosesText:           "Diagnostics",
+		DiagnosesHandedIn:       "Documents remis",
+		DiagnosesYes:            "Oui",
+		DiagnosesNo:             "Non",
+		DiagnosesUnreadable:     "Le texte ne peut pas être ouvert pour le moment.",
+		DiagnosesWithout:        "Pas sur cette liste : {names}, car tu ne lis rien ici sur ton propre enfant.",
+		DiagnosesFoot:           "Confidentiel : données de santé. Ne pas laisser traîner, ne pas afficher. Imprimé le {date}.",
 		MailAlertEntry:          "Tu le trouves sous « Accès », entrée {entry}.",
 		AlertRestored:           "L'exploitation a repris le journal des accès d'une sauvegarde. Ce qui a été inscrit après la sauvegarde manque. Qui l'a fait, la sauvegarde et les entrées manquantes :",
 		AlertSettled:            "L'exploitation a clos un incident du journal des accès. L'entrée indique les entrées concernées, qui l'a fait et pourquoi.",
@@ -101,6 +145,20 @@ var healthCatalogs = map[Locale]map[Key]string{
 		NoticeImportantChanged:  "Le informazioni importanti di {student} sono state modificate",
 		NoticeImportantReported: "È stata segnalata una modifica delle informazioni importanti di {student}. Da verificare",
 		NoticeImportantDeclined: "La scuola non ha ripreso la tua modifica delle informazioni importanti di {first_name}. Chiama la segreteria",
+		NoticeDiagnosisChanged:  "Un'indicazione su {first_name} è stata modificata. Da vedere qui",
+		NoticeDocumentSent:      "È arrivato un documento su {student}. Da verificare",
+		NoticeDocumentRemoved:   "La scuola ha eliminato un documento che hai caricato per {first_name}",
+		DiagnosesTitle:          "Diagnosi degli allievi",
+		DiagnosesTitleAt:        "Diagnosi degli allievi – {places}",
+		DiagnosesFile:           "diagnosi",
+		DiagnosesName:           "Nome",
+		DiagnosesText:           "Diagnosi",
+		DiagnosesHandedIn:       "Documenti consegnati",
+		DiagnosesYes:            "Sì",
+		DiagnosesNo:             "No",
+		DiagnosesUnreadable:     "Al momento il testo non si apre.",
+		DiagnosesWithout:        "Non in questo elenco: {names}, perché qui non leggi nulla sul tuo bambino.",
+		DiagnosesFoot:           "Riservato: dati sanitari. Non lasciare in giro, non appendere. Stampato il {date}.",
 		MailAlertEntry:          "Lo trovi in «Accessi», voce {entry}.",
 		AlertRestored:           "La gestione tecnica ha ripreso il registro degli accessi da un backup. Ciò che è stato registrato dopo il backup manca. Chi è stato, il backup e le voci mancanti:",
 		AlertSettled:            "La gestione tecnica ha chiuso un incidente del registro degli accessi. La voce indica le voci interessate, chi è stato e perché.",
@@ -125,6 +183,20 @@ var healthCatalogs = map[Locale]map[Key]string{
 		NoticeImportantChanged:  "The important information about {student} was changed",
 		NoticeImportantReported: "A change of the important information about {student} was reported. Please check it",
 		NoticeImportantDeclined: "The school did not take over your change of the important information about {first_name}. Please call the office",
+		NoticeDiagnosisChanged:  "Something about {first_name} was changed. Please look at it here",
+		NoticeDocumentSent:      "A document about {student} has arrived. Please check it",
+		NoticeDocumentRemoved:   "The school deleted a document that you uploaded about {first_name}",
+		DiagnosesTitle:          "Diagnoses of the students",
+		DiagnosesTitleAt:        "Diagnoses of the students – {places}",
+		DiagnosesFile:           "diagnoses",
+		DiagnosesName:           "Name",
+		DiagnosesText:           "Diagnoses",
+		DiagnosesHandedIn:       "Documents handed in",
+		DiagnosesYes:            "Yes",
+		DiagnosesNo:             "No",
+		DiagnosesUnreadable:     "The text cannot be opened right now.",
+		DiagnosesWithout:        "Not on this list: {names}, because you read nothing here about your own child.",
+		DiagnosesFoot:           "Confidential: health data. Do not leave it lying around, do not hang it up. Printed on {date}.",
 		MailAlertEntry:          "You find it under \"Accesses\", entry {entry}.",
 		AlertRestored:           "The operator brought the access log back from a backup. What was written after the backup is missing. Who did it, the backup and the missing entries:",
 		AlertSettled:            "The operator closed an incident of the access log. The entry names the entries concerned, who did it and why.",

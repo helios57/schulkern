@@ -679,6 +679,22 @@ const (
 // the care staff and the office.
 const ActionEmergencyList Action = "health.list"
 
+// The diagnoses of the children (DiagnosisService, slice 9B.17; REQ-CUST-GOV-072, -073), the rows "Diagnoses of a child" and "Documents about the
+// diagnoses": ActionDiagnosis is reading about a child, ◐ a guardian with custody, the coach and the team of her level, ✓ the office; ActionDiagnoses is
+// the list of the children with one, the same without the guardians; ActionDiagnosisWrite is changing the text and checking a document, ✓ the office;
+// ActionDiagnosisAgree is deciding about the team, ◐ a guardian; ActionDiagnosisSend is sending a document and taking it back, ◐ a guardian, ✓ the
+// office; ActionDiagnosisOpen is opening one, ◐ the coach, ✓ the office; ActionDiagnosesPrint is the paper, the school admin alone. The service decides
+// which child.
+const (
+	ActionDiagnosis      Action = "health.diagnosis"
+	ActionDiagnoses      Action = "health.diagnoses"
+	ActionDiagnosisWrite Action = "health.diagnosis.write"
+	ActionDiagnosisAgree Action = "health.diagnosis.agree"
+	ActionDiagnosisSend  Action = "health.diagnosis.send"
+	ActionDiagnosisOpen  Action = "health.diagnosis.open"
+	ActionDiagnosesPrint Action = "health.diagnoses.print"
+)
+
 // ActionDailySettings is keeping the lines of the bus, the groups of the care and the prepared broadcasts (slice 6C.0): the PROFILES §3
 // row "Settings of absences, bus, care and roll call", the school admin alone.
 const ActionDailySettings Action = "daily.settings"
@@ -869,6 +885,20 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&Office != 0
 	case ActionEmergencyList:
 		return s.Roles&(RoleTeacher|RoleCareStaff|Office) != 0
+	case ActionDiagnosis:
+		return s.Roles&(RoleGuardian|RoleTeacher|RoleCareStaff|Office) != 0
+	case ActionDiagnoses:
+		return s.Roles&(RoleTeacher|RoleCareStaff|Office) != 0
+	case ActionDiagnosisWrite:
+		return s.Roles&Office != 0
+	case ActionDiagnosisAgree:
+		return s.Roles.Has(RoleGuardian)
+	case ActionDiagnosisSend:
+		return s.Roles&(RoleGuardian|Office) != 0
+	case ActionDiagnosisOpen:
+		return s.Roles&(RoleTeacher|Office) != 0
+	case ActionDiagnosesPrint:
+		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionHealthLog:
 		return s.Roles.Has(RoleDPOAuditor)
 	case ActionLoginsRead:

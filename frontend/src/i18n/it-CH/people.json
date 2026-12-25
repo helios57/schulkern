@@ -1376,5 +1376,10 @@
   "restricted.anyway": "Controllato, salvare comunque",
   "rights.restriction.unknown": "Non è stato possibile caricare se esiste un divieto di ritiro. Ricarica la pagina prima di decidere qualcosa.",
   "dashboard.restricted": "Divieto di ritiro: un account porta il nome della persona",
-  "dashboard.restricted.hint": "Chiarisci se è la stessa persona."
+  "dashboard.restricted.hint": "Chiarisci se è la stessa persona.",
+  "audit.list.diagnoses": "Diagnosi stampate",
+  "audit.diagnoses.years": "eliminare dopo {n} anni",
+  "audit.diagnoses.never": "non eliminare nulla",
+  "trail.action.DIAGNOSES_PRINTED": "Diagnosi in PDF",
+  "trail.action.DIAGNOSIS_SETTINGS_CHANGED": "Impostazioni delle diagnosi"
 }

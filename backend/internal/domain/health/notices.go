@@ -41,6 +41,12 @@ const (
 	KindImportantChanged  = "health.important_changed"
 	KindImportantReported = "health.important_reported"
 	KindImportantDeclined = "health.important_declined"
+	// KindDiagnosisChanged tells the guardians with custody that the school changed something about their child, KindDocumentSent the office that a document
+	// of a guardian waits, KindDocumentRemoved whoever sent one that the office deleted it (subject the student). The notice of the guardians does not
+	// say that it is about a diagnosis, nor does the one of the office.
+	KindDiagnosisChanged = "health.diagnosis_changed"
+	KindDocumentSent     = "health.document_sent"
+	KindDocumentRemoved  = "health.document_removed"
 )
 
 // tellFlagOpened tells every school admin to talk to the parents.
@@ -187,6 +193,12 @@ func Renderers() map[string]notify.Renderer {
 			return t
 		}}
 	}
+	// officeAbout is a task of the office about a child.
+	officeAbout := func(what i18n.Key, link func(id string) string) notify.Renderer {
+		r := about(i18n.NoticeTopicHealth, what, link)
+		r.View = authz.Office
+		return r
+	}
 	return map[string]notify.Renderer{
 		KindFlagOpened:        about(i18n.NoticeTopicImportant, i18n.NoticeFlagOpened, func(string) string { return "/health/flags" }),
 		KindFlagClosed:        about(i18n.NoticeTopicHealth, i18n.NoticeFlagClosed, own),
@@ -199,6 +211,9 @@ func Renderers() map[string]notify.Renderer {
 		KindImportantChanged:  keeper(i18n.NoticeImportantChanged, 0),
 		KindImportantReported: keeper(i18n.NoticeImportantReported, authz.Office),
 		KindImportantDeclined: about(i18n.NoticeTopicHealth, i18n.NoticeImportantDeclined, own),
+		KindDiagnosisChanged:  about(i18n.NoticeTopicHealth, i18n.NoticeDiagnosisChanged, own),
+		KindDocumentRemoved:   about(i18n.NoticeTopicHealth, i18n.NoticeDocumentRemoved, own),
+		KindDocumentSent:      officeAbout(i18n.NoticeDocumentSent, func(id string) string { return "/lists/diagnoses/" + id }),
 		KindEmergency: {Render: func(l i18n.Locale, v notify.View) notify.Text {
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicImportant, nil), Link: "/overview",
 				What: i18n.T(l, i18n.NoticeEmergency, map[string]string{"time": v.Params.Subject})}
@@ -209,7 +224,7 @@ func Renderers() map[string]notify.Renderer {
 // RegisterTopics names the topic of the neutral emails: that the school has something important to say, nothing more.
 func RegisterTopics() {
 	for _, kind := range []string{KindFlagOpened, KindFlagClosed, KindEmergency, KindEmergencyFamily, KindConsentGiven, KindConsentRevoked, KindConsentAsked, KindStudentDecides, KindParentsDecide,
-		KindImportantChanged, KindImportantReported, KindImportantDeclined} {
+		KindImportantChanged, KindImportantReported, KindImportantDeclined, KindDiagnosisChanged, KindDocumentSent, KindDocumentRemoved} {
 		notify.RegisterTopic(kind, i18n.NoticeTopicImportant)
 	}
 }

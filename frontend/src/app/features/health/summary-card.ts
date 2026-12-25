@@ -60,6 +60,16 @@ import { ImportantCard } from './important-card';
       </section>
       @if (d.canKeepImportantInfo) {
         <sk-important-card [studentId]="studentId()" [reported]="d.importantInfoReported" />
+        <div class="sk-list">
+          <a [routerLink]="['/lists/diagnoses', studentId()]" data-e2e="summary.diagnoses">
+            <sk-icon name="lock" />
+            <span class="sk-list-main"
+              ><span class="sk-list-title">{{ i18n.t('health.diagnosis.title') }}</span
+              ><span class="sk-list-meta">{{ i18n.t('health.summary.diagnoses') }}</span></span
+            >
+            <sk-icon name="chevron" />
+          </a>
+        </div>
       }
     }
   `,

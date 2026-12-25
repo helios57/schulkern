@@ -141,6 +141,11 @@ const (
 	EmergencyListPrinted Action = "EMERGENCY_LIST_PRINTED"
 	// EmergencyListSettingsChanged: the foot of that list (subject the school, field "emergency_list_foot", before and after as text).
 	EmergencyListSettingsChanged Action = "EMERGENCY_LIST_SETTINGS_CHANGED"
+	// DiagnosesPrinted: the list of the diagnoses as a PDF (feature health; subject the school, field "diagnoses_pdf", after the site, the level and the
+	// number of children as JSON).
+	DiagnosesPrinted Action = "DIAGNOSES_PRINTED"
+	// DiagnosisSettingsChanged: how many years the diagnoses stay after a child left (subject the school, field "diagnosis_retention_years", 0 for ever).
+	DiagnosisSettingsChanged Action = "DIAGNOSIS_SETTINGS_CHANGED"
 	// ContactRoleSet: what a guardian is to a student (related_id), field "contact_role", before and after the names of the roles.
 	ContactRoleSet Action = "CONTACT_ROLE_SET"
 

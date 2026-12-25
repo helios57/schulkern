@@ -1,0 +1,374 @@
+package documents_test
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"testing/iotest"
+	"time"
+	"uuid"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/helios57/schulkern/backend/internal/core/accesslog"
+	"github.com/helios57/schulkern/backend/internal/core/blob"
+	"github.com/helios57/schulkern/backend/internal/core/documents"
+	"github.com/helios57/schulkern/backend/internal/core/sealed"
+	"github.com/helios57/schulkern/backend/internal/crypto"
+	"github.com/helios57/schulkern/backend/internal/testfx"
+)
+
+const (
+	shelf  documents.Shelf = "REPORTS"
+	secret                 = "Abklärung vom Mai"
+)
+
+var report = append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte(secret+"\n"), 9000)...) // more than one chunk
+
+// place is a school with a blob directory.
+type place struct {
+	t                 *testing.T
+	pool              *pgxpool.Pool
+	dir               string
+	blobs             *blob.Store
+	keys              *crypto.Keys
+	leo, nora, mirjam string
+}
+
+func newPlace(t *testing.T) *place {
+	t.Helper()
+	p := &place{t: t, pool: testfx.NewPool(t), dir: t.TempDir()}
+	var err error
+	if p.blobs, err = blob.Open(p.dir); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = p.blobs.Close() })
+	if p.keys, err = crypto.ParseKeys(crypto.NewKeySpec()); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.pool.QueryRow(context.Background(), `SELECT (SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'),
+		(SELECT student_id::text FROM students WHERE first_name = 'Norah'), (SELECT user_id::text FROM users WHERE first_name = 'Mirjam')`).Scan(&p.leo, &p.nora, &p.mirjam); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func (p *place) in(do func(tx pgx.Tx) error) error {
+	return pgx.BeginFunc(context.Background(), p.pool, do)
+}
+
+func (p *place) add(student, name string, data []byte, byFamily bool) (documents.Document, error) {
+	u, err := documents.Take(p.blobs, p.keys, student, name, bytes.NewReader(data))
+	if err != nil {
+		return documents.Document{}, err
+	}
+	defer u.Discard()
+	var d documents.Document
+	err = p.in(func(tx pgx.Tx) (err error) {
+		d, err = u.Save(context.Background(), tx, testfx.FixtureStart(), shelf, p.mirjam, byFamily)
+		return err
+	})
+	return d, err
+}
+
+func (p *place) of(student string) []documents.Document {
+	p.t.Helper()
+	all, err := documents.OfEach(context.Background(), p.pool, p.keys, shelf, []string{student})
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	return all[student]
+}
+
+func (p *place) read(d documents.Document) ([]byte, error) {
+	r, err := documents.Open(p.blobs, d)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = r.Close() }()
+	return io.ReadAll(r)
+}
+
+// files are the files in the store.
+func (p *place) files() []string {
+	p.t.Helper()
+	var out []string
+	if err := filepath.WalkDir(p.dir, func(path string, d os.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			out = append(out, path)
+		}
+		return err
+	}); err != nil {
+		p.t.Fatal(err)
+	}
+	return out
+}
+
+// REQ-CUST-GOV-073 (UJ-06.E85): a document lies sealed on the disk and in the database, opens only for its child, and is gone with its row.
+func TestDocuments_sealedAndRead(t *testing.T) {
+	t.Parallel()
+	p := newPlace(t)
+	ctx, now := context.Background(), testfx.FixtureStart()
+	d, err := p.add(p.leo, `C:\Eltern\Bericht  Leo.PDF`, report, true)
+	if err != nil || d.Name != "Bericht Leo.PDF" || d.ContentType != "application/pdf" || d.Size != int64(len(report)) || !d.Waiting() {
+		t.Fatalf("added: %+v, %v", d, err)
+	}
+	files := p.files()
+	if len(files) != 1 {
+		t.Fatalf("the store holds %v", files)
+	}
+	raw, err := os.ReadFile(files[0])
+	if err != nil || bytes.Contains(raw, []byte(secret)) || bytes.HasPrefix(raw, []byte("%PDF")) {
+		t.Errorf("the file lies open on the disk, %v", err)
+	}
+	var row string
+	if err := p.pool.QueryRow(ctx, `SELECT d::text FROM student_documents d`).Scan(&row); err != nil || strings.Contains(row, "Bericht") || strings.Contains(row, "42657269636874") {
+		t.Errorf("the row holds the name of the file: %s, %v", row, err)
+	}
+	got := p.of(p.leo)
+	if len(got) != 1 || got[0].ID != d.ID || got[0].Name != d.Name || got[0].UploadedBy != "Mirjam Keller" || got[0].UploadedByID != p.mirjam || !got[0].ByFamily || !got[0].Waiting() {
+		t.Fatalf("read: %+v", got)
+	}
+	if data, err := p.read(got[0]); err != nil || !bytes.Equal(data, report) {
+		t.Errorf("opens to %d bytes, %v", len(data), err)
+	}
+	if one, err := documents.Of(ctx, p.pool, p.keys, shelf, p.leo, d.ID); err != nil || one.Name != d.Name {
+		t.Errorf("one: %+v, %v", one, err)
+	}
+	for name, x := range map[string][2]string{"another child": {string(shelf), p.nora}, "another shelf": {"OTHERS", p.leo}} {
+		if _, err := documents.Of(ctx, p.pool, p.keys, documents.Shelf(x[0]), x[1], d.ID); !errors.Is(err, documents.ErrGone) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	// Checked once, by whom and when.
+	for _, first := range []bool{true, false} {
+		if err := p.in(func(tx pgx.Tx) error {
+			ok, err := documents.Check(ctx, tx, now.Add(time.Hour), d, p.mirjam)
+			if ok != first {
+				t.Errorf("checked: %t, want %t", ok, first)
+			}
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got = p.of(p.leo); got[0].Waiting() || got[0].CheckedBy != "Mirjam Keller" || !got[0].CheckedAt.Equal(now.Add(time.Hour)) {
+		t.Errorf("checked: %+v", got[0])
+	}
+	// A row copied to another child does not open there.
+	if _, err := p.pool.Exec(ctx, `UPDATE student_documents SET student_id = $1::uuid`, p.nora); err != nil {
+		t.Fatal(err)
+	}
+	moved := p.of(p.nora)
+	if len(moved) != 1 || !errors.Is(moved[0].Failure, crypto.ErrOpen) || moved[0].Name != "" {
+		t.Fatalf("moved to another child: %+v", moved)
+	}
+	if _, err := p.read(moved[0]); !errors.Is(err, crypto.ErrOpen) {
+		t.Errorf("a file whose key does not open: %v", err)
+	}
+	// Deleted: the file waits its days and goes, although nothing else remembers it.
+	if err := p.in(func(tx pgx.Tx) error { return documents.Remove(ctx, tx, now, moved[0]) }); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := p.blobs.RemoveUnused(ctx, p.pool, now.Add(blob.Grace-time.Hour)); err != nil || n != 0 || len(p.files()) != 1 {
+		t.Errorf("too early: %d, %v", n, err)
+	}
+	if n, err := p.blobs.RemoveUnused(ctx, p.pool, now.Add(blob.Grace)); err != nil || n != 1 || len(p.files()) != 0 {
+		t.Errorf("after its days: %d, %v", n, err)
+	}
+}
+
+// What is no document, or too large, leaves nothing behind; a shelf has an end, and an office that files something checks it at once.
+func TestDocuments_refused(t *testing.T) {
+	t.Parallel()
+	p := newPlace(t)
+	ctx, now := context.Background(), testfx.FixtureStart()
+	broken := errors.New("the network is gone")
+	for name, x := range map[string]struct {
+		body io.Reader
+		want error
+	}{
+		"a text":            {strings.NewReader("Bericht"), documents.ErrType},
+		"nothing":           {strings.NewReader(""), documents.ErrType},
+		"a program":         {strings.NewReader("MZ" + strings.Repeat("x", 600)), documents.ErrType},
+		"too large":         {io.MultiReader(strings.NewReader("%PDF-"), io.LimitReader(zeros{}, documents.MaxBytes)), documents.ErrTooLarge},
+		"broken":            {iotest.ErrReader(broken), broken},
+		"broken on its way": {io.MultiReader(bytes.NewReader(report), iotest.ErrReader(broken)), broken},
+	} {
+		if _, err := documents.Take(p.blobs, p.keys, p.leo, "x.pdf", x.body); !errors.Is(err, x.want) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	for name, x := range map[string][2]string{
+		"Foto.JPEG": {"\xff\xd8\xff", "Foto.JPEG"}, "scan": {"\x89PNG\r\n\x1a\n", "scan.png"}, "bericht.pdf": {"\xff\xd8\xff", "bericht.pdf.jpg"},
+		"../..": {"%PDF-", "Dokument.pdf"}, "a\nb\x00.pdf": {"%PDF-", "a b.pdf"}, strings.Repeat("ä", 300): {"%PDF-", strings.Repeat("ä", 116) + ".pdf"},
+	} {
+		d, err := p.add(p.leo, name, []byte(x[0]+"x"), false)
+		if err != nil || d.Name != x[1] || d.Waiting() {
+			t.Errorf("%q: %q, waiting %t, %v", name, d.Name, d.Waiting(), err)
+		}
+	}
+	for range documents.MaxPerShelf - 6 {
+		if _, err := p.add(p.leo, "x.pdf", report[:100], true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := p.add(p.leo, "x.pdf", report[:100], true); !errors.Is(err, documents.ErrTooMany) {
+		t.Errorf("one too many: %v", err)
+	}
+	if got := len(p.files()); got != documents.MaxPerShelf {
+		t.Errorf("%d files for %d documents", got, documents.MaxPerShelf)
+	}
+	if err := p.in(func(tx pgx.Tx) error {
+		return errors.Join(documents.Clear(ctx, tx, now, "OTHERS", p.leo), documents.Clear(ctx, tx, now, shelf, p.nora))
+	}); err != nil || len(p.of(p.leo)) != documents.MaxPerShelf {
+		t.Errorf("another shelf and another child took them along: %v", err)
+	}
+	if err := p.in(func(tx pgx.Tx) error { return documents.Clear(ctx, tx, now, shelf, p.leo) }); err != nil || len(p.of(p.leo)) != 0 {
+		t.Errorf("cleared: %v", err)
+	}
+	if _, err := p.add(p.nora, "x.pdf", report, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.in(func(tx pgx.Tx) error { return documents.ClearAll(ctx, tx, now) }); err != nil || len(p.of(p.nora)) != 0 {
+		t.Errorf("all cleared: %v", err)
+	}
+	if n, err := p.blobs.RemoveUnused(ctx, p.pool, now.Add(blob.Grace)); err != nil || n != documents.MaxPerShelf+1 || len(p.files()) != 0 {
+		t.Errorf("the files: %d, %v, %v", n, err, p.files())
+	}
+	// A file that is not on the disk any more, and one that is another.
+	d, err := p.add(p.leo, "x.pdf", report, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(p.files()[0]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.read(p.of(p.leo)[0]); !errors.Is(err, blob.ErrNotFound) {
+		t.Errorf("a lost file of %s: %v", d.ID, err)
+	}
+	// Without a key nothing is kept.
+	u, err := documents.Take(p.blobs, &crypto.Keys{}, p.leo, "x.pdf", bytes.NewReader(report))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.in(func(tx pgx.Tx) error { _, err := u.Save(ctx, tx, now, shelf, p.mirjam, true); return err }); err == nil {
+		t.Error("kept without a key")
+	}
+	u.Discard()
+	// A transaction that is over: every call says so.
+	if u, err = documents.Take(p.blobs, p.keys, p.leo, "x.pdf", bytes.NewReader(report)); err != nil {
+		t.Fatal(err)
+	}
+	defer u.Discard()
+	over, err := p.pool.Begin(ctx)
+	if err != nil || over.Rollback(ctx) != nil {
+		t.Fatal(err)
+	}
+	for name, do := range map[string]func() error{
+		"Save":  func() error { _, err := u.Save(ctx, over, now, shelf, p.mirjam, true); return err },
+		"Check": func() error { _, err := documents.Check(ctx, over, now, d, p.mirjam); return err },
+		"Clear": func() error { return documents.Clear(ctx, over, now, shelf, p.leo) },
+	} {
+		if err := do(); !errors.Is(err, pgx.ErrTxClosed) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	// A child who is not there (any more), and a file that was dropped before it was kept.
+	if _, err := p.add(uuid.New().String(), "x.pdf", report, true); err == nil {
+		t.Error("kept for nobody")
+	}
+	u.Discard()
+	if err := p.in(func(tx pgx.Tx) error { _, err := u.Save(ctx, tx, now, shelf, p.mirjam, true); return err }); err == nil {
+		t.Error("kept without its file")
+	}
+	p.pool.Close()
+	if _, err := documents.OfEach(ctx, p.pool, p.keys, shelf, []string{p.leo}); err == nil {
+		t.Error("read without a database")
+	}
+	if _, err := documents.Of(ctx, p.pool, p.keys, shelf, p.leo, d.ID); err == nil || errors.Is(err, documents.ErrGone) {
+		t.Errorf("one without a database: %v", err)
+	}
+}
+
+type zeros struct{}
+
+func (zeros) Read(b []byte) (int, error) { clear(b); return len(b), nil }
+
+// Step UJ-06.E85: the rotation seals the keys of the files anew; afterwards the files open without the old key, and the access log names no document.
+//
+// @UJ-06.E85
+func TestDocuments_rotation(t *testing.T) {
+	t.Parallel()
+	p := newPlace(t)
+	ctx, now := context.Background(), testfx.FixtureStart()
+	old := crypto.NewKeySpec()
+	next := strings.Replace(crypto.NewKeySpec(), "v1:", "v2:", 1)
+	var err error
+	if p.keys, err = crypto.ParseKeys(old); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{p.leo, p.nora} {
+		if _, err := p.add(id, "Bericht.pdf", report, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	both, err := crypto.ParseKeys(next + "," + old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := p.files()
+	res, err := sealed.Rotate(ctx, p.pool, both, now, []sealed.Column{documents.Sealed}, sealed.GiveUp{})
+	if err != nil || len(res) != 1 || res[0].Rotated != 2 {
+		t.Fatalf("rotated: %+v, %v", res, err)
+	}
+	if p.keys, err = crypto.ParseKeys(next); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := p.read(p.of(p.leo)[0]); err != nil || !bytes.Equal(data, report) {
+		t.Errorf("with the new key alone: %d bytes, %v", len(data), err)
+	}
+	if after := p.files(); !slices.Equal(before, after) {
+		t.Errorf("the files changed: %v, %v", before, after)
+	}
+	// A value that is damaged is given up under one name, whichever document it is.
+	if _, err := p.pool.Exec(ctx, `UPDATE student_documents SET info_sealed = substr(info_sealed, 1, 40) WHERE student_id = $1::uuid`, p.leo); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sealed.Rotate(ctx, p.pool, p.keys, now, []sealed.Column{documents.Sealed}, sealed.GiveUp{}); err == nil || !strings.Contains(err.Error(), "1 of student_documents.info_sealed;") {
+		t.Errorf("a damaged value: %v", err)
+	}
+	res, err = sealed.Rotate(ctx, p.pool, p.keys, now, []sealed.Column{documents.Sealed}, sealed.GiveUp{Damaged: true})
+	if err != nil || res[0].GivenUp["student_documents.info_sealed"] != 1 {
+		t.Errorf("given up: %+v, %v", res, err)
+	}
+	if got := p.of(p.leo)[0]; !errors.Is(got.Failure, crypto.ErrGivenUp) {
+		t.Errorf("the document given up: %+v", got)
+	}
+	var list []accesslog.Logged
+	if err := p.in(func(tx pgx.Tx) (err error) {
+		list, err = accesslog.ReadForDPO(ctx, tx, now, uuid.New().String(), accesslog.Query{Limit: 50})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, e := range list {
+		if e.Purpose == "KEY_ROTATION" {
+			n++
+			if !slices.Equal(e.Fields, []string{"student_document"}) {
+				t.Errorf("the log names %v", e.Fields)
+			}
+		}
+	}
+	if n < 3 {
+		t.Errorf("%d entries of the rotation", n)
+	}
+}

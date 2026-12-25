@@ -31,6 +31,9 @@ import { HealthAccessPage } from './access.page';
 import { EmergencyCardPage } from './card.page';
 import { SHOWN_MS, SingleCasePage } from './case.page';
 import { ContactsCard } from './contacts-card';
+import { DiagnosesApi } from './diagnoses.api';
+import { DiagnosisCard } from './diagnosis-card';
+import { DiagnosisSettings } from './diagnosis-settings';
 import { EmergencyListApi } from './emergency-list.api';
 import { EmergencyPage } from './emergency.page';
 import { matches } from './health';
@@ -76,6 +79,16 @@ async function render<T>(
   // The emergency list has a spec of its own (emergency-list.spec.ts): here its parts wait for their data.
   const never = () => new Promise(() => undefined);
   const list = { info: signal(null), changes: signal(0), important: never, settings: never };
+  // The diagnoses have tests of their own (diagnoses.spec.ts).
+  const diagnoses = {
+    child: signal(null),
+    get: () => new Promise(() => undefined),
+    settings: () => new Promise(() => undefined),
+  };
+  for (const part of [DiagnosisCard, DiagnosisSettings])
+    TestBed.overrideComponent(part as Type<unknown>, {
+      set: { providers: [{ provide: DiagnosesApi, useValue: diagnoses }] },
+    });
   for (const part of [ImportantFamily, EmergencyListSettings])
     TestBed.overrideComponent(part as Type<unknown>, {
       set: { providers: [{ provide: EmergencyListApi, useValue: list }] },

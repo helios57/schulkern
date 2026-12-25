@@ -2,6 +2,12 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-25: the diagnoses of the children, with a sealed store for their documents (issue 489, wish 449)
+
+The office keeps one text about the diagnoses of a child and whether the documents have been handed in (migration 0471). Guardians send a PDF or a photo, see that it arrived, and take it back until the office has checked it; the office is told. The coach reads the text and opens the documents; the teachers and the care staff of the level read the text once the parents agree, and no longer as soon as they take it back. Under *Personen* there is a list with filters and a search in the texts, which only the school admin prints. After a child has left, only the school admin finds anything; how long it stays is a setting, and without one nothing is deleted.
+
+The documents lie sealed in a store that later features use as well (migration 0470). Every look, change, upload, opening, deletion and print is in the access log.
+
 ## 2026-12-24: who is there: the midday, the staff plan, the list and visits (issues 403 to 406, wishes 395 and 397)
 
 A school day has a morning, a midday and an afternoon. The school sets from when to when each lasts, or that it has no midday, and how long before and after a border a list also shows the people of the part next to it (migrations 0411 and 0414). In the week of a child, a midday on a day with one half-day is added with a tap (migration 0412).

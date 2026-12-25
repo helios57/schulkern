@@ -21,6 +21,8 @@ const (
 	Health Purpose = "HEALTH"
 	// EmergencyList covers that the important information (package importantinfo) stands on the emergency list the school hangs up.
 	EmergencyList Purpose = "EMERGENCY_LIST"
+	// DiagnosisTeam covers that the teachers and the care staff of the level read the text about the diagnoses.
+	DiagnosisTeam Purpose = "DIAGNOSIS_TEAM"
 )
 
 // DB is a transaction or a pool.

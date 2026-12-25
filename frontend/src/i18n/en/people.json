@@ -1376,5 +1376,10 @@
   "restricted.anyway": "Checked, save anyway",
   "rights.restriction.unknown": "Whether there is a pickup restriction could not be loaded. Please reload the page before you decide anything.",
   "dashboard.restricted": "Pickup restriction: an account has the name of the person",
-  "dashboard.restricted.hint": "Clarify whether it is the same person."
+  "dashboard.restricted.hint": "Clarify whether it is the same person.",
+  "audit.list.diagnoses": "Diagnoses printed",
+  "audit.diagnoses.years": "delete after {n} years",
+  "audit.diagnoses.never": "delete nothing",
+  "trail.action.DIAGNOSES_PRINTED": "Diagnoses as PDF",
+  "trail.action.DIAGNOSIS_SETTINGS_CHANGED": "Settings of the diagnoses"
 }

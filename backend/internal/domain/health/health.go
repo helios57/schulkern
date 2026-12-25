@@ -1,5 +1,5 @@
 // Package health is the feature of the health data (ADR-24; milestone 6A; REQ-CUST-GOV-004, REQ-CUST-GOV-005): the consent of the family, the
-// allergies, the emergency hint and the parents' note, the emergency card, and the log of every access. It imports only core and the shared
+// allergies, the emergency hint and the parents' note, the emergency card, the diagnoses with their documents, and the log of every access. It imports only core and the shared
 // libraries; disabled, its services answer UNIMPLEMENTED and its data stays, while its maintenance (retention, key rotation) goes on.
 //
 // The hint and the note are the health tier: sealed with internal/crypto, opened only for the answer to somebody who may read them, and
@@ -10,7 +10,10 @@ package health
 import (
 	"context"
 	"errors"
+	"net/http"
+	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc"
 
 	"github.com/helios57/schulkern/backend/internal/core/accesslog"
@@ -27,14 +30,18 @@ const Name = "health"
 // Feature is the health feature for the catalog of the composition root (internal/app).
 func Feature() feature.Feature {
 	return feature.Feature{
-		Name:     Name,
-		Services: []*grpc.ServiceDesc{&healthv1.HealthService_ServiceDesc, &healthv1.HealthAccessLogService_ServiceDesc, &healthv1.EmergencyListService_ServiceDesc},
-		Maintain: Retention,
+		Name: Name,
+		Services: []*grpc.ServiceDesc{&healthv1.HealthService_ServiceDesc, &healthv1.HealthAccessLogService_ServiceDesc, &healthv1.EmergencyListService_ServiceDesc,
+			&healthv1.DiagnosisService_ServiceDesc},
+		Maintain: func(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
+			return errors.Join(Retention(ctx, pool, now), DiagnosisRetention(ctx, pool, now))
+		},
 		Sealed: []sealed.Column{
 			{Table: "student_health_profiles", ID: "student_id", Column: "emergency_hint_sealed", Field: FieldHint, Health: true},
 			{Table: "student_health_profiles", ID: "student_id", Column: "parents_note_sealed", Field: FieldNote, Health: true},
 			{Table: "student_important_infos", ID: "student_id", Column: "text_sealed", Field: importantinfo.Field, Health: true},
 			{Table: "student_important_info_reports", ID: "student_id", Column: "text_sealed", Field: importantinfo.ReportField, Health: true},
+			{Table: "student_diagnoses", ID: "student_id", Column: "text_sealed", Field: FieldDiagnosis, Health: true},
 		},
 		Register: func(r *feature.Registrar) error {
 			// Without a key nothing could be sealed, without the access log nothing logged: the installation does not start.
@@ -50,6 +57,11 @@ func Feature() feature.Feature {
 			r.Service(&healthv1.HealthService_ServiceDesc, s)
 			r.Service(&healthv1.HealthAccessLogService_ServiceDesc, s.Log())
 			r.Service(&healthv1.EmergencyListService_ServiceDesc, s.EmergencyList())
+			diagnoses := s.Diagnoses(r.People, r.Blobs, r.Person)
+			r.Service(&healthv1.DiagnosisService_ServiceDesc, diagnoses)
+			if r.Blobs != nil && r.Person != nil {
+				r.Route("POST "+DocumentsPath, http.NewCrossOriginProtection().Handler(http.HandlerFunc(diagnoses.Upload)))
+			}
 			r.OnDenied(s.Denied)
 			r.OnFact(settings.CoDecideGradeChanged{}.FactName(), GradeChanged)
 			RegisterTopics()

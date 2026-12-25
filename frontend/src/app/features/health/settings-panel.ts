@@ -8,6 +8,7 @@ import { SaveNote } from '../../core/settings/save-note';
 import { SettingsApi } from '../../core/settings/settings.api';
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
+import { DiagnosisSettings } from './diagnosis-settings';
 import { healthDictionary } from './health.i18n';
 import { EmergencyListSettings } from './list-settings';
 
@@ -23,7 +24,7 @@ const DEFAULT_GRADE = 9;
  */
 @Component({
   selector: 'sk-health-settings',
-  imports: [Button, EmergencyListSettings, Field, Input, SaveNote],
+  imports: [Button, DiagnosisSettings, EmergencyListSettings, Field, Input, SaveNote],
   template: `
     @if (ready()) {
       <section class="sk-card sk-st-card" aria-labelledby="st-t-health" data-e2e="settings.health">
@@ -77,6 +78,7 @@ const DEFAULT_GRADE = 9;
         />
       </section>
       <sk-emergency-list-settings />
+      <sk-diagnosis-settings />
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

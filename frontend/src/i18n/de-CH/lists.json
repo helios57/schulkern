@@ -114,5 +114,6 @@
   "forbidden": "Das Kind wird dieser Person nicht übergeben.",
   "asOf": "Stand: {date}",
   "persons.loadFailed": "Die Bezugspersonen liessen sich nicht laden. Bitte die Seite neu laden.",
-  "tab.emergencyList": "Notfallliste"
+  "tab.emergencyList": "Notfallliste",
+  "tab.diagnoses": "Diagnosen"
 }

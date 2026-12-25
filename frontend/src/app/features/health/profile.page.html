@@ -328,6 +328,7 @@
 
       @if (guardian()) {
         <sk-important-family [studentId]="d.student?.id ?? ''" [name]="name()" />
+        <sk-diagnosis [studentId]="d.student?.id ?? ''" [family]="true" />
       }
 
       <sk-emergency-contacts [studentId]="d.student?.id ?? ''" [name]="name()" />

@@ -252,3 +252,48 @@
     display: block;
   }
 }
+
+/* the documents of a child */
+.sk-dg-files {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-dg-files > li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-r);
+}
+
+.sk-dg-files > li > .sk-sheet {
+  align-self: stretch;
+}
+
+.sk-dg-file {
+  display: flex;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.sk-dg-upload {
+  position: relative;
+  cursor: pointer;
+}
+
+.sk-dg-upload:focus-within {
+  outline: 3px solid var(--sk-focus);
+  outline-offset: 2px;
+}
+
+.sk-dg-busy {
+  cursor: progress;
+  opacity: 0.6;
+}

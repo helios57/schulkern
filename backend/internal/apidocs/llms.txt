@@ -558,6 +558,16 @@
 - /api/v1/schulkern.epochs.v1.TimetableService/ListTimetableParticipants  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The participants of one offering of the timetable, by last name, for staff only: the confirmed students and those who asked for a place, without trials.
 - /api/v1/schulkern.epochs.v1.TimetableService/SaveTimetableSettings  [roles SCHOOL_ADMIN]: Changes that setting (the school admin).
 
+### DiagnosisService
+
+- /api/v1/schulkern.health.v1.DiagnosisService/CheckDiagnosisDocument  [browser only]: The office has looked at a document of a guardian; from then on the guardian cannot delete it any more.
+- /api/v1/schulkern.health.v1.DiagnosisService/DeleteDiagnosisDocument  [browser only]: Deletes a document for good: the office any, a guardian her own until the office has checked it.
+- /api/v1/schulkern.health.v1.DiagnosisService/GetDiagnosis  [browser only]: Reads the text and the documents of a child: a guardian with custody, the coach and the office; the team of her site and level the text, while the guardians agree, and how many documents there are.
+- /api/v1/schulkern.health.v1.DiagnosisService/GetDiagnosisSettings  [browser only]: Reads how long the diagnoses stay after a child left.
+- /api/v1/schulkern.health.v1.DiagnosisService/SaveDiagnosis  [browser only]: Changes the text and whether the documents have been handed in: the office.
+- /api/v1/schulkern.health.v1.DiagnosisService/SaveDiagnosisSettings  [browser only]: Changes it.
+- /api/v1/schulkern.health.v1.DiagnosisService/SetDiagnosisConsent  [browser only]: A guardian with custody says whether the team of the level may read the text.
+
 ### EmergencyListService
 
 - /api/v1/schulkern.health.v1.EmergencyListService/DecideImportantInfoReport  [browser only]: The office confirms a report, then its text holds, or does not take it over; whoever reported it is told.

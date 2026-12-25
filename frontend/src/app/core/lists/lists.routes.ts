@@ -2,6 +2,8 @@ import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import healthCss from '../../../styles/health.css' with { loader: 'file' };
 import listsCss from '../../../styles/lists.css' with { loader: 'file' };
+import type { DiagnosisPage } from '../../features/health/diagnosis.page';
+import { afterLoading } from '../after-loading';
 import { I18n } from '../i18n/i18n';
 import { officeOnly, officeOrTeacher } from '../people/office';
 import { settingsDictionary } from '../settings/settings.i18n';
@@ -9,6 +11,15 @@ import { featureOn } from '../shell/features';
 import { loadStyles } from '../styles';
 import { ListsApi } from './lists.api';
 import { listsDictionary } from './lists.i18n';
+
+/** The texts and the styles of the feature health for its pages among the lists. */
+const healthTexts = {
+  health: () => {
+    const i18n = inject(I18n);
+    return import('../../features/health/health.i18n').then((m) => i18n.register('health', m.healthDictionary));
+  },
+  healthStyles: () => loadStyles(healthCss),
+};
 
 /** The lists of the children (REQ-CUST-GOV-049 to -051, -065; boards ContactList, ClassList, CoachList and
  * ContactRoles): every teacher's and the office's, the coach list also the care staff's; the roles: the office's. */
@@ -36,14 +47,26 @@ export const listsRoutes: Routes = [
       {
         path: 'emergency',
         canMatch: [featureOn('health')],
-        resolve: {
-          health: () => {
-            const i18n = inject(I18n);
-            return import('../../features/health/health.i18n').then((m) => i18n.register('health', m.healthDictionary));
-          },
-          healthStyles: () => loadStyles(healthCss),
-        },
+        resolve: healthTexts,
         loadComponent: () => import('../../features/health/emergency-list.page').then((m) => m.EmergencyListPage),
+      },
+      // The diagnoses of the same feature (slice 9B.17): the list, and what stands about one child.
+      {
+        path: 'diagnoses',
+        canMatch: [featureOn('health')],
+        resolve: healthTexts,
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            loadComponent: () => import('../../features/health/diagnoses.page').then((m) => m.DiagnosesPage),
+          },
+          {
+            path: ':id',
+            canDeactivate: [afterLoading((page: DiagnosisPage | null) => page?.mayLeave() ?? true)],
+            loadComponent: () => import('../../features/health/diagnosis.page').then((m) => m.DiagnosisPage),
+          },
+        ],
       },
       {
         path: 'roles',

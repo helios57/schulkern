@@ -31,6 +31,7 @@ import { Icon } from '../../ui/icon';
 import { ContactsCard } from './contacts-card';
 import { ALLERGENS, MAX_HINT, MAX_NOTE, allergenName, allergyText, refusedWith, studentLine } from './health';
 import { Change, HealthApi } from './health.api';
+import { DiagnosisCard } from './diagnosis-card';
 import { ImportantFamily } from './important-family';
 
 /** The readers that are a role: the school's own name of it stands there. */
@@ -61,7 +62,19 @@ interface Draft {
  */
 @Component({
   selector: 'sk-health-profile-page',
-  imports: [Button, Chip, ContactsCard, Field, Icon, Input, RouterLink, SaveNote, BackLink, ImportantFamily],
+  imports: [
+    Button,
+    Chip,
+    ContactsCard,
+    Field,
+    Icon,
+    Input,
+    RouterLink,
+    SaveNote,
+    BackLink,
+    DiagnosisCard,
+    ImportantFamily,
+  ],
   templateUrl: './profile.page.html',
   host: { class: 'sk-page', '(window:beforeunload)': 'unload($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -91,6 +104,7 @@ export class HealthProfilePage {
   private readonly typed = signal(false);
   private readonly contacts = viewChild(ContactsCard);
   private readonly important = viewChild(ImportantFamily);
+  private readonly diagnosis = viewChild(DiagnosisCard);
   private readonly holding = inject(Unsaved);
   /** Answers whoever wants to go while something typed is not saved; undefined while nothing is asked. */
   protected readonly leaving = signal<((go: boolean) => void) | undefined>(undefined);
@@ -257,7 +271,10 @@ export class HealthProfilePage {
   }
 
   private dirty(): boolean {
-    return !this.holding.released && (this.typed() || !!this.contacts()?.typed() || !!this.important()?.typed());
+    return (
+      !this.holding.released &&
+      (this.typed() || !!this.contacts()?.typed() || !!this.important()?.typed() || !!this.diagnosis()?.typed())
+    );
   }
 
   /** Whether she may go: what she typed and did not save is asked for first (UJ-06.E64); a session that ended holds nobody. */
@@ -278,6 +295,7 @@ export class HealthProfilePage {
     this.typed.set(false);
     this.contacts()?.close();
     this.important()?.close();
+    this.diagnosis()?.close();
   }
 
   protected unload(event: BeforeUnloadEvent): void {

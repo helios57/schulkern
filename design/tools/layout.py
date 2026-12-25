@@ -34,7 +34,7 @@ SECTIONS = [
     ('Office: people and import', [
         ('Dashboard', 'Dashboard'), ('People', 'People'), ('PersonDetail', 'Person'), ('PersonEdit', 'Add or edit a person'),
         ('RosterImport', 'Roster import (CSV)'), ('Invitations', 'Invitations'), ('Classes', 'Classes and coaches'),
-        ('ContactList', 'Telephone list'), ('ContactListPdf', 'PDF: telephone list (A4)'), ('EmergencyList', 'Emergency list'), ('EmergencyListPdf', 'PDF: emergency list (A4)'), ('ClassList', 'Class list'), ('ClassListPdf', 'PDF: class list (A4)'), ('CoachList', 'Coach list'), ('CoachListPdf', 'PDF: coach list (A4)'), ('ContactRoles', 'Roles of the contact persons')]),
+        ('ContactList', 'Telephone list'), ('ContactListPdf', 'PDF: telephone list (A4)'), ('EmergencyList', 'Emergency list'), ('EmergencyListPdf', 'PDF: emergency list (A4)'), ('Diagnoses', 'Diagnoses'), ('DiagnosesPdf', 'PDF: diagnoses (A4)'), ('Diagnosis', 'Diagnoses of a child'), ('ClassList', 'Class list'), ('ClassListPdf', 'PDF: class list (A4)'), ('CoachList', 'Coach list'), ('CoachListPdf', 'PDF: coach list (A4)'), ('ContactRoles', 'Roles of the contact persons')]),
     ('Office: epochs and offerings', [
         ('Epochs', 'Epochs of the year'), ('Catalog', 'Offerings of an epoch'), ('OfferingDetail', 'Offering'),
         ('Enrolments', 'Enrolments and draw'), ('ModuleImport', 'Catalog import (CSV)'),
