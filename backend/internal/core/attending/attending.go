@@ -9,8 +9,9 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// SettledDays is how long the children who are not in the new school year yet still count as at the school, from the first day of the first enrolment
-// of that year on: the school enters or imports its classes one after the other meanwhile.
+// SettledDays is how long the children who are not in the new school year yet still count as at the school, from the later one of its
+// first day and its first enrolment on: the school enters or imports its classes one after the other meanwhile, and what it enters in the holidays, which
+// may begin at once, says nothing about the others before school begins.
 const SettledDays = 30
 
 // Querier is a pool, a connection or a transaction.
@@ -24,17 +25,20 @@ type Querier interface {
 // she is here. here holds the day whose class, level and coach are hers: today, or her last day while nobody can tell yet that she has left. left holds
 // the last day of who has. A child who was never enrolled up to today is in neither. It works out no level, so it is cheap to ask.
 func At(ctx context.Context, db Querier, today time.Time, students ...string) (here, left map[string]time.Time, err error) {
+	if len(students) == 0 {
+		students = nil // an empty list is about everybody too
+	}
 	rows, err := db.Query(ctx, `
 		WITH enrolled AS (
 			SELECT e.student_id, c.academic_year_id AS year, lower(e.active_period) AS since, coalesce(upper(e.active_period), 'infinity') AS until
 			FROM student_enrollments e JOIN classes c ON c.class_id = e.class_id),
-		-- of each year with enrolments: the day most of them end, and when the next one is settled; the years come from their own small table, so the
+		-- of each year with enrolments: the day most of them end, at the latest its last one, and when the next one is settled; the years come from their own small table, so the
 		-- planner knows how few they are
 		ends AS (SELECT DISTINCT ON (x.year) x.year, x.until FROM (SELECT student_id, year, max(until) AS until FROM enrolled GROUP BY student_id, year) x
 			GROUP BY x.year, x.until ORDER BY x.year, count(*) DESC, x.until DESC),
 		starts AS (SELECT year, min(since) AS since FROM enrolled GROUP BY year),
-		years AS (SELECT y.academic_year_id AS year, n.until,
-				min(s.since) OVER (ORDER BY lower(y.period) ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING) + $2::int AS settled
+		years AS (SELECT y.academic_year_id AS year, least(n.until, upper(y.period)) AS until,
+				min(greatest(s.since, lower(y.period))) OVER (ORDER BY lower(y.period) ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING) + $2::int AS settled
 			FROM academic_years y JOIN starts s ON s.year = y.academic_year_id JOIN ends n ON n.year = y.academic_year_id),
 		coming AS (SELECT DISTINCT student_id FROM enrolled WHERE since > $1::date),
 		latest AS (SELECT DISTINCT ON (student_id) student_id, year, until FROM enrolled

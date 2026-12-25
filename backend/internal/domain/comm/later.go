@@ -11,6 +11,7 @@ import (
 	"google.golang.org/protobuf/types/known/wrapperspb"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/attending"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/override"
@@ -101,19 +102,37 @@ func (s *Service) followJob(ctx context.Context, job jobs.Job) error {
 	return nil
 }
 
-// atSchool are the students of an announcement who have not left the school. Between two school years, when no enrolment is current,
-// that is whoever was there on the last day.
-const atSchool = `
-	SELECT x.student_id::text FROM announcement_students x WHERE x.announcement_id = $1::uuid AND EXISTS (
-		SELECT 1 FROM student_enrollments e WHERE e.student_id = x.student_id AND coalesce(upper(e.active_period), 'infinity') > (
-			SELECT CASE WHEN EXISTS (SELECT 1 FROM academic_years WHERE period @> $2::date) THEN $2::date
-			            ELSE coalesce((SELECT max(upper(period)) - 1 FROM academic_years WHERE upper(period) <= $2::date), $2::date) END))`
+// atSchool are those of the students who have not left the school. undecided are the ones who are not in the new school year yet, so that nobody can tell
+// whether they are still in a class, a level or among somebody's coachees (attending.At).
+func atSchool(ctx context.Context, tx pgx.Tx, today time.Time, students []string) (stay, undecided []string, err error) {
+	if len(students) == 0 {
+		return nil, nil, nil
+	}
+	here, left, err := attending.At(ctx, tx, today, students...)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, id := range students {
+		if _, gone := left[id]; gone {
+			continue
+		}
+		stay = append(stay, id)
+		if on, ok := here[id]; ok && !on.Equal(today) {
+			undecided = append(undecided, id)
+		}
+	}
+	return stay, undecided, nil
+}
 
 // follow brings the children of a published announcement up to date. With join a child who came to the audience of an event that is
 // still to come gets it, with a notice; the caller holds the lock of the announcement.
 func (s *Service) follow(ctx context.Context, tx pgx.Tx, now time.Time, a record, join bool) error {
 	today := dayOf(now)
-	stay, err := column(ctx, tx, atSchool, a.id, iso(today))
+	reached, err := column(ctx, tx, `SELECT student_id::text FROM announcement_students WHERE announcement_id = $1::uuid`, a.id)
+	if err != nil {
+		return err
+	}
+	stay, undecided, err := atSchool(ctx, tx, today, reached)
 	if err != nil {
 		return err
 	}
@@ -137,7 +156,7 @@ func (s *Service) follow(ctx context.Context, tx pgx.Tx, now time.Time, a record
 		}
 	}
 	// Nobody at all means that the new school year is not set up yet, or that a class lost its author: the event stays with the children it has. In the
-	// holidays the office may have entered some children of the new year and not the others: nobody has left the group yet.
+	// holidays nobody has left the group, and in the new year nobody whose new class is not entered yet.
 	free, err := holidays(ctx, tx, today)
 	if err != nil {
 		return err
@@ -148,10 +167,12 @@ func (s *Service) follow(ctx context.Context, tx pgx.Tx, now time.Time, a record
 		if err != nil {
 			return err
 		}
-		stay = slices.DeleteFunc(stay, func(id string) bool { return !slices.Contains(here, id) && !slices.Contains(coming, id) })
+		stay = slices.DeleteFunc(stay, func(id string) bool {
+			return !slices.Contains(here, id) && !slices.Contains(coming, id) && !slices.Contains(undecided, id)
+		})
 	}
-	if !running {
-		// Whoever left it before stays away.
+	if moves {
+		// Whoever left it before stays away until she is in it again.
 		gone, err := column(ctx, tx, `SELECT student_id::text FROM announcement_students WHERE announcement_id = $1::uuid AND left_on IS NOT NULL`, a.id)
 		if err != nil {
 			return err

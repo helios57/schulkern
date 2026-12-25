@@ -119,17 +119,25 @@ func (s *Service) regroup(ctx context.Context, tx pgx.Tx, now time.Time, id, tea
 	if err != nil {
 		return nil, err
 	}
+	of, err := column(ctx, tx, `SELECT student_id::text FROM conference_series_students WHERE series_id = $1::uuid`, id)
+	if err != nil {
+		return nil, err
+	}
+	stay, undecided, err := atSchool(ctx, tx, dayOf(now), of)
+	if err != nil {
+		return nil, err
+	}
 	var here, joined []string
 	if a.kind == toOffering {
 		if joined, err = s.participants(ctx, tx, now, id, teacher, a.ids); err != nil {
 			return nil, err
 		}
-		here, err = column(ctx, tx, `
-			SELECT x.student_id::text FROM conference_series_students x WHERE x.series_id = $1::uuid AND x.offerings <> '{}'
-			  AND EXISTS (SELECT 1 FROM student_enrollments e WHERE e.student_id = x.student_id AND e.active_period @> $2::date)`, id, iso(day))
+		// An offering that is over keeps its children, so only who has left the school goes.
+		here, err = column(ctx, tx, `SELECT student_id::text FROM conference_series_students WHERE series_id = $1::uuid AND offerings <> '{}' AND student_id = ANY($2::uuid[])`,
+			id, append([]string{}, append(stay, joined...)...))
 	} else if here, err = a.students(ctx, tx, day, teacher); err == nil && len(here) == 0 {
-		// Nobody at all: the new school year is not set up yet, and the slots stay with the children they have.
-		return nil, nil
+		// Nobody at all: the new school year is not set up yet, and the slots stay with the children they have, but for who has left the school.
+		undecided = stay
 	}
 	if err != nil {
 		return nil, err
@@ -138,11 +146,12 @@ func (s *Service) regroup(ctx context.Context, tx pgx.Tx, now time.Time, id, tea
 	if err != nil {
 		return nil, err
 	}
-	// In the holidays nobody has left: the office enters the children of the new school year step by step.
+	// In the holidays nobody has left, and in the new year nobody whose new class is not entered yet: she stays as she is.
 	if !free {
 		_, err = tx.Exec(ctx, `
 			UPDATE conference_series_students SET left_on = CASE WHEN student_id = ANY($2::uuid[]) THEN NULL ELSE $3::date END
-			WHERE series_id = $1::uuid AND (left_on IS NULL) <> (student_id = ANY($2::uuid[]))`, id, append([]string{}, here...), iso(dayOf(now)))
+			WHERE series_id = $1::uuid AND (left_on IS NULL) <> (student_id = ANY($2::uuid[])) AND NOT (student_id = ANY($4::uuid[]) AND NOT student_id = ANY($2::uuid[]))`,
+			id, append([]string{}, here...), iso(dayOf(now)), append([]string{}, undecided...))
 		if err != nil {
 			return nil, err
 		}

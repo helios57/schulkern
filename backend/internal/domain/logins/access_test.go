@@ -88,12 +88,10 @@ func TestRights_personChildTime(t *testing.T) {
 			{"Karin Tobler", "rw rw rw rw"}, {"Lukas Meier", "rw rw rw rw"}, {"Nora Keller", "r - - -"}}},
 		{"in the summer, with a new year without classes", func(s *site) { s.nextYear(); s.at(2027, 9, 20) }, []row{{"Karin Tobler", "rw rw rw rw"}, {"Lukas Meier", "rw rw rw rw"}}},
 		{"after a year that was made longer", func(s *site) { s.yearEnds("2027-07-17"); s.at(2027, 7, 10) }, []row{{"Karin Tobler", "rw rw rw rw"}, {"Lukas Meier", "rw rw rw rw"}, {"Nora Keller", "r - - -"}}},
-		{"90 days after the year, without a next one", func(s *site) { s.at(2027, 9, 30) }, []row{{"Lukas Meier", "rw rw rw rw"}}},
-		{"91 days after it", func(s *site) { s.at(2027, 10, 1) }, []row{{"Karin Tobler", "rw rw rw rw"}, {"Lukas Meier", "- - - -"}}},
-		{"120 days after it", func(s *site) { s.at(2027, 10, 30) }, []row{{"Karin Tobler", "rw rw rw rw"}}},
-		{"121 days after it", func(s *site) { s.at(2027, 10, 31) }, []row{{"Karin Tobler", "- - - -"}}},
-		{"on the first day of the new year, without Jonas", func(s *site) { s.nextYear(s.nora, s.leo, s.mael); s.at(2027, 8, 17) }, []row{
-			{"Karin Tobler", "rw rw rw rw"}, {"Lukas Meier", "rw - rw rw"}}},
+		{"months after the year, without a next one", func(s *site) { s.at(2027, 12, 1) }, []row{{"Karin Tobler", "rw rw rw rw"}, {"Lukas Meier", "rw rw rw rw"}}},
+		// The import of the new classes is not over: nobody has left.
+		{"in the new year, before Jonas is in it", func(s *site) { s.nextYear(s.nora, s.leo, s.mael); s.at(2027, 9, 15) }, []row{
+			{"Karin Tobler", "rw rw rw rw"}, {"Lukas Meier", "rw rw rw rw"}, {"Jonas Flury", "- r - -"}}},
 		{"30 days into the new year, without Jonas", func(s *site) { s.nextYear(s.nora, s.leo, s.mael); s.at(2027, 9, 16) }, []row{{"Karin Tobler", "rw - rw rw"}}},
 	} {
 		t.Run(c.name, func(t *testing.T) {

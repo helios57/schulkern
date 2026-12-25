@@ -230,6 +230,11 @@ test.describe('UJ-17 the class list', () => {
 
     await at(page, 'classes.year').selectOption({ label: '2026/27' });
     await expect(title).toHaveText('Spiel-Schule – Klassenliste 2026/27');
+    // Until she chooses, the filter follows from her class; she keeps it while the new year has no classes.
+    await expect(chosen(site(page))).toHaveText(LERNWIL);
+    await expect(chosen(level(page))).toHaveText('Oberstufe');
+    await expect(at(page, 'classes.total')).toHaveText('Total: 27 Kinder');
+    await narrow(page, 'Alle Standorte', 'Alle Stufen');
     await expect(at(page, 'classes.total')).toHaveText('Total: 55 Kinder');
     await narrow(page, SPIELHAUSEN, 'Mittelstufe');
     await expect(at(page, 'class.name')).toHaveText(['3./4. Klasse']);

@@ -401,7 +401,7 @@ func TestOffice_noLinkForALockedAccount(t *testing.T) {
 }
 
 // On 5 July the school year is over and nobody is enrolled: every link answers an empty calendar, never 404, and nobody has left. A
-// child who left in the spring has a dead link then too, and so has everyone without an enrolment once the next year began.
+// child who left in the spring has a dead link then too, and so has everyone without an enrolment once the next year is settled.
 func TestLinks_betweenTwoSchoolYears(t *testing.T) {
 	o := newOffice(t)
 	o.svc = ical.NewService(o.pool, o.clk, slog.New(slog.NewTextHandler(io.Discard, nil)), &ical.Sources{}) // no feature has a date in the summer
@@ -439,19 +439,32 @@ func TestLinks_betweenTwoSchoolYears(t *testing.T) {
 		t.Errorf("5 July on the account page: %v", f)
 	}
 
-	// The next year is entered and has begun, without an enrolment: now she has left, and her own page says so.
+	// The next year is entered and has begun, without a class and then with another child alone in it: still nobody has left. A month later she has, and
+	// her own page says so.
 	o.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', daterange('2027-08-16', '2028-07-08'))`)
-	if o.fetched(links["with a login"]) == "" {
-		t.Error("an entered next year ends the summer")
-	}
-	o.clk.Set(time.Date(2027, time.August, 16, 9, 0, 0, 0, clock.Zurich))
-	for who, file := range links {
-		if o.fetched(file) != "" {
-			t.Errorf("16 August, %s: the link works", who)
+	works := func(when string, on time.Time, want bool) {
+		t.Helper()
+		o.clk.Set(on)
+		for who, file := range links {
+			if (o.fetched(file) != "") != want {
+				t.Errorf("%s, %s: the link works: %t", when, who, !want)
+			}
+		}
+		if p := o.find(students, kid); p.GetEnrolled() != want {
+			t.Errorf("%s in the office: %v", when, p)
+		}
+		if f := o.feeds(o.as(own)); len(f) != 1 || f[0].GetLeft() == want {
+			t.Errorf("%s on the account page: %v", when, f)
 		}
 	}
+	works("in the summer", time.Date(2027, time.July, 20, 9, 0, 0, 0, clock.Zurich), true)
+	works("without a class", time.Date(2027, time.August, 20, 9, 0, 0, 0, clock.Zurich), true)
+	o.exec(`WITH c AS (INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Neu' FROM academic_years WHERE name = '2027/28' RETURNING class_id)
+		INSERT INTO student_enrollments (student_id, active_period, grade, class_id) SELECT $1::uuid, '[2027-08-20,2028-07-08)', 4, class_id FROM c`, gone)
+	works("half imported", time.Date(2027, time.September, 18, 9, 0, 0, 0, clock.Zurich), true)
+	works("once the year is settled", time.Date(2027, time.September, 19, 9, 0, 0, 0, clock.Zurich), false)
 	if f := o.feeds(o.as(own)); len(f) != 1 || !f[0].GetLeft() || !f[0].GetActive() {
-		t.Errorf("16 August on the account page: %v", f)
+		t.Errorf("at last on the account page: %v", f)
 	}
 	if _, err := o.svc.RenewCalendarFeed(o.as(own), &accountv1.RenewCalendarFeedRequest{Kind: accountv1.CalendarKind_CALENDAR_KIND_STUDENT}); err != nil {
 		t.Errorf("her old link cannot be ended: %v", err)

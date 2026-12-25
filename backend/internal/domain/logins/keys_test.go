@@ -140,10 +140,11 @@ func TestRetention(t *testing.T) {
 	same(t, "30 days after", run(2026, 12, 31), "Leo Norah")
 	same(t, "the log", s.entries(), "VIEWED Karin Tobler/SCHOOL_ADMIN Jonas Lernplattform\nDELETED -/SYSTEM Jonas Lernplattform")
 	same(t, "in the summer", run(2027, 8, 16), "Leo Norah")
-	same(t, "120 days after the year, while no next one is entered", run(2027, 10, 30), "Leo Norah")
-	s.nextYear(s.nora)
-	same(t, "in the new year", run(2027, 9, 15), "Leo Norah")
-	same(t, "30 days into it without Leo", run(2027, 9, 16), "Norah")
+	s.nextYear()
+	same(t, "in the new year, without a class", run(2027, 9, 20), "Leo Norah")
+	s.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) SELECT $1::uuid, '[2027-09-20,2028-07-03)', 10, class_id FROM classes WHERE name = 'OS neu'`, s.nora)
+	same(t, "half imported", run(2027, 10, 19), "Leo Norah")
+	same(t, "30 days after the first class without Leo", run(2027, 10, 20), "Norah")
 	run(2027, 11, 18)
 	if !strings.HasPrefix(s.entries(), "VIEWED") {
 		t.Error("the entry of a year ago is gone a day early")
@@ -165,7 +166,7 @@ func TestRetention(t *testing.T) {
 }
 
 // The school admin moves the end of the running school year, or enters the next one late: nobody has left because of it. Whoever really left early goes 30
-// days after her last day all the same, and after 120 days without a next enrolment everybody does.
+// days after her last day all the same.
 func TestRetention_aCalendarThatChanges(t *testing.T) {
 	for _, c := range []struct {
 		name string
@@ -173,9 +174,9 @@ func TestRetention_aCalendarThatChanges(t *testing.T) {
 		// days are the days of the nightly run with whose logins are there after it.
 		days [][2]string
 	}{
-		{"as it was", func(*site) {}, [][2]string{{"2027-08-02", "Jonas Leo Norah"}, {"2027-10-30", "Jonas Leo Norah"}, {"2027-10-31", ""}}},
-		{"a longer year", func(s *site) { s.yearEnds("2027-07-17") }, [][2]string{{"2027-08-02", "Jonas Leo Norah"}, {"2027-11-13", "Jonas Leo Norah"}, {"2027-11-14", ""}}},
-		{"a shorter year", func(s *site) { s.yearEnds("2027-06-19") }, [][2]string{{"2027-07-20", "Jonas Leo Norah"}, {"2027-08-02", "Jonas Leo Norah"}, {"2027-10-31", ""}}},
+		{"as it was", func(*site) {}, [][2]string{{"2027-08-02", "Jonas Leo Norah"}, {"2027-12-01", "Jonas Leo Norah"}}},
+		{"a longer year", func(s *site) { s.yearEnds("2027-07-17") }, [][2]string{{"2027-08-02", "Jonas Leo Norah"}, {"2027-12-01", "Jonas Leo Norah"}}},
+		{"a shorter year", func(s *site) { s.yearEnds("2027-06-19") }, [][2]string{{"2027-07-20", "Jonas Leo Norah"}, {"2027-08-02", "Jonas Leo Norah"}, {"2027-12-01", "Jonas Leo Norah"}}},
 		{"a longer year and a child who left early", func(s *site) {
 			s.leaves(s.jonas, "2026-12-01")
 			s.yearEnds("2027-07-17")
@@ -184,7 +185,7 @@ func TestRetention_aCalendarThatChanges(t *testing.T) {
 			s.leaves(s.jonas, "2026-12-01")
 			s.yearEnds("2027-06-19")
 		}, [][2]string{{"2026-12-31", "Leo Norah"}, {"2027-08-02", "Leo Norah"}}},
-		{"a next year without pupils", func(s *site) { s.nextYear() }, [][2]string{{"2027-09-20", "Jonas Leo Norah"}, {"2027-10-31", ""}}},
+		{"a next year without pupils", func(s *site) { s.nextYear() }, [][2]string{{"2027-09-20", "Jonas Leo Norah"}, {"2027-12-01", "Jonas Leo Norah"}}},
 		{"a next year with the others", func(s *site) { s.nextYear(s.nora, s.leo) }, [][2]string{{"2027-09-15", "Jonas Leo Norah"}, {"2027-09-16", "Leo Norah"}, {"2027-10-31", "Leo Norah"}}},
 	} {
 		t.Run(c.name, func(t *testing.T) {

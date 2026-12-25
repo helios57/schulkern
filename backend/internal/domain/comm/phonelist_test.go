@@ -488,6 +488,25 @@ func TestPhoneNumbers_betweenTwoYears(t *testing.T) {
 	s.eq("he left within the year", entries(), "")
 }
 
+// The import enters the first children in the holidays, from that day on: the others keep their entries until school has gone on for a month.
+func TestPhoneNumbers_importedInTheHolidays(t *testing.T) {
+	s := newSite(t)
+	leo, mael := s.student("Leo", "Keller"), s.student("Mael", "Wyss")
+	s.mustEnter(mirjam, leo, "Mami", mirjamCell)
+	s.mustEnter(sandra, mael, "Mami", sandraCell)
+	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+	s.exec(`INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Neu' FROM academic_years WHERE name = '2027/28'`)
+	s.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) SELECT $1::uuid, '[2027-07-05,2028-07-08)', 6, class_id FROM classes WHERE name = 'Neu'`, leo)
+	for _, day := range []time.Time{time.Date(2027, 8, 5, 6, 0, 0, 0, clock.Zurich), time.Date(2027, 9, 14, 6, 0, 0, 0, clock.Zurich)} {
+		s.clock.Set(day)
+		s.run()
+		s.eq(day.Format(time.DateOnly), get[string](s, `SELECT string_agg(s.first_name, ' ' ORDER BY s.first_name) FROM phone_entries JOIN students s USING (student_id)`), "Leo Mael")
+	}
+	s.clock.Set(time.Date(2027, 9, 15, 6, 0, 0, 0, clock.Zurich))
+	s.run()
+	s.eq("a month after school began", get[string](s, `SELECT string_agg(s.first_name, ' ') FROM phone_entries JOIN students s USING (student_id)`), "Leo")
+}
+
 // Who agreed to the list of a class agreed to other readers: nothing of it is shown, and the look in the morning ends it.
 func TestPhoneNumbers_theOldList(t *testing.T) {
 	s := newSite(t)

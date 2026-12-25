@@ -10,6 +10,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/helios57/schulkern/backend/internal/core/attending"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -61,11 +62,11 @@ const teachersSQL = `
 	SELECT u.user_id::text, u.user_id::text, u.first_name || ' ' || u.last_name, '', 0, coalesce(f.renewed_at, f.created_at),
 	       u.status = 'LOCKED', true
 	FROM users u LEFT JOIN ical_feeds f ON f.user_id = u.user_id AND f.kind = 'TEACHER'
-	WHERE u.roles & $1 <> 0 AND ($2 = '' OR u.user_id = NULLIF($2, '')::uuid) AND $3::date IS NOT NULL AND $4::date IS NOT NULL
+	WHERE u.roles & $1 <> 0 AND ($2 = '' OR u.user_id = NULLIF($2, '')::uuid)
 	ORDER BY u.last_name, u.first_name, u.user_id`
 
-// The students who have not left ($3 is the last school day, $4 today) with the class of today, else the coming one, else in the
-// summer the last one; and whoever else still has a link: the office can always replace it, so the old one stays dead when she
+// The students who have not left ($3 is today, $4 and $5 are who is at the school and the day whose class is hers, attending.At) with that class, else the coming
+// one; and whoever else still has a link: the office can always replace it, so the old one stays dead when she
 // comes back.
 const studentsSQL = `
 	SELECT s.student_id::text, coalesce(s.user_id::text, ''), s.first_name || ' ' || s.last_name, coalesce(e.name, ''),
@@ -73,9 +74,9 @@ const studentsSQL = `
 	FROM students s
 	LEFT JOIN users u ON u.user_id = s.user_id
 	LEFT JOIN LATERAL (
-		SELECT c.name, x.grade FROM student_enrollments x JOIN classes c USING (class_id)
-		WHERE x.student_id = s.student_id AND NOT x.active_period << daterange($3::date, NULL)
-		ORDER BY x.active_period << daterange($4::date, NULL), lower(x.active_period) LIMIT 1) e ON true
+		SELECT c.name, x.grade FROM student_enrollments x JOIN classes c USING (class_id) LEFT JOIN unnest($4::uuid[], $5::date[]) h (id, day) ON h.id = x.student_id
+		WHERE x.student_id = s.student_id AND (x.active_period @> h.day OR lower(x.active_period) > $3::date)
+		ORDER BY lower(x.active_period) LIMIT 1) e ON true
 	LEFT JOIN ical_feeds f ON f.kind = 'STUDENT' AND (f.student_id = s.student_id OR f.user_id = s.user_id)
 	WHERE $1::int IS NOT NULL AND ($2 = '' OR s.student_id = NULLIF($2, '')::uuid) AND (e.name IS NOT NULL OR f.feed_id IS NOT NULL)
 	ORDER BY s.last_name, s.first_name, s.student_id`
@@ -87,11 +88,20 @@ func (o *Office) read(ctx context.Context, db people.Querier, group corev1.Calen
 		sql = studentsSQL
 	}
 	today := day(o.calendars.clock.Now())
-	from, err := lastSchoolDay(ctx, db, today)
-	if err != nil {
-		return nil, err
+	args := []any{int32(authz.RoleTeacher), id}
+	if group == corev1.CalendarGroup_CALENDAR_GROUP_STUDENTS {
+		var only []string
+		if id != "" {
+			only = []string{id}
+		}
+		here, _, err := attending.At(ctx, db, today, only...)
+		if err != nil {
+			return nil, err
+		}
+		ids, days := attending.Days(here)
+		args = append(args, today.Format(time.DateOnly), ids, days)
 	}
-	rows, err := db.Query(ctx, sql, int32(authz.RoleTeacher), id, from.Format(time.DateOnly), today.Format(time.DateOnly))
+	rows, err := db.Query(ctx, sql, args...)
 	if err != nil {
 		return nil, err
 	}

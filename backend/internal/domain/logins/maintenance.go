@@ -9,44 +9,76 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/helios57/schulkern/backend/internal/core/attending"
 	"github.com/helios57/schulkern/backend/internal/core/command"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 )
 
-// overSQL is whether the logins l of the child s are due on the day $1: KeepDays after she left (logins_gone_from), the day from which childrenSQL finds
-// her no more; for a child without any enrolment, KeepDays after the last change.
-var overSQL = `CASE WHEN EXISTS (SELECT 1 FROM student_enrollments x WHERE x.student_id = s.student_id) THEN logins_gone_from(s.student_id)
-	ELSE (l.updated_at AT TIME ZONE 'Europe/Zurich')::date END + ` + strconv.Itoa(KeepDays) + ` <= $1::date`
+// overSQL is whether the logins l of the child s are due on the day $1: $2 are the children who left KeepDays ago or earlier (goneFor), whom childrenSQL
+// finds no more; for a child without any enrolment, KeepDays after the last change.
+var overSQL = `CASE WHEN EXISTS (SELECT 1 FROM student_enrollments x WHERE x.student_id = s.student_id) THEN s.student_id = ANY($2::uuid[])
+	ELSE (l.updated_at AT TIME ZONE 'Europe/Zurich')::date + ` + strconv.Itoa(KeepDays) + ` <= $1::date END`
+
+// goneFor are the children, all or those of the IDs, whose last day is KeepDays over. Who has left is for attending.At to say.
+func goneFor(ctx context.Context, db attending.Querier, today time.Time, ids ...string) ([]string, error) {
+	_, left, err := attending.At(ctx, db, today, ids...)
+	if err != nil {
+		return nil, err
+	}
+	out := []string{}
+	for id, last := range left {
+		if !last.AddDate(0, 0, 1+KeepDays).After(today) {
+			out = append(out, id)
+		}
+	}
+	return out, nil
+}
 
 // Retention deletes the logins of the children who left more than 30 days ago and the entries of the log older than a year. It is the feature's
-// maintenance hook and runs every night, whether the feature is on or off. One child is one statement, so a run that is interrupted goes on the
+// maintenance hook and runs every night, whether the feature is on or off. One child is one transaction, so a run that is interrupted goes on the
 // next night.
 func Retention(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
-	today := command.ISO(command.Today(now))
-	rows, err := pool.Query(ctx, `SELECT DISTINCT l.student_id::text FROM student_logins l JOIN students s USING (student_id) WHERE `+overSQL, today)
+	fail := func(err error) error { return fmt.Errorf("logins: retention: %w", err) }
+	today := command.Today(now)
+	gone, err := goneFor(ctx, pool, today)
 	if err != nil {
-		return fmt.Errorf("logins: retention: %w", err)
+		return fail(err)
+	}
+	rows, err := pool.Query(ctx, `SELECT DISTINCT l.student_id::text FROM student_logins l JOIN students s USING (student_id) WHERE `+overSQL, command.ISO(today), gone)
+	if err != nil {
+		return fail(err)
 	}
 	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
-		return fmt.Errorf("logins: retention: %w", err)
+		return fail(err)
 	}
 	for _, id := range ids {
-		// The condition is asked again: a child who came back meanwhile keeps her logins. A login without a value leaves no entry.
-		if _, err := pool.Exec(ctx, `
+		if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+			// The condition is asked again: a child who came back meanwhile keeps her logins. A login without a value leaves no entry.
+			if err := people.LockStudents(ctx, tx, []string{id}); err != nil {
+				return err
+			}
+			still, err := goneFor(ctx, tx, today, id)
+			if err != nil {
+				return err
+			}
+			_, err = tx.Exec(ctx, `
 			WITH held AS (
 				SELECT v.name FROM login_services v
-				WHERE EXISTS (SELECT 1 FROM student_login_values x WHERE x.student_id = $2::uuid AND x.service_id = v.service_id)),
+				WHERE EXISTS (SELECT 1 FROM student_login_values x WHERE x.student_id = $3::uuid AND x.service_id = v.service_id)),
 			gone AS (
-				DELETE FROM student_logins l USING students s WHERE s.student_id = l.student_id AND l.student_id = $2::uuid AND `+overSQL+` RETURNING 1)
+				DELETE FROM student_logins l USING students s WHERE s.student_id = l.student_id AND l.student_id = $3::uuid AND `+overSQL+` RETURNING 1)
 			INSERT INTO login_log (at, actor_role, action, reason, student_id, services)
-			SELECT $3, $4, $5, $6, $2::uuid, array_agg(name ORDER BY lower(name)) FROM held WHERE EXISTS (SELECT 1 FROM gone) HAVING count(*) > 0`,
-			today, id, now, systemRole, actionDeleted, reasonRetention); err != nil {
-			return fmt.Errorf("logins: retention: %w", err)
+			SELECT $4, $5, $6, $7, $3::uuid, array_agg(name ORDER BY lower(name)) FROM held WHERE EXISTS (SELECT 1 FROM gone) HAVING count(*) > 0`,
+				command.ISO(today), still, id, now, systemRole, actionDeleted, reasonRetention)
+			return err
+		}); err != nil {
+			return fail(err)
 		}
 	}
 	if _, err := pool.Exec(ctx, `DELETE FROM login_log WHERE at < $1`, now.AddDate(-LogYears, 0, 0)); err != nil {
-		return fmt.Errorf("logins: retention: %w", err)
+		return fail(err)
 	}
 	return nil
 }

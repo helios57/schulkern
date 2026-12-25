@@ -10,7 +10,7 @@ The documents lie sealed in a store that later features use as well (migration 0
 
 ## 2026-12-25: nothing is lost between two school years (issue 499)
 
-Until the classes of a new school year are entered, every child counted as gone from its first day on: the morning run deleted the numbers of *Telefonnummern zum Abmachen* for good, nobody could enter one, and the telephone and emergency lists, the important information of the coach and the notices of the staff lost the children for a while. One rule in core (`attending.At`) now says who has left, and all of them ask it.
+Until the classes of a new school year are entered, every child counted as gone from its first day on: the morning run deleted the numbers of *Telefonnummern zum Abmachen* for good, nobody could enter one, and the telephone and emergency lists, the important information of the coach and the notices of the staff lost the children for a while. One rule in core (`attending.At`) now says who has left, and all of them ask it. So do the events and the conferences, which marked children as gone and cancelled booked slots, the logins for external services (migration 0472, comments only), which were deleted too early after a late import, and the calendar links. The logins no longer go 120 days after the end of a school year when no next one is entered.
 
 ## 2026-12-24: who is there: the midday, the staff plan, the list and visits (issues 403 to 406, wishes 395 and 397)
 

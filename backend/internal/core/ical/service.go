@@ -18,6 +18,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/attending"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/people"
@@ -471,25 +472,15 @@ func (s *Service) Fetch(ctx context.Context, file string) (body []byte, found bo
 	return data, true, nil
 }
 
-// lastSchoolDay is today, or between two school years the last day of the one that is over. Whoever was enrolled then has not
-// left: in the summer nobody is enrolled, and an empty calendar is the right answer to a phone that asks for hers.
-func lastSchoolDay(ctx context.Context, db people.Querier, today time.Time) (d time.Time, err error) {
-	err = db.QueryRow(ctx, `
-		SELECT coalesce((SELECT max(upper(period)) - 1 FROM academic_years
-		                 WHERE upper(period) <= $1::date AND NOT EXISTS (SELECT 1 FROM academic_years WHERE period @> $1::date)), $1::date)`,
-		today.Format(time.DateOnly)).Scan(&d)
-	return d, err
-}
-
-// hasLeft reports whether a student has left the school: no enrolment on the last school day and none to come.
+// hasLeft reports whether a student has left the school (attending.At), or was never enrolled and is not coming either. Between two school years nobody has
+// left, and an empty calendar is the right answer to a phone that asks for hers.
 func (s *Service) hasLeft(ctx context.Context, today time.Time, student string) (left bool, err error) {
-	from, err := lastSchoolDay(ctx, s.pool, today)
-	if err != nil {
+	here, _, err := attending.At(ctx, s.pool, today, student)
+	if _, there := here[student]; err != nil || there {
 		return false, err
 	}
-	err = s.pool.QueryRow(ctx, `
-		SELECT NOT EXISTS (SELECT 1 FROM student_enrollments WHERE student_id = $1::uuid AND NOT active_period << daterange($2::date, NULL))`,
-		student, from.Format(time.DateOnly)).Scan(&left)
+	err = s.pool.QueryRow(ctx, `SELECT NOT EXISTS (SELECT 1 FROM student_enrollments WHERE student_id = $1::uuid AND lower(active_period) > $2::date)`,
+		student, today.Format(time.DateOnly)).Scan(&left)
 	return left, err
 }
 

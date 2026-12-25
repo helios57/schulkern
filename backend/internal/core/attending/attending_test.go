@@ -78,6 +78,12 @@ func TestAt(t *testing.T) {
 	// Somebody who comes back has not left.
 	exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) SELECT $1::uuid, '[2028-01-10,2028-07-31)', 6, class_id FROM classes WHERE name = 'Neue Klasse'`, leo)
 	want("2027-12-01", " here 2027-07-02 here 2027-12-01 left 2027-02-28")
+	// What was entered in the holidays holds at once and says nothing about the others before school begins.
+	exec(`DELETE FROM student_enrollments WHERE active_period && '[2027-07-03,)'`)
+	exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) SELECT $1::uuid, '[2027-07-05,2028-07-31)', 9, class_id FROM classes WHERE name = 'Neue Klasse'`, norah)
+	want("2027-08-05", " here 2027-07-02 here 2027-08-05 left 2027-02-28")
+	want("2027-09-14", " here 2027-07-02 here 2027-09-14 left 2027-02-28")
+	want("2027-09-15", " left 2027-07-02 here 2027-09-15 left 2027-02-28")
 	pool.Close()
 	if _, _, err := attending.At(ctx, pool, time.Time{}); err == nil {
 		t.Error("answered without a database")

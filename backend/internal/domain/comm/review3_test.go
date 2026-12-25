@@ -53,44 +53,65 @@ func TestConferences_oneOfTwoOfferingsEnds(t *testing.T) {
 	s.eq("the slots", s.kept(lukas), "16:00 - | 16:30 - | 17:00 - | 17:30 - | 18:00 - | 18:30 -")
 }
 
-// July: the office has entered the coming school year with one newcomer alone, whom Lukas will coach. Nobody else has left: the conferences
-// after the holidays stand, whatever the audience, and an event keeps its children.
-func TestFollow_holidays(t *testing.T) {
-	s := newSite(t)
-	leo, ben := s.student("Leo", "Keller"), s.student("Ben", "Aeschlimann")
-	id := key()
-	s.groups = map[string][]people.TaughtGroup{s.user(lukas): {{ID: id, Name: "Holz, E1", Students: []string{leo}}}}
-	booked := 0
-	for i, to := range []*commv1.Audience{{Kind: offering, Ids: []string{id}}, {Kind: commv1.AudienceKind_AUDIENCE_KIND_COACHEES}, s.klasse("3./4. Klasse")} {
-		req := afternoon(to)
-		req.Day = day(2027, 8, 24+i)
-		if _, err := s.book(mirjam, s.offer(lukas, req).Slots[0].SlotId, leo, false); err != nil {
-			t.Fatal(err)
-		}
-		booked++
-	}
-	e := s.excursion()
-	e.Audience, e.Event.Day, e.Event.RegisterUntil = &commv1.Audience{Kind: school}, day(2027, 8, 27), day(2027, 8, 25)
-	a := s.publish(karin, e)
-	left := func() int {
-		return get[int](s, `SELECT count(*)::int FROM announcement_students WHERE announcement_id = $1::uuid AND left_on IS NOT NULL`, a.Id)
-	}
-	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
-	next := get[string](s, `INSERT INTO classes (academic_year_id, name, class_teacher_user_id) SELECT academic_year_id, 'Mittelstufe', $1::uuid FROM academic_years WHERE name = '2027/28' RETURNING class_id::text`, s.user(lukas))
-	s.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) VALUES ($1::uuid, '[2027-08-16,2028-07-08)', 6, $2::uuid)`, ben, next)
-	s.clock.Set(time.Date(2027, 7, 20, 6, 0, 0, 0, clock.Zurich))
-	s.run()
-	if got := s.family(mirjam); len(got.Bookings) != booked {
-		t.Errorf("Leo keeps %d of %d conferences", len(got.Bookings), booked)
-	}
-	if n := left(); n != 0 {
-		t.Errorf("%d children left the event in the holidays", n)
-	}
-	// The new year begins, and Leo is not in it.
-	s.clock.Set(time.Date(2027, 8, 17, 6, 0, 0, 0, clock.Zurich))
-	s.run()
-	if n := left(); n == 0 {
-		t.Error("nobody left the event in the new year")
+// Between two school years nobody has left (attending.At): the conferences after the holidays stand, whatever the audience, and an event keeps its
+// children: in July, when the office has entered one newcomer alone, whom Lukas will coach, and in the new year without a class or with that one child in
+// it. A month after school began Leo has left: his conferences are free, and the event goes on without him.
+func TestFollow_betweenTwoYears(t *testing.T) {
+	for name, imported := range map[string]bool{"without classes": false, "half imported": true} {
+		t.Run(name, func(t *testing.T) {
+			s := newSite(t)
+			leo, ben, mael := s.student("Leo", "Keller"), s.student("Ben", "Aeschlimann"), s.student("Mael", "Wyss")
+			id := key()
+			s.groups = map[string][]people.TaughtGroup{s.user(lukas): {{ID: id, Name: "Holz, E1", Students: []string{leo}}}}
+			booked := 0
+			for i, to := range []*commv1.Audience{{Kind: offering, Ids: []string{id}}, {Kind: commv1.AudienceKind_AUDIENCE_KIND_COACHEES}, s.klasse("3./4. Klasse"),
+				{Kind: commv1.AudienceKind_AUDIENCE_KIND_GROUP, Ids: []string{leo}, GroupName: "Chor"}} {
+				req := afternoon(to)
+				req.Day = day(2027, 9, 20+i)
+				if _, err := s.book(mirjam, s.offer(lukas, req).Slots[0].SlotId, leo, false); err != nil {
+					t.Fatal(err)
+				}
+				booked++
+			}
+			event := func(to *commv1.Audience) string {
+				e := s.excursion()
+				e.Audience, e.Event.Day, e.Event.RegisterUntil = to, day(2027, 9, 24), day(2027, 9, 23)
+				return s.publish(karin, e).Id
+			}
+			all, class := event(&commv1.Audience{Kind: school}), event(s.klasse("3./4. Klasse"))
+			left := func(event string) string {
+				return get[string](s, `SELECT coalesce(string_agg(first_name, ' ' ORDER BY first_name), '') FROM announcement_students x JOIN students USING (student_id)
+					WHERE announcement_id = $1::uuid AND left_on IS NOT NULL AND student_id = ANY($2::uuid[])`, event, []string{leo, ben, mael})
+			}
+			// Mael changes the class during the year.
+			s.exec(`UPDATE student_enrollments SET class_id = (SELECT class_id FROM classes WHERE name = 'Basisstufe') WHERE student_id = $1::uuid`, mael)
+			s.clock.Set(time.Date(2026, 9, 23, 6, 0, 0, 0, clock.Zurich))
+			s.run()
+			s.eq("who left the class", left(class), "Mael")
+			s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+			next := get[string](s, `INSERT INTO classes (academic_year_id, name, class_teacher_user_id) SELECT academic_year_id, 'Mittelstufe', $1::uuid FROM academic_years WHERE name = '2027/28' RETURNING class_id::text`, s.user(lukas))
+			if imported {
+				s.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) VALUES ($1::uuid, '[2027-08-16,2028-07-08)', 6, $2::uuid)`, ben, next)
+			}
+			for _, at := range []time.Time{time.Date(2027, 7, 20, 6, 0, 0, 0, clock.Zurich), time.Date(2027, 8, 17, 6, 0, 0, 0, clock.Zurich), time.Date(2027, 9, 14, 6, 0, 0, 0, clock.Zurich)} {
+				s.clock.Set(at)
+				s.run()
+				if got := s.family(mirjam); len(got.Bookings) != booked {
+					t.Errorf("%s: Leo keeps %d of %d conferences", at.Format(time.DateOnly), len(got.Bookings), booked)
+				}
+				s.eq(at.Format(time.DateOnly)+": who left the event of the school", left(all), "")
+				s.eq(at.Format(time.DateOnly)+": who left the event of the class", left(class), "Mael")
+			}
+			if !imported {
+				return
+			}
+			s.clock.Set(time.Date(2027, 9, 15, 6, 0, 0, 0, clock.Zurich))
+			s.run()
+			if got := s.family(mirjam); len(got.Bookings) != 0 {
+				t.Errorf("Leo has left and keeps %d conferences", len(got.Bookings))
+			}
+			s.eq("who has left", left(all), "Leo Mael")
+		})
 	}
 }
 
