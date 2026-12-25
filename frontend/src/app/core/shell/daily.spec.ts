@@ -10,10 +10,12 @@ describe('the daily area of the menu', () => {
     expect(ids(Role.ROLE_TEACHER, ...all)).toEqual(['absences', 'daysheet', 'visits']);
     expect(ids(Role.ROLE_GUARDIAN, ...all)).toEqual(['absences']);
     expect(ids(Role.ROLE_KITCHEN_STAFF, ...all)).toEqual([]);
-    // The lunch is a page of the daily area for a family; everyone else keeps it as an entry of its own.
+    // The lunch is a page of the daily area for a family; the team has the lunch list there (slice 7B.7), the kitchen its own entry.
     expect(ids(Role.ROLE_GUARDIAN, ...all, 'meals')).toEqual(['absences', 'meals']);
-    expect(ids(Role.ROLE_TEACHER, 'meals')).toEqual(['visits']);
-    expect(ids(Role.ROLE_SECRETARY, 'meals')).toEqual(['visits']);
+    expect(ids(Role.ROLE_TEACHER, 'meals')).toEqual(['visits', 'lunch']);
+    expect(ids(Role.ROLE_CARE_STAFF, 'meals')).toEqual(['visits', 'lunch']);
+    expect(ids(Role.ROLE_KITCHEN_STAFF, 'meals')).toEqual([]);
+    expect(ids(Role.ROLE_SECRETARY, 'meals')).toEqual(['visits', 'lunch']);
     expect(ids(Role.ROLE_SCHOOL_ADMIN)).toEqual(['visits']);
     // Who is there comes first (slice 7B.3); the care staff has it too, a family never.
     expect(ids(Role.ROLE_TEACHER, ...all, 'safety')).toEqual(['attendance', 'absences', 'daysheet', 'visits']);

@@ -427,6 +427,8 @@ export enum KitchenGuestKind {
   KITCHEN_GUEST_KIND_STAFF = 2,
   /** KITCHEN_GUEST_KIND_GUEST - A guest of a staff member. */
   KITCHEN_GUEST_KIND_GUEST = 3,
+  /** KITCHEN_GUEST_KIND_VISITOR - An announced visitor who eats along. */
+  KITCHEN_GUEST_KIND_VISITOR = 4,
   UNRECOGNIZED = -1,
 }
 
@@ -444,6 +446,9 @@ export function kitchenGuestKindFromJSON(object: any): KitchenGuestKind {
     case 3:
     case "KITCHEN_GUEST_KIND_GUEST":
       return KitchenGuestKind.KITCHEN_GUEST_KIND_GUEST;
+    case 4:
+    case "KITCHEN_GUEST_KIND_VISITOR":
+      return KitchenGuestKind.KITCHEN_GUEST_KIND_VISITOR;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -461,6 +466,8 @@ export function kitchenGuestKindToJSON(object: KitchenGuestKind): string {
       return "KITCHEN_GUEST_KIND_STAFF";
     case KitchenGuestKind.KITCHEN_GUEST_KIND_GUEST:
       return "KITCHEN_GUEST_KIND_GUEST";
+    case KitchenGuestKind.KITCHEN_GUEST_KIND_VISITOR:
+      return "KITCHEN_GUEST_KIND_VISITOR";
     case KitchenGuestKind.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
@@ -1131,7 +1138,10 @@ export interface StudentMealsChanged {
   studentId: string;
 }
 
-/** The live event of a change of the kitchen count, to the kitchen: the days concerned and nothing else, so the client reads again. */
+/**
+ * The live event of a change of the kitchen count, to the kitchen and to whoever reads the lunch list (the office, the teachers, the care staff): the days
+ * concerned and nothing else, so the client reads again.
+ */
 export interface KitchenChanged {
   /** The first day concerned. */
   firstDay:

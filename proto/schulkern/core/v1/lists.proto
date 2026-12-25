@@ -90,6 +90,8 @@ enum ListKind {
   LIST_KIND_EMERGENCY = 5;
   // The diagnoses (feature health).
   LIST_KIND_DIAGNOSES = 6;
+  // The lunch list (feature meals).
+  LIST_KIND_LUNCH = 7;
 }
 
 // The live event of the lists (scopes: the teachers and the office): a child or a contact person changed. It names nobody; the open lists load

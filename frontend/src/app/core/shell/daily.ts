@@ -5,9 +5,9 @@ import { officeView } from '../people/office';
 /** The live event of a change of a child's absences; the day sheet follows it too (slice 6C.2). */
 export const ABSENCES_EVENT = 'schulkern.absences.v1.AbsencesChanged';
 
-/** A page of the daily area (design/AUTHORING §4): who is there (slice 7B.3), the absences, the announced visits (slice 7B.8), the lunch of a family, the day sheet, who rides the bus. */
+/** A page of the daily area (design/AUTHORING §4): who is there (slice 7B.3), the absences, the announced visits (slice 7B.8), the lunch of a family and the lunch list of the team (slice 7B.7), the day sheet, who rides the bus. */
 export interface DailyTab {
-  id: 'attendance' | 'absences' | 'meals' | 'daysheet' | 'visits' | 'bus';
+  id: 'attendance' | 'absences' | 'meals' | 'lunch' | 'daysheet' | 'visits' | 'bus';
   path: string;
   label: I18nKey;
 }
@@ -31,6 +31,8 @@ export function dailyTabs(view: Role, features: readonly string[]): DailyTab[] {
       path: '/visits',
       label: 'shell.daily.visits',
     },
+    (office || teacher || view === Role.ROLE_CARE_STAFF) &&
+      features.includes('meals') && { id: 'lunch', path: '/lunch', label: 'shell.daily.lunch' },
   ];
   return all.filter((t) => t !== false);
 }

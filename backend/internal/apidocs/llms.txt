@@ -668,6 +668,10 @@
 - /api/v1/schulkern.logins.v1.LoginsService/SaveLogins  [browser only]: Saves the logins of one service for one or several children, all of them or none.
 - /api/v1/schulkern.logins.v1.LoginsService/SetLoginScope  [browser only]: Keeps the site and the level the caller narrowed the list to, for the next time and every device.
 
+### LunchListService
+
+- /api/v1/schulkern.meals.v1.LunchListService/GetLunchList  [browser only]: The list of a week, as it is registered, or of a day, as it really is: with absences, single days, guests and visits.
+
 ### MealBillingService
 
 - /api/v1/schulkern.meals.v1.MealBillingService/ExportMealLines  [roles SECRETARY,FINANCE_ADMIN,SCHOOL_ADMIN]: Takes the new lines of a month into one CSV and marks them exported: each line leaves exactly once.

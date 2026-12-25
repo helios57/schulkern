@@ -297,3 +297,39 @@
   align-items: center;
   max-width: 480px;
 }
+
+/* The weekly lunch of an adult above the single meals; nothing while she has none and may not enter one. */
+.sk-ml-weekly:not(:empty) {
+  display: block;
+  margin-bottom: 14px;
+}
+
+/* The lunch list (slice 7B.7; board LunchList): the days of the week beside each other where there is room, the names of a day one below the other. */
+.sk-ml-lunch {
+  display: grid;
+  gap: 14px;
+}
+
+.sk-ml-lunch--week {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
+}
+
+.sk-ml-names {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+
+.sk-ml-names > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 2px 0;
+  overflow-wrap: anywhere;
+}
+
+.sk-ml-own {
+  border-top: 1px solid var(--sk-border);
+  padding-top: 10px;
+}

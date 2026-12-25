@@ -1384,5 +1384,6 @@
   "trail.action.DIAGNOSES_PRINTED": "Diagnosen als PDF",
   "trail.action.DIAGNOSIS_SETTINGS_CHANGED": "Einstellungen der Diagnosen",
   "trail.action.STAFF_LUNCH_SAVED": "Mittagessen des Personals",
-  "trail.change.mealMonthWaived": "Mittagstisch {month}, Pauschale nicht verrechnet ({amount})"
+  "trail.change.mealMonthWaived": "Mittagstisch {month}, Pauschale nicht verrechnet ({amount})",
+  "trail.action.LUNCH_WEEK_PRINTED": "Wochenübersicht des Mittagessens gedruckt"
 }

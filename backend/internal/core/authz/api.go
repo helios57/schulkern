@@ -49,7 +49,9 @@ var browserOnly = map[string]bool{
 	"/schulkern.core.v1.ContactListService/ExportPhoneList":       true,
 	"/schulkern.comm.v1.PhoneListService/GetSchoolPhoneList":      true,
 	"/schulkern.comm.v1.PhoneListService/ExportPhoneListPdf":      true,
+	"/schulkern.meals.v1.LunchListService/GetLunchList":           true,
 	"/schulkern.safety.v1.AttendanceService/GetAttendance":        true,
+	"/schulkern.meals.v1.LunchListService/ExportLunchWeek":        true,
 	"/schulkern.safety.v1.AttendanceService/ExportAttendanceWeek": true,
 	// A missing child: whoever knows of her acts herself, and the answer of a guardian is hers.
 	"/schulkern.safety.v1.MissingCaseService/ListOpenCases":     true,
@@ -122,6 +124,7 @@ var reads = map[string]bool{
 	"/schulkern.safety.v1.MissingCaseService/ListOpenCases":                     true,
 	"/schulkern.safety.v1.MissingCaseService/GetMissingCase":                    true,
 	"/schulkern.safety.v1.MissingCaseService/GetSafetySettings":                 true,
+	"/schulkern.meals.v1.LunchListService/GetLunchList":                         true,
 	"/schulkern.safety.v1.AttendanceService/GetAttendance":                      true,
 	"/schulkern.safety.v1.AttendanceService/ListRunningEvacuations":             true,
 	"/schulkern.safety.v1.AttendanceService/GetEvacuationLists":                 true,

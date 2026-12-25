@@ -567,5 +567,5 @@ func announceKitchen(ctx context.Context, tx pgx.Tx, now time.Time, first, last 
 	if err != nil {
 		return err
 	}
-	return events.Append(ctx, tx, now, events.New{Scopes: []string{events.ScopeKitchen}, Type: EventKitchen, EntityID: kitchenID, RowVersion: now.UnixMicro(), Payload: payload})
+	return events.Append(ctx, tx, now, events.New{Scopes: []string{events.ScopeKitchen, events.ScopeOffice, events.ScopeTeachers, events.ScopeCare}, Type: EventKitchen, EntityID: kitchenID, RowVersion: now.UnixMicro(), Payload: payload})
 }

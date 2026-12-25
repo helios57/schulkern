@@ -19,7 +19,7 @@ const Name = "meals"
 func Feature() feature.Feature {
 	return feature.Feature{
 		Name: Name,
-		Services: []*grpc.ServiceDesc{&mealsv1.MealService_ServiceDesc, &mealsv1.MenuService_ServiceDesc, &mealsv1.StaffMealService_ServiceDesc,
+		Services: []*grpc.ServiceDesc{&mealsv1.MealService_ServiceDesc, &mealsv1.MenuService_ServiceDesc, &mealsv1.StaffMealService_ServiceDesc, &mealsv1.LunchListService_ServiceDesc,
 			&mealsv1.MealBillingService_ServiceDesc, &mealsv1.MealImportService_ServiceDesc},
 		YearMoved: followYear,
 		Register: func(r *feature.Registrar) error {
@@ -28,6 +28,8 @@ func Feature() feature.Feature {
 			// The weekly menu, and the meals of the staff and their guests (slice 3A.4).
 			r.Service(&mealsv1.MenuService_ServiceDesc, MenuService{Service: s})
 			r.Service(&mealsv1.StaffMealService_ServiceDesc, StaffMealService{Service: s})
+			// The lunch list of a week or a day (slice 7B.7).
+			r.Service(&mealsv1.LunchListService_ServiceDesc, LunchListService{Service: s, Onsite: r.Onsite, Duty: r.Duty})
 			// The lines for the school's own accounting (slice 3A.6).
 			r.Service(&mealsv1.MealBillingService_ServiceDesc, MealBillingService{Service: s, Sink: r.Billing})
 			// The one-time import of the subscriptions (slice 3A.7).

@@ -2,6 +2,12 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-25: the lunch list (issue 411, wish 396)
+
+*Mittagsliste* shows the kitchen, the care staff, the teachers and the office who is registered for lunch, by level, then the staff, the guests and the visits, each with first name and initial, and who is there at midday with her own food. The week is what is registered and prints as a PDF without hints; the day takes absences, single days, trips and visits into account, live, and counts by the same function as the kitchen. Menus and consented allergy tags stand there for the kitchen and the care staff alone.
+
+Announced visitors who eat along are now in the count of the kitchen too.
+
 ## 2026-12-25: lunch by weekday through the office, a flat rate, and the lunch of the staff (issue 410, wish 396)
 
 The school sets who enters the weekdays of a lunch, the families and the office or the office alone; single days stay with the families until the cutoff. From the first day of a month on it bills per meal, a flat rate per month by the number of weekdays, or not at all. With the flat rate a month costs what the weekdays on its first lunch day cost, whatever happens in it, new weekdays count from the next month, and *Kulanz* takes back the whole month. A month that has begun keeps its way of billing.

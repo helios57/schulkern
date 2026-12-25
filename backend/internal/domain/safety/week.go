@@ -62,7 +62,7 @@ const (
 func (w *sheet) t(k i18n.Key, p map[string]string) string { return i18n.T(w.look.Locale, k, p) }
 
 func (w *sheet) name() string {
-	return strings.Trim(w.t(i18n.AttendanceWeekFile, nil)+"-"+fileWord(w.site.Name), "-") + "-" + w.monday.Format(time.DateOnly) + ".pdf"
+	return strings.Trim(w.t(i18n.AttendanceWeekFile, nil)+"-"+lists.FileWord(w.site.Name), "-") + "-" + w.monday.Format(time.DateOnly) + ".pdf"
 }
 
 // markOf is how much of the part she is at the site.

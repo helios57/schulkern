@@ -9977,7 +9977,8 @@
        "LIST_KIND_COACHES",
        "LIST_KIND_NUMBERS",
        "LIST_KIND_EMERGENCY",
-       "LIST_KIND_DIAGNOSES"
+       "LIST_KIND_DIAGNOSES",
+       "LIST_KIND_LUNCH"
       ]
      }
     ]
@@ -9999,9 +10000,9 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "siteId": "\u003cid from a List... answer\u003e",
     "levelId": "\u003cid from a List... answer\u003e",
-    "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY, LIST_KIND_DIAGNOSES\u003e"
+    "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY, LIST_KIND_DIAGNOSES, LIST_KIND_LUNCH\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"list\":\"\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY, LIST_KIND_DIAGNOSES\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ContactListService/SetListScope"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"list\":\"\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY, LIST_KIND_DIAGNOSES, LIST_KIND_LUNCH\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ContactListService/SetListScope"
   },
   {
    "service": "EmergencyContactService",
@@ -43088,6 +43089,171 @@
     }
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"scope\":{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.logins.v1.LoginsService/SetLoginScope"
+  },
+  {
+   "service": "LunchListService",
+   "package": "schulkern.meals.v1",
+   "name": "GetLunchList",
+   "path": "/api/v1/schulkern.meals.v1.LunchListService/GetLunchList",
+   "feature": "meals",
+   "summary": "The list of a week, as it is registered, or of a day, as it really is: with absences, single days, guests and visits.",
+   "description": "The list of a week, as it is registered, or of a day, as it really is: with absences, single days, guests and visits. The number of a day is that of the kitchen list. INVALID_ARGUMENT \"view\", \"day\" or \"site_id\"; others get PERMISSION_DENIED.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "meals.lunch_list",
+    "row": "Lunch list, week and day",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "KITCHEN_STAFF",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "view",
+    "day",
+    "site_id"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetLunchListRequest",
+    "fullName": "schulkern.meals.v1.GetLunchListRequest",
+    "description": "Asks for the list.",
+    "fields": [
+     {
+      "name": "view",
+      "json": "view",
+      "type": "LunchListView",
+      "description": "Which of the two.",
+      "values": [
+       "LUNCH_LIST_VIEW_UNSPECIFIED",
+       "LUNCH_LIST_VIEW_WEEK",
+       "LUNCH_LIST_VIEW_DAY"
+      ]
+     },
+     {
+      "name": "day",
+      "json": "day",
+      "type": "LocalDate",
+      "description": "The day, or any day of the week; unset for today or the current week, from Saturday on the next one."
+     },
+     {
+      "name": "site_id",
+      "json": "siteId",
+      "type": "string",
+      "description": "The site; empty for all."
+     },
+     {
+      "name": "level_id",
+      "json": "levelId",
+      "type": "string",
+      "description": "The level of the children; empty for all. The staff, guests and visits stand on the list of all levels only."
+     },
+     {
+      "name": "kept",
+      "json": "kept",
+      "type": "bool",
+      "description": "Takes the site and the level that the reader has kept instead of the two above."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetLunchListResponse",
+    "fullName": "schulkern.meals.v1.GetLunchListResponse",
+    "description": "The list.",
+    "fields": [
+     {
+      "name": "day",
+      "json": "day",
+      "type": "LocalDate",
+      "description": "The day, or the Monday of the week."
+     },
+     {
+      "name": "today",
+      "json": "today",
+      "type": "LocalDate",
+      "description": "Today on the school's clock."
+     },
+     {
+      "name": "days",
+      "json": "days",
+      "type": "LunchDay[]",
+      "description": "The day, or Monday to Friday."
+     },
+     {
+      "name": "sites",
+      "json": "sites",
+      "type": "LunchPlace[]",
+      "description": "The sites by name."
+     },
+     {
+      "name": "levels",
+      "json": "levels",
+      "type": "LunchPlace[]",
+      "description": "The levels that the children have, in the order of the school."
+     },
+     {
+      "name": "pairs",
+      "json": "pairs",
+      "type": "LunchPair[]",
+      "description": "Which level exists at which site."
+     },
+     {
+      "name": "site_id",
+      "json": "siteId",
+      "type": "string",
+      "description": "The site shown; empty for all."
+     },
+     {
+      "name": "level_id",
+      "json": "levelId",
+      "type": "string",
+      "description": "The level shown; empty for all."
+     },
+     {
+      "name": "no_numbers",
+      "json": "noNumbers",
+      "type": "bool",
+      "description": "The page shows no number, because the reader does not see everybody of the site."
+     },
+     {
+      "name": "ask_name",
+      "json": "askName",
+      "type": "string",
+      "description": "Who gives the numbers then; empty when nobody is known."
+     },
+     {
+      "name": "hints",
+      "json": "hints",
+      "type": "bool",
+      "description": "The reader sees the hints on the list of a day."
+     }
+    ]
+   },
+   "example": {
+    "view": "LUNCH_LIST_VIEW_WEEK",
+    "day": {
+     "year": 2027,
+     "month": 1,
+     "day": 11
+    },
+    "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "levelId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "kept": false
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"view\":\"LUNCH_LIST_VIEW_WEEK\",\"day\":{\"year\":2027,\"month\":1,\"day\":11},\"siteId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"levelId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"kept\":false}' \\\n  $SCHULKERN_URL/api/v1/schulkern.meals.v1.LunchListService/GetLunchList"
   },
   {
    "service": "MealBillingService",

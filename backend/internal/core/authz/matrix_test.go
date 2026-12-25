@@ -685,6 +685,8 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.meals.v1.MealService/WaiveMeal":                  financeAndAdmin,
 	"/schulkern.meals.v1.MenuService/GetMenuWeek":                everyone,
 	"/schulkern.meals.v1.MenuService/SaveMenuWeek":               kitchenReaders,
+	"/schulkern.meals.v1.LunchListService/GetLunchList":          lunchListReaders,
+	"/schulkern.meals.v1.LunchListService/ExportLunchWeek":       lunchListReaders,
 	"/schulkern.meals.v1.StaffMealService/GetMyStaffMeals":       staffMealBookers,
 	"/schulkern.meals.v1.StaffMealService/BookStaffMeals":        staffMealBookers,
 	"/schulkern.meals.v1.StaffMealService/CancelStaffMeal":       staffMealBookers,
@@ -936,6 +938,12 @@ func either(a, b map[string]bool) map[string]bool {
 		out[who] = a[who] || b[who]
 	}
 	return out
+}
+
+// lunchListReaders is the row "Lunch list, week and day" (slice 7B.7): the teachers, the kitchen, the care staff and the office.
+var lunchListReaders = map[string]bool{
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": true, "UP-06": false,
+	"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // personReaders is who reads a student's person page (slice 2D.16): every teacher and the office; the service answers a

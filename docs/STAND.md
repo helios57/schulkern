@@ -122,6 +122,7 @@ Auf der Demo ist dieser Teil eingeschaltet, mit erfundenen Abos, Abmeldungen, ei
 - **Wer die Wochentage einträgt:** Die Schule stellt ein, ob die Familien die Wochentage selbst wählen oder nur das Büro. Einzelne Tage melden die Eltern immer selbst ab oder an.
 - **Verrechnung:** pro Mahlzeit, als Pauschale pro Monat nach der Anzahl Wochentage oder gar nicht in Schulkern. Bei der Pauschale ändern Absenzen, Ferien und einzelne Tage nichts am Betrag.
 - **Personal:** Mitarbeitende essen an festen Wochentagen und melden einzelne Tage selbst ab. Wer im Einsatzplan abwesend ist, ist auch vom Mittagessen abgemeldet. Das geht auch für Personen ohne Login; ihr Essen geht auf eine Kostenstelle.
+- **Mittagsliste:** Küche, Betreuung, Lehrpersonen und Büro sehen, wer isst, nach Stufe und mit Zahlen: die Woche, wie sie angemeldet ist, auch als PDF, oder einen Tag mit Absenzen, Abmeldungen und Besuchen. Wer über Mittag da ist und nicht angemeldet ist, steht unter *Eigenes Essen*.
 - **Küche:** Die Küchenliste zeigt, wer isst, auch auf einem Tablet, das ohne Person angemeldet ist.
 - **Buchhaltung:** Die Mittagessen eines Monats lassen sich als Datei herunterladen, jede Zeile genau einmal. Die Abos der bisherigen Liste werden einmal eingelesen.
 

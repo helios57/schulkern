@@ -1384,5 +1384,6 @@
   "trail.action.DIAGNOSES_PRINTED": "Diagnostics en PDF",
   "trail.action.DIAGNOSIS_SETTINGS_CHANGED": "Paramètres des diagnostics",
   "trail.action.STAFF_LUNCH_SAVED": "Repas de midi du personnel",
-  "trail.change.mealMonthWaived": "Repas de midi {month}, forfait non facturé ({amount})"
+  "trail.change.mealMonthWaived": "Repas de midi {month}, forfait non facturé ({amount})",
+  "trail.action.LUNCH_WEEK_PRINTED": "Semaine du repas de midi imprimée"
 }

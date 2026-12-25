@@ -1384,5 +1384,6 @@
   "trail.action.DIAGNOSES_PRINTED": "Diagnosi in PDF",
   "trail.action.DIAGNOSIS_SETTINGS_CHANGED": "Impostazioni delle diagnosi",
   "trail.action.STAFF_LUNCH_SAVED": "Pranzo del personale",
-  "trail.change.mealMonthWaived": "Mensa {month}, forfait non fatturato ({amount})"
+  "trail.change.mealMonthWaived": "Mensa {month}, forfait non fatturato ({amount})",
+  "trail.action.LUNCH_WEEK_PRINTED": "Settimana del pranzo stampata"
 }

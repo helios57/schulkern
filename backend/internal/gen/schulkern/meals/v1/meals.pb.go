@@ -436,6 +436,8 @@ const (
 	KitchenGuestKind_KITCHEN_GUEST_KIND_STAFF KitchenGuestKind = 2
 	// A guest of a staff member.
 	KitchenGuestKind_KITCHEN_GUEST_KIND_GUEST KitchenGuestKind = 3
+	// An announced visitor who eats along.
+	KitchenGuestKind_KITCHEN_GUEST_KIND_VISITOR KitchenGuestKind = 4
 )
 
 // Enum value maps for KitchenGuestKind.
@@ -445,12 +447,14 @@ var (
 		1: "KITCHEN_GUEST_KIND_PUPIL",
 		2: "KITCHEN_GUEST_KIND_STAFF",
 		3: "KITCHEN_GUEST_KIND_GUEST",
+		4: "KITCHEN_GUEST_KIND_VISITOR",
 	}
 	KitchenGuestKind_value = map[string]int32{
 		"KITCHEN_GUEST_KIND_UNSPECIFIED": 0,
 		"KITCHEN_GUEST_KIND_PUPIL":       1,
 		"KITCHEN_GUEST_KIND_STAFF":       2,
 		"KITCHEN_GUEST_KIND_GUEST":       3,
+		"KITCHEN_GUEST_KIND_VISITOR":     4,
 	}
 )
 
@@ -3649,7 +3653,8 @@ func (x *StudentMealsChanged) GetStudentId() string {
 	return ""
 }
 
-// The live event of a change of the kitchen count, to the kitchen: the days concerned and nothing else, so the client reads again.
+// The live event of a change of the kitchen count, to the kitchen and to whoever reads the lunch list (the office, the teachers, the care staff): the days
+// concerned and nothing else, so the client reads again.
 type KitchenChanged struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The first day concerned.
@@ -4422,12 +4427,13 @@ const file_schulkern_meals_v1_meals_proto_rawDesc = "" +
 	"\x19KITCHEN_TAG_STATE_PRESENT\x10\x01\x12\x1d\n" +
 	"\x19KITCHEN_TAG_STATE_IN_MENU\x10\x02\x12!\n" +
 	"\x1dKITCHEN_TAG_STATE_ANAPHYLAXIS\x10\x03\x12!\n" +
-	"\x1dKITCHEN_TAG_STATE_ASK_PARENTS\x10\x04*\x90\x01\n" +
+	"\x1dKITCHEN_TAG_STATE_ASK_PARENTS\x10\x04*\xb0\x01\n" +
 	"\x10KitchenGuestKind\x12\"\n" +
 	"\x1eKITCHEN_GUEST_KIND_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18KITCHEN_GUEST_KIND_PUPIL\x10\x01\x12\x1c\n" +
 	"\x18KITCHEN_GUEST_KIND_STAFF\x10\x02\x12\x1c\n" +
-	"\x18KITCHEN_GUEST_KIND_GUEST\x10\x03*\x86\x01\n" +
+	"\x18KITCHEN_GUEST_KIND_GUEST\x10\x03\x12\x1e\n" +
+	"\x1aKITCHEN_GUEST_KIND_VISITOR\x10\x04*\x86\x01\n" +
 	"\fMealDayState\x12\x1e\n" +
 	"\x1aMEAL_DAY_STATE_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11MEAL_DAY_STATE_ON\x10\x01\x12\x1c\n" +

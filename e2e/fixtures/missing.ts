@@ -60,7 +60,7 @@ export async function addFather(office: Page, urs: Page, server: Server, mail: M
 export async function announceVisit(
   office: Page,
   server: Server,
-  who: { firstName: string; lastName: string },
+  who: { firstName: string; lastName: string; eats?: boolean },
 ): Promise<void> {
   const service = VisitServiceDefinition;
   await withRpc(office, server, async ({ transport }) => {

@@ -291,3 +291,19 @@ func FormatPhone(n string) string {
 	}
 	return n[:3] + " " + n[3:5] + " " + n[5:8] + " " + n[8:10] + " " + n[10:]
 }
+
+// FileWord is a name for a file: letters, digits and hyphens.
+func FileWord(s string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(s) {
+		switch {
+		case r >= 'a' && r <= 'z' || r >= '0' && r <= '9':
+			b.WriteRune(r)
+		case strings.ContainsRune("äöüéèàç", r):
+			b.WriteString(map[rune]string{'ä': "ae", 'ö': "oe", 'ü': "ue", 'é': "e", 'è': "e", 'à': "a", 'ç': "c"}[r])
+		case b.Len() > 0 && !strings.HasSuffix(b.String(), "-"):
+			b.WriteByte('-')
+		}
+	}
+	return strings.Trim(b.String(), "-")
+}

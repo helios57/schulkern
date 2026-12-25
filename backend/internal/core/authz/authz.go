@@ -581,6 +581,13 @@ const ActionMenuWrite Action = "meals.menu.write"
 // meal and the meal of a guest", ◐ own for every staff role but the DPO; always the caller's own bookings.
 const ActionStaffMeals Action = "meals.staff"
 
+// ActionLunchList is reading the lunch list of a week or a day (LunchListService, slice 7B.7): the row "Lunch list, week and day", R teacher, care staff,
+// kitchen, secretary and school admin. ActionLunchHints are the menus and tags beside the names: the kitchen and the care staff alone.
+const (
+	ActionLunchList  Action = "meals.lunch_list"
+	ActionLunchHints Action = "meals.lunch_list.hints"
+)
+
 // ActionStaffMealsKeep is keeping the lunch of every adult (StaffMealService with a person_id, slice 7B.6): the row "Lunch subscription of the staff", ✓
 // secretary and school admin; everybody else her own alone, which the service checks.
 const ActionStaffMealsKeep Action = "meals.staff.keep"
@@ -884,6 +891,10 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleGuardian|RoleFinanceAdmin|Office) != 0
 	case ActionStaffMeals:
 		return s.Roles&(staffRoles&^RoleDPOAuditor) != 0
+	case ActionLunchList:
+		return s.Roles&(RoleTeacher|RoleCareStaff|RoleKitchenStaff|Office) != 0
+	case ActionLunchHints:
+		return s.Roles&(RoleCareStaff|RoleKitchenStaff) != 0
 	case ActionStaffMealsKeep:
 		return s.Roles&Office != 0
 	case ActionMealsOverview, ActionStaffMealsOverview, ActionBillingExport:

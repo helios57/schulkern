@@ -1,15 +1,18 @@
 import { inject } from '@angular/core';
-import { Routes } from '@angular/router';
+import { Route, Routes } from '@angular/router';
 import epochsCss from '../../../styles/epochs.css' with { loader: 'file' };
 import dailyCss from '../../../styles/daily.css' with { loader: 'file' };
+import listsCss from '../../../styles/lists.css' with { loader: 'file' };
 import mealsCss from '../../../styles/meals.css' with { loader: 'file' };
 import { afterLoading } from '../../core/after-loading';
 import { I18n } from '../../core/i18n/i18n';
+import { listsDictionary } from '../../core/lists/lists.i18n';
 import {
   asGuardian,
   guardianOnly,
   guardianStart,
   kitchenOnly,
+  listReaders,
   mealStaffOnly,
   mealStaffStart,
   staffMealStart,
@@ -18,6 +21,7 @@ import { adminOnly } from '../../core/settings/admin';
 import { OFFLINE_READY } from '../../core/shell/offline-ready';
 import { loadStyles } from '../../core/styles';
 import { KeptLists } from './kept-lists';
+import { LunchApi } from './lunch.api';
 import { MealsApi } from './meals.api';
 import { MenuApi } from './menu.api';
 import type { MenuPage } from './menu.page';
@@ -92,6 +96,22 @@ export const kitchenRoutes: Routes = [
       },
     ],
   },
+];
+
+const lunchPage: Route = {
+  path: '',
+  providers: [LunchApi],
+  resolve: {
+    texts: () => Promise.all([texts(), inject(I18n).register('lists', listsDictionary)]),
+    styles: () => loadStyles(dailyCss, listsCss, mealsCss),
+  },
+  loadComponent: () => import('./lunch.page').then((m) => m.LunchPage),
+};
+
+/** *Anmeldungen Mittagessen* under /lunch (slice 7B.7): the lunch list of the office, the teachers, the care staff and the kitchen. */
+export const lunchRoutes: Routes = [
+  { ...lunchPage, canMatch: [listReaders] },
+  { ...lunchPage, canMatch: [kitchenOnly] },
 ];
 
 /** The head of an export card (sk-ex-head) stands in the sheet of the epochs. *Exporte* under /exports where the lunch is the only export of the view (slice 3A.6): finance's, and the office's without modules. */

@@ -3,6 +3,7 @@ package onsite
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -61,6 +62,16 @@ func AwayAtNoon(ctx context.Context, db Querier, first, last time.Time, person s
 		return nil, fmt.Errorf("onsite: reading who is away at midday: %w", err)
 	}
 	return out, nil
+}
+
+// VisitorsEating are the announced visitors who eat along on a day that is not over yet.
+func VisitorsEating(ctx context.Context, db Querier, now, day time.Time) ([]Somebody, error) {
+	times, err := settings.ReadDay(ctx, db)
+	if err != nil {
+		return nil, err
+	}
+	list, err := visitorsOn(ctx, db, now, day, times)
+	return slices.DeleteFunc(list, func(s Somebody) bool { return !s.Eats }), err
 }
 
 // Moved is what a feature hears when a day of an adult or a visit changes: whose (Person.ID, "" for a visit) and from which day to which.

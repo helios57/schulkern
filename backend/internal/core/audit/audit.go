@@ -335,6 +335,8 @@ const (
 	// MealSubscriptionEnded: staff ended a subscription (slice 3A.3; subject the student, field "meals", before the subscription as in
 	// MealSubscribed, after the last day; empty for a planned one that was taken back, "open" for an end that was).
 	MealSubscriptionEnded Action = "MEAL_SUBSCRIPTION_ENDED"
+	// LunchWeekPrinted: somebody took the week of the lunch list as a file (slice 7B.7; subject the school, field "lunch_week", after its site and Monday).
+	LunchWeekPrinted Action = "LUNCH_WEEK_PRINTED"
 	// StaffLunchSaved: the office entered the weekly lunch of an adult (slice 7B.6; subject the account or the member of the staff plan, field "meals", before
 	// the weekdays "2,4", after "days=2,4; from=2027-02-01", without weekdays for an end).
 	StaffLunchSaved Action = "STAFF_LUNCH_SAVED"

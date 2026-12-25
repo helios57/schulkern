@@ -1,0 +1,176 @@
+// The messages of LunchListService (PROTO-CONTRACTS §3, meals.v1): who is registered for lunch at a site, by level, on the weekdays of a week or on a day
+// (slice 7B.7; REQ-CUST-OPS-021, REQ-CUST-SAFE-012, REQ-CUST-GOV-050; UJ-03.S88, S89; boards LunchList and LunchWeekPdf).
+syntax = "proto3";
+
+package schulkern.meals.v1;
+
+import "schulkern/common/v1/types.proto";
+import "schulkern/meals/v1/meals.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1;mealsv1";
+
+// The lunch list (*Anmeldungen Mittagessen*). Authorization row (PROFILES §3): "Lunch list, week and day" R teacher, care staff, kitchen, secretary and
+// school admin; the hints only for the kitchen and the care staff.
+service LunchListService {
+  // The list of a week, as it is registered, or of a day, as it really is: with absences, single days, guests and visits. The number of a day is that
+  // of the kitchen list. INVALID_ARGUMENT "view", "day" or "site_id"; others get PERMISSION_DENIED.
+  rpc GetLunchList(GetLunchListRequest) returns (GetLunchListResponse);
+  // The week as a PDF, A4 portrait, without hints, in pieces. INVALID_ARGUMENT "day" or "site_id"; others get PERMISSION_DENIED.
+  rpc ExportLunchWeek(ExportLunchWeekRequest) returns (stream ExportLunchWeekResponse);
+}
+
+// Which of the two lists.
+enum LunchListView {
+  // Never sent.
+  LUNCH_LIST_VIEW_UNSPECIFIED = 0;
+  // *Wochenübersicht*: the five weekdays as they are registered.
+  LUNCH_LIST_VIEW_WEEK = 1;
+  // *Tagesliste*: a day as it really is.
+  LUNCH_LIST_VIEW_DAY = 2;
+}
+
+// Who stands in a group.
+enum LunchGroupKind {
+  // Never sent.
+  LUNCH_GROUP_KIND_UNSPECIFIED = 0;
+  // The children of a level, or those without one.
+  LUNCH_GROUP_KIND_LEVEL = 1;
+  // *Betreuungsteam*: the staff.
+  LUNCH_GROUP_KIND_STAFF = 2;
+  // The guests of the staff.
+  LUNCH_GROUP_KIND_GUESTS = 3;
+  // *Besuch*: announced visitors who eat along.
+  LUNCH_GROUP_KIND_VISITS = 4;
+}
+
+// What stands beside a name about the day.
+enum LunchNote {
+  // Nothing.
+  LUNCH_NOTE_UNSPECIFIED = 0;
+  // She is at the school from "from" on, or until "until", or both.
+  LUNCH_NOTE_PARTLY = 1;
+  // She is absent from "from" to "until".
+  LUNCH_NOTE_GONE = 2;
+  // *unterwegs*: away with the school at midday.
+  LUNCH_NOTE_AWAY = 3;
+}
+
+// Somebody on the list.
+message LunchPerson {
+  // First name and initial, or the whole name where two would read alike; of a guest what the kitchen reads.
+  string name = 1;
+  // The site she stands at.
+  string site_id = 2;
+  // What stands beside the name.
+  LunchNote note = 3;
+  // "HH:MM" or empty.
+  string from = 4;
+  // "HH:MM" or empty.
+  string until = 5;
+  // The menu, on the list of a day for the kitchen and the care staff; unset for everybody else.
+  MealMenu menu = 6;
+  // The tags a consent covers, for the kitchen and the care staff, as on the kitchen list.
+  repeated KitchenTag tags = 7;
+  // For the office: she is registered on a weekday on which her week has no midday.
+  bool no_midday = 8;
+}
+
+// People who eat, or who bring their own food.
+message LunchGroup {
+  // Who they are.
+  LunchGroupKind kind = 1;
+  // The level; empty for children without one and for the other kinds.
+  string level_id = 2;
+  // Its name.
+  string name = 3;
+  // By first name.
+  repeated LunchPerson people = 4;
+}
+
+// A day of the list.
+message LunchDay {
+  // The day.
+  schulkern.common.v1.LocalDate day = 1;
+  // Lunch is served at the site, or at one of the sites.
+  bool served = 2;
+  // The number of portions at the site, whatever level was chosen; 0 for a reader without numbers.
+  int32 portions = 3;
+  // Who eats, by group; none is empty.
+  repeated LunchGroup groups = 4;
+  // *Eigenes Essen*: the children who are there at midday without a lunch, by first name; they are not in the portions.
+  repeated LunchPerson own_food = 5;
+}
+
+// A site or a level.
+message LunchPlace {
+  // Its ID.
+  string id = 1;
+  // Its name.
+  string name = 2;
+}
+
+// A site with a level that exists there.
+message LunchPair {
+  // The site; empty in a school without sites.
+  string site_id = 1;
+  // The level; empty for none.
+  string level_id = 2;
+}
+
+// Asks for the list.
+message GetLunchListRequest {
+  // Which of the two.
+  LunchListView view = 1;
+  // The day, or any day of the week; unset for today or the current week, from Saturday on the next one.
+  schulkern.common.v1.LocalDate day = 2;
+  // The site; empty for all.
+  string site_id = 3;
+  // The level of the children; empty for all. The staff, guests and visits stand on the list of all levels only.
+  string level_id = 4;
+  // Takes the site and the level that the reader has kept instead of the two above.
+  bool kept = 5;
+}
+
+// The list.
+message GetLunchListResponse {
+  // The day, or the Monday of the week.
+  schulkern.common.v1.LocalDate day = 1;
+  // Today on the school's clock.
+  schulkern.common.v1.LocalDate today = 2;
+  // The day, or Monday to Friday.
+  repeated LunchDay days = 3;
+  // The sites by name.
+  repeated LunchPlace sites = 4;
+  // The levels that the children have, in the order of the school.
+  repeated LunchPlace levels = 5;
+  // Which level exists at which site.
+  repeated LunchPair pairs = 6;
+  // The site shown; empty for all.
+  string site_id = 7;
+  // The level shown; empty for all.
+  string level_id = 8;
+  // The page shows no number, because the reader does not see everybody of the site.
+  bool no_numbers = 9;
+  // Who gives the numbers then; empty when nobody is known.
+  string ask_name = 10;
+  // The reader sees the hints on the list of a day.
+  bool hints = 11;
+}
+
+// Asks for the week as a file.
+message ExportLunchWeekRequest {
+  // Any day of the week.
+  schulkern.common.v1.LocalDate day = 1;
+  // The site; empty for all.
+  string site_id = 2;
+  // The level of the children; empty for all.
+  string level_id = 3;
+}
+
+// A piece of the file.
+message ExportLunchWeekResponse {
+  // Its name, in every piece.
+  string file_name = 1;
+  // The bytes.
+  bytes data = 2;
+}

@@ -161,7 +161,7 @@
 
 ### `UJ-03.S88` — The Lunch List of the Week
 1. **Action:** `UP-05` opens *Anmeldungen Mittagessen*, chooses *Lernwil* and downloads the week; `UP-04` opens it on his phone (screens: `LunchList`, `LunchWeekPdf`).
-2. **Expected:** Per weekday the levels with their numbers in brackets, then *Betreuungsteam (2)* from the subscriptions of the staff, everybody with first name and initial by first name, and the total of the day; below it *Eigenes Essen (3)*: the children whose week holds this midday and who have no lunch, not in the total. The PDF is A4 portrait, with site, week and day of printing and without hints. The next time her page opens on *Lernwil*.
+2. **Expected:** Per weekday the levels with their numbers in brackets, then *Betreuungsteam (2)* from the subscriptions of the staff, everybody with first name and initial by first name, and the total of the day; below it *Eigenes Essen* with its number: the children whose week holds this midday and who have no lunch, not in the total. The PDF is A4 portrait, with site, week and day of printing and without hints. The next time her page opens on *Lernwil*; his opens with his own site and level.
 
 ### `UJ-03.S89` — The Lunch List of Today
 1. **Action:** `UP-05` opens the *Tagesliste*: today, all sites. Jonas Flury, who has lunch, is reported absent while it is open; Mia Roth's mother cancels only the lunch; the visitor Sara Wenger eats along today (`UJ-09.S87`). `UP-04` opens the same list (screens: `LunchList`, `Kitchen`).

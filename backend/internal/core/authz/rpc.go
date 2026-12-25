@@ -535,6 +535,8 @@ var rpcRules = map[string]Action{
 	"/schulkern.meals.v1.MealService/WaiveMeal":                  ActionMealsWaive,
 	"/schulkern.meals.v1.MenuService/GetMenuWeek":                ActionMenuRead,
 	"/schulkern.meals.v1.MenuService/SaveMenuWeek":               ActionMenuWrite,
+	"/schulkern.meals.v1.LunchListService/GetLunchList":          ActionLunchList,
+	"/schulkern.meals.v1.LunchListService/ExportLunchWeek":       ActionLunchList,
 	"/schulkern.meals.v1.StaffMealService/GetMyStaffMeals":       ActionStaffMeals,
 	"/schulkern.meals.v1.StaffMealService/BookStaffMeals":        ActionStaffMeals,
 	"/schulkern.meals.v1.StaffMealService/CancelStaffMeal":       ActionStaffMeals,

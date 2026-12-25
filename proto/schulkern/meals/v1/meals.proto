@@ -202,6 +202,8 @@ enum KitchenGuestKind {
   KITCHEN_GUEST_KIND_STAFF = 2;
   // A guest of a staff member.
   KITCHEN_GUEST_KIND_GUEST = 3;
+  // An announced visitor who eats along.
+  KITCHEN_GUEST_KIND_VISITOR = 4;
 }
 
 // The state of one meal of a child.
@@ -735,7 +737,8 @@ message StudentMealsChanged {
   string student_id = 1;
 }
 
-// The live event of a change of the kitchen count, to the kitchen: the days concerned and nothing else, so the client reads again.
+// The live event of a change of the kitchen count, to the kitchen and to whoever reads the lunch list (the office, the teachers, the care staff): the days
+// concerned and nothing else, so the client reads again.
 message KitchenChanged {
   // The first day concerned.
   schulkern.common.v1.LocalDate first_day = 1;

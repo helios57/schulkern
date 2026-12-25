@@ -61,6 +61,19 @@ const (
 	MealBillFlat     Key = "meals.bill.flat"
 	MealBillFlatDay  Key = "meals.bill.flat_day"
 	MealBillFlatDays Key = "meals.bill.flat_days"
+	// The week of the lunch list on paper: LunchWeekOf takes {date} (its Monday), LunchWeekPortions {n}, LunchWeekAsk {name}.
+	LunchWeekTitle    Key = "meals.lunch.title"
+	LunchWeekFile     Key = "meals.lunch.file"
+	LunchWeekOf       Key = "meals.lunch.of"
+	LunchWeekNone     Key = "meals.lunch.none"
+	LunchWeekPortion  Key = "meals.lunch.portion"
+	LunchWeekPortions Key = "meals.lunch.portions"
+	LunchWeekStaff    Key = "meals.lunch.staff"
+	LunchWeekNoLevel  Key = "meals.lunch.no_level"
+	LunchWeekOwn      Key = "meals.lunch.own"
+	LunchWeekLegend   Key = "meals.lunch.legend"
+	LunchWeekFoot     Key = "meals.lunch.foot"
+	LunchWeekAsk      Key = "meals.lunch.ask"
 	// NoticeMealWaivedMonth takes {student} and {after} (the month).
 	NoticeMealWaivedMonth Key = "notice.meals.waived_month"
 	// NoticeMealWeekly and NoticeMealWeeklyEnds take {after} (the weekdays) and {subject} (the first day), NoticeMealWeeklyChanged also {before}: the
@@ -180,6 +193,18 @@ var mealCatalogs = map[Locale]map[Key]string{
 		MealBillEaster:             "Mittagstisch {day} bis Ostern",
 		MealBillMonth:              "Mittagstisch {month} {year}",
 		MealBillQuarter:            "Mittagstisch {quarter}. Quartal {year}",
+		LunchWeekTitle:             "Anmeldungen Mittagessen",
+		LunchWeekFile:              "mittagessen",
+		LunchWeekOf:                "Woche vom {date}, wie angemeldet, ohne Absenzen",
+		LunchWeekNone:              "Kein Mittagessen",
+		LunchWeekPortion:           "1 Portion",
+		LunchWeekPortions:          "{n} Portionen",
+		LunchWeekStaff:             "Betreuungsteam",
+		LunchWeekNoLevel:           "Ohne Stufe",
+		LunchWeekOwn:               "Eigenes Essen",
+		LunchWeekLegend:            "Eigenes Essen: über Mittag da, ohne Anmeldung, nicht in den Portionen.",
+		LunchWeekFoot:              "Vertraulich. Nach Gebrauch vernichten.",
+		LunchWeekAsk:               "Ohne Zahlen, weil nicht alle Kinder dieser Liste darauf stehen. Die Zahlen kennt {name}.",
 		MealBillFlat:               "Mittagstisch Pauschale {month} {year}",
 		MealBillFlatDay:            "1 Wochentag",
 		MealBillFlatDays:           "{n} Wochentage",
@@ -229,6 +254,18 @@ var mealCatalogs = map[Locale]map[Key]string{
 		MealBillEaster:             "Repas de midi {day} jusqu’à Pâques",
 		MealBillMonth:              "Repas de midi {month} {year}",
 		MealBillQuarter:            "Repas de midi, trimestre {quarter} {year}",
+		LunchWeekTitle:             "Inscriptions au repas de midi",
+		LunchWeekFile:              "repas-de-midi",
+		LunchWeekOf:                "Semaine du {date}, selon les inscriptions, sans les absences",
+		LunchWeekNone:              "Pas de repas de midi",
+		LunchWeekPortion:           "1 portion",
+		LunchWeekPortions:          "{n} portions",
+		LunchWeekStaff:             "Équipe d’encadrement",
+		LunchWeekNoLevel:           "Sans degré",
+		LunchWeekOwn:               "Propre repas",
+		LunchWeekLegend:            "Propre repas : présent·e à midi, sans inscription, pas compté·e dans les portions.",
+		LunchWeekFoot:              "Confidentiel. À détruire après usage.",
+		LunchWeekAsk:               "Sans chiffres, car tous les enfants de cette liste n’y figurent pas. {name} connaît les nombres.",
 		MealBillFlat:               "Repas de midi, forfait {month} {year}",
 		MealBillFlatDay:            "1 jour par semaine",
 		MealBillFlatDays:           "{n} jours par semaine",
@@ -278,6 +315,18 @@ var mealCatalogs = map[Locale]map[Key]string{
 		MealBillEaster:             "Mensa {day} fino a Pasqua",
 		MealBillMonth:              "Mensa {month} {year}",
 		MealBillQuarter:            "Mensa, {quarter}º trimestre {year}",
+		LunchWeekTitle:             "Iscrizioni al pranzo",
+		LunchWeekFile:              "pranzo",
+		LunchWeekOf:                "Settimana del {date}, secondo le iscrizioni, senza le assenze",
+		LunchWeekNone:              "Niente pranzo",
+		LunchWeekPortion:           "1 porzione",
+		LunchWeekPortions:          "{n} porzioni",
+		LunchWeekStaff:             "Team di accompagnamento",
+		LunchWeekNoLevel:           "Senza livello",
+		LunchWeekOwn:               "Pranzo proprio",
+		LunchWeekLegend:            "Pranzo proprio: presente a mezzogiorno, senza iscrizione, non nelle porzioni.",
+		LunchWeekFoot:              "Confidenziale. Distruggere dopo l’uso.",
+		LunchWeekAsk:               "Senza cifre, perché non ci sono tutti i bambini di questa lista. {name} conosce i numeri.",
 		MealBillFlat:               "Mensa, forfait {month} {year}",
 		MealBillFlatDay:            "1 giorno alla settimana",
 		MealBillFlatDays:           "{n} giorni alla settimana",
@@ -327,6 +376,18 @@ var mealCatalogs = map[Locale]map[Key]string{
 		MealBillEaster:             "Lunch {day} until Easter",
 		MealBillMonth:              "Lunch {month} {year}",
 		MealBillQuarter:            "Lunch, quarter {quarter} {year}",
+		LunchWeekTitle:             "Lunch registrations",
+		LunchWeekFile:              "lunch",
+		LunchWeekOf:                "Week of {date}, as registered, without absences",
+		LunchWeekNone:              "No lunch",
+		LunchWeekPortion:           "1 portion",
+		LunchWeekPortions:          "{n} portions",
+		LunchWeekStaff:             "Care team",
+		LunchWeekNoLevel:           "Without a level",
+		LunchWeekOwn:               "Own food",
+		LunchWeekLegend:            "Own food: there at midday, not registered, not in the portions.",
+		LunchWeekFoot:              "Confidential. Destroy after use.",
+		LunchWeekAsk:               "Without numbers, because not every child of this list is on it. {name} knows them.",
 		MealBillFlat:               "Lunch, flat rate {month} {year}",
 		MealBillFlatDay:            "1 weekday",
 		MealBillFlatDays:           "{n} weekdays",

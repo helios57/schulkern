@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"slices"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -312,22 +311,6 @@ func (s *Attendance) ExportAttendanceWeek(req *safetyv1.ExportAttendanceWeekRequ
 		}
 	}
 	return nil
-}
-
-// fileWord is a name for a file: letters, digits and hyphens.
-func fileWord(s string) string {
-	var b strings.Builder
-	for _, r := range strings.ToLower(s) {
-		switch {
-		case r >= 'a' && r <= 'z' || r >= '0' && r <= '9':
-			b.WriteRune(r)
-		case strings.ContainsRune("äöüéèàç", r):
-			b.WriteString(map[rune]string{'ä': "ae", 'ö': "oe", 'ü': "ue", 'é': "e", 'è': "e", 'à': "a", 'ç': "c"}[r])
-		case b.Len() > 0 && !strings.HasSuffix(b.String(), "-"):
-			b.WriteByte('-')
-		}
-	}
-	return strings.Trim(b.String(), "-")
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }

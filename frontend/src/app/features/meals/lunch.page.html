@@ -1,0 +1,130 @@
+<header class="sk-pagehead">
+  <h1 class="sk-h1" data-e2e="lunch.title">{{ title() }}</h1>
+  @if (live()) {
+    <span skChip tone="ok" data-e2e="lunch.live">{{ i18n.t('meals.kitchen.live') }}</span>
+  }
+</header>
+<sk-daily-tabs current="lunch" />
+<div class="sk-seg sk-ml-children" role="group" [attr.aria-label]="i18n.t('meals.lunch.view')">
+  <button type="button" [attr.aria-pressed]="week()" (click)="week.set(true)" data-e2e="lunch.view.week">
+    {{ i18n.t('meals.lunch.week') }}
+  </button>
+  <button type="button" [attr.aria-pressed]="!week()" (click)="week.set(false)" data-e2e="lunch.view.day">
+    {{ i18n.t('meals.lunch.day') }}
+  </button>
+</div>
+@if (failed()) {
+  <div class="sk-vstack">
+    <p class="sk-error sk-m0" role="alert" data-e2e="lunch.failed">{{ i18n.t('meals.error.load') }}</p>
+    <button skButton class="sk-self-start" (click)="retry()" data-e2e="lunch.retry">
+      {{ i18n.t('meals.lunch.retry') }}
+    </button>
+  </div>
+}
+@if (answer(); as a) {
+  <sk-place-filter [sites]="a.sites" [levels]="a.levels" [pairs]="a.pairs" [choice]="choice()" (picked)="pick($event)">
+    @if (!week()) {
+      <sk-field
+        class="sk-place-pick"
+        [label]="i18n.t('meals.lunch.date')"
+        [error]="wrongDay() ? i18n.t('meals.error.day') : ''"
+      >
+        <input
+          skInput
+          class="sk-num"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="dayField()"
+          (input)="dayTyped.set(value($event))"
+          data-e2e="lunch.date"
+        />
+      </sk-field>
+    }
+  </sk-place-filter>
+  @if (kept.failed()) {
+    <p class="sk-error sk-m0" role="alert">{{ i18n.t('lists.notKept') }}</p>
+  }
+  @if (a.noNumbers) {
+    <p class="sk-m0 sk-strong" data-e2e="lunch.ask">
+      {{ a.askName ? i18n.t('meals.lunch.ask', { name: a.askName }) : i18n.t('meals.lunch.ask.nobody') }}
+    </p>
+  }
+  <div class="sk-ml-lunch" [class.sk-ml-lunch--week]="week()" [attr.data-kept]="kept.saved()" data-e2e="lunch.days">
+    @for (d of days(); track d.id) {
+      <section class="sk-card sk-ml-card" [attr.aria-label]="d.name" data-e2e="lunch.day">
+        <div>
+          <h2 class="sk-h3 sk-m0 sk-num">{{ d.name }}</h2>
+          @if (d.none) {
+            <p class="sk-m0 sk-muted" data-e2e="lunch.none">{{ d.none }}</p>
+          } @else if (d.total) {
+            <p class="sk-m0 sk-strong sk-num" data-e2e="lunch.total">{{ d.total }}</p>
+          }
+        </div>
+        @for (g of d.groups; track g.id) {
+          <div data-e2e="lunch.group">
+            <h3 class="sk-sm sk-strong sk-m0">{{ g.head }}</h3>
+            <ul class="sk-ml-names">
+              @for (p of g.people; track $index) {
+                <li data-e2e="lunch.person">
+                  <span>{{ p.name }}</span>
+                  @if (p.note) {
+                    <span class="sk-xs sk-muted">{{ p.note }}</span>
+                  }
+                  @if (p.menu) {
+                    <span skChip data-e2e="lunch.menu">{{ p.menu }}</span>
+                  }
+                  @for (t of p.tags; track $index) {
+                    <span skChip [tone]="t.tone" data-e2e="lunch.tag">{{ t.text }}</span>
+                  }
+                  @if (p.noMidday) {
+                    <span skChip tone="warn" data-e2e="lunch.noMidday">{{ i18n.t('meals.lunch.noMidday') }}</span>
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        }
+        @if (d.own.people.length > 0) {
+          <div class="sk-ml-own" data-e2e="lunch.own">
+            <h3 class="sk-sm sk-strong sk-m0">{{ d.own.head }}</h3>
+            @if (week()) {
+              <p class="sk-sm sk-muted sk-m0">{{ d.own.names }}</p>
+            } @else {
+              <ul class="sk-ml-names">
+                @for (p of d.own.people; track $index) {
+                  <li data-e2e="lunch.own.person">
+                    <span>{{ p.name }}</span>
+                    @if (p.note) {
+                      <span class="sk-xs sk-muted">{{ p.note }}</span>
+                    }
+                    @for (t of p.tags; track $index) {
+                      <span skChip [tone]="t.tone" data-e2e="lunch.tag">{{ t.text }}</span>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        }
+      </section>
+    }
+  </div>
+  <p class="sk-help">{{ i18n.t('meals.lunch.own.help') }}</p>
+  @if (a.hints) {
+    <p class="sk-help" data-e2e="lunch.hints">{{ i18n.t('meals.lunch.hints') }}</p>
+  }
+  @if (printFailed()) {
+    <p class="sk-error sk-m0" role="alert" data-e2e="lunch.notPrinted">{{ i18n.t('lists.notPrinted') }}</p>
+  }
+  <button
+    skButton
+    class="sk-self-start"
+    [disabled]="printing()"
+    [attr.aria-busy]="printing() ? 'true' : null"
+    (click)="print()"
+    data-e2e="lunch.pdf"
+  >
+    <sk-icon name="download" />{{ i18n.t('meals.lunch.pdf') }}
+  </button>
+}

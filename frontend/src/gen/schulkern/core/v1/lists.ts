@@ -34,6 +34,8 @@ export enum ListKind {
   LIST_KIND_EMERGENCY = 5,
   /** LIST_KIND_DIAGNOSES - The diagnoses (feature health). */
   LIST_KIND_DIAGNOSES = 6,
+  /** LIST_KIND_LUNCH - The lunch list (feature meals). */
+  LIST_KIND_LUNCH = 7,
   UNRECOGNIZED = -1,
 }
 
@@ -60,6 +62,9 @@ export function listKindFromJSON(object: any): ListKind {
     case 6:
     case "LIST_KIND_DIAGNOSES":
       return ListKind.LIST_KIND_DIAGNOSES;
+    case 7:
+    case "LIST_KIND_LUNCH":
+      return ListKind.LIST_KIND_LUNCH;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -83,6 +88,8 @@ export function listKindToJSON(object: ListKind): string {
       return "LIST_KIND_EMERGENCY";
     case ListKind.LIST_KIND_DIAGNOSES:
       return "LIST_KIND_DIAGNOSES";
+    case ListKind.LIST_KIND_LUNCH:
+      return "LIST_KIND_LUNCH";
     case ListKind.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

@@ -90,6 +90,8 @@ var actionRows = map[Action]string{
 	ActionMenuRead:            "Meals: weekly menu",
 	ActionMenuWrite:           "Meals: weekly menu",
 	ActionStaffMeals:          "Own staff meal and the meal of a guest: sign up, cancel",
+	ActionLunchList:           "Lunch list, week and day",
+	ActionLunchHints:          "Lunch list, week and day",
 	ActionStaffMealsKeep:      "Lunch subscription of the staff: weekdays / single days",
 	ActionStaffMealsOverview:  "Meals: staff and guest overview",
 	ActionKitchen:             "Meal / bus / care bookings",

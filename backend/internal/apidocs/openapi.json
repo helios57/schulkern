@@ -13733,7 +13733,8 @@
               "LIST_KIND_COACHES",
               "LIST_KIND_NUMBERS",
               "LIST_KIND_EMERGENCY",
-              "LIST_KIND_DIAGNOSES"
+              "LIST_KIND_DIAGNOSES",
+              "LIST_KIND_LUNCH"
             ],
             "type": "string"
           },
@@ -35434,6 +35435,99 @@
         },
         "type": "object"
       },
+      "schulkern.meals.v1.GetLunchListRequest": {
+        "description": "Asks for the list.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day, or any day of the week; unset for today or the current week, from Saturday on the next one."
+          },
+          "kept": {
+            "description": "Takes the site and the level that the reader has kept instead of the two above.",
+            "type": "boolean"
+          },
+          "levelId": {
+            "description": "The level of the children; empty for all. The staff, guests and visits stand on the list of all levels only.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site; empty for all.",
+            "type": "string"
+          },
+          "view": {
+            "description": "Which of the two.",
+            "enum": [
+              "LUNCH_LIST_VIEW_UNSPECIFIED",
+              "LUNCH_LIST_VIEW_WEEK",
+              "LUNCH_LIST_VIEW_DAY"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.GetLunchListResponse": {
+        "description": "The list.",
+        "properties": {
+          "askName": {
+            "description": "Who gives the numbers then; empty when nobody is known.",
+            "type": "string"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day, or the Monday of the week."
+          },
+          "days": {
+            "description": "The day, or Monday to Friday.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.LunchDay"
+            },
+            "type": "array"
+          },
+          "hints": {
+            "description": "The reader sees the hints on the list of a day.",
+            "type": "boolean"
+          },
+          "levelId": {
+            "description": "The level shown; empty for all.",
+            "type": "string"
+          },
+          "levels": {
+            "description": "The levels that the children have, in the order of the school.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.LunchPlace"
+            },
+            "type": "array"
+          },
+          "noNumbers": {
+            "description": "The page shows no number, because the reader does not see everybody of the site.",
+            "type": "boolean"
+          },
+          "pairs": {
+            "description": "Which level exists at which site.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.LunchPair"
+            },
+            "type": "array"
+          },
+          "siteId": {
+            "description": "The site shown; empty for all.",
+            "type": "string"
+          },
+          "sites": {
+            "description": "The sites by name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.LunchPlace"
+            },
+            "type": "array"
+          },
+          "today": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Today on the school's clock."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.meals.v1.GetMealExportRequest": {
         "description": "Asks for the export of one month.",
         "properties": {
@@ -35727,7 +35821,8 @@
               "KITCHEN_GUEST_KIND_UNSPECIFIED",
               "KITCHEN_GUEST_KIND_PUPIL",
               "KITCHEN_GUEST_KIND_STAFF",
-              "KITCHEN_GUEST_KIND_GUEST"
+              "KITCHEN_GUEST_KIND_GUEST",
+              "KITCHEN_GUEST_KIND_VISITOR"
             ],
             "type": "string"
           },
@@ -35883,6 +35978,152 @@
           "rules": {
             "$ref": "#/components/schemas/schulkern.meals.v1.MealRules",
             "description": "The rules of the school."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.LunchDay": {
+        "description": "A day of the list.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "groups": {
+            "description": "Who eats, by group; none is empty.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.LunchGroup"
+            },
+            "type": "array"
+          },
+          "ownFood": {
+            "description": "*Eigenes Essen*: the children who are there at midday without a lunch, by first name; they are not in the portions.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.LunchPerson"
+            },
+            "type": "array"
+          },
+          "portions": {
+            "description": "The number of portions at the site, whatever level was chosen; 0 for a reader without numbers.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "served": {
+            "description": "Lunch is served at the site, or at one of the sites.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.LunchGroup": {
+        "description": "People who eat, or who bring their own food.",
+        "properties": {
+          "kind": {
+            "description": "Who they are.",
+            "enum": [
+              "LUNCH_GROUP_KIND_UNSPECIFIED",
+              "LUNCH_GROUP_KIND_LEVEL",
+              "LUNCH_GROUP_KIND_STAFF",
+              "LUNCH_GROUP_KIND_GUESTS",
+              "LUNCH_GROUP_KIND_VISITS"
+            ],
+            "type": "string"
+          },
+          "levelId": {
+            "description": "The level; empty for children without one and for the other kinds.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "people": {
+            "description": "By first name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.LunchPerson"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.LunchPair": {
+        "description": "A site with a level that exists there.",
+        "properties": {
+          "levelId": {
+            "description": "The level; empty for none.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site; empty in a school without sites.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.LunchPerson": {
+        "description": "Somebody on the list.",
+        "properties": {
+          "from": {
+            "description": "\"HH:MM\" or empty.",
+            "type": "string"
+          },
+          "menu": {
+            "description": "The menu, on the list of a day for the kitchen and the care staff; unset for everybody else.",
+            "enum": [
+              "MEAL_MENU_UNSPECIFIED",
+              "MEAL_MENU_STANDARD",
+              "MEAL_MENU_VEGETARIAN",
+              "MEAL_MENU_VEGAN"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "First name and initial, or the whole name where two would read alike; of a guest what the kitchen reads.",
+            "type": "string"
+          },
+          "noMidday": {
+            "description": "For the office: she is registered on a weekday on which her week has no midday.",
+            "type": "boolean"
+          },
+          "note": {
+            "description": "What stands beside the name.",
+            "enum": [
+              "LUNCH_NOTE_UNSPECIFIED",
+              "LUNCH_NOTE_PARTLY",
+              "LUNCH_NOTE_GONE",
+              "LUNCH_NOTE_AWAY"
+            ],
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site she stands at.",
+            "type": "string"
+          },
+          "tags": {
+            "description": "The tags a consent covers, for the kitchen and the care staff, as on the kitchen list.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.KitchenTag"
+            },
+            "type": "array"
+          },
+          "until": {
+            "description": "\"HH:MM\" or empty.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.LunchPlace": {
+        "description": "A site or a level.",
+        "properties": {
+          "id": {
+            "description": "Its ID.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -48467,7 +48708,7 @@
               "example": {
                 "siteId": "\u003cid from a List... answer\u003e",
                 "levelId": "\u003cid from a List... answer\u003e",
-                "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY, LIST_KIND_DIAGNOSES\u003e"
+                "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY, LIST_KIND_DIAGNOSES, LIST_KIND_LUNCH\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SetListScopeRequest"
@@ -77917,6 +78158,89 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.meals.v1.LunchListService/GetLunchList": {
+      "post": {
+        "description": "The list of a week, as it is registered, or of a day, as it really is: with absences, single days, guests and visits. The number of a day is that of the kitchen list. INVALID_ARGUMENT \"view\", \"day\" or \"site_id\"; others get PERMISSION_DENIED.\n\nRights: roles TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, SCHOOL_ADMIN (row \"Lunch list, week and day\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it. Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "LunchListService_GetLunchList",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "view": "LUNCH_LIST_VIEW_WEEK",
+                "day": {
+                  "year": 2027,
+                  "month": 1,
+                  "day": 11
+                },
+                "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "levelId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "kept": false
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.GetLunchListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.GetLunchListResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The list of a week, as it is registered, or of a day, as it really is: with absences, single days, guests and visits.",
+        "tags": [
+          "LunchListService"
+        ],
+        "x-schulkern-action": "meals.lunch_list",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Lunch list, week and day",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "view",
+          "day",
+          "site_id"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.meals.v1.MealBillingService/ExportMealLines": {
       "post": {
         "description": "Takes the new lines of a month into one CSV and marks them exported: each line leaves exactly once. Without a new line the file holds only its header. INVALID_ARGUMENT: month, override_reason. FAILED_PRECONDITION: missing_external_id (new lines about people without an external ID and no reason), invoiced (finance turns the lines into invoices).\n\nRights: roles SECRETARY, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Roster import/sync, exports, pupil lists\" of PROFILES §3). Only while the feature meals is on; otherwise UNIMPLEMENTED.",
@@ -82878,6 +83202,10 @@
     {
       "description": "The RPCs of schulkern.logins.v1.LoginsService.",
       "name": "LoginsService"
+    },
+    {
+      "description": "The RPCs of schulkern.meals.v1.LunchListService.",
+      "name": "LunchListService"
     },
     {
       "description": "The RPCs of schulkern.core.v1.MasterDataService.",

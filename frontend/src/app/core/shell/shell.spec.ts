@@ -150,7 +150,7 @@ describe('Shell', () => {
     expect(ids(nav)).toEqual(['overview', 'people', 'modules', 'meals']);
     const more = at('shell.more')!;
     expect(more.textContent!.trim()).toBe('Mehr');
-    expect(ids(at('shell.more.list')!)).toEqual(['exports', 'daysheet', 'weekPlans', 'dates', 'settings']);
+    expect(ids(at('shell.more.list')!)).toEqual(['exports', 'daily', 'weekPlans', 'dates', 'settings']);
     // The full label in the panel, not the short one of the bar.
     expect(at('shell.nav.settings')!.textContent!.trim()).toBe('Einstellungen');
     expect(more.getAttribute('aria-expanded')).toBe('false');
@@ -200,7 +200,7 @@ describe('Shell', () => {
         ['overview', 'people', 'modules', 'meals'],
         ['exports', 'daily', 'weekPlans', 'post', 'dates', 'logins', 'settings'],
       ],
-      [Role.ROLE_KITCHEN_STAFF, ['kitchen', 'menu', 'dates'], []],
+      [Role.ROLE_KITCHEN_STAFF, ['kitchen', 'menu', 'lunch', 'dates'], []],
       [Role.ROLE_CARE_STAFF, ['pickup', 'daily', 'lists', 'reports', 'dates'], []],
       [Role.ROLE_FINANCE_ADMIN, ['start', 'meals', 'exports', 'post', 'dates'], []],
       [Role.ROLE_DPO_AUDITOR, ['start', 'dates', 'logins', 'access', 'audit'], []],

@@ -160,6 +160,7 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   CLASS_LIST_EXPORTED: 'people.trail.action.CLASS_LIST_EXPORTED',
   // Slice 9B.5: the telephone list and what a guardian is to a child.
   PHONE_LIST_EXPORTED: 'people.trail.action.PHONE_LIST_EXPORTED',
+  LUNCH_WEEK_PRINTED: 'people.trail.action.LUNCH_WEEK_PRINTED',
   ATTENDANCE_WEEK_PRINTED: 'people.trail.action.ATTENDANCE_WEEK_PRINTED',
   CLASS_LIST_PRINTED: 'people.trail.action.CLASS_LIST_PRINTED',
   // Slice 9B.7: the coach list and the role coach.
@@ -324,6 +325,7 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
       'CLASS_LIST_EXPORTED',
       'PHONE_LIST_EXPORTED',
       'ATTENDANCE_WEEK_PRINTED',
+      'LUNCH_WEEK_PRINTED',
       'CLASS_LIST_PRINTED',
       'COACH_LIST_PRINTED',
       'EMERGENCY_LIST_PRINTED',
@@ -643,7 +645,7 @@ export class AuditText {
     return parts.join(' · ');
   }
 
-  /** The week of a site printed for the emergency folder (slice 7B.3): "Spielhausen · Woche vom 11.01.2027". */
+  /** The week of a site printed for the emergency folder (slice 7B.3) or from the lunch list (slice 7B.7): "Spielhausen · Woche vom 11.01.2027". */
   attendanceWeek(value: string): string {
     let f: { site?: string; week?: string } = {};
     try {
@@ -1263,6 +1265,7 @@ export class AuditText {
       case 'CLASS_LIST_EXPORTED':
         return this.i18n.t('people.trail.change.classList', { filter: this.classList(entry.after) });
       case 'ATTENDANCE_WEEK_PRINTED':
+      case 'LUNCH_WEEK_PRINTED':
         return this.attendanceWeek(entry.after);
       case 'PHONE_LIST_EXPORTED':
       case 'CLASS_LIST_PRINTED':

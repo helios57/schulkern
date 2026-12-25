@@ -157,6 +157,7 @@ export class KitchenPage {
   /** *Personal* or *Gast*; empty for a pupil. */
   protected kind(g: KitchenGuest): string {
     if (g.kind === KitchenGuestKind.KITCHEN_GUEST_KIND_STAFF) return this.i18n.t('meals.kind.staff');
+    if (g.kind === KitchenGuestKind.KITCHEN_GUEST_KIND_VISITOR) return this.i18n.t('meals.kind.visit');
     return g.kind === KitchenGuestKind.KITCHEN_GUEST_KIND_GUEST ? this.i18n.t('meals.kind.guest') : '';
   }
 

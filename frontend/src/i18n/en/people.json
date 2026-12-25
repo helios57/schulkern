@@ -1384,5 +1384,6 @@
   "trail.action.DIAGNOSES_PRINTED": "Diagnoses as PDF",
   "trail.action.DIAGNOSIS_SETTINGS_CHANGED": "Settings of the diagnoses",
   "trail.action.STAFF_LUNCH_SAVED": "Lunch of the staff",
-  "trail.change.mealMonthWaived": "Lunch {month}, flat rate not billed ({amount})"
+  "trail.change.mealMonthWaived": "Lunch {month}, flat rate not billed ({amount})",
+  "trail.action.LUNCH_WEEK_PRINTED": "Week of the lunch printed"
 }
