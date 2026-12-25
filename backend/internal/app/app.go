@@ -15,6 +15,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"runtime/debug"
 	"slices"
 	"sync"
 	"time"
@@ -191,6 +192,9 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	}
 	if err := a.migrate(ctx, poolCfg.ConnConfig); err != nil {
 		return nil, err
+	}
+	for i := range a.migrations {
+		a.migrations[i].SQL = "" // they have run; readyz compares the numbers and checksums
 	}
 	if a.pool, err = pgxpool.NewWithConfig(ctx, poolCfg); err != nil {
 		return nil, fmt.Errorf("app: creating the database pool: %w", err)
@@ -501,6 +505,9 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 		IdleTimeout:       2 * time.Minute,
 		ConnState:         a.trackConn,
 	}
+	// What only the start needed (the texts of the migrations, the tables it built from) goes back to the system before the server says that it is
+	// ready: an idle server would keep it, because nothing makes the collector run (REQ-TECH-SYS-001).
+	debug.FreeOSMemory()
 	// The runner looks for due jobs until Shutdown; what is due is decided by the clock.
 	var runJobs context.Context
 	runJobs, a.stopJobs = context.WithCancel(context.WithoutCancel(ctx))
