@@ -119,6 +119,9 @@
   @if (printFailed()) {
     <p class="sk-error sk-m0" role="alert" data-e2e="lunch.notPrinted">{{ i18n.t('lists.notPrinted') }}</p>
   }
+  @if (search.on() && !week()) {
+    <p class="sk-help" role="status" data-e2e="lunch.pdf.all">{{ i18n.t('meals.lunch.pdf.all') }}</p>
+  }
   <button
     skButton
     class="sk-self-start"

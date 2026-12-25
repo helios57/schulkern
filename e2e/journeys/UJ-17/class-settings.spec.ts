@@ -480,6 +480,9 @@ test.describe('UJ-17 the school keeps its classes in the settings', () => {
 
     await openSettings(page);
     await fillClass(page, { teacher: PETRA.name }, 'Oberstufe 2');
+    await expect(form(page).getByTestId('settings.class.told')).toContainText(
+      'Damit wechselt bei 9 Kindern der Coach. Die Eltern,',
+    );
     await shot('UJ-17.E48', 'SettingsSchool');
     await form(page).getByTestId('settings.class.save').click();
     await expect(form(page)).toHaveCount(0);

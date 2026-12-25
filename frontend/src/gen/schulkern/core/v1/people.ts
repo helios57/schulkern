@@ -1048,6 +1048,11 @@ export interface SchoolClass {
   students: number;
   /** The levels of its students' grades in grade order, each once. */
   levels: string[];
+  /**
+   * How many of its students of today and later have the class teacher as their coach, because nobody gave them another one: another class teacher
+   * is another coach for them, and their families, both coaches and the former one's deputy are told.
+   */
+  coachedByTeacher: number;
 }
 
 /** A reference to a site of the school. */
@@ -7849,6 +7854,7 @@ function createBaseSchoolClass(): SchoolClass {
     importName: "",
     students: 0,
     levels: [],
+    coachedByTeacher: 0,
   };
 }
 
@@ -7877,6 +7883,9 @@ export const SchoolClass: MessageFns<SchoolClass> = {
     }
     for (const v of message.levels) {
       writer.uint32(66).string(v!);
+    }
+    if (message.coachedByTeacher !== 0) {
+      writer.uint32(72).int32(message.coachedByTeacher);
     }
     return writer;
   },
@@ -7958,6 +7967,14 @@ export const SchoolClass: MessageFns<SchoolClass> = {
             message.levels.push(reader.string());
             continue;
           }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.coachedByTeacher = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -7998,6 +8015,11 @@ export const SchoolClass: MessageFns<SchoolClass> = {
       levels: globalThis.Array.isArray(object?.levels)
         ? object.levels.map((e: any) => globalThis.String(e))
         : [],
+      coachedByTeacher: isSet(object.coachedByTeacher)
+        ? globalThis.Number(object.coachedByTeacher)
+        : isSet(object.coached_by_teacher)
+        ? globalThis.Number(object.coached_by_teacher)
+        : 0,
     };
   },
 
@@ -8027,6 +8049,9 @@ export const SchoolClass: MessageFns<SchoolClass> = {
     if (message.levels?.length) {
       obj.levels = message.levels;
     }
+    if (message.coachedByTeacher !== 0) {
+      obj.coachedByTeacher = Math.round(message.coachedByTeacher);
+    }
     return obj;
   },
 
@@ -8043,6 +8068,7 @@ export const SchoolClass: MessageFns<SchoolClass> = {
     message.importName = object.importName ?? "";
     message.students = object.students ?? 0;
     message.levels = object.levels?.map((e) => e) || [];
+    message.coachedByTeacher = object.coachedByTeacher ?? 0;
     return message;
   },
 };

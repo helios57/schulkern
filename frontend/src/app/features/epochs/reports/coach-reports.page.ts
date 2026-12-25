@@ -106,7 +106,7 @@ export class CoachReportsPage {
   private stale = false;
   protected readonly mayNarrow = (): Promise<boolean> => this.mayLeave();
 
-  /** The figures of those whom the search finds; a remark that is being typed keeps its row. */
+  /** The figures of those whom the search finds. */
   protected readonly statistics = computed(() => foundIn(this.data()?.statistics, this.search, this.year()));
   protected readonly size = (s: Statistics | undefined) => (s?.rows.length ?? 0) + (s?.feedback.length ?? 0);
   protected readonly coaches = computed(() =>
@@ -132,9 +132,13 @@ export class CoachReportsPage {
     const s = this.statistics();
     return s ? groupTiles(this.i18n, s, this.year()) : [];
   });
+  /** The coachees whom the search finds, and the one with an open remark: a search never takes away what is typed. */
   protected readonly rows = computed(() => {
-    const s = this.statistics();
-    return s ? personRows(this.i18n, s, this.year()) : [];
+    const [all, found] = [this.data()?.statistics, this.statistics()];
+    if (!all || !found) return [];
+    const stay = new Set(found.rows.map((r) => r.studentId));
+    if (this.panel()?.holds()) stay.add(this.opened());
+    return personRows(this.i18n, { ...all, rows: all.rows.filter((r) => stay.has(r.studentId)) }, this.year());
   });
   protected readonly feedback = computed(() => feedbackRows(this.i18n, this.statistics()?.feedback ?? []));
   /** The open coachee, while she is in the list. */
@@ -142,9 +146,12 @@ export class CoachReportsPage {
 
   /** The PDFs exist for a period that has started, of a coach with coachees. */
   protected readonly printable = computed(
-    () => !this.planned() && !!this.data()?.coach && this.rows().length + this.feedback().length > 0,
+    () => !this.planned() && !!this.data()?.coach && this.size(this.statistics()) > 0,
   );
-  private readonly printed = () => this.search.printed([...this.rows(), ...this.feedback()].map((r) => r.id));
+  private readonly printed = () => {
+    const s = this.statistics();
+    return this.search.printed([...(s?.rows ?? []), ...(s?.feedback ?? [])].map((r) => r.studentId));
+  };
   protected readonly groupPdf = (): Promise<ExportFile> =>
     this.api.overviewPdf(this.coachId(), this.epochId(), this.year(), this.shown(), this.printed());
   protected readonly allPdf = (): Promise<ExportFile> =>

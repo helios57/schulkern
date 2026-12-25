@@ -2547,7 +2547,8 @@ type CoachListChild struct {
 	LevelId string `protobuf:"bytes,5,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
 	// The user ID of her coach, empty for none.
 	CoachUserId string `protobuf:"bytes,6,opt,name=coach_user_id,json=coachUserId,proto3" json:"coach_user_id,omitempty"`
-	// Her last name, for the search alone: the list and its printout show the initial.
+	// Her last name, for the search alone: the list and its printout show the initial. Empty for a reader who does not find her on the class list, such
+	// as the care staff.
 	LastName      string `protobuf:"bytes,7,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

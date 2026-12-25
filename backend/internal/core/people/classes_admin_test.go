@@ -58,6 +58,13 @@ func TestSaveClass_create(t *testing.T) {
 	if err != nil || len(list.GetClasses()) != 6 || len(list.GetArchived()) != 0 {
 		t.Fatalf("%v %v", list, err)
 	}
+	// The nine of OS 8/9 without a coach of their own follow another class teacher; in the new class there is nobody (UJ-17.E48).
+	for name, want := range map[string]int32{"OS 8/9": 9, "Basisstufe B": 0} {
+		i := slices.IndexFunc(list.GetClasses(), func(c *corev1.SchoolClass) bool { return c.GetName() == name })
+		if got := list.GetClasses()[i].GetCoachedByTeacher(); got != want {
+			t.Errorf("%s: another class teacher changes the coach of %d, want %d", name, got, want)
+		}
+	}
 	// The same request again answers the first answer.
 	if _, err := s.saveClass(ctx, 1, &corev1.SaveClassRequest{Name: "Basisstufe B", ClassTeacherId: ruth}); err != nil || s.auditRows("class") != 1 {
 		t.Fatalf("replay: %v", err)

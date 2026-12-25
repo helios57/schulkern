@@ -910,6 +910,9 @@ message SchoolClass {
   int32 students = 7;
   // The levels of its students' grades in grade order, each once.
   repeated string levels = 8;
+  // How many of its students of today and later have the class teacher as their coach, because nobody gave them another one: another class teacher
+  // is another coach for them, and their families, both coaches and the former one's deputy are told.
+  int32 coached_by_teacher = 9;
 }
 
 // A reference to a site of the school.

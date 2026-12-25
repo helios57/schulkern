@@ -32,4 +32,12 @@ test('the figures and the PDF are of those whom the search finds @UJ-17.S172 @ph
   expect(lines).toContain(name);
   await lukas.getByTestId('search').fill('');
   await expect(rows).toHaveCount(all);
+
+  // A remark that is being typed keeps its row, also when the search finds nobody.
+  await rows.first().getByTestId('cr.row.name').click();
+  await lukas.getByTestId('cr.remark').fill('Gute Epoche.');
+  await lukas.getByTestId('search').fill('qqq zzz');
+  await expect(lukas.getByTestId('search.none')).toBeVisible();
+  await expect(rows).toHaveCount(1);
+  await expect(lukas.getByTestId('cr.remark')).toHaveValue('Gute Epoche.');
 });

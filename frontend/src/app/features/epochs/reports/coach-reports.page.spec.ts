@@ -180,6 +180,12 @@ async function page(coachees = 2) {
     fail: (now: boolean) => (fails = now),
     text: (id: string) => at(id)?.textContent?.replace(/\s+/g, ' ').trim(),
     click: async (id: string, n = 0) => (all(id)[n]!.click(), await settle()),
+    search: async (text: string) => {
+      const field = at('search') as HTMLInputElement;
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
+      await settle();
+    },
     type: async (text: string) => {
       const field = at('cr.remark') as HTMLTextAreaElement;
       field.value = text;
@@ -218,6 +224,24 @@ describe('the statistics of a coach', () => {
     const p = await page();
     await p.pick('lists.filter.level', 'ober');
     expect(p.kept).toEqual(['lern ober petra']);
+  });
+
+  it('keeps the row in which a remark is typed whatever is searched for, and counts and prints whom it found', async () => {
+    const p = await page();
+    await p.click('cr.row.name');
+    await p.search('jonas');
+    expect(p.all('cr.row.name').map((e) => e.textContent!.trim())).toEqual(['Jonas Flury']);
+    await p.search('');
+    await p.type('Gute Epoche');
+    await p.search('jonas');
+    expect((p.at('cr.remark') as HTMLTextAreaElement).value).toBe('Gute Epoche');
+    expect(p.all('cr.row.name')).toHaveLength(2);
+    expect(p.text('search.found')).toBe('1 von 2');
+    // Saved: she reads that it is, and with the panel closed the row goes.
+    await p.click('cr.remark.save');
+    expect(p.text('cr.remark.status')).toContain('Gespeichert');
+    await p.click('cr.back');
+    expect(p.all('cr.row.name')).toHaveLength(1);
   });
 
   it('moves the focus into the opened panel and back to the name', async () => {

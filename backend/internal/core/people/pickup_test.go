@@ -481,6 +481,12 @@ func TestPickupList(t *testing.T) {
 	if got := since(); got != "Marco Lehmann -, Sandra Wyss -" {
 		t.Errorf("after 30 days: %s", got)
 	}
+	// Each word is part of the name or of the class, in any order and without accents, as the field says (REQ-CUST-GOV-078).
+	for query, want := range map[string]int{"wyss mael": 1, "MAEL 3./4.": 1, "wyss os": 0, "favre chloe": 1} {
+		if list, err := s.svc.Pickup().GetPickupList(s.as("UP-09"), &corev1.GetPickupListRequest{Query: query}); err != nil || len(list.GetChildren()) != want {
+			t.Errorf("%q finds %d, want %d (%v)", query, len(list.GetChildren()), want, err)
+		}
+	}
 	// A search that is no name finds nobody, and it is no pattern.
 	if list, err := s.svc.Pickup().GetPickupList(s.as("UP-09"), &corev1.GetPickupListRequest{Query: "%"}); err != nil || len(list.GetChildren()) != 0 || list.GetTotal() == 0 {
 		t.Errorf("a sign: %v, %v", list, err)

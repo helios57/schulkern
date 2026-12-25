@@ -123,9 +123,7 @@ describe('the page of the class list', () => {
     expect(p.text('lists.classes.count')).toEqual(['1 von 4 Kindern']);
     expect(p.text('lists.level.count')).toEqual(['Oberstufe: 1 Kind']);
     expect(p.text('lists.classes.total')).toEqual(['Total: 1 Kind']);
-    expect(p.text('lists.printed')).toEqual([
-      'Stand: 11.01.2027 · Alle Standorte · Alle Stufen · 1 von 4 Kindern · «lukas»',
-    ]);
+    expect(p.text('lists.printed')).toEqual(['Stand: 11.01.2027 · Alle Standorte · Alle Stufen · 1 von 4 Kindern']);
   });
 
   it('prints what it shows in its order, with the coach only when asked for', async () => {

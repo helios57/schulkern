@@ -466,6 +466,7 @@
   "lunch.ask": "Tu ne vois pas tous les enfants de cette liste, c’est pourquoi aucun nombre n’est indiqué. {name} connaît les nombres.",
   "lunch.ask.nobody": "Tu ne vois pas tous les enfants de cette liste, c’est pourquoi aucun nombre n’est indiqué. Demande au secrétariat.",
   "lunch.pdf": "Semaine en PDF",
+  "lunch.pdf.all": "Le PDF contient toute la semaine avec tout le monde, pas seulement les personnes trouvées.",
   "lunch.ofSite": "tout le site",
   "lunch.ofAll": "toute l’école"
 }

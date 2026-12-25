@@ -491,7 +491,7 @@ func teacherView(p *corev1.Person, st Statistics) *corev1.Person {
 
 func schoolClass(c Class) *corev1.SchoolClass {
 	return &corev1.SchoolClass{Id: c.ID, Name: c.Name, ClassTeacherId: c.ClassTeacherID, ClassTeacherName: c.ClassTeacherName, SiteId: c.SiteID,
-		ImportName: c.ImportName, Students: int32(c.Students), Levels: c.Levels}
+		ImportName: c.ImportName, Students: int32(c.Students), Levels: c.Levels, CoachedByTeacher: int32(c.CoachedByTeacher)}
 }
 
 // ListClasses returns the classes of the current year and the teachers.

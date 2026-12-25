@@ -532,11 +532,11 @@ func (s *Service) pickupList(ctx context.Context, tx pgx.Tx, p session.Principal
 	day := today.Format(time.DateOnly)
 	rows, err := tx.Query(ctx, `
 		SELECT s.student_id::text, s.first_name || ' ' || s.last_name, coalesce(c.name, ''),
-		       $3 = '' OR position(lower($3) IN lower(s.first_name || ' ' || s.last_name)) > 0
+		       `+foundSQL("$3", `s.first_name || ' ' || s.last_name || ' ' || coalesce(c.name, '')`)+`
 		FROM students s JOIN student_enrollments e ON e.student_id = s.student_id AND e.active_period @> $2::date
 		LEFT JOIN classes c ON c.class_id = e.class_id
 		WHERE NOT pickup_restricted(s.student_id, $1::uuid, daterange($2::date, NULL))
-		ORDER BY s.last_name COLLATE "und-x-icu", s.first_name COLLATE "und-x-icu", s.student_id`, p.UserID, day, query)
+		ORDER BY s.last_name COLLATE "und-x-icu", s.first_name COLLATE "und-x-icu", s.student_id`, p.UserID, day, patterns(query))
 	if err != nil {
 		return err
 	}

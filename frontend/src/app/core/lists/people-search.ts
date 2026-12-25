@@ -44,7 +44,13 @@ let next = 0;
       </span>
     }
   `,
-  host: { class: 'sk-field', role: 'search', '[style.width.%]': '100', '[style.max-width.rem]': '26' },
+  host: {
+    class: 'sk-field',
+    role: 'search',
+    '[style.width.%]': '100',
+    '[style.max-width.rem]': '26',
+    '[attr.data-print]': 'printed()',
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PeopleSearch {
@@ -67,6 +73,13 @@ export class PeopleSearch {
     this.search().on() && this.shown() !== undefined && this.of() !== undefined
       ? this.texts().found.replace('{n}', `${this.shown()}`).replace('{of}', `${this.of()}`)
       : '',
+  );
+
+  /** What the head of a printout says of the search: the print sheet leaves the field out, and the shell writes the head (writePrintHead). */
+  protected readonly printed = computed(() =>
+    this.search().on()
+      ? [this.texts().printed.replace('{text}', this.search().said()), this.found()].filter(Boolean).join(', ')
+      : null,
   );
 
   /** Empties the search; the button goes, so the focus moves to the field. */

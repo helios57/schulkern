@@ -85,6 +85,7 @@ func (s *Service) GetCoachList(req *corev1.GetCoachListRequest, stream grpc.Serv
 		return err
 	}
 	var list []CoachChild
+	lastNames := map[string]string{}
 	first := &corev1.GetCoachListResponse{}
 	if err := s.read(ctx, func(tx pgx.Tx, r Reader) error {
 		years, err := r.Years(ctx, tx, viewer(p))
@@ -106,6 +107,16 @@ func (s *Service) GetCoachList(req *corev1.GetCoachListRequest, stream grpc.Serv
 			return err
 		}
 		list = children
+		// The last name is for whoever reads it on the class list too, child by child; the care staff have no such list and search by the initial.
+		if y.ID != "" {
+			full, err := r.ofYear(ctx, tx, y, viewer(p), authz.ActionContactLists)
+			if err != nil {
+				return err
+			}
+			for _, x := range full.List {
+				lastNames[x.ID] = x.LastName
+			}
+		}
 		for _, c := range coaches {
 			first.Coaches = append(first.Coaches, &corev1.ListCoach{UserId: c.UserID, Heading: c.Heading, Name: c.FirstName + " " + c.LastName, SiteIds: c.Sites,
 				MayCoach: c.MayCoach})
@@ -120,7 +131,7 @@ func (s *Service) GetCoachList(req *corev1.GetCoachListRequest, stream grpc.Serv
 		n := min(childrenPerPiece, len(list))
 		for _, c := range list[:n] {
 			piece.Children = append(piece.Children, &corev1.CoachListChild{StudentId: c.ID, Name: c.Name, ClassName: c.ClassName, SiteId: c.SiteID, LevelId: c.LevelID,
-				CoachUserId: c.CoachID, LastName: c.LastName})
+				CoachUserId: c.CoachID, LastName: lastNames[c.ID]})
 		}
 		if err := stream.Send(piece); err != nil {
 			return err

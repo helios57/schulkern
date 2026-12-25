@@ -65,7 +65,12 @@ export class RestrictionsPage {
 
   protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
   protected readonly list = signal<readonly PickupRestriction[] | null>(null);
-  protected readonly shown = computed(() => this.search.find(this.list() ?? [], (r) => [r.studentName, r.personName]));
+  protected readonly found = computed(() => this.search.find(this.list() ?? [], (r) => [r.studentName, r.personName]));
+  /** Whom the search finds, and the one that is being ended with the reason typed so far. */
+  protected readonly shown = computed(() => {
+    const found = new Set(this.found());
+    return (this.list() ?? []).filter((r) => found.has(r) || r.id === this.ending()?.id);
+  });
   protected readonly failed = signal(false);
   protected readonly note = signal<I18nKey | null>(null);
 

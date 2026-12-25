@@ -14499,6 +14499,11 @@
             "description": "The name of the class teacher; empty when none is set.",
             "type": "string"
           },
+          "coachedByTeacher": {
+            "description": "How many of its students of today and later have the class teacher as their coach, because nobody gave them another one: another class teacher is another coach for them, and their families, both coaches and the former one's deputy are told.",
+            "format": "int32",
+            "type": "integer"
+          },
           "id": {
             "description": "The ID of the class.",
             "type": "string"
@@ -54347,7 +54352,8 @@
                   "students": "\u003cnumber\u003e",
                   "levels": [
                     "\u003clevels\u003e"
-                  ]
+                  ],
+                  "coachedByTeacher": "\u003cnumber\u003e"
                 }
               },
               "schema": {

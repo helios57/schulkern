@@ -207,7 +207,10 @@
       "features/learning/family-report.page",
       "features/logins/family.page",
       "features/meals/family.page",
-      "features/schedules/schedule.page"
+      "features/schedules/schedule.page",
+      "core/family/child-standing",
+      "core/shell/my-children",
+      "features/epochs/surveys/survey-list"
     ],
     "settings, dates, modules, messages: its rows are no people": [
       "core/dates/dates.page",
@@ -261,6 +264,37 @@
     ],
     "the report of one import, by row of the file": ["core/people/roster-import.page"],
     "the list stands in a part of it, assembly-list": ["features/safety/assembly.page", "features/safety/standby.page"],
-    "the few children with a safety flag, whose names somebody has to see at once": ["features/health/flags.page"]
+    "the few children with a safety flag, whose names somebody has to see at once": [
+      "features/health/flags.page",
+      "features/safety/case-group"
+    ],
+    "a part of a list or a page that stands here with its search: it shows whom it is given": [
+      "features/comm/phone-rows",
+      "features/comm/register-card",
+      "features/epochs/reports/coachee-report",
+      "features/epochs/reports/feedback-table",
+      "features/learning/coachee-list"
+    ],
+    "a part about one person or one record": [
+      "core/people/contact-persons",
+      "core/people/staff-exit",
+      "core/requests/request-card",
+      "features/comm/conference-card",
+      "features/comm/phone-entries",
+      "features/epochs/coach/student-feedback",
+      "features/epochs/coaching/coaching-section",
+      "features/epochs/decide/decision-card",
+      "features/epochs/plan/grid-unlock",
+      "features/learning/extra-field",
+      "features/learning/report-field",
+      "features/meals/meal-form",
+      "features/meals/student-meals",
+      "features/safety/case-card"
+    ],
+    "a choice of people in a form, with a field of its own where it is long": [
+      "features/comm/conference-form",
+      "features/epochs/office/several-panel",
+      "features/epochs/plan/grid-unlock-several"
+    ]
   }
 }

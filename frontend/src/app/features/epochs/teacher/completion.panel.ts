@@ -75,9 +75,19 @@ export class CompletionPanel {
   private version = 0;
 
   protected readonly rows = computed(() => this.data()?.rows ?? []);
-  /** The search hides rows and nothing else: what is entered in them is saved all the same. */
   protected readonly search = new ListSearch();
-  protected readonly shown = computed(() => this.search.find(this.rows(), (r) => [r.name, r.className]));
+  protected readonly found = computed(() => this.search.find(this.rows(), (r) => [r.name, r.className]));
+  /** Whom the search finds, and every row that is not saved yet or whose goals are being edited: a search never takes away what is typed. */
+  protected readonly shown = computed(() => {
+    const found = new Set(this.found());
+    const open = (id: string) =>
+      id === this.editing() ||
+      this.holding().has(id) ||
+      this.unsent().has(id) ||
+      !!this.errors()[id] ||
+      !!this.drafts()[id]?.dirty;
+    return this.rows().filter((r) => found.has(r) || open(r.studentId));
+  });
   protected readonly canRecord = computed(() => this.data()?.canRecord ?? false);
   protected readonly progress = computed(() =>
     this.i18n.t('epochs.cmp.progress', { n: recorded(this.rows()), total: this.rows().length }),

@@ -430,6 +430,8 @@
   "classes.noCoach.one": "1 élève n’aura alors plus de coach : {names}.",
   "classes.noCoach.other": "{n} élèves n’auront alors plus de coach : {names}.",
   "classes.noCoach.confirm": "Enregistrer quand même",
+  "classes.told.one": "1 enfant change ainsi de coach. Les parents, les enfants avec leur propre compte, l'ancien et le nouveau coach et la personne qui remplace aujourd'hui l'ancien reçoivent un message.",
+  "classes.told.other": "{n} enfants changent ainsi de coach. Les parents, les enfants avec leur propre compte, l'ancien et le nouveau coach et la personne qui remplace aujourd'hui l'ancien reçoivent un message.",
   "classes.help": "L’école tient ici ses classes elle-même. L’import reconnaît une classe au nom que ses fichiers utilisent : un changement de nom et un titulaire défini ici subsistent à chaque synchronisation. Une classe avec des élèves ne peut pas être archivée.",
   "api.title": "Accès API",
   "api.privacy": "Avec une clé API, une personne peut transmettre à un outil d’IA les données qu’elle a le droit de voir. C’est une communication de données personnelles, souvent à l’étranger (LPD art. 16). N’active l’accès que si l’école l’a réglé.",

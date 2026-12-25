@@ -189,6 +189,13 @@ describe('Notfallliste', () => {
     await p.click('emergencyList.pdf');
     expect(prints).toEqual([{ siteId: '', levelId: '', classId: 'k2', onlyImportant: true, byFirstName: true }]);
     expect(p.text('emergencyList.printed')[0]).toContain('nur das Team');
+    // A part of the list is none to hang up.
+    await p.type('search', 'keller');
+    await p.click('emergencyList.pdf');
+    expect(p.text('emergencyList.printed')).toEqual([
+      'Der gesuchte Teil der Liste ist gespeichert. Er zählt nicht als Aushang.',
+    ]);
+    await p.type('search', '');
     // The class goes with the level that has it no more; nobody is left, and everything comes back with one click.
     await p.choose('lists.filter.level', 'l2');
     expect(p.text('emergencyList.name')).toEqual(['Wyss Mael']);

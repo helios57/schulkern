@@ -466,6 +466,7 @@
   "lunch.ask": "You do not see every child of this list, so there are no numbers. {name} knows them.",
   "lunch.ask.nobody": "You do not see every child of this list, so there are no numbers. Please ask the school office.",
   "lunch.pdf": "Week as PDF",
+  "lunch.pdf.all": "The PDF holds the whole week with everybody, not only whom the search finds.",
   "lunch.ofSite": "whole site",
   "lunch.ofAll": "whole school"
 }

@@ -109,9 +109,7 @@ export class PhonesPage {
   });
   /** The site and the level in words, for a printout of the page. */
   protected readonly printed = computed(() =>
-    [placeLine(this.i18n, this.choice(), this.list()?.head), this.count(), this.search.said()]
-      .filter(Boolean)
-      .join(' · '),
+    [placeLine(this.i18n, this.choice(), this.list()?.head), this.count()].filter(Boolean).join(' · '),
   );
   /** What somebody asked for; a list that only loaded again is no other question. */
   private readonly question = computed(() => {

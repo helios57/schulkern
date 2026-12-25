@@ -21,7 +21,7 @@
   }
 
   @if (rows().length > 0) {
-    <sk-people-search [search]="search" [shown]="shown().length" [of]="rows().length" />
+    <sk-people-search [search]="search" [shown]="found().length" [of]="rows().length" />
   }
   <ul class="sk-tk-rows" data-e2e="cmp.rows">
     @for (r of shown(); track r.studentId) {

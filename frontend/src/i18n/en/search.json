@@ -6,5 +6,6 @@
   "names": "Last or first name",
   "found": "{n} of {of}",
   "none": "Nobody found.",
-  "clear": "Clear the search"
+  "clear": "Clear the search",
+  "printed": "Search: {text}"
 }

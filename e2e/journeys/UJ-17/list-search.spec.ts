@@ -30,6 +30,11 @@ test.describe('UJ-17 the search of the lists', () => {
     await field(page).fill('keller');
     await expect(coachees(page)).toHaveCount(kellers.length);
     await expect(found(page)).toHaveText(`${kellers.length} von ${all}`);
+    // The browser's print leaves the field out and says in its head that this is a part of the list.
+    await page.emulateMedia({ media: 'print' });
+    await expect(field(page)).toBeHidden();
+    await expect(page.getByTestId('shell.print.head')).toContainText(`Suche: «keller», ${kellers.length} von ${all}`);
+    await page.emulateMedia({ media: null });
     await field(page).fill('keller leo 3./4.');
     await expect(coachees(page)).toHaveCount(1);
     await expect(page.getByTestId('lists.coach.count')).toHaveText('1 Kind');

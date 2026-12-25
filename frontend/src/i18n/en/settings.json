@@ -430,6 +430,8 @@
   "classes.noCoach.one": "1 student will then have no coach: {names}.",
   "classes.noCoach.other": "{n} students will then have no coach: {names}.",
   "classes.noCoach.confirm": "Save anyway",
+  "classes.told.one": "This changes the coach of 1 child. The parents, the children with an account of their own, the former and the new coach and today's deputy of the former one get a notice.",
+  "classes.told.other": "This changes the coach of {n} children. The parents, the children with an account of their own, the former and the new coach and today's deputy of the former one get a notice.",
   "classes.help": "The school keeps its classes here itself. The import recognises a class by the name its files use: a rename and a class teacher set here stay through every sync. A class with students cannot be archived.",
   "api.title": "API access",
   "api.privacy": "With an API key a person can give the data she may see to an AI tool. That is a disclosure of personal data, often abroad (FADP Art. 16). Switch the access on only once the school has settled it.",

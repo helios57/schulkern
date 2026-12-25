@@ -34,7 +34,7 @@ export class ListSearch {
   /** Something is typed that narrows the list. */
   readonly on = computed(() => this.words().length > 0);
 
-  /** The word for a printout of the page, «hofer»; empty without a search. */
+  /** The word for the head of a printout, «hofer»; empty without a search. */
   readonly said = computed(() => (this.on() ? `«${this.text().trim()}»` : ''));
 
   /** The rows that are found, all of them while nothing is typed. Read inside a computed(). */

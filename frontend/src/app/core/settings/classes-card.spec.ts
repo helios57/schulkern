@@ -15,8 +15,12 @@ describe('the classes: a late answer', () => {
     let answer!: { resolve: (r: SaveClassResponse) => void; reject: (e: Error) => void };
     const classes = ListClassesResponse.fromPartial({
       classes: [
-        { id: 'a', name: 'OS 7/8' },
+        { id: 'a', name: 'OS 7/8', classTeacherId: 'simon', coachedByTeacher: 9 },
         { id: 'b', name: 'OS 8/9' },
+      ],
+      teachers: [
+        { id: 'simon', name: 'Simon Hunziker' },
+        { id: 'petra', name: 'Petra Lang' },
       ],
     });
     TestBed.configureTestingModule({
@@ -76,6 +80,28 @@ describe('the classes: a late answer', () => {
     await page.settle(() => page.answer().reject(new GrpcError(GrpcStatus.INVALID_ARGUMENT, 'class_name_taken')));
     expect(page.name().getAttribute('aria-invalid')).toBeNull();
     expect(page.all('settings.class.failed')).toEqual([]);
+  });
+
+  it('says who will be told when another class teacher changes the coach of children', async () => {
+    const page = await render();
+    const choose = (id: string) =>
+      page.settle(() => {
+        const field = page.all('settings.class.teacher')[0] as HTMLSelectElement;
+        field.value = id;
+        field.dispatchEvent(new Event('change'));
+      });
+    await page.click('settings.classes.item.edit');
+    expect(page.all('settings.class.told')).toHaveLength(0);
+    await choose('petra');
+    expect(page.all('settings.class.told')[0]!.textContent).toContain('Damit wechselt bei 9 Kindern der Coach.');
+    expect(page.all('settings.class.told')[0]!.textContent).toContain('Stellvertretung');
+    await choose('simon');
+    expect(page.all('settings.class.told')).toHaveLength(0);
+    // Nobody of this class has the class teacher as a coach.
+    await page.click('settings.class.cancel');
+    await page.click('settings.classes.item.edit', 1);
+    await choose('petra');
+    expect(page.all('settings.class.told')).toHaveLength(0);
   });
 
   it('says it at the class when no other form is open', async () => {

@@ -237,6 +237,16 @@ export class ClassesCard {
     });
   });
 
+  /** Another class teacher is another coach for the children without one of their own: whoever saves reads first who will know of it (UJ-17.E48). */
+  protected readonly told = computed(() => {
+    const d = this.draft();
+    const c = this.classes().find((x) => x.id === d?.id);
+    if (!d || !c || c.coachedByTeacher === 0 || c.classTeacherId === d.teacherId) return '';
+    return this.i18n.t(c.coachedByTeacher === 1 ? 'settings.classes.told.one' : 'settings.classes.told.other', {
+      n: c.coachedByTeacher,
+    });
+  });
+
   protected async archive(c: SchoolClass): Promise<void> {
     this.archiveRefusal.set(null);
     try {

@@ -89,7 +89,7 @@
   "coaches.all": "Tutti i coach",
   "coaches.message": "Messaggio per il prossimo cambio (facoltativo)",
   "coaches.messageHelp": "La leggono i genitori, il bambino con un proprio conto e i due coach.",
-  "coaches.told": "Se scegli un altro coach per un bambino, i genitori, il bambino con un proprio account e i due coach vengono informati dopo un minuto.",
+  "coaches.told": "Se scegli un altro coach per un bambino, i genitori, il bambino con un proprio account, i due coach e chi oggi sostituisce il coach precedente vengono informati dopo un minuto.",
   "coaches.undo": "Annulla",
   "coaches.undoHelp": "Per un minuto. Solo dopo vengono informati tutti.",
   "coaches.none": "Ancora senza coach",

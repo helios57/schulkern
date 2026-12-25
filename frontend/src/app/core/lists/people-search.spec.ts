@@ -40,6 +40,7 @@ async function open() {
       field.dispatchEvent(new Event('input'));
       await fixture.whenStable();
     },
+    host: () => el.querySelector<HTMLElement>('sk-people-search')!,
     settle: () => fixture.whenStable(),
   };
 }
@@ -93,5 +94,19 @@ describe('the search of a list with people', () => {
     expect(p.at('search.found')!.textContent).toBe('');
     await p.type('zzz');
     expect(p.at('search.none')).not.toBeNull();
+  });
+
+  it('has the word and the numbers for the head of a printout, whose sheet leaves the field out', async () => {
+    const p = await open();
+    const printed = () => p.host().dataset['print'];
+    expect(printed()).toBeUndefined();
+    await p.type(' keller ');
+    expect(printed()).toBe('Suche: «keller», 2 von 3');
+    await p.type('zzz');
+    expect(printed()).toBe('Suche: «zzz», 0 von 3');
+    // A reader without numbers gets the word alone.
+    p.page.of.set(undefined);
+    await p.settle();
+    expect(printed()).toBe('Suche: «zzz»');
   });
 });

@@ -136,6 +136,12 @@ test('the PDF to hang up has the day, the foot of the school, and leaves a trace
   await confirmFactor(page, server, seed.people.karin.email, 'karin');
   await page.getByTestId('emergencyList.only').check();
   await expect(page.getByTestId('emergencyList.name')).toHaveText(['Keller Leo', 'Wyss Mael']);
+  // A part of the list, printed from a search, is none to hang up, and the page says so.
+  await page.getByTestId('search').fill('leo');
+  await expect(page.getByTestId('emergencyList.name')).toHaveText(['Keller Leo']);
+  await download(page, 'emergencyList.pdf');
+  await expect(page.getByTestId('emergencyList.printed')).toContainText('Er zählt nicht als Aushang.');
+  await page.getByTestId('search').fill('');
   const file = await download(page, 'emergencyList.pdf');
   expect(file.name).toBe('notfallliste-2027-01-11.pdf');
   const text = pdfText(file.data);

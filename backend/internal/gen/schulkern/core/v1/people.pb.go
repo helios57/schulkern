@@ -3588,9 +3588,12 @@ type SchoolClass struct {
 	// The number of its students today (slice 1D.17).
 	Students int32 `protobuf:"varint,7,opt,name=students,proto3" json:"students,omitempty"`
 	// The levels of its students' grades in grade order, each once.
-	Levels        []string `protobuf:"bytes,8,rep,name=levels,proto3" json:"levels,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Levels []string `protobuf:"bytes,8,rep,name=levels,proto3" json:"levels,omitempty"`
+	// How many of its students of today and later have the class teacher as their coach, because nobody gave them another one: another class teacher
+	// is another coach for them, and their families, both coaches and the former one's deputy are told.
+	CoachedByTeacher int32 `protobuf:"varint,9,opt,name=coached_by_teacher,json=coachedByTeacher,proto3" json:"coached_by_teacher,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *SchoolClass) Reset() {
@@ -3677,6 +3680,13 @@ func (x *SchoolClass) GetLevels() []string {
 		return x.Levels
 	}
 	return nil
+}
+
+func (x *SchoolClass) GetCoachedByTeacher() int32 {
+	if x != nil {
+		return x.CoachedByTeacher
+	}
+	return 0
 }
 
 // A reference to a site of the school.
@@ -8564,7 +8574,7 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\aclasses\x18\x01 \x03(\v2\x1e.schulkern.core.v1.SchoolClassR\aclasses\x127\n" +
 	"\bteachers\x18\x02 \x03(\v2\x1b.schulkern.core.v1.StaffRefR\bteachers\x120\n" +
 	"\x05sites\x18\x03 \x03(\v2\x1a.schulkern.core.v1.SiteRefR\x05sites\x12:\n" +
-	"\barchived\x18\x04 \x03(\v2\x1e.schulkern.core.v1.SchoolClassR\barchived\"\xf7\x01\n" +
+	"\barchived\x18\x04 \x03(\v2\x1e.schulkern.core.v1.SchoolClassR\barchived\"\xa5\x02\n" +
 	"\vSchoolClass\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12(\n" +
@@ -8574,7 +8584,8 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\vimport_name\x18\x06 \x01(\tR\n" +
 	"importName\x12\x1a\n" +
 	"\bstudents\x18\a \x01(\x05R\bstudents\x12\x16\n" +
-	"\x06levels\x18\b \x03(\tR\x06levels\"-\n" +
+	"\x06levels\x18\b \x03(\tR\x06levels\x12,\n" +
+	"\x12coached_by_teacher\x18\t \x01(\x05R\x10coachedByTeacher\"-\n" +
 	"\aSiteRef\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"K\n" +

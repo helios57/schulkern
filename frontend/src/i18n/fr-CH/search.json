@@ -6,5 +6,6 @@
   "names": "Nom ou prénom",
   "found": "{n} sur {of}",
   "none": "Personne n'a été trouvé.",
-  "clear": "Effacer la recherche"
+  "clear": "Effacer la recherche",
+  "printed": "Recherche: {text}"
 }

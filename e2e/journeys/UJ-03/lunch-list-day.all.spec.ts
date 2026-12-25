@@ -107,6 +107,13 @@ test('Karin and Elena see the same portions go down live, and who brings her own
   }
   await expect(own(karin, 'Leo K.').getByTestId('lunch.tag')).toHaveCount(0);
 
+  // The file is of the week with everybody, and the page says so while the day is searched.
+  await expect(karin.getByTestId('lunch.pdf.all')).toHaveCount(0);
+  await karin.getByTestId('search').fill('emma');
+  await expect(karin.getByTestId('lunch.total')).toHaveText('1 von 4 Portionen');
+  await expect(karin.getByTestId('lunch.pdf.all')).toContainText('Das PDF enthält die ganze Woche mit allen');
+  await karin.getByTestId('search').fill('');
+
   // The week stays as it is registered.
   await karin.getByTestId('lunch.view.week').click();
   await expect(karin.getByTestId('lunch.day')).toHaveCount(5);

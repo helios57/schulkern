@@ -103,7 +103,6 @@ export class ClassListPage {
       this.i18n.t('lists.asOf', { date: numericDate(this.session.me()?.today) }),
       placeLine(this.i18n, this.choice(), this.list()?.head),
       this.count(),
-      this.search.said(),
     ]
       .filter(Boolean)
       .join(' · '),

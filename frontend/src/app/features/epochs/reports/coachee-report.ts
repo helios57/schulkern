@@ -75,6 +75,8 @@ export class CoacheeReport {
   protected readonly busy = signal(false);
   /** What the last save said: saved, saved without what was typed meanwhile, too long, or that it failed. */
   protected readonly outcome = signal<'' | 'saved' | 'more' | 'long' | 'failed'>('');
+  /** The remark is open work: typed and not saved, on its way, or just saved, which she still reads. A search leaves such a row where it is. */
+  readonly holds = computed(() => this.dirty() || this.busy() || this.outcome() !== '');
   /** The remark somebody else saved while this one was typed; undefined while there is nothing to decide. */
   protected readonly other = signal<SavedText | undefined>(undefined);
   /** The version of the remark the person started to change. */

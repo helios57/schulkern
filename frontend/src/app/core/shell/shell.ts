@@ -235,12 +235,18 @@ export class Shell {
     });
   }
 
-  /** "Personen · Spiel-Schule · 11.01.2027": the page's heading, the school, today (WhoAmI). */
+  /** "Personen · Spiel-Schule · 11.01.2027 · Suche: «keller», 2 von 55": the page's heading, the school, today (WhoAmI), the search of its list. */
   private writePrintHead(): void {
     const head = this.printHead()?.nativeElement;
     if (!head) return;
     const title = this.document.querySelector('.sk-main h1')?.textContent?.trim() ?? '';
-    head.textContent = [title, this.school.name(), numericDate(this.session.me()?.today)]
+    const searches = this.document.querySelectorAll<HTMLElement>('.sk-main [data-print]');
+    head.textContent = [
+      title,
+      this.school.name(),
+      numericDate(this.session.me()?.today),
+      ...[...searches].map((e) => e.dataset['print']!),
+    ]
       .filter((p) => p !== '')
       .join(' · ');
   }

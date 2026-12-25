@@ -193,7 +193,7 @@
     @if (rows.length === 0) {
       <div class="sk-card sk-empty" data-e2e="restrictions.empty">{{ i18n.t('family.restriction.none') }}</div>
     } @else {
-      <sk-people-search [search]="search" by="names" [shown]="shown().length" [of]="rows.length" />
+      <sk-people-search [search]="search" by="names" [shown]="found().length" [of]="rows.length" />
       <ul class="sk-pk-list">
         @for (r of shown(); track r.id) {
           <li class="sk-card sk-vstack" data-e2e="restrictions.row">

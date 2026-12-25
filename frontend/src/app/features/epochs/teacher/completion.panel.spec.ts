@@ -113,6 +113,53 @@ describe('the tab Abschluss: a stale read', () => {
     expect(el.querySelector('[data-e2e="cmp.progress"]')!.textContent).toContain('2 von 2');
   });
 
+  it('keeps the row with goals that are being typed whatever is searched for', async () => {
+    const rows = ['Lara Wenger', 'Leo Keller'].map((name, i) =>
+      CompletionRow.fromPartial({
+        studentId: `s${i}`,
+        name,
+        enrolmentId: `e${i}`,
+        goalsOpen: true,
+        goals: [{ text: 'A' }],
+      }),
+    );
+    const api = {
+      changes: signal(0),
+      connects: signal(0),
+      get: () => Promise.resolve(GetCompletionsResponse.fromPartial({ offeringId: 'o1', canRecord: true, rows })),
+    };
+    TestBed.overrideComponent(CompletionPanel, { set: { providers: [{ provide: CompletionApi, useValue: api }] } });
+    const i18n = TestBed.inject(I18n);
+    await i18n.use('de-CH');
+    await i18n.register('epochs', epochsDictionary);
+    const fixture = TestBed.createComponent(CompletionPanel);
+    fixture.componentRef.setInput('offeringId', 'o1');
+    const el = fixture.nativeElement as HTMLElement;
+    const at = <T extends HTMLElement>(id: string) => el.querySelector<T>(`[data-e2e="${id}"]`);
+    const names = () => [...el.querySelectorAll('[data-e2e="cmp.name"]')].map((e) => e.textContent);
+    const settle = async () => {
+      for (let round = 0; round < 6; round++) await fixture.whenStable();
+    };
+    const type = async (id: string, text: string) => {
+      at<HTMLInputElement>(id)!.value = text;
+      at(id)!.dispatchEvent(new Event('input'));
+      await settle();
+    };
+    await settle();
+    at('cmp.sheet')!.click();
+    await settle();
+    at('cmp.goals.edit')!.click();
+    await settle();
+    await type('ge.input', 'Ein eigenes Ziel');
+    await type('search', 'keller');
+    expect(names()).toEqual(['Lara Wenger', 'Leo Keller']);
+    expect(at<HTMLInputElement>('ge.input')!.value).toBe('Ein eigenes Ziel');
+    expect(at('search.found')!.textContent).toBe('1 von 2');
+    at('ge.cancel')!.click();
+    await settle();
+    expect(names()).toEqual(['Leo Keller']);
+  });
+
   /** Two teachers of one offering: a server with one sheet, which refuses an entry that is based on another version. */
   async function twoTeachers() {
     const s = {

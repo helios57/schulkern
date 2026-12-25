@@ -89,7 +89,7 @@
   "coaches.all": "All coaches",
   "coaches.message": "Message with the next change (optional)",
   "coaches.messageHelp": "The parents, the child with an own account and both coaches read it.",
-  "coaches.told": "If you choose another coach for a child, the parents, the child with an account of her own and both coaches are notified after one minute.",
+  "coaches.told": "If you choose another coach for a child, the parents, the child with an account of her own, both coaches and today's deputy of the former coach are notified after one minute.",
   "coaches.undo": "Undo",
   "coaches.undoHelp": "For one minute. Everybody is told only after it.",
   "coaches.none": "No coach yet",

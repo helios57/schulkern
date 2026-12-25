@@ -571,6 +571,8 @@ type Class struct {
 	Students int
 	Grades   []int32
 	Levels   []string
+	// CoachedByTeacher are its students of today and later without a coach of their own: they follow the class teacher (coacheesOfClass).
+	CoachedByTeacher int
 }
 
 // firstSite is the site a class without one belongs to: the first one created (settings, slice 1B.2).
@@ -607,7 +609,10 @@ func Classes(ctx context.Context, db Querier, today time.Time) (active, archived
 		       (SELECT count(*)::int FROM student_enrollments e WHERE e.class_id = c.class_id AND e.active_period @> $1::date),
 		       coalesce((SELECT array_agg(DISTINCT e.grade::int ORDER BY e.grade::int) FROM student_enrollments e
 		                 WHERE e.class_id = c.class_id AND e.active_period @> $1::date), '{}'),
-		       '{}'::text[], c.archived_at IS NOT NULL
+		       '{}'::text[],
+		       (SELECT count(DISTINCT e.student_id)::int FROM student_enrollments e
+		        WHERE e.class_id = c.class_id AND e.active_period && daterange($1::date, NULL) AND e.coach_user_id IS NULL),
+		       c.archived_at IS NOT NULL
 		FROM classes c JOIN released_years y USING (academic_year_id)
 		LEFT JOIN users t ON t.user_id = c.class_teacher_user_id
 		LEFT JOIN field_overrides o ON o.entity = 'CLASS' AND o.entity_id = c.class_id AND o.field = 'name'
@@ -622,7 +627,7 @@ func Classes(ctx context.Context, db Querier, today time.Time) (active, archived
 	}
 	all, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (listed, error) {
 		var c listed
-		err := r.Scan(&c.ID, &c.Name, &c.ClassTeacherID, &c.ClassTeacherName, &c.SiteID, &c.ImportName, &c.Students, &c.Grades, &c.Levels, &c.archived)
+		err := r.Scan(&c.ID, &c.Name, &c.ClassTeacherID, &c.ClassTeacherName, &c.SiteID, &c.ImportName, &c.Students, &c.Grades, &c.Levels, &c.CoachedByTeacher, &c.archived)
 		return c, err
 	})
 	if err != nil {

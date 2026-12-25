@@ -128,11 +128,23 @@ func TestCoachList_yearsAndReaders(t *testing.T) {
 	}
 	s.exec(`UPDATE contact_list_settings SET teachers_own_site = true`)
 	claudia := s.as("Claudia Schmid")
-	if first, list := s.coaches(claudia, ""); len(list) != 55 || first.CanChange || len(first.Years) != 3 {
-		t.Errorf("the care staff: %d children, %v", len(list), first.Years)
+	named := func(list []*corev1.CoachListChild) (n int) {
+		for _, c := range list {
+			if c.LastName != "" {
+				n++
+			}
+		}
+		return n
 	}
-	if first, list := s.coaches(s.as("Simon Hunziker"), ""); !first.Head.OwnSiteOnly || len(list) != 36 {
-		t.Errorf("own sites: %d children", len(list))
+	// The care staff have no list with the last names: they get the initial alone (PROFILES §3).
+	if first, list := s.coaches(claudia, ""); len(list) != 55 || named(list) != 0 || first.CanChange || len(first.Years) != 3 {
+		t.Errorf("the care staff: %d children, %d last names, %v", len(list), named(list), first.Years)
+	}
+	if first, list := s.coaches(s.as("Simon Hunziker"), ""); !first.Head.OwnSiteOnly || len(list) != 36 || named(list) != 36 {
+		t.Errorf("own sites: %d children, %d last names", len(list), named(list))
+	}
+	if _, list := s.coaches(s.as("Andrea Brunner"), ""); named(list) != 55 {
+		t.Errorf("the office: %d last names", named(list))
 	}
 	if _, err := s.svc.SetListScope(claudia, &corev1.SetListScopeRequest{IdempotencyKey: idem(), List: corev1.ListKind_LIST_KIND_COACHES, SiteId: s.lernwil}); err != nil {
 		t.Errorf("the choice of the care staff: %v", err)

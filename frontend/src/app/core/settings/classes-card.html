@@ -149,6 +149,11 @@
         }
       </select>
     </sk-field>
+    @if (told(); as text) {
+      <p class="sk-notice-line sk-m0" role="status" data-e2e="settings.class.told">
+        <sk-icon name="bell" /><span>{{ text }}</span>
+      </p>
+    }
     @if (noCoach() !== null) {
       <div
         class="sk-sheet sk-cl-sheet"

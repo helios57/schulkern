@@ -103,8 +103,24 @@ describe('RestrictionsPage', () => {
       at('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
       await settle();
     };
-    return { at, click, type, save, sent, store, settle };
+    const search = async (text: string) => {
+      const field = el.querySelector<HTMLInputElement>('[data-e2e="search"]')!;
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
+      await settle();
+    };
+    return { at, click, search, type, save, sent, store, settle };
   }
+
+  it('keeps the row that is being ended whatever is searched for', async () => {
+    const page = await render(Role.ROLE_SCHOOL_ADMIN);
+    await page.click('end');
+    page.at<HTMLInputElement>('end.mistaken')!.click();
+    await page.settle();
+    await page.type('end.reason', 'Falsche Person');
+    await page.search('niemand');
+    expect(page.at<HTMLTextAreaElement>('end.reason')!.value).toBe('Falsche Person');
+  });
 
   it('lets the secretary read and nothing else', async () => {
     const page = await render(Role.ROLE_SECRETARY, { student: 'mael' });

@@ -167,9 +167,7 @@ export class EmergencyListPage {
     return head?.ownSiteOnly && !this.choice().siteId ? head.sites.map((s) => s.name).join(', ') : '';
   });
   protected readonly printLine = computed(() =>
-    [this.ownSites(), placeLine(this.i18n, this.choice(), this.list()?.head), this.count(), this.search.said()]
-      .filter(Boolean)
-      .join(' · '),
+    [this.ownSites(), placeLine(this.i18n, this.choice(), this.list()?.head), this.count()].filter(Boolean).join(' · '),
   );
 
   private latest = 0;
@@ -240,7 +238,11 @@ export class EmergencyListPage {
       const request = { siteId, levelId, classId, onlyImportant, byFirstName: this.byFirstName(), search };
       saveFile(this.document, await this.confirmed(() => this.api.print(request)));
       const partly = this.partly()({ siteId, levelId, classId });
-      this.printed.set(this.i18n.t(partly ? 'health.list.printed.partly' : 'health.list.printed'));
+      this.printed.set(
+        this.i18n.t(
+          search ? 'health.list.printed.search' : partly ? 'health.list.printed.partly' : 'health.list.printed',
+        ),
+      );
     } catch (error) {
       if (error instanceof StepUpCancelled) return;
       console.warn('the emergency list was not printed', error);

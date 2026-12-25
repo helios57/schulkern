@@ -89,7 +89,7 @@
   "coaches.all": "Alle Coaches",
   "coaches.message": "Nachricht zum nächsten Wechsel (freiwillig)",
   "coaches.messageHelp": "Die Eltern, das Kind mit eigenem Konto und beide Coaches lesen sie.",
-  "coaches.told": "Wählst du bei einem Kind einen anderen Coach, erhalten die Eltern, das Kind mit eigenem Konto und beide Coaches nach einer Minute eine Mitteilung.",
+  "coaches.told": "Wählst du bei einem Kind einen anderen Coach, erhalten die Eltern, das Kind mit eigenem Konto, beide Coaches und die heutige Stellvertretung des bisherigen Coachs nach einer Minute eine Mitteilung.",
   "coaches.undo": "Rückgängig",
   "coaches.undoHelp": "Eine Minute lang. Erst danach werden alle informiert.",
   "coaches.none": "Noch ohne Coach",

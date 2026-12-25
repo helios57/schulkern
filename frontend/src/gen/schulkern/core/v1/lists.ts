@@ -508,7 +508,10 @@ export interface CoachListChild {
   levelId: string;
   /** The user ID of her coach, empty for none. */
   coachUserId: string;
-  /** Her last name, for the search alone: the list and its printout show the initial. */
+  /**
+   * Her last name, for the search alone: the list and its printout show the initial. Empty for a reader who does not find her on the class list, such
+   * as the care staff.
+   */
   lastName: string;
 }
 

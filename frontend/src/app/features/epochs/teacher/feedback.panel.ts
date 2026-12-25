@@ -58,9 +58,15 @@ export class FeedbackPanel {
   );
   private readonly fields = new Map<string, DraftField>();
   protected readonly rows = computed(() => this.feedback().rows.map((row) => ({ row, field: this.fieldOf(row) })));
-  /** The search hides rows and nothing else: what is typed in them is saved all the same. */
   protected readonly search = new ListSearch();
-  protected readonly shown = computed(() => this.search.find(this.rows(), (r) => [r.row.name, r.row.className]));
+  protected readonly found = computed(() => this.search.find(this.rows(), (r) => [r.row.name, r.row.className]));
+  /** Whom the search finds, and every row whose sentences are not saved or whose year summary is open: a search never takes away what is typed. */
+  protected readonly shown = computed(() => {
+    const found = new Set(this.found());
+    return this.rows().filter(
+      (r) => found.has(r) || r.row.studentId === this.opened() || r.field.changed() || !!r.field.other(),
+    );
+  });
 
   constructor() {
     effect(() => {

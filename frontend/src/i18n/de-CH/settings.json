@@ -430,6 +430,8 @@
   "classes.noCoach.one": "1 Schülerin oder Schüler hat dann keinen Coach: {names}.",
   "classes.noCoach.other": "{n} Schülerinnen und Schüler haben dann keinen Coach: {names}.",
   "classes.noCoach.confirm": "Trotzdem speichern",
+  "classes.told.one": "Damit wechselt bei 1 Kind der Coach. Die Eltern, die Kinder mit eigenem Konto, der bisherige und der neue Coach und die heutige Stellvertretung des bisherigen erhalten eine Mitteilung.",
+  "classes.told.other": "Damit wechselt bei {n} Kindern der Coach. Die Eltern, die Kinder mit eigenem Konto, der bisherige und der neue Coach und die heutige Stellvertretung des bisherigen erhalten eine Mitteilung.",
   "classes.help": "Hier führt die Schule ihre Klassen selbst. Der Import erkennt eine Klasse an dem Namen, den seine Dateien verwenden: eine Umbenennung und eine hier gesetzte Klassenlehrperson bleiben bei jedem Abgleich bestehen. Eine Klasse mit Schülerinnen und Schülern lässt sich nicht archivieren.",
   "api.title": "API-Zugang",
   "api.privacy": "Mit einem API-Schlüssel kann eine Person Daten, die sie sehen darf, an ein KI-Werkzeug geben. Das ist eine Bekanntgabe von Personendaten, oft ins Ausland (DSG Art. 16). Schalte den Zugang nur ein, wenn die Schule das geregelt hat.",

@@ -196,4 +196,16 @@ describe('LunchPage', () => {
     expect(x.printed).toEqual([[day(12), { siteId: 'l', levelId: '' }, undefined]]);
     expect(x.all('lunch.notPrinted')).toHaveLength(1);
   });
+
+  it('says at the button that the week holds everybody while the day is searched', async () => {
+    const x = await setup(() => ({ days: [tuesday], siteId: 'l' }));
+    await x.press('lunch.view.day');
+    expect(x.all('lunch.pdf.all')).toHaveLength(0);
+    await x.type('search', 'emma');
+    expect(x.text('lunch.pdf.all')).toEqual([
+      'Das PDF enthält die ganze Woche mit allen, nicht nur, wen die Suche findet.',
+    ]);
+    await x.press('lunch.view.week');
+    expect(x.all('lunch.pdf.all')).toHaveLength(0);
+  });
 });

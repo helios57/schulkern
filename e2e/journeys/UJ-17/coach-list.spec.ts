@@ -105,7 +105,9 @@ test.describe('UJ-17 the coach list', () => {
     await expect(at(page, 'coaches.note')).toHaveText(`Leo K. hat wieder den Coach ${LUKAS}. Niemand wird informiert.`);
     expect(await count(page, 'Lukas')).toBe(lukasHad);
 
-    await expect(at(page, 'coaches.told')).toContainText('die Eltern, das Kind mit eigenem Konto und beide Coaches');
+    await expect(at(page, 'coaches.told')).toContainText(
+      'die Eltern, das Kind mit eigenem Konto, beide Coaches und die heutige Stellvertretung des bisherigen Coachs',
+    );
     await at(page, 'coaches.message').fill('Ab heute bei Miriam.');
     await pick(page, 'Leo K.').selectOption({ label: MIRIAM.name });
     await expect(under(page, 'Miriam')).toBeVisible();
