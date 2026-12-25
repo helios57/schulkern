@@ -54,12 +54,10 @@ test.describe('UJ-09 the assembly point', () => {
     await page.getByTestId('attendance.alarm').click();
     await expect(page.getByTestId('alarm.start.title')).toHaveText('Sammelplatz Lernwil');
     await expect(page.getByTestId('alarm.call.118')).toBeInViewport();
-    await expect(page.getByTestId('alarm.stay')).toContainText('Lass diese Seite offen');
     await shot('UJ-09.S84', 'AssemblyPoint');
     await page.getByTestId('alarm.start.emergency').click();
     await expect(page.getByTestId('alarm.since')).toHaveText('Ernstfall in Lernwil seit 14:05');
     await expect(page.getByTestId('alarm.call.118')).toBeInViewport();
-    await expect(page.getByTestId('alarm.stay')).toContainText('Lass diese Seite offen');
 
     // Everybody concerned has the red bar on the page she is on, at once, and it leads to the list.
     for (const colleague of [petra, lukas, karin]) {

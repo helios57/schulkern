@@ -40,6 +40,12 @@ export const routes: Routes = [
     canMatch: [() => inject(School).testing()?.demo === true],
     loadChildren: () => import('./core/auth/auth.routes').then((m) => m.demoRoutes),
   },
+  // Without a network and a session: the list of the running alarm that this device keeps, or a word that nothing else opens (slice 7B.9, UJ-09.S90).
+  {
+    path: 'standby',
+    component: Bare,
+    loadChildren: () => import('./features/safety/standby.routes').then((m) => m.standbyRoutes),
+  },
   {
     path: 'account/second-factor',
     component: Bare,

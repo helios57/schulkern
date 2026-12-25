@@ -2,6 +2,15 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-25: the assembly point, a child missing after an alarm, and both without a network (issues 407 to 409, wish 395)
+
+Teachers, care and the office start a drill or an emergency for their site from *Wer ist da*. Everybody concerned is told and sees a red bar on every page; they tick off together and live, the missing stand on top, and a tick is a fact with the time of the tap, so the list is the same in whatever order the ticks arrive. Ending needs an answer about everybody who is open. A list nobody ends reminds every half hour, and the next start closes it. The log is for the office and the school admin (migration 0416).
+
+Every child missing at the end becomes a case. The school sets who is told at once besides the school admins, and whether the parents wait until a school admin decides it; until then every school admin is reminded, and later the coach reads the numbers of the parents. The parents answer whether the child is with them, the police is noted and called off, and a tick that arrives after the end stands on the case (migration 0417). Whoever a pickup restriction names hears nothing.
+
+Without a network the ticks wait on the phone and go out once it is back. When the phone has dropped the page meanwhile, the portal opens again without a network, only on the running alarm; what it keeps for that is shortened to first name and initial and goes with the end of the alarm, the sign-out and the sign-in of somebody else.
+
+The demo has a finished drill of the last school day.
 ## 2026-12-25: the diagnoses of the children, with a sealed store for their documents (issue 489, wish 449)
 
 The office keeps one text about the diagnoses of a child and whether the documents have been handed in (migration 0471). Guardians send a PDF or a photo, see that it arrived, and take it back until the office has checked it; the office is told. The coach reads the text and opens the documents; the teachers and the care staff of the level read the text once the parents agree, and no longer as soon as they take it back. Under *Personen* there is a list with filters and a search in the texts, which only the school admin prints. After a child has left, only the school admin finds anything; how long it stays is a setting, and without one nothing is deleted.

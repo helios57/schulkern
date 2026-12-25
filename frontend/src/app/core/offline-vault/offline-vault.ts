@@ -48,8 +48,8 @@ export const CHECK_MS = 15_000;
 /**
  * The offline vault (REQ-TECH-RPC-010, REQ-TECH-SEC-007, ADR-13), one for the page: the trip of the school bus, the list of an alarm, the list of
  * the kitchen. Everything lives in the memory of this page. A closed or reloaded page has lost it, so the page of the feature says that it has to
- * stay open (*Lass diese Seite offen*) and how many entries wait, and a browser that can asks before it closes. It is asynchronous, so that a store
- * on the disk can come below it.
+ * stay open (*Lass diese Seite offen*) and how many entries wait, and a browser that can asks before it closes. The one exception is the running
+ * alarm, which has a store of its own below it (keptBelow, features/safety/alarm-store.ts).
  *
  * What ends what:
  * - The list ends after the time it was opened for: by the time that has passed or by the clock of the device, whichever comes first. Many devices
@@ -71,8 +71,11 @@ export class OfflineVault {
 
   /** How many entries wait, over all safes. */
   readonly waiting = this.counted.asReadonly();
+  private readonly below = new Map<string, () => boolean>();
   /** Whether closing the page would lose something. */
-  readonly unsent = computed(() => this.counted() > 0);
+  readonly unsent = computed(
+    () => this.counted() > 0 && [...this.safes].some(([id, held]) => held.waiting.size > 0 && !this.below.get(id)?.()),
+  );
 
   constructor() {
     this.sessionEnd.keep({ waiting: () => this.counted(), end: async (reason) => this.sessionEnded(reason) });
@@ -93,6 +96,11 @@ export class OfflineVault {
       document.removeEventListener('visibilitychange', back);
       for (const held of this.safes.values()) clearTimeout(held.check);
     });
+  }
+
+  /** What waits in this safe outlives the page while `kept` says so: a store of the feature lies below it (the running alarm, ADR-13). */
+  keptBelow(id: string, kept: () => boolean): void {
+    this.below.set(id, kept);
   }
 
   /** Whether there is a safe with this id: its list has not ended, or something waits. */

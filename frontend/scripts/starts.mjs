@@ -60,6 +60,14 @@ export const STARTS = {
     texts: ['alarm', 'attendance', 'missing'],
     styles: ['assembly'],
   },
+  // The list of a running alarm that a phone keeps through a reload without a network (feature safety): with no start page, the browser keeps its files
+  // (features/safety/alarm-store.ts).
+  standby: {
+    on: [],
+    modules: ['features/safety/standby.routes', 'features/safety/standby.page'],
+    texts: ['shell', 'alarm', 'attendance'],
+    styles: ['daily', 'lists', 'attendance', 'assembly'],
+  },
   // What the office entered for the phone list, above the page of a guardian (feature comm).
   phoneHint: { on: ['week', 'home'], modules: ['features/comm/phone-hint'], texts: ['comm'], styles: [] },
   // The list of the kitchen (board Kitchen).

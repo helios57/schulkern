@@ -148,6 +148,7 @@ export class AlarmStrip {
 
   private set(runs: ListRunningEvacuationsResponse): void {
     this.runs.set(runs);
+    this.desk.runs(runs.running.map((e) => e.id));
     // It becomes quiet by itself: the server says so then.
     clearTimeout(this.timer);
     const next = Math.min(...runs.running.filter((e) => !e.quiet).map((e) => e.quietInSeconds));

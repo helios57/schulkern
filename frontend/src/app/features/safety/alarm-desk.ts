@@ -17,6 +17,8 @@ import {
 import { deviceNow } from '../../core/browser-clock';
 import { zurichTime } from '../../core/format/zurich-time';
 import { OfflineVault, Safe } from '../../core/offline-vault/offline-vault';
+import { markToKeep, toKeep } from './alarm-kept';
+import { AlarmStore } from './alarm-store';
 import { Own, withOwn } from './stand';
 
 /** What the desk needs of the signed-in area; without it (no network, no session) everything waits. */
@@ -54,6 +56,10 @@ export type Step = Doing & {
   /** The server has it; it stays on the screen until the list that came afterwards holds it. */
   sent: boolean;
 };
+
+/** The time at the school stands before a step that outlives the page: "14:05". */
+const CLOCK = 5;
+const TEXT = new TextDecoder();
 
 const CODES = { start: 1, turn: 2, mark: 3 } as const;
 
@@ -107,11 +113,13 @@ interface Held {
 /**
  * What this device knows of the alarms and does in them (REQ-CUST-SAFE-008, ADR-13): the lists that were read, and every start and tick that the school
  * does not have yet. A tick shows at once, waits in the offline vault, and goes out as soon as there is a network, once and with the time of the tap.
- * It lives as long as the page of the app, so whoever goes to another page meanwhile loses nothing. It ends with the session: the vault says so.
+ * It lives as long as the page of the app, so whoever goes to another page meanwhile loses nothing, and what it holds of a running alarm outlives a page
+ * that the phone drops (AlarmStore). It ends with the session: the vault says so.
  */
 @Injectable({ providedIn: 'root' })
 export class AlarmDesk {
   private readonly vault = inject(OfflineVault);
+  private readonly store = inject(AlarmStore);
   private readonly port = signal<AlarmPort | undefined>(undefined);
   private readonly safe = signal<Safe | undefined>(undefined);
   private readonly held = signal<ReadonlyMap<string, Held>>(new Map());
@@ -134,6 +142,8 @@ export class AlarmDesk {
   readonly lists = computed(() => this.ready()?.lists);
 
   constructor() {
+    this.vault.keptBelow(SAFE, this.store.safe);
+    void this.restore();
     effect(() => {
       if (this.connected() && this.waiting() > 0) untracked(() => void this.flush());
     });
@@ -148,6 +158,7 @@ export class AlarmDesk {
       untracked(() => {
         this.held.set(new Map());
         this.ready.set(undefined);
+        void this.store.dropLists();
         if (this.vault.waiting() === 0) this.steps.set([]);
       });
     });
@@ -178,8 +189,66 @@ export class AlarmDesk {
     return safe;
   }
 
+  /** The lists that came from the page before and that the school has not confirmed since. */
+  private readonly earlier = new Set<string>();
+  /** The alarms that run, as the school said last. */
+  private running: ReadonlySet<string> | undefined;
+
+  /** Takes up what the page before has left: its ticks wait on, and the list stands there without a network. */
+  private async restore(): Promise<void> {
+    const kept = await this.store.read();
+    if (kept.lists.length + kept.steps.length === 0) return;
+    const safe = await this.vault.open(SAFE, kept.lists.length > 0 ? LIST_MS : 0);
+    const now = deviceNow().getTime();
+    const ran = (at: number) => performance.now() - Math.max(0, now - at);
+    const steps = kept.steps.map(({ id, value }) => {
+      const step = decodeStep(id, value.subarray(CLOCK));
+      return { ...step, ran: ran(step.at), clock: TEXT.decode(value.subarray(0, CLOCK)) };
+    });
+    for (const s of steps) await safe.add({ id: s.id, value: encodeStep(s) });
+    this.steps.update((list) => [...steps.filter((s) => !list.some((x) => x.id === s.id)), ...list]);
+    for (const { id, value } of kept.lists) {
+      if (this.held().has(id)) continue;
+      const at = new DataView(value.buffer, value.byteOffset).getFloat64(0);
+      const local = steps.some((s) => s.kind === 'start' && s.id === id);
+      this.earlier.add(id);
+      this.setHeld(id, { answer: GetEvacuationResponse.decode(value.subarray(8)), ran: ran(at), local });
+    }
+    this.safe.set(safe);
+    this.over();
+  }
+
+  /** The school says which alarms run: the list of another one that an earlier page has left goes. */
+  runs(ids: readonly string[]): void {
+    this.running = new Set(ids);
+    this.over();
+  }
+
+  private over(): void {
+    if (!this.running) return;
+    for (const id of this.earlier)
+      if (!this.running.has(this.idOf(id)) && !this.held().get(id)?.local) void this.forget(id);
+  }
+
+  /** The alarms that this device has a list of, the last one first. */
+  readonly all = computed(() =>
+    [...this.held().keys()].reverse().flatMap((id) => {
+      const view = this.view(id);
+      return view && !view.alarm.end ? [view] : [];
+    }),
+  );
+
+  private keepBelow(id: string, answer: GetEvacuationResponse): void {
+    const body = GetEvacuationResponse.encode(toKeep(answer)).finish();
+    const value = new Uint8Array(body.length + 8);
+    new DataView(value.buffer).setFloat64(0, deviceNow().getTime());
+    value.set(body, 8);
+    void this.store.putList(id, value);
+  }
+
   /** Keeps the lists of a site for a start without a network, until the day is over. */
   async keepLists(lists: GetEvacuationListsResponse): Promise<void> {
+    void this.store.keepApp();
     const safe = await this.open(lists.leftSeconds * 1000);
     if (await safe.put('lists', GetEvacuationListsResponse.encode(lists).finish()))
       this.ready.set({ lists, ran: performance.now() });
@@ -278,12 +347,18 @@ export class AlarmDesk {
 
   private async keep(answer: GetEvacuationResponse): Promise<void> {
     const id = answer.evacuation!.id;
+    this.earlier.delete(id);
     if (!answer.evacuation!.end) {
+      void this.store.keepApp();
+      this.keepBelow(id, answer);
       const safe = await this.open(LIST_MS);
       await safe.put(`list ${id}`, GetEvacuationResponse.encode(answer).finish());
     }
     // After the end nothing of the list stays on the device; the page shows what the school says.
-    else await this.safe()?.put(`list ${id}`, new Uint8Array());
+    else {
+      void this.store.dropList(id);
+      await this.safe()?.put(`list ${id}`, new Uint8Array());
+    }
     this.setHeld(id, { answer, ran: performance.now(), local: false });
   }
 
@@ -348,6 +423,7 @@ export class AlarmDesk {
       me: ready.me,
     });
     this.setHeld(step.id, { answer, ran: performance.now(), local: true });
+    this.keepBelow(step.id, answer);
     return true;
   }
 
@@ -398,6 +474,12 @@ export class AlarmDesk {
 
   private async add(step: Step): Promise<void> {
     this.steps.update((list) => [...list, step]);
+    const kept = step.kind === 'mark' ? { ...step, mark: markToKeep(step.mark) } : step;
+    const body = encodeStep(kept);
+    const value = new Uint8Array(body.length + CLOCK);
+    value.set(new TextEncoder().encode(step.clock));
+    value.set(body, CLOCK);
+    void this.store.addStep(step.id, value);
     const safe = this.safe() ?? (await this.open(LIST_MS));
     await safe.add({ id: step.id, value: encodeStep(step) });
   }
@@ -441,6 +523,9 @@ export class AlarmDesk {
         }
         const ids = group.map((s) => s.id);
         await this.safe()?.remove(ids);
+        void this.store.removeSteps(ids);
+        // The list that began here goes on under the ID of the school.
+        if (next.kind === 'start') void this.store.dropList(next.id);
         this.steps.update((list) =>
           list.filter((s) => !gone.includes(s)).map((s) => (ids.includes(s.id) ? { ...s, sent: true } : s)),
         );
@@ -489,6 +574,10 @@ export class AlarmDesk {
   async forget(id: string): Promise<void> {
     const known = this.idOf(id);
     this.held.update((m) => new Map([...m].filter(([k]) => k !== known && k !== id)));
+    for (const k of new Set([known, id])) {
+      this.earlier.delete(k);
+      void this.store.dropList(k);
+    }
     const safe = this.safe();
     await safe?.put(`list ${known}`, new Uint8Array());
   }

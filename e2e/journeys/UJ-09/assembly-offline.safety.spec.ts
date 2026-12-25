@@ -33,7 +33,7 @@ test.describe('UJ-09 the assembly point without a network', () => {
 
     await network.lose();
     await expect(lukas.getByTestId('alarm.offline')).toContainText(
-      'Kein Netz: Deine Haken bleiben auf diesem Gerät. Lass die Seite offen.',
+      'Kein Netz: Deine Haken bleiben auf diesem Gerät und gehen hinaus, sobald das Netz zurück ist.',
     );
     for (const name of ['Mia R.', 'Kevin I.', 'Emma V.', 'Julia W.']) await tick(lukas, name);
     await isThere(lukas, 'Kevin I.').getByTestId('alarm.untick').click();

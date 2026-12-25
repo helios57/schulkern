@@ -28,6 +28,9 @@ export const sessionIn =
       person = await auth.session(auth.movesOn(state) ? SESSION_WAIT_MS : undefined);
     } catch (error) {
       if (error instanceof NoAnswer && auth.movesOn(state)) return true;
+      // The app opened from this device without a network (public/push-worker.js): the running alarm is the one thing it shows then (UJ-09.S90).
+      if (error instanceof NoAnswer && !auth.person() && navigator.serviceWorker?.controller)
+        return router.parseUrl('/standby');
       throw error;
     }
     // A session that ended while no page was open, and a paired tablet: no start page to load ahead.

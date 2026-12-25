@@ -1,0 +1,63 @@
+import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, inject } from '@angular/core';
+import { alarmOwner } from '../../core/alarm-mark';
+import { AuthService } from '../../core/auth/auth.service';
+import { I18n } from '../../core/i18n/i18n';
+import { PageOwner, SERVER_WAIT_MS } from '../../core/page-owner';
+import { AlarmDesk } from './alarm-desk';
+import { AssemblyList } from './assembly-list';
+
+/** How often it asks for the server, besides at once when the device says that it has a network. */
+const ASK_MS = 15_000;
+
+/**
+ * The running alarm on a phone that has dropped the page while there is no network (board AssemblyPoint; UJ-09.S90): the list that this device keeps, and
+ * nothing else of the portal. With the network the page of the alarm opens by itself and sends what waits.
+ */
+@Component({
+  selector: 'sk-standby-page',
+  imports: [AssemblyList],
+  template: `
+    @for (view of desk.all(); track view.alarm.id) {
+      <sk-assembly-list [view]="view" [signedIn]="false" />
+    } @empty {
+      <h1 class="sk-h1">{{ i18n.t('alarm.title') }}</h1>
+    }
+    <p class="sk-card sk-m0" role="note" data-e2e="alarm.standby">{{ i18n.t('alarm.standby') }}</p>
+  `,
+  host: { class: 'sk-page' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class StandbyPage {
+  protected readonly i18n = inject(I18n);
+  private readonly auth = inject(AuthService);
+  private readonly document = inject(DOCUMENT);
+  protected readonly desk = this.ofItsOwner();
+
+  constructor() {
+    const view = this.document.defaultView!;
+    const ask = () => void this.goOn();
+    const timer = setInterval(ask, ASK_MS);
+    view.addEventListener('online', ask);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(timer);
+      view.removeEventListener('online', ask);
+    });
+  }
+
+  /** The page belongs to whoever has counted here: the server refuses what is sent in another name. */
+  private ofItsOwner(): AlarmDesk {
+    inject(PageOwner).claim(alarmOwner());
+    return inject(AlarmDesk);
+  }
+
+  /** The server answers again: her own page opens, or the sign-in. */
+  private async goOn(): Promise<void> {
+    try {
+      await this.auth.session(SERVER_WAIT_MS);
+    } catch {
+      return; // still nobody there
+    }
+    const alarm = this.desk.all()[0];
+    this.document.location.assign(alarm && !alarm.local ? `/attendance/assembly/${alarm.alarm.id}` : '/');
+  }
+}

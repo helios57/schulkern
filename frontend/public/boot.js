@@ -32,10 +32,18 @@
       load(name, locale);
     });
   };
-  function load(start, locale) {
+  function numbersOf(start, locale) {
     var list = (lists.starts || {})[start];
-    if (!list) return;
-    list.all.concat(list[locale] || []).forEach(function (number) {
+    return list ? list.all.concat(list[locale] || []) : [];
+  }
+  // The files of a list, for whoever keeps them (features/safety/alarm-store.ts).
+  window.skFilesOf = function (start, locale) {
+    return numbersOf(start, locale).map(function (number) {
+      return lists.files[number];
+    });
+  };
+  function load(start, locale) {
+    numbersOf(start, locale).forEach(function (number) {
       if (asked[number]) return;
       asked[number] = true;
       var file = lists.files[number];

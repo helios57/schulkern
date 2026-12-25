@@ -14,6 +14,7 @@ import {
 import { PageOwner } from '../../core/page-owner';
 import { SessionEnd } from '../../core/session-end';
 import { AlarmDesk, AlarmPort, Step, decodeStep, encodeStep } from './alarm-desk';
+import { AlarmStore } from './alarm-store';
 import { missing } from './stand';
 
 const THERE = EvacuationState.EVACUATION_STATE_PRESENT;
@@ -34,8 +35,27 @@ describe('AlarmDesk', () => {
       })),
     });
 
+  const below = { lists: new Map<string, Uint8Array>(), steps: new Map<string, Uint8Array>() };
+  const entries = (m: ReadonlyMap<string, Uint8Array>) => [...m].map(([id, value]) => ({ id, value }));
+
   function setUp() {
-    TestBed.configureTestingModule({ providers: [{ provide: PageOwner, useValue: { account: 'lukas' } }] });
+    // What the browser keeps below the vault: here a page's memory, which a second desk finds again (alarm-store.spec.ts reads the real one).
+    const store = {
+      safe: () => true,
+      read: () => Promise.resolve({ lists: entries(below.lists), steps: entries(below.steps) }),
+      putList: async (id: string, value: Uint8Array) => void below.lists.set(id, value),
+      addStep: async (id: string, value: Uint8Array) => void below.steps.set(id, value),
+      removeSteps: async (ids: readonly string[]) => ids.forEach((id) => below.steps.delete(id)),
+      dropList: async (id: string) => void below.lists.delete(id),
+      dropLists: async () => below.lists.clear(),
+      keepApp: () => Promise.resolve(),
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: PageOwner, useValue: { account: 'lukas' } },
+        { provide: AlarmStore, useValue: store },
+      ],
+    });
     const connected = signal(true);
     const sent: { start: StartEvacuationRequest[]; turn: TurnIntoEmergencyRequest[]; mark: MarkEvacuationRequest[] } = {
       start: [],
@@ -79,7 +99,11 @@ describe('AlarmDesk', () => {
       .people.filter(missing)
       .map((p) => p.id);
 
-  beforeEach(() => vi.useFakeTimers({ now: new Date('2027-01-12T13:00:00Z') }));
+  beforeEach(() => {
+    below.lists.clear();
+    below.steps.clear();
+    vi.useFakeTimers({ now: new Date('2027-01-12T13:00:00Z') });
+  });
   afterEach(() => vi.useRealTimers());
 
   it('shows a tick at once and sends it, with what this device had seen', async () => {
@@ -239,5 +263,42 @@ describe('AlarmDesk', () => {
       expect(encodeStep(got)).toEqual(encodeStep(s));
       expect([got.kind, got.at]).toEqual([s.kind, s.at]);
     }
+  });
+
+  it('takes up what the page before has left, sends it with the time of each tap, and drops a list whose alarm has ended', async () => {
+    const before = setUp();
+    before.port.answer = answer('a', ['kevin']);
+    await before.desk.read('a');
+    before.connected.set(false);
+    before.desk.use(undefined);
+    await before.desk.tick('a', 'mia', THERE);
+    expect(below.steps.size).toBe(1);
+    TestBed.resetTestingModule();
+    vi.advanceTimersByTime(4 * 60_000);
+
+    // The phone has dropped the page: the next one has the list and the tick, still without a network.
+    const after = setUp();
+    after.connected.set(false);
+    await settle();
+    expect(after.desk.all().map((v) => v.alarm.id)).toEqual(['a']);
+    expect(open(after.desk)).toEqual([]);
+    expect(after.desk.waiting()).toBe(1);
+    after.port.answer = answer('a', ['kevin', 'mia']);
+    after.connected.set(true);
+    await settle();
+    expect(after.sent.mark.map((r) => r.marks.map((m) => [m.personId, m.agoMs]))).toEqual([[['mia', 240_000n]]]);
+    expect([below.steps.size, below.lists.size]).toEqual([0, 1]);
+
+    // Without a word from this page the alarm ends: the next one learns it from the school.
+    TestBed.resetTestingModule();
+    const last = setUp();
+    last.port.get = () => new Promise(() => undefined);
+    await settle();
+    last.desk.runs(['b', 'a']);
+    expect(last.desk.all()).toHaveLength(1);
+    last.desk.runs(['b']);
+    await settle();
+    expect(last.desk.all()).toHaveLength(0);
+    expect(below.lists.size).toBe(0);
   });
 });

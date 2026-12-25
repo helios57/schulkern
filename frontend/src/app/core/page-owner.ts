@@ -1,5 +1,6 @@
 import { DOCUMENT, DestroyRef, Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { dropAlarm } from './alarm-mark';
 import { SessionEnd } from './session-end';
 
 /** The header that says whose page sends a request (httpapi/owner.go). */
@@ -91,6 +92,7 @@ export class PageOwner {
   claim(account: string | undefined, name = ''): void {
     if (!account) return;
     this.owner ||= account;
+    dropAlarm(account);
     if (account === this.owner) this.name = name || this.name;
     // Somebody has signed in: her sign-in has ended the session that was to end.
     if (this.signOutDue) this.forgetSignOut();
@@ -141,6 +143,7 @@ export class PageOwner {
    * before anything else, as soon as the server can be asked again. So nobody is signed in again with the cookies that are still there.
    */
   async signOut(): Promise<Response> {
+    dropAlarm();
     try {
       this.document.defaultView!.localStorage.setItem(SIGN_OUT_KEY, this.owner);
     } catch {
