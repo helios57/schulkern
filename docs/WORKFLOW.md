@@ -4,12 +4,13 @@ How the work is planned and improved (owner, 2026-12-24: «nutze die Zeit währe
 
 ## 1. Bundles
 
-1. **Group by what the code shares**, not by milestone: the same package, the same pages, the same tables or the same rule. One bundle is one branch, one full local gate run, one pull request.
+1. **Group by what the code shares**, not by milestone: the same package, the same pages, the same tables or the same rule. One bundle is one branch.
 2. **Size:** as many related issues, usually three to nine, as one agent can finish without losing the thread and one reviewer can read whole. A longer row of PLAN §1b is built as several bundles, cut when it starts. A bundle whose hand-written diff grows beyond about 15,000 added lines is cut before its first review, or its first review is split by area.
 3. **Three lanes, three areas:** the bundles built at the same time share no feature package and no page. A bundle that has to change a few lines in many packages keeps them small, names them in its brief and rebases after every merge; two such bundles never run at the same time. The shared lists ([PLAN §1a](PLAN.md)) only get new lines, and each lane has its own migration range.
 4. **Feedback of the head of the partner school goes first:** new items join the running plan at once. An item joins a bundle of its area that has not started, and that bundle moves to the front of its lane; otherwise the items form the next bundle. Either way they come before every other open slice ([AGENTS §9](../AGENTS.md)).
 5. **Leftovers travel with their area:** when a bundle starts, its brief takes the open points of the leftovers issue ([#105](https://github.com/helios57/schulkern/issues/105)) that touch the same files. Points that lose data, leak something or show something wrong come first; there is no separate clean-up project.
 6. **Shared parts first:** what several issues of a bundle need (a filter, a list, a PDF frame) is built once, as the first commit of the bundle.
+7. **Finished bundles travel as a train** (owner, 2026-12-25): the main session collects them on one branch `train/N` with one full local gate run, one pull request and one CI run ([AGENTS §10](../AGENTS.md) *Trains*). A bundle that is not ready waits for the next train.
 
 ## 2. While a build, a gate run or a review is running
 
