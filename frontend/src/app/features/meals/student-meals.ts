@@ -40,7 +40,7 @@ import {
   weekdayName,
   weekdayNames,
 } from './labels';
-import { daysHelp, modeOf, priceFacts, singleHelp } from './billing';
+import { daysHelp, modeOf, priceFacts, singleHelp, singleOf } from './billing';
 import { MealsApi } from './meals.api';
 import { NotServed } from './not-served';
 
@@ -74,7 +74,7 @@ export class StudentMealsView {
   private readonly mode = computed(() => modeOf(this.rules()));
   protected readonly help = computed(() => daysHelp(this.i18n, this.rules()));
   protected readonly singleHelp = computed(() =>
-    singleHelp(this.i18n, this.rules(), this.student().subscriptions.length > 0),
+    singleHelp(this.i18n, singleOf(this.student().singleMeals, parseDate(this.extra()) ?? this.rules().firstOpenDay)),
   );
   protected readonly flat = computed(() => this.mode() === MealBillingMode.MEAL_BILLING_MODE_FLAT);
   /** What is billed; where Schulkern bills nothing only staff still read the lines of before. */

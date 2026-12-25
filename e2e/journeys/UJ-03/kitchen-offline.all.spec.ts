@@ -78,7 +78,7 @@ test.describe('UJ-03 the kitchen is offline', () => {
     await expect(live).toBeVisible();
     await shot('UJ-03.E4', 'Kitchen', elena);
 
-    // The stream that resumes where it stood gets one event for each report, in the order in which they were saved, and none twice.
+    // The stream that resumes where it stood gets the events of each report, in the order in which they were saved, and none twice.
     const last = (await firstValueFrom(from(0n))).head;
     let seen = head;
     const batches = await firstValueFrom(
@@ -89,7 +89,9 @@ test.describe('UJ-03 the kitchen is offline', () => {
     );
     expect(seen).toBe(last);
     const events = batches.flatMap((b) => b.events);
-    expect(events.map((e) => e.type)).toEqual(Array(CHILDREN).fill('schulkern.meals.v1.KitchenChanged'));
+    // Each of them is one for the kitchen list and one for the lunch list, which the kitchen reads too.
+    const each = ['schulkern.meals.v1.KitchenChanged', 'schulkern.meals.v1.LunchListChanged'];
+    expect(events.map((e) => e.type)).toEqual(Array(CHILDREN).fill(each).flat());
     const order = events.map((e) => e.publishedSeq);
     expect(order).toEqual([...new Set(order)].sort((a, b) => Number(a - b)));
     expect(batches.some((b) => b.snapshotRequired)).toBe(false);

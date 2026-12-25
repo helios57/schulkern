@@ -81,6 +81,9 @@ func (HalfDays) HalfDayEffects(ctx context.Context, db halfdays.Querier, now tim
 
 // HalfDaysChanged tells the guardians who keep the lunch and the office which weekdays an approved change leaves to decide.
 func (HalfDays) HalfDaysChanged(ctx context.Context, tx pgx.Tx, now time.Time, actor string, c halfdays.Change) error {
+	if err := announceList(ctx, tx, now); err != nil {
+		return err
+	}
 	_, hit, midday, err := touched(ctx, tx, now, c)
 	if err != nil || hit == 0 {
 		return err

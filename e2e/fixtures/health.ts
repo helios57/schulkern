@@ -53,8 +53,8 @@ export async function studentId(rpc: RawRpc, name: string): Promise<string> {
   return row!.id;
 }
 
-/** Leo with what Mirjam enters in S1, written through her own calls: the start of the later steps. */
-export async function fillLeo(mirjam: Page, server: Server, leo: string): Promise<void> {
+/** Leo with what Mirjam enters in S1, written through her own calls: the start of the later steps; with another allergy of his where a step needs one. */
+export async function fillLeo(mirjam: Page, server: Server, leo: string, also: readonly number[] = []): Promise<void> {
   const service = HealthServiceDefinition;
   await withRpc(mirjam, server, async (rpc) => {
     await firstValueFrom(
@@ -68,7 +68,10 @@ export async function fillLeo(mirjam: Page, server: Server, leo: string): Promis
         idempotencyKey: crypto.randomUUID(),
         studentId: leo,
         rowVersion: 0n,
-        allergies: [{ allergen: 5, lifeThreatening: true }],
+        allergies: [
+          { allergen: 5, lifeThreatening: true },
+          ...also.map((allergen) => ({ allergen, lifeThreatening: false })),
+        ],
         emergencyHint: HEALTH.hint,
         parentsNote: HEALTH.note,
       }),

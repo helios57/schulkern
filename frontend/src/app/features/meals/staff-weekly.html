@@ -3,8 +3,8 @@
 }
 @if (data(); as d) {
   @if (d.subscriptions.length > 0 || d.mayWeekdays) {
-    <section class="sk-card sk-ml-card" aria-labelledby="ml-t-weekly" data-e2e="staff.weekly">
-      <h2 class="sk-h3" id="ml-t-weekly">
+    <section class="sk-card sk-ml-card" [attr.aria-labelledby]="titleId()" data-e2e="staff.weekly">
+      <h2 class="sk-h3" [id]="titleId()">
         {{ own() ? i18n.t('meals.weekly.title') : i18n.t('meals.weekly.title.of', { name: d.name }) }}
       </h2>
       @for (l of lines(); track l.id) {

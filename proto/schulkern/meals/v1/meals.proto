@@ -406,6 +406,20 @@ message StudentMeals {
   bool by_phone = 13;
   // The caller may enter the weekdays, and begin and end a subscription.
   bool may_weekdays = 14;
+  // What a single meal costs in the coming months, one entry per month of the school year from today on.
+  repeated MealSingle single_meals = 15;
+}
+
+// What a single meal of a student or a member of the staff costs in a month.
+message MealSingle {
+  // The first day of the month.
+  schulkern.common.v1.LocalDate month = 1;
+  // How the month is billed.
+  MealBillingMode mode = 2;
+  // The month at the flat rate has a subscription: a single meal is included in it.
+  bool included = 3;
+  // What a single meal costs in Rappen; 0 where it is included, free or not billed.
+  int64 price_rappen = 4;
 }
 
 // Asks for the lunch of the own children.
@@ -737,14 +751,17 @@ message StudentMealsChanged {
   string student_id = 1;
 }
 
-// The live event of a change of the kitchen count, to the kitchen and to whoever reads the lunch list (the office, the teachers, the care staff): the days
-// concerned and nothing else, so the client reads again.
+// The live event of a change of the kitchen count, to the kitchen: the days concerned and nothing else, so the client reads again.
 message KitchenChanged {
   // The first day concerned.
   schulkern.common.v1.LocalDate first_day = 1;
   // The last day concerned; unset for every later day.
   schulkern.common.v1.LocalDate last_day = 2;
 }
+
+// The live event of anything that changes the lunch list, to whoever reads it (the kitchen, the care staff, the teachers, the office). It says neither the
+// days nor whom it is about: the client reads again.
+message LunchListChanged {}
 
 // The live event of saved lunch settings, to every signed-in person: the client reads again.
 message MealSettingsChanged {}

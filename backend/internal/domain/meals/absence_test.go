@@ -118,10 +118,11 @@ func TestAbsence_theLunchFollows(t *testing.T) {
 			t.Errorf("%s: the bill is %d", what, bill)
 		}
 	}
-	events := s.one(`SELECT count(*)::text FROM domain_events`)
+	// The lunch list hears of every absence: who sits at the table changes.
+	events := s.one(`SELECT count(*)::text FROM domain_events WHERE type <> $1`, meals.EventList)
 	s.report(s.leo, morning, tue)
 	expect("a morning", on, on, 1)
-	if s.one(`SELECT count(*)::text FROM domain_events`) != events {
+	if s.one(`SELECT count(*)::text FROM domain_events WHERE type <> $1`, meals.EventList) != events {
 		t.Error("nothing changed for the lunch, and still there is an event")
 	}
 	s.report(s.leo, wholeDay, tue, wed, thu)

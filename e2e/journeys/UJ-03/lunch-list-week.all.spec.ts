@@ -106,12 +106,17 @@ test('Karin reads the week of Lernwil by level, prints it, and Lukas has it on h
   // It opens with his own site and level, like his other lists.
   await expect(lukas.getByTestId('lunch.title')).toHaveText(`Anmeldungen Mittagessen ${SITES.spielhausen}`);
   await lukas.getByTestId('lists.filter.site').selectOption({ label: 'Alle Standorte' });
-  await expect(lukas.getByTestId('lunch.day').nth(1).getByTestId('lunch.total')).toHaveText('6 Portionen');
+  // The children of his level, and beside the number that it is everybody's.
+  await expect(lukas.getByTestId('lunch.day').nth(1).getByTestId('lunch.total')).toHaveText(
+    '6 Portionen (ganze Schule)',
+  );
   await expect(lukas.getByTestId('lunch.tag')).toHaveCount(0);
   await shot('UJ-03.S88', 'LunchList', lukas);
 
   // A family has no lunch list.
   await signInByLink(family, server, mail, 'simone.zaugg@example.ch');
   await family.goto('/lunch');
+  await expect(family).toHaveURL('/');
+  await expect(family.getByTestId('shell.nav.start')).toBeVisible();
   await expect(family.getByTestId('lunch.days')).toHaveCount(0);
 });

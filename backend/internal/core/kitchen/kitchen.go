@@ -73,7 +73,7 @@ func See(ctx context.Context, tx DB, now time.Time, students ...string) (Seen, e
 	return seen, nil
 }
 
-// Tell appends the live event when the kitchen shows something else of the children now. Call it after the change, in its transaction.
+// Tell appends the live event when the kitchen shows something else of the children now, for its list and for the lunch list of the care staff, who read the tags too; it names nobody. Call it after the change, in its transaction.
 func (s Seen) Tell(ctx context.Context, tx DB, now time.Time) error {
 	after, err := See(ctx, tx, s.day, s.students...)
 	if err != nil || after.shown == s.shown {
@@ -83,7 +83,7 @@ func (s Seen) Tell(ctx context.Context, tx DB, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	return events.Append(ctx, tx, now, events.New{Scopes: []string{events.ScopeKitchen}, Type: EventChanged, EntityID: list, RowVersion: now.UnixMicro(), Payload: payload})
+	return events.Append(ctx, tx, now, events.New{Scopes: []string{events.ScopeKitchen, events.ScopeCare}, Type: EventChanged, EntityID: list, RowVersion: now.UnixMicro(), Payload: payload})
 }
 
 // Watch runs a change of the children and tells the kitchen when it shows something else afterwards.

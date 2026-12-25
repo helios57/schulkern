@@ -45,7 +45,7 @@ func (s *Service) enqueue(ctx context.Context, db jobs.DB, now time.Time) error 
 	return jobs.Enqueue(ctx, db, now, jobs.New{Feature: Name, Kind: JobSettle, RunAt: at, IdempotencyKey: JobSettle + ":" + iso(t)})
 }
 
-// settleJob is the handler of JobSettle: one transaction per student, so a command waits for one student at most.
+// settleJob is the handler of JobSettle: one transaction per student and per adult, so a command waits for one of them at most.
 func (s *Service) settleJob(ctx context.Context, _ jobs.Job) error {
 	now := s.clock.Now()
 	if err := s.enqueue(ctx, s.pool, now); err != nil {
@@ -81,20 +81,23 @@ func (s *Service) settleJob(ctx context.Context, _ jobs.Job) error {
 			return jobs.Classify("database", err)
 		}
 	}
-	if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		r, err := readRules(ctx, tx, true)
-		if err != nil {
-			return err
+	adults, err := adultsToSettle(ctx, s.pool, dayOf(now))
+	if err != nil {
+		return jobs.Classify("database", err)
+	}
+	for _, w := range adults {
+		if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+			r, err := readRules(ctx, tx, true)
+			if err != nil {
+				return err
+			}
+			return s.settlePerson(ctx, tx, now, w, r)
+		}); err != nil {
+			return jobs.Classify("database", err)
 		}
-		if err := s.settleStaff(ctx, tx, now, r); err != nil {
-			return err
-		}
-		if err := s.settleWeekly(ctx, tx, now, r); err != nil {
-			return err
-		}
-		// A new day: a kitchen list that stays open over night shows it.
-		return announceKitchen(ctx, tx, now, dayOf(now), dayOf(now))
-	}); err != nil {
+	}
+	// A new day: a kitchen list that stays open over night shows it.
+	if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return announceKitchen(ctx, tx, now, dayOf(now), dayOf(now)) }); err != nil {
 		return jobs.Classify("database", err)
 	}
 	return nil

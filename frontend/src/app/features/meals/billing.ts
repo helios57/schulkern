@@ -1,7 +1,13 @@
 import { LocalDate } from '../../../gen/schulkern/common/v1/types';
-import { MealBilling, MealBillingMode, MealRules, MealSubscription } from '../../../gen/schulkern/meals/v1/meals';
-import { I18n } from '../../core/i18n/i18n';
-import { chf, monthYear } from './labels';
+import {
+  MealBilling,
+  MealBillingMode,
+  MealRules,
+  MealSingle,
+  MealSubscription,
+} from '../../../gen/schulkern/meals/v1/meals';
+import { I18n, I18nKey } from '../../core/i18n/i18n';
+import { chf, monthYear, siteOf } from './labels';
 
 /** How the lunch is billed (REQ-CUST-OPS-004, slice 7B.6), in the words of the pages. */
 
@@ -27,7 +33,9 @@ function price(i18n: I18n, billing: MealBilling | undefined, mealRappen: bigint,
 
 /** The price of a subscription now, and what is planned after it: "Preis ab Februar 2027". */
 export function priceFacts(i18n: I18n, rules: MealRules, s: MealSubscription): { key: string; value: string }[] {
-  const n = s.weekdays.length;
+  // A weekday without lunch at her site costs nothing.
+  const served = siteOf(rules.sites, s.siteId)?.weekdays;
+  const n = s.weekdays.filter((d) => served?.includes(d) ?? true).length;
   const next = rules.nextBilling;
   return [
     { key: i18n.t('meals.kv.price'), value: price(i18n, rules.billing, rules.priceRappen, n) },
@@ -52,17 +60,15 @@ export function daysHelp(i18n: I18n, rules: MealRules): string {
   }
 }
 
-/** What a single meal costs a child, with a subscription or without; empty where Schulkern bills nothing. */
-export function singleHelp(i18n: I18n, rules: MealRules, subscribed: boolean): string {
-  switch (modeOf(rules)) {
-    case M.MEAL_BILLING_MODE_FLAT: {
-      if (subscribed) return i18n.t('meals.extra.help.included');
-      const rappen = rateOf(rules.billing, 0);
-      return rappen === 0n ? i18n.t('meals.extra.help.free') : i18n.t('meals.extra.help', { price: chf(rappen) });
-    }
-    case M.MEAL_BILLING_MODE_NONE:
-      return '';
-    default:
-      return i18n.t('meals.extra.help', { price: chf(rules.priceRappen) });
-  }
+/** The entry of the month of a typed day, before one is typed that of the first open day: what a single meal costs follows the month it is eaten in. */
+export function singleOf(singles: readonly MealSingle[], day: LocalDate | undefined): MealSingle | undefined {
+  return singles.find((m) => m.month?.year === day?.year && m.month?.month === day?.month);
+}
+
+/** What a single meal costs in a month; empty where Schulkern bills nothing, or for a day no school year holds. */
+export function singleHelp(i18n: I18n, m: MealSingle | undefined, price: I18nKey = 'meals.extra.help'): string {
+  if (!m || m.mode === M.MEAL_BILLING_MODE_NONE) return '';
+  if (m.included) return i18n.t('meals.extra.help.included');
+  if (m.priceRappen > 0n) return i18n.t(price, { price: chf(m.priceRappen) });
+  return i18n.t('meals.extra.help.free');
 }

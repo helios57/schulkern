@@ -33,6 +33,9 @@ const (
 	KindWaivedMonth = "meals.waived_month"
 	// KindWeekly: the office entered the weekly lunch of a member of the staff (Before and After the weekdays, Subject the first day); for her.
 	KindWeekly = "meals.weekly"
+	// KindOwnAdded and KindOwnCancelled: the office signed a member of the staff in for a single day, or off (After the day); for her.
+	KindOwnAdded     = "meals.own_added"
+	KindOwnCancelled = "meals.own_cancelled"
 	// KindWithdrawn: staff took back a subscription that had not begun (After its first day).
 	KindWithdrawn = "meals.withdrawn"
 	// KindResumed: staff took back the end of the lunch (After the day it would have ended).
@@ -157,22 +160,29 @@ func Renderers() map[string]notify.Renderer {
 		return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicMeals, nil), Link: OwnPath,
 			What: i18n.T(l, text, map[string]string{"before": weekdayNames(l, v.Params.Before), "after": weekdayNames(l, v.Params.After), "subject": shortDay(l, v.Params.Subject)})}
 	}}
+	own := func(text i18n.Key) notify.Renderer {
+		return notify.Renderer{Render: func(l i18n.Locale, v notify.View) notify.Text {
+			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicMeals, nil), Link: OwnPath, What: i18n.T(l, text, map[string]string{"after": shortDay(l, v.Params.After)})}
+		}}
+	}
 	return map[string]notify.Renderer{
-		KindWaivedMonth: render(i18n.NoticeMealWaivedMonth),
-		KindWeekly:      weekly,
-		KindSubscribed:  render(i18n.NoticeMealSubscribed),
-		KindCancelled:   render(i18n.NoticeMealCancelled),
-		KindChanged:     render(i18n.NoticeMealChanged),
-		KindEnded:       render(i18n.NoticeMealEnded),
-		KindReduced:     render(i18n.NoticeMealReduced),
-		KindAdded:       render(i18n.NoticeMealAdded),
-		KindWaived:      render(i18n.NoticeMealWaived),
-		KindWithdrawn:   render(i18n.NoticeMealWithdrawn),
-		KindResumed:     render(i18n.NoticeMealResumed),
-		KindMoved:       render(i18n.NoticeMealMoved),
-		KindYearFirst:   render(i18n.NoticeMealYearFirst),
-		KindYear:        render(i18n.NoticeMealYear),
-		KindHalfDays:    render(i18n.NoticeMealHalfDays),
+		KindOwnAdded:     own(i18n.NoticeMealOwnAdded),
+		KindOwnCancelled: own(i18n.NoticeMealOwnCancelled),
+		KindWaivedMonth:  render(i18n.NoticeMealWaivedMonth),
+		KindWeekly:       weekly,
+		KindSubscribed:   render(i18n.NoticeMealSubscribed),
+		KindCancelled:    render(i18n.NoticeMealCancelled),
+		KindChanged:      render(i18n.NoticeMealChanged),
+		KindEnded:        render(i18n.NoticeMealEnded),
+		KindReduced:      render(i18n.NoticeMealReduced),
+		KindAdded:        render(i18n.NoticeMealAdded),
+		KindWaived:       render(i18n.NoticeMealWaived),
+		KindWithdrawn:    render(i18n.NoticeMealWithdrawn),
+		KindResumed:      render(i18n.NoticeMealResumed),
+		KindMoved:        render(i18n.NoticeMealMoved),
+		KindYearFirst:    render(i18n.NoticeMealYearFirst),
+		KindYear:         render(i18n.NoticeMealYear),
+		KindHalfDays:     render(i18n.NoticeMealHalfDays),
 	}
 }
 

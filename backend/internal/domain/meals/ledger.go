@@ -456,7 +456,7 @@ func (st *state) settle(ctx context.Context, tx pgx.Tx, now time.Time, actor str
 			// A month that has left is never changed, only taken back as a whole, and one that was taken back stays so.
 			continue
 		}
-		if (a.Kind == accountFlat || st.adult != nil) && day.IsZero() && !b.fixed && len(b.ids) > 0 && len(st.due(a, span, b, day)) > 0 {
+		if (a.Kind == accountFlat || st.adult != nil) && !early[a] && day.IsZero() && !b.fixed && len(b.ids) > 0 && len(st.due(a, span, b, day)) > 0 {
 			// Until it leaves, a month at the flat rate or of the staff is written anew, not corrected.
 			if _, err := tx.Exec(ctx, `DELETE FROM billable_lines WHERE line_id = ANY($1::uuid[]) AND consumed_at IS NULL`, b.ids); err != nil {
 				return false, err

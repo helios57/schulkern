@@ -193,6 +193,8 @@ message GetMyStaffMealsResponse {
   bool without_login = 8;
   // What the meal of a guest costs on the first open day, in Rappen.
   int64 guest_price_rappen = 9;
+  // What a single meal of hers costs in the coming months, one entry per month from today on.
+  repeated MealSingle single_meals = 10;
 }
 
 // Books meals for one day.

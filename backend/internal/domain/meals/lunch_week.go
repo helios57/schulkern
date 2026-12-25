@@ -67,6 +67,14 @@ func (w *lunchWeek) column(d listDay) (out []row) {
 	case !w.noNumbers:
 		out = append(out, row{w.t(i18n.LunchWeekPortions, map[string]string{"n": strconv.Itoa(d.portions)}), true})
 	}
+	if w.levelID != "" && d.served && !w.noNumbers {
+		// Only the children of a level stand below, the number is everybody's.
+		of := i18n.LunchWeekOfAll
+		if w.site != "" {
+			of = i18n.LunchWeekOfSite
+		}
+		out = append(out, row{w.t(of, nil), false})
+	}
 	add := func(name string, list []listed) {
 		out = append(out, row{}, row{w.counted(name, len(list)), true})
 		for _, x := range list {
@@ -82,7 +90,7 @@ func (w *lunchWeek) column(d listDay) (out []row) {
 		}
 		add(name, g.list)
 	}
-	if own := d.ownFood(names, w.levelID); d.served && len(own) > 0 {
+	if own := d.ownFood(names, w.levelID); len(own) > 0 {
 		add(w.t(i18n.LunchWeekOwn, nil), own)
 	}
 	return out

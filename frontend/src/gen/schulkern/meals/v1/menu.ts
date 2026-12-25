@@ -19,6 +19,7 @@ import {
   mealMenuFromJSON,
   mealMenuToJSON,
   MealRules,
+  MealSingle,
   MealSite,
 } from "./meals";
 
@@ -186,6 +187,8 @@ export interface GetMyStaffMealsResponse {
   withoutLogin: boolean;
   /** What the meal of a guest costs on the first open day, in Rappen. */
   guestPriceRappen: bigint;
+  /** What a single meal of hers costs in the coming months, one entry per month from today on. */
+  singleMeals: MealSingle[];
 }
 
 /** Books meals for one day. */
@@ -1588,6 +1591,7 @@ function createBaseGetMyStaffMealsResponse(): GetMyStaffMealsResponse {
     mayWeekdays: false,
     withoutLogin: false,
     guestPriceRappen: 0n,
+    singleMeals: [],
   };
 }
 
@@ -1625,6 +1629,9 @@ export const GetMyStaffMealsResponse: MessageFns<GetMyStaffMealsResponse> = {
         throw new globalThis.Error("value provided for field message.guestPriceRappen of type int64 too large");
       }
       writer.uint32(72).int64(message.guestPriceRappen);
+    }
+    for (const v of message.singleMeals) {
+      MealSingle.encode(v!, writer.uint32(82).fork()).join();
     }
     return writer;
   },
@@ -1714,6 +1721,14 @@ export const GetMyStaffMealsResponse: MessageFns<GetMyStaffMealsResponse> = {
             message.guestPriceRappen = reader.int64() as bigint;
             continue;
           }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.singleMeals.push(MealSingle.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1755,6 +1770,11 @@ export const GetMyStaffMealsResponse: MessageFns<GetMyStaffMealsResponse> = {
         : isSet(object.guest_price_rappen)
         ? BigInt(object.guest_price_rappen)
         : 0n,
+      singleMeals: globalThis.Array.isArray(object?.singleMeals)
+        ? object.singleMeals.map((e: any) => MealSingle.fromJSON(e))
+        : globalThis.Array.isArray(object?.single_meals)
+        ? object.single_meals.map((e: any) => MealSingle.fromJSON(e))
+        : [],
     };
   },
 
@@ -1787,6 +1807,9 @@ export const GetMyStaffMealsResponse: MessageFns<GetMyStaffMealsResponse> = {
     if (message.guestPriceRappen !== 0n) {
       obj.guestPriceRappen = message.guestPriceRappen.toString();
     }
+    if (message.singleMeals?.length) {
+      obj.singleMeals = message.singleMeals.map((e) => MealSingle.toJSON(e));
+    }
     return obj;
   },
 
@@ -1810,6 +1833,7 @@ export const GetMyStaffMealsResponse: MessageFns<GetMyStaffMealsResponse> = {
     message.guestPriceRappen = (object.guestPriceRappen !== undefined && object.guestPriceRappen !== null)
       ? BigInt(object.guestPriceRappen)
       : 0n;
+    message.singleMeals = object.singleMeals?.map((e) => MealSingle.fromPartial(e)) || [];
     return message;
   },
 };

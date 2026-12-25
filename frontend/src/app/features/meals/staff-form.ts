@@ -6,7 +6,7 @@ import { SaveNote } from '../../core/settings/save-note';
 import { numericDate, parseDate, value } from '../../core/people/labels';
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
-import { modeOf } from './billing';
+import { modeOf, singleHelp, singleOf } from './billing';
 import { MENUS, chf, dayText, errorText, menuName, notServed, siteName } from './labels';
 import { MenuApi } from './menu.api';
 import { NotServed } from './not-served';
@@ -66,9 +66,9 @@ export class StaffForm {
   /** What her own single meal costs; empty where Schulkern bills nothing. */
   protected readonly ownPrice = computed(() => {
     const d = this.data();
-    if (!d || !this.billed()) return '';
-    if (d.staffPriceRappen > 0n) return this.i18n.t('meals.staff.own.price', { price: chf(d.staffPriceRappen) });
-    return this.i18n.t(d.subscriptions.length > 0 ? 'meals.extra.help.included' : 'meals.extra.help.free');
+    if (!d) return '';
+    const day = parseDate(this.date()) ?? d.rules?.firstOpenDay;
+    return singleHelp(this.i18n, singleOf(d.singleMeals, day), 'meals.staff.own.price');
   });
   protected readonly help = computed(() => {
     const cutoff = this.data()?.rules?.cutoff ?? '';

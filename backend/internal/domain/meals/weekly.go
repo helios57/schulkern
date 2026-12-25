@@ -355,6 +355,26 @@ func tellAdult(ctx context.Context, tx pgx.Tx, now time.Time, actor string, who 
 	return batch.Close(ctx, tx)
 }
 
+// tellDay tells a member of the staff the single day the office changed for her, and the audit trail; what she does herself is neither.
+func tellDay(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, who onsite.Person, day time.Time, eats bool) error {
+	if who.ID == p.UserID {
+		return nil
+	}
+	action, kind := audit.MealDayCancelled, KindOwnCancelled
+	if eats {
+		action, kind = audit.MealDayAdded, KindOwnAdded
+	}
+	if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: action, SubjectKind: audit.KindStaff, SubjectID: who.ID,
+		Field: "meal", After: iso(day)}); err != nil || !who.Login() {
+		return err
+	}
+	batch := notify.NewBatch(p.UserID, now)
+	if _, err := batch.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectAccount, SubjectID: who.ID, Params: notify.Params{After: iso(day)}}, who.ID); err != nil {
+		return err
+	}
+	return batch.Close(ctx, tx)
+}
+
 // takeOut cancels a day of the weekly lunch of a person whose lunch is locked.
 func (s StaffMealService) takeOut(ctx context.Context, tx pgx.Tx, now time.Time, st *state, day time.Time) error {
 	sub, ok := st.on(day)
@@ -402,39 +422,23 @@ func (s *Service) StaffAway(ctx context.Context, tx pgx.Tx, now time.Time, m ons
 	return announceKitchen(ctx, tx, now, m.First, m.Last)
 }
 
-// settleWeekly is the nightly run for the adults: the lunch of whoever has left ends with the day before, and the lines of everybody follow the facts.
-func (s *Service) settleWeekly(ctx context.Context, tx pgx.Tx, now time.Time, r rules) error {
-	today := dayOf(now)
-	workers, err := onsite.Workers(ctx, tx, now)
+// adultsToSettle are the people whose lunch the nightly run looks at: those with a weekly lunch, a coming single meal or guest, or a line of the running year.
+func adultsToSettle(ctx context.Context, db querier, today time.Time) ([]onsite.Person, error) {
+	calendar, err := readCalendar(ctx, db)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	ids := make([]string, 0, len(workers))
-	for _, w := range workers {
-		ids = append(ids, w.ID)
-	}
-	yesterday := today.AddDate(0, 0, -1)
-	if _, err := tx.Exec(ctx, `DELETE FROM staff_subscriptions WHERE first_day > $2 AND coalesce(user_id, member_id) <> ALL($1::uuid[])`, ids, yesterday); err != nil {
-		return err
-	}
-	if _, err := tx.Exec(ctx, `UPDATE staff_subscriptions SET last_day = $2 WHERE (last_day IS NULL OR last_day > $2) AND coalesce(user_id, member_id) <> ALL($1::uuid[])`, ids, yesterday); err != nil {
-		return err
-	}
-	calendar, err := readCalendar(ctx, tx)
-	if err != nil {
-		return err
-	}
-	rows, err := tx.Query(ctx, `
+	rows, err := db.Query(ctx, `
 		WITH people AS (SELECT coalesce(user_id, member_id) AS id FROM staff_subscriptions WHERE last_day IS NULL OR last_day >= $1
-		                UNION SELECT coalesce(user_id, member_id) FROM staff_meals WHERE kind = 'STAFF' AND meal_date >= $1
+		                UNION SELECT coalesce(user_id, member_id) FROM staff_meals WHERE meal_date >= $1
 		                UNION SELECT coalesce(debtor_user_id, source_id) FROM billable_lines
 		                      WHERE kind LIKE 'meals.%' AND service_to >= $1 AND (debtor_user_id IS NOT NULL OR source_id IN (SELECT member_id FROM staff_members)))
 		SELECT id::text, coalesce(u.first_name, m.first_name), coalesce(u.last_name, m.last_name), m.last_day
 		FROM people LEFT JOIN users u ON u.user_id = id LEFT JOIN staff_members m ON m.member_id = id ORDER BY id`, child{calendar: calendar}.floor(today))
 	if err != nil {
-		return err
+		return nil, err
 	}
-	list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (onsite.Person, error) {
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (onsite.Person, error) {
 		var w onsite.Person
 		var last *time.Time
 		err := row.Scan(&w.ID, &w.First, &w.Last, &last)
@@ -443,24 +447,41 @@ func (s *Service) settleWeekly(ctx context.Context, tx pgx.Tx, now time.Time, r 
 		}
 		return w, err
 	})
+}
+
+// settlePerson is the nightly run for one adult, in a transaction of its own that holds her lunch before anything of it, like every command: the lunch of
+// whoever has left ends with the day before, her single meals and guests follow the settings, and her lines the facts.
+func (s *Service) settlePerson(ctx context.Context, tx pgx.Tx, now time.Time, who onsite.Person, r rules) error {
+	if err := lockStaff(ctx, tx, who.ID); err != nil {
+		return err
+	}
+	today := dayOf(now)
+	calendar, err := readCalendar(ctx, tx)
 	if err != nil {
 		return err
 	}
-	for _, w := range list {
-		if err := lockStaff(ctx, tx, w.ID); err != nil {
+	workers, err := onsite.Workers(ctx, tx, now)
+	if err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(workers, func(w onsite.Person) bool { return w.ID == who.ID }) {
+		yesterday := today.AddDate(0, 0, -1)
+		if _, err := tx.Exec(ctx, `DELETE FROM staff_subscriptions WHERE `+ofPerson+` AND first_day > $2`, who.ID, yesterday); err != nil {
 			return err
 		}
-		changed, err := settleAdult(ctx, tx, now, w, r, "")
-		if err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE staff_subscriptions SET last_day = $2 WHERE `+ofPerson+` AND (last_day IS NULL OR last_day > $2)`, who.ID, yesterday); err != nil {
 			return err
-		}
-		if changed {
-			if err := announceStaff(ctx, tx, now, w, today, time.Time{}); err != nil {
-				return err
-			}
 		}
 	}
-	return nil
+	moved, err := settleBookings(ctx, tx, now, who, r, calendar)
+	if err != nil {
+		return err
+	}
+	changed, err := settleAdult(ctx, tx, now, who, r, "")
+	if err != nil || !changed && !moved {
+		return err
+	}
+	return announceStaff(ctx, tx, now, who, today, time.Time{})
 }
 
 // weeklyEaters are the adults with a weekly lunch on the day who neither cancelled it nor are away.

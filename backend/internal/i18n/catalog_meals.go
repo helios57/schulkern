@@ -74,6 +74,9 @@ const (
 	LunchWeekLegend   Key = "meals.lunch.legend"
 	LunchWeekFoot     Key = "meals.lunch.foot"
 	LunchWeekAsk      Key = "meals.lunch.ask"
+	// LunchWeekOfSite and LunchWeekOfAll stand below the number when the paper shows the children of one level: it is that of everybody.
+	LunchWeekOfSite Key = "meals.lunch.of_site"
+	LunchWeekOfAll  Key = "meals.lunch.of_all"
 	// NoticeMealWaivedMonth takes {student} and {after} (the month).
 	NoticeMealWaivedMonth Key = "notice.meals.waived_month"
 	// NoticeMealWeekly and NoticeMealWeeklyEnds take {after} (the weekdays) and {subject} (the first day), NoticeMealWeeklyChanged also {before}: the
@@ -81,6 +84,9 @@ const (
 	NoticeMealWeekly        Key = "notice.meals.weekly"
 	NoticeMealWeeklyChanged Key = "notice.meals.weekly_changed"
 	NoticeMealWeeklyEnds    Key = "notice.meals.weekly_ends"
+	// NoticeMealOwnAdded and NoticeMealOwnCancelled take {after} (the day): a single day of a member of the staff.
+	NoticeMealOwnAdded     Key = "notice.meals.own_added"
+	NoticeMealOwnCancelled Key = "notice.meals.own_cancelled"
 	// MealBillGoodwill is a waived meal.
 	MealBillGoodwill Key = "meals.bill.goodwill"
 	// MealBillSingle is a single meal outside a subscription.
@@ -212,6 +218,10 @@ var mealCatalogs = map[Locale]map[Key]string{
 		NoticeMealWeekly:           "Du bist ab {subject} jede Woche für das Mittagessen angemeldet: {after}.",
 		NoticeMealWeeklyChanged:    "Dein Mittagessen ändert ab {subject}: {after} statt {before}.",
 		NoticeMealWeeklyEnds:       "Dein wöchentliches Mittagessen endet, ab {subject} bist du nicht mehr angemeldet.",
+		NoticeMealOwnAdded:         "Das Schulbüro hat dich für das Mittagessen am {after} angemeldet.",
+		NoticeMealOwnCancelled:     "Das Schulbüro hat dein Mittagessen am {after} abgemeldet.",
+		LunchWeekOfSite:            "ganzer Standort",
+		LunchWeekOfAll:             "ganze Schule",
 		MealBillGoodwill:           "Mittagstisch, Kulanz",
 		MealBillMore:               "{line}, zusätzliche Mahlzeiten",
 		MealBillFewer:              "{line}, Gutschrift",
@@ -273,6 +283,10 @@ var mealCatalogs = map[Locale]map[Key]string{
 		NoticeMealWeekly:           "Dès le {subject}, tu es inscrit·e au repas de midi chaque semaine : {after}.",
 		NoticeMealWeeklyChanged:    "Ton repas de midi change dès le {subject} : {after} au lieu de {before}.",
 		NoticeMealWeeklyEnds:       "Ton repas de midi hebdomadaire prend fin : dès le {subject}, tu n’es plus inscrit·e.",
+		NoticeMealOwnAdded:         "Le secrétariat t’a inscrit·e au repas de midi du {after}.",
+		NoticeMealOwnCancelled:     "Le secrétariat a annulé ton repas de midi du {after}.",
+		LunchWeekOfSite:            "tout le site",
+		LunchWeekOfAll:             "toute l’école",
 		MealBillGoodwill:           "Repas de midi, remise à bien plaire",
 		MealBillMore:               "{line}, repas supplémentaires",
 		MealBillFewer:              "{line}, avoir",
@@ -334,6 +348,10 @@ var mealCatalogs = map[Locale]map[Key]string{
 		NoticeMealWeekly:           "Dal {subject} il tuo pranzo è iscritto ogni settimana: {after}.",
 		NoticeMealWeeklyChanged:    "Il tuo pranzo cambia dal {subject}: {after} invece di {before}.",
 		NoticeMealWeeklyEnds:       "Il tuo pranzo settimanale termina: dal {subject} non c’è più un’iscrizione.",
+		NoticeMealOwnAdded:         "La segreteria ti ha iscritto/a al pranzo del {after}.",
+		NoticeMealOwnCancelled:     "La segreteria ha annullato il tuo pranzo del {after}.",
+		LunchWeekOfSite:            "tutta la sede",
+		LunchWeekOfAll:             "tutta la scuola",
 		MealBillGoodwill:           "Mensa, condono",
 		MealBillMore:               "{line}, pasti aggiuntivi",
 		MealBillFewer:              "{line}, accredito",
@@ -395,6 +413,10 @@ var mealCatalogs = map[Locale]map[Key]string{
 		NoticeMealWeekly:           "From {subject} you are signed up for lunch every week: {after}.",
 		NoticeMealWeeklyChanged:    "Your lunch changes from {subject}: {after} instead of {before}.",
 		NoticeMealWeeklyEnds:       "Your weekly lunch ends: from {subject} you are no longer signed up.",
+		NoticeMealOwnAdded:         "The school office signed you up for lunch on {after}.",
+		NoticeMealOwnCancelled:     "The school office cancelled your lunch on {after}.",
+		LunchWeekOfSite:            "whole site",
+		LunchWeekOfAll:             "whole school",
 		MealBillGoodwill:           "Lunch, goodwill",
 		MealBillMore:               "{line}, more meals",
 		MealBillFewer:              "{line}, credit",

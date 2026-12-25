@@ -463,5 +463,7 @@
   "lunch.gone": "not there {from}–{until}",
   "lunch.ask": "You do not see every child of this list, so there are no numbers. {name} knows them.",
   "lunch.ask.nobody": "You do not see every child of this list, so there are no numbers. Please ask the school office.",
-  "lunch.pdf": "Week as PDF"
+  "lunch.pdf": "Week as PDF",
+  "lunch.ofSite": "whole site",
+  "lunch.ofAll": "whole school"
 }

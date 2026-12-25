@@ -35683,6 +35683,13 @@
             "$ref": "#/components/schemas/schulkern.meals.v1.MealRules",
             "description": "The rules of the school."
           },
+          "singleMeals": {
+            "description": "What a single meal of hers costs in the coming months, one entry per month from today on.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.MealSingle"
+            },
+            "type": "array"
+          },
           "staffPriceRappen": {
             "description": "What a single meal of hers costs on the first open day, in Rappen; 0 when it is free, included or not billed here.",
             "format": "int64",
@@ -36693,6 +36700,38 @@
         },
         "type": "object"
       },
+      "schulkern.meals.v1.MealSingle": {
+        "description": "What a single meal of a student or a member of the staff costs in a month.",
+        "properties": {
+          "included": {
+            "description": "The month at the flat rate has a subscription: a single meal is included in it.",
+            "type": "boolean"
+          },
+          "mode": {
+            "description": "How the month is billed.",
+            "enum": [
+              "MEAL_BILLING_MODE_UNSPECIFIED",
+              "MEAL_BILLING_MODE_PER_MEAL",
+              "MEAL_BILLING_MODE_FLAT",
+              "MEAL_BILLING_MODE_NONE"
+            ],
+            "type": "string"
+          },
+          "month": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day of the month."
+          },
+          "priceRappen": {
+            "description": "What a single meal costs in Rappen; 0 where it is included, free or not billed.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "schulkern.meals.v1.MealSite": {
         "description": "The weekdays on which a site serves lunch.",
         "properties": {
@@ -37336,6 +37375,13 @@
           "showsBilling": {
             "description": "The caller sees what is billed.",
             "type": "boolean"
+          },
+          "singleMeals": {
+            "description": "What a single meal costs in the coming months, one entry per month of the school year from today on.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.MealSingle"
+            },
+            "type": "array"
           },
           "siteId": {
             "description": "The site a new subscription or a single meal starts with: the one of the student's class; empty in a school without sites.",

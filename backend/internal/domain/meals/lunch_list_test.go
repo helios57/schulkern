@@ -8,16 +8,19 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/core/duty"
+	"github.com/helios57/schulkern/backend/internal/core/halfdays"
 	"github.com/helios57/schulkern/backend/internal/core/onsite"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/domain/meals"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	mealsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
 	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 	"github.com/helios57/schulkern/backend/internal/testfx/namedfx"
 )
@@ -340,8 +343,19 @@ func TestLunchList_paper(t *testing.T) {
 	}{{&mealsv1.ExportLunchWeekRequest{}, "day"}, {&mealsv1.ExportLunchWeekRequest{Day: day(2027, 1, 11), SiteId: key()}, "site_id"}} {
 		want(t, c.want, b.lists.ExportLunchWeek(c.req, &weekFile{ctx: b.as(karin)}), codes.InvalidArgument, c.want)
 	}
+	// With a level the number says that it is the whole site's.
+	level := b.one(`SELECT level_id::text FROM school_levels WHERE name = 'Primarschule'`)
+	if _, text := b.paper(b.as(karin), b.lists, b.lernwil, level); !strings.Contains(text, "ganzer Standort") || strings.Contains(text, "Lukas M.") {
+		t.Error("the paper of a level does not say whose the portions are")
+	}
+	// A weekday without lunch still says who is there with her own food, like the page.
+	page := b.list(b.as(karin), &mealsv1.GetLunchListRequest{View: inWeek, SiteId: b.lernwil, Day: day(2027, 1, 14)})
 	// A weekday the school does not serve says so; a big school takes several pages.
 	b.exec(`INSERT INTO meal_weekdays (site_id, weekdays) VALUES ($1::uuid, 15)`, b.lernwil)
+	before := strings.Count(func() string { _, x := b.paper(b.as(karin), b.lists, b.lernwil, ""); return x }(), "Eigenes Essen \\(")
+	if on := len(slices.DeleteFunc(page.Days, func(d *mealsv1.LunchDay) bool { return len(d.OwnFood) == 0 })); before != on || on != 5 {
+		t.Errorf("their own food stands on %d days of the page and %d of the paper", on, before)
+	}
 	b.exec(`WITH s AS (INSERT INTO students (first_name, last_name, preferred_locale, created_at, updated_at) SELECT 'Kind' || n, 'Muster', 'de-CH', '2026-08-01', '2026-08-01' FROM generate_series(1, 150) n RETURNING student_id)
 		INSERT INTO student_enrollments (student_id, class_id, active_period, grade) SELECT s.student_id, e.class_id, e.active_period, e.grade
 		FROM s CROSS JOIN (SELECT e.* FROM student_enrollments e JOIN students x USING (student_id) WHERE x.last_name = 'Vogel' LIMIT 1) e`)
@@ -399,4 +413,57 @@ func TestLunchList_restricted(t *testing.T) {
 	if a := read(onDay, b.spielhausen); a.NoNumbers || a.AskName != "" {
 		t.Errorf("Spielhausen: %v", a)
 	}
+}
+
+// A child who begins in the middle of the week stands in the week from then on under her level, and a level that begins with her is in the filter, so a
+// remembered choice stays (REQ-CUST-GOV-050).
+func TestLunchList_beginsInTheWeek(t *testing.T) {
+	b := newBoard(t)
+	b.signUp("Jonas Flury", std, 2, 4)
+	// The whole level begins on Thursday.
+	b.exec(`UPDATE student_enrollments SET active_period = daterange('2027-01-14', upper(active_period)) WHERE grade >= 9`)
+	week := func(req *mealsv1.GetLunchListRequest) *mealsv1.GetLunchListResponse { return b.list(b.as(karin), req) }
+	all := week(&mealsv1.GetLunchListRequest{View: inWeek, SiteId: b.lernwil})
+	if a, c := strings.Join(lines(all.Days[1]), "; "), strings.Join(lines(all.Days[3]), "; "); a != "" || c != "LEVEL Orientierungsschule: Jonas F." {
+		t.Errorf("Tuesday %q, Thursday %q", a, c)
+	}
+	i := slices.IndexFunc(all.Levels, func(p *mealsv1.LunchPlace) bool { return p.Name == "Orientierungsschule" })
+	if i < 0 {
+		t.Fatalf("the levels of the filter: %v", all.Levels)
+	}
+	b.exec(`INSERT INTO contact_list_scopes (user_id, list, site_id, level_id, updated_at) VALUES ($1::uuid, 'LUNCH', $2::uuid, $3::uuid, '2027-01-12')`, b.user(karin), b.lernwil, all.Levels[i].Id)
+	if kept := week(&mealsv1.GetLunchListRequest{View: inWeek, Kept: true}); kept.LevelId != all.Levels[i].Id || len(lines(kept.Days[3])) != 1 {
+		t.Errorf("the remembered level: %q", kept.LevelId)
+	}
+}
+
+// Whoever reads the lunch list hears of everything that changes it: an absence of a child who brings her own food, and changed half-days. The event says that
+// something changed and nothing else, because the lists of the team have readers who must not learn of whom or when.
+func TestLunchList_live(t *testing.T) {
+	b := newBoard(t)
+	mia := b.one(`SELECT student_id::text FROM students WHERE first_name = 'Mia' AND last_name = 'Roth'`)
+	heard := func(what string, do func(tx pgx.Tx) error) {
+		t.Helper()
+		b.exec(`DELETE FROM domain_events`)
+		if err := pgx.BeginFunc(context.Background(), b.pool, do); err != nil {
+			t.Fatal(err)
+		}
+		if got := b.one(`SELECT coalesce(string_agg(DISTINCT array_to_string(ARRAY(SELECT unnest(scopes) ORDER BY 1), ' ') || ' ' || length(payload), ', '), '') FROM domain_events WHERE type LIKE '%LunchListChanged'`); got != "care kitchen office teachers 0" {
+			t.Errorf("%s: %q", what, got)
+		}
+		if got := b.one(`SELECT count(*)::text FROM domain_events WHERE type LIKE '%KitchenChanged' AND scopes <> '{kitchen}'`); got != "0" {
+			t.Errorf("%s: the days of the kitchen reach others", what)
+		}
+	}
+	tuesday := time.Date(2027, 1, 12, 0, 0, 0, 0, time.UTC)
+	heard("an absence of a child with her own food", func(tx pgx.Tx) error {
+		return b.svc.AbsenceChanged(context.Background(), tx, presence.AbsenceChanged{StudentID: mia, ActorUserID: b.user(karin), At: b.clock.Now(), Days: []presence.DayChange{{Day: tuesday, After: presence.Whole}}})
+	})
+	heard("changed half-days", func(tx pgx.Tx) error {
+		return meals.HalfDays{}.HalfDaysChanged(context.Background(), tx, b.clock.Now(), b.user(karin), halfdays.Change{StudentID: mia, Locale: i18n.DeCH,
+			Weeks: []halfdays.Week{{From: tuesday, To: tuesday.AddDate(0, 1, 0), Before: halfdays.All, After: halfdays.All}}})
+	})
+	heard("a cancelled lunch", func(pgx.Tx) error {
+		return b.cancel(b.as(andrea), b.signUp("Emma Vogel", veg, 2), day(2027, 1, 12))
+	})
 }

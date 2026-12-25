@@ -3,6 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { SettingsServiceDefinition } from '../../frontend/src/gen/schulkern/core/v1/settings';
 import { DayPart, StaffPlanServiceDefinition } from '../../frontend/src/gen/schulkern/core/v1/staff_plan';
 import type { LocalDate } from '../../frontend/src/gen/schulkern/common/v1/types';
+import { StaffMealServiceDefinition } from '../../frontend/src/gen/schulkern/meals/v1/menu';
 import type { Server } from './harness';
 import { key } from './meals';
 import { rawRpc } from './rpc';
@@ -59,4 +60,16 @@ export async function awayFor(
 export async function ownId(page: Page): Promise<string> {
   const person = (await (await page.request.get('/auth/session')).json()) as { id: string };
   return person.id;
+}
+
+/** The office takes a day out of the weekly lunch of somebody. */
+export async function dayWithout(office: Page, server: Server, personId: string, day: LocalDate): Promise<void> {
+  const rpc = await rawRpc(office.request, server.url);
+  const { cancelStaffMeal: cancel } = StaffMealServiceDefinition.methods;
+  try {
+    const request = cancel.requestType.fromPartial({ idempotencyKey: key(), personId, day });
+    await firstValueFrom(rpc.transport.request(StaffMealServiceDefinition, cancel, request));
+  } finally {
+    rpc.close();
+  }
 }

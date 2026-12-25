@@ -105,6 +105,7 @@ func (s StaffMealService) GetMyStaffMeals(ctx context.Context, req *mealsv1.GetM
 		out.StaffPriceRappen, _ = st.single(r.openDay(now))
 		out.GuestPriceRappen, _ = (&state{rules: r}).single(r.openDay(now))
 		out.Subscriptions, out.Days, out.MayWeekdays = wireWeekly(st.subscriptions, st.today), st.weeklyDays(now), keeps(p) || !r.ByOffice
+		out.SingleMeals = st.singles(st.today)
 		out.Meals, err = mine(ctx, tx, r, who.ID, now)
 		return err
 	})
@@ -193,6 +194,9 @@ func (s StaffMealService) BookStaffMeals(ctx context.Context, req *mealsv1.BookS
 			return err
 		}
 		if eats {
+			if there, err := worksOn(ctx, tx, who.ID, day); err != nil || !there {
+				return cmp.Or(err, refused("no_lunch_day"))
+			}
 			st, err := readAdult(ctx, tx, who, r, dayOf(now))
 			if err != nil {
 				return err
@@ -215,6 +219,9 @@ func (s StaffMealService) BookStaffMeals(ctx context.Context, req *mealsv1.BookS
 				}
 			}
 			if _, err := settleAdult(ctx, tx, now, who, r, p.UserID); err != nil {
+				return err
+			}
+			if err := tellDay(ctx, tx, now, p, who, day, true); err != nil {
 				return err
 			}
 		}
@@ -275,24 +282,55 @@ func (s StaffMealService) bookGuest(ctx context.Context, tx pgx.Tx, now time.Tim
 		VALUES ('GUEST', $1::uuid, $2, $3, $4, NULLIF($5, '')::uuid, $6) RETURNING staff_meal_id::text`, p.UserID, b.guest, b.day, b.menu, b.site, now).Scan(&id); err != nil {
 		return err
 	}
+	_, err := settleGuest(ctx, tx, now, r, id, b, p.UserID)
+	return err
+}
+
+// settleGuest brings the line of a guest meal to what a single meal costs on its day, and reports whether it changed. A line that was exported or invoiced
+// stays and gets its credit.
+func settleGuest(ctx context.Context, tx pgx.Tx, now time.Time, r rules, id string, b staffBooking, actor string) (bool, error) {
 	unit, billed := (&state{rules: r}).single(b.day)
+	open, had, err := guestLine(ctx, tx, id)
+	if err != nil || billed == (open != "") && unit == had {
+		return false, err
+	}
+	if err := dropLine(ctx, tx, now, open, actor); err != nil {
+		return false, err
+	}
 	if !billed {
-		return nil
+		return true, nil
 	}
 	l := line{Kind: LineGuest, SourceID: id, Period: Span{b.day, b.day}, Service: Span{b.day, b.day}, Quantity: 1, Unit: unit, Amount: unit, Site: b.site}
-	_, err := insertLine(ctx, tx, now, newLine{line: l, costCentre: r.CostCentre, actor: p.UserID, text: i18n.T(i18n.DeCH, i18n.MealBillGuest, nil), calc: calculation(l)})
-	return err
+	_, err = insertLine(ctx, tx, now, newLine{line: l, costCentre: r.CostCentre, actor: actor, text: i18n.T(i18n.DeCH, i18n.MealBillGuest, nil), calc: calculation(l)})
+	return true, err
+}
+
+// guestLine is the line that bills a guest meal and what it bills; "" when there is none, or when a credit took it back.
+func guestLine(ctx context.Context, tx pgx.Tx, id string) (lineID string, unit int64, err error) {
+	rows, err := tx.Query(ctx, `SELECT line_id::text, kind, unit_rappen FROM billable_lines WHERE source_id = $1::uuid ORDER BY line_id FOR UPDATE`, id)
+	if err != nil {
+		return "", 0, err
+	}
+	var line, kind string
+	var amount int64
+	_, err = pgx.ForEachRow(rows, []any{&line, &kind, &amount}, func() error {
+		// One bills it at a time: a credit always takes back the one before.
+		if lineID, unit = "", 0; kind == LineGuest {
+			lineID, unit = line, amount
+		}
+		return nil
+	})
+	return lineID, unit, err
 }
 
 // dropStaffMeal removes a booking, and of a guest its line; a line that was exported or invoiced stays and gets its credit. The lines of the staff follow
 // with settleAdult.
 func dropStaffMeal(ctx context.Context, tx pgx.Tx, now time.Time, id, actor string) error {
-	var lineID string
-	err := tx.QueryRow(ctx, `SELECT line_id::text FROM billable_lines WHERE source_id = $1::uuid AND kind = $2`, id, LineGuest).Scan(&lineID)
-	if err == nil {
-		err = dropLine(ctx, tx, now, lineID, actor)
+	lineID, _, err := guestLine(ctx, tx, id)
+	if err != nil {
+		return err
 	}
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+	if err := dropLine(ctx, tx, now, lineID, actor); err != nil {
 		return err
 	}
 	_, err = tx.Exec(ctx, `DELETE FROM staff_meals WHERE staff_meal_id = $1::uuid`, id)
@@ -326,10 +364,14 @@ func (s StaffMealService) CancelStaffMeal(ctx context.Context, req *mealsv1.Canc
 		if err := lockStaff(ctx, tx, who.ID); err != nil {
 			return err
 		}
+		told := false // she knows already: the day is cancelled
 		if weekly {
 			st, err := readAdult(ctx, tx, who, r, dayOf(now))
 			if err != nil {
 				return err
+			}
+			if st.overrides[iso(day)].HandAt != nil {
+				told = true
 			}
 			if err := s.takeOut(ctx, tx, now, st, day); err != nil {
 				return err
@@ -360,6 +402,11 @@ func (s StaffMealService) CancelStaffMeal(ctx context.Context, req *mealsv1.Canc
 		}
 		if _, err := settleAdult(ctx, tx, now, who, r, p.UserID); err != nil {
 			return err
+		}
+		if !told {
+			if err := tellDay(ctx, tx, now, p, who, day, false); err != nil {
+				return err
+			}
 		}
 		if err := announceStaff(ctx, tx, now, who, day, day); err != nil {
 			return err
@@ -440,36 +487,49 @@ func (s StaffMealService) GetStaffMealOverview(ctx context.Context, req *mealsv1
 	return out, err
 }
 
-// settleStaff removes the coming staff and guest meals on days that have no lunch any more, with their lines, which settleWeekly writes for the staff (the job of the night).
-func (s *Service) settleStaff(ctx context.Context, tx pgx.Tx, now time.Time, r rules) error {
-	calendar, err := readCalendar(ctx, tx)
-	if err != nil {
-		return err
-	}
+// worksOn reports whether somebody belongs to the staff on a day.
+func worksOn(ctx context.Context, db querier, personID string, day time.Time) (bool, error) {
+	list, err := onsite.WorkersOn(ctx, db, day)
+	return slices.ContainsFunc(list, func(w onsite.Person) bool { return w.ID == personID }), err
+}
+
+// settleBookings brings the coming single meals of a person whose lunch is locked, and those of her guests, to the settings as they are now, and reports
+// whether something changed: one on a day without lunch or after her last day goes with its line, and a guest costs what a single meal costs on the day. The
+// lines of her own meals follow with settleAdult.
+func settleBookings(ctx context.Context, tx pgx.Tx, now time.Time, who onsite.Person, r rules, calendar Calendar) (bool, error) {
 	type booking struct {
-		ID, User, Site string
+		ID, Kind, Site string
 		Day            time.Time
 	}
 	rows, err := tx.Query(ctx, `
-		SELECT staff_meal_id::text, coalesce(user_id, member_id)::text, coalesce(site_id::text, ''), meal_date FROM staff_meals
-		WHERE meal_date >= $1 AND cancelled_at IS NULL ORDER BY coalesce(user_id, member_id), meal_date, staff_meal_id FOR UPDATE`, dayOf(now))
+		SELECT staff_meal_id::text, kind, coalesce(site_id::text, ''), meal_date FROM staff_meals
+		WHERE `+ofPerson+` AND meal_date >= $2 AND cancelled_at IS NULL ORDER BY meal_date, staff_meal_id FOR UPDATE`, who.ID, dayOf(now))
 	if err != nil {
-		return err
+		return false, err
 	}
 	list, err := pgx.CollectRows(rows, pgx.RowToStructByPos[booking])
 	if err != nil {
-		return err
+		return false, err
 	}
+	moved := false
 	for _, b := range list {
-		if r.serves(calendar, r.place(b.Site), b.Day) {
-			continue
+		stays := r.serves(calendar, r.place(b.Site), b.Day)
+		if stays && b.Kind == "STAFF" {
+			if stays, err = worksOn(ctx, tx, who.ID, b.Day); err != nil {
+				return false, err
+			}
 		}
-		if err := dropStaffMeal(ctx, tx, now, b.ID, ""); err != nil {
-			return err
+		changed := !stays
+		switch {
+		case !stays:
+			err = dropStaffMeal(ctx, tx, now, b.ID, "")
+		case b.Kind == "GUEST":
+			changed, err = settleGuest(ctx, tx, now, r, b.ID, staffBooking{day: b.Day, site: b.Site}, "")
 		}
-		if err := announceStaff(ctx, tx, now, onsite.Person{ID: b.User}, b.Day, b.Day); err != nil {
-			return err
+		if err != nil {
+			return false, err
 		}
+		moved = moved || changed
 	}
-	return nil
+	return moved, nil
 }

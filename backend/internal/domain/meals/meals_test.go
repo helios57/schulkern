@@ -366,7 +366,7 @@ func TestStaff_subscribeAndCancelTellTheGuardians(t *testing.T) {
 		t.Errorf("a month taken back: %+v", months)
 	}
 	for kind, r := range meals.Renderers() {
-		if kind == meals.KindWaivedMonth || kind == meals.KindWeekly {
+		if kind == meals.KindWaivedMonth || kind == meals.KindWeekly || strings.HasPrefix(kind, "meals.own_") {
 			continue // about a month, and about no child
 		}
 		text := r.Render(i18n.DeCH, notify.View{Kind: kind, Params: notify.Params{After: "2026-11-03", Subject: "2026-11-03", Message: "Hallo"}, Student: &notify.Student{FirstName: "Leo", Keeps: true}})

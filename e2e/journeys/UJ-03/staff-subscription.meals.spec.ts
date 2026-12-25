@@ -4,7 +4,7 @@ import { MealWeekdaysBy } from '../../../frontend/src/gen/schulkern/meals/v1/mea
 import { StaffMealServiceDefinition } from '../../../frontend/src/gen/schulkern/meals/v1/menu';
 import { expect, test } from '../../fixtures';
 import { useSession } from '../../fixtures/login';
-import { awayFor, ownId } from '../../fixtures/lunch-staff';
+import { awayFor, dayWithout, ownId } from '../../fixtures/lunch-staff';
 import { SITES, day, expectGuests, key, lunchSites, mealCall } from '../../fixtures/meals';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
@@ -96,6 +96,8 @@ test('Lukas eats every Tuesday and Thursday, swaps one of them himself, and nobo
 
   // Away the week after: the kitchen counts him on Tuesday and Friday, not on Thursday, and in that week on no day.
   await awayFor(andrea, server, await ownId(lukas), day(2027, 1, 18), day(2027, 1, 22));
+  // The office takes a single day out for him, too: he is told of it below.
+  await dayWithout(andrea, server, await ownId(lukas), day(2027, 1, 28));
   await expect(days.filter({ hasText: 'Di 19.01.2027' })).toContainText('Abwesend');
   await expect(days.filter({ hasText: 'Di 19.01.2027' }).getByTestId('staff.weekly.toggle')).toHaveCount(0);
   await useSession(elena, 'elena');
@@ -108,6 +110,9 @@ test('Lukas eats every Tuesday and Thursday, swaps one of them himself, and nobo
   await expectGuests(elena, [LUKAS]);
   await shot('UJ-03.S90', 'Kitchen', elena);
   await lukas.goto('/notifications');
+  await expect(lukas.getByTestId('notifications.entry.what').first()).toHaveText(
+    'Das Schulbüro hat dein Mittagessen am Do 28.01.2027 abgemeldet.',
+  );
   await expect(lukas.locator('main')).toContainText(
     'Du bist ab Di 12.01.2027 jede Woche für das Mittagessen angemeldet: Dienstag, Donnerstag.',
   );

@@ -778,8 +778,10 @@ type GetMyStaffMealsResponse struct {
 	WithoutLogin bool `protobuf:"varint,8,opt,name=without_login,json=withoutLogin,proto3" json:"without_login,omitempty"`
 	// What the meal of a guest costs on the first open day, in Rappen.
 	GuestPriceRappen int64 `protobuf:"varint,9,opt,name=guest_price_rappen,json=guestPriceRappen,proto3" json:"guest_price_rappen,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// What a single meal of hers costs in the coming months, one entry per month from today on.
+	SingleMeals   []*MealSingle `protobuf:"bytes,10,rep,name=single_meals,json=singleMeals,proto3" json:"single_meals,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetMyStaffMealsResponse) Reset() {
@@ -873,6 +875,13 @@ func (x *GetMyStaffMealsResponse) GetGuestPriceRappen() int64 {
 		return x.GuestPriceRappen
 	}
 	return 0
+}
+
+func (x *GetMyStaffMealsResponse) GetSingleMeals() []*MealSingle {
+	if x != nil {
+		return x.SingleMeals
+	}
+	return nil
 }
 
 // Books meals for one day.
@@ -1617,7 +1626,7 @@ const file_schulkern_meals_v1_menu_proto_rawDesc = "" +
 	"\tfirst_day\x18\x05 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bfirstDay\x129\n" +
 	"\blast_day\x18\x06 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\"5\n" +
 	"\x16GetMyStaffMealsRequest\x12\x1b\n" +
-	"\tperson_id\x18\x01 \x01(\tR\bpersonId\"\xbb\x03\n" +
+	"\tperson_id\x18\x01 \x01(\tR\bpersonId\"\xfe\x03\n" +
 	"\x17GetMyStaffMealsResponse\x123\n" +
 	"\x05rules\x18\x01 \x01(\v2\x1d.schulkern.meals.v1.MealRulesR\x05rules\x12,\n" +
 	"\x12staff_price_rappen\x18\x02 \x01(\x03R\x10staffPriceRappen\x123\n" +
@@ -1627,7 +1636,9 @@ const file_schulkern_meals_v1_menu_proto_rawDesc = "" +
 	"\x04days\x18\x06 \x03(\v2\x1d.schulkern.meals.v1.StaffMealR\x04days\x12!\n" +
 	"\fmay_weekdays\x18\a \x01(\bR\vmayWeekdays\x12#\n" +
 	"\rwithout_login\x18\b \x01(\bR\fwithoutLogin\x12,\n" +
-	"\x12guest_price_rappen\x18\t \x01(\x03R\x10guestPriceRappen\"\xb4\x02\n" +
+	"\x12guest_price_rappen\x18\t \x01(\x03R\x10guestPriceRappen\x12A\n" +
+	"\fsingle_meals\x18\n" +
+	" \x03(\v2\x1e.schulkern.meals.v1.MealSingleR\vsingleMeals\"\xb4\x02\n" +
 	"\x15BookStaffMealsRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x120\n" +
 	"\x03day\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03day\x12\x17\n" +
@@ -1724,8 +1735,9 @@ var file_schulkern_meals_v1_menu_proto_goTypes = []any{
 	(Allergen)(0),                         // 23: schulkern.meals.v1.Allergen
 	(v11.Role)(0),                         // 24: schulkern.core.v1.Role
 	(*MealRules)(nil),                     // 25: schulkern.meals.v1.MealRules
-	(*MealSite)(nil),                      // 26: schulkern.meals.v1.MealSite
-	(MealBillingMode)(0),                  // 27: schulkern.meals.v1.MealBillingMode
+	(*MealSingle)(nil),                    // 26: schulkern.meals.v1.MealSingle
+	(*MealSite)(nil),                      // 27: schulkern.meals.v1.MealSite
+	(MealBillingMode)(0),                  // 28: schulkern.meals.v1.MealBillingMode
 }
 var file_schulkern_meals_v1_menu_proto_depIdxs = []int32{
 	21, // 0: schulkern.meals.v1.MenuDish.day:type_name -> schulkern.common.v1.LocalDate
@@ -1750,42 +1762,43 @@ var file_schulkern_meals_v1_menu_proto_depIdxs = []int32{
 	7,  // 19: schulkern.meals.v1.GetMyStaffMealsResponse.meals:type_name -> schulkern.meals.v1.StaffMeal
 	8,  // 20: schulkern.meals.v1.GetMyStaffMealsResponse.subscriptions:type_name -> schulkern.meals.v1.StaffSubscription
 	7,  // 21: schulkern.meals.v1.GetMyStaffMealsResponse.days:type_name -> schulkern.meals.v1.StaffMeal
-	21, // 22: schulkern.meals.v1.BookStaffMealsRequest.day:type_name -> schulkern.common.v1.LocalDate
-	22, // 23: schulkern.meals.v1.BookStaffMealsRequest.own_menu:type_name -> schulkern.meals.v1.MealMenu
-	22, // 24: schulkern.meals.v1.BookStaffMealsRequest.guest_menu:type_name -> schulkern.meals.v1.MealMenu
-	7,  // 25: schulkern.meals.v1.BookStaffMealsResponse.meals:type_name -> schulkern.meals.v1.StaffMeal
-	21, // 26: schulkern.meals.v1.CancelStaffMealRequest.day:type_name -> schulkern.common.v1.LocalDate
-	7,  // 27: schulkern.meals.v1.CancelStaffMealResponse.meals:type_name -> schulkern.meals.v1.StaffMeal
-	22, // 28: schulkern.meals.v1.SaveStaffSubscriptionRequest.menu:type_name -> schulkern.meals.v1.MealMenu
-	21, // 29: schulkern.meals.v1.SaveStaffSubscriptionRequest.first_day:type_name -> schulkern.common.v1.LocalDate
-	8,  // 30: schulkern.meals.v1.SaveStaffSubscriptionResponse.subscriptions:type_name -> schulkern.meals.v1.StaffSubscription
-	8,  // 31: schulkern.meals.v1.StaffMealPerson.subscriptions:type_name -> schulkern.meals.v1.StaffSubscription
-	21, // 32: schulkern.meals.v1.GetStaffMealOverviewRequest.month:type_name -> schulkern.common.v1.LocalDate
-	21, // 33: schulkern.meals.v1.GetStaffMealOverviewResponse.month:type_name -> schulkern.common.v1.LocalDate
-	7,  // 34: schulkern.meals.v1.GetStaffMealOverviewResponse.meals:type_name -> schulkern.meals.v1.StaffMeal
-	26, // 35: schulkern.meals.v1.GetStaffMealOverviewResponse.sites:type_name -> schulkern.meals.v1.MealSite
-	21, // 36: schulkern.meals.v1.GetStaffMealOverviewResponse.months:type_name -> schulkern.common.v1.LocalDate
-	17, // 37: schulkern.meals.v1.GetStaffMealOverviewResponse.people:type_name -> schulkern.meals.v1.StaffMealPerson
-	27, // 38: schulkern.meals.v1.GetStaffMealOverviewResponse.billing:type_name -> schulkern.meals.v1.MealBillingMode
-	1,  // 39: schulkern.meals.v1.MenuService.GetMenuWeek:input_type -> schulkern.meals.v1.GetMenuWeekRequest
-	4,  // 40: schulkern.meals.v1.MenuService.SaveMenuWeek:input_type -> schulkern.meals.v1.SaveMenuWeekRequest
-	9,  // 41: schulkern.meals.v1.StaffMealService.GetMyStaffMeals:input_type -> schulkern.meals.v1.GetMyStaffMealsRequest
-	11, // 42: schulkern.meals.v1.StaffMealService.BookStaffMeals:input_type -> schulkern.meals.v1.BookStaffMealsRequest
-	13, // 43: schulkern.meals.v1.StaffMealService.CancelStaffMeal:input_type -> schulkern.meals.v1.CancelStaffMealRequest
-	15, // 44: schulkern.meals.v1.StaffMealService.SaveStaffSubscription:input_type -> schulkern.meals.v1.SaveStaffSubscriptionRequest
-	18, // 45: schulkern.meals.v1.StaffMealService.GetStaffMealOverview:input_type -> schulkern.meals.v1.GetStaffMealOverviewRequest
-	3,  // 46: schulkern.meals.v1.MenuService.GetMenuWeek:output_type -> schulkern.meals.v1.GetMenuWeekResponse
-	5,  // 47: schulkern.meals.v1.MenuService.SaveMenuWeek:output_type -> schulkern.meals.v1.SaveMenuWeekResponse
-	10, // 48: schulkern.meals.v1.StaffMealService.GetMyStaffMeals:output_type -> schulkern.meals.v1.GetMyStaffMealsResponse
-	12, // 49: schulkern.meals.v1.StaffMealService.BookStaffMeals:output_type -> schulkern.meals.v1.BookStaffMealsResponse
-	14, // 50: schulkern.meals.v1.StaffMealService.CancelStaffMeal:output_type -> schulkern.meals.v1.CancelStaffMealResponse
-	16, // 51: schulkern.meals.v1.StaffMealService.SaveStaffSubscription:output_type -> schulkern.meals.v1.SaveStaffSubscriptionResponse
-	19, // 52: schulkern.meals.v1.StaffMealService.GetStaffMealOverview:output_type -> schulkern.meals.v1.GetStaffMealOverviewResponse
-	46, // [46:53] is the sub-list for method output_type
-	39, // [39:46] is the sub-list for method input_type
-	39, // [39:39] is the sub-list for extension type_name
-	39, // [39:39] is the sub-list for extension extendee
-	0,  // [0:39] is the sub-list for field type_name
+	26, // 22: schulkern.meals.v1.GetMyStaffMealsResponse.single_meals:type_name -> schulkern.meals.v1.MealSingle
+	21, // 23: schulkern.meals.v1.BookStaffMealsRequest.day:type_name -> schulkern.common.v1.LocalDate
+	22, // 24: schulkern.meals.v1.BookStaffMealsRequest.own_menu:type_name -> schulkern.meals.v1.MealMenu
+	22, // 25: schulkern.meals.v1.BookStaffMealsRequest.guest_menu:type_name -> schulkern.meals.v1.MealMenu
+	7,  // 26: schulkern.meals.v1.BookStaffMealsResponse.meals:type_name -> schulkern.meals.v1.StaffMeal
+	21, // 27: schulkern.meals.v1.CancelStaffMealRequest.day:type_name -> schulkern.common.v1.LocalDate
+	7,  // 28: schulkern.meals.v1.CancelStaffMealResponse.meals:type_name -> schulkern.meals.v1.StaffMeal
+	22, // 29: schulkern.meals.v1.SaveStaffSubscriptionRequest.menu:type_name -> schulkern.meals.v1.MealMenu
+	21, // 30: schulkern.meals.v1.SaveStaffSubscriptionRequest.first_day:type_name -> schulkern.common.v1.LocalDate
+	8,  // 31: schulkern.meals.v1.SaveStaffSubscriptionResponse.subscriptions:type_name -> schulkern.meals.v1.StaffSubscription
+	8,  // 32: schulkern.meals.v1.StaffMealPerson.subscriptions:type_name -> schulkern.meals.v1.StaffSubscription
+	21, // 33: schulkern.meals.v1.GetStaffMealOverviewRequest.month:type_name -> schulkern.common.v1.LocalDate
+	21, // 34: schulkern.meals.v1.GetStaffMealOverviewResponse.month:type_name -> schulkern.common.v1.LocalDate
+	7,  // 35: schulkern.meals.v1.GetStaffMealOverviewResponse.meals:type_name -> schulkern.meals.v1.StaffMeal
+	27, // 36: schulkern.meals.v1.GetStaffMealOverviewResponse.sites:type_name -> schulkern.meals.v1.MealSite
+	21, // 37: schulkern.meals.v1.GetStaffMealOverviewResponse.months:type_name -> schulkern.common.v1.LocalDate
+	17, // 38: schulkern.meals.v1.GetStaffMealOverviewResponse.people:type_name -> schulkern.meals.v1.StaffMealPerson
+	28, // 39: schulkern.meals.v1.GetStaffMealOverviewResponse.billing:type_name -> schulkern.meals.v1.MealBillingMode
+	1,  // 40: schulkern.meals.v1.MenuService.GetMenuWeek:input_type -> schulkern.meals.v1.GetMenuWeekRequest
+	4,  // 41: schulkern.meals.v1.MenuService.SaveMenuWeek:input_type -> schulkern.meals.v1.SaveMenuWeekRequest
+	9,  // 42: schulkern.meals.v1.StaffMealService.GetMyStaffMeals:input_type -> schulkern.meals.v1.GetMyStaffMealsRequest
+	11, // 43: schulkern.meals.v1.StaffMealService.BookStaffMeals:input_type -> schulkern.meals.v1.BookStaffMealsRequest
+	13, // 44: schulkern.meals.v1.StaffMealService.CancelStaffMeal:input_type -> schulkern.meals.v1.CancelStaffMealRequest
+	15, // 45: schulkern.meals.v1.StaffMealService.SaveStaffSubscription:input_type -> schulkern.meals.v1.SaveStaffSubscriptionRequest
+	18, // 46: schulkern.meals.v1.StaffMealService.GetStaffMealOverview:input_type -> schulkern.meals.v1.GetStaffMealOverviewRequest
+	3,  // 47: schulkern.meals.v1.MenuService.GetMenuWeek:output_type -> schulkern.meals.v1.GetMenuWeekResponse
+	5,  // 48: schulkern.meals.v1.MenuService.SaveMenuWeek:output_type -> schulkern.meals.v1.SaveMenuWeekResponse
+	10, // 49: schulkern.meals.v1.StaffMealService.GetMyStaffMeals:output_type -> schulkern.meals.v1.GetMyStaffMealsResponse
+	12, // 50: schulkern.meals.v1.StaffMealService.BookStaffMeals:output_type -> schulkern.meals.v1.BookStaffMealsResponse
+	14, // 51: schulkern.meals.v1.StaffMealService.CancelStaffMeal:output_type -> schulkern.meals.v1.CancelStaffMealResponse
+	16, // 52: schulkern.meals.v1.StaffMealService.SaveStaffSubscription:output_type -> schulkern.meals.v1.SaveStaffSubscriptionResponse
+	19, // 53: schulkern.meals.v1.StaffMealService.GetStaffMealOverview:output_type -> schulkern.meals.v1.GetStaffMealOverviewResponse
+	47, // [47:54] is the sub-list for method output_type
+	40, // [40:47] is the sub-list for method input_type
+	40, // [40:40] is the sub-list for extension type_name
+	40, // [40:40] is the sub-list for extension extendee
+	0,  // [0:40] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_meals_v1_menu_proto_init() }

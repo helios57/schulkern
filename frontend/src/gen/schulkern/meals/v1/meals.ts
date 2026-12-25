@@ -777,6 +777,22 @@ export interface StudentMeals {
   byPhone: boolean;
   /** The caller may enter the weekdays, and begin and end a subscription. */
   mayWeekdays: boolean;
+  /** What a single meal costs in the coming months, one entry per month of the school year from today on. */
+  singleMeals: MealSingle[];
+}
+
+/** What a single meal of a student or a member of the staff costs in a month. */
+export interface MealSingle {
+  /** The first day of the month. */
+  month:
+    | LocalDate
+    | undefined;
+  /** How the month is billed. */
+  mode: MealBillingMode;
+  /** The month at the flat rate has a subscription: a single meal is included in it. */
+  included: boolean;
+  /** What a single meal costs in Rappen; 0 where it is included, free or not billed. */
+  priceRappen: bigint;
 }
 
 /** Asks for the lunch of the own children. */
@@ -1138,10 +1154,7 @@ export interface StudentMealsChanged {
   studentId: string;
 }
 
-/**
- * The live event of a change of the kitchen count, to the kitchen and to whoever reads the lunch list (the office, the teachers, the care staff): the days
- * concerned and nothing else, so the client reads again.
- */
+/** The live event of a change of the kitchen count, to the kitchen: the days concerned and nothing else, so the client reads again. */
 export interface KitchenChanged {
   /** The first day concerned. */
   firstDay:
@@ -1149,6 +1162,13 @@ export interface KitchenChanged {
     | undefined;
   /** The last day concerned; unset for every later day. */
   lastDay: LocalDate | undefined;
+}
+
+/**
+ * The live event of anything that changes the lunch list, to whoever reads it (the kitchen, the care staff, the teachers, the office). It says neither the
+ * days nor whom it is about: the client reads again.
+ */
+export interface LunchListChanged {
 }
 
 /** The live event of saved lunch settings, to every signed-in person: the client reads again. */
@@ -2843,6 +2863,7 @@ function createBaseStudentMeals(): StudentMeals {
     endDays: [],
     byPhone: false,
     mayWeekdays: false,
+    singleMeals: [],
   };
 }
 
@@ -2892,6 +2913,9 @@ export const StudentMeals: MessageFns<StudentMeals> = {
     }
     if (message.mayWeekdays !== false) {
       writer.uint32(112).bool(message.mayWeekdays);
+    }
+    for (const v of message.singleMeals) {
+      MealSingle.encode(v!, writer.uint32(122).fork()).join();
     }
     return writer;
   },
@@ -3021,6 +3045,14 @@ export const StudentMeals: MessageFns<StudentMeals> = {
             message.mayWeekdays = reader.bool();
             continue;
           }
+          case 15: {
+            if (tag !== 122) {
+              break;
+            }
+
+            message.singleMeals.push(MealSingle.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3097,6 +3129,11 @@ export const StudentMeals: MessageFns<StudentMeals> = {
         : isSet(object.may_weekdays)
         ? globalThis.Boolean(object.may_weekdays)
         : false,
+      singleMeals: globalThis.Array.isArray(object?.singleMeals)
+        ? object.singleMeals.map((e: any) => MealSingle.fromJSON(e))
+        : globalThis.Array.isArray(object?.single_meals)
+        ? object.single_meals.map((e: any) => MealSingle.fromJSON(e))
+        : [],
     };
   },
 
@@ -3144,6 +3181,9 @@ export const StudentMeals: MessageFns<StudentMeals> = {
     if (message.mayWeekdays !== false) {
       obj.mayWeekdays = message.mayWeekdays;
     }
+    if (message.singleMeals?.length) {
+      obj.singleMeals = message.singleMeals.map((e) => MealSingle.toJSON(e));
+    }
     return obj;
   },
 
@@ -3168,6 +3208,135 @@ export const StudentMeals: MessageFns<StudentMeals> = {
     message.endDays = object.endDays?.map((e) => LocalDate.fromPartial(e)) || [];
     message.byPhone = object.byPhone ?? false;
     message.mayWeekdays = object.mayWeekdays ?? false;
+    message.singleMeals = object.singleMeals?.map((e) => MealSingle.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseMealSingle(): MealSingle {
+  return { month: undefined, mode: 0, included: false, priceRappen: 0n };
+}
+
+export const MealSingle: MessageFns<MealSingle> = {
+  encode(message: MealSingle, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.month !== undefined) {
+      LocalDate.encode(message.month, writer.uint32(10).fork()).join();
+    }
+    if (message.mode !== 0) {
+      writer.uint32(16).int32(message.mode);
+    }
+    if (message.included !== false) {
+      writer.uint32(24).bool(message.included);
+    }
+    if (message.priceRappen !== 0n) {
+      if (BigInt.asIntN(64, message.priceRappen) !== message.priceRappen) {
+        throw new globalThis.Error("value provided for field message.priceRappen of type int64 too large");
+      }
+      writer.uint32(32).int64(message.priceRappen);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MealSingle {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseMealSingle();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.month = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.mode = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.included = reader.bool();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.priceRappen = reader.int64() as bigint;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): MealSingle {
+    return {
+      month: isSet(object.month) ? LocalDate.fromJSON(object.month) : undefined,
+      mode: isSet(object.mode) ? mealBillingModeFromJSON(object.mode) : 0,
+      included: isSet(object.included) ? globalThis.Boolean(object.included) : false,
+      priceRappen: isSet(object.priceRappen)
+        ? BigInt(object.priceRappen)
+        : isSet(object.price_rappen)
+        ? BigInt(object.price_rappen)
+        : 0n,
+    };
+  },
+
+  toJSON(message: MealSingle): unknown {
+    const obj: any = {};
+    if (message.month !== undefined) {
+      obj.month = LocalDate.toJSON(message.month);
+    }
+    if (message.mode !== 0) {
+      obj.mode = mealBillingModeToJSON(message.mode);
+    }
+    if (message.included !== false) {
+      obj.included = message.included;
+    }
+    if (message.priceRappen !== 0n) {
+      obj.priceRappen = message.priceRappen.toString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<MealSingle>): MealSingle {
+    return MealSingle.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<MealSingle>): MealSingle {
+    const message = createBaseMealSingle();
+    message.month = (object.month !== undefined && object.month !== null)
+      ? LocalDate.fromPartial(object.month)
+      : undefined;
+    message.mode = object.mode ?? 0;
+    message.included = object.included ?? false;
+    message.priceRappen = (object.priceRappen !== undefined && object.priceRappen !== null)
+      ? BigInt(object.priceRappen)
+      : 0n;
     return message;
   },
 };
@@ -6832,6 +7001,58 @@ export const KitchenChanged: MessageFns<KitchenChanged> = {
     message.lastDay = (object.lastDay !== undefined && object.lastDay !== null)
       ? LocalDate.fromPartial(object.lastDay)
       : undefined;
+    return message;
+  },
+};
+
+function createBaseLunchListChanged(): LunchListChanged {
+  return {};
+}
+
+export const LunchListChanged: MessageFns<LunchListChanged> = {
+  encode(_: LunchListChanged, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): LunchListChanged {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseLunchListChanged();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): LunchListChanged {
+    return {};
+  },
+
+  toJSON(_: LunchListChanged): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<LunchListChanged>): LunchListChanged {
+    return LunchListChanged.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<LunchListChanged>): LunchListChanged {
+    const message = createBaseLunchListChanged();
     return message;
   },
 };

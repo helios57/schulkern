@@ -314,7 +314,7 @@ const (
 	DeviceDaysChanged Action = "DEVICE_DAYS_CHANGED"
 
 	// MealDayCancelled and MealDayAdded: staff took a child out of the lunch of one day, or signed her in (UJ-03.S16; subject the student,
-	// field "meal", after the day).
+	// field "meal", after the day); the office did it for a member of the staff (UJ-03.S90; subject the person).
 	MealDayCancelled Action = "MEAL_DAY_CANCELLED"
 	MealDayAdded     Action = "MEAL_DAY_ADDED"
 

@@ -54,8 +54,12 @@ func (s *Service) AbsenceChanged(ctx context.Context, tx pgx.Tx, fact feature.Fa
 		away[d.Day] = whole(d.After, slots[d.Day])
 	}
 	changed, err := st.absent(ctx, tx, f.At, f.ActorUserID, days, away)
-	if err != nil || len(changed) == 0 {
+	if err != nil {
 		return err
+	}
+	if len(changed) == 0 {
+		// No lunch of hers changes, but who sits at the table does: she may bring her own food.
+		return announceList(ctx, tx, f.At)
 	}
 	if _, err := s.settle(ctx, tx, f.At, st.id, r, f.ActorUserID, time.Time{}); err != nil {
 		return err

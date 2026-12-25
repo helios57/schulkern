@@ -31,6 +31,7 @@ import (
 var (
 	EventStudent = string((&mealsv1.StudentMealsChanged{}).ProtoReflect().Descriptor().FullName())
 	EventKitchen = string((&mealsv1.KitchenChanged{}).ProtoReflect().Descriptor().FullName())
+	EventList    = string((&mealsv1.LunchListChanged{}).ProtoReflect().Descriptor().FullName())
 )
 
 // MaxText is the longest reason or message.
@@ -558,6 +559,7 @@ func announce(ctx context.Context, tx pgx.Tx, now time.Time, studentID string, f
 // kitchenID is the entity of the kitchen's events: there is one kitchen list.
 const kitchenID = "00000000-0000-0000-0000-000000000000"
 
+// announceKitchen tells the kitchen the days on which the count changed, and the readers of the lunch list that it changed.
 func announceKitchen(ctx context.Context, tx pgx.Tx, now time.Time, first, last time.Time) error {
 	k := &mealsv1.KitchenChanged{FirstDay: wireDay(first)}
 	if !last.IsZero() {
@@ -567,5 +569,19 @@ func announceKitchen(ctx context.Context, tx pgx.Tx, now time.Time, first, last 
 	if err != nil {
 		return err
 	}
-	return events.Append(ctx, tx, now, events.New{Scopes: []string{events.ScopeKitchen, events.ScopeOffice, events.ScopeTeachers, events.ScopeCare}, Type: EventKitchen, EntityID: kitchenID, RowVersion: now.UnixMicro(), Payload: payload})
+	if err := events.Append(ctx, tx, now, events.New{Scopes: []string{events.ScopeKitchen}, Type: EventKitchen, EntityID: kitchenID, RowVersion: now.UnixMicro(), Payload: payload}); err != nil {
+		return err
+	}
+	return announceList(ctx, tx, now)
+}
+
+// announceList tells the open lunch lists to read again: the kitchen, the care staff, the teachers and the office. It says neither the days nor whom it is
+// about, because some of them must not learn where a child is (REQ-CUST-SAFE-012).
+func announceList(ctx context.Context, tx pgx.Tx, now time.Time) error {
+	payload, err := proto.Marshal(&mealsv1.LunchListChanged{})
+	if err != nil {
+		return err
+	}
+	return events.Append(ctx, tx, now, events.New{Scopes: []string{events.ScopeKitchen, events.ScopeCare, events.ScopeTeachers, events.ScopeOffice}, Type: EventList, EntityID: kitchenID,
+		RowVersion: now.UnixMicro(), Payload: payload})
 }

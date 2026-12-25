@@ -1,7 +1,9 @@
+import type { Page } from '@playwright/test';
 import { MealMenu } from '../../../frontend/src/gen/schulkern/meals/v1/meals';
 import { expect, test } from '../../fixtures';
 import { reportAbsent } from '../../fixtures/absences';
-import { signInByLink, useSession } from '../../fixtures/login';
+import { fillLeo } from '../../fixtures/health';
+import { signIn, signInByLink, useSession } from '../../fixtures/login';
 import { adultEats, childrenEat, lunchEveryDay } from '../../fixtures/lunch-list';
 import { SITES, childId, day, key, mealCall } from '../../fixtures/meals';
 import { announceVisit } from '../../fixtures/missing';
@@ -20,7 +22,7 @@ test('Karin and Elena see the same portions go down live, and who brings her own
   shot,
 }) => {
   await server.clock.set('2027-01-11T10:00:00+01:00');
-  const [karin, lukas, family] = [await newPage(), await newPage(), await newPage()];
+  const [karin, lukas, claudia, family] = [await newPage(), await newPage(), await newPage(), await newPage()];
   await useSession(karin, 'karin');
   const sites = await lunchEveryDay(karin, server);
   await childrenEat(karin, server, [
@@ -82,6 +84,28 @@ test('Karin and Elena see the same portions go down live, and who brings her own
   await expect(kitchen.getByTestId('kitchen.guest')).toHaveCount(4);
   await shot('UJ-03.S89', 'Kitchen', kitchen);
   await shot('UJ-03.S89', 'LunchList');
+
+  // Who sits at the table without a lunch changes live too, on every page: Julia is ill, and Leo's family enters his allergies.
+  await signIn(claudia, server, mail, seed.people.claudia.email);
+  await claudia.goto('/lunch');
+  await claudia.getByTestId('lunch.view.day').click();
+  await expect(claudia.getByTestId('lunch.day')).toHaveCount(1);
+  if ((await claudia.getByTestId('lists.filter.site').inputValue()) !== '')
+    await claudia.getByTestId('lists.filter.site').selectOption({ label: 'Alle Standorte' });
+  const own = (page: Page, name: string) => page.getByTestId('lunch.own.person').filter({ hasText: name });
+  for (const page of [elena, claudia]) {
+    await expect(own(page, 'Julia W.')).toHaveCount(1);
+    await expect(own(page, 'Leo K.').getByTestId('lunch.tag')).toHaveCount(0);
+  }
+  await signInByLink(family, server, mail, 'katrin.widmer@example.ch');
+  await reportAbsent(family, server, { firstName: 'Julia', first: TUESDAY });
+  await signInByLink(family, server, mail, seed.people.mirjam.email);
+  await fillLeo(family, server, await childId(family, server, 'Leo'), [7]);
+  for (const page of [elena, claudia]) {
+    await expect(own(page, 'Julia W.')).toHaveCount(0);
+    await expect(own(page, 'Leo K.').getByTestId('lunch.tag')).toHaveText(['Erdnüsse', 'Milch']);
+  }
+  await expect(own(karin, 'Leo K.').getByTestId('lunch.tag')).toHaveCount(0);
 
   // The week stays as it is registered.
   await karin.getByTestId('lunch.view.week').click();

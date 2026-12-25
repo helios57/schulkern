@@ -13,12 +13,13 @@ import { pdfOf } from '../../core/lists/lists.api';
 import { EventStream } from '../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../core/rpc/session.store';
 
-/** Whatever changes who eats or who is there: the kitchen's day, an absence, a plan or a visit, the settings, the tags and the dishes. */
+/** Whatever changes who eats or who is there: a lunch, an absence, half-days, a plan or a visit, the settings, the names and tags, the dishes. */
 const EVENTS = [
-  'schulkern.meals.v1.KitchenChanged',
+  'schulkern.meals.v1.LunchListChanged',
   'schulkern.meals.v1.MealSettingsChanged',
   'schulkern.meals.v1.MenuChanged',
   'schulkern.core.v1.KitchenListChanged',
+  'schulkern.core.v1.ContactListsChanged',
   'schulkern.core.v1.OnsiteChanged',
   SETTINGS_CHANGED,
 ];

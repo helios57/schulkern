@@ -158,6 +158,13 @@ describe('LunchPage', () => {
     expect(x.all('lunch.own')[0]!.querySelector('h3')!.textContent).toBe('Eigenes Essen (1)');
   });
 
+  it('says beside the children of one level that the number is that of everybody', async () => {
+    const x = await setup((r) => ({ days: [tuesday], levelId: 'p', siteId: r.kept ? 'l' : r.siteId }));
+    expect(x.text('lunch.total')).toEqual(['4 Portionen (ganzer Standort)']);
+    await x.type('lists.filter.site', '', 'change');
+    expect(x.text('lunch.total')).toEqual(['4 Portionen (ganze Schule)']);
+  });
+
   it('has no numbers for whoever does not see every child, and says who knows them', async () => {
     const x = await setup(() => ({ days: [{ ...tuesday, portions: 0 }], noNumbers: true, askName: 'Karin Tobler' }));
     expect(x.text('lunch.ask')[0]).toContain('Die Zahlen kennt Karin Tobler.');

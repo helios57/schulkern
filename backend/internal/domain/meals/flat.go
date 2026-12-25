@@ -153,6 +153,23 @@ func (st *state) single(d time.Time) (int64, bool) {
 	return 0, false
 }
 
+// singles say what a single meal costs in the months from today to the end of the last school year.
+func (st *state) singles(today time.Time) (out []*mealsv1.MealSingle) {
+	last := today
+	for _, y := range st.calendar.Years {
+		last = later(last, y.To)
+	}
+	for month := monthOf(today); !month.From.After(last) && len(out) < 24; month = monthOf(month.To.AddDate(0, 0, 1)) {
+		w := &mealsv1.MealSingle{Month: wireDay(month.From), Mode: wireMode(st.rules.mode(month.From).Name)}
+		if w.Mode == mealsv1.MealBillingMode_MEAL_BILLING_MODE_FLAT {
+			_, _, w.Included = st.first(month)
+		}
+		w.PriceRappen, _ = st.single(later(today, month.From))
+		out = append(out, w)
+	}
+	return out
+}
+
 // billedMonth is the account of the month of the day when it is billed at the flat rate and was not taken back.
 func (st *state) billedMonth(d time.Time) (account, bool) {
 	if d.IsZero() || st.rules.mode(d).Name != modeFlat {
@@ -216,14 +233,25 @@ func (st *state) flatDays(d time.Time) int {
 	return st.flat(s, d)
 }
 
-// quoteFlat is what the first month at the flat rate costs that the subscription alone has, and from which day it does; a zero day for none.
+// quoteFlat is what the first month at the flat rate costs that the subscription decides, and from which day it does; a zero day for none. A month whose first
+// meal day lies in a subscription before it keeps what that one costs.
 func (st *state) quoteFlat(s subscription) (int64, time.Time) {
 	alone := st.alone(s)
+	last := s.First.AddDate(0, 0, -1)
+	for _, x := range st.subscriptions {
+		if !x.First.Before(s.First) {
+			continue
+		}
+		if x.Last == nil || x.Last.After(last) {
+			x.Last = &last
+		}
+		alone.subscriptions = append(alone.subscriptions, x)
+	}
 	for month, n := monthOf(s.First), 0; n < 12 && (s.Last == nil || !month.From.After(*s.Last)); month, n = monthOf(month.To.AddDate(0, 0, 1)), n+1 {
 		if st.rules.mode(month.From).Name != modeFlat {
 			continue
 		}
-		if _, _, ok := alone.first(month); !ok {
+		if d, _, ok := alone.first(month); !ok || d.Before(s.First) {
 			continue
 		}
 		for at := range alone.month(month) {

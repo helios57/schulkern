@@ -14,6 +14,7 @@ import {
   MealPlan,
   MealRules,
   MealSettings,
+  MealSingle,
   MealSubscription,
   StudentMeals,
 } from '../../../gen/schulkern/meals/v1/meals';
@@ -204,8 +205,23 @@ describe('the pages of the lunch', () => {
         validFrom: { year: 2027, month: 2, day: 1 },
       },
     });
-    const hers = { ...leo(abo('one', [2, 4])), mayWeekdays: false, endDays: [day(30)], showsBilling: true };
-    const { el, at, fixture } = await render(StudentMealsView, MealsApi, {}, { student: hers, rules: flat });
+    const month = (m: number, year = 2026) => ({ year, month: m, day: 1 });
+    const singles = [
+      { month: month(11), mode: MealBillingMode.MEAL_BILLING_MODE_FLAT, included: true },
+      { month: month(12), mode: MealBillingMode.MEAL_BILLING_MODE_FLAT, priceRappen: 950n },
+      { month: month(2, 2027), mode: MealBillingMode.MEAL_BILLING_MODE_PER_MEAL, priceRappen: 900n },
+      { month: month(3, 2027), mode: MealBillingMode.MEAL_BILLING_MODE_NONE },
+    ].map((m) => MealSingle.fromPartial(m));
+    const hers = {
+      // Friday is no day with lunch at her site: it costs nothing.
+      ...leo(abo('one', [2, 4, 5])),
+      mayWeekdays: false,
+      endDays: [day(30)],
+      showsBilling: true,
+      singleMeals: singles,
+    };
+    flat.sites[0]!.weekdays = [1, 2, 4];
+    const { el, at, type, fixture } = await render(StudentMealsView, MealsApi, {}, { student: hers, rules: flat });
     expect(at('meals.byOffice')!.textContent).toContain('Die Wochentage trägt das Schulbüro ein.');
     expect(at('meals.byOffice.call')!.getAttribute('href')).toBe('tel:+41260000100');
     expect(at('meals.edit')!.textContent).toContain('Menü ändern');
@@ -213,6 +229,13 @@ describe('the pages of the lunch', () => {
     expect(at('meals.subscription')!.textContent).toContain('CHF 75.00 pro Monat');
     expect(at('meals.subscription')!.textContent).toContain('CHF 9.50 pro Mahlzeit');
     expect(at('meals.extra.help')!.textContent).toContain('inbegriffen');
+    // It follows the month of the day that is typed.
+    await type('meals.extra.date', '04.12.2026');
+    expect(at('meals.extra.help')!.textContent).toContain('CHF 9.50');
+    await type('meals.extra.date', '05.02.2027');
+    expect(at('meals.extra.help')!.textContent).toContain('CHF 9.00');
+    await type('meals.extra.date', '05.03.2027');
+    expect(at('meals.extra.help')).toBeNull();
     // Not billed in Schulkern: no price and no bill anywhere.
     fixture.componentRef.setInput('rules', {
       ...flat,

@@ -187,7 +187,8 @@ func (l *lunch) today() time.Time {
 }
 
 // balanced fails when an account does not bill what its days cost, bills them at another site, names other days, or credits more than it
-// billed. An account counts once its period has begun, in advance for a subscription that starts later, or once it has a line. Those that
+// billed. An account counts once its period has begun, in advance for a subscription that starts later, or once a line of it has left: what was billed
+// in advance for a plan that was taken back goes. Those that
 // ended before the school year of today are closed.
 func (l *lunch) balanced(r *record, what string) {
 	l.t.Helper()
@@ -239,9 +240,9 @@ func (l *lunch) balanced(r *record, what string) {
 			floor = y.From
 		}
 	}
-	known, kept := map[string]bool{}, map[string]bool{}
+	kept := map[string]bool{}
 	for _, x := range lines {
-		known[x.Account], kept[x.Account] = true, kept[x.Account] || x.Kept
+		kept[x.Account] = kept[x.Account] || x.Kept
 	}
 	want := map[string]*cost{}
 	add := func(key, site string, d time.Time, price, share int64) {
@@ -299,8 +300,27 @@ func (l *lunch) balanced(r *record, what string) {
 			Discount int64
 		}) bool {
 			return !month.After(s.To) && !month.AddDate(0, 1, -1).Before(s.From) && (!month.After(today) || !month.After(s.From))
-		}); begun || known[key] {
+		}); begun || kept[key] {
 			want[key] = &cost{exact: r.mode(month).rates[n] * (10000 - subs[i].Discount), meals: map[string]int{r.site(subs[i].Site): 1}, days: map[string]int{d.Format(time.DateOnly): 1}}
+		}
+	}
+	// rolling is the month or the quarter of the day.
+	rolling := func(kind string, d time.Time) (key string, begins, ends time.Time) {
+		begins = time.Date(d.Year(), d.Month(), 1, 0, 0, 0, 0, time.UTC)
+		ends = begins.AddDate(0, 1, -1)
+		if kind == "QUARTER" {
+			begins = time.Date(d.Year(), (d.Month()-1)/3*3+1, 1, 0, 0, 0, 0, time.UTC)
+			ends = begins.AddDate(0, 3, -1)
+		}
+		return kind + ":" + begins.Format("2006-01"), begins, ends
+	}
+	// One subscription that has its turn opens the month for all of them.
+	open := map[string]bool{}
+	for d := horizon; index(d) < horizonDays; d = d.AddDate(0, 0, 1) {
+		for _, s := range subs {
+			if key, begins, _ := rolling(s.Kind, d); s.holds(d) && (!begins.After(today) || !begins.After(s.From)) {
+				open[key] = true
+			}
 		}
 	}
 	for d := horizon; index(d) < horizonDays; d = d.AddDate(0, 0, 1) {
@@ -320,18 +340,12 @@ func (l *lunch) balanced(r *record, what string) {
 			if r.mode(d).mode != "PER_MEAL" {
 				continue
 			}
-			key, begins, ends := fmt.Sprintf("%s:%d:%d", s.Kind, year.From.Year(), weekday+1), year.From, year.To
+			key, ends, begun := fmt.Sprintf("%s:%d:%d", s.Kind, year.From.Year(), weekday+1), year.To, true
 			if s.Kind == "MONTH" || s.Kind == "QUARTER" {
-				begins = time.Date(d.Year(), d.Month(), 1, 0, 0, 0, 0, time.UTC)
-				ends = begins.AddDate(0, 1, -1)
-				if s.Kind == "QUARTER" {
-					begins = time.Date(d.Year(), (d.Month()-1)/3*3+1, 1, 0, 0, 0, 0, time.UTC)
-					ends = begins.AddDate(0, 3, -1)
-				}
-				key = s.Kind + ":" + begins.Format("2006-01")
+				key, _, ends = rolling(s.Kind, d)
+				begun = open[key]
 			}
-			begun := !begins.After(today) || !begins.After(s.From)
-			if !closed(ends) && (begun || known[key]) {
+			if !closed(ends) && (begun || kept[key]) {
 				add(key, r.site(s.Site), d, r.price.at(d), 10000-s.Discount)
 			}
 		}

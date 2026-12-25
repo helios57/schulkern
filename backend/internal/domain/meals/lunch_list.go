@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -56,30 +57,42 @@ type listDay struct {
 // lunchList is what the page and the paper show.
 type lunchList struct {
 	rules    rules
-	children map[string]people.ListedStudent
+	children map[string]map[string]people.ListedStudent // by day, then by ID
 	levels   []settings.Level
 	sites    []people.Ref
 }
 
-// openList reads what every day of the list needs. The children are those of the day.
-func openList(ctx context.Context, tx pgx.Tx, day time.Time) (lunchList, error) {
-	l := lunchList{children: map[string]people.ListedStudent{}}
+// openList reads what the days of the list need. The children are those of each day: one may begin, leave or change her level in the middle of a week.
+func openList(ctx context.Context, tx pgx.Tx, days ...time.Time) (lunchList, error) {
+	l := lunchList{children: map[string]map[string]people.ListedStudent{}}
 	var err error
 	if l.rules, err = readRules(ctx, tx, false); err != nil {
 		return l, err
 	}
-	enrolled, err := people.EnrolledStudents(ctx, tx, day)
-	if err != nil {
-		return l, err
-	}
-	for _, c := range enrolled {
-		l.children[c.ID] = c
+	for _, day := range days {
+		enrolled, err := people.EnrolledStudents(ctx, tx, day)
+		if err != nil {
+			return l, err
+		}
+		of := map[string]people.ListedStudent{}
+		for _, c := range enrolled {
+			of[c.ID] = c
+		}
+		l.children[iso(day)] = of
 	}
 	if l.sites, err = people.Sites(ctx, tx); err != nil {
 		return l, err
 	}
 	l.levels, err = settings.ReadLevels(ctx, tx)
 	return l, err
+}
+
+// schoolWeek are the five weekdays from a Monday on.
+func schoolWeek(monday time.Time) (out []time.Time) {
+	for i := range 5 {
+		out = append(out, monday.AddDate(0, 0, i))
+	}
+	return out
 }
 
 // real is a day of a site ("" is all) as it is: who eats by the kitchen's own function, and who is there without a lunch.
@@ -144,7 +157,7 @@ func (l lunchList) fill(out *listDay, guests []guest, there, usual onsite.Day, n
 		if g.StudentID != "" {
 			eats[g.StudentID] = true
 			p, ok := known[g.StudentID]
-			x.level = l.children[g.StudentID].LevelID
+			x.level = l.children[iso(out.day)][g.StudentID].LevelID
 			x.noMidday = there.Times.HasMidday() && !planned[g.StudentID]
 			if ok && notes {
 				x.entry = noted(p, begin, end)
@@ -323,7 +336,11 @@ func (s LunchListService) GetLunchList(ctx context.Context, req *mealsv1.GetLunc
 		if week {
 			day = weekOf(day, asked)
 		}
-		l, err := openList(ctx, tx, day)
+		days := []time.Time{day}
+		if week {
+			days = schoolWeek(day)
+		}
+		l, err := openList(ctx, tx, days...)
 		if err != nil {
 			return err
 		}
@@ -361,8 +378,8 @@ func (s LunchListService) GetLunchList(ctx context.Context, req *mealsv1.GetLunc
 			out.Days = append(out.Days, w.day(d))
 			return err
 		}
-		for i := range 5 {
-			d, err := s.registered(ctx, tx, l, day.AddDate(0, 0, i), siteID)
+		for _, day := range days {
+			d, err := s.registered(ctx, tx, l, day, siteID)
 			if err != nil {
 				return err
 			}
@@ -385,8 +402,10 @@ func (l lunchList) places(out *mealsv1.GetLunchListResponse) {
 	type pair struct{ site, level string }
 	has := map[pair]bool{}
 	levels := map[string]bool{}
-	for _, c := range l.children {
-		has[pair{c.SiteID, c.LevelID}], levels[c.LevelID] = true, true
+	for _, of := range l.children {
+		for _, c := range of {
+			has[pair{c.SiteID, c.LevelID}], levels[c.LevelID] = true, true
+		}
 	}
 	for _, s := range l.sites {
 		out.Sites = append(out.Sites, &mealsv1.LunchPlace{Id: s.ID, Name: s.Name})
@@ -420,10 +439,7 @@ type listWriter struct {
 
 // hints reads the tags of all children with a consent.
 func (w *listWriter) hints(ctx context.Context, tx pgx.Tx, p session.Principal, today, day time.Time) error {
-	ids := make([]string, 0, len(w.list.children))
-	for id := range w.list.children {
-		ids = append(ids, id)
-	}
+	ids := slices.Collect(maps.Keys(w.list.children[iso(day)]))
 	var err error
 	if w.tags, err = diet.Consented(ctx, tx, ids); err != nil {
 		return err
@@ -501,7 +517,7 @@ func (s LunchListService) ExportLunchWeek(req *mealsv1.ExportLunchWeekRequest, s
 	var file []byte
 	err = pgx.BeginTxFunc(ctx, s.pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead}, func(tx pgx.Tx) error {
 		monday := weekOf(day, true)
-		l, err := openList(ctx, tx, monday)
+		l, err := openList(ctx, tx, schoolWeek(monday)...)
 		if err != nil {
 			return err
 		}
@@ -518,8 +534,8 @@ func (s LunchListService) ExportLunchWeek(req *mealsv1.ExportLunchWeekRequest, s
 		if paper.noNumbers, paper.ask, err = s.numbers(ctx, tx, p, now, monday, req.GetSiteId()); err != nil {
 			return err
 		}
-		for i := range 5 {
-			d, err := s.registered(ctx, tx, l, monday.AddDate(0, 0, i), req.GetSiteId())
+		for _, day := range schoolWeek(monday) {
+			d, err := s.registered(ctx, tx, l, day, req.GetSiteId())
 			if err != nil {
 				return err
 			}

@@ -259,7 +259,7 @@ func TestRoster_dryRunAndCommit(t *testing.T) {
 		t.Errorf("%d jobs were queued", n-jobs)
 	}
 	// Classes and guardians are not on the kitchen's list.
-	const kitchenHeard = `SELECT count(*) FROM domain_events WHERE type = 'schulkern.core.v1.KitchenListChanged' AND scopes = '{kitchen}' AND length(payload) = 0`
+	const kitchenHeard = `SELECT count(*) FROM domain_events WHERE type = 'schulkern.core.v1.KitchenListChanged' AND scopes = '{kitchen,care}' AND length(payload) = 0`
 	if n := s.num(kitchenHeard); n != 0 {
 		t.Errorf("the kitchen heard of %d changes it does not show", n)
 	}

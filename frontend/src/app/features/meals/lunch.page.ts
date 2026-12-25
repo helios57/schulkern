@@ -147,7 +147,11 @@ export class LunchPage {
   }
 
   private portions(n: number): string {
-    return this.i18n.t(n === 1 ? 'meals.lunch.portions.one' : 'meals.lunch.portions.many', { n });
+    const text = this.i18n.t(n === 1 ? 'meals.lunch.portions.one' : 'meals.lunch.portions.many', { n });
+    // Beside the children of one level the number is everybody's.
+    const a = this.answer();
+    if (!a?.levelId) return text;
+    return `${text} (${this.i18n.t(a.siteId ? 'meals.lunch.ofSite' : 'meals.lunch.ofAll')})`;
   }
 
   private counted(name: string, n: number): string {

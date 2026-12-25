@@ -241,6 +241,53 @@ func TestLedger_anyOrderOfEvents(t *testing.T) {
 						do   func() error
 					}{name, bill})
 				}
+				back := struct {
+					name string
+					do   func() error
+				}{"planned a change for later and took it back", func() error {
+					// Often under a flat rate: that is where a month is written anew.
+					for range 3 {
+						if rec.mode(l.today().AddDate(0, 0, 50)).mode != "FLAT" {
+							if err := bill(); err != nil {
+								return err
+							}
+							l.settle()
+						}
+					}
+					s := l.get(thomas, l.leo)
+					if len(s.Subscriptions) == 0 {
+						out, err := l.svc.SubscribeMeals(l.as(thomas), &mealsv1.SubscribeMealsRequest{IdempotencyKey: key(), StudentId: l.leo, Plan: plan()})
+						if err != nil {
+							return err
+						}
+						s = out.Student
+					}
+					if len(s.Subscriptions) != 1 {
+						return status.Error(codes.NotFound, "no single one")
+					}
+					id, p, d := s.Subscriptions[0].SubscriptionId, plan(), in(35, 80)
+					p.Period, p.FirstDay = s.Subscriptions[0].Period, day(d.Year(), int(d.Month()), d.Day())
+					if _, err := l.svc.ChangeMeals(l.as(thomas), &mealsv1.ChangeMealsRequest{IdempotencyKey: key(), StudentId: l.leo, SubscriptionId: id, Plan: p}); err != nil {
+						return err
+					}
+					l.settle()
+					if s = l.get(thomas, l.leo); len(s.Subscriptions) != 2 {
+						return nil
+					}
+					// The amounts change meanwhile, and she takes it back before the bill has followed them.
+					if err := bill(); err != nil {
+						return err
+					}
+					if err := l.withdraw(thomas, s.Subscriptions[1].SubscriptionId); err != nil {
+						return err
+					}
+					// At once, not after the night, which would tidy up.
+					if l.balanced(rec, "taken back after"+story); dice.IntN(2) == 0 {
+						return nil
+					}
+					return l.goOn(thomas, id)
+				}}
+				events = append(events, back, back)
 			}
 			for i := range 120 {
 				// Half of the story plays before the summer, the end in the next school year.

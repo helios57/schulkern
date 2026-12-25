@@ -506,7 +506,7 @@ func (*TeachingChanged) Descriptor() ([]byte, []int) {
 }
 
 // The live event of a change to what the kitchen shows of a child: her name, from when to when she is at the school, a tag that a consent covers, or
-// that there is a life-threatening allergy to ask about (scope "kitchen"). It carries nothing, neither the child nor what changed; the list is read again.
+// that there is a life-threatening allergy to ask about (scopes "kitchen" and "care", whose lunch list shows the tags too). It carries nothing, neither the child nor what changed; the list is read again.
 type KitchenListChanged struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields

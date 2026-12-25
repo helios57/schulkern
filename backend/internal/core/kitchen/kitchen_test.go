@@ -62,7 +62,7 @@ func TestWatch(t *testing.T) {
 		}
 		want := "nothing"
 		if x.hears {
-			want = "{kitchen} " + kitchen.EventChanged + " 00000000-0000-0000-0000-000000000000 0"
+			want = "{kitchen,care} " + kitchen.EventChanged + " 00000000-0000-0000-0000-000000000000 0"
 		}
 		got := one(`SELECT coalesce(string_agg(scopes::text || ' ' || type || ' ' || entity_id || ' ' || length(payload), ', '), 'nothing') FROM domain_events
 			WHERE event_id IN (SELECT event_id FROM domain_events ORDER BY event_id OFFSET $1::text::int)`, before)

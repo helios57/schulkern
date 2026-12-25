@@ -45707,6 +45707,12 @@
       "json": "guestPriceRappen",
       "type": "int64 (as a string)",
       "description": "What the meal of a guest costs on the first open day, in Rappen."
+     },
+     {
+      "name": "single_meals",
+      "json": "singleMeals",
+      "type": "MealSingle[]",
+      "description": "What a single meal of hers costs in the coming months, one entry per month from today on."
      }
     ]
    },

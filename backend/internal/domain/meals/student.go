@@ -198,6 +198,7 @@ func (st *state) wire(now time.Time, r rules, c caller) *mealsv1.StudentMeals {
 		}
 		out.Days = append(out.Days, day)
 	}
+	out.SingleMeals = st.singles(today)
 	if c.billing {
 		out.Lines, out.TotalRappen = st.wireLines(today, c.waives)
 	}

@@ -102,7 +102,6 @@ test.describe('UJ-03 the flat rate of the lunch', () => {
       'Mittagstisch Donnerstag, Schuljahr | 14.01.2027–28.01.2027 · 3 × CHF 9.50 | CHF 28.50',
     ]);
     await shot('UJ-03.S87', 'MealSubscription', mirjam);
-    const leo = await childId(mirjam, server, LEO.firstName);
 
     // February: a cancelled Tuesday, a single Monday, and a weekday more from the 15th.
     await server.clock.set('2027-02-01T09:00:00+01:00');
@@ -120,16 +119,23 @@ test.describe('UJ-03 the flat rate of the lunch', () => {
     await mirjam.getByTestId('meals.extra.add').click();
     await expect(mealDay(mirjam, '08.02.2027')).toContainText('Angemeldet');
     await again(andrea, server, mail, 'andrea');
-    const subscription = (await mealCall(andrea, server, 'getStudentMeals', { studentId: leo })).student!
-      .subscriptions[0]!;
-    await mealCall(andrea, server, 'changeMeals', {
-      idempotencyKey: key(),
-      studentId: leo,
-      subscriptionId: subscription.subscriptionId,
-      plan: { ...subscription, weekdays: [1, 2, 4], firstDay: day(2027, 2, 15) },
-    });
+    await andrea.goto('/meals');
+    await andrea.getByTestId('meals.list.row').filter({ hasText: LEO.name }).click();
+    await andrea.getByTestId('meals.edit').click();
+    await andrea.getByTestId('meals.form.day-1').check();
+    // February costs what its first lunch day says: the form names the month from which the new amount holds.
+    await andrea.getByTestId('meals.form.first').fill('15.02.2027');
+    await expect(andrea.getByTestId('meals.form.cost')).toContainText('Pauschale CHF 105.00 pro Monat ab März 2027');
+    await andrea.getByTestId('meals.form.save').click();
+    await expect(andrea.getByTestId('meals.saved')).toBeVisible();
     await expect(mirjam.getByTestId('meals.planned')).toContainText('Montag, Dienstag, Donnerstag');
     await expect(mirjam.getByTestId('meals.bill.total')).toHaveText('CHF 122.50');
+    // She was told of what the office entered and of the change, not of what she did herself.
+    await mirjam.goto('/notifications');
+    await expect(mirjam.getByTestId('notifications.entry.what')).toHaveText([
+      'Das Mittagstisch-Abo von Leo ändert ab Mo 15.02.2027: Montag, Dienstag, Donnerstag.',
+      'Leo ist ab Do 14.01.2027 für den Mittagstisch angemeldet: Dienstag, Donnerstag.',
+    ]);
 
     // The kitchen counts him on exactly the days on which he eats.
     await again(elena, server, mail, 'elena');

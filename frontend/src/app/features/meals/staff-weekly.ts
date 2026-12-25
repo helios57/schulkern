@@ -79,6 +79,8 @@ export class StaffWeekly {
   private readonly sitesOf = computed(() => this.data()?.rules?.sites ?? []);
   protected readonly sites = computed(() => (this.sitesOf().length > 1 ? this.sitesOf() : []));
   protected readonly own = computed(() => this.personId() === '');
+  /** The own lunch and that of a colleague can stand on one page. */
+  protected readonly titleId = computed(() => (this.own() ? 'ml-t-weekly' : 'ml-t-weekly-of'));
   protected readonly hidden = computed(() =>
     this.all() ? 0 : Math.max(0, (this.data()?.days.length ?? 0) - SHORT_LIST),
   );

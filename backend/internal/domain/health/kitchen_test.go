@@ -26,7 +26,7 @@ func TestKitchenHears(t *testing.T) {
 			(SELECT * FROM domain_events WHERE type = $1 ORDER BY event_id OFFSET $2::text::int) x`, kitchen.EventChanged, before, s.leo, s.nora)
 		same(t, name, got, want)
 	}
-	const told = "{kitchen}0false"
+	const told = "{kitchen,care}0false"
 	var version int64
 	save := func(note string, allergies ...*healthv1.Allergy) func() error {
 		return func() (err error) {

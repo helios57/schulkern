@@ -215,7 +215,7 @@ func TestUpdateStudent_paths(t *testing.T) {
 		t.Fatalf("an unchanged form wrote %d audit rows", n)
 	}
 	// The open list of the kitchen follows the name, and nothing the kitchen does not show (core/kitchen).
-	const kitchenHeard = `SELECT count(*) FROM domain_events WHERE type = 'schulkern.core.v1.KitchenListChanged' AND scopes = '{kitchen}' AND length(payload) = 0`
+	const kitchenHeard = `SELECT count(*) FROM domain_events WHERE type = 'schulkern.core.v1.KitchenListChanged' AND scopes = '{kitchen,care}' AND length(payload) = 0`
 	if n := s.count(kitchenHeard); n != 0 {
 		t.Fatalf("an unchanged form told the kitchen %d times", n)
 	}
