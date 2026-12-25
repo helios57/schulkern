@@ -66,6 +66,7 @@ test.describe('UJ-15 one notice for the completions of an epoch', () => {
     expect(letter!.text).toContain('Abschluss');
     for (const word of ['Theater', 'Epoche 2', NORA.name]) expect(letter!.text).not.toContain(word);
     await nora.getByTestId('notifications.entry').filter({ hasText: ALL }).click();
+    await nora.getByTestId('notice.go').click();
     await expect(nora.getByTestId('cp.list.title')).toContainText('Epoche 2');
     const lukas = await newPage();
     await useSession(lukas, 'lukas');

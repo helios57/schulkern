@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { DateDots } from '../../../ui/date-input';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { SingleFlight } from '../../../core/rpc/single-flight';
 import type { LocalDate } from '../../../../gen/schulkern/common/v1/types';
@@ -30,7 +31,7 @@ const ERRORS: Readonly<Record<string, I18nKey>> = {
  */
 @Component({
   selector: 'sk-time-log',
-  imports: [Button, Field, Icon, Input],
+  imports: [DateDots, Button, Field, Icon, Input],
   providers: [PlanNotesApi],
   templateUrl: './time-log.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

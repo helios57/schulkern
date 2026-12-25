@@ -62,6 +62,7 @@
             }
             <sk-field [label]="i18n.t('meals.form.from')" [error]="dateError()">
               <input
+                skDate
                 skInput
                 class="sk-num"
                 type="text"
@@ -164,6 +165,7 @@
           <div class="sk-fieldrow">
             <sk-field [label]="i18n.t('meals.staff.date')" [error]="singleError()">
               <input
+                skDate
                 skInput
                 class="sk-num"
                 type="text"

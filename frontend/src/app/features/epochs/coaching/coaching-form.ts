@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { DateDots } from '../../../ui/date-input';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { OwnCoachingWindow } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { CoachingAppointment, CoachingRepeat, CoachingWarning } from '../../../../gen/schulkern/epochs/v1/coaching';
@@ -47,7 +48,7 @@ const REFUSALS: Readonly<Record<string, I18nKey>> = {
  */
 @Component({
   selector: 'sk-coaching-form',
-  imports: [Button],
+  imports: [DateDots, Button],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="sk-pl-sheet-wrap">
@@ -149,6 +150,7 @@ const REFUSALS: Readonly<Record<string, I18nKey>> = {
             <div class="sk-field">
               <label class="sk-label" for="cf-from">{{ i18n.t('plan.coaching.form.from') }}</label>
               <input
+                skDate
                 class="sk-input sk-num"
                 id="cf-from"
                 type="date"
@@ -169,6 +171,7 @@ const REFUSALS: Readonly<Record<string, I18nKey>> = {
             <div class="sk-field">
               <label class="sk-label" for="cf-first">{{ i18n.t('plan.coaching.form.first') }}</label>
               <input
+                skDate
                 class="sk-input sk-num"
                 id="cf-first"
                 type="date"
@@ -185,6 +188,7 @@ const REFUSALS: Readonly<Record<string, I18nKey>> = {
             <div class="sk-field">
               <label class="sk-label" for="cf-last">{{ i18n.t('plan.coaching.form.last') }}</label>
               <input
+                skDate
                 class="sk-input sk-num"
                 id="cf-last"
                 type="date"

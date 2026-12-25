@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { DateDots } from '../../ui/date-input';
 import { MealBillingMode, MealMenu } from '../../../gen/schulkern/meals/v1/meals';
 import { GetMyStaffMealsResponse, StaffMeal } from '../../../gen/schulkern/meals/v1/menu';
 import { I18n } from '../../core/i18n/i18n';
@@ -18,7 +19,7 @@ import { StaffWeekly } from './staff-weekly';
  */
 @Component({
   selector: 'sk-staff-form',
-  imports: [Button, Field, Input, NotServed, SaveNote, StaffWeekly],
+  imports: [DateDots, Button, Field, Input, NotServed, SaveNote, StaffWeekly],
   templateUrl: './staff-form.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

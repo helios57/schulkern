@@ -14,7 +14,7 @@
     @if (canEdit()) {
       <form class="sk-form" (submit)="$event.preventDefault(); submit()" novalidate data-e2e="tl.form">
         <sk-field [label]="i18n.t('plan.tl.field.day')" [error]="dayError()">
-          <input skInput type="date" [value]="day()" (input)="day.set(value($event))" data-e2e="tl.day" />
+          <input skDate skInput type="date" [value]="day()" (input)="day.set(value($event))" data-e2e="tl.day" />
         </sk-field>
         <sk-field [label]="i18n.t('plan.tl.field.minutes')" [error]="minutesError()">
           <input

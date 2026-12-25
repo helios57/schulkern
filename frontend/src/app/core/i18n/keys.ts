@@ -19,6 +19,7 @@ import type logins from '../../../i18n/de-CH/logins.json';
 import type meals from '../../../i18n/de-CH/meals.json';
 import type learning from '../../../i18n/de-CH/learning.json';
 import type modules from '../../../i18n/de-CH/modules.json';
+import type calendar from '../../../i18n/de-CH/calendar.json';
 import type notifications from '../../../i18n/de-CH/notifications.json';
 import type plan from '../../../i18n/de-CH/plan.json';
 import type people from '../../../i18n/de-CH/people.json';
@@ -56,6 +57,7 @@ interface Dictionaries {
   meals: typeof meals;
   learning: typeof learning;
   modules: typeof modules;
+  calendar: typeof calendar;
   notifications: typeof notifications;
   people: typeof people;
   plan: typeof plan;

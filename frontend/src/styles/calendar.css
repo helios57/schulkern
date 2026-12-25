@@ -1,0 +1,125 @@
+/* The calendar of a date field (issue 521, core/calendar) and its sign at the right end of the field. Semantic tokens only. */
+input.sk-day-field {
+  padding-right: 38px;
+  background-image:
+    linear-gradient(var(--sk-muted), var(--sk-muted)), linear-gradient(var(--sk-muted), var(--sk-muted)),
+    linear-gradient(var(--sk-muted), var(--sk-muted)), linear-gradient(var(--sk-muted), var(--sk-muted));
+  background-repeat: no-repeat;
+  background-position:
+    right 12px top calc(50% - 6px),
+    right 12px top calc(50% + 7px),
+    right 26.5px top 50%,
+    right 12px top 50%;
+  background-size:
+    16px 4px,
+    16px 1.5px,
+    1.5px 14px,
+    1.5px 14px;
+}
+
+input.sk-day-field::-webkit-calendar-picker-indicator {
+  display: none;
+}
+
+.sk-calendar {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 316px;
+  max-width: calc(100vw - 16px);
+  padding: 8px;
+  border: 1px solid var(--sk-border-strong);
+  border-radius: var(--sk-r);
+  background: var(--sk-surface);
+  box-shadow: var(--sk-shadow-2);
+  color: var(--sk-text);
+  font-size: var(--sk-fs-sm);
+}
+
+.sk-calendar-head {
+  display: flex;
+  gap: 4px;
+}
+
+.sk-calendar button,
+.sk-calendar select {
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: var(--sk-r);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sk-calendar-head button {
+  flex: none;
+  width: 44px;
+  font-size: var(--sk-fs-xl);
+}
+
+.sk-calendar select {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.sk-calendar table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.sk-calendar th {
+  padding: 4px 0;
+  color: var(--sk-muted);
+  font-weight: 650;
+  text-align: center;
+}
+
+.sk-calendar td {
+  padding: 0;
+  text-align: center;
+}
+
+.sk-calendar td button {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.sk-calendar button:hover,
+.sk-calendar select:hover {
+  background: var(--sk-sunken);
+}
+
+.sk-calendar button.sk-calendar-other {
+  color: var(--sk-muted);
+}
+
+.sk-calendar button[aria-current='date'] {
+  border-color: var(--sk-primary);
+  font-weight: 700;
+}
+
+.sk-calendar td[aria-selected='true'] button {
+  background: var(--sk-primary);
+  color: var(--sk-on-primary);
+}
+
+.sk-calendar .sk-calendar-today {
+  color: var(--sk-primary-text);
+  font-weight: 650;
+}
+
+@media print {
+  .sk-calendar {
+    display: none;
+  }
+
+  input.sk-day-field {
+    background-image: none;
+  }
+}

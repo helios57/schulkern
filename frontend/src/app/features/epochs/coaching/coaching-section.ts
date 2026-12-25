@@ -9,6 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { DateDots } from '../../../ui/date-input';
 import { GrpcError } from 'nggorpc';
 import { CoachingAppointment } from '../../../../gen/schulkern/epochs/v1/coaching';
 import { I18n } from '../../../core/i18n/i18n';
@@ -27,7 +28,7 @@ import { CoachingForm } from './coaching-form';
  */
 @Component({
   selector: 'sk-coaching-section',
-  imports: [Button, Chip, CoachingForm, Icon],
+  imports: [DateDots, Button, Chip, CoachingForm, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (enabled() || appointments().length > 0) {
@@ -103,6 +104,7 @@ import { CoachingForm } from './coaching-form';
               <label class="sk-field">
                 <span class="sk-label">{{ i18n.t('plan.coaching.delete.from') }}</span>
                 <input
+                  skDate
                   class="sk-input sk-num"
                   type="date"
                   [value]="removeFrom()"

@@ -244,6 +244,7 @@
 - /api/v1/schulkern.core.v1.MasterDataService/GetDashboard  [read only; roles SECRETARY,SCHOOL_ADMIN]: What needs attention (open and missing invitations, refused addresses, the enrolment card, the open requests to the owners of soft rules) and the newest 5 entries of the audit trail.
 - /api/v1/schulkern.core.v1.MasterDataService/GetGuardianDefaults  [read only; roles SCHOOL_ADMIN]: The rights the form proposes for a guardian who is added by hand: none, unless the school admin chose some.
 - /api/v1/schulkern.core.v1.MasterDataService/GetInvitations  [read only; roles SECRETARY,SCHOOL_ADMIN]: The invitations page: who waits for an invitation, by group, the invitation email in each language of them, and the sent waves with what became of them.
+- /api/v1/schulkern.core.v1.MasterDataService/GetOwnDeputies  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: What a coach needs to enter her own deputy (*Coachees*): her coachees of today, the teachers who can stand in, and her deputies whose period has not ended.
 - /api/v1/schulkern.core.v1.MasterDataService/GetPerson  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: One person.
 - /api/v1/schulkern.core.v1.MasterDataService/InvitePeople  [roles SECRETARY,SCHOOL_ADMIN]: Sends each person her invitation: an account that is not yet invited or invited becomes INVITED, and a job mails a new link valid for 7 days (an earlier link stops working).
 - /api/v1/schulkern.core.v1.MasterDataService/LinkGuardian  [roles SCHOOL_ADMIN]: Links a guardian to a student with the given rights: a known email is linked, never duplicated.
@@ -251,14 +252,14 @@
 - /api/v1/schulkern.core.v1.MasterDataService/ListPeople  [read only; roles SECRETARY,SCHOOL_ADMIN]: One group of people, filtered, sorted by last name, at most limit rows (0, a negative value or more than 500 means 500).
 - /api/v1/schulkern.core.v1.MasterDataService/LockAccount  [roles SCHOOL_ADMIN]: Locks the account of a person (student, guardian or staff): every session ends, nothing is sent to the person but the neutral email "Konto gesperrt"; her open invitation and her personal API keys end too.
 - /api/v1/schulkern.core.v1.MasterDataService/MoveCoachees  [roles SECRETARY,SCHOOL_ADMIN]: Moves students to another coach: one audit row per student, and a notice for each student with an own login, her guardians with custody or academic view (never an info-only one), the old and the new coach, with the op...
-- /api/v1/schulkern.core.v1.MasterDataService/RemoveCoachDeputy  [roles SECRETARY,SCHOOL_ADMIN]: Removes a coach's deputy whose period has not ended: one that has started ends yesterday, so the days that have passed stay hers; told and audited as in SetCoachDeputy; NOT_FOUND for an unknown or ended one.
+- /api/v1/schulkern.core.v1.MasterDataService/RemoveCoachDeputy  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Removes a coach's deputy whose period has not ended: one that has started ends yesterday, so the days that have passed stay hers; allowed, told and audited as in SetCoachDeputy; NOT_FOUND for an unknown or ended one.
 - /api/v1/schulkern.core.v1.MasterDataService/RemoveCorrection  [roles SECRETARY,SCHOOL_ADMIN]: Removes the local correction of a field: the field takes the source value again.
 - /api/v1/schulkern.core.v1.MasterDataService/ResendInvitations  [roles SECRETARY,SCHOOL_ADMIN]: Sends the open invitations of a wave again, or one person's: a new link valid 7 days, the old one stops working; accepted invitations and addresses the mail server refused are left out.
 - /api/v1/schulkern.core.v1.MasterDataService/RestoreClass  [roles SCHOOL_ADMIN]: Brings an archived class back (INVALID_ARGUMENT "class_id" for an active or unknown one).
 - /api/v1/schulkern.core.v1.MasterDataService/SaveClass  [roles SCHOOL_ADMIN]: Creates or changes a class of the school year in the settings: name, site and class teacher; one audit row per changed field.
 - /api/v1/schulkern.core.v1.MasterDataService/SaveCoachSettings  [step-up; roles SCHOOL_ADMIN]: Sets who can be a coach: every teacher, or only a person with the role coach.
 - /api/v1/schulkern.core.v1.MasterDataService/SaveGuardianDefaults  [roles SCHOOL_ADMIN]: Sets them; one audit row, nobody is told, and no link changes.
-- /api/v1/schulkern.core.v1.MasterDataService/SetCoachDeputy  [roles SECRETARY,SCHOOL_ADMIN]: Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id: from the first day to the end of the last day the deputy acts as the coach on the coach's coachees of that day.
+- /api/v1/schulkern.core.v1.MasterDataService/SetCoachDeputy  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id: from the first day to the end of the last day the deputy acts as the coach on the coach's coachees of that day, or on th...
 - /api/v1/schulkern.core.v1.MasterDataService/SetCoachRole  [roles SCHOOL_ADMIN]: Gives a teacher the role coach or takes it away; whoever has coachees keeps them.
 - /api/v1/schulkern.core.v1.MasterDataService/SetGuardianFlags  [roles SCHOOL_ADMIN]: Sets the six rights of a guardian for a student, from today or from a later day on.
 - /api/v1/schulkern.core.v1.MasterDataService/SetRoles  [step-up; roles SECRETARY,SCHOOL_ADMIN]: Sets the roles of a staff member (slices 1A.3 and 9B.9): the whole set, each from and until its day; a role of the staff that is not named goes, and what she is besides (a guardian) stays.
@@ -682,17 +683,18 @@
 ### LoginServicesService
 
 - /api/v1/schulkern.logins.v1.LoginServicesService/DeleteLoginService  [browser only]: Removes a service and its logins for all children.
-- /api/v1/schulkern.logins.v1.LoginServicesService/ListLoginLog  [browser only]: Lists who saw, changed, printed or deleted the logins, newest first, never a value.
+- /api/v1/schulkern.logins.v1.LoginServicesService/ListLoginLog  [browser only]: Lists who changed or deleted the logins and, where the school logs it, saw or printed them, newest first, never a value.
 - /api/v1/schulkern.logins.v1.LoginServicesService/ListLoginServices  [browser only]: Lists the services with their fields, their levels and how many children have a login.
 - /api/v1/schulkern.logins.v1.LoginServicesService/SaveLoginService  [browser only]: Adds or changes a service.
+- /api/v1/schulkern.logins.v1.LoginServicesService/SaveLoginSettings  [browser only]: Saves whether uncovering and printing are entries of the log; changes always are.
 
 ### LoginsService
 
 - /api/v1/schulkern.logins.v1.LoginsService/GetLoginEntry  [browser only]: Reads the logins of one service for entering them child by child in a table: the children the caller may change, without a secret value.
 - /api/v1/schulkern.logins.v1.LoginsService/GetStudentLogins  [browser only]: Reads one child: her services, the values that are not secret, and whether the secret ones are stored.
 - /api/v1/schulkern.logins.v1.LoginsService/ListLogins  [browser only]: Lists the children with the state of their logins, never a value.
-- /api/v1/schulkern.logins.v1.LoginsService/PrintLogins  [browser only]: Makes the slips as a PDF: one child, or every child of a class with a page of her own.
-- /api/v1/schulkern.logins.v1.LoginsService/RevealLogin  [browser only]: Uncovers the secret values of one service of one child: one call, one entry of the log, in the same transaction.
+- /api/v1/schulkern.logins.v1.LoginsService/PrintLogins  [browser only]: Makes the slips as a PDF: one child, for whoever opens her for the school and for her guardians with custody, or every child of a class with a page of her own.
+- /api/v1/schulkern.logins.v1.LoginsService/RevealLogin  [browser only]: Uncovers the secret values of one service of one child: one call, one entry of the log in the same transaction while the school logs them.
 - /api/v1/schulkern.logins.v1.LoginsService/SaveLogins  [browser only]: Saves the logins of one service for one or several children, all of them or none.
 - /api/v1/schulkern.logins.v1.LoginsService/SetLoginScope  [browser only]: Keeps the site and the level the caller narrowed the list to, for the next time and every device.
 

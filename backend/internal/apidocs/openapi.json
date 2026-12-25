@@ -1171,6 +1171,10 @@
       "schulkern.account.v1.Notification": {
         "description": "One entry of the list, rendered for the caller.",
         "properties": {
+          "button": {
+            "description": "The text of the button that leads to link: \"Zur Woche von Leo\" (issue #509). Empty when the entry leads nowhere.",
+            "type": "string"
+          },
           "by": {
             "description": "Who made it, with the role (\"Karin Tobler (Schulleitung)\"); the school for an import or a job.",
             "type": "string"
@@ -7794,6 +7798,21 @@
             "description": "The name of the deputy.",
             "type": "string"
           },
+          "selected": {
+            "description": "It holds for single coachees; true without a student_ids once none of them is left.",
+            "type": "boolean"
+          },
+          "studentIds": {
+            "description": "Only these coachees; empty for all of them.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "tellFamilies": {
+            "description": "Their families were told and see who stands in.",
+            "type": "boolean"
+          },
           "userId": {
             "description": "The user ID of the deputy.",
             "type": "string"
@@ -8586,6 +8605,20 @@
           "settings": {
             "$ref": "#/components/schemas/schulkern.core.v1.SchoolSettings",
             "description": "The settings after the removal."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.DeputyChoice": {
+        "description": "A person or a coachee to choose.",
+        "properties": {
+          "id": {
+            "description": "The account of the teacher or the ID of the student.",
+            "type": "string"
+          },
+          "name": {
+            "description": "First and last name.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -9832,6 +9865,38 @@
           "week": {
             "$ref": "#/components/schemas/schulkern.core.v1.StaffWeek",
             "description": "The week; its lists are empty for somebody without a plan."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.GetOwnDeputiesRequest": {
+        "description": "Asks for one's own deputies.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.GetOwnDeputiesResponse": {
+        "description": "The own deputies of a coach.",
+        "properties": {
+          "coachees": {
+            "description": "Her own coachees of today, by last name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.DeputyChoice"
+            },
+            "type": "array"
+          },
+          "deputies": {
+            "description": "Her deputies whose period has not ended, by first day.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.CoachDeputy"
+            },
+            "type": "array"
+          },
+          "teachers": {
+            "description": "The teachers who can stand in for her, by name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.DeputyChoice"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -11505,6 +11570,14 @@
               "$ref": "#/components/schemas/schulkern.core.v1.SchoolDay"
             },
             "type": "array"
+          },
+          "deputyName": {
+            "description": "Who stands in for her coach today, empty for nobody and when the families were not told of it (issue #519).",
+            "type": "string"
+          },
+          "deputyUntil": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day the deputy stands in, only with deputy_name."
           },
           "firstName": {
             "description": "The child's first name.",
@@ -14827,6 +14900,17 @@
           "lastDay": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The last day: not before the first day and not before today."
+          },
+          "studentIds": {
+            "description": "Only these coachees of hers, at most 200; empty for all of them.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "tellFamilies": {
+            "description": "Tells the families of these coachees, who then see who stands in.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -35837,12 +35921,16 @@
             "description": "To check whom one is looking at, for the staff only: her birth date."
           },
           "canPrint": {
-            "description": "The caller may print a slip.",
+            "description": "The caller may print a slip: whoever opens her for the school, and her guardian with custody.",
             "type": "boolean"
           },
           "email": {
             "description": "Her email address, \"\" for none; for the staff only.",
             "type": "string"
+          },
+          "forSchool": {
+            "description": "The caller opens her for the school, so what identifies her stands above.",
+            "type": "boolean"
           },
           "logins": {
             "description": "Her logins, by the name of the service.",
@@ -35897,6 +35985,10 @@
             },
             "type": "array"
           },
+          "logReads": {
+            "description": "Uncovering and printing are entries too.",
+            "type": "boolean"
+          },
           "more": {
             "description": "There are more.",
             "type": "boolean"
@@ -35925,6 +36017,10 @@
               "$ref": "#/components/schemas/schulkern.logins.v1.Named"
             },
             "type": "array"
+          },
+          "logReads": {
+            "description": "Uncovering and printing are entries of the log.",
+            "type": "boolean"
           },
           "services": {
             "description": "The services, by name.",
@@ -36554,6 +36650,25 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "schulkern.logins.v1.SaveLoginSettingsRequest": {
+        "description": "The request of SaveLoginSettings.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "The key of the attempt.",
+            "type": "string"
+          },
+          "logReads": {
+            "description": "Uncovering and printing are entries of the log.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.logins.v1.SaveLoginSettingsResponse": {
+        "description": "The answer of SaveLoginSettings.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.logins.v1.SaveLoginsRequest": {
@@ -53186,6 +53301,71 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.core.v1.MasterDataService/GetOwnDeputies": {
+      "post": {
+        "description": "What a coach needs to enter her own deputy (*Coachees*): her coachees of today, the teachers who can stand in, and her deputies whose period has not ended. PERMISSION_DENIED for everyone but a teacher.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Appoint a deputy for a coach for a date range\" of PROFILES §3).",
+        "operationId": "MasterDataService_GetOwnDeputies",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.GetOwnDeputiesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.GetOwnDeputiesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "What a coach needs to enter her own deputy (*Coachees*): her coachees of today, the teachers who can stand in, and her deputies whose period has not ended.",
+        "tags": [
+          "MasterDataService"
+        ],
+        "x-schulkern-action": "coaches.deputy",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Appoint a deputy for a coach for a date range",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.core.v1.MasterDataService/GetPerson": {
       "post": {
         "description": "One person. NOT_FOUND \"no such person\" for an unknown ID or one that is no UUID. The office reads every page; a teacher reads a student's page only, without the sealed and office-only parts, and gets PERMISSION_DENIED for a guardian's or a staff member's page. Reading writes no audit row and tells nobody.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"A student's person page, read-only\" of PROFILES §3); a read-only key may call it.",
@@ -53758,7 +53938,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/RemoveCoachDeputy": {
       "post": {
-        "description": "Removes a coach's deputy whose period has not ended: one that has started ends yesterday, so the days that have passed stay hers; told and audited as in SetCoachDeputy; NOT_FOUND for an unknown or ended one.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Appoint a deputy for a coach for a date range\" of PROFILES §3).",
+        "description": "Removes a coach's deputy whose period has not ended: one that has started ends yesterday, so the days that have passed stay hers; allowed, told and audited as in SetCoachDeputy; NOT_FOUND for an unknown or ended one.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Appoint a deputy for a coach for a date range\" of PROFILES §3).",
         "operationId": "MasterDataService_RemoveCoachDeputy",
         "parameters": [
           {
@@ -53812,11 +53992,11 @@
             "bearerKey": []
           }
         ],
-        "summary": "Removes a coach's deputy whose period has not ended: one that has started ends yesterday, so the days that have passed stay hers; told and audited as in SetCoachDeputy; NOT_FOUND for an unknown or ended one.",
+        "summary": "Removes a coach's deputy whose period has not ended: one that has started ends yesterday, so the days that have passed stay hers; allowed, told and audited as in SetCoachDeputy; NOT_FOUND for an unknown or ended one.",
         "tags": [
           "MasterDataService"
         ],
-        "x-schulkern-action": "people.office",
+        "x-schulkern-action": "coaches.deputy",
         "x-schulkern-browser-only": false,
         "x-schulkern-codes": [
           "NOT_FOUND"
@@ -53826,6 +54006,7 @@
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [],
         "x-schulkern-roles": [
+          "TEACHER",
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
@@ -54359,7 +54540,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/SetCoachDeputy": {
       "post": {
-        "description": "Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id: from the first day to the end of the last day the deputy acts as the coach on the coach's coachees of that day. One audit row; the deputy (the old and the new one when it changes), the coach and the family of each of the coach's coachees are told, one notice per child. INVALID_ARGUMENT \"coach\" for an unknown coach, \"deputy_invalid\" for the coach herself or someone without the teacher role, \"period\" for a last day before the first or before today, or a change that moves the first day into the past (a started period keeps its first day), \"deputy_overlap:\u003cdeputy_id\u003e|\u003cname\u003e|\u003cfirst day\u003e|\u003clast day\u003e\" when the coach has another deputy on one of the days (that one, the days as YYYY-MM-DD); FAILED_PRECONDITION \"teacher_locked\" for a locked deputy; NOT_FOUND for an unknown or ended deputy_id. Another deputy on a started period takes over on the first day entered, at the earliest today: the old deputy's period ends the day before, so the days until then stay hers.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Appoint a deputy for a coach for a date range\" of PROFILES §3).",
+        "description": "Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id: from the first day to the end of the last day the deputy acts as the coach on the coach's coachees of that day, or on those of student_ids. The office does it for every coach, a teacher for herself alone (PERMISSION_DENIED \"coach\" for another one). One audit row; the deputy (the old and the new one when it changes) and the coach are told, the school admins when the coach did it, and the family of each coachee it holds for only with tell_families, one notice per child. INVALID_ARGUMENT \"student_ids\" for one who is none of her coachees on the first day (today, once it has started), \"coach\" for an unknown coach, \"deputy_invalid\" for the coach herself or someone without the teacher role, \"period\" for a last day before the first or before today, or a change that moves the first day into the past (a started period keeps its first day), \"deputy_overlap:\u003cdeputy_id\u003e|\u003cname\u003e|\u003cfirst day\u003e|\u003clast day\u003e\" when the coach has another deputy on one of the days (that one, the days as YYYY-MM-DD); FAILED_PRECONDITION \"teacher_locked\" for a locked deputy; NOT_FOUND for an unknown or ended deputy_id. Another deputy on a started period takes over on the first day entered, at the earliest today: the old deputy's period ends the day before, so the days until then stay hers.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Appoint a deputy for a coach for a date range\" of PROFILES §3).",
         "operationId": "MasterDataService_SetCoachDeputy",
         "parameters": [
           {
@@ -54389,7 +54570,11 @@
                   "year": "\u003cnumber\u003e",
                   "month": "\u003cnumber\u003e",
                   "day": "\u003cnumber\u003e"
-                }
+                },
+                "studentIds": [
+                  "\u003cid from a List... answer\u003e"
+                ],
+                "tellFamilies": "\u003ctrue or false: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SetCoachDeputyRequest"
@@ -54425,13 +54610,14 @@
             "bearerKey": []
           }
         ],
-        "summary": "Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id: from the first day to the end of the last day the deputy acts as the coach on the coach's coachees of that day.",
+        "summary": "Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id: from the first day to the end of the last day the deputy acts as the coach on the coach's coachees of that day, or on those of student_ids.",
         "tags": [
           "MasterDataService"
         ],
-        "x-schulkern-action": "people.office",
+        "x-schulkern-action": "coaches.deputy",
         "x-schulkern-browser-only": false,
         "x-schulkern-codes": [
+          "PERMISSION_DENIED",
           "INVALID_ARGUMENT",
           "FAILED_PRECONDITION",
           "NOT_FOUND"
@@ -54441,11 +54627,13 @@
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "coach",
+          "student_ids",
           "deputy_invalid",
           "period",
           "teacher_locked"
         ],
         "x-schulkern-roles": [
+          "TEACHER",
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
@@ -74469,7 +74657,7 @@
     },
     "/api/v1/schulkern.epochs.v1.TimetableService/ListFreeStudents": {
       "post": {
-        "description": "Who is free in each time window of a grid (*Frei*, wish #440), for teachers and the office only: the students of the grid, by last name, and for each window of the grid that takes offerings those who hold nothing at that time. Confirmed, waiting (PENDING, REQUESTED) and trial enrolments, study time, self modules and repeated coaching appointments hold it, compared by their real times; a place on the waitlist and a rejected enrolment (not of a cancelled offering) do not and are named beside the student. A child whom a pickup restriction keeps from the caller, or whose plan she as a guardian does not read, is not in it. INVALID_ARGUMENT \"epoch_id\" or \"grid\" (not a UUID); NOT_FOUND \"epoch\" or \"grid\"; PERMISSION_DENIED for students and guardians, also in the view of a guardian who is staff.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Participant lists\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Who is free in each time window of a grid (*Frei*, wish #440), for teachers and the office only: the students of the grid, by last name, and for each window of the grid that takes offerings those who hold nothing at that time and are at the school in its half-day by their usual half-days (a student without any entered is there; wish #514). Confirmed, waiting (PENDING, REQUESTED) and trial enrolments, study time, self modules and repeated coaching appointments hold it, compared by their real times; a place on the waitlist and a rejected enrolment (not of a cancelled offering) do not and are named beside the student. A child whom a pickup restriction keeps from the caller, or whose plan she as a guardian does not read, is not in it. INVALID_ARGUMENT \"epoch_id\" or \"grid\" (not a UUID); NOT_FOUND \"epoch\" or \"grid\"; PERMISSION_DENIED for students and guardians, also in the view of a guardian who is staff.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Participant lists\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "TimetableService_ListFreeStudents",
         "requestBody": {
           "content": {
@@ -74513,7 +74701,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Who is free in each time window of a grid (*Frei*, wish #440), for teachers and the office only: the students of the grid, by last name, and for each window of the grid that takes offerings those who hold nothing at that time.",
+        "summary": "Who is free in each time window of a grid (*Frei*, wish #440), for teachers and the office only: the students of the grid, by last name, and for each window of the grid that takes offerings those who hold nothing at that time and are at the school in its half-day by their usual half-days (a student without any entered is there; wish #514).",
         "tags": [
           "TimetableService"
         ],
@@ -80888,7 +81076,7 @@
     },
     "/api/v1/schulkern.logins.v1.LoginServicesService/ListLoginLog": {
       "post": {
-        "description": "Lists who saw, changed, printed or deleted the logins, newest first, never a value. INVALID_ARGUMENT \"student_id\", \"actor_user_id\" or \"after\"; PERMISSION_DENIED for everyone but a school admin and the DPO.\n\nRights: roles SCHOOL_ADMIN, DPO_AUDITOR (row \"Logins: the log\" of PROFILES §3); browser only: a key never calls it. Only while the feature logins is on; otherwise UNIMPLEMENTED.",
+        "description": "Lists who changed or deleted the logins and, where the school logs it, saw or printed them, newest first, never a value. INVALID_ARGUMENT \"student_id\", \"actor_user_id\" or \"after\"; PERMISSION_DENIED for everyone but a school admin and the DPO.\n\nRights: roles SCHOOL_ADMIN, DPO_AUDITOR (row \"Logins: the log\" of PROFILES §3); browser only: a key never calls it. Only while the feature logins is on; otherwise UNIMPLEMENTED.",
         "operationId": "LoginServicesService_ListLoginLog",
         "requestBody": {
           "content": {
@@ -80932,7 +81120,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Lists who saw, changed, printed or deleted the logins, newest first, never a value.",
+        "summary": "Lists who changed or deleted the logins and, where the school logs it, saw or printed them, newest first, never a value.",
         "tags": [
           "LoginServicesService"
         ],
@@ -81125,6 +81313,87 @@
           "service",
           "field_open",
           "stale"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.logins.v1.LoginServicesService/SaveLoginSettings": {
+      "post": {
+        "description": "Saves whether uncovering and printing are entries of the log; changes always are. One row of the audit trail. INVALID_ARGUMENT \"idempotency_key\"; PERMISSION_DENIED for everyone but a school admin.\n\nRights: roles SCHOOL_ADMIN (row \"Logins: the services of the school\" of PROFILES §3); browser only: a key never calls it. Only while the feature logins is on; otherwise UNIMPLEMENTED.",
+        "operationId": "LoginServicesService_SaveLoginSettings",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "logReads": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.logins.v1.SaveLoginSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.logins.v1.SaveLoginSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves whether uncovering and printing are entries of the log; changes always are.",
+        "tags": [
+          "LoginServicesService"
+        ],
+        "x-schulkern-action": "logins.services",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "logins",
+        "x-schulkern-profiles-row": "Logins: the services of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key"
         ],
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
@@ -81355,7 +81624,7 @@
     },
     "/api/v1/schulkern.logins.v1.LoginsService/PrintLogins": {
       "post": {
-        "description": "Makes the slips as a PDF: one child, or every child of a class with a page of her own. Nothing is stored; every child is an entry of the log. INVALID_ARGUMENT \"student_id\" or \"class_id\"; PERMISSION_DENIED \"student\" for a child the caller may not print, \"class\" for everyone but the office; NOT_FOUND \"login\" when no child has one; FAILED_PRECONDITION \"STEP_UP_REQUIRED\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Logins of the children for external services\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature logins is on; otherwise UNIMPLEMENTED.",
+        "description": "Makes the slips as a PDF: one child, for whoever opens her for the school and for her guardians with custody, or every child of a class with a page of her own. Nothing is stored; every child is an entry of the log while the school logs them. INVALID_ARGUMENT \"student_id\" or \"class_id\"; PERMISSION_DENIED \"student\" for a child the caller may not print, \"class\" for everyone but the office; NOT_FOUND \"login\" when no child has one; FAILED_PRECONDITION \"STEP_UP_REQUIRED\", \"SIGN_IN_AGAIN\" for a person without a second factor.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Logins of the children for external services\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature logins is on; otherwise UNIMPLEMENTED.",
         "operationId": "LoginsService_PrintLogins",
         "requestBody": {
           "content": {
@@ -81399,11 +81668,11 @@
             "bearerKey": []
           }
         ],
-        "summary": "Makes the slips as a PDF: one child, or every child of a class with a page of her own.",
+        "summary": "Makes the slips as a PDF: one child, for whoever opens her for the school and for her guardians with custody, or every child of a class with a page of her own.",
         "tags": [
           "LoginsService"
         ],
-        "x-schulkern-action": "logins.write",
+        "x-schulkern-action": "logins.read",
         "x-schulkern-browser-only": true,
         "x-schulkern-codes": [
           "INVALID_ARGUMENT",
@@ -81424,18 +81693,22 @@
           "step_up_required"
         ],
         "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
           "TEACHER",
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": true,
         "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
+        "x-schulkern-warnings": [
+          "SIGN_IN_AGAIN"
+        ]
       }
     },
     "/api/v1/schulkern.logins.v1.LoginsService/RevealLogin": {
       "post": {
-        "description": "Uncovers the secret values of one service of one child: one call, one entry of the log, in the same transaction. INVALID_ARGUMENT \"student_id\" or \"service_id\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"login\" when nothing secret is stored; FAILED_PRECONDITION \"STEP_UP_REQUIRED\" when the second factor is older than ten minutes, \"SIGN_IN_AGAIN\" for a person without one whose sign-in is.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Logins of the children for external services\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature logins is on; otherwise UNIMPLEMENTED.",
+        "description": "Uncovers the secret values of one service of one child: one call, one entry of the log in the same transaction while the school logs them. INVALID_ARGUMENT \"student_id\" or \"service_id\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"login\" when nothing secret is stored; FAILED_PRECONDITION \"STEP_UP_REQUIRED\" when the second factor is older than ten minutes, \"SIGN_IN_AGAIN\" for a person without one whose sign-in is.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Logins of the children for external services\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature logins is on; otherwise UNIMPLEMENTED.",
         "operationId": "LoginsService_RevealLogin",
         "requestBody": {
           "content": {
@@ -81479,7 +81752,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Uncovers the secret values of one service of one child: one call, one entry of the log, in the same transaction.",
+        "summary": "Uncovers the secret values of one service of one child: one call, one entry of the log in the same transaction while the school logs them.",
         "tags": [
           "LoginsService"
         ],

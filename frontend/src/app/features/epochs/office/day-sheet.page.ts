@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { DateDots } from '../../../ui/date-input';
 import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { DaySheetAbsent, GetDaySheetResponse, NotThereMark } from '../../../../gen/schulkern/epochs/v1/daysheet';
@@ -37,7 +38,7 @@ const WEEKDAYS: readonly { n: number; key: I18nKey }[] = [
  */
 @Component({
   selector: 'sk-day-sheet-page',
-  imports: [DailyTabs, Icon, PrintButton, RouterLink],
+  imports: [DateDots, DailyTabs, Icon, PrintButton, RouterLink],
   templateUrl: './day-sheet.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

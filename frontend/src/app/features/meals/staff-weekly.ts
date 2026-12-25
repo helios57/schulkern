@@ -9,6 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { DateDots } from '../../ui/date-input';
 import { MealMenu } from '../../../gen/schulkern/meals/v1/meals';
 import { GetMyStaffMealsResponse, StaffMeal, StaffSubscription } from '../../../gen/schulkern/meals/v1/menu';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
@@ -58,7 +59,7 @@ interface Draft {
  */
 @Component({
   selector: 'sk-staff-weekly',
-  imports: [Button, Chip, Field, Icon, Input, NotServed, SaveNote],
+  imports: [DateDots, Button, Chip, Field, Icon, Input, NotServed, SaveNote],
   templateUrl: './staff-weekly.html',
   host: { class: 'sk-ml-weekly' },
   changeDetection: ChangeDetectionStrategy.OnPush,

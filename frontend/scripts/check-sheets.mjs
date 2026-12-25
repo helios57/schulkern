@@ -1,6 +1,6 @@
 // Style gate (FRONTEND-AND-UX §1; `npm run check:sheets -w frontend`): a page may use a class only where its stylesheet is loaded.
 // The sheets of angular.json (tokens, sk, app) are always there; every other sheet of src/styles is loaded by a route
-// (loadStyles in its resolve) or beside a dynamic import. The gate fails when
+// (loadStyles in its resolve), beside a dynamic import, or by the part itself that uses it. The gate fails when
 //   - a page uses a class of a sheet that neither its route nor a parent route in the same file loads;
 //   - two such sheets define the same class: the look would depend on the way through the app;
 //   - a rule of such a sheet names no class of its own, only classes of the sheets that are always there or plain tags
@@ -150,14 +150,16 @@ function check(page, got) {
     if (seen.has(path) || isRoutes(path)) return;
     seen.add(path);
     const file = read(path);
+    // A part that links its sheet itself (the calendar of ui/date-input.ts) needs none of its page.
+    const own = loaded(file, file.source);
     for (const [, name] of file.text.matchAll(/(?<![\w-])((?:sk|data)-[\w-]+)/g)) {
       const sheet = home.get(name);
-      if (sheet && !got.has(sheet)) missing.add(`${sheet} (${name})`);
+      if (sheet && !got.has(sheet) && !own.has(sheet)) missing.add(`${sheet} (${name})`);
     }
     for (const target of file.imports.values()) visit(target);
     // A part the page loads on demand: with the page's sheets and those loaded beside it.
     for (const { target, node } of file.dynamic) {
-      if (!seen.has(target)) check(target, new Set([...got, ...around(file, node)]));
+      if (!seen.has(target)) check(target, new Set([...got, ...own, ...around(file, node)]));
       seen.add(target);
     }
   };

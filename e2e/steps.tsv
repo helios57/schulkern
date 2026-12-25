@@ -105,6 +105,8 @@ UJ-01.S2	1	1C	1C.4	playwright
 UJ-01.S7	1	1C	1C.4	playwright
 UJ-01.E1	1	1C	1C.4	playwright
 UJ-01.E10	1	1C	1C.4	playwright
+UJ-13.S21	1	1C	1C.5	playwright
+UJ-17.S181	1	1C	1C.6	playwright
 UJ-17.S67	1	1D	1D.6	playwright
 UJ-17.E36	1	1D	1D.6	playwright
 UJ-19.S1	1	1D	1D.1	go
@@ -419,6 +421,9 @@ UJ-16.E32	2	2D	2D.25	playwright
 UJ-16.E33	2	2D	2D.25	playwright
 UJ-17.S85	2	2D	2D.26	playwright
 UJ-17.E66	2	2D	2D.26	playwright
+UJ-16.S95	2	2D	2D.27	playwright
+UJ-16.S96	2	2D	2D.27	playwright
+UJ-16.E85	2	2D	2D.27	go
 UJ-16.S9	2	2E	2E.1	playwright
 UJ-16.S10	2	2E	2E.1	playwright
 UJ-17.S42	2	2E	2E.1	playwright
@@ -470,6 +475,7 @@ UJ-16.E37	2	2E	2E.10	playwright
 UJ-17.S88	2	2E	2E.10	playwright
 UJ-17.E72	2	2E	2E.10	playwright
 UJ-17.E107	2	2E	2E.10	playwright
+UJ-11.S70	2	2E	2E.11	playwright
 UJ-02.E9	2	2F	2F.1	playwright
 UJ-16.E6	2	2F	2F.1	playwright
 UJ-16.E7	2	2F	2F.1	playwright
@@ -626,6 +632,7 @@ UJ-14.S42	2	2F	2F.32	playwright
 UJ-14.S43	2	2F	2F.32	playwright
 UJ-15.S70	2	2F	2F.32	playwright
 UJ-15.S71	2	2F	2F.32	playwright
+UJ-02.S119	2	2F	2F.33	playwright
 UJ-02.S8	2	2G	2G.1	playwright
 UJ-15.E11	2	2G	2G.1	playwright
 UJ-15.E13	2	2G	2G.1	playwright
@@ -1272,6 +1279,7 @@ UJ-17.E161	9	9B	9B.18	go
 UJ-17.E162	9	9B	9B.18	go
 UJ-17.E163	9	9B	9B.18	playwright
 UJ-17.E164	9	9B	9B.18	playwright
+UJ-17.S180	9	9B	9B.30	playwright
 UJ-06.S2	10	10A	10A.1	playwright
 UJ-06.E9	10	10A	10A.1	go
 UJ-06.E4	10	10A	10A.1	playwright

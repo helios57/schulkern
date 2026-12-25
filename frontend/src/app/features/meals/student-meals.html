@@ -185,6 +185,7 @@
     <form class="sk-ml-extra" (submit)="addExtra($event)">
       <sk-field [label]="i18n.t('meals.extra.date')" [error]="extraError()">
         <input
+          skDate
           skInput
           class="sk-num"
           type="text"
@@ -304,6 +305,7 @@
             @if (staff()) {
               <sk-field [label]="i18n.t('meals.end.day')" [help]="i18n.t('meals.end.help.staff')" [error]="endError()">
                 <input
+                  skDate
                   skInput
                   class="sk-num"
                   type="text"

@@ -9,6 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { DateDots } from '../../ui/date-input';
 import {
   GetLunchListResponse,
   LunchDay,
@@ -43,7 +44,7 @@ import { allergenName } from './menu-plan';
  */
 @Component({
   selector: 'sk-lunch-page',
-  imports: [Button, Chip, DailyTabs, Field, Icon, Input, PlaceFilter],
+  imports: [DateDots, Button, Chip, DailyTabs, Field, Icon, Input, PlaceFilter],
   templateUrl: './lunch.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

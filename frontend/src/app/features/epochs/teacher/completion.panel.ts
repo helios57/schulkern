@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { DateDots } from '../../../ui/date-input';
 import {
   CompletionEntryError,
   CompletionRow,
@@ -37,7 +38,7 @@ import { GoalsEditor } from './goals-editor';
  */
 @Component({
   selector: 'sk-completion-panel',
-  imports: [Chip, EffectLine, Field, GoalsEditor, Icon, Input],
+  imports: [DateDots, Chip, EffectLine, Field, GoalsEditor, Icon, Input],
   providers: [CompletionApi],
   templateUrl: './completion.panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

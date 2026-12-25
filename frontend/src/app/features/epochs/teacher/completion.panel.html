@@ -90,6 +90,7 @@
           <div class="sk-cmp-sheet" data-e2e="cmp.sheet.body">
             <sk-field [label]="i18n.t('epochs.cmp.assessed')" [error]="assessedError(r.studentId)">
               <input
+                skDate
                 skInput
                 type="date"
                 [value]="d.assessed"
@@ -150,6 +151,7 @@
                     [error]="upgradeOnError(r.studentId, ui)"
                   >
                     <input
+                      skDate
                       skInput
                       type="date"
                       [value]="u.on"

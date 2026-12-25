@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { DateDots } from '../../ui/date-input';
 import {
   MealBillingMode,
   MealDay,
@@ -53,7 +54,7 @@ const SHORT_LIST = 5;
  */
 @Component({
   selector: 'sk-student-meals',
-  imports: [Button, Chip, Field, Icon, Input, NgTemplateOutlet, NotServed, SaveNote],
+  imports: [DateDots, Button, Chip, Field, Icon, Input, NgTemplateOutlet, NotServed, SaveNote],
   templateUrl: './student-meals.html',
   host: { class: 'sk-vstack' },
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -10,6 +10,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { DateDots } from '../../ui/date-input';
 import {
   MealBillingMode,
   MealMenu,
@@ -56,7 +57,7 @@ import { NotServed } from './not-served';
  */
 @Component({
   selector: 'sk-meal-form',
-  imports: [Button, Field, Icon, Input, NotServed, SaveNote],
+  imports: [DateDots, Button, Field, Icon, Input, NotServed, SaveNote],
   templateUrl: './meal-form.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

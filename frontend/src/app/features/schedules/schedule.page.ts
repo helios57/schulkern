@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { DateDots } from '../../ui/date-input';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import type { MyChild } from '../../../gen/schulkern/core/v1/family';
@@ -55,7 +56,7 @@ const EFFECT_ICONS: Readonly<Record<string, IconName>> = { modules: 'overview', 
  */
 @Component({
   selector: 'sk-schedule-page',
-  imports: [Button, Chip, Field, HalfPick, HalfWeek, Icon, Input, RouterLink, BackLink],
+  imports: [DateDots, Button, Chip, Field, HalfPick, HalfWeek, Icon, Input, RouterLink, BackLink],
   templateUrl: './schedule.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -313,6 +313,19 @@ done
 
 rm "$T/node_modules"
 
+# --- the calendar at every date field (frontend/scripts/check-date-fields.mjs) --------------------
+DATES="$T/frontend/scripts/check-date-fields.mjs"
+must_pass "date fields" node "$DATES"
+AWAY=frontend/src/app/features/comm/away-card
+for planted in 's/skDate//|away-card\.html:[0-9]+: a date field without skDate' 's/<input/<input type="date"/;s/skDate//|a date field without skDate'; do
+  sed "${planted%%|*}" "$T/$AWAY.html" > "$T/away.planted" && mv "$T/away.planted" "$T/$AWAY.html"
+  must_fail "a date field without the calendar: ${planted%%|*}" "${planted#*|}" node "$DATES"
+  restore "$AWAY.html"
+done
+sed '/imports:/,/]/s/DateDots,//' "$T/$AWAY.ts" > "$T/away.planted" && mv "$T/away.planted" "$T/$AWAY.ts"
+must_fail "a template with skDate without its directive" 'away-card\.ts: a template with skDate' node "$DATES"
+restore "$AWAY.ts"
+
 # --- generated stylesheets (frontend/scripts/port-sk-css.mjs --check) ----------------------------
 must_pass "generated stylesheets" node "$T/frontend/scripts/port-sk-css.mjs" --check
 TOKENS=frontend/src/styles/tokens.css

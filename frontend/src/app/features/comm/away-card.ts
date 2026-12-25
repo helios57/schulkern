@@ -10,6 +10,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { DateDots } from '../../ui/date-input';
 import { GrpcError } from 'nggorpc';
 import { Absence, GetOutOfOfficeResponse } from '../../../gen/schulkern/comm/v1/messages';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
@@ -53,7 +54,7 @@ const NO_ERRORS: Readonly<Record<Part, string>> = { first: '', last: '', delegat
  */
 @Component({
   selector: 'sk-away-card',
-  imports: [Button, Field, Icon, Input],
+  imports: [DateDots, Button, Field, Icon, Input],
   providers: [MessagesApi],
   templateUrl: './away-card.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
