@@ -89,7 +89,7 @@ Every RPC belongs to one row of [PROFILES §3](../user-profiles/PROFILES.md). Th
 | `MealService.WaiveMeal`, the reduction of a plan | Meals: percentage reduction, *Kulanz* |
 | `MenuService.GetMenuWeek`, `SaveMenuWeek` | Meals: weekly menu |
 | `LoginsService.ListLogins`, `GetStudentLogins`, `RevealLogin` (whose, the service decides), `PrintLogins`, `GetLoginEntry`, `SaveLogins`, `SetLoginScope` (a teacher and the office) | Logins of the children for external services |
-| `LoginServicesService.ListLoginServices`, `SaveLoginService`, `DeleteLoginService` (school admin) | Logins: the services of the school |
+| `LoginServicesService.ListLoginServices`, `SaveLoginService`, `DeleteLoginService`, `SaveLoginSettings` (school admin) | Logins: the services of the school |
 | `LoginServicesService.ListLoginLog` (school admin and DPO) | Logins: the log |
 | `StaffMealService.GetMyStaffMeals`, `BookStaffMeals`, `CancelStaffMeal` (the caller's own) | Own staff meal and the meal of a guest |
 | `StaffMealService.SaveStaffSubscription`, and the three above with a `person_id` (secretary and school admin; the caller's own weekdays by the setting) | Lunch subscription of the staff: weekdays / single days |
@@ -121,7 +121,7 @@ Every RPC belongs to one row of [PROFILES §3](../user-profiles/PROFILES.md). Th
 | `MasterDataService.SaveClass`, `ArchiveClass`, `RestoreClass` (school admin only) | Classes in the settings; Klassen und Coaches |
 | `MasterDataService.SetStudentLevel` | A student's level by hand from a day of the school year on |
 | `MasterDataService.SetStudentClass` | A student's real grade and class by hand from today on |
-| `MasterDataService.SetCoachDeputy` (coach, deputy, first and last day; with the ID of an existing one it changes it), `RemoveCoachDeputy` | Appoint a deputy for a coach for a date range |
+| `MasterDataService.SetCoachDeputy` (coach, deputy, first and last day, all or single coachees, whether the families are told; with the ID of an existing one it changes it), `RemoveCoachDeputy`, `GetOwnDeputies` (a coach her own) | Appoint a deputy for a coach for a date range |
 | `MasterDataService` (guardian links and flags, lock and unlock); `StaffService` (own file `staff.proto`: `GetStaffStanding`, `OpenStaffRecovery`, `ApproveStaffRecovery`, `DeclineStaffRecovery`, `WithdrawStaffRecovery`, `PreviewStaffExit`, `PlanStaffExit`, `LiftStaffExit`, `CompleteStaffHandover`) | Roles, staff lifecycle, guardian links and flags, account locks |
 | `PickupService.ListPickupRestrictions` (the secretary reads), `SavePickupRestriction` (`FAILED_PRECONDITION` `similar_person` until the caller says whether an account with the name is the person), `EndPickupRestriction` (also `mistaken` with a reason), `FindPickupPersons` (school admin; own file `pickup.proto`; fewer days and the end ask for the step-up; `LinkGuardian` and `CreateStaff` answer `restricted_person` until the warning is confirmed) | Pickup restriction (court or KESB): record, change, end |
 | `PickupService.GetPickupList` (care staff, secretary, school admin) | Pickup verification & restrictions |

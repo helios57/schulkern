@@ -2,6 +2,20 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-25: notices, the menu, who is free, deputies, slips and the calendar (issues 509, 504, 514, 519, 398 and a part of 521)
+
+A notice opens as a page of its own with the whole text and one button that says where it leads; the page it leads to has the arrow back to the same place in the list. Unread notices stand in bold. The email about one notice leads to its page.
+
+The menu beside the page is as wide as its longest entry, and a handle at its right edge makes it wider or narrower, down to the icons alone.
+
+*Frei* in the timetable of all offerings counts only children who are at the school in that half-day by their half-days.
+
+A coach enters, changes and ends her own deputy, for all or for single coachees; the families are told only when somebody chooses it, and then see at their child who stands in (migration 0493). The deputy does everything the coach may, the important information and the rest of the health tier included.
+
+Guardians with custody print the slip with the logins of their own child. A school can keep only changes in the log of the logins (migration 0492); the demo does.
+
+A click on any date field opens a calendar; typing stays.
+
 ## 2026-12-25: the form of the families (issue 490, wish 450)
 
 The school admin puts *Organisatorisches* together for each level: which blocks, in which order, and blocks of the school's own with text, number, yes or no and choice. A guardian finds it on the start page filled with what the school knows, corrects field by field, goes on later, and confirms. The office sees old and new side by side and takes each field over or declines it with a reason; half-days and lunch begin with the new school year or on a day it chooses. The other parent reads what changes (migrations 0491 and 0530).
