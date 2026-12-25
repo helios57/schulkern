@@ -35,6 +35,7 @@ import {
   taskDraft,
   up,
   withTask,
+  withoutDecided,
   wrongIn,
 } from './draft';
 import { WeekPlansApi, dayOf, reasonOf } from './weekplans.api';
@@ -279,7 +280,17 @@ export class WeekPlanFormPage {
     }
   }
 
+  /**
+   * *Neuen Stand laden*. When somebody saved this very plan, her form begins anew. When only an open task was decided meanwhile, what she typed stays and that
+   * task goes out of it; one she has rewritten stays as a task of its own.
+   */
   protected renew(): Promise<void> {
-    return this.stale.reload(() => this.load());
+    return this.stale.reload(async () => {
+      const [draft, before] = [this.draft(), this.start()];
+      const start = await this.api.start(this.student, this.planId, this.week);
+      if (!draft || start.plan?.rowVersion !== before?.plan?.rowVersion) return this.load();
+      this.start.set(start);
+      this.draft.set(withoutDecided(draft, before?.open ?? [], start.open));
+    });
   }
 }

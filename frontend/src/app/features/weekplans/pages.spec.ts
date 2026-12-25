@@ -201,6 +201,24 @@ describe('the form of a week plan', () => {
     expect(page.all('planform.open.task')).toHaveLength(1);
   });
 
+  it('keeps what was typed when an open task was decided meanwhile, and takes only that task out', async () => {
+    const save = vi.fn(() => refused(GrpcStatus.ABORTED, 'stale'));
+    const starts = [start, { ...start, open: [] }];
+    const page = await render(
+      WeekPlanFormPage,
+      { start: () => Promise.resolve(starts.shift()!), save },
+      { student: 'nora' },
+    );
+    await page.click('planform.start.template');
+    await page.click('planform.open.take');
+    await page.click('planform.task.add');
+    await page.type('planform.task.text', 'Gedicht', 1);
+    await page.click('planform.release');
+    expect(page.all('planform.task.text')).toHaveLength(2);
+    await page.click('planform.refused.reload');
+    expect(page.all('planform.task.text').map((i) => (i as HTMLInputElement).value)).toEqual(['Gedicht']);
+  });
+
   it('is for the week of the address, and says of which plan an open task is', async () => {
     const begin = vi.fn(() => Promise.resolve(start));
     const page = await render(WeekPlanFormPage, { start: begin }, { student: 'nora', query: { week: '2027-01-04' } });
@@ -266,9 +284,16 @@ describe('the overview of the week plans', () => {
 
   it('a new plan is for the week she looks at', async () => {
     const rows = [{ studentId: 'a', name: 'Leo K.', canEdit: true }];
-    const missing = Promise.resolve(ListWeekPlansResponse.fromPartial({ ...list, rows }));
+    const missing = Promise.resolve(ListWeekPlansResponse.fromPartial({ ...list, firstDay: day(4), rows }));
     const page = await render(WeekPlansPage, { list: () => missing }, { query: { week: '2027-01-04' } });
     expect(page.all('weekplans.row.new')[0]!.getAttribute('href')).toBe('/week-plans/child/a/form?week=2027-01-04');
+  });
+
+  it('a new plan is for this week while she has not leafed', async () => {
+    const rows = [{ studentId: 'a', name: 'Leo K.', canEdit: true }];
+    const missing = Promise.resolve(ListWeekPlansResponse.fromPartial({ ...list, rows }));
+    const page = await render(WeekPlansPage, { list: () => missing });
+    expect(page.all('weekplans.row.new')[0]!.getAttribute('href')).toBe('/week-plans/child/a/form?week=2027-01-11');
   });
 
   it('reads the week of the address', () => {

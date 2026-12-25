@@ -179,3 +179,24 @@ func TestSave_aTakenTaskThatIsGone(t *testing.T) {
 	same(t, "where they come from", s.text(`SELECT count(taken_from)::text FROM week_plan_tasks WHERE plan_id = $1::uuid`, next.PlanId), "0")
 	same(t, "the learning goal", s.read(lukas, s.norah, next.PlanId).Plan.Areas[0].Tasks[0].Goal, "vortragen")
 }
+
+// Two forms were open, or the child was faster: a task that somebody decided about meanwhile is not taken over a second time, and nothing is saved.
+func TestSave_aTakenTaskThatWasDecided(t *testing.T) {
+	s := newSite(t)
+	lukas, karin := s.as("Lukas Meier"), s.as("Karin Tobler")
+	plan, err := s.write(lukas, s.leo, "2027-01-04", "2027-01-08", true, area("Rechnen", "Brüche", "Einmaleins", "Uhr"))
+	s.ok(err)
+	tasks := s.read(lukas, s.leo, plan.PlanId).Plan.Areas[0].Tasks
+	take := func(ctx context.Context, first, last string, n int, leftOut ...string) error {
+		_, err := s.svc.SaveWeekPlan(ctx, &weekplansv1.SaveWeekPlanRequest{IdempotencyKey: key(), StudentId: s.leo, FirstDay: day(first), LastDay: day(last), LeftOut: leftOut,
+			Areas: []*weekplansv1.NewWeekPlanArea{{Name: "Rechnen", Tasks: []*weekplansv1.NewWeekPlanTask{{Text: tasks[n].Text, TakenFrom: tasks[n].Id}}}}})
+		return err
+	}
+	_, err = s.svc.TickWeekPlanTask(lukas, &weekplansv1.TickWeekPlanTaskRequest{IdempotencyKey: key(), TaskId: tasks[0].Id, Done: true})
+	s.ok(err)
+	s.want("ticked off meanwhile", take(lukas, "2027-01-11", "2027-01-15", 0), codes.Aborted, "stale")
+	s.ok(take(lukas, "2027-01-11", "2027-01-15", 1, tasks[2].Id))
+	s.want("taken over by another form", take(karin, "2027-01-18", "2027-01-22", 1), codes.Aborted, "stale")
+	s.want("left out by another form", take(karin, "2027-01-18", "2027-01-22", 2), codes.Aborted, "stale")
+	same(t, "the plans", s.text(`SELECT count(*)::text FROM week_plans WHERE student_id = $1::uuid`, s.leo), "2")
+}

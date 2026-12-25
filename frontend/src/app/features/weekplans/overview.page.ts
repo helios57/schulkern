@@ -111,6 +111,11 @@ export class WeekPlansPage {
     }
   }
 
+  /** The week on the screen, for the form of a new plan: also while she has not leafed. */
+  protected weekShown(d: ListWeekPlansResponse): string {
+    return isoOf(d.firstDay!, 0);
+  }
+
   protected title(d: ListWeekPlansResponse): string {
     return this.i18n.t('weekplans.week', { first: numericDate(d.firstDay), last: numericDate(d.lastDay) });
   }

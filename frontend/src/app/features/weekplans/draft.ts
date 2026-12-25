@@ -2,6 +2,7 @@ import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import type {
   GetWeekPlanStartResponse,
   NewWeekPlanArea,
+  OpenWeekPlanTask,
   WeekPlan,
   WeekPlanTask,
 } from '../../../gen/schulkern/weekplans/v1/weekplans';
@@ -131,6 +132,28 @@ export function withTask(d: PlanDraft, area: string, task: TaskDraft): PlanDraft
   const found = at >= 0 ? at : area ? -1 : 0;
   if (found < 0 || d.areas.length === 0) return { ...d, areas: [...d.areas, newArea(area, [task])] };
   return { ...d, areas: d.areas.map((a, i) => (i === found ? { ...a, tasks: [...a.tasks, task] } : a)) };
+}
+
+/** What a task says, without the keys of the form. */
+const saysOfTask = (t: TaskDraft): string =>
+  JSON.stringify({ ...t, key: 0, steps: t.steps.map((s) => ({ ...s, key: 0 })) });
+
+/** The draft without the tasks taken over that are not open any more; one whose words she has changed stays, as a task of its own. */
+export function withoutDecided(
+  d: PlanDraft,
+  before: readonly OpenWeekPlanTask[],
+  now: readonly OpenWeekPlanTask[],
+): PlanDraft {
+  const open = new Set(now.map((o) => o.task!.id));
+  const words = new Map(before.map((o) => [o.task!.id, saysOfTask(taskDraft(o.task!, 'taken'))]));
+  const gone = (t: TaskDraft) => !!t.takenFrom && !open.has(t.takenFrom);
+  const areas = d.areas.map((a) => ({
+    ...a,
+    tasks: a.tasks
+      .filter((t) => !gone(t) || words.get(t.takenFrom) !== saysOfTask(t))
+      .map((t) => (gone(t) ? { ...t, takenFrom: '' } : t)),
+  }));
+  return { ...d, areas };
 }
 
 /** An empty line says nothing; one with a detail needs its text. */

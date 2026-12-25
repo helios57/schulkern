@@ -373,19 +373,25 @@ func writeAreas(ctx context.Context, tx pgx.Tx, studentID, planID string, areas 
 }
 
 // writeTask saves a task of the coach with its steps. A task of a plan before that was the child's own stays one of hers; one
-// that is gone meanwhile, because she removed it, is saved as a new one: nothing the coach typed is lost.
+// that is gone meanwhile, because she removed it, is saved as a new one: nothing the coach typed is lost. One that was decided since the form was opened, because
+// she ticked it off or another plan took it over or left it out, is refused: each task comes once (openTasks).
 func writeTask(ctx context.Context, tx pgx.Tx, studentID, planID, areaID string, place int, t *weekplansv1.NewWeekPlanTask) error {
 	fail := func(err error) error { return fmt.Errorf("weekplans: saving a task: %w", err) }
 	id := t.Id
 	if id == "" {
-		own, from := false, t.TakenFrom
+		own, decided, from := false, false, t.TakenFrom
 		if from != "" {
-			err := tx.QueryRow(ctx, `SELECT t.own FROM week_plan_tasks t JOIN week_plans p USING (plan_id) WHERE t.task_id = $1::uuid AND p.student_id = $2::uuid AND p.plan_id <> $3::uuid`,
-				from, studentID, planID).Scan(&own)
+			err := tx.QueryRow(ctx, `
+				SELECT t.own, t.done_at IS NOT NULL OR EXISTS (SELECT 1 FROM week_plan_tasks n WHERE n.taken_from = t.task_id)
+				       OR EXISTS (SELECT 1 FROM week_plans n WHERE n.student_id = p.student_id AND n.plan_id <> $3::uuid AND t.task_id = ANY (n.left_out))
+				FROM week_plan_tasks t JOIN week_plans p USING (plan_id) WHERE t.task_id = $1::uuid AND p.student_id = $2::uuid AND p.plan_id <> $3::uuid`,
+				from, studentID, planID).Scan(&own, &decided)
 			if errors.Is(err, pgx.ErrNoRows) {
 				from = ""
 			} else if err != nil {
 				return fail(err)
+			} else if decided {
+				return command.Stale()
 			}
 		}
 		if err := tx.QueryRow(ctx, `
