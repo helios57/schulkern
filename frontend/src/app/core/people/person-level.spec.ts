@@ -36,6 +36,9 @@ describe('the enrolments that stay after a level was changed', () => {
           ],
         },
       }),
+      ListYearStudents: () => {
+        throw new GrpcError(GrpcStatus.NOT_FOUND, 'year'); // no school year is in preparation
+      },
       SetStudentLevel: (request) => {
         // The question before the save gets no answer.
         if ((request as SetStudentLevelRequest).preview) throw new GrpcError(GrpcStatus.UNAVAILABLE, 'gone');

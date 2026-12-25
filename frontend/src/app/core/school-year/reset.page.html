@@ -1,0 +1,66 @@
+@if (failed()) {
+  <p class="sk-error" role="alert">{{ i18n.t('schoolyear.loadFailed') }}</p>
+}
+@if (year(); as y) {
+  @if (counts(); as c) {
+    <header class="sk-pagehead">
+      <div class="sk-vstack sk-vstack--tight">
+        <a sk-back skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/school-year">{{
+          i18n.t('schoolyear.title', { year: y.name })
+        }}</a>
+        <h1 class="sk-h1 sk-m0">{{ i18n.t('schoolyear.reset.title') }}</h1>
+      </div>
+    </header>
+    <section class="sk-card sk-vstack sk-sy-narrow" aria-labelledby="sy-goes">
+      <h2 class="sk-h3 sk-m0" id="sy-goes">{{ i18n.t('schoolyear.reset.goes') }}</h2>
+      <ul class="sk-sy-points" data-e2e="schoolyear.reset.goes">
+        @if (c.choices + c.moves + c.classes === 0) {
+          <li>{{ i18n.t('schoolyear.reset.nothing') }}</li>
+        }
+        @if (c.choices) {
+          <li>{{ i18n.t('schoolyear.reset.choices', { n: c.choices }) }}</li>
+        }
+        @if (c.moves) {
+          <li>{{ i18n.t('schoolyear.reset.moves', { n: c.moves }) }}</li>
+        }
+        @if (c.classes) {
+          <li>{{ i18n.t('schoolyear.reset.classes', { n: c.classes }) }}</li>
+        }
+      </ul>
+      <h2 class="sk-h3 sk-m0">{{ i18n.t('schoolyear.reset.stays') }}</h2>
+      <ul class="sk-sy-points" data-e2e="schoolyear.reset.stays">
+        <li>{{ i18n.t('schoolyear.reset.planned', { year: y.name }) }}</li>
+        @if (c.entries) {
+          <li>{{ i18n.t('schoolyear.reset.entries', { n: c.entries }) }}</li>
+        }
+      </ul>
+      @if (problem()) {
+        <p class="sk-error sk-m0" role="alert" data-e2e="schoolyear.problem">{{ problem() }}</p>
+      }
+      <div class="sk-actions sk-sy-end">
+        <a skButton routerLink="/school-year">{{ i18n.t('schoolyear.cancel') }}</a>
+        <button skButton variant="danger" [disabled]="saving()" (click)="reset()" data-e2e="schoolyear.reset.confirm">
+          {{ i18n.t('schoolyear.reset.do') }}
+        </button>
+      </div>
+    </section>
+    <section class="sk-card sk-vstack sk-sy-narrow" aria-labelledby="sy-remove">
+      <h2 class="sk-h3 sk-m0" id="sy-remove">{{ i18n.t('schoolyear.remove.title') }}</h2>
+      @if (c.removable) {
+        <p class="sk-sm sk-m0">{{ i18n.t('schoolyear.remove.text', { year: y.name }) }}</p>
+        <button
+          skButton
+          variant="danger"
+          class="sk-self-start"
+          [disabled]="saving()"
+          (click)="remove()"
+          data-e2e="schoolyear.remove"
+        >
+          {{ i18n.t('schoolyear.remove.do', { year: y.name }) }}
+        </button>
+      } @else {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="schoolyear.remove.not">{{ i18n.t('schoolyear.remove.not') }}</p>
+      }
+    </section>
+  }
+}

@@ -32,6 +32,7 @@ import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
+import { YearCard } from '../school-year/year-card';
 import {
   FIELD_KEYS,
   STATUS,
@@ -75,6 +76,7 @@ import { StudentLevelPanel } from './student-level';
   selector: 'sk-person-page',
   imports: [
     RouterLink,
+    YearCard,
     Button,
     Chip,
     Icon,

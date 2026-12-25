@@ -1,0 +1,206 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { GrpcError, GrpcStatus } from 'nggorpc';
+import { ListYearStudentsResponse, YearStudent, YearStudentSave } from '../../../gen/schulkern/core/v1/school_year';
+import { Button } from '../../ui/button';
+import { Chip } from '../../ui/chip';
+import { Field, Input } from '../../ui/field';
+import { Icon } from '../../ui/icon';
+import { I18n, I18nKey } from '../i18n/i18n';
+import { checked, gradeLabel, value } from '../people/labels';
+import { KEEP, NONE, SHOWS, Show, Step, choiceOf, draftOf, filtered, inYear, marks, stepped } from './children';
+import { SchoolYearApi } from './school-year.api';
+
+const SHOW_KEYS: Record<Show, I18nKey> = {
+  all: 'schoolyear.show.all',
+  noClass: 'schoolyear.show.noClass',
+  noCoach: 'schoolyear.show.noCoach',
+  hand: 'schoolyear.show.hand',
+  changed: 'schoolyear.show.changed',
+  enters: 'schoolyear.show.enters',
+  goes: 'schoolyear.show.goes',
+  repeats: 'schoolyear.show.repeats',
+  level: 'schoolyear.show.level',
+};
+
+const untouched = (): Step => ({ classId: KEEP, coach: KEEP, stays: 'keep' });
+
+/**
+ * *Kinder* of a school year in preparation (board YearStudents, slice 11A.2b; UJ-07.S20, S21): search and filters, what stands by hand, and one step
+ * for many ticked children, which goes back with one click as long as nobody else changed one of them.
+ */
+@Component({
+  selector: 'sk-year-children-page',
+  imports: [RouterLink, Button, Chip, Field, Input, Icon],
+  templateUrl: './children.page.html',
+  host: { class: 'sk-page' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class YearChildrenPage {
+  protected readonly i18n = inject(I18n);
+  protected readonly api = inject(SchoolYearApi);
+  protected readonly value = value;
+  protected readonly checked = checked;
+  protected readonly marks = marks;
+  protected readonly none = NONE;
+  protected readonly keep = KEEP;
+  protected readonly shows = SHOWS.map((id) => ({ id, key: SHOW_KEYS[id] }));
+
+  protected readonly data = signal<ListYearStudentsResponse | null>(null);
+  protected readonly failed = signal(false);
+  /** No year is in preparation. */
+  protected readonly gone = signal(false);
+
+  protected readonly query = signal('');
+  protected readonly className = signal('');
+  protected readonly show = signal<Show>('all');
+  protected readonly picked = signal<ReadonlySet<string>>(new Set());
+  protected readonly editing = signal(false);
+  protected readonly step = signal<Step>(untouched());
+  protected readonly saving = signal(false);
+  protected readonly problem = signal('');
+
+  protected readonly list = computed(() =>
+    filtered(this.data()?.students ?? [], this.query(), this.className(), this.show()),
+  );
+  /** Only what the list shows can be ticked, so a step never changes a child nobody sees. */
+  protected readonly chosen = computed(() => this.list().filter((s) => this.picked().has(s.studentId)));
+  protected readonly allPicked = computed(() => this.list().length > 0 && this.chosen().length === this.list().length);
+  protected readonly names = computed(() =>
+    this.chosen()
+      .map((s) => `${s.firstName} ${s.lastName}`)
+      .join(', '),
+  );
+  protected readonly idle = computed(() => {
+    const s = this.step();
+    return s.classId === KEEP && s.coach === KEEP && s.stays === 'keep';
+  });
+  protected readonly count = computed(() => {
+    const here = this.list().filter(inYear).length;
+    const goes = this.list().length - here;
+    return goes
+      ? this.i18n.t('schoolyear.children.countGoes', { n: here, goes })
+      : this.i18n.t('schoolyear.children.count', { n: here });
+  });
+
+  constructor() {
+    // The overview leads here with a filter of its own.
+    const asked = inject(ActivatedRoute).snapshot.queryParamMap.get('show');
+    if (SHOWS.includes(asked as Show)) this.show.set(asked as Show);
+    effect(() => {
+      this.api.changes();
+      untracked(() => void this.load());
+    });
+  }
+
+  protected meta(s: YearStudent): string {
+    const n = s.next!;
+    if (!inYear(s))
+      return this.i18n.t('schoolyear.child.today', {
+        place: [gradeLabel(this.i18n, s.today?.grade ?? n.grade), s.today?.className].filter(Boolean).join(', '),
+      });
+    return [
+      gradeLabel(this.i18n, n.grade),
+      n.className || this.i18n.t('schoolyear.group.open'),
+      n.coachName || this.i18n.t('schoolyear.child.noCoach'),
+    ].join(' · ');
+  }
+
+  protected setShow(v: string): void {
+    this.show.set(v as Show);
+  }
+
+  protected toggle(id: string, on: boolean): void {
+    this.picked.update((p) => {
+      const next = new Set(p);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+
+  protected toggleAll(on: boolean): void {
+    this.picked.set(new Set(on ? this.list().map((s) => s.studentId) : []));
+  }
+
+  protected edit(): void {
+    this.step.set(untouched());
+    this.problem.set('');
+    this.editing.set(true);
+  }
+
+  protected setStep(patch: Partial<Step>): void {
+    this.step.update((s) => ({ ...s, ...patch }));
+  }
+
+  protected setStays(v: string): void {
+    this.setStep({ stays: v as Step['stays'] });
+  }
+
+  protected async apply(): Promise<void> {
+    const children = this.chosen();
+    const step = this.step();
+    await this.save(
+      children.map((s) => ({ studentId: s.studentId, version: s.version, choice: stepped(s, step) })),
+      children,
+      this.i18n.t('schoolyear.children.saved', { n: children.length }),
+    );
+  }
+
+  protected async takeBack(): Promise<void> {
+    const undo = this.api.undo();
+    if (undo) await this.save(undo.saves, [], this.i18n.t('schoolyear.children.back'));
+  }
+
+  /** Saves a step and remembers how the children stood before, so one click brings them back. */
+  private async save(saves: YearStudentSave[], before: readonly YearStudent[], text: string): Promise<void> {
+    if (this.saving() || saves.length === 0) return;
+    this.saving.set(true);
+    this.problem.set('');
+    try {
+      const saved = await this.api.save(this.data()!.yearId, saves);
+      const versions = new Map(saved.map((v) => [v.studentId, v.version]));
+      this.api.undo.set({
+        text,
+        saves: before.map((s) => ({
+          studentId: s.studentId,
+          version: versions.get(s.studentId) ?? 0n,
+          choice: choiceOf(draftOf(s), s),
+        })),
+      });
+      this.editing.set(false);
+      this.picked.set(new Set());
+      await this.load();
+    } catch (error) {
+      console.warn('the children were not saved', error);
+      if (error instanceof GrpcError && error.code === GrpcStatus.ABORTED) {
+        this.api.undo.set(null);
+        await this.load();
+        this.problem.set(this.i18n.t('schoolyear.children.stale'));
+      } else {
+        this.problem.set(this.i18n.t('schoolyear.notSaved'));
+      }
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  private last = 0;
+  private async load(): Promise<void> {
+    const mine = ++this.last;
+    try {
+      const data = await this.api.students();
+      if (mine !== this.last) return; // a newer answer is on its way
+      this.data.set(data);
+      this.gone.set(false);
+      this.failed.set(false);
+    } catch (error) {
+      if (mine !== this.last) return;
+      if (error instanceof GrpcError && error.code === GrpcStatus.NOT_FOUND) this.gone.set(true);
+      else {
+        console.warn('the children did not load', error);
+        this.failed.set(true);
+      }
+    }
+  }
+}

@@ -1,0 +1,164 @@
+<sk-leave />
+@if (failed()) {
+  <p class="sk-error" role="alert">{{ i18n.t('schoolyear.loadFailed') }}</p>
+}
+@if (data(); as d) {
+  <header class="sk-pagehead">
+    <div class="sk-vstack sk-vstack--tight">
+      <a sk-back skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/school-year/children">{{
+        i18n.t('schoolyear.children.title', { year: d.yearName })
+      }}</a>
+      <h1 class="sk-h1 sk-m0">{{ i18n.t('schoolyear.new.title', { year: d.yearName }) }}</h1>
+    </div>
+  </header>
+
+  <form class="sk-form" [attr.inert]="saving() ? '' : null" novalidate (submit)="$event.preventDefault(); save()">
+    <section class="sk-card sk-vstack" aria-labelledby="sy-new-child">
+      <h2 class="sk-h3 sk-m0" id="sy-new-child">{{ i18n.t('schoolyear.new.child') }}</h2>
+      <div class="sk-fieldrow">
+        <sk-field [label]="i18n.t('people.field.firstName')" [error]="problems().first">
+          <input
+            skInput
+            type="text"
+            autocomplete="off"
+            [value]="form().first"
+            (input)="set({ first: value($event) })"
+            data-e2e="schoolyear.new.first"
+          />
+        </sk-field>
+        <sk-field [label]="i18n.t('people.field.lastName')" [error]="problems().last">
+          <input
+            skInput
+            type="text"
+            autocomplete="off"
+            [value]="form().last"
+            (input)="set({ last: value($event) })"
+            data-e2e="schoolyear.new.last"
+          />
+        </sk-field>
+      </div>
+      <div class="sk-fieldrow">
+        <sk-field
+          [label]="i18n.t('people.field.birthDate')"
+          [help]="i18n.t('people.new.dateHelp')"
+          [error]="problems().birth"
+        >
+          <input
+            skInput
+            skDate
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            [placeholder]="i18n.t('people.new.datePlaceholder')"
+            [value]="form().birth"
+            (input)="set({ birth: value($event) })"
+            data-e2e="schoolyear.new.birth"
+          />
+        </sk-field>
+        <sk-field
+          [label]="i18n.t('schoolyear.new.day')"
+          [help]="i18n.t('schoolyear.new.dayHelp')"
+          [error]="problems().day"
+        >
+          <input
+            skInput
+            skDate
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            [placeholder]="i18n.t('people.new.datePlaceholder')"
+            [value]="form().day"
+            (input)="set({ day: value($event) })"
+            data-e2e="schoolyear.new.day"
+          />
+        </sk-field>
+      </div>
+      <div class="sk-fieldrow">
+        <sk-field [label]="i18n.t('people.field.grade')" [error]="problems().grade">
+          <select skInput (change)="set({ grade: value($event) })" data-e2e="schoolyear.new.grade">
+            <option value="" [selected]="form().grade === ''">{{ i18n.t('people.new.choose') }}</option>
+            @for (g of grades; track g) {
+              <option [value]="g" [selected]="form().grade === `${g}`">{{ gradeLabel(g) }}</option>
+            }
+          </select>
+        </sk-field>
+        <sk-field [label]="i18n.t('people.field.class')">
+          <select skInput (change)="set({ classId: value($event) })" data-e2e="schoolyear.new.class">
+            <option value="" [selected]="form().classId === ''">{{ i18n.t('schoolyear.class.open') }}</option>
+            @for (c of d.classes; track c.id) {
+              <option [value]="c.id" [selected]="form().classId === c.id">{{ c.name }}</option>
+            }
+          </select>
+        </sk-field>
+      </div>
+      <div class="sk-fieldrow">
+        <sk-field [label]="i18n.t('people.field.coach')">
+          <select skInput (change)="set({ coach: value($event) })" data-e2e="schoolyear.new.coach">
+            <option value="" [selected]="form().coach === ''">{{ i18n.t('schoolyear.coach.classTeacher') }}</option>
+            @for (c of d.coaches; track c.id) {
+              <option [value]="c.id" [selected]="form().coach === c.id">{{ c.name }}</option>
+            }
+          </select>
+        </sk-field>
+        <sk-field [label]="i18n.t('people.field.language')">
+          <select skInput (change)="set({ locale: value($event) })" data-e2e="schoolyear.new.language">
+            @for (l of languages(); track l.locale) {
+              <option [value]="l.locale" [selected]="form().locale === l.locale">{{ i18n.t(l.key) }}</option>
+            }
+          </select>
+        </sk-field>
+      </div>
+    </section>
+
+    <section class="sk-card sk-vstack" aria-labelledby="sy-new-guardian">
+      <h2 class="sk-h3 sk-m0" id="sy-new-guardian">{{ i18n.t('schoolyear.new.guardian') }}</h2>
+      <p class="sk-help sk-m0">{{ i18n.t('schoolyear.new.guardianHelp') }}</p>
+      <div class="sk-fieldrow">
+        <sk-field [label]="i18n.t('people.field.firstName')" [error]="problems().gFirst">
+          <input
+            skInput
+            type="text"
+            autocomplete="off"
+            [value]="form().gFirst"
+            (input)="set({ gFirst: value($event) })"
+            data-e2e="schoolyear.new.gFirst"
+          />
+        </sk-field>
+        <sk-field [label]="i18n.t('people.field.lastName')" [error]="problems().gLast">
+          <input
+            skInput
+            type="text"
+            autocomplete="off"
+            [value]="form().gLast"
+            (input)="set({ gLast: value($event) })"
+            data-e2e="schoolyear.new.gLast"
+          />
+        </sk-field>
+      </div>
+      <sk-field [label]="i18n.t('people.field.email')" [error]="problems().gEmail">
+        <input
+          skInput
+          type="email"
+          inputmode="email"
+          autocomplete="off"
+          [value]="form().gEmail"
+          (input)="set({ gEmail: value($event) })"
+          data-e2e="schoolyear.new.gEmail"
+        />
+      </sk-field>
+    </section>
+
+    <div class="sk-row sk-row--info sk-sy-note" role="note" data-e2e="schoolyear.new.later">
+      <sk-icon name="lock" /><span class="sk-grow">{{ later() }}</span>
+    </div>
+    @if (problem()) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="schoolyear.problem">{{ problem() }}</p>
+    }
+    <div class="sk-actions sk-sy-end">
+      <a skButton routerLink="/school-year/children">{{ i18n.t('schoolyear.cancel') }}</a>
+      <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="schoolyear.new.save">
+        {{ i18n.t('schoolyear.new.save') }}
+      </button>
+    </div>
+  </form>
+}

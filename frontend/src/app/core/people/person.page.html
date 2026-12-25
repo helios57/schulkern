@@ -304,6 +304,7 @@
 
       @if (student()) {
         <sk-contact-persons [studentId]="p.id" />
+        <sk-year-card [studentId]="p.id" />
         <sk-health-slot [studentId]="p.id" />
         <sk-report-slot [studentId]="p.id" />
       }

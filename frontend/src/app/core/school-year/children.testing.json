@@ -1,0 +1,5 @@
+{
+  "place": { "className": "Basisstufe", "levelName": "Primarschule", "coachName": "Miriam Hofer" },
+  "today": { "levelName": "Kindergarten" },
+  "child": { "firstName": "Mara", "lastName": "Egli" }
+}

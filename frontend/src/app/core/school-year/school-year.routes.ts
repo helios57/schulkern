@@ -29,6 +29,19 @@ export const schoolYearRoutes: Routes = [
         canDeactivate: [mayLeave],
         loadComponent: () => import('./school-year.page').then((m) => m.SchoolYearPage),
       },
+      { path: 'children', loadComponent: () => import('./children.page').then((m) => m.YearChildrenPage) },
+      {
+        path: 'children/new',
+        canDeactivate: [mayLeave],
+        loadComponent: () => import('./child-new.page').then((m) => m.YearChildNewPage),
+      },
+      {
+        path: 'children/:id',
+        canDeactivate: [mayLeave],
+        loadComponent: () => import('./child.page').then((m) => m.YearChildPage),
+      },
+      // Only the school admin starts again; the server refuses everybody else.
+      { path: 'reset', loadComponent: () => import('./reset.page').then((m) => m.YearResetPage) },
     ],
   },
 ];
