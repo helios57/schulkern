@@ -53,7 +53,7 @@ func (s *Service) UseOverrides(reg *override.Registry) *Service {
 				return nil, err
 			}
 			// The coach's deputy of the day decides as the coach does (slice 2D.19).
-			deputy, err := deputyOf(ctx, db, now, coach)
+			deputy, err := deputyOf(ctx, db, now, coach, r.StudentID)
 			if deputy == "" || err != nil {
 				return []string{coach}, err
 			}

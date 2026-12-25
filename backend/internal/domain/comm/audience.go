@@ -108,8 +108,8 @@ func (s *Service) mayWriteTo(ctx context.Context, db querier, p session.Principa
 	return denied("audience")
 }
 
-// ownStudents are the children a teacher writes to one by one: her own coachees, those of the classes she is the class teacher of and the
-// participants of her offerings. A deputy decides for the coachees of a colleague, but she does not write to them as if they were hers.
+// ownStudents are the children a teacher writes to one by one: her own coachees, those of a coach she stands in for today, those of the
+// classes she is the class teacher of and the participants of her offerings. *Meine Coachees* are her own alone.
 func (s *Service) ownStudents(ctx context.Context, db querier, day time.Time, userID string) ([]string, error) {
 	own, err := people.OwnCoachees(ctx, db, day, userID)
 	if err != nil {
@@ -123,6 +123,15 @@ func (s *Service) ownStudents(ctx context.Context, db querier, day time.Time, us
 	groups, err := s.People.Taught(ctx, db, day, userID)
 	for _, g := range groups {
 		class = append(class, g.Students...)
+	}
+	if err != nil {
+		return nil, err
+	}
+	rel, err := people.CoachRelationsAt(ctx, db, day, dayOf(s.Clock.Now()), userID)
+	for id := range rel.Coachees {
+		if !slices.Contains(own, id) {
+			own = append(own, id)
+		}
 	}
 	return append(own, class...), err
 }

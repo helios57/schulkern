@@ -922,3 +922,39 @@ func TestImportantInfo_coachBetweenTwoYears(t *testing.T) {
 		t.Errorf("once the year is settled: %v", got)
 	}
 }
+
+// UJ-16.E85, issue #519: whoever stands in for the coach at Leo opens his card and reads and changes his important information during her days, of no
+// other coachee, and nothing once a pickup restriction of Leo names her. Who may enter a deputy is people.TestCoachDeputy_byTheCoach.
+// @UJ-16.E85
+func TestImportantInfo_deputy(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	ruth, mael := s.as("Ruth Ammann"), s.student("Mael", "Wyss")
+	denied := func(what, child string) {
+		t.Helper()
+		_, err := s.enter(ruth, child, 0, info)
+		want(t, what+", the text", err, codes.PermissionDenied, "student")
+		_, err = s.card(ruth, child)
+		want(t, what+", the card", err, codes.PermissionDenied, "student")
+	}
+	denied("no deputy yet", s.leo)
+	s.exec(`WITH d AS (INSERT INTO coach_deputies (coach_user_id, deputy_user_id, period, set_at, selected) VALUES ($1::uuid, $2::uuid, daterange($3::date, $3::date, '[]'), $4, true) RETURNING deputy_id)
+		INSERT INTO coach_deputy_students (deputy_id, student_id) SELECT deputy_id, $5::uuid FROM d`, s.user("Lukas Meier"), s.user("Ruth Ammann"), s.clock.Now().Format(time.DateOnly), s.clock.Now(), s.leo)
+	if v, err := s.enter(ruth, s.leo, 0, info); err != nil || v != 1 {
+		t.Fatalf("she writes: %d, %v", v, err)
+	}
+	if got := s.important(ruth, s.leo); got.Text.Text != info || !got.CanChange || got.CanDecide {
+		t.Errorf("she reads %+v", got)
+	}
+	if log := s.entries(); !strings.Contains(log, "CREATE Ruth Ammann/TEACHER Leo important_info") || !strings.Contains(log, "READ Ruth Ammann/TEACHER Leo important_info") {
+		t.Errorf("the log: %s", log)
+	}
+	if _, err := s.card(ruth, s.leo); err != nil {
+		t.Errorf("the card: %v", err)
+	}
+	denied("a coachee she does not stand in for", mael)
+	s.exec(`INSERT INTO pickup_restrictions (student_id, user_id, person_name, reference, valid_period, recorded_at)
+		VALUES ($1::uuid, $2::uuid, 'Ruth Ammann', 'KESB 2026-2', '[2026-09-01,)', '2026-09-01')`, s.leo, s.user("Ruth Ammann"))
+	_, err := s.enter(ruth, s.leo, 1, "")
+	want(t, "kept from the child", err, codes.PermissionDenied, "student")
+}

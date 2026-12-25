@@ -539,6 +539,7 @@
   "week.tab.reflections": "Autoréflexion",
   "week.kid.classTeacher": "Titulaire de classe",
   "week.kid.coach": "Coach",
+  "week.kid.deputy": "Remplacement jusqu'au {day} : {name}",
   "week.kid.coach.since": "Nouveau depuis le {day}",
   "nt.title": "Autoréflexion",
   "nt.title.child": "Autoréflexion de {first}",

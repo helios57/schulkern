@@ -76,6 +76,8 @@ export async function setDeputy(
         deputyUserId: request.deputy,
         firstDay: request.first,
         lastDay: request.last,
+        studentIds: [],
+        tellFamilies: true,
       }),
     );
     return '';
@@ -166,4 +168,19 @@ export async function pickLukas(page: Page): Promise<void> {
   await page.goto('/people/classes');
   await page.getByTestId('people.classes.coach').filter({ hasText: 'Lukas Meier' }).click();
   await expect(page.getByTestId('people.classes.coachees.title')).toHaveText('Coachees von Lukas Meier');
+}
+
+/** Moves students to another coach by raw RPC, as the office's page does (UJ-17.S18). */
+export async function moveCoach(rpc: RawRpc, studentIds: string[], coachName: string, message = ''): Promise<void> {
+  const coaching = await firstValueFrom(rpc.transport.request(people, people.methods.getCoaching, { siteId: '' }));
+  const coach = coaching.coaches.find((c) => c.name === coachName)!;
+  await firstValueFrom(
+    rpc.transport.request(people, people.methods.moveCoachees, {
+      idempotencyKey: crypto.randomUUID(),
+      studentIds,
+      coachUserId: coach.userId,
+      message,
+      undoable: false,
+    }),
+  );
 }

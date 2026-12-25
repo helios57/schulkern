@@ -1,6 +1,7 @@
 import { CoachingAppointmentsApi } from '../coaching/coaching.api';
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import classesCss from '../../../../styles/classes.css' with { loader: 'file' };
 import coachCss from '../../../../styles/coach.css' with { loader: 'file' };
 import listsCss from '../../../../styles/lists.css' with { loader: 'file' };
 import overviewCss from '../../../../styles/plan-overview.css' with { loader: 'file' };
@@ -91,7 +92,7 @@ export const coachRoutes: Routes = [
       plan: () => inject(I18n).register('plan', planDictionary),
       modules: () => inject(I18n).register('modules', modulesDictionary),
       people: () => inject(I18n).register('people', peopleDictionary),
-      styles: () => loadStyles(subjectColoursCss, planCss, coachCss, teacherCss, requestsCss),
+      styles: () => loadStyles(subjectColoursCss, planCss, coachCss, teacherCss, requestsCss, classesCss),
     },
     children: [
       { path: '', pathMatch: 'full', loadComponent: () => import('./coach.page').then((m) => m.CoachPage) },

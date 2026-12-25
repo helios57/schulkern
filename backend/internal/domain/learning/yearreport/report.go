@@ -406,25 +406,23 @@ type caller struct {
 	// office: the secretary or the school admin; teacher: she reads every finished report.
 	office, teacher bool
 	today           time.Time
-	// coaches are the coaches she acts for today: herself, and those whose deputy she is.
-	coaches map[string]bool
+	// deputy are the coaches she stands in for today.
+	deputy people.StandIns
 }
 
 func callerOf(ctx context.Context, db Querier, p session.Principal, today time.Time) (caller, error) {
-	c := caller{id: p.UserID, admin: p.Roles.Has(authz.RoleSchoolAdmin), office: p.Roles&authz.Office != 0, teacher: p.Roles.Has(authz.RoleTeacher), today: today, coaches: map[string]bool{}}
+	c := caller{id: p.UserID, admin: p.Roles.Has(authz.RoleSchoolAdmin), office: p.Roles&authz.Office != 0, teacher: p.Roles.Has(authz.RoleTeacher), today: today}
 	if !p.Roles.Has(authz.RoleTeacher) {
 		return c, nil
 	}
-	c.coaches[p.UserID] = true
-	rows, err := db.Query(ctx, `SELECT coach_user_id::text FROM coach_deputies WHERE deputy_user_id = $1::uuid AND period @> $2::date`, p.UserID, iso(today))
-	if err != nil {
-		return c, err
-	}
-	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	for _, id := range ids {
-		c.coaches[id] = true
-	}
+	var err error
+	c.deputy, err = people.StandsInFor(ctx, db, today, p.UserID)
 	return c, err
+}
+
+// actsFor reports whether she acts as the coach of a child: the coach herself, or whoever stands in for her at this child.
+func (c caller) actsFor(coach, child string) bool {
+	return coach != "" && c.teacher && (coach == c.id || c.deputy.Covers(coach, child))
 }
 
 // rights are what a caller may do with a report.
@@ -451,7 +449,7 @@ func (c caller) isCoachToday(ctx context.Context, db Querier, studentID string) 
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
-	return coach != "" && c.coaches[coach], err
+	return c.actsFor(coach, studentID), err
 }
 
 // readsFinished reports whether she reads the finished reports of a template: the office, every teacher, and care staff in its team.
@@ -484,7 +482,7 @@ func (c caller) rightsOn(t *template, k *child) rights {
 	if k.kept[c.id] {
 		return rights{} // about her own child she reads what she reads as a guardian
 	}
-	coach := k.coach.id != "" && c.coaches[k.coach.id]
+	coach := c.actsFor(k.coach.id, k.id)
 	if c.admin {
 		return rights{whole: true, coach: true}
 	}

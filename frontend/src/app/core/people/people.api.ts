@@ -24,7 +24,6 @@ import {
   UpdateGuardianContactRequest,
   UpdateStudentRequest,
 } from '../../../gen/schulkern/core/v1/people';
-import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { StepUp } from '../auth/step-up';
 import { EventStream } from '../rpc/events';
 import { SETTINGS_CHANGED } from '../rpc/session.store';
@@ -122,39 +121,6 @@ export class PeopleApi {
       }),
     );
     return answer.moved;
-  }
-
-  /**
-   * *Stellvertretung eintragen* or *Ändern* (slice 2D.19): a deputy for the coach from the first to the last day;
-   * deputyId names the appointment to change.
-   */
-  async setCoachDeputy(
-    deputyId: string,
-    coachUserId: string,
-    deputyUserId: string,
-    firstDay: LocalDate,
-    lastDay: LocalDate,
-  ): Promise<void> {
-    await firstValueFrom(
-      this.transport.request(this.service, this.service.methods.setCoachDeputy, {
-        idempotencyKey: crypto.randomUUID(),
-        deputyId,
-        coachUserId,
-        deputyUserId,
-        firstDay,
-        lastDay,
-      }),
-    );
-  }
-
-  /** *Entfernen* of a coach's deputy (slice 2D.19). */
-  async removeCoachDeputy(deputyId: string): Promise<void> {
-    await firstValueFrom(
-      this.transport.request(this.service, this.service.methods.removeCoachDeputy, {
-        idempotencyKey: crypto.randomUUID(),
-        deputyId,
-      }),
-    );
   }
 
   async createStudent(request: CreateStudentRequest): Promise<string> {

@@ -1,0 +1,27 @@
+-- 0493_core_deputies_by_coach: a coach enters her deputy herself, for all or for single coachees, and says whether the families hear of it
+-- (issue #519, head of the partner school, 2026-12-25; REQ-CUST-GOV-030; UJ-16.S95, S96, E85). An appointment from before holds for every coachee, and its
+-- families were told. The previous binary writes such ones too; it knows acts_as_coach alone, which stays as it was.
+ALTER TABLE coach_deputies
+    ADD COLUMN selected      boolean NOT NULL DEFAULT false,
+    ADD COLUMN tell_families boolean NOT NULL DEFAULT true;
+
+-- The coachees of an appointment with selected; without it the table holds none.
+CREATE TABLE coach_deputy_students (
+    deputy_id  uuid NOT NULL REFERENCES coach_deputies (deputy_id) ON DELETE CASCADE,
+    student_id uuid NOT NULL REFERENCES students (student_id) ON DELETE CASCADE,
+    PRIMARY KEY (deputy_id, student_id)
+);
+CREATE INDEX coach_deputy_students_student_idx ON coach_deputy_students (student_id);
+COMMENT ON TABLE coach_deputy_students IS 'retention: OPERATIONAL';
+
+-- Who stands in for the coach p_coach at one student on a day, NULL for nobody: the one definition of whom an appointment covers.
+CREATE FUNCTION coach_deputy_for(p_coach uuid, p_student uuid, p_day date) RETURNS uuid LANGUAGE sql STABLE AS $$
+    SELECT d.deputy_user_id FROM coach_deputies d
+    WHERE d.coach_user_id = p_coach AND d.period @> p_day
+      AND (NOT d.selected OR EXISTS (SELECT 1 FROM coach_deputy_students s WHERE s.deputy_id = d.deputy_id AND s.student_id = p_student))
+$$;
+
+-- Whether a user acts as the coach p_coach of a student on a day: the coach herself, or her deputy for this student. NULL for no coach.
+CREATE FUNCTION acts_as_coach_of(p_student uuid, p_coach uuid, p_user uuid, p_day date) RETURNS boolean LANGUAGE sql STABLE AS $$
+    SELECT p_coach = p_user OR coalesce(coach_deputy_for(p_coach, p_student, p_day) = p_user, false)
+$$;

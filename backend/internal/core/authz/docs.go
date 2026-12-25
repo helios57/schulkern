@@ -136,6 +136,7 @@ var actionRows = map[Action]string{
 	ActionDiagnosisOpen:       "Documents about the diagnoses",
 	ActionDiagnosesPrint:      "Diagnoses of a child",
 	ActionLoginsRead:          "Logins of the children for external services",
+	ActionCoachDeputy:         "Appoint a deputy for a coach for a date range",
 	ActionLoginsWrite:         "Logins of the children for external services",
 	ActionLoginServices:       "Logins: the services of the school",
 	ActionLoginLog:            "Logins: the log",
@@ -156,9 +157,7 @@ var rowOf = map[string]string{
 	"/schulkern.account.v1.AccountService/RevokeApiKey":             "Own API keys",
 	"/schulkern.core.v1.GovernanceService/ListSchoolApiKeys":        "API access of the school and every key of the school",
 	"/schulkern.core.v1.GovernanceService/RevokeSchoolApiKey":       "API access of the school and every key of the school",
-	"/schulkern.core.v1.MasterDataService/SetCoachDeputy":           "Appoint a deputy for a coach for a date range",
 	"/schulkern.core.v1.ContactListService/SaveContactListSettings": "Who sees which children on the telephone list and the class list",
-	"/schulkern.core.v1.MasterDataService/RemoveCoachDeputy":        "Appoint a deputy for a coach for a date range",
 	"/schulkern.core.v1.SchoolYearService/GetYearPreparation":       "School year in preparation: read",
 	"/schulkern.core.v1.SchoolYearService/ListYearStudents":         "School year in preparation: read",
 }

@@ -285,11 +285,13 @@ func (c *CoachingService) ListCoachingAppointments(ctx context.Context, req *epo
 	if coach != "" && (!isUUID(coach) || req.GetStudentId() != "") {
 		return nil, status.Error(codes.InvalidArgument, "coach_user_id")
 	}
+	var deputy people.StandIns
 	if coach != "" && coach != p.UserID && !p.Roles.Has(authz.RoleSchoolAdmin) {
 		// Her deputy reads her appointments during her period.
-		if dep, err := deputyOf(ctx, s.pool, now, coach); err != nil {
+		if deputy, err = people.StandsInFor(ctx, s.pool, catalog.Day(now), p.UserID); err != nil {
 			return nil, s.done("finding the deputy", err)
-		} else if dep != p.UserID {
+		}
+		if _, ok := deputy[coach]; !ok {
 			return nil, status.Error(codes.PermissionDenied, "coach")
 		}
 	}
@@ -334,6 +336,10 @@ func (c *CoachingService) ListCoachingAppointments(ctx context.Context, req *epo
 	reason := p.Roles.Has(authz.RoleSchoolAdmin) || coach != ""
 	staff := p.Roles&(authz.RoleTeacher|authz.Office|authz.RoleSchoolAdmin) != 0
 	for _, a := range list {
+		// Whoever stands in at single coachees reads the appointments of these.
+		if deputy != nil && !slices.ContainsFunc(a.students, func(id string) bool { return deputy.Covers(coach, id) }) {
+			continue
+		}
 		// An appointment whose days all fall in school holidays is kept for the coach and the school admin (so it can be seen and
 		// removed) and marked; the family never sees it.
 		held := !a.takesPlaceIn(off, e)

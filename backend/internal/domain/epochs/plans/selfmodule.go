@@ -552,7 +552,7 @@ func (c *SelfModuleService) tell(ctx context.Context, tx pgx.Tx, p session.Princ
 		if coach != "" {
 			to = []string{coach}
 			// The coach's deputy of the day decides it as well (slice 2D.19).
-			deputy, err := deputyOf(ctx, tx, now, coach)
+			deputy, err := deputyOf(ctx, tx, now, coach, student)
 			if err != nil {
 				return err
 			}
@@ -698,7 +698,7 @@ func pendingSelfModules(ctx context.Context, db catalog.DB, p session.Principal,
 		if err := db.QueryRow(ctx, `
 			SELECT st.first_name || ' ' || st.last_name, coalesce((SELECT c.name FROM student_enrollments se JOIN classes c ON c.class_id = se.class_id
 			       WHERE se.student_id = st.student_id AND se.active_period @> $2::date LIMIT 1), ''),
-			       `+deputyForSQL(catalog.CoachSQL("$1::uuid", "$2::date"), "$3::uuid", "$2::date")+`
+			       `+deputyForSQL("$1::uuid", catalog.CoachSQL("$1::uuid", "$2::date"), "$3::uuid", "$2::date")+`
 			FROM students st WHERE st.student_id = $1::uuid`, m.StudentId, catalog.Day(now).Format(time.DateOnly), p.UserID).Scan(&x.StudentName, &x.ClassName, &x.DeputyFor); err != nil {
 			return nil, err
 		}

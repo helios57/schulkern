@@ -28,6 +28,7 @@ import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { SelfModule, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { Enrolment, EnrolmentStatus, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
 import { injectOwnNavigation } from '../../../core/own-navigation';
+import { OwnDeputies } from '../../../core/people/own-deputies';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { SingleFlight } from '../../../core/rpc/single-flight';
 import { Button } from '../../../ui/button';
@@ -107,6 +108,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
 @Component({
   selector: 'sk-coach-page',
   imports: [
+    OwnDeputies,
     OwnText,
     TextWeek,
     CompletionProgressCard,

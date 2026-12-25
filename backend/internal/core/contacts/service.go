@@ -70,7 +70,7 @@ func (s *Service) rights(ctx context.Context, db people.Querier, now time.Time, 
 		return exists, false, nil
 	}
 	if p.Roles.Has(authz.RoleTeacher) {
-		r, err := people.ResponsibleFor(ctx, db, day, studentID)
+		r, err := people.ResponsibleFor(ctx, db, day, day, studentID)
 		if err != nil || r.Is(p.UserID) {
 			return err == nil, false, err
 		}

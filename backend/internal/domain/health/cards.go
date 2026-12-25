@@ -23,15 +23,15 @@ import (
 	healthv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/health/v1"
 )
 
-// circle is what a teacher is to a student today: her class teacher, her coach (never a coach's deputy, whose cells end before the health
-// tier, PROFILES §3) or the substitute of one of them in her window. The first two read the note too.
+// circle is what a teacher is to a student today: her class teacher, her coach (or the deputy who stands in for
+// her at this student) or the substitute of one of them in her window. The first two read the note too.
 type circle struct{ class, coach, substitute bool }
 
 func (c circle) card() bool { return c.class || c.coach || c.substitute }
 func (c circle) note() bool { return c.class || c.coach }
 
 func (s *Service) circleOf(ctx context.Context, db people.Querier, now time.Time, p session.Principal, x record) (circle, error) {
-	c := circle{class: x.classTeacherID == p.UserID, coach: x.coachID == p.UserID}
+	c := circle{class: x.classTeacherID == p.UserID, coach: x.coachedBy(p.UserID)}
 	if c.note() {
 		return c, nil
 	}
@@ -110,12 +110,12 @@ func (s *Service) ListEmergencyCards(ctx context.Context, _ *healthv1.ListEmerge
 		if whom == nil {
 			whom = []string{}
 		}
-		list, err := loadAll(ctx, tx, duty.DayOf(now), `c.class_teacher_user_id = $2::uuid OR t.user_id = $2::uuid OR s.student_id = ANY($3::uuid[])`, p.UserID, whom)
+		list, err := loadAll(ctx, tx, duty.DayOf(now), `c.class_teacher_user_id = $2::uuid OR t.user_id = $2::uuid OR coach_deputy_for(t.user_id, s.student_id, $1::date) = $2::uuid OR s.student_id = ANY($3::uuid[])`, p.UserID, whom)
 		if err != nil {
 			return err
 		}
 		for _, x := range list {
-			row := &healthv1.EmergencyCardRow{Student: x.student(), OwnClass: x.classTeacherID == p.UserID, Coachee: x.coachID == p.UserID,
+			row := &healthv1.EmergencyCardRow{Student: x.student(), OwnClass: x.classTeacherID == p.UserID, Coachee: x.coachedBy(p.UserID),
 				Allergies: x.allergies(), SafetyFlag: x.flag}
 			row.Substitute = !row.OwnClass && !row.Coachee
 			out.Rows = append(out.Rows, row)

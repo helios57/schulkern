@@ -68,6 +68,11 @@
         <dt>{{ i18n.t('plan.week.kid.coach') }}</dt>
         <dd>
           <span data-e2e="week.kid.coach">{{ c.coachName }}</span>
+          @if (c.deputyName) {
+            <span class="sk-sm sk-block" data-e2e="week.kid.deputy">{{
+              i18n.t('plan.week.kid.deputy', { day: kidDay(c.deputyUntil), name: c.deputyName })
+            }}</span>
+          }
           @if (c.coachSince; as since) {
             <span skChip tone="primary" data-e2e="week.kid.coach.new"
               ><sk-icon name="check" />{{ i18n.t('plan.week.kid.coach.since', { day: kidDay(since) }) }}</span

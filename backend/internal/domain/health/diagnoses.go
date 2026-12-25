@@ -188,7 +188,7 @@ func (s *Diagnoses) taughtOn(ctx context.Context, tx pgx.Tx, now, day time.Time,
 }
 
 // sightsOf decides for every call. Whoever is a guardian of the child, or is kept from her by a restriction, is nothing more than that, whatever she
-// is at the school (people.OwnChildren); then the office; then the coach herself, never her deputy, whose rights end before the health tier
+// is at the school (people.OwnChildren); then the office; then the coach, and her deputy during her days
 // (PROFILES §3); then the team of the child's site and level while the guardians agree. After the child has left, the school admin alone is
 // somebody, and also she nobody for a child of her own.
 func (s *Diagnoses) sightsOf(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, c school) (map[string]sight, error) {
@@ -198,6 +198,10 @@ func (s *Diagnoses) sightsOf(ctx context.Context, tx pgx.Tx, now time.Time, p se
 		return nil, err
 	}
 	team, err := s.teams(ctx, tx, now, p, c)
+	if err != nil {
+		return nil, err
+	}
+	deputy, err := people.StandsInFor(ctx, tx, duty.DayOf(now), p.UserID)
 	if err != nil {
 		return nil, err
 	}
@@ -226,7 +230,7 @@ func (s *Diagnoses) sightsOf(ctx context.Context, tx pgx.Tx, now time.Time, p se
 		case p.Roles.Has(authz.RoleSchoolAdmin), p.Roles.Has(authz.RoleSecretary) && !left:
 			out[id] = sight{role: officeRole(p), documents: true, open: true, change: true}
 		case left:
-		case p.Roles.Has(authz.RoleTeacher) && x.CoachID == p.UserID:
+		case p.Roles.Has(authz.RoleTeacher) && (x.CoachID == p.UserID || deputy.Covers(x.CoachID, id)):
 			out[id] = sight{role: asTeacher, documents: true, open: true}
 		case agreed[id] && team(x):
 			out[id] = sight{role: listed(p)}

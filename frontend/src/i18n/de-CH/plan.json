@@ -539,6 +539,7 @@
   "week.tab.reflections": "Selbstreflexion",
   "week.kid.classTeacher": "Klassenlehrperson",
   "week.kid.coach": "Coach",
+  "week.kid.deputy": "Stellvertretung bis {day}: {name}",
   "week.kid.coach.since": "Neu seit {day}",
   "nt.title": "Selbstreflexion",
   "nt.title.child": "Selbstreflexion von {first}",

@@ -160,6 +160,7 @@ func Feature() feature.Feature {
 			catalog.RegisterTopic()
 			// The notices of an offering in the notification list (slice 2A.6).
 			if r.Notices != nil {
+				r.Notices.FamilyWeek() // *Meine Woche* is the start page of a family
 				r.Notices.Register(plans.KindEnrolmentOpen, plans.Renderer())
 				r.Notices.Register(catalog.KindEpochChanged, catalog.Renderer())
 				r.Notices.Register(catalog.KindYearPlanningOpen, catalog.YearRenderer())

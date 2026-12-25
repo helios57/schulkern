@@ -202,7 +202,7 @@ func (s *Service) tellCircle(ctx context.Context, tx pgx.Tx, p session.Principal
 		if err != nil {
 			return err
 		}
-		deputy, err := deputyOf(ctx, tx, now, coach)
+		deputy, err := deputyOf(ctx, tx, now, coach, student)
 		if err != nil {
 			return err
 		}

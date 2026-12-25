@@ -285,7 +285,7 @@ func (s *Service) handUnit(ctx context.Context, tx pgx.Tx, now time.Time, h Hand
 			d.First = h.After()
 		}
 		c, err := SetCoachDeputy(ctx, tx, now, h.After(), h.Actor, DeputyInput{ID: d.ID, DeputyUserID: h.To.ID, First: d.First, Last: d.Last,
-			untold: []string{h.From, h.To.ID}}, batch)
+			Selected: d.Selected, Students: d.Students, Tell: d.Tell, untold: []string{h.From, h.To.ID}}, batch)
 		return c.Users, err
 	}
 	for _, x := range s.hooks.lifecycles {

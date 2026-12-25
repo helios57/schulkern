@@ -47,7 +47,7 @@ func tellCoach(ctx context.Context, db TxDB, today time.Time, batch *notify.Batc
 	if err != nil {
 		return err
 	}
-	deputy, err := deputyToday(ctx, db, today, before.id)
+	deputy, err := DeputyFor(ctx, db, today, before.id, studentID)
 	if err != nil {
 		return err
 	}

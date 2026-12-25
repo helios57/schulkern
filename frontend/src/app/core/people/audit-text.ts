@@ -748,13 +748,19 @@ export class AuditText {
   deputy(value: string): string {
     if (!value) return this.i18n.t('people.none');
     const [name, period = ''] = value.split(' · ');
-    const [first, last] = period.split('|').map((d) => {
+    const [firstDay = '', lastDay = '', some, told] = period.split('|');
+    const [first, last] = [firstDay, lastDay].map((d) => {
       const [year, month, day] = d.split('-').map(Number);
       return year && month && day ? { year, month, day } : undefined;
     });
     if (!first || !last) return value;
     const { from, to } = deputyDays(first, last);
-    return `${name} · ${from}–${to}`;
+    // Issue 519: for single coachees, and whether the families hear of it; an entry without it held for all, and they did.
+    const more = [
+      ...(some ? [this.i18n.t('people.audit.deputy.some', { n: some })] : []),
+      ...(told === undefined ? [] : [this.i18n.t(told ? 'people.audit.deputy.told' : 'people.audit.deputy.untold')]),
+    ];
+    return [`${name} · ${from}–${to}`, ...more].join(', ');
   }
 
   /** A change of a student's half-days ("1111001010" to "1111000000 2026-10-19") as "Halbtage 6 → 4 ab 19.10.2026" (milestone 5B). */
@@ -910,6 +916,9 @@ export class AuditText {
     // Wish 356: whether students and guardians see the timetable of all offerings.
     if (entry.field === 'epoch_timetable_families')
       return this.i18n.t(entry.after === 'true' ? 'people.audit.timetable.on' : 'people.audit.timetable.off');
+    // Issue 398: whether the log of the logins holds uncovering and printing too.
+    if (entry.field === 'login_log_reads')
+      return this.i18n.t(entry.after === 'true' ? 'people.audit.loginReads.on' : 'people.audit.loginReads.off');
     // Wish 441: the priority of grades at limited offerings, "NONE", "LAST_OF_LEVEL" or the grades ("10,11").
     if (entry.field === 'epoch_place_priority')
       return entry.after === 'NONE' || entry.after === 'LAST_OF_LEVEL'

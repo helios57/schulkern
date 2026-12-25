@@ -145,6 +145,7 @@
             </li>
           }
         </ul>
+        <sk-own-deputies />
         @for (dep of deputyFor(); track dep.coachUserId) {
           <section class="sk-co-deputy" [attr.aria-label]="deputyTitle(dep)" data-e2e="coach.deputy">
             <h2 class="sk-h3 sk-m0" data-e2e="coach.deputy.title">{{ deputyTitle(dep) }}</h2>

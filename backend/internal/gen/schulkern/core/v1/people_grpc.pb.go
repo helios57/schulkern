@@ -34,6 +34,7 @@ const (
 	MasterDataService_SetCoachRole_FullMethodName          = "/schulkern.core.v1.MasterDataService/SetCoachRole"
 	MasterDataService_SetCoachDeputy_FullMethodName        = "/schulkern.core.v1.MasterDataService/SetCoachDeputy"
 	MasterDataService_RemoveCoachDeputy_FullMethodName     = "/schulkern.core.v1.MasterDataService/RemoveCoachDeputy"
+	MasterDataService_GetOwnDeputies_FullMethodName        = "/schulkern.core.v1.MasterDataService/GetOwnDeputies"
 	MasterDataService_SaveClass_FullMethodName             = "/schulkern.core.v1.MasterDataService/SaveClass"
 	MasterDataService_ArchiveClass_FullMethodName          = "/schulkern.core.v1.MasterDataService/ArchiveClass"
 	MasterDataService_RestoreClass_FullMethodName          = "/schulkern.core.v1.MasterDataService/RestoreClass"
@@ -117,9 +118,11 @@ type MasterDataServiceClient interface {
 	// somebody who is no teacher; NOT_FOUND "not found" for anyone but a staff member. Only the school admin.
 	SetCoachRole(ctx context.Context, in *SetCoachRoleRequest, opts ...grpc.CallOption) (*SetCoachRoleResponse, error)
 	// Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id (slice 2D.19,
-	// UJ-17.S81, E59, E60; REQ-CUST-GOV-030): from the first day to the end of the last day the deputy acts as the coach on
-	// the coach's coachees of that day. One audit row; the deputy (the old and the new one when it changes), the coach and
-	// the family of each of the coach's coachees are told, one notice per child. INVALID_ARGUMENT "coach" for an unknown
+	// UJ-17.S81, E59, E60, UJ-16.S95; REQ-CUST-GOV-030): from the first day to the end of the last day the deputy acts as the coach on
+	// the coach's coachees of that day, or on those of student_ids. The office does it for every coach, a teacher for herself alone
+	// (PERMISSION_DENIED "coach" for another one). One audit row; the deputy (the old and the new one when it changes) and the coach are told, the
+	// school admins when the coach did it, and the family of each coachee it holds for only with tell_families, one notice per child.
+	// INVALID_ARGUMENT "student_ids" for one who is none of her coachees on the first day (today, once it has started), "coach" for an unknown
 	// coach, "deputy_invalid" for the coach herself or someone without the teacher role, "period" for a last day before
 	// the first or before today, or a change that moves the first day into the past (a started period keeps its first
 	// day), "deputy_overlap:<deputy_id>|<name>|<first day>|<last day>" when the coach has another deputy on one of the days
@@ -128,8 +131,11 @@ type MasterDataServiceClient interface {
 	// the old deputy's period ends the day before, so the days until then stay hers.
 	SetCoachDeputy(ctx context.Context, in *SetCoachDeputyRequest, opts ...grpc.CallOption) (*SetCoachDeputyResponse, error)
 	// Removes a coach's deputy whose period has not ended (slice 2D.19, UJ-17.E61): one that has started ends yesterday, so
-	// the days that have passed stay hers; told and audited as in SetCoachDeputy; NOT_FOUND for an unknown or ended one.
+	// the days that have passed stay hers; allowed, told and audited as in SetCoachDeputy; NOT_FOUND for an unknown or ended one.
 	RemoveCoachDeputy(ctx context.Context, in *RemoveCoachDeputyRequest, opts ...grpc.CallOption) (*RemoveCoachDeputyResponse, error)
+	// What a coach needs to enter her own deputy (*Coachees*, UJ-16.S95): her coachees of today, the teachers who can stand in, and her deputies
+	// whose period has not ended. PERMISSION_DENIED for everyone but a teacher.
+	GetOwnDeputies(ctx context.Context, in *GetOwnDeputiesRequest, opts ...grpc.CallOption) (*GetOwnDeputiesResponse, error)
 	// Creates or changes a class of the school year in the settings (slice 1D.17, UJ-17.S72, S73, E48, E49,
 	// E53): name, site and class teacher; one audit row per changed field. A rename of an imported class
 	// is a local correction that the sync keeps (field_overrides CLASS). INVALID_ARGUMENT "class_name_empty",
@@ -398,6 +404,16 @@ func (c *masterDataServiceClient) RemoveCoachDeputy(ctx context.Context, in *Rem
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(RemoveCoachDeputyResponse)
 	err := c.cc.Invoke(ctx, MasterDataService_RemoveCoachDeputy_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *masterDataServiceClient) GetOwnDeputies(ctx context.Context, in *GetOwnDeputiesRequest, opts ...grpc.CallOption) (*GetOwnDeputiesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetOwnDeputiesResponse)
+	err := c.cc.Invoke(ctx, MasterDataService_GetOwnDeputies_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -692,9 +708,11 @@ type MasterDataServiceServer interface {
 	// somebody who is no teacher; NOT_FOUND "not found" for anyone but a staff member. Only the school admin.
 	SetCoachRole(context.Context, *SetCoachRoleRequest) (*SetCoachRoleResponse, error)
 	// Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id (slice 2D.19,
-	// UJ-17.S81, E59, E60; REQ-CUST-GOV-030): from the first day to the end of the last day the deputy acts as the coach on
-	// the coach's coachees of that day. One audit row; the deputy (the old and the new one when it changes), the coach and
-	// the family of each of the coach's coachees are told, one notice per child. INVALID_ARGUMENT "coach" for an unknown
+	// UJ-17.S81, E59, E60, UJ-16.S95; REQ-CUST-GOV-030): from the first day to the end of the last day the deputy acts as the coach on
+	// the coach's coachees of that day, or on those of student_ids. The office does it for every coach, a teacher for herself alone
+	// (PERMISSION_DENIED "coach" for another one). One audit row; the deputy (the old and the new one when it changes) and the coach are told, the
+	// school admins when the coach did it, and the family of each coachee it holds for only with tell_families, one notice per child.
+	// INVALID_ARGUMENT "student_ids" for one who is none of her coachees on the first day (today, once it has started), "coach" for an unknown
 	// coach, "deputy_invalid" for the coach herself or someone without the teacher role, "period" for a last day before
 	// the first or before today, or a change that moves the first day into the past (a started period keeps its first
 	// day), "deputy_overlap:<deputy_id>|<name>|<first day>|<last day>" when the coach has another deputy on one of the days
@@ -703,8 +721,11 @@ type MasterDataServiceServer interface {
 	// the old deputy's period ends the day before, so the days until then stay hers.
 	SetCoachDeputy(context.Context, *SetCoachDeputyRequest) (*SetCoachDeputyResponse, error)
 	// Removes a coach's deputy whose period has not ended (slice 2D.19, UJ-17.E61): one that has started ends yesterday, so
-	// the days that have passed stay hers; told and audited as in SetCoachDeputy; NOT_FOUND for an unknown or ended one.
+	// the days that have passed stay hers; allowed, told and audited as in SetCoachDeputy; NOT_FOUND for an unknown or ended one.
 	RemoveCoachDeputy(context.Context, *RemoveCoachDeputyRequest) (*RemoveCoachDeputyResponse, error)
+	// What a coach needs to enter her own deputy (*Coachees*, UJ-16.S95): her coachees of today, the teachers who can stand in, and her deputies
+	// whose period has not ended. PERMISSION_DENIED for everyone but a teacher.
+	GetOwnDeputies(context.Context, *GetOwnDeputiesRequest) (*GetOwnDeputiesResponse, error)
 	// Creates or changes a class of the school year in the settings (slice 1D.17, UJ-17.S72, S73, E48, E49,
 	// E53): name, site and class teacher; one audit row per changed field. A rename of an imported class
 	// is a local correction that the sync keeps (field_overrides CLASS). INVALID_ARGUMENT "class_name_empty",
@@ -901,6 +922,9 @@ func (UnimplementedMasterDataServiceServer) SetCoachDeputy(context.Context, *Set
 }
 func (UnimplementedMasterDataServiceServer) RemoveCoachDeputy(context.Context, *RemoveCoachDeputyRequest) (*RemoveCoachDeputyResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RemoveCoachDeputy not implemented")
+}
+func (UnimplementedMasterDataServiceServer) GetOwnDeputies(context.Context, *GetOwnDeputiesRequest) (*GetOwnDeputiesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetOwnDeputies not implemented")
 }
 func (UnimplementedMasterDataServiceServer) SaveClass(context.Context, *SaveClassRequest) (*SaveClassResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveClass not implemented")
@@ -1186,6 +1210,24 @@ func _MasterDataService_RemoveCoachDeputy_Handler(srv interface{}, ctx context.C
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(MasterDataServiceServer).RemoveCoachDeputy(ctx, req.(*RemoveCoachDeputyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MasterDataService_GetOwnDeputies_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetOwnDeputiesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MasterDataServiceServer).GetOwnDeputies(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MasterDataService_GetOwnDeputies_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MasterDataServiceServer).GetOwnDeputies(ctx, req.(*GetOwnDeputiesRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1654,6 +1696,10 @@ var MasterDataService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RemoveCoachDeputy",
 			Handler:    _MasterDataService_RemoveCoachDeputy_Handler,
+		},
+		{
+			MethodName: "GetOwnDeputies",
+			Handler:    _MasterDataService_GetOwnDeputies_Handler,
 		},
 		{
 			MethodName: "SaveClass",

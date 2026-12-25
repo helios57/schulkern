@@ -60,22 +60,28 @@ func CustodiansOfEach(ctx context.Context, db Querier, day time.Time, studentIDs
 }
 
 // Responsible are the two people of the school who are responsible for a student on a day: her class teacher and her coach (her own
-// assignment, else the class teacher). Either is "" for none, both for a student who is not enrolled that day. A coach's deputy is not
-// among them: what only they may read stays with them.
-type Responsible struct{ ClassTeacher, Coach string }
+// assignment, else the class teacher), and whoever stands in for the coach at this student today (head of the partner school, 2026-12-25: her deputy
+// does everything the coach may). Each is "" for none, all for a student who is not enrolled that day.
+type Responsible struct{ ClassTeacher, Coach, Deputy string }
 
-// Is reports whether the person is one of the two.
+// Is reports whether the person is one of them.
 func (r Responsible) Is(userID string) bool {
-	return userID != "" && (r.ClassTeacher == userID || r.Coach == userID)
+	return userID != "" && (r.ClassTeacher == userID || r.Coach == userID || r.Deputy == userID)
 }
 
-// ResponsibleFor returns who is responsible for the student on the day.
-func ResponsibleFor(ctx context.Context, db Querier, day time.Time, studentID string) (Responsible, error) {
+// ActsAsCoach reports whether the person is the coach or stands in for her.
+func (r Responsible) ActsAsCoach(userID string) bool {
+	return userID != "" && (r.Coach == userID || r.Deputy == userID)
+}
+
+// ResponsibleFor returns who is responsible for the student on the day of an enrolment; a deputy acts only during her own days, so she is asked for today.
+func ResponsibleFor(ctx context.Context, db Querier, day, today time.Time, studentID string) (Responsible, error) {
 	var r Responsible
 	err := db.QueryRow(ctx, `
-		SELECT coalesce(c.class_teacher_user_id::text, ''), coalesce(coalesce(e.coach_user_id, c.class_teacher_user_id)::text, '')
+		SELECT coalesce(c.class_teacher_user_id::text, ''), coalesce(coalesce(e.coach_user_id, c.class_teacher_user_id)::text, ''),
+		       coalesce(coach_deputy_for(coalesce(e.coach_user_id, c.class_teacher_user_id), e.student_id, $3::date)::text, '')
 		FROM student_enrollments e JOIN classes c USING (class_id) WHERE e.student_id = $1::uuid AND e.active_period @> $2::date`,
-		studentID, day.Format(time.DateOnly)).Scan(&r.ClassTeacher, &r.Coach)
+		studentID, day.Format(time.DateOnly), today.Format(time.DateOnly)).Scan(&r.ClassTeacher, &r.Coach, &r.Deputy)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Responsible{}, nil
 	}
@@ -86,13 +92,13 @@ func ResponsibleFor(ctx context.Context, db Querier, day time.Time, studentID st
 }
 
 // CircleOf returns the accounts whose open pages follow a student's contacts and health data on the day: her guardians with custody, herself,
-// her class teacher and her coach.
+// her class teacher, her coach and the coach's deputy of the day.
 func CircleOf(ctx context.Context, db Querier, day time.Time, studentID string) ([]string, error) {
 	custodians, err := CustodiansOf(ctx, db, day, studentID)
 	if err != nil {
 		return nil, err
 	}
-	r, err := ResponsibleFor(ctx, db, day, studentID)
+	r, err := ResponsibleFor(ctx, db, day, day, studentID)
 	if err != nil {
 		return nil, err
 	}
@@ -100,7 +106,7 @@ func CircleOf(ctx context.Context, db Querier, day time.Time, studentID string) 
 	if err := db.QueryRow(ctx, `SELECT coalesce(user_id::text, '') FROM students WHERE student_id = $1::uuid`, studentID).Scan(&own); err != nil {
 		return nil, fmt.Errorf("people: reading the student: %w", err)
 	}
-	ids := []string{own, r.ClassTeacher, r.Coach}
+	ids := []string{own, r.ClassTeacher, r.Coach, r.Deputy}
 	for _, c := range custodians {
 		ids = append(ids, c.UserID)
 	}

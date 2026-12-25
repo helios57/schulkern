@@ -60,6 +60,10 @@ message MyChild {
   bool sees_timetable = 9;
   // Since when she has this coach, when that changed within the last 30 days (UJ-11.S4); unset otherwise.
   schulkern.common.v1.LocalDate coach_since = 10;
+  // Who stands in for her coach today, empty for nobody and when the families were not told of it (issue #519; UJ-16.S96).
+  string deputy_name = 17;
+  // The last day the deputy stands in, only with deputy_name.
+  schulkern.common.v1.LocalDate deputy_until = 18;
   // The caller has custody of the child: she keeps the child's health data and emergency contacts (PROFILES §3, "Emergency card").
   bool custody = 11;
   // Where the child is or will be is told by the school by phone: the pages show no time and no place of hers, and say so. They never

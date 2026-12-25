@@ -146,7 +146,7 @@ type Relations struct {
 	Guardian map[string]GuardianRights
 	// Coachees are the students the person acts as coach for today: those she coaches (the student's own assignment, else
 	// the class teacher) and, as a coach's deputy, that coach's coachees on the days of her period (internal/core/people
-	// reads them with the day of the injected clock, the SQL rule acts_as_coach).
+	// reads them with the day of the injected clock, the SQL rule acts_as_coach_of).
 	Coachees map[string]bool
 	// ClassMembers are the students of the classes the person teaches as class teacher.
 	ClassMembers map[string]bool
@@ -789,6 +789,10 @@ func MarksNotThere(s Subject, f NotThereFacts) bool {
 // epoch and her coachees for a teacher, ✓ the office. The service decides which child.
 const ActionLoginsRead Action = "logins.read"
 
+// ActionCoachDeputy is entering, changing and ending a coach's deputy (issue #519): the PROFILES §3 row "Appoint a deputy for a coach for a date range", a
+// teacher for herself alone (the service decides), ✓ the office.
+const ActionCoachDeputy Action = "coaches.deputy"
+
 // ActionLoginsWrite is entering and changing them: the same row, ◐ own coachees for a teacher (the service decides), ✓ the office.
 const ActionLoginsWrite Action = "logins.write"
 
@@ -966,7 +970,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles.Has(RoleDPOAuditor)
 	case ActionLoginsRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
-	case ActionLoginsWrite:
+	case ActionLoginsWrite, ActionCoachDeputy:
 		return s.Roles&(RoleTeacher|Office) != 0
 	case ActionLoginLog:
 		return s.Roles&(RoleSchoolAdmin|RoleDPOAuditor) != 0

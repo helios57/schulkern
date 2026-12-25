@@ -140,3 +140,16 @@
   color: var(--sk-danger);
   margin: 0;
 }
+
+.sk-cl-whom {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sk-cl-some {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 0 12px;
+  padding-left: 24px;
+}

@@ -57,10 +57,16 @@ func TestCard_whoOpensIt(t *testing.T) {
 		same(t, "the entries of "+what, got, "DENIED Ruth Ammann/TEACHER Leo emergency_card NO_RIGHT\nDENIED Ruth Ammann/TEACHER Leo parents_note NO_RIGHT")
 	}
 	refused("another teacher")
-	// A coach's deputy acts as coach, but never for the health tier (PROFILES §3).
+	// A coach's deputy does what the coach may during her days (issue #519), the health tier included; before and after them she reads nothing.
 	s.exec(`INSERT INTO coach_deputies (coach_user_id, deputy_user_id, period, set_by, set_at) VALUES ($1::uuid, $2::uuid, '[2026-11-16,2026-11-20]', $1::uuid, $3)`,
 		s.user("Lukas Meier"), s.user("Ruth Ammann"), s.clock.Now())
-	refused("the coach's deputy")
+	if out, err := s.card(ruth, s.leo); err != nil || !out.CanReadNote {
+		t.Errorf("the coach's deputy: %+v, %v", out, err)
+	}
+	s.exec(`UPDATE coach_deputies SET selected = true`)
+	refused("the coach's deputy for other coachees")
+	s.exec(`UPDATE coach_deputies SET selected = false, period = '[2026-11-01,2026-11-05]'`)
+	refused("the coach's deputy after her days")
 
 	// A substitute in her window reads the card, the note stays closed.
 	s.away.standsIn = []string{s.leo}

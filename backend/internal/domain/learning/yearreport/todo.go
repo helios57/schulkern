@@ -179,7 +179,7 @@ func (s *Reports) ListOpenFields(ctx context.Context, req *learningv1.ListOpenFi
 			opened = opened || answers
 			for _, x := range parts {
 				// A deputy writes for the coach, as her coachees below say.
-				writes := isIn(p.UserID, x.who) || (answers && slices.ContainsFunc(x.who, func(o person) bool { return who.coaches[o.id] }))
+				writes := isIn(p.UserID, x.who) || (answers && slices.ContainsFunc(x.who, func(o person) bool { return who.actsFor(o.id, c.id) }))
 				if !writes || (x.field.key.part == partOpening && !answers) {
 					continue
 				}
@@ -259,7 +259,7 @@ func (t *template) stageFor(f *field, c *child, admins []person) int {
 // answers reports whether the caller answers for the report of a child: as her coach or the coach's deputy, or as a school admin without a coach;
 // never about her own child.
 func (c caller) answers(k *child, admins []person) bool {
-	return !k.kept[c.id] && slices.ContainsFunc(k.answersFor(admins), func(p person) bool { return p.id == c.id || c.coaches[p.id] })
+	return !k.kept[c.id] && slices.ContainsFunc(k.answersFor(admins), func(p person) bool { return p.id == c.id || c.actsFor(p.id, k.id) })
 }
 
 // coachee is the line of a child for whoever answers for her report.
@@ -269,7 +269,7 @@ func (c caller) coachee(w *standing, t *template, k *child, chapters []*chapter,
 	for _, x := range parts {
 		m := &learningv1.YearReportMissingPart{Key: x.field.key.proto(), Name: x.field.name(), Feedback: x.feedback, Reminded: reminded[reminderOf(k, x.field.key).id()]}
 		for _, p := range x.who {
-			m.Responsible, m.Mine = append(m.Responsible, p.name), m.Mine || p.id == c.id || c.coaches[p.id]
+			m.Responsible, m.Mine = append(m.Responsible, p.name), m.Mine || p.id == c.id || c.actsFor(p.id, k.id)
 		}
 		if d := t.stages[x.stage].due; d != nil {
 			m.Due, m.Overdue = dateProto(*d), c.today.After(*d)

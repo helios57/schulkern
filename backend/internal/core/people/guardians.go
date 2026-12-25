@@ -369,8 +369,11 @@ type MyChild struct {
 	ClassName        string
 	ClassTeacherName string
 	CoachName        string
-	InfoOnly         bool
-	HasLogin         bool
+	// DeputyName stands in for the coach until DeputyUntil, when the families were told; "" and nil else.
+	DeputyName  string
+	DeputyUntil *time.Time
+	InfoOnly    bool
+	HasLogin    bool
 	// SeesTimetable is authz.GuardianRights.SeesTimetable of the link.
 	SeesTimetable bool
 	// CoachSince is the day her coach of today became it, within CoachNews; nil when that is longer ago.
@@ -408,7 +411,8 @@ func MyChildren(ctx context.Context, db Querier, today time.Time, userID string)
 		        WHERE a.action = 'COACH_CHANGED' AND a.subject_id = s.student_id AND (a.at AT TIME ZONE 'Europe/Zurich')::date BETWEEN $2::date - $3::integer AND $2::date
 		        ORDER BY a.at DESC, a.entry_id DESC LIMIT 1),
 		       sg.custody AND NOT sg.info_only AND NOT held.restricted,
-		       held.restricted, sg.custody, sg.academic_view, sg.billing, sg.pickup, sg.consent_authority, sg.info_only, news.flags_before, news.since
+		       held.restricted, sg.custody, sg.academic_view, sg.billing, sg.pickup, sg.consent_authority, sg.info_only, news.flags_before, news.since,
+		       coalesce(dep.name, ''), dep.until
 		FROM guardians g
 		JOIN student_guardians sg ON sg.guardian_id = g.guardian_id AND sg.valid_period @> $2::date
 		CROSS JOIN LATERAL (SELECT pickup_restricted(sg.student_id, g.user_id, daterange($2::date, NULL)) AS restricted) held
@@ -425,6 +429,10 @@ func MyChildren(ctx context.Context, db Querier, today time.Time, userID string)
 		LEFT JOIN classes c ON c.class_id = e.class_id
 		LEFT JOIN users ct ON ct.user_id = c.class_teacher_user_id
 		`+coachJoin+`
+		LEFT JOIN LATERAL (SELECT u.first_name || ' ' || u.last_name AS name, upper(d.period) - 1 AS until
+			FROM coach_deputies d JOIN users u ON u.user_id = d.deputy_user_id
+			WHERE d.coach_user_id = co.user_id AND d.period @> $2::date AND d.tell_families
+			  AND d.deputy_user_id = coach_deputy_for(co.user_id, s.student_id, $2::date)) dep ON true
 		WHERE g.user_id = $1::uuid
 		ORDER BY s.first_name COLLATE "und-x-icu", s.last_name COLLATE "und-x-icu", s.student_id`, userID, today.Format(time.DateOnly), CoachNews, RightsNews)
 	if err != nil {
@@ -433,7 +441,7 @@ func MyChildren(ctx context.Context, db Querier, today time.Time, userID string)
 	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (c MyChild, err error) {
 		f := &c.Rights
 		err = r.Scan(&c.StudentID, &c.FirstName, &c.LastName, &c.ClassName, &c.ClassTeacherName, &c.CoachName, &c.InfoOnly, &c.HasLogin, &c.SeesTimetable,
-			&c.CoachSince, &c.Custody, &c.AskSchool, &f.Custody, &f.AcademicView, &f.Billing, &f.Pickup, &f.ConsentAuthority, &f.InfoOnly, &c.RightsBefore, &c.RightsSince)
+			&c.CoachSince, &c.Custody, &c.AskSchool, &f.Custody, &f.AcademicView, &f.Billing, &f.Pickup, &f.ConsentAuthority, &f.InfoOnly, &c.RightsBefore, &c.RightsSince, &c.DeputyName, &c.DeputyUntil)
 		return c, err
 	})
 	if err != nil {

@@ -65,7 +65,7 @@ async function open(
   TestBed.configureTestingModule({
     providers: [
       provideRouter([{ path: 'other', canMatch: [() => guard.passed], children: [] }]),
-      { provide: SessionStore, useValue: { me: signal({ today: { year: 2026, month: 11, day: 2 } }) } },
+      { provide: SessionStore, useValue: { view: () => 0, me: signal({ today: { year: 2026, month: 11, day: 2 } }) } },
       // The texts of the plan (issue 426) are not asked for here.
       {
         provide: NG_GO_RPC_CLIENT,

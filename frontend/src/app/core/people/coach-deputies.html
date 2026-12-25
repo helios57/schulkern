@@ -1,0 +1,170 @@
+<div class="sk-cl-deputy" data-e2e="people.classes.deputy">
+  @for (d of deputies(); track d.id) {
+    <div class="sk-cl-deputy-row" data-e2e="people.classes.deputy.row">
+      <span class="sk-sm" data-e2e="people.classes.deputy.line">{{ line(d) }}</span>
+      <button skButton variant="ghost" type="button" (click)="open(d)" data-e2e="people.classes.deputy.change">
+        {{ i18n.t('people.classes.deputy.change') }}
+      </button>
+      <button
+        skButton
+        variant="ghost"
+        type="button"
+        (click)="removing.set(d.id); form.set(null)"
+        data-e2e="people.classes.deputy.remove"
+      >
+        {{ i18n.t(own() ? 'people.classes.deputy.end' : 'people.classes.deputy.remove') }}
+      </button>
+    </div>
+    @if (removing() === d.id) {
+      <div class="sk-cl-deputy-row" role="group" data-e2e="people.classes.deputy.confirm">
+        <span class="sk-sm">{{ i18n.t(removeAsk(d), { name: d.name, coach: coach().name }) }}</span>
+        <button
+          skButton
+          variant="danger"
+          type="button"
+          [disabled]="busy()"
+          (click)="remove(d)"
+          data-e2e="people.classes.deputy.confirm.yes"
+        >
+          {{ i18n.t(own() ? 'people.classes.deputy.end' : 'people.classes.deputy.removeConfirm') }}
+        </button>
+        <button
+          skButton
+          variant="ghost"
+          type="button"
+          (click)="removing.set('')"
+          data-e2e="people.classes.deputy.confirm.no"
+        >
+          {{ i18n.t('people.classes.deputy.cancel') }}
+        </button>
+      </div>
+    }
+  }
+  @if (form(); as f) {
+    <form class="sk-cl-form" (submit)="$event.preventDefault(); save()" data-e2e="people.classes.deputy.form">
+      <p class="sk-strong sk-cl-full sk-m0" data-e2e="people.classes.deputy.formTitle">
+        {{
+          i18n.t(f.id ? 'people.classes.deputy.titleChange' : 'people.classes.deputy.titleAdd', {
+            name: coach().name,
+          })
+        }}
+      </p>
+      <div class="sk-field sk-cl-deputy-field">
+        <label class="sk-label" for="cl-deputy">{{ i18n.t('people.classes.deputy.who') }}</label>
+        <select
+          class="sk-input"
+          id="cl-deputy"
+          (change)="edit({ deputy: value($event) })"
+          data-e2e="people.classes.deputy.who"
+        >
+          <option value="" [selected]="f.deputy === ''">{{ i18n.t('people.classes.deputy.choose') }}</option>
+          @for (c of teachers(); track c.id) {
+            <option [value]="c.id" [selected]="f.deputy === c.id">{{ c.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="sk-field sk-cl-deputy-field">
+        <label class="sk-label" for="cl-deputy-first">{{ i18n.t('people.classes.deputy.first') }}</label>
+        <input
+          skDate
+          class="sk-input"
+          id="cl-deputy-first"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [placeholder]="i18n.t('people.classes.deputy.dateHint')"
+          [value]="f.first"
+          (input)="edit({ first: value($event) })"
+          data-e2e="people.classes.deputy.first"
+        />
+      </div>
+      <div class="sk-field sk-cl-deputy-field">
+        <label class="sk-label" for="cl-deputy-last">{{ i18n.t('people.classes.deputy.last') }}</label>
+        <input
+          skDate
+          class="sk-input"
+          id="cl-deputy-last"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [placeholder]="i18n.t('people.classes.deputy.dateHint')"
+          [value]="f.last"
+          (input)="edit({ last: value($event) })"
+          data-e2e="people.classes.deputy.last"
+        />
+      </div>
+      <fieldset class="sk-cl-full sk-cl-whom">
+        <legend class="sk-label">{{ i18n.t('people.classes.deputy.whom') }}</legend>
+        <label class="sk-check">
+          <input
+            type="radio"
+            name="cl-deputy-whom"
+            [checked]="!f.only"
+            (change)="edit({ only: null })"
+            data-e2e="people.classes.deputy.all"
+          />
+          {{ i18n.t('people.classes.deputy.all') }}
+        </label>
+        <label class="sk-check">
+          <input
+            type="radio"
+            name="cl-deputy-whom"
+            [checked]="!!f.only"
+            (change)="edit({ only: f.only ?? noOne })"
+            data-e2e="people.classes.deputy.some"
+          />
+          {{ i18n.t('people.classes.deputy.some') }}
+        </label>
+        @if (f.only; as only) {
+          <div class="sk-cl-some">
+            @for (c of coachees(); track c.id) {
+              <label class="sk-check">
+                <input
+                  type="checkbox"
+                  [checked]="only.has(c.id)"
+                  (change)="pick(c.id)"
+                  data-e2e="people.classes.deputy.coachee"
+                />
+                {{ c.name }}
+              </label>
+            }
+          </div>
+        }
+      </fieldset>
+      <label class="sk-check sk-cl-full">
+        <input
+          type="checkbox"
+          [checked]="f.tell"
+          (change)="edit({ tell: !f.tell })"
+          data-e2e="people.classes.deputy.families"
+        />
+        {{ i18n.t('people.classes.deputy.families') }}
+      </label>
+      @if (error()) {
+        <p class="sk-sm sk-cl-full sk-cl-deputy-error" role="alert" data-e2e="people.classes.deputy.error">
+          {{ error() }}
+        </p>
+      }
+      <div class="sk-cl-full">
+        <sk-effect-line>{{ tells() }}</sk-effect-line>
+      </div>
+      <div class="sk-actions">
+        <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="people.classes.deputy.save">
+          {{ i18n.t('people.classes.deputy.save') }}
+        </button>
+        <button skButton variant="ghost" type="button" (click)="close()" data-e2e="people.classes.deputy.cancel">
+          {{ i18n.t('people.classes.deputy.cancel') }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    <div class="sk-actions">
+      <button skButton type="button" (click)="open()" data-e2e="people.classes.deputy.add">
+        {{ i18n.t(own() ? 'people.classes.deputy.addOwn' : 'people.classes.deputy.add') }}
+      </button>
+    </div>
+  }
+  @if (done()) {
+    <p class="sk-sm sk-m0" role="status" data-e2e="people.classes.deputy.done">{{ done() }}</p>
+  }
+</div>

@@ -27,6 +27,7 @@ func day(y, m, d int) *commonv1.LocalDate {
 
 func (s *site) setDeputy(ctx context.Context, n int, req *corev1.SetCoachDeputyRequest) (*corev1.SetCoachDeputyResponse, error) {
 	req.IdempotencyKey = key(n)
+	req.TellFamilies = true // as every appointment before issue #519; TestCoachDeputy_byTheCoach has the others
 	return s.svc.SetCoachDeputy(ctx, req)
 }
 
@@ -548,5 +549,115 @@ func TestCoachChange_tellsTheOldCoachsDeputy(t *testing.T) {
 	s.mustSaveClass(s.as("UP-09"), 6, &corev1.SaveClassRequest{ClassId: os89, Name: "OS 8/9", ConfirmNoCoach: true})
 	if n := told(); n != 2+follow {
 		t.Fatalf("no coach any more: %d notices, want %d", n-2, follow)
+	}
+}
+
+// UJ-16.S95, S96, E85, issue #519: a coach enters her own deputy, for single coachees and without a word to the families; the school admins hear of it.
+func TestCoachDeputy_byTheCoach(t *testing.T) {
+	s := newSite(t)
+	s.clock.Set(time.Date(2026, 10, 30, 9, 0, 0, 0, clock.Zurich))
+	lukas, petra, simon := s.user("Lukas", "Meier"), s.user("Petra", "Lang"), s.user("Simon", "Hunziker")
+	own := s.asTeacher(lukas)
+	page, err := s.svc.GetOwnDeputies(own, &corev1.GetOwnDeputiesRequest{})
+	if err != nil || len(page.Coachees) != 10 || len(page.Deputies) != 0 || slices.ContainsFunc(page.Teachers, func(c *corev1.DeputyChoice) bool { return c.Id == lukas }) {
+		t.Fatalf("his page: %v %v", page, err)
+	}
+	leo := s.ids(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)[0]
+	mael := s.ids(`SELECT student_id::text FROM students WHERE first_name = 'Mael' AND last_name = 'Wyss'`)[0]
+	req := func(n int, change func(*corev1.SetCoachDeputyRequest)) (*corev1.SetCoachDeputyResponse, error) {
+		r := &corev1.SetCoachDeputyRequest{IdempotencyKey: key(n), CoachUserId: lukas, DeputyUserId: petra, FirstDay: day(2026, 11, 2), LastDay: day(2026, 11, 4), StudentIds: []string{leo}}
+		change(r)
+		return s.svc.SetCoachDeputy(own, r)
+	}
+	set, err := req(1, func(*corev1.SetCoachDeputyRequest) {})
+	if err != nil || !set.Deputy.Selected || !slices.Equal(set.Deputy.StudentIds, []string{leo}) || set.Deputy.TellFamilies {
+		t.Fatalf("set: %v %v", set, err)
+	}
+	if got := s.notices(notify.KindCoachDeputy); !slices.Equal(got, []string{"Petra Lang: core.coach_deputy"}) {
+		t.Fatalf("staff: %v", got)
+	}
+	if got := s.notices(notify.KindCoachDeputyOffice); len(got) == 0 || !strings.HasPrefix(got[0], "Karin Tobler:") {
+		t.Fatalf("school admins: %v", got)
+	}
+	children := func() int {
+		return s.count(`SELECT count(DISTINCT subject_id) FROM notifications WHERE kind = $1`, notify.KindCoachDeputyFamily)
+	}
+	covers := func(student, on string) bool {
+		return s.count(`SELECT count(*) WHERE acts_as_coach_of($1::uuid, $2::uuid, $3::uuid, $4::date)`, student, lukas, petra, on) == 1
+	}
+	if children() != 0 || !covers(leo, "2026-11-04") || covers(mael, "2026-11-04") || covers(leo, "2026-11-05") {
+		t.Fatalf("told %d families; Leo %v, Mael %v, the day after %v", children(), covers(leo, "2026-11-04"), covers(mael, "2026-11-04"), covers(leo, "2026-11-05"))
+	}
+	s.clock.Set(time.Date(2026, 11, 3, 9, 0, 0, 0, clock.Zurich))
+	today := time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC)
+	if rel, err := people.CoachRelations(context.Background(), s.pool, today, petra); err != nil || !rel.CoachOf(leo) || rel.CoachOf(mael) {
+		t.Fatalf("her rights: %v", err)
+	}
+	mirjam := s.user("Mirjam", "Keller")
+	seen := func() string {
+		t.Helper()
+		list, err := people.MyChildren(context.Background(), s.pool, today, mirjam)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := []string{}
+		for _, c := range list {
+			out = append(out, c.FirstName+":"+c.DeputyName)
+		}
+		return strings.Join(out, " ")
+	}
+	if got := seen(); got != "Leo: Norah:" {
+		t.Errorf("a family that was not told sees %q", got)
+	}
+	// With *Eltern informieren* the family hears of this child alone, and sees who stands in.
+	if _, err := req(2, func(r *corev1.SetCoachDeputyRequest) { r.DeputyId, r.TellFamilies = set.Deputy.Id, true }); err != nil {
+		t.Fatal(err)
+	}
+	if got := seen(); children() != 1 || got != "Leo:Petra Lang Norah:" {
+		t.Errorf("told: %d children, she sees %q", children(), got)
+	}
+	// Another child instead: his family hears of it, Leo's that it is over.
+	leoHeard := func() int {
+		return s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND subject_id = $2::uuid AND user_id = $3::uuid`, notify.KindCoachDeputyFamily, leo, mirjam)
+	}
+	if _, err := req(3, func(r *corev1.SetCoachDeputyRequest) {
+		r.DeputyId, r.TellFamilies, r.StudentIds = set.Deputy.Id, true, []string{mael}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if got := seen(); children() != 2 || leoHeard() != 2 || got != "Leo: Norah:" {
+		t.Errorf("another child: %d children, Leo's family %d times, she sees %q", children(), leoHeard(), got)
+	}
+	for name, c := range map[string]struct {
+		change func(*corev1.SetCoachDeputyRequest)
+		code   codes.Code
+		msg    string
+	}{
+		"for a colleague": {func(r *corev1.SetCoachDeputyRequest) { r.CoachUserId = simon }, codes.PermissionDenied, "coach"},
+		"no coachee of his": {func(r *corev1.SetCoachDeputyRequest) {
+			r.StudentIds = s.ids(`SELECT student_id::text FROM students WHERE first_name = 'Julia' AND last_name = 'Widmer'`)
+		}, codes.InvalidArgument, "student_ids"},
+		"no ID":                    {func(r *corev1.SetCoachDeputyRequest) { r.StudentIds = []string{"x"} }, codes.InvalidArgument, "student_ids"},
+		"an unknown one to change": {func(r *corev1.SetCoachDeputyRequest) { r.DeputyId = key(99) }, codes.PermissionDenied, "coach"},
+	} {
+		if _, err := req(20, func(r *corev1.SetCoachDeputyRequest) {
+			r.FirstDay, r.LastDay = day(2026, 12, 1), day(2026, 12, 2)
+			c.change(r)
+		}); code(err) != c.code || status.Convert(err).Message() != c.msg {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	// The deputy neither changes nor ends it; he does.
+	if _, err := s.svc.RemoveCoachDeputy(s.asTeacher(petra), &corev1.RemoveCoachDeputyRequest{IdempotencyKey: key(30), DeputyId: set.Deputy.Id}); code(err) != codes.PermissionDenied {
+		t.Errorf("the deputy ends it: %v", err)
+	}
+	if _, err := s.svc.RemoveCoachDeputy(own, &corev1.RemoveCoachDeputyRequest{IdempotencyKey: key(31), DeputyId: set.Deputy.Id}); err != nil {
+		t.Fatal(err)
+	}
+	if covers(mael, "2026-11-03") || !covers(mael, "2026-11-02") {
+		t.Error("after the end she has no right, and the day before stays hers")
+	}
+	if _, err := s.svc.GetOwnDeputies(s.as("UP-12"), &corev1.GetOwnDeputiesRequest{}); code(err) != codes.PermissionDenied {
+		t.Errorf("the secretary's own deputies: %v", err)
 	}
 }

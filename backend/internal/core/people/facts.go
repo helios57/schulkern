@@ -99,7 +99,7 @@ func OwnCoachees(ctx context.Context, db Querier, day time.Time, userID string) 
 
 // coachFacts adds to r the students enrolled today that the user acts as coach for and those of the classes she teaches
 // as class teacher. She acts as coach for a student whose coach she is (the student's own assignment, else the class
-// teacher) or whose coach she stands in for as the deputy of today: the SQL rule acts_as_coach (slice 2D.19), asked with
+// teacher) or whose coach she stands in for as the deputy of today, for all of her coachees or for this one: the SQL rule acts_as_coach_of (slice 2D.19, issue #519), asked with
 // the day of the injected clock, so a deputy's period starts and ends without a job. enrolled is the day of the enrolments (today, or
 // see CoachRelationsAt); students limits the rows (nil: all). Whoever a pickup restriction names for a student is not her coach here: she
 // reads nothing about where the student is, also not as staff (REQ-CUST-SAFE-012).
@@ -109,7 +109,7 @@ func coachFacts(ctx context.Context, db Querier, enrolled, today time.Time, user
 	}
 	rows, err := db.Query(ctx, `
 		SELECT e.student_id::text,
-		       coalesce(acts_as_coach(coalesce(e.coach_user_id, c.class_teacher_user_id), $1::uuid, $4::date), false),
+		       coalesce(acts_as_coach_of(e.student_id, coalesce(e.coach_user_id, c.class_teacher_user_id), $1::uuid, $4::date), false),
 		       coalesce(c.class_teacher_user_id = $1::uuid, false)
 		FROM student_enrollments e JOIN classes c USING (class_id)
 		WHERE e.active_period @> $2::date AND (cardinality($3::uuid[]) = 0 OR e.student_id = ANY($3::uuid[]))

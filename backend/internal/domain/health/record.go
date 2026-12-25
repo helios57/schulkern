@@ -19,17 +19,20 @@ type record struct {
 	grade                         int32
 	birth                         *time.Time
 	classTeacherID, coachID       string
-	consent                       bool
-	tags                          []diet.Tag
-	hint, note                    []byte
-	version                       int64
-	flag                          bool
-	flagClosed                    *time.Time
+	// deputyID stands in for the coach at this student today.
+	deputyID   string
+	consent    bool
+	tags       []diet.Tag
+	hint, note []byte
+	version    int64
+	flag       bool
+	flagClosed *time.Time
 }
 
 const recordSQL = `
 	SELECT s.student_id::text, s.first_name, s.last_name, s.birth_date, coalesce(e.grade, 0), coalesce(c.name, ''),
 	       coalesce(t.first_name || ' ' || t.last_name, ''), coalesce(c.class_teacher_user_id::text, ''), coalesce(t.user_id::text, ''),
+	       coalesce(coach_deputy_for(t.user_id, s.student_id, $1::date)::text, ''),
 	       k.consent_id IS NOT NULL,
 	       ARRAY(SELECT d.allergen * 2 + d.life_threatening::int FROM student_diet_tags d
 	             WHERE d.student_id = s.student_id AND d.consented_at IS NOT NULL AND d.revoked_at IS NULL ORDER BY d.allergen)::int[],
@@ -47,13 +50,16 @@ const recordSQL = `
 func scan(r pgx.CollectableRow) (record, error) {
 	var x record
 	var tags []int32
-	err := r.Scan(&x.id, &x.first, &x.last, &x.birth, &x.grade, &x.class, &x.coach, &x.classTeacherID, &x.coachID, &x.consent, &tags, &x.hint, &x.note,
+	err := r.Scan(&x.id, &x.first, &x.last, &x.birth, &x.grade, &x.class, &x.coach, &x.classTeacherID, &x.coachID, &x.deputyID, &x.consent, &tags, &x.hint, &x.note,
 		&x.version, &x.flag, &x.flagClosed)
 	for _, t := range tags {
 		x.tags = append(x.tags, diet.Tag{Allergen: diet.Allergen(t / 2), LifeThreatening: t%2 == 1})
 	}
 	return x, err
 }
+
+// coachedBy reports whether the user is the coach of the student or stands in for her today.
+func (x record) coachedBy(userID string) bool { return x.coachID == userID || x.deputyID == userID }
 
 var errNoStudent = errors.New("health: no such student")
 

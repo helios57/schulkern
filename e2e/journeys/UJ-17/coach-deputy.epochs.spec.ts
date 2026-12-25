@@ -83,6 +83,7 @@ test.describe('UJ-17 a deputy for a coach', () => {
     await p.andrea.getByTestId('people.classes.deputy.who').selectOption({ label: 'Petra Lang' });
     await p.andrea.getByTestId('people.classes.deputy.first').fill('02.11.2026');
     await p.andrea.getByTestId('people.classes.deputy.last').fill('13.11.2026');
+    await p.andrea.getByTestId('people.classes.deputy.families').check();
     await shot('UJ-17.S81', 'Classes', p.andrea);
     await p.andrea.getByTestId('people.classes.deputy.save').click();
 
@@ -209,9 +210,13 @@ test.describe('UJ-17 a deputy for a coach', () => {
         }),
       ).toBe('3:period');
     });
-    for (const teacher of [lukas, petra]) {
+    // A teacher enters her own deputy alone (issue #519): neither a colleague's nor the one she is herself.
+    for (const [teacher, coach] of [
+      [lukas, ids.miriam],
+      [petra, ids.lukas],
+    ] as const) {
       await withRpc(teacher, server, async (rpc) => {
-        expect(await setDeputy(rpc, { coach: ids.lukas, deputy: ids.miriam, ...later })).toMatch(/^7:/);
+        expect(await setDeputy(rpc, { coach, deputy: ids.daniel, ...later })).toBe('7:coach');
       });
     }
 

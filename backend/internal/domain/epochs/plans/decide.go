@@ -121,11 +121,11 @@ var pendingSQL = `
 	       ` + rankSQL + `,
 	       en.created_at, coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.entered_by), ''),
 	       en.decided_at, coalesce((SELECT CASE WHEN u.roles & $9::integer <> 0 THEN 'admin'
-	            WHEN ` + actsAsCoachSQL("coalesce(se.coach_user_id, c.class_teacher_user_id)", "u.user_id", "(en.decided_at AT TIME ZONE 'Europe/Zurich')::date") + ` THEN 'coach' ELSE 'teacher' END
+	            WHEN ` + actsAsCoachSQL("st.student_id", "coalesce(se.coach_user_id, c.class_teacher_user_id)", "u.user_id", "(en.decided_at AT TIME ZONE 'Europe/Zurich')::date") + ` THEN 'coach' ELSE 'teacher' END
 	            FROM users u WHERE u.user_id = en.decided_by), ''),
 	       ($10::boolean OR st.student_id = ANY($11::uuid[])
 	        OR EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.user_id = $7::uuid)),
-	       ` + deputyForSQL("coalesce(se.coach_user_id, c.class_teacher_user_id)", "$7::uuid", "$8::date") + `
+	       ` + deputyForSQL("st.student_id", "coalesce(se.coach_user_id, c.class_teacher_user_id)", "$7::uuid", "$8::date") + `
 	FROM enrolments en
 	JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 	JOIN students st ON st.student_id = pl.student_id

@@ -76,8 +76,8 @@ func officeRole(p session.Principal) string {
 }
 
 // standingOf decides once for every call about a child. Whoever is her guardian, or is kept from her by a restriction, is nothing more than that,
-// whatever she is at the school (people.OwnChildren); then the office; then the coach herself, never her deputy, whose rights end before the health tier
-// (PROFILES §3). Between two school years the coach of her last day counts.
+// whatever she is at the school (people.OwnChildren); then the office; then the coach, and her deputy during her days (head of the partner school,
+// 2026-12-25; PROFILES §3). Between two school years the coach of her last day counts.
 func (s *Service) standingOf(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, studentID string) (standing, error) {
 	own, err := people.OwnChildren(ctx, tx, duty.DayOf(now), p.UserID)
 	if err != nil {
@@ -101,25 +101,24 @@ func (s *Service) standingOf(ctx context.Context, tx pgx.Tx, now time.Time, p se
 	if !p.Roles.Has(authz.RoleTeacher) {
 		return standing{}, nil
 	}
-	coach, err := coachOf(ctx, tx, now, studentID)
-	if err != nil || coach != p.UserID {
+	r, err := responsibleFor(ctx, tx, now, studentID)
+	if err != nil || !r.ActsAsCoach(p.UserID) {
 		return standing{}, err
 	}
 	return standing{role: asTeacher, change: true}, nil
 }
 
-// coachOf is the account of the child's coach, "" for none: that of the day whose class is hers (attending.At).
-func coachOf(ctx context.Context, tx pgx.Tx, now time.Time, studentID string) (string, error) {
+// responsibleFor are the child's coach, "" for none: that of the day whose class is hers (attending.At), and who stands in for her today.
+func responsibleFor(ctx context.Context, tx pgx.Tx, now time.Time, studentID string) (people.Responsible, error) {
 	here, _, err := attending.At(ctx, tx, duty.DayOf(now), studentID)
 	if err != nil {
-		return "", err
+		return people.Responsible{}, err
 	}
 	day, ok := here[studentID]
 	if !ok {
-		return "", nil
+		return people.Responsible{}, nil
 	}
-	r, err := people.ResponsibleFor(ctx, tx, day, studentID)
-	return r.Coach, err
+	return people.ResponsibleFor(ctx, tx, day, duty.DayOf(now), studentID)
 }
 
 // canonical is an ID as the database spells it; the rights and the sealed values are bound to it.
@@ -290,12 +289,12 @@ func (s *EmergencyList) write(ctx context.Context, tx pgx.Tx, now time.Time, p s
 	if err != nil {
 		return w, err
 	}
-	coach, err := coachOf(ctx, tx, now, id)
+	r, err := responsibleFor(ctx, tx, now, id)
 	if err != nil {
 		return w, err
 	}
 	// A coach who is kept from the child hears nothing as her coach; with custody she is among the guardians.
-	staff, err := notKept(ctx, tx, now, id, []string{coach})
+	staff, err := notKept(ctx, tx, now, id, []string{r.Coach})
 	if err != nil {
 		return w, err
 	}

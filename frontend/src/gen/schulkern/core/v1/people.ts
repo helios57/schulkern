@@ -1143,7 +1143,15 @@ export interface CoachDeputy {
     | LocalDate
     | undefined;
   /** The last day. */
-  lastDay: LocalDate | undefined;
+  lastDay:
+    | LocalDate
+    | undefined;
+  /** Only these coachees; empty for all of them. */
+  studentIds: string[];
+  /** Their families were told and see who stands in. */
+  tellFamilies: boolean;
+  /** It holds for single coachees; true without a student_ids once none of them is left. */
+  selected: boolean;
 }
 
 /** A student with her coach. */
@@ -1275,13 +1283,41 @@ export interface SetCoachDeputyRequest {
     | LocalDate
     | undefined;
   /** The last day: not before the first day and not before today. */
-  lastDay: LocalDate | undefined;
+  lastDay:
+    | LocalDate
+    | undefined;
+  /** Only these coachees of hers, at most 200; empty for all of them. */
+  studentIds: string[];
+  /** Tells the families of these coachees, who then see who stands in. */
+  tellFamilies: boolean;
 }
 
 /** The deputy as saved. */
 export interface SetCoachDeputyResponse {
   /** The appointment. */
   deputy: CoachDeputy | undefined;
+}
+
+/** Asks for one's own deputies. */
+export interface GetOwnDeputiesRequest {
+}
+
+/** A person or a coachee to choose. */
+export interface DeputyChoice {
+  /** The account of the teacher or the ID of the student. */
+  id: string;
+  /** First and last name. */
+  name: string;
+}
+
+/** The own deputies of a coach. */
+export interface GetOwnDeputiesResponse {
+  /** Her deputies whose period has not ended, by first day. */
+  deputies: CoachDeputy[];
+  /** The teachers who can stand in for her, by name. */
+  teachers: DeputyChoice[];
+  /** Her own coachees of today, by last name. */
+  coachees: DeputyChoice[];
 }
 
 /** Asks to remove a coach's deputy. */
@@ -8847,7 +8883,16 @@ export const CoachSummary: MessageFns<CoachSummary> = {
 };
 
 function createBaseCoachDeputy(): CoachDeputy {
-  return { id: "", userId: "", name: "", firstDay: undefined, lastDay: undefined };
+  return {
+    id: "",
+    userId: "",
+    name: "",
+    firstDay: undefined,
+    lastDay: undefined,
+    studentIds: [],
+    tellFamilies: false,
+    selected: false,
+  };
 }
 
 export const CoachDeputy: MessageFns<CoachDeputy> = {
@@ -8866,6 +8911,15 @@ export const CoachDeputy: MessageFns<CoachDeputy> = {
     }
     if (message.lastDay !== undefined) {
       LocalDate.encode(message.lastDay, writer.uint32(42).fork()).join();
+    }
+    for (const v of message.studentIds) {
+      writer.uint32(50).string(v!);
+    }
+    if (message.tellFamilies !== false) {
+      writer.uint32(56).bool(message.tellFamilies);
+    }
+    if (message.selected !== false) {
+      writer.uint32(64).bool(message.selected);
     }
     return writer;
   },
@@ -8923,6 +8977,30 @@ export const CoachDeputy: MessageFns<CoachDeputy> = {
             message.lastDay = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.studentIds.push(reader.string());
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.tellFamilies = reader.bool();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.selected = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -8954,6 +9032,17 @@ export const CoachDeputy: MessageFns<CoachDeputy> = {
         : isSet(object.last_day)
         ? LocalDate.fromJSON(object.last_day)
         : undefined,
+      studentIds: globalThis.Array.isArray(object?.studentIds)
+        ? object.studentIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.student_ids)
+        ? object.student_ids.map((e: any) => globalThis.String(e))
+        : [],
+      tellFamilies: isSet(object.tellFamilies)
+        ? globalThis.Boolean(object.tellFamilies)
+        : isSet(object.tell_families)
+        ? globalThis.Boolean(object.tell_families)
+        : false,
+      selected: isSet(object.selected) ? globalThis.Boolean(object.selected) : false,
     };
   },
 
@@ -8974,6 +9063,15 @@ export const CoachDeputy: MessageFns<CoachDeputy> = {
     if (message.lastDay !== undefined) {
       obj.lastDay = LocalDate.toJSON(message.lastDay);
     }
+    if (message.studentIds?.length) {
+      obj.studentIds = message.studentIds;
+    }
+    if (message.tellFamilies !== false) {
+      obj.tellFamilies = message.tellFamilies;
+    }
+    if (message.selected !== false) {
+      obj.selected = message.selected;
+    }
     return obj;
   },
 
@@ -8991,6 +9089,9 @@ export const CoachDeputy: MessageFns<CoachDeputy> = {
     message.lastDay = (object.lastDay !== undefined && object.lastDay !== null)
       ? LocalDate.fromPartial(object.lastDay)
       : undefined;
+    message.studentIds = object.studentIds?.map((e) => e) || [];
+    message.tellFamilies = object.tellFamilies ?? false;
+    message.selected = object.selected ?? false;
     return message;
   },
 };
@@ -10199,6 +10300,8 @@ function createBaseSetCoachDeputyRequest(): SetCoachDeputyRequest {
     deputyUserId: "",
     firstDay: undefined,
     lastDay: undefined,
+    studentIds: [],
+    tellFamilies: false,
   };
 }
 
@@ -10221,6 +10324,12 @@ export const SetCoachDeputyRequest: MessageFns<SetCoachDeputyRequest> = {
     }
     if (message.lastDay !== undefined) {
       LocalDate.encode(message.lastDay, writer.uint32(50).fork()).join();
+    }
+    for (const v of message.studentIds) {
+      writer.uint32(58).string(v!);
+    }
+    if (message.tellFamilies !== false) {
+      writer.uint32(64).bool(message.tellFamilies);
     }
     return writer;
   },
@@ -10286,6 +10395,22 @@ export const SetCoachDeputyRequest: MessageFns<SetCoachDeputyRequest> = {
             message.lastDay = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.studentIds.push(reader.string());
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.tellFamilies = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -10330,6 +10455,16 @@ export const SetCoachDeputyRequest: MessageFns<SetCoachDeputyRequest> = {
         : isSet(object.last_day)
         ? LocalDate.fromJSON(object.last_day)
         : undefined,
+      studentIds: globalThis.Array.isArray(object?.studentIds)
+        ? object.studentIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.student_ids)
+        ? object.student_ids.map((e: any) => globalThis.String(e))
+        : [],
+      tellFamilies: isSet(object.tellFamilies)
+        ? globalThis.Boolean(object.tellFamilies)
+        : isSet(object.tell_families)
+        ? globalThis.Boolean(object.tell_families)
+        : false,
     };
   },
 
@@ -10353,6 +10488,12 @@ export const SetCoachDeputyRequest: MessageFns<SetCoachDeputyRequest> = {
     if (message.lastDay !== undefined) {
       obj.lastDay = LocalDate.toJSON(message.lastDay);
     }
+    if (message.studentIds?.length) {
+      obj.studentIds = message.studentIds;
+    }
+    if (message.tellFamilies !== false) {
+      obj.tellFamilies = message.tellFamilies;
+    }
     return obj;
   },
 
@@ -10371,6 +10512,8 @@ export const SetCoachDeputyRequest: MessageFns<SetCoachDeputyRequest> = {
     message.lastDay = (object.lastDay !== undefined && object.lastDay !== null)
       ? LocalDate.fromPartial(object.lastDay)
       : undefined;
+    message.studentIds = object.studentIds?.map((e) => e) || [];
+    message.tellFamilies = object.tellFamilies ?? false;
     return message;
   },
 };
@@ -10440,6 +10583,250 @@ export const SetCoachDeputyResponse: MessageFns<SetCoachDeputyResponse> = {
     message.deputy = (object.deputy !== undefined && object.deputy !== null)
       ? CoachDeputy.fromPartial(object.deputy)
       : undefined;
+    return message;
+  },
+};
+
+function createBaseGetOwnDeputiesRequest(): GetOwnDeputiesRequest {
+  return {};
+}
+
+export const GetOwnDeputiesRequest: MessageFns<GetOwnDeputiesRequest> = {
+  encode(_: GetOwnDeputiesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetOwnDeputiesRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetOwnDeputiesRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): GetOwnDeputiesRequest {
+    return {};
+  },
+
+  toJSON(_: GetOwnDeputiesRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetOwnDeputiesRequest>): GetOwnDeputiesRequest {
+    return GetOwnDeputiesRequest.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<GetOwnDeputiesRequest>): GetOwnDeputiesRequest {
+    const message = createBaseGetOwnDeputiesRequest();
+    return message;
+  },
+};
+
+function createBaseDeputyChoice(): DeputyChoice {
+  return { id: "", name: "" };
+}
+
+export const DeputyChoice: MessageFns<DeputyChoice> = {
+  encode(message: DeputyChoice, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeputyChoice {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeputyChoice();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeputyChoice {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+    };
+  },
+
+  toJSON(message: DeputyChoice): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<DeputyChoice>): DeputyChoice {
+    return DeputyChoice.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<DeputyChoice>): DeputyChoice {
+    const message = createBaseDeputyChoice();
+    message.id = object.id ?? "";
+    message.name = object.name ?? "";
+    return message;
+  },
+};
+
+function createBaseGetOwnDeputiesResponse(): GetOwnDeputiesResponse {
+  return { deputies: [], teachers: [], coachees: [] };
+}
+
+export const GetOwnDeputiesResponse: MessageFns<GetOwnDeputiesResponse> = {
+  encode(message: GetOwnDeputiesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.deputies) {
+      CoachDeputy.encode(v!, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.teachers) {
+      DeputyChoice.encode(v!, writer.uint32(18).fork()).join();
+    }
+    for (const v of message.coachees) {
+      DeputyChoice.encode(v!, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetOwnDeputiesResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetOwnDeputiesResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.deputies.push(CoachDeputy.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.teachers.push(DeputyChoice.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.coachees.push(DeputyChoice.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetOwnDeputiesResponse {
+    return {
+      deputies: globalThis.Array.isArray(object?.deputies)
+        ? object.deputies.map((e: any) => CoachDeputy.fromJSON(e))
+        : [],
+      teachers: globalThis.Array.isArray(object?.teachers)
+        ? object.teachers.map((e: any) => DeputyChoice.fromJSON(e))
+        : [],
+      coachees: globalThis.Array.isArray(object?.coachees)
+        ? object.coachees.map((e: any) => DeputyChoice.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: GetOwnDeputiesResponse): unknown {
+    const obj: any = {};
+    if (message.deputies?.length) {
+      obj.deputies = message.deputies.map((e) => CoachDeputy.toJSON(e));
+    }
+    if (message.teachers?.length) {
+      obj.teachers = message.teachers.map((e) => DeputyChoice.toJSON(e));
+    }
+    if (message.coachees?.length) {
+      obj.coachees = message.coachees.map((e) => DeputyChoice.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetOwnDeputiesResponse>): GetOwnDeputiesResponse {
+    return GetOwnDeputiesResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetOwnDeputiesResponse>): GetOwnDeputiesResponse {
+    const message = createBaseGetOwnDeputiesResponse();
+    message.deputies = object.deputies?.map((e) => CoachDeputy.fromPartial(e)) || [];
+    message.teachers = object.teachers?.map((e) => DeputyChoice.fromPartial(e)) || [];
+    message.coachees = object.coachees?.map((e) => DeputyChoice.fromPartial(e)) || [];
     return message;
   },
 };
@@ -15727,9 +16114,11 @@ export const MasterDataServiceDefinition = {
     },
     /**
      * Appoints a deputy for a coach for a first and a last day, or changes the one named by deputy_id (slice 2D.19,
-     * UJ-17.S81, E59, E60; REQ-CUST-GOV-030): from the first day to the end of the last day the deputy acts as the coach on
-     * the coach's coachees of that day. One audit row; the deputy (the old and the new one when it changes), the coach and
-     * the family of each of the coach's coachees are told, one notice per child. INVALID_ARGUMENT "coach" for an unknown
+     * UJ-17.S81, E59, E60, UJ-16.S95; REQ-CUST-GOV-030): from the first day to the end of the last day the deputy acts as the coach on
+     * the coach's coachees of that day, or on those of student_ids. The office does it for every coach, a teacher for herself alone
+     * (PERMISSION_DENIED "coach" for another one). One audit row; the deputy (the old and the new one when it changes) and the coach are told, the
+     * school admins when the coach did it, and the family of each coachee it holds for only with tell_families, one notice per child.
+     * INVALID_ARGUMENT "student_ids" for one who is none of her coachees on the first day (today, once it has started), "coach" for an unknown
      * coach, "deputy_invalid" for the coach herself or someone without the teacher role, "period" for a last day before
      * the first or before today, or a change that moves the first day into the past (a started period keeps its first
      * day), "deputy_overlap:<deputy_id>|<name>|<first day>|<last day>" when the coach has another deputy on one of the days
@@ -15747,13 +16136,25 @@ export const MasterDataServiceDefinition = {
     },
     /**
      * Removes a coach's deputy whose period has not ended (slice 2D.19, UJ-17.E61): one that has started ends yesterday, so
-     * the days that have passed stay hers; told and audited as in SetCoachDeputy; NOT_FOUND for an unknown or ended one.
+     * the days that have passed stay hers; allowed, told and audited as in SetCoachDeputy; NOT_FOUND for an unknown or ended one.
      */
     removeCoachDeputy: {
       name: "RemoveCoachDeputy",
       requestType: RemoveCoachDeputyRequest as typeof RemoveCoachDeputyRequest,
       requestStream: false,
       responseType: RemoveCoachDeputyResponse as typeof RemoveCoachDeputyResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * What a coach needs to enter her own deputy (*Coachees*, UJ-16.S95): her coachees of today, the teachers who can stand in, and her deputies
+     * whose period has not ended. PERMISSION_DENIED for everyone but a teacher.
+     */
+    getOwnDeputies: {
+      name: "GetOwnDeputies",
+      requestType: GetOwnDeputiesRequest as typeof GetOwnDeputiesRequest,
+      requestStream: false,
+      responseType: GetOwnDeputiesResponse as typeof GetOwnDeputiesResponse,
       responseStream: false,
       options: {},
     },

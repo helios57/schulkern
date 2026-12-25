@@ -56,15 +56,15 @@ func TestCircle(t *testing.T) {
 	}
 
 	lukas, petra := s.id(`SELECT user_id::text FROM users WHERE first_name = 'Lukas' AND last_name = 'Meier'`), s.id(`SELECT user_id::text FROM users WHERE first_name = 'Petra' AND last_name = 'Lang'`)
-	r, err := people.ResponsibleFor(ctx, s.pool, now, leo)
+	r, err := people.ResponsibleFor(ctx, s.pool, now, now, leo)
 	if err != nil || r.ClassTeacher != lukas || !r.Is(lukas) || r.Is(petra) || r.Is("") {
 		t.Errorf("Leo: %+v, %v", r, err)
 	}
 	exec(`UPDATE student_enrollments SET coach_user_id = $2::uuid WHERE student_id = $1::uuid`, leo, petra)
-	if r, err = people.ResponsibleFor(ctx, s.pool, now, leo); err != nil || r.ClassTeacher != lukas || r.Coach != petra || !r.Is(petra) {
+	if r, err = people.ResponsibleFor(ctx, s.pool, now, now, leo); err != nil || r.ClassTeacher != lukas || r.Coach != petra || !r.Is(petra) {
 		t.Errorf("Leo with a coach of his own: %+v, %v", r, err)
 	}
-	if r, err = people.ResponsibleFor(ctx, s.pool, now.AddDate(-20, 0, 0), leo); err != nil || r != (people.Responsible{}) {
+	if r, err = people.ResponsibleFor(ctx, s.pool, now.AddDate(-20, 0, 0), now, leo); err != nil || r != (people.Responsible{}) {
 		t.Errorf("on a day he is not enrolled: %+v, %v", r, err)
 	}
 	circle, err := people.CircleOf(ctx, s.pool, now, leo)
@@ -79,7 +79,7 @@ func TestCircle(t *testing.T) {
 	if _, err := people.CustodiansOf(gone, s.pool, now, leo); err == nil {
 		t.Error("guardians without a database")
 	}
-	if _, err := people.ResponsibleFor(gone, s.pool, now, leo); err == nil {
+	if _, err := people.ResponsibleFor(gone, s.pool, now, now, leo); err == nil {
 		t.Error("the responsible without a database")
 	}
 	if _, err := people.CircleOf(gone, s.pool, now, leo); err == nil {

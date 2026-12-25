@@ -122,20 +122,21 @@ func (s *Service) remind(ctx context.Context, tx pgx.Tx, now time.Time, kind str
 		of   []coachee
 	}
 	var all []told
-	seen := map[string]bool{}
 	for _, coach := range groups.order {
-		recipients := []string{coach}
-		if d, err := deputyOf(ctx, tx, now, coach); err != nil {
-			return err
-		} else if d != "" {
-			recipients = append(recipients, d)
-		}
-		for _, r := range recipients {
-			if seen[r+"|"+coach] {
-				continue
+		all = append(all, told{coach, groups.list[coach]})
+		// Her deputy hears of those she stands in at.
+		hers := map[string][]coachee{}
+		for _, c := range groups.list[coach] {
+			d, err := deputyOf(ctx, tx, now, coach, c.id)
+			if err != nil {
+				return err
 			}
-			seen[r+"|"+coach] = true
-			all = append(all, told{r, groups.list[coach]})
+			if d != "" {
+				hers[d] = append(hers[d], c)
+			}
+		}
+		for d, list := range hers {
+			all = append(all, told{d, list})
 		}
 	}
 	// A deputy who stands in for two coaches, or is a coach herself, gets one notice with all her coachees.

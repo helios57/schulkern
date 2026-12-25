@@ -6,6 +6,7 @@ import { FamilyServiceDefinition, MyChild, NextHolidays } from '../../../gen/sch
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { ChildStanding } from '../family/child-standing';
+import { numericDate } from '../people/labels';
 import { I18n } from '../i18n/i18n';
 import { EventStream } from '../rpc/events';
 import { SessionStore } from '../rpc/session.store';
@@ -24,6 +25,7 @@ import { CHILDREN_EVENT } from './children-event';
 })
 export class MyChildren {
   protected readonly i18n = inject(I18n);
+  protected readonly numericDate = numericDate;
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
   private readonly session = inject(SessionStore, { optional: true });
   /** A child's half-days have their own page while the feature schedules is on (milestone 5B; UJ-02.S1). */

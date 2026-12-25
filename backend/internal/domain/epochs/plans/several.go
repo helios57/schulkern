@@ -495,7 +495,7 @@ func (a *AdminService) tellRun(ctx context.Context, tx pgx.Tx, p session.Princip
 			if err != nil {
 				return err
 			}
-			deputy, err := deputyOf(ctx, tx, now, coach)
+			deputy, err := deputyOf(ctx, tx, now, coach, pu.res.StudentId)
 			if err != nil {
 				return err
 			}

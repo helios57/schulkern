@@ -371,8 +371,8 @@ const (
 	YearReportCorrection Action = "YEAR_REPORT_CORRECTION"
 
 	// LoginServiceChanged: the school admin added, changed or removed a service of the children's logins (feature logins, issue #398; subject the
-	// school, field "login_service", before and after "<name> · <address> · <fields, a secret one with *>", empty for none). Who saw or
-	// changed the login of a child stands in the feature's own log, never here.
+	// school, field "login_service", before and after "<name> · <address> · <fields, a secret one with *>", empty for none). Whether uncovering and
+	// printing are logged is SettingsChanged, field "login_log_reads". Who changed the login of a child stands in the feature's own log, never here.
 	LoginServiceChanged Action = "LOGIN_SERVICE_CHANGED"
 
 	// SchoolDateChanged: the school admin added, changed or removed a date of the school year or a kind of dates, copied the dates into the next year or

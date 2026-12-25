@@ -84,8 +84,9 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.MasterDataService/SaveCoachSettings": schoolAdmin, // UJ-17.E128
 	"/schulkern.core.v1.MasterDataService/SetCoachRole":      schoolAdmin,
 	// A coach's deputy (slice 2D.19): the secretary and the school admin; coach, teacher, student and guardian are refused.
-	"/schulkern.core.v1.MasterDataService/SetCoachDeputy":    office,
-	"/schulkern.core.v1.MasterDataService/RemoveCoachDeputy": office,
+	"/schulkern.core.v1.MasterDataService/SetCoachDeputy":    personReaders,
+	"/schulkern.core.v1.MasterDataService/RemoveCoachDeputy": personReaders,
+	"/schulkern.core.v1.MasterDataService/GetOwnDeputies":    personReaders,
 	"/schulkern.core.v1.MasterDataService/SaveClass":         schoolAdmin,
 	"/schulkern.core.v1.MasterDataService/ArchiveClass":      schoolAdmin,
 	"/schulkern.core.v1.MasterDataService/RestoreClass":      schoolAdmin,
@@ -243,13 +244,14 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.logins.v1.LoginsService/ListLogins":                offeringReaders,
 	"/schulkern.logins.v1.LoginsService/GetStudentLogins":          offeringReaders,
 	"/schulkern.logins.v1.LoginsService/RevealLogin":               offeringReaders,
-	"/schulkern.logins.v1.LoginsService/PrintLogins":               personReaders,
+	"/schulkern.logins.v1.LoginsService/PrintLogins":               offeringReaders,
 	"/schulkern.logins.v1.LoginsService/GetLoginEntry":             personReaders,
 	"/schulkern.logins.v1.LoginsService/SaveLogins":                personReaders,
 	"/schulkern.logins.v1.LoginsService/SetLoginScope":             personReaders,
 	"/schulkern.logins.v1.LoginServicesService/ListLoginServices":  schoolAdmin,
 	"/schulkern.logins.v1.LoginServicesService/SaveLoginService":   schoolAdmin,
 	"/schulkern.logins.v1.LoginServicesService/DeleteLoginService": schoolAdmin,
+	"/schulkern.logins.v1.LoginServicesService/SaveLoginSettings":  schoolAdmin,
 	"/schulkern.logins.v1.LoginServicesService/ListLoginLog":       auditReaders,
 	// Own account: the own appearance and language, for every signed-in person.
 	"/schulkern.account.v1.DeviceService/ListDevices":    deviceAdmins,

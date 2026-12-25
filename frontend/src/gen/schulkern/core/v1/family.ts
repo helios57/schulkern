@@ -69,6 +69,12 @@ export interface MyChild {
   coachSince:
     | LocalDate
     | undefined;
+  /** Who stands in for her coach today, empty for nobody and when the families were not told of it (issue #519; UJ-16.S96). */
+  deputyName: string;
+  /** The last day the deputy stands in, only with deputy_name. */
+  deputyUntil:
+    | LocalDate
+    | undefined;
   /** The caller has custody of the child: she keeps the child's health data and emergency contacts (PROFILES §3, "Emergency card"). */
   custody: boolean;
   /**
@@ -382,6 +388,8 @@ function createBaseMyChild(): MyChild {
     hasLogin: false,
     seesTimetable: false,
     coachSince: undefined,
+    deputyName: "",
+    deputyUntil: undefined,
     custody: false,
     askSchool: false,
     rights: undefined,
@@ -422,6 +430,12 @@ export const MyChild: MessageFns<MyChild> = {
     }
     if (message.coachSince !== undefined) {
       LocalDate.encode(message.coachSince, writer.uint32(82).fork()).join();
+    }
+    if (message.deputyName !== "") {
+      writer.uint32(138).string(message.deputyName);
+    }
+    if (message.deputyUntil !== undefined) {
+      LocalDate.encode(message.deputyUntil, writer.uint32(146).fork()).join();
     }
     if (message.custody !== false) {
       writer.uint32(88).bool(message.custody);
@@ -537,6 +551,22 @@ export const MyChild: MessageFns<MyChild> = {
             message.coachSince = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 17: {
+            if (tag !== 138) {
+              break;
+            }
+
+            message.deputyName = reader.string();
+            continue;
+          }
+          case 18: {
+            if (tag !== 146) {
+              break;
+            }
+
+            message.deputyUntil = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
           case 11: {
             if (tag !== 88) {
               break;
@@ -649,6 +679,16 @@ export const MyChild: MessageFns<MyChild> = {
         : isSet(object.coach_since)
         ? LocalDate.fromJSON(object.coach_since)
         : undefined,
+      deputyName: isSet(object.deputyName)
+        ? globalThis.String(object.deputyName)
+        : isSet(object.deputy_name)
+        ? globalThis.String(object.deputy_name)
+        : "",
+      deputyUntil: isSet(object.deputyUntil)
+        ? LocalDate.fromJSON(object.deputyUntil)
+        : isSet(object.deputy_until)
+        ? LocalDate.fromJSON(object.deputy_until)
+        : undefined,
       custody: isSet(object.custody) ? globalThis.Boolean(object.custody) : false,
       askSchool: isSet(object.askSchool)
         ? globalThis.Boolean(object.askSchool)
@@ -704,6 +744,12 @@ export const MyChild: MessageFns<MyChild> = {
     if (message.coachSince !== undefined) {
       obj.coachSince = LocalDate.toJSON(message.coachSince);
     }
+    if (message.deputyName !== "") {
+      obj.deputyName = message.deputyName;
+    }
+    if (message.deputyUntil !== undefined) {
+      obj.deputyUntil = LocalDate.toJSON(message.deputyUntil);
+    }
     if (message.custody !== false) {
       obj.custody = message.custody;
     }
@@ -741,6 +787,10 @@ export const MyChild: MessageFns<MyChild> = {
     message.seesTimetable = object.seesTimetable ?? false;
     message.coachSince = (object.coachSince !== undefined && object.coachSince !== null)
       ? LocalDate.fromPartial(object.coachSince)
+      : undefined;
+    message.deputyName = object.deputyName ?? "";
+    message.deputyUntil = (object.deputyUntil !== undefined && object.deputyUntil !== null)
+      ? LocalDate.fromPartial(object.deputyUntil)
       : undefined;
     message.custody = object.custody ?? false;
     message.askSchool = object.askSchool ?? false;

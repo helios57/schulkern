@@ -205,6 +205,10 @@ type MyChild struct {
 	SeesTimetable bool `protobuf:"varint,9,opt,name=sees_timetable,json=seesTimetable,proto3" json:"sees_timetable,omitempty"`
 	// Since when she has this coach, when that changed within the last 30 days (UJ-11.S4); unset otherwise.
 	CoachSince *v1.LocalDate `protobuf:"bytes,10,opt,name=coach_since,json=coachSince,proto3" json:"coach_since,omitempty"`
+	// Who stands in for her coach today, empty for nobody and when the families were not told of it (issue #519; UJ-16.S96).
+	DeputyName string `protobuf:"bytes,17,opt,name=deputy_name,json=deputyName,proto3" json:"deputy_name,omitempty"`
+	// The last day the deputy stands in, only with deputy_name.
+	DeputyUntil *v1.LocalDate `protobuf:"bytes,18,opt,name=deputy_until,json=deputyUntil,proto3" json:"deputy_until,omitempty"`
 	// The caller has custody of the child: she keeps the child's health data and emergency contacts (PROFILES §3, "Emergency card").
 	Custody bool `protobuf:"varint,11,opt,name=custody,proto3" json:"custody,omitempty"`
 	// Where the child is or will be is told by the school by phone: the pages show no time and no place of hers, and say so. They never
@@ -319,6 +323,20 @@ func (x *MyChild) GetSeesTimetable() bool {
 func (x *MyChild) GetCoachSince() *v1.LocalDate {
 	if x != nil {
 		return x.CoachSince
+	}
+	return nil
+}
+
+func (x *MyChild) GetDeputyName() string {
+	if x != nil {
+		return x.DeputyName
+	}
+	return ""
+}
+
+func (x *MyChild) GetDeputyUntil() *v1.LocalDate {
+	if x != nil {
+		return x.DeputyUntil
 	}
 	return nil
 }
@@ -555,7 +573,7 @@ const file_schulkern_core_v1_family_proto_rawDesc = "" +
 	"\fNextHolidays\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x124\n" +
 	"\x05first\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x05first\x122\n" +
-	"\x04last\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x04last\"\xa1\x05\n" +
+	"\x04last\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x04last\"\x85\x06\n" +
 	"\aMyChild\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1d\n" +
@@ -572,7 +590,10 @@ const file_schulkern_core_v1_family_proto_rawDesc = "" +
 	"\x0esees_timetable\x18\t \x01(\bR\rseesTimetable\x12?\n" +
 	"\vcoach_since\x18\n" +
 	" \x01(\v2\x1e.schulkern.common.v1.LocalDateR\n" +
-	"coachSince\x12\x18\n" +
+	"coachSince\x12\x1f\n" +
+	"\vdeputy_name\x18\x11 \x01(\tR\n" +
+	"deputyName\x12A\n" +
+	"\fdeputy_until\x18\x12 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\vdeputyUntil\x12\x18\n" +
 	"\acustody\x18\v \x01(\bR\acustody\x12\x1d\n" +
 	"\n" +
 	"ask_school\x18\f \x01(\bR\taskSchool\x128\n" +
@@ -621,18 +642,19 @@ var file_schulkern_core_v1_family_proto_depIdxs = []int32{
 	8,  // 2: schulkern.core.v1.NextHolidays.first:type_name -> schulkern.common.v1.LocalDate
 	8,  // 3: schulkern.core.v1.NextHolidays.last:type_name -> schulkern.common.v1.LocalDate
 	8,  // 4: schulkern.core.v1.MyChild.coach_since:type_name -> schulkern.common.v1.LocalDate
-	9,  // 5: schulkern.core.v1.MyChild.rights:type_name -> schulkern.core.v1.GuardianFlags
-	9,  // 6: schulkern.core.v1.MyChild.rights_before:type_name -> schulkern.core.v1.GuardianFlags
-	8,  // 7: schulkern.core.v1.MyChild.rights_since:type_name -> schulkern.common.v1.LocalDate
-	4,  // 8: schulkern.core.v1.MyChild.days:type_name -> schulkern.core.v1.SchoolDay
-	8,  // 9: schulkern.core.v1.SchoolDay.day:type_name -> schulkern.common.v1.LocalDate
-	0,  // 10: schulkern.core.v1.FamilyService.ListMyChildren:input_type -> schulkern.core.v1.ListMyChildrenRequest
-	1,  // 11: schulkern.core.v1.FamilyService.ListMyChildren:output_type -> schulkern.core.v1.ListMyChildrenResponse
-	11, // [11:12] is the sub-list for method output_type
-	10, // [10:11] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	8,  // 5: schulkern.core.v1.MyChild.deputy_until:type_name -> schulkern.common.v1.LocalDate
+	9,  // 6: schulkern.core.v1.MyChild.rights:type_name -> schulkern.core.v1.GuardianFlags
+	9,  // 7: schulkern.core.v1.MyChild.rights_before:type_name -> schulkern.core.v1.GuardianFlags
+	8,  // 8: schulkern.core.v1.MyChild.rights_since:type_name -> schulkern.common.v1.LocalDate
+	4,  // 9: schulkern.core.v1.MyChild.days:type_name -> schulkern.core.v1.SchoolDay
+	8,  // 10: schulkern.core.v1.SchoolDay.day:type_name -> schulkern.common.v1.LocalDate
+	0,  // 11: schulkern.core.v1.FamilyService.ListMyChildren:input_type -> schulkern.core.v1.ListMyChildrenRequest
+	1,  // 12: schulkern.core.v1.FamilyService.ListMyChildren:output_type -> schulkern.core.v1.ListMyChildrenResponse
+	12, // [12:13] is the sub-list for method output_type
+	11, // [11:12] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_core_v1_family_proto_init() }

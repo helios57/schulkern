@@ -22,8 +22,9 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.MasterDataService/SaveCoachSettings": ActionStaffAndLinks,
 	"/schulkern.core.v1.MasterDataService/SetCoachRole":      ActionStaffAndLinks,
 	// A coach's deputy (slice 2D.19): ✓ secretary and school admin.
-	"/schulkern.core.v1.MasterDataService/SetCoachDeputy":    ActionPeople,
-	"/schulkern.core.v1.MasterDataService/RemoveCoachDeputy": ActionPeople,
+	"/schulkern.core.v1.MasterDataService/SetCoachDeputy":    ActionCoachDeputy,
+	"/schulkern.core.v1.MasterDataService/RemoveCoachDeputy": ActionCoachDeputy,
+	"/schulkern.core.v1.MasterDataService/GetOwnDeputies":    ActionCoachDeputy,
 	"/schulkern.core.v1.MasterDataService/SaveClass":         ActionSettings,
 	"/schulkern.core.v1.MasterDataService/ArchiveClass":      ActionSettings,
 	"/schulkern.core.v1.MasterDataService/RestoreClass":      ActionSettings,
@@ -651,13 +652,14 @@ var rpcRules = map[string]Action{
 	"/schulkern.logins.v1.LoginsService/ListLogins":                ActionLoginsRead,
 	"/schulkern.logins.v1.LoginsService/GetStudentLogins":          ActionLoginsRead,
 	"/schulkern.logins.v1.LoginsService/RevealLogin":               ActionLoginsRead,
-	"/schulkern.logins.v1.LoginsService/PrintLogins":               ActionLoginsWrite,
+	"/schulkern.logins.v1.LoginsService/PrintLogins":               ActionLoginsRead,
 	"/schulkern.logins.v1.LoginsService/GetLoginEntry":             ActionLoginsWrite,
 	"/schulkern.logins.v1.LoginsService/SaveLogins":                ActionLoginsWrite,
 	"/schulkern.logins.v1.LoginsService/SetLoginScope":             ActionLoginsWrite,
 	"/schulkern.logins.v1.LoginServicesService/ListLoginServices":  ActionLoginServices,
 	"/schulkern.logins.v1.LoginServicesService/SaveLoginService":   ActionLoginServices,
 	"/schulkern.logins.v1.LoginServicesService/DeleteLoginService": ActionLoginServices,
+	"/schulkern.logins.v1.LoginServicesService/SaveLoginSettings":  ActionLoginServices,
 	"/schulkern.logins.v1.LoginServicesService/ListLoginLog":       ActionLoginLog,
 	// The absences (slices 6C.1, 6C.2): a guardian reports for her own children, every teacher and the office read, the family and the office
 	// change; the service decides on the child.

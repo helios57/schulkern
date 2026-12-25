@@ -21,8 +21,8 @@ func (s *site) deputy(coach, deputy string) {
 	s.exec(`INSERT INTO coach_deputies (coach_user_id, deputy_user_id, period, set_at) VALUES ($1::uuid, $2::uuid, '[2026-09-01,2026-12-01)', $3)`, s.user(coach), s.user(deputy), s.clock.Now())
 }
 
-// "My coachees" are the author's own, never those of a colleague she stands in for, in every audience and in the morning's look; what is
-// sent to them she still reads.
+// "My coachees" are the author's own, never those of a colleague she stands in for, in every audience and in the morning's look; those she names one by one,
+// and what is sent to them she reads.
 func TestAudience_mineAreTheOwnCoachees(t *testing.T) {
 	s := newSite(t)
 	norah := s.norah() // Lukas is her coach, Petra her class teacher
@@ -33,11 +33,17 @@ func TestAudience_mineAreTheOwnCoachees(t *testing.T) {
 	if err != nil || n.Students != own {
 		t.Fatalf("her coachees: %v %v, want %d", n, err, own)
 	}
+	// One by one she writes to them during her days, as he may (issue #519).
+	if n, err = s.announcements.CountAudience(s.as(hofer), &commv1.CountAudienceRequest{Audience: groupOf(norah)}); err != nil || n.Students != 1 {
+		t.Errorf("a group with a coachee of Lukas: %v %v", n, err)
+	}
+	s.exec(`UPDATE coach_deputies SET selected = true`)
 	_, err = s.announcements.CountAudience(s.as(hofer), &commv1.CountAudienceRequest{Audience: groupOf(norah)})
-	s.want("a group with a coachee of Lukas", err, codes.PermissionDenied, "audience")
+	s.want("one she does not stand in at", err, codes.PermissionDenied, "audience")
+	s.exec(`UPDATE coach_deputies SET selected = false`)
 	form, err := s.announcements.GetAnnouncementForm(s.as(hofer), &commv1.GetAnnouncementFormRequest{})
-	if err != nil || slices.ContainsFunc(form.Students, func(x *commv1.AudienceStudent) bool { return x.Id == norah }) {
-		t.Errorf("the form offers her: %v", err)
+	if err != nil || !slices.ContainsFunc(form.Students, func(x *commv1.AudienceStudent) bool { return x.Id == norah }) {
+		t.Errorf("the form does not offer her: %v", err)
 	}
 	c := s.excursion()
 	c.Audience = &commv1.Audience{Kind: coaches}

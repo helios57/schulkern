@@ -25,7 +25,14 @@
               <dd data-e2e="shell.child.classTeacher">{{ c.classTeacherName }}</dd>
             }
             <dt>{{ i18n.t('shell.start.coach') }}</dt>
-            <dd data-e2e="shell.child.coach">{{ c.coachName || i18n.t('shell.start.nobody') }}</dd>
+            <dd>
+              <span data-e2e="shell.child.coach">{{ c.coachName || i18n.t('shell.start.nobody') }}</span>
+              @if (c.deputyName) {
+                <span class="sk-sm sk-block" data-e2e="shell.child.deputy">{{
+                  i18n.t('shell.start.deputy', { day: numericDate(c.deputyUntil), name: c.deputyName })
+                }}</span>
+              }
+            </dd>
           </dl>
           <sk-child-standing [child]="c" [holidays]="holidays()" />
           @if (halfDays() && c.seesTimetable) {
