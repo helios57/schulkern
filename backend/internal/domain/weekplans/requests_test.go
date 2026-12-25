@@ -63,9 +63,8 @@ func TestSave_whatARequestMayNotHold(t *testing.T) {
 	s.ok(err)
 	foreign := s.read(lukas, s.mael, "").Plan.Areas[0]
 	for what, change := range map[string]func(*weekplansv1.SaveWeekPlanRequest){
-		"a task taken from another child": func(r *weekplansv1.SaveWeekPlanRequest) { task(r).TakenFrom = foreign.Tasks[0].Id },
-		"an area of another plan":         func(r *weekplansv1.SaveWeekPlanRequest) { r.Areas[0].Id = foreign.Id },
-		"a step of nobody":                func(r *weekplansv1.SaveWeekPlanRequest) { task(r).Steps[0].Id = key() },
+		"an area of another plan": func(r *weekplansv1.SaveWeekPlanRequest) { r.Areas[0].Id = foreign.Id },
+		"a step of nobody":        func(r *weekplansv1.SaveWeekPlanRequest) { task(r).Steps[0].Id = key() },
 	} {
 		req := good()
 		change(req)

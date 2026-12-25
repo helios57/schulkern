@@ -24,8 +24,8 @@ service WeekPlanService {
   // child, the first of them, and the others to choose from; empty for whoever has none. INVALID_ARGUMENT "student_id" or "plan_id"; PERMISSION_DENIED
   // "student" for a child whose plans the caller may not read; NOT_FOUND "plan" for one that is not there or, for whoever may not know of it, a draft.
   rpc GetWeekPlans(GetWeekPlansRequest) returns (GetWeekPlansResponse);
-  // Reads what the form of a plan offers: the areas of the level, the plan before with its look back, its open tasks nobody decided about yet, the next days
-  // and the goal of the epoch. INVALID_ARGUMENT "student_id" or "plan_id"; PERMISSION_DENIED "student" for whoever does not make the plans of the child;
+  // Reads what the form of a plan offers: the areas of the level, the plan before with its look back, the open tasks of all plans before that nobody decided about
+  // yet, the next days and the goal of the epoch. INVALID_ARGUMENT "student_id", "plan_id" or "day"; PERMISSION_DENIED "student" for whoever does not make the plans of the child;
   // NOT_FOUND "plan".
   rpc GetWeekPlanStart(GetWeekPlanStartRequest) returns (GetWeekPlanStartResponse);
   // Saves a plan as a whole, a new one without plan_id, and releases it with release. The tasks of the child stay as they are, and so do the ticks.
@@ -300,6 +300,8 @@ message GetWeekPlanStartRequest {
   string student_id = 1;
   // The plan that is changed; empty for a new one.
   string plan_id = 2;
+  // A day of the week a new plan is for: the plan before is then the latest one that begins before that week is over. Unset: the latest one of all.
+  schulkern.common.v1.LocalDate day = 3;
 }
 
 // The answer of GetWeekPlanStart.
@@ -312,7 +314,7 @@ message GetWeekPlanStartResponse {
   repeated string areas = 3;
   // The plan before; unset for none.
   WeekPlan previous = 4;
-  // The open tasks of the plan before that nobody decided about yet.
+  // The open tasks of the plans before that nobody decided about yet, the newest plan first; each once, where it was left open last.
   repeated OpenWeekPlanTask open = 5;
   // The first day to propose for a new plan.
   schulkern.common.v1.LocalDate first_day = 6;
@@ -322,16 +324,20 @@ message GetWeekPlanStartResponse {
   string goal = 8;
   // The plan that is changed.
   WeekPlan plan = 9;
-  // The open tasks of the plan before that the coach left out of this one.
+  // The open tasks of the plans before that the coach left out of this one.
   repeated string left_out = 10;
 }
 
-// A task of the plan before that is not done.
+// A task of a plan before that is not done, and that no plan took over or left out.
 message OpenWeekPlanTask {
   // The name of its area.
   string area = 1;
   // The task.
   WeekPlanTask task = 2;
+  // The first day of its plan.
+  schulkern.common.v1.LocalDate first_day = 3;
+  // The last day of its plan.
+  schulkern.common.v1.LocalDate last_day = 4;
 }
 
 // The request of SaveWeekPlan.
@@ -350,7 +356,7 @@ message SaveWeekPlanRequest {
   schulkern.common.v1.LocalDate last_day = 6;
   // The areas in their order, with the tasks of the coach.
   repeated NewWeekPlanArea areas = 7;
-  // The open tasks of the plan before that are not taken over.
+  // The open tasks of the plans before that are not taken over.
   repeated string left_out = 8;
   // Releases the plan too.
   bool release = 9;
@@ -382,7 +388,7 @@ message NewWeekPlanTask {
   string link = 6;
   // Its steps in their order.
   repeated NewWeekPlanStep steps = 7;
-  // For a new task: the open task of the plan before it comes from. A task of the child stays one of hers.
+  // For a new task: the open task of a plan before it comes from. A task of the child stays one of hers; one that is gone meanwhile is saved as a new task.
   string taken_from = 8;
 }
 

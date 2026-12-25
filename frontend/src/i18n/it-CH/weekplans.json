@@ -109,7 +109,7 @@
   "start.help": "L’ultimo piano era {days}.",
   "start.previous": "Riprendi l’ultimo piano",
   "start.template": "Inizia con il modello",
-  "open.title": "Non fatto l’ultima volta",
+  "open.title": "Non ancora fatto",
   "open.help": "Decidi per ogni compito se entra nel nuovo piano.",
   "open.take": "Riprendi",
   "open.leave": "Tralascia",

@@ -476,6 +476,10 @@ func (s *Service) GetWeekPlanStart(ctx context.Context, req *weekplansv1.GetWeek
 	if id := req.GetPlanId(); id != "" && !command.IsUUID(id) {
 		return nil, command.Invalid("plan_id")
 	}
+	day, ok := command.Day(req.GetDay())
+	if req.GetDay() != nil && !ok {
+		return nil, command.Invalid("day")
+	}
 	out := &weekplansv1.GetWeekPlanStartResponse{}
 	if err := s.run.Read(ctx, "reading what a week plan begins with", func(tx pgx.Tx, now time.Time) error {
 		x, err := s.one(ctx, tx, now, p, req.GetStudentId())
@@ -493,7 +497,13 @@ func (s *Service) GetWeekPlanStart(ctx context.Context, req *weekplansv1.GetWeek
 		if err != nil {
 			return err
 		}
-		before := 0 // of a new plan: the latest
+		before := 0 // of a new plan: the latest, for a chosen week the latest that begins before it is over
+		week := monday(day)
+		if !day.IsZero() {
+			for before < len(plans) && !plans[before].first.Before(week.AddDate(0, 0, 7)) {
+				before++
+			}
+		}
 		if req.GetPlanId() != "" {
 			at := slices.IndexFunc(plans, func(h header) bool { return h.id == req.GetPlanId() })
 			if at < 0 {
@@ -511,13 +521,14 @@ func (s *Service) GetWeekPlanStart(ctx context.Context, req *weekplansv1.GetWeek
 			if out.Previous, err = s.plan(ctx, tx, x, *previous); err != nil {
 				return err
 			}
-			taken, err := takenOver(ctx, tx, req.GetPlanId())
-			if err != nil {
+			if out.Open, err = openTasks(ctx, tx, *previous); err != nil {
 				return err
 			}
-			out.Open = openTasks(out.Previous, append(taken, out.LeftOut...))
 		}
 		first, last := nextDays(command.Today(now), previous)
+		if !day.IsZero() {
+			first, last = daysIn(week, previous)
+		}
 		out.FirstDay, out.LastDay = command.WireDay(first), command.WireDay(last)
 		out.Goal, err = s.people.GoalOf(ctx, tx, now, x.ID)
 		return err
@@ -527,34 +538,52 @@ func (s *Service) GetWeekPlanStart(ctx context.Context, req *weekplansv1.GetWeek
 	return out, nil
 }
 
-// takenOver are the tasks of the plan before that a plan has.
-func takenOver(ctx context.Context, tx pgx.Tx, planID string) ([]string, error) {
-	rows, err := tx.Query(ctx, `SELECT taken_from::text FROM week_plan_tasks WHERE plan_id = NULLIF($1, '')::uuid AND taken_from IS NOT NULL`, planID)
+// openTasks are the tasks of a plan and of all the plans of the child before it that are not done and that nobody decided about: no plan took them over or
+// left them out. They stay proposed until somebody does (REQ-CUST-ACAD-096), the newest plan first.
+func openTasks(ctx context.Context, tx pgx.Tx, from header) ([]*weekplansv1.OpenWeekPlanTask, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT p.first_day, p.last_day, coalesce(a.name, ''), t.task_id::text, t.text, t.important, t.goal, t.material, t.link, t.own,
+		       ARRAY(SELECT s.text FROM week_plan_steps s WHERE s.task_id = t.task_id ORDER BY s.place, s.step_id),
+		       ARRAY(SELECT s.step_id::text FROM week_plan_steps s WHERE s.task_id = t.task_id ORDER BY s.place, s.step_id),
+		       ARRAY(SELECT s.done FROM week_plan_steps s WHERE s.task_id = t.task_id ORDER BY s.place, s.step_id)
+		FROM week_plans p JOIN week_plan_tasks t USING (plan_id) LEFT JOIN week_plan_areas a USING (area_id)
+		WHERE p.student_id = $1::uuid AND p.first_day <= $2::date AND t.done_at IS NULL
+		  AND NOT EXISTS (SELECT 1 FROM week_plan_tasks n WHERE n.taken_from = t.task_id)
+		  AND NOT EXISTS (SELECT 1 FROM week_plans n WHERE n.student_id = p.student_id AND t.task_id = ANY (n.left_out))
+		ORDER BY p.first_day DESC, a.place NULLS LAST, a.area_id, t.own, t.place, t.task_id`, from.student, command.ISO(from.first))
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, pgx.RowTo[string])
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (*weekplansv1.OpenWeekPlanTask, error) {
+		o := &weekplansv1.OpenWeekPlanTask{Task: &weekplansv1.WeekPlanTask{}}
+		t := o.Task
+		var first, last time.Time
+		var texts, ids []string
+		var done []bool
+		if err := r.Scan(&first, &last, &o.Area, &t.Id, &t.Text, &t.Important, &t.Goal, &t.Material, &t.Link, &t.Own, &texts, &ids, &done); err != nil {
+			return nil, err
+		}
+		o.FirstDay, o.LastDay = command.WireDay(first), command.WireDay(last)
+		for i := range ids {
+			t.Steps = append(t.Steps, &weekplansv1.WeekPlanStep{Id: ids[i], Text: texts[i], Done: done[i]})
+		}
+		return o, nil
+	})
 }
 
-// openTasks are the tasks of a plan that are not done, without those that were decided about.
-func openTasks(plan *weekplansv1.WeekPlan, decided []string) []*weekplansv1.OpenWeekPlanTask {
-	var out []*weekplansv1.OpenWeekPlanTask
-	add := func(area string, tasks []*weekplansv1.WeekPlanTask) {
-		for _, t := range tasks {
-			if !t.Done && !slices.Contains(decided, t.Id) {
-				out = append(out, &weekplansv1.OpenWeekPlanTask{Area: area, Task: t})
-			}
-		}
+// daysIn are the days to propose for a chosen week: as long as the plan before and from the same weekday on. Without a plan before, and where that one began
+// in the same week, it is what nextDays says of its Monday.
+func daysIn(week time.Time, previous *header) (first, last time.Time) {
+	if previous == nil || !previous.first.Before(week) {
+		return nextDays(week, previous)
 	}
-	for _, a := range plan.Areas {
-		add(a.Name, a.Tasks)
-	}
-	add("", plan.Loose)
-	return out
+	first = week.AddDate(0, 0, int(previous.first.Sub(monday(previous.first)).Hours()/24))
+	return first, first.Add(previous.last.Sub(previous.first))
 }
 
 // nextDays are the days to propose for the plan after this one: as long as this one, from its last day on where it went from one weekday to the same (from
-// coaching to coaching), else on the same weekdays of the next week, and never all of it over. Without a plan before it is the school week of today.
+// coaching to coaching), else on the same weekdays of the next week. None that is over already, and none that ends today where today is the
+// coaching the next one begins with, also when one of them did not take place. Without a plan before it is the school week of today.
 func nextDays(today time.Time, previous *header) (first, last time.Time) {
 	if previous == nil {
 		if first = monday(today); today.After(first.AddDate(0, 0, 4)) {
@@ -563,12 +592,14 @@ func nextDays(today time.Time, previous *header) (first, last time.Time) {
 		return first, first.AddDate(0, 0, 4)
 	}
 	days := int(previous.last.Sub(previous.first).Hours() / 24)
-	step := days
+	step, open := days, today // the first last day that still holds
 	if days == 0 || days%7 != 0 {
 		step = (days/7 + 1) * 7
+	} else {
+		open = today.AddDate(0, 0, 1)
 	}
 	first = previous.first.AddDate(0, 0, step)
-	for first.AddDate(0, 0, days).Before(today) {
+	for first.AddDate(0, 0, days).Before(open) {
 		first = first.AddDate(0, 0, step)
 	}
 	return first, first.AddDate(0, 0, days)

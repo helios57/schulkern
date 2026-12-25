@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import type {
   ListWeekPlansResponse,
@@ -19,18 +18,7 @@ import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { MAX_TEXT } from './draft';
-import { WeekPlansApi, reasonOf } from './weekplans.api';
-
-/** The day so many days later, as the address holds it. */
-export function isoOf(day: LocalDate, later = 0): string {
-  return new Date(Date.UTC(day.year, day.month - 1, day.day + later)).toISOString().slice(0, 10);
-}
-
-/** A day of the address; undefined for none. */
-export function dayOf(iso: string | null): LocalDate | undefined {
-  const [, year, month, day] = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso ?? '') ?? [];
-  return year ? { year: +year, month: +month!, day: +day! } : undefined;
-}
+import { WeekPlansApi, dayOf, isoOf, reasonOf } from './weekplans.api';
 
 /**
  * *Wochenplan* of the team (boards WeekTasks, WeekTasksPhone; REQ-CUST-ACAD-095, -098; UJ-16.S101, S104): the children by site, level and coach with the
@@ -57,7 +45,7 @@ export class WeekPlansPage {
   protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
 
   private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
-  private readonly week = computed(() => this.query().get('week') ?? '');
+  protected readonly week = computed(() => this.query().get('week') ?? '');
   /** What she chose on this page; before that the server says what she chose last. */
   private readonly picked = signal<WeekPlanChoice | undefined>(undefined);
   protected readonly data = signal<ListWeekPlansResponse | undefined>(undefined);

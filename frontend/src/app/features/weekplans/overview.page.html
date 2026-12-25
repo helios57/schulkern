@@ -185,6 +185,7 @@
                 skButton
                 variant="soft"
                 [routerLink]="['/week-plans/child', r.studentId, 'form']"
+                [queryParams]="{ week: week() || null }"
                 data-e2e="weekplans.row.new"
                 ><sk-icon name="plus" />{{ i18n.t('weekplans.create') }}<span class="sk-vh">: {{ r.name }}</span></a
               >

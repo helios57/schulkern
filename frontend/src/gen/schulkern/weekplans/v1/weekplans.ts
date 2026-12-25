@@ -269,6 +269,8 @@ export interface GetWeekPlanStartRequest {
   studentId: string;
   /** The plan that is changed; empty for a new one. */
   planId: string;
+  /** A day of the week a new plan is for: the plan before is then the latest one that begins before that week is over. Unset: the latest one of all. */
+  day: LocalDate | undefined;
 }
 
 /** The answer of GetWeekPlanStart. */
@@ -283,7 +285,7 @@ export interface GetWeekPlanStartResponse {
   previous:
     | WeekPlan
     | undefined;
-  /** The open tasks of the plan before that nobody decided about yet. */
+  /** The open tasks of the plans before that nobody decided about yet, the newest plan first; each once, where it was left open last. */
   open: OpenWeekPlanTask[];
   /** The first day to propose for a new plan. */
   firstDay:
@@ -299,16 +301,24 @@ export interface GetWeekPlanStartResponse {
   plan:
     | WeekPlan
     | undefined;
-  /** The open tasks of the plan before that the coach left out of this one. */
+  /** The open tasks of the plans before that the coach left out of this one. */
   leftOut: string[];
 }
 
-/** A task of the plan before that is not done. */
+/** A task of a plan before that is not done, and that no plan took over or left out. */
 export interface OpenWeekPlanTask {
   /** The name of its area. */
   area: string;
   /** The task. */
-  task: WeekPlanTask | undefined;
+  task:
+    | WeekPlanTask
+    | undefined;
+  /** The first day of its plan. */
+  firstDay:
+    | LocalDate
+    | undefined;
+  /** The last day of its plan. */
+  lastDay: LocalDate | undefined;
 }
 
 /** The request of SaveWeekPlan. */
@@ -331,7 +341,7 @@ export interface SaveWeekPlanRequest {
     | undefined;
   /** The areas in their order, with the tasks of the coach. */
   areas: NewWeekPlanArea[];
-  /** The open tasks of the plan before that are not taken over. */
+  /** The open tasks of the plans before that are not taken over. */
   leftOut: string[];
   /** Releases the plan too. */
   release: boolean;
@@ -363,7 +373,7 @@ export interface NewWeekPlanTask {
   link: string;
   /** Its steps in their order. */
   steps: NewWeekPlanStep[];
-  /** For a new task: the open task of the plan before it comes from. A task of the child stays one of hers. */
+  /** For a new task: the open task of a plan before it comes from. A task of the child stays one of hers; one that is gone meanwhile is saved as a new task. */
   takenFrom: string;
 }
 
@@ -2885,7 +2895,7 @@ export const StoredReflection: MessageFns<StoredReflection> = {
 };
 
 function createBaseGetWeekPlanStartRequest(): GetWeekPlanStartRequest {
-  return { studentId: "", planId: "" };
+  return { studentId: "", planId: "", day: undefined };
 }
 
 export const GetWeekPlanStartRequest: MessageFns<GetWeekPlanStartRequest> = {
@@ -2895,6 +2905,9 @@ export const GetWeekPlanStartRequest: MessageFns<GetWeekPlanStartRequest> = {
     }
     if (message.planId !== "") {
       writer.uint32(18).string(message.planId);
+    }
+    if (message.day !== undefined) {
+      LocalDate.encode(message.day, writer.uint32(26).fork()).join();
     }
     return writer;
   },
@@ -2928,6 +2941,14 @@ export const GetWeekPlanStartRequest: MessageFns<GetWeekPlanStartRequest> = {
             message.planId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.day = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2952,6 +2973,7 @@ export const GetWeekPlanStartRequest: MessageFns<GetWeekPlanStartRequest> = {
         : isSet(object.plan_id)
         ? globalThis.String(object.plan_id)
         : "",
+      day: isSet(object.day) ? LocalDate.fromJSON(object.day) : undefined,
     };
   },
 
@@ -2963,6 +2985,9 @@ export const GetWeekPlanStartRequest: MessageFns<GetWeekPlanStartRequest> = {
     if (message.planId !== "") {
       obj.planId = message.planId;
     }
+    if (message.day !== undefined) {
+      obj.day = LocalDate.toJSON(message.day);
+    }
     return obj;
   },
 
@@ -2973,6 +2998,7 @@ export const GetWeekPlanStartRequest: MessageFns<GetWeekPlanStartRequest> = {
     const message = createBaseGetWeekPlanStartRequest();
     message.studentId = object.studentId ?? "";
     message.planId = object.planId ?? "";
+    message.day = (object.day !== undefined && object.day !== null) ? LocalDate.fromPartial(object.day) : undefined;
     return message;
   },
 };
@@ -3224,7 +3250,7 @@ export const GetWeekPlanStartResponse: MessageFns<GetWeekPlanStartResponse> = {
 };
 
 function createBaseOpenWeekPlanTask(): OpenWeekPlanTask {
-  return { area: "", task: undefined };
+  return { area: "", task: undefined, firstDay: undefined, lastDay: undefined };
 }
 
 export const OpenWeekPlanTask: MessageFns<OpenWeekPlanTask> = {
@@ -3234,6 +3260,12 @@ export const OpenWeekPlanTask: MessageFns<OpenWeekPlanTask> = {
     }
     if (message.task !== undefined) {
       WeekPlanTask.encode(message.task, writer.uint32(18).fork()).join();
+    }
+    if (message.firstDay !== undefined) {
+      LocalDate.encode(message.firstDay, writer.uint32(26).fork()).join();
+    }
+    if (message.lastDay !== undefined) {
+      LocalDate.encode(message.lastDay, writer.uint32(34).fork()).join();
     }
     return writer;
   },
@@ -3267,6 +3299,22 @@ export const OpenWeekPlanTask: MessageFns<OpenWeekPlanTask> = {
             message.task = WeekPlanTask.decode(reader, reader.uint32());
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.firstDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.lastDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3283,6 +3331,16 @@ export const OpenWeekPlanTask: MessageFns<OpenWeekPlanTask> = {
     return {
       area: isSet(object.area) ? globalThis.String(object.area) : "",
       task: isSet(object.task) ? WeekPlanTask.fromJSON(object.task) : undefined,
+      firstDay: isSet(object.firstDay)
+        ? LocalDate.fromJSON(object.firstDay)
+        : isSet(object.first_day)
+        ? LocalDate.fromJSON(object.first_day)
+        : undefined,
+      lastDay: isSet(object.lastDay)
+        ? LocalDate.fromJSON(object.lastDay)
+        : isSet(object.last_day)
+        ? LocalDate.fromJSON(object.last_day)
+        : undefined,
     };
   },
 
@@ -3293,6 +3351,12 @@ export const OpenWeekPlanTask: MessageFns<OpenWeekPlanTask> = {
     }
     if (message.task !== undefined) {
       obj.task = WeekPlanTask.toJSON(message.task);
+    }
+    if (message.firstDay !== undefined) {
+      obj.firstDay = LocalDate.toJSON(message.firstDay);
+    }
+    if (message.lastDay !== undefined) {
+      obj.lastDay = LocalDate.toJSON(message.lastDay);
     }
     return obj;
   },
@@ -3305,6 +3369,12 @@ export const OpenWeekPlanTask: MessageFns<OpenWeekPlanTask> = {
     message.area = object.area ?? "";
     message.task = (object.task !== undefined && object.task !== null)
       ? WeekPlanTask.fromPartial(object.task)
+      : undefined;
+    message.firstDay = (object.firstDay !== undefined && object.firstDay !== null)
+      ? LocalDate.fromPartial(object.firstDay)
+      : undefined;
+    message.lastDay = (object.lastDay !== undefined && object.lastDay !== null)
+      ? LocalDate.fromPartial(object.lastDay)
       : undefined;
     return message;
   },
@@ -6210,8 +6280,8 @@ export const WeekPlanServiceDefinition = {
       options: {},
     },
     /**
-     * Reads what the form of a plan offers: the areas of the level, the plan before with its look back, its open tasks nobody decided about yet, the next days
-     * and the goal of the epoch. INVALID_ARGUMENT "student_id" or "plan_id"; PERMISSION_DENIED "student" for whoever does not make the plans of the child;
+     * Reads what the form of a plan offers: the areas of the level, the plan before with its look back, the open tasks of all plans before that nobody decided about
+     * yet, the next days and the goal of the epoch. INVALID_ARGUMENT "student_id", "plan_id" or "day"; PERMISSION_DENIED "student" for whoever does not make the plans of the child;
      * NOT_FOUND "plan".
      */
     getWeekPlanStart: {

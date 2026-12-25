@@ -19,8 +19,8 @@ import { shellDictionary } from '../../core/shell/shell.i18n';
 import { WeekPlanChildPage } from './child.page';
 import { WeekPlanFormPage } from './form.page';
 import { WeekPlanLevelsPage, wrongLevel } from './levels.page';
-import { WeekPlansPage, dayOf, isoOf } from './overview.page';
-import { WeekPlansApi } from './weekplans.api';
+import { WeekPlansPage } from './overview.page';
+import { WeekPlansApi, dayOf, isoOf } from './weekplans.api';
 import { weekplansDictionary } from './weekplans.i18n';
 
 const refused = (code: GrpcStatus, message: string) => Promise.reject(new GrpcError(code, message));
@@ -149,6 +149,22 @@ describe('the week plan of a child', () => {
     expect(page.all('weekplan.denied')).toHaveLength(1);
   });
 
+  it('offers neither the release nor the removal of a draft she may not change any more', async () => {
+    const draft = { ...child().plan!, released: false };
+    const answers = [child({ plan: draft, canEdit: true }), child({ plan: draft, canEdit: true })];
+    const page = await render(WeekPlanChildPage, {
+      child: () => Promise.resolve(answers.shift() ?? child({ plan: draft })),
+    });
+    expect(page.all('weekplan.release')).toHaveLength(1);
+    await page.click('weekplan.remove');
+    expect(page.all('weekplan.remove.go')).toHaveLength(1);
+    await page.change();
+    await page.change(); // her level works without week plans now
+    expect(page.all('weekplan.draft')).toHaveLength(1);
+    for (const id of ['weekplan.release', 'weekplan.remove', 'weekplan.remove.go'])
+      expect(page.all(id)).toHaveLength(0);
+  });
+
   it('a look back that cannot be opened is not shown as empty and has no form', async () => {
     const plan = { ...child().plan, reflection: { rowVersion: 1n, unreadable: true } };
     const page = await render(WeekPlanChildPage, { child: () => Promise.resolve(child({ plan })) });
@@ -165,7 +181,7 @@ describe('the form of a week plan', () => {
     firstDay: day(12),
     lastDay: day(19),
     previous: { id: 'old', firstDay: day(5), lastDay: day(12), areas: [{ id: 'l', name: 'Lesen' }] },
-    open: [{ area: 'Lesen', task: { id: 'a', text: 'Buch' } }],
+    open: [{ area: 'Lesen', task: { id: 'a', text: 'Buch' }, firstDay: day(5), lastDay: day(12) }],
   });
 
   it('asks about an open task again once it is taken out of the plan, and sends what was left out', async () => {
@@ -183,6 +199,14 @@ describe('the form of a week plan', () => {
     expect(page.text('planform.refused')).toContain('An diesem Tag beginnt schon ein anderer Plan');
     await page.click('planform.open.again');
     expect(page.all('planform.open.task')).toHaveLength(1);
+  });
+
+  it('is for the week of the address, and says of which plan an open task is', async () => {
+    const begin = vi.fn(() => Promise.resolve(start));
+    const page = await render(WeekPlanFormPage, { start: begin }, { student: 'nora', query: { week: '2027-01-04' } });
+    expect(begin).toHaveBeenCalledWith('nora', '', day(4));
+    await page.click('planform.start.template');
+    expect(page.text('planform.open.task')).toContain('Lesen · 05.01.2027 bis 12.01.2027');
   });
 
   it('does not open for a level without week plans', async () => {
@@ -216,6 +240,13 @@ describe('the overview of the week plans', () => {
     expect(addToMany).toHaveBeenCalledWith(['pa'], 'Lesen', expect.objectContaining({ text: 'Gedicht' }));
     expect(page.text('weekplans.many.failed')).toContain('kein Platz mehr');
     expect((page.all('weekplans.many.text')[0] as HTMLInputElement).value).toBe('Gedicht');
+  });
+
+  it('a new plan is for the week she looks at', async () => {
+    const rows = [{ studentId: 'a', name: 'Leo K.', canEdit: true }];
+    const missing = Promise.resolve(ListWeekPlansResponse.fromPartial({ ...list, rows }));
+    const page = await render(WeekPlansPage, { list: () => missing }, { query: { week: '2027-01-04' } });
+    expect(page.all('weekplans.row.new')[0]!.getAttribute('href')).toBe('/week-plans/child/a/form?week=2027-01-04');
   });
 
   it('reads the week of the address', () => {

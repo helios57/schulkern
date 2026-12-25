@@ -109,7 +109,7 @@
   "start.help": "Le dernier plan allait du {days}.",
   "start.previous": "Reprendre le dernier plan",
   "start.template": "Commencer avec le modèle",
-  "open.title": "Pas terminé la dernière fois",
+  "open.title": "Pas encore terminé",
   "open.help": "Décide pour chaque tâche si elle entre dans le nouveau plan.",
   "open.take": "Reprendre",
   "open.leave": "Laisser",

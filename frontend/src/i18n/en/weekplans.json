@@ -109,7 +109,7 @@
   "start.help": "The last plan was from {days}.",
   "start.previous": "Take over the last plan",
   "start.template": "Start with the template",
-  "open.title": "Not done last time",
+  "open.title": "Not done yet",
   "open.help": "Decide for each task whether it goes into the new plan.",
   "open.take": "Take over",
   "open.leave": "Leave out",

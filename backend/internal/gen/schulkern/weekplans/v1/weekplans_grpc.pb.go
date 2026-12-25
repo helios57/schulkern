@@ -56,8 +56,8 @@ type WeekPlanServiceClient interface {
 	// child, the first of them, and the others to choose from; empty for whoever has none. INVALID_ARGUMENT "student_id" or "plan_id"; PERMISSION_DENIED
 	// "student" for a child whose plans the caller may not read; NOT_FOUND "plan" for one that is not there or, for whoever may not know of it, a draft.
 	GetWeekPlans(ctx context.Context, in *GetWeekPlansRequest, opts ...grpc.CallOption) (*GetWeekPlansResponse, error)
-	// Reads what the form of a plan offers: the areas of the level, the plan before with its look back, its open tasks nobody decided about yet, the next days
-	// and the goal of the epoch. INVALID_ARGUMENT "student_id" or "plan_id"; PERMISSION_DENIED "student" for whoever does not make the plans of the child;
+	// Reads what the form of a plan offers: the areas of the level, the plan before with its look back, the open tasks of all plans before that nobody decided about
+	// yet, the next days and the goal of the epoch. INVALID_ARGUMENT "student_id", "plan_id" or "day"; PERMISSION_DENIED "student" for whoever does not make the plans of the child;
 	// NOT_FOUND "plan".
 	GetWeekPlanStart(ctx context.Context, in *GetWeekPlanStartRequest, opts ...grpc.CallOption) (*GetWeekPlanStartResponse, error)
 	// Saves a plan as a whole, a new one without plan_id, and releases it with release. The tasks of the child stay as they are, and so do the ticks.
@@ -251,8 +251,8 @@ type WeekPlanServiceServer interface {
 	// child, the first of them, and the others to choose from; empty for whoever has none. INVALID_ARGUMENT "student_id" or "plan_id"; PERMISSION_DENIED
 	// "student" for a child whose plans the caller may not read; NOT_FOUND "plan" for one that is not there or, for whoever may not know of it, a draft.
 	GetWeekPlans(context.Context, *GetWeekPlansRequest) (*GetWeekPlansResponse, error)
-	// Reads what the form of a plan offers: the areas of the level, the plan before with its look back, its open tasks nobody decided about yet, the next days
-	// and the goal of the epoch. INVALID_ARGUMENT "student_id" or "plan_id"; PERMISSION_DENIED "student" for whoever does not make the plans of the child;
+	// Reads what the form of a plan offers: the areas of the level, the plan before with its look back, the open tasks of all plans before that nobody decided about
+	// yet, the next days and the goal of the epoch. INVALID_ARGUMENT "student_id", "plan_id" or "day"; PERMISSION_DENIED "student" for whoever does not make the plans of the child;
 	// NOT_FOUND "plan".
 	GetWeekPlanStart(context.Context, *GetWeekPlanStartRequest) (*GetWeekPlanStartResponse, error)
 	// Saves a plan as a whole, a new one without plan_id, and releases it with release. The tasks of the child stay as they are, and so do the ticks.

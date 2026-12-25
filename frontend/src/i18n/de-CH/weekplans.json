@@ -109,7 +109,7 @@
   "start.help": "Der letzte Plan war vom {days}.",
   "start.previous": "Letzten Plan übernehmen",
   "start.template": "Mit der Vorlage beginnen",
-  "open.title": "Letzte Woche nicht erledigt",
+  "open.title": "Noch nicht erledigt",
   "open.help": "Entscheide bei jeder Aufgabe, ob sie in den neuen Plan kommt.",
   "open.take": "Übernehmen",
   "open.leave": "Weglassen",

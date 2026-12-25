@@ -168,15 +168,19 @@ func (s *Service) held(ctx context.Context, tx pgx.Tx, now time.Time, p session.
 // told to those alone who know of them.
 func (s *Service) changed(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, x sight, planID string, released, hidden bool) error {
 	today := command.Today(now)
-	var scopes []string
+	kept, err := people.KeptFrom(ctx, tx, today, []string{x.ID})
+	if err != nil {
+		return err
+	}
+	scopes := []string{events.UserScope(p.UserID)}
 	add := func(users ...string) {
 		for _, id := range users {
-			if sc := events.UserScope(id); id != "" && !slices.Contains(scopes, sc) {
+			if sc := events.UserScope(id); id != "" && !kept[x.ID][id] && !slices.Contains(scopes, sc) {
 				scopes = append(scopes, sc)
 			}
 		}
 	}
-	add(p.UserID, x.CoachID)
+	add(x.CoachID)
 	admins, err := schoolAdmins(ctx, tx, now)
 	if err != nil {
 		return err
@@ -201,7 +205,9 @@ func (s *Service) changed(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 		if err != nil {
 			return err
 		}
-		add(people.UserIDs(guardians)...)
+		for _, id := range people.UserIDs(guardians) { // as her parents they may know, whatever they are besides
+			scopes = append(scopes, events.UserScope(id))
+		}
 		scopes = append(scopes, events.ScopeTeachers, events.ScopeCare)
 	}
 	return tell(ctx, tx, now, &weekplansv1.WeekPlansChanged{StudentId: x.ID, PlanId: planID}, planID, scopes...)
@@ -366,26 +372,26 @@ func writeAreas(ctx context.Context, tx pgx.Tx, studentID, planID string, areas 
 	return nil
 }
 
-// writeTask saves a task of the coach with its steps. A task of the plan before that was the child's own stays one of hers.
+// writeTask saves a task of the coach with its steps. A task of a plan before that was the child's own stays one of hers; one
+// that is gone meanwhile, because she removed it, is saved as a new one: nothing the coach typed is lost.
 func writeTask(ctx context.Context, tx pgx.Tx, studentID, planID, areaID string, place int, t *weekplansv1.NewWeekPlanTask) error {
 	fail := func(err error) error { return fmt.Errorf("weekplans: saving a task: %w", err) }
 	id := t.Id
 	if id == "" {
-		var own bool
-		if t.TakenFrom != "" {
+		own, from := false, t.TakenFrom
+		if from != "" {
 			err := tx.QueryRow(ctx, `SELECT t.own FROM week_plan_tasks t JOIN week_plans p USING (plan_id) WHERE t.task_id = $1::uuid AND p.student_id = $2::uuid AND p.plan_id <> $3::uuid`,
-				t.TakenFrom, studentID, planID).Scan(&own)
+				from, studentID, planID).Scan(&own)
 			if errors.Is(err, pgx.ErrNoRows) {
-				return command.Stale()
-			}
-			if err != nil {
+				from = ""
+			} else if err != nil {
 				return fail(err)
 			}
 		}
 		if err := tx.QueryRow(ctx, `
 			INSERT INTO week_plan_tasks (plan_id, area_id, place, text, important, goal, material, link, own, taken_from)
 			VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9, NULLIF($10, '')::uuid) RETURNING task_id::text`,
-			planID, areaID, place, t.Text, t.Important, t.Goal, t.Material, t.Link, own, t.TakenFrom).Scan(&id); err != nil {
+			planID, areaID, place, t.Text, t.Important, t.Goal, t.Material, t.Link, own, from).Scan(&id); err != nil {
 			return fail(err)
 		}
 	} else if _, err := tx.Exec(ctx, `

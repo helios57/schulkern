@@ -106,6 +106,9 @@ test.describe('UJ-16 the week plans', () => {
     await page.getByTestId('weekplans.before').click();
     await expect(page.getByTestId('weekplans.week')).toHaveText('Woche vom 04.01.2027 bis 10.01.2027');
     await expect(row(page, 'Leo K.').getByTestId('weekplans.row.state')).toHaveText('freigegeben');
+    await row(page, 'Mael W.').getByTestId('weekplans.row.new').click();
+    await expect(page.getByTestId('planform.first')).toHaveValue('04.01.2027');
+    await expect(page.getByTestId('planform.last')).toHaveValue('08.01.2027');
   });
 
   test('Lukas takes the last plan over, decides about what is open, and releases it to Nora @UJ-16.S102 @phone', async ({
@@ -146,6 +149,7 @@ test.describe('UJ-16 the week plans', () => {
     await expect.poll(() => formOf(page)).toEqual(['Lesen: Buch weiterlesen ab Seite 31', 'Schreiben: ', 'Rechnen: ']);
     const open = page.getByTestId('planform.open.task');
     await expect(open).toHaveCount(2);
+    await expect(open.filter({ hasText: 'Einmaleins' })).toContainText('Rechnen · 05.01.2027 bis 12.01.2027');
     await expect(page.getByTestId('planform.undecided')).toBeVisible();
     await open.filter({ hasText: 'Einmaleins' }).getByTestId('planform.open.take').click();
     await open.filter({ hasText: 'Referat' }).getByTestId('planform.open.leave').click();

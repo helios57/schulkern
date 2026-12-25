@@ -26,6 +26,17 @@ const view = Role.ROLE_UNSPECIFIED;
 /** What the server refused, by its word; '' for a lost connection. */
 export const reasonOf = (error: unknown): string => (error instanceof GrpcError ? error.message : '');
 
+/** The day so many days later, as the address holds it. */
+export function isoOf(day: LocalDate, later = 0): string {
+  return new Date(Date.UTC(day.year, day.month - 1, day.day + later)).toISOString().slice(0, 10);
+}
+
+/** A day of the address; undefined for none. */
+export function dayOf(iso: string | null): LocalDate | undefined {
+  const [, year, month, day] = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso ?? '') ?? [];
+  return year ? { year: +year, month: +month!, day: +day! } : undefined;
+}
+
 /** The services of the feature weekplans. `changes` moves with every live change and every reload the stream asks for: an open page reads again. */
 @Injectable()
 export class WeekPlansApi {
@@ -59,8 +70,11 @@ export class WeekPlansApi {
     return firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.getWeekPlans, { studentId, planId, view }));
   }
 
-  start(studentId: string, planId: string): Promise<GetWeekPlanStartResponse> {
-    return firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.getWeekPlanStart, { studentId, planId }));
+  /** With a day, a new plan is for the week of it. */
+  start(studentId: string, planId: string, day?: LocalDate): Promise<GetWeekPlanStartResponse> {
+    return firstValueFrom(
+      this.transport.request(this.rpc, this.rpc.methods.getWeekPlanStart, { studentId, planId, day }),
+    );
   }
 
   save(plan: Omit<SaveWeekPlanRequest, 'idempotencyKey'>): Promise<SaveWeekPlanResponse> {

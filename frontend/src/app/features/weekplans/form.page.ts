@@ -37,7 +37,7 @@ import {
   withTask,
   wrongIn,
 } from './draft';
-import { WeekPlansApi, reasonOf } from './weekplans.api';
+import { WeekPlansApi, dayOf, reasonOf } from './weekplans.api';
 
 const REFUSED: Readonly<Record<string, I18nKey>> = {
   days_taken: 'weekplans.error.taken',
@@ -71,6 +71,8 @@ export class WeekPlanFormPage {
 
   protected readonly student = this.route.paramMap.get('student') ?? '';
   private readonly planId = this.route.queryParamMap.get('plan') ?? '';
+  /** The week she chose on the overview. */
+  private readonly week = dayOf(this.route.queryParamMap.get('week'));
   protected readonly start = signal<GetWeekPlanStartResponse | undefined>(undefined);
   protected readonly failed = signal<I18nKey | undefined>(undefined);
   protected readonly draft = signal<PlanDraft | undefined>(undefined);
@@ -89,7 +91,7 @@ export class WeekPlanFormPage {
     const key = this.stale.text() ?? this.problem() ?? (this.wrong() ? 'weekplans.error.form' : undefined);
     return key ? this.i18n.t(key) : '';
   });
-  /** The open tasks of the plan before that wait for her decision: a task she takes out of the plan again waits again. */
+  /** The open tasks of the plans before that wait for her decision: a task she takes out of the plan again waits again. */
   protected readonly open = computed<readonly OpenWeekPlanTask[]>(() => {
     const d = this.draft();
     const taken = (d?.areas ?? []).flatMap((a) => a.tasks.map((t) => t.takenFrom));
@@ -122,7 +124,7 @@ export class WeekPlanFormPage {
   }
 
   private async load(): Promise<void> {
-    const start = await this.api.start(this.student, this.planId);
+    const start = await this.api.start(this.student, this.planId, this.week);
     this.start.set(start);
     this.failed.set(undefined);
     this.tried.set(false);
@@ -218,7 +220,8 @@ export class WeekPlanFormPage {
 
   /** The area an open task stood in, and whether the child wrote it. */
   protected whereOf(o: OpenWeekPlanTask): string {
-    return [o.area, o.task!.own ? this.i18n.t('weekplans.own.child') : ''].filter(Boolean).join(' · ');
+    const days = this.i18n.t('weekplans.days', { first: numericDate(o.firstDay), last: numericDate(o.lastDay) });
+    return [o.area, o.task!.own ? this.i18n.t('weekplans.own.child') : '', days].filter(Boolean).join(' · ');
   }
 
   protected take(o: OpenWeekPlanTask): void {

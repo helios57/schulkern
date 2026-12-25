@@ -1336,7 +1336,9 @@ type GetWeekPlanStartRequest struct {
 	// The child.
 	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// The plan that is changed; empty for a new one.
-	PlanId        string `protobuf:"bytes,2,opt,name=plan_id,json=planId,proto3" json:"plan_id,omitempty"`
+	PlanId string `protobuf:"bytes,2,opt,name=plan_id,json=planId,proto3" json:"plan_id,omitempty"`
+	// A day of the week a new plan is for: the plan before is then the latest one that begins before that week is over. Unset: the latest one of all.
+	Day           *v1.LocalDate `protobuf:"bytes,3,opt,name=day,proto3" json:"day,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1385,6 +1387,13 @@ func (x *GetWeekPlanStartRequest) GetPlanId() string {
 	return ""
 }
 
+func (x *GetWeekPlanStartRequest) GetDay() *v1.LocalDate {
+	if x != nil {
+		return x.Day
+	}
+	return nil
+}
+
 // The answer of GetWeekPlanStart.
 type GetWeekPlanStartResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1396,7 +1405,7 @@ type GetWeekPlanStartResponse struct {
 	Areas []string `protobuf:"bytes,3,rep,name=areas,proto3" json:"areas,omitempty"`
 	// The plan before; unset for none.
 	Previous *WeekPlan `protobuf:"bytes,4,opt,name=previous,proto3" json:"previous,omitempty"`
-	// The open tasks of the plan before that nobody decided about yet.
+	// The open tasks of the plans before that nobody decided about yet, the newest plan first; each once, where it was left open last.
 	Open []*OpenWeekPlanTask `protobuf:"bytes,5,rep,name=open,proto3" json:"open,omitempty"`
 	// The first day to propose for a new plan.
 	FirstDay *v1.LocalDate `protobuf:"bytes,6,opt,name=first_day,json=firstDay,proto3" json:"first_day,omitempty"`
@@ -1406,7 +1415,7 @@ type GetWeekPlanStartResponse struct {
 	Goal string `protobuf:"bytes,8,opt,name=goal,proto3" json:"goal,omitempty"`
 	// The plan that is changed.
 	Plan *WeekPlan `protobuf:"bytes,9,opt,name=plan,proto3" json:"plan,omitempty"`
-	// The open tasks of the plan before that the coach left out of this one.
+	// The open tasks of the plans before that the coach left out of this one.
 	LeftOut       []string `protobuf:"bytes,10,rep,name=left_out,json=leftOut,proto3" json:"left_out,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1512,13 +1521,17 @@ func (x *GetWeekPlanStartResponse) GetLeftOut() []string {
 	return nil
 }
 
-// A task of the plan before that is not done.
+// A task of a plan before that is not done, and that no plan took over or left out.
 type OpenWeekPlanTask struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The name of its area.
 	Area string `protobuf:"bytes,1,opt,name=area,proto3" json:"area,omitempty"`
 	// The task.
-	Task          *WeekPlanTask `protobuf:"bytes,2,opt,name=task,proto3" json:"task,omitempty"`
+	Task *WeekPlanTask `protobuf:"bytes,2,opt,name=task,proto3" json:"task,omitempty"`
+	// The first day of its plan.
+	FirstDay *v1.LocalDate `protobuf:"bytes,3,opt,name=first_day,json=firstDay,proto3" json:"first_day,omitempty"`
+	// The last day of its plan.
+	LastDay       *v1.LocalDate `protobuf:"bytes,4,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1567,6 +1580,20 @@ func (x *OpenWeekPlanTask) GetTask() *WeekPlanTask {
 	return nil
 }
 
+func (x *OpenWeekPlanTask) GetFirstDay() *v1.LocalDate {
+	if x != nil {
+		return x.FirstDay
+	}
+	return nil
+}
+
+func (x *OpenWeekPlanTask) GetLastDay() *v1.LocalDate {
+	if x != nil {
+		return x.LastDay
+	}
+	return nil
+}
+
 // The request of SaveWeekPlan.
 type SaveWeekPlanRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1584,7 +1611,7 @@ type SaveWeekPlanRequest struct {
 	LastDay *v1.LocalDate `protobuf:"bytes,6,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
 	// The areas in their order, with the tasks of the coach.
 	Areas []*NewWeekPlanArea `protobuf:"bytes,7,rep,name=areas,proto3" json:"areas,omitempty"`
-	// The open tasks of the plan before that are not taken over.
+	// The open tasks of the plans before that are not taken over.
 	LeftOut []string `protobuf:"bytes,8,rep,name=left_out,json=leftOut,proto3" json:"left_out,omitempty"`
 	// Releases the plan too.
 	Release       bool `protobuf:"varint,9,opt,name=release,proto3" json:"release,omitempty"`
@@ -1766,7 +1793,7 @@ type NewWeekPlanTask struct {
 	Link string `protobuf:"bytes,6,opt,name=link,proto3" json:"link,omitempty"`
 	// Its steps in their order.
 	Steps []*NewWeekPlanStep `protobuf:"bytes,7,rep,name=steps,proto3" json:"steps,omitempty"`
-	// For a new task: the open task of the plan before it comes from. A task of the child stays one of hers.
+	// For a new task: the open task of a plan before it comes from. A task of the child stays one of hers; one that is gone meanwhile is saved as a new task.
 	TakenFrom     string `protobuf:"bytes,8,opt,name=taken_from,json=takenFrom,proto3" json:"taken_from,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -3362,11 +3389,12 @@ const file_schulkern_weekplans_v1_weekplans_proto_rawDesc = "" +
 	"\bprogress\x18\x02 \x01(\tR\bprogress\x12\x1e\n" +
 	"\n" +
 	"challenges\x18\x03 \x01(\tR\n" +
-	"challenges\"Q\n" +
+	"challenges\"\x83\x01\n" +
 	"\x17GetWeekPlanStartRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x17\n" +
-	"\aplan_id\x18\x02 \x01(\tR\x06planId\"\xb8\x03\n" +
+	"\aplan_id\x18\x02 \x01(\tR\x06planId\x120\n" +
+	"\x03day\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03day\"\xb8\x03\n" +
 	"\x18GetWeekPlanStartResponse\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x19\n" +
 	"\blevel_on\x18\x02 \x01(\bR\alevelOn\x12\x14\n" +
@@ -3378,10 +3406,12 @@ const file_schulkern_weekplans_v1_weekplans_proto_rawDesc = "" +
 	"\x04goal\x18\b \x01(\tR\x04goal\x124\n" +
 	"\x04plan\x18\t \x01(\v2 .schulkern.weekplans.v1.WeekPlanR\x04plan\x12\x19\n" +
 	"\bleft_out\x18\n" +
-	" \x03(\tR\aleftOut\"`\n" +
+	" \x03(\tR\aleftOut\"\xd8\x01\n" +
 	"\x10OpenWeekPlanTask\x12\x12\n" +
 	"\x04area\x18\x01 \x01(\tR\x04area\x128\n" +
-	"\x04task\x18\x02 \x01(\v2$.schulkern.weekplans.v1.WeekPlanTaskR\x04task\"\x83\x03\n" +
+	"\x04task\x18\x02 \x01(\v2$.schulkern.weekplans.v1.WeekPlanTaskR\x04task\x12;\n" +
+	"\tfirst_day\x18\x03 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bfirstDay\x129\n" +
+	"\blast_day\x18\x04 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\"\x83\x03\n" +
 	"\x13SaveWeekPlanRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
@@ -3605,57 +3635,60 @@ var file_schulkern_weekplans_v1_weekplans_proto_depIdxs = []int32{
 	14, // 22: schulkern.weekplans.v1.WeekPlan.reflection:type_name -> schulkern.weekplans.v1.WeekPlanReflection
 	12, // 23: schulkern.weekplans.v1.WeekPlanArea.tasks:type_name -> schulkern.weekplans.v1.WeekPlanTask
 	13, // 24: schulkern.weekplans.v1.WeekPlanTask.steps:type_name -> schulkern.weekplans.v1.WeekPlanStep
-	10, // 25: schulkern.weekplans.v1.GetWeekPlanStartResponse.previous:type_name -> schulkern.weekplans.v1.WeekPlan
-	18, // 26: schulkern.weekplans.v1.GetWeekPlanStartResponse.open:type_name -> schulkern.weekplans.v1.OpenWeekPlanTask
-	46, // 27: schulkern.weekplans.v1.GetWeekPlanStartResponse.first_day:type_name -> schulkern.common.v1.LocalDate
-	46, // 28: schulkern.weekplans.v1.GetWeekPlanStartResponse.last_day:type_name -> schulkern.common.v1.LocalDate
-	10, // 29: schulkern.weekplans.v1.GetWeekPlanStartResponse.plan:type_name -> schulkern.weekplans.v1.WeekPlan
-	12, // 30: schulkern.weekplans.v1.OpenWeekPlanTask.task:type_name -> schulkern.weekplans.v1.WeekPlanTask
-	46, // 31: schulkern.weekplans.v1.SaveWeekPlanRequest.first_day:type_name -> schulkern.common.v1.LocalDate
-	46, // 32: schulkern.weekplans.v1.SaveWeekPlanRequest.last_day:type_name -> schulkern.common.v1.LocalDate
-	20, // 33: schulkern.weekplans.v1.SaveWeekPlanRequest.areas:type_name -> schulkern.weekplans.v1.NewWeekPlanArea
-	21, // 34: schulkern.weekplans.v1.NewWeekPlanArea.tasks:type_name -> schulkern.weekplans.v1.NewWeekPlanTask
-	22, // 35: schulkern.weekplans.v1.NewWeekPlanTask.steps:type_name -> schulkern.weekplans.v1.NewWeekPlanStep
-	21, // 36: schulkern.weekplans.v1.AddTaskToWeekPlansRequest.task:type_name -> schulkern.weekplans.v1.NewWeekPlanTask
-	47, // 37: schulkern.weekplans.v1.TickWeekPlanTaskRequest.view:type_name -> schulkern.core.v1.Role
-	47, // 38: schulkern.weekplans.v1.RemoveOwnWeekPlanTaskRequest.view:type_name -> schulkern.core.v1.Role
-	47, // 39: schulkern.weekplans.v1.SaveWeekPlanReflectionRequest.view:type_name -> schulkern.core.v1.Role
-	40, // 40: schulkern.weekplans.v1.ListWeekPlanLevelsResponse.levels:type_name -> schulkern.weekplans.v1.WeekPlanLevel
-	2,  // 41: schulkern.weekplans.v1.WeekPlanService.ListWeekPlans:input_type -> schulkern.weekplans.v1.ListWeekPlansRequest
-	6,  // 42: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlanChoice:input_type -> schulkern.weekplans.v1.SaveWeekPlanChoiceRequest
-	8,  // 43: schulkern.weekplans.v1.WeekPlanService.GetWeekPlans:input_type -> schulkern.weekplans.v1.GetWeekPlansRequest
-	16, // 44: schulkern.weekplans.v1.WeekPlanService.GetWeekPlanStart:input_type -> schulkern.weekplans.v1.GetWeekPlanStartRequest
-	19, // 45: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlan:input_type -> schulkern.weekplans.v1.SaveWeekPlanRequest
-	24, // 46: schulkern.weekplans.v1.WeekPlanService.ReleaseWeekPlan:input_type -> schulkern.weekplans.v1.ReleaseWeekPlanRequest
-	26, // 47: schulkern.weekplans.v1.WeekPlanService.DeleteWeekPlan:input_type -> schulkern.weekplans.v1.DeleteWeekPlanRequest
-	28, // 48: schulkern.weekplans.v1.WeekPlanService.AddTaskToWeekPlans:input_type -> schulkern.weekplans.v1.AddTaskToWeekPlansRequest
-	30, // 49: schulkern.weekplans.v1.WeekPlanService.TickWeekPlanTask:input_type -> schulkern.weekplans.v1.TickWeekPlanTaskRequest
-	32, // 50: schulkern.weekplans.v1.WeekPlanService.SaveOwnWeekPlanTask:input_type -> schulkern.weekplans.v1.SaveOwnWeekPlanTaskRequest
-	34, // 51: schulkern.weekplans.v1.WeekPlanService.RemoveOwnWeekPlanTask:input_type -> schulkern.weekplans.v1.RemoveOwnWeekPlanTaskRequest
-	36, // 52: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlanReflection:input_type -> schulkern.weekplans.v1.SaveWeekPlanReflectionRequest
-	38, // 53: schulkern.weekplans.v1.WeekPlanService.HideWeekPlanReflection:input_type -> schulkern.weekplans.v1.HideWeekPlanReflectionRequest
-	41, // 54: schulkern.weekplans.v1.WeekPlanSettingsService.ListWeekPlanLevels:input_type -> schulkern.weekplans.v1.ListWeekPlanLevelsRequest
-	43, // 55: schulkern.weekplans.v1.WeekPlanSettingsService.SaveWeekPlanLevel:input_type -> schulkern.weekplans.v1.SaveWeekPlanLevelRequest
-	3,  // 56: schulkern.weekplans.v1.WeekPlanService.ListWeekPlans:output_type -> schulkern.weekplans.v1.ListWeekPlansResponse
-	7,  // 57: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlanChoice:output_type -> schulkern.weekplans.v1.SaveWeekPlanChoiceResponse
-	9,  // 58: schulkern.weekplans.v1.WeekPlanService.GetWeekPlans:output_type -> schulkern.weekplans.v1.GetWeekPlansResponse
-	17, // 59: schulkern.weekplans.v1.WeekPlanService.GetWeekPlanStart:output_type -> schulkern.weekplans.v1.GetWeekPlanStartResponse
-	23, // 60: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlan:output_type -> schulkern.weekplans.v1.SaveWeekPlanResponse
-	25, // 61: schulkern.weekplans.v1.WeekPlanService.ReleaseWeekPlan:output_type -> schulkern.weekplans.v1.ReleaseWeekPlanResponse
-	27, // 62: schulkern.weekplans.v1.WeekPlanService.DeleteWeekPlan:output_type -> schulkern.weekplans.v1.DeleteWeekPlanResponse
-	29, // 63: schulkern.weekplans.v1.WeekPlanService.AddTaskToWeekPlans:output_type -> schulkern.weekplans.v1.AddTaskToWeekPlansResponse
-	31, // 64: schulkern.weekplans.v1.WeekPlanService.TickWeekPlanTask:output_type -> schulkern.weekplans.v1.TickWeekPlanTaskResponse
-	33, // 65: schulkern.weekplans.v1.WeekPlanService.SaveOwnWeekPlanTask:output_type -> schulkern.weekplans.v1.SaveOwnWeekPlanTaskResponse
-	35, // 66: schulkern.weekplans.v1.WeekPlanService.RemoveOwnWeekPlanTask:output_type -> schulkern.weekplans.v1.RemoveOwnWeekPlanTaskResponse
-	37, // 67: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlanReflection:output_type -> schulkern.weekplans.v1.SaveWeekPlanReflectionResponse
-	39, // 68: schulkern.weekplans.v1.WeekPlanService.HideWeekPlanReflection:output_type -> schulkern.weekplans.v1.HideWeekPlanReflectionResponse
-	42, // 69: schulkern.weekplans.v1.WeekPlanSettingsService.ListWeekPlanLevels:output_type -> schulkern.weekplans.v1.ListWeekPlanLevelsResponse
-	44, // 70: schulkern.weekplans.v1.WeekPlanSettingsService.SaveWeekPlanLevel:output_type -> schulkern.weekplans.v1.SaveWeekPlanLevelResponse
-	56, // [56:71] is the sub-list for method output_type
-	41, // [41:56] is the sub-list for method input_type
-	41, // [41:41] is the sub-list for extension type_name
-	41, // [41:41] is the sub-list for extension extendee
-	0,  // [0:41] is the sub-list for field type_name
+	46, // 25: schulkern.weekplans.v1.GetWeekPlanStartRequest.day:type_name -> schulkern.common.v1.LocalDate
+	10, // 26: schulkern.weekplans.v1.GetWeekPlanStartResponse.previous:type_name -> schulkern.weekplans.v1.WeekPlan
+	18, // 27: schulkern.weekplans.v1.GetWeekPlanStartResponse.open:type_name -> schulkern.weekplans.v1.OpenWeekPlanTask
+	46, // 28: schulkern.weekplans.v1.GetWeekPlanStartResponse.first_day:type_name -> schulkern.common.v1.LocalDate
+	46, // 29: schulkern.weekplans.v1.GetWeekPlanStartResponse.last_day:type_name -> schulkern.common.v1.LocalDate
+	10, // 30: schulkern.weekplans.v1.GetWeekPlanStartResponse.plan:type_name -> schulkern.weekplans.v1.WeekPlan
+	12, // 31: schulkern.weekplans.v1.OpenWeekPlanTask.task:type_name -> schulkern.weekplans.v1.WeekPlanTask
+	46, // 32: schulkern.weekplans.v1.OpenWeekPlanTask.first_day:type_name -> schulkern.common.v1.LocalDate
+	46, // 33: schulkern.weekplans.v1.OpenWeekPlanTask.last_day:type_name -> schulkern.common.v1.LocalDate
+	46, // 34: schulkern.weekplans.v1.SaveWeekPlanRequest.first_day:type_name -> schulkern.common.v1.LocalDate
+	46, // 35: schulkern.weekplans.v1.SaveWeekPlanRequest.last_day:type_name -> schulkern.common.v1.LocalDate
+	20, // 36: schulkern.weekplans.v1.SaveWeekPlanRequest.areas:type_name -> schulkern.weekplans.v1.NewWeekPlanArea
+	21, // 37: schulkern.weekplans.v1.NewWeekPlanArea.tasks:type_name -> schulkern.weekplans.v1.NewWeekPlanTask
+	22, // 38: schulkern.weekplans.v1.NewWeekPlanTask.steps:type_name -> schulkern.weekplans.v1.NewWeekPlanStep
+	21, // 39: schulkern.weekplans.v1.AddTaskToWeekPlansRequest.task:type_name -> schulkern.weekplans.v1.NewWeekPlanTask
+	47, // 40: schulkern.weekplans.v1.TickWeekPlanTaskRequest.view:type_name -> schulkern.core.v1.Role
+	47, // 41: schulkern.weekplans.v1.RemoveOwnWeekPlanTaskRequest.view:type_name -> schulkern.core.v1.Role
+	47, // 42: schulkern.weekplans.v1.SaveWeekPlanReflectionRequest.view:type_name -> schulkern.core.v1.Role
+	40, // 43: schulkern.weekplans.v1.ListWeekPlanLevelsResponse.levels:type_name -> schulkern.weekplans.v1.WeekPlanLevel
+	2,  // 44: schulkern.weekplans.v1.WeekPlanService.ListWeekPlans:input_type -> schulkern.weekplans.v1.ListWeekPlansRequest
+	6,  // 45: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlanChoice:input_type -> schulkern.weekplans.v1.SaveWeekPlanChoiceRequest
+	8,  // 46: schulkern.weekplans.v1.WeekPlanService.GetWeekPlans:input_type -> schulkern.weekplans.v1.GetWeekPlansRequest
+	16, // 47: schulkern.weekplans.v1.WeekPlanService.GetWeekPlanStart:input_type -> schulkern.weekplans.v1.GetWeekPlanStartRequest
+	19, // 48: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlan:input_type -> schulkern.weekplans.v1.SaveWeekPlanRequest
+	24, // 49: schulkern.weekplans.v1.WeekPlanService.ReleaseWeekPlan:input_type -> schulkern.weekplans.v1.ReleaseWeekPlanRequest
+	26, // 50: schulkern.weekplans.v1.WeekPlanService.DeleteWeekPlan:input_type -> schulkern.weekplans.v1.DeleteWeekPlanRequest
+	28, // 51: schulkern.weekplans.v1.WeekPlanService.AddTaskToWeekPlans:input_type -> schulkern.weekplans.v1.AddTaskToWeekPlansRequest
+	30, // 52: schulkern.weekplans.v1.WeekPlanService.TickWeekPlanTask:input_type -> schulkern.weekplans.v1.TickWeekPlanTaskRequest
+	32, // 53: schulkern.weekplans.v1.WeekPlanService.SaveOwnWeekPlanTask:input_type -> schulkern.weekplans.v1.SaveOwnWeekPlanTaskRequest
+	34, // 54: schulkern.weekplans.v1.WeekPlanService.RemoveOwnWeekPlanTask:input_type -> schulkern.weekplans.v1.RemoveOwnWeekPlanTaskRequest
+	36, // 55: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlanReflection:input_type -> schulkern.weekplans.v1.SaveWeekPlanReflectionRequest
+	38, // 56: schulkern.weekplans.v1.WeekPlanService.HideWeekPlanReflection:input_type -> schulkern.weekplans.v1.HideWeekPlanReflectionRequest
+	41, // 57: schulkern.weekplans.v1.WeekPlanSettingsService.ListWeekPlanLevels:input_type -> schulkern.weekplans.v1.ListWeekPlanLevelsRequest
+	43, // 58: schulkern.weekplans.v1.WeekPlanSettingsService.SaveWeekPlanLevel:input_type -> schulkern.weekplans.v1.SaveWeekPlanLevelRequest
+	3,  // 59: schulkern.weekplans.v1.WeekPlanService.ListWeekPlans:output_type -> schulkern.weekplans.v1.ListWeekPlansResponse
+	7,  // 60: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlanChoice:output_type -> schulkern.weekplans.v1.SaveWeekPlanChoiceResponse
+	9,  // 61: schulkern.weekplans.v1.WeekPlanService.GetWeekPlans:output_type -> schulkern.weekplans.v1.GetWeekPlansResponse
+	17, // 62: schulkern.weekplans.v1.WeekPlanService.GetWeekPlanStart:output_type -> schulkern.weekplans.v1.GetWeekPlanStartResponse
+	23, // 63: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlan:output_type -> schulkern.weekplans.v1.SaveWeekPlanResponse
+	25, // 64: schulkern.weekplans.v1.WeekPlanService.ReleaseWeekPlan:output_type -> schulkern.weekplans.v1.ReleaseWeekPlanResponse
+	27, // 65: schulkern.weekplans.v1.WeekPlanService.DeleteWeekPlan:output_type -> schulkern.weekplans.v1.DeleteWeekPlanResponse
+	29, // 66: schulkern.weekplans.v1.WeekPlanService.AddTaskToWeekPlans:output_type -> schulkern.weekplans.v1.AddTaskToWeekPlansResponse
+	31, // 67: schulkern.weekplans.v1.WeekPlanService.TickWeekPlanTask:output_type -> schulkern.weekplans.v1.TickWeekPlanTaskResponse
+	33, // 68: schulkern.weekplans.v1.WeekPlanService.SaveOwnWeekPlanTask:output_type -> schulkern.weekplans.v1.SaveOwnWeekPlanTaskResponse
+	35, // 69: schulkern.weekplans.v1.WeekPlanService.RemoveOwnWeekPlanTask:output_type -> schulkern.weekplans.v1.RemoveOwnWeekPlanTaskResponse
+	37, // 70: schulkern.weekplans.v1.WeekPlanService.SaveWeekPlanReflection:output_type -> schulkern.weekplans.v1.SaveWeekPlanReflectionResponse
+	39, // 71: schulkern.weekplans.v1.WeekPlanService.HideWeekPlanReflection:output_type -> schulkern.weekplans.v1.HideWeekPlanReflectionResponse
+	42, // 72: schulkern.weekplans.v1.WeekPlanSettingsService.ListWeekPlanLevels:output_type -> schulkern.weekplans.v1.ListWeekPlanLevelsResponse
+	44, // 73: schulkern.weekplans.v1.WeekPlanSettingsService.SaveWeekPlanLevel:output_type -> schulkern.weekplans.v1.SaveWeekPlanLevelResponse
+	59, // [59:74] is the sub-list for method output_type
+	44, // [44:59] is the sub-list for method input_type
+	44, // [44:44] is the sub-list for extension type_name
+	44, // [44:44] is the sub-list for extension extendee
+	0,  // [0:44] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_weekplans_v1_weekplans_proto_init() }

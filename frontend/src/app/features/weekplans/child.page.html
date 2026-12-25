@@ -92,7 +92,7 @@
   @if (!p.released) {
     <section class="sk-card sk-wp-draft" data-e2e="weekplan.draft">
       <p class="sk-m0">{{ i18n.t('weekplans.draft.note') }}</p>
-      @if (removing()) {
+      @if (removing() && data()!.canEdit) {
         <p class="sk-m0 sk-strong">{{ i18n.t('weekplans.draft.remove.ask') }}</p>
         <div class="sk-actions">
           <button skButton variant="danger" [disabled]="busy()" (click)="remove(p)" data-e2e="weekplan.remove.go">
@@ -100,7 +100,7 @@
           </button>
           <button skButton (click)="removing.set(false)">{{ i18n.t('weekplans.cancel') }}</button>
         </div>
-      } @else {
+      } @else if (data()!.canEdit) {
         <div class="sk-actions">
           <button skButton variant="primary" [disabled]="busy()" (click)="release(p)" data-e2e="weekplan.release">
             <sk-icon name="send" />{{ i18n.t('weekplans.release') }}

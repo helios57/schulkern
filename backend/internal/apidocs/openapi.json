@@ -42150,6 +42150,10 @@
       "schulkern.weekplans.v1.GetWeekPlanStartRequest": {
         "description": "The request of GetWeekPlanStart.",
         "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "A day of the week a new plan is for: the plan before is then the latest one that begins before that week is over. Unset: the latest one of all."
+          },
           "planId": {
             "description": "The plan that is changed; empty for a new one.",
             "type": "string"
@@ -42184,7 +42188,7 @@
             "description": "The last day to propose for a new plan."
           },
           "leftOut": {
-            "description": "The open tasks of the plan before that the coach left out of this one.",
+            "description": "The open tasks of the plans before that the coach left out of this one.",
             "items": {
               "type": "string"
             },
@@ -42199,7 +42203,7 @@
             "type": "string"
           },
           "open": {
-            "description": "The open tasks of the plan before that nobody decided about yet.",
+            "description": "The open tasks of the plans before that nobody decided about yet, the newest plan first; each once, where it was left open last.",
             "items": {
               "$ref": "#/components/schemas/schulkern.weekplans.v1.OpenWeekPlanTask"
             },
@@ -42478,7 +42482,7 @@
             "type": "array"
           },
           "takenFrom": {
-            "description": "For a new task: the open task of the plan before it comes from. A task of the child stays one of hers.",
+            "description": "For a new task: the open task of a plan before it comes from. A task of the child stays one of hers; one that is gone meanwhile is saved as a new task.",
             "type": "string"
           },
           "text": {
@@ -42489,11 +42493,19 @@
         "type": "object"
       },
       "schulkern.weekplans.v1.OpenWeekPlanTask": {
-        "description": "A task of the plan before that is not done.",
+        "description": "A task of a plan before that is not done, and that no plan took over or left out.",
         "properties": {
           "area": {
             "description": "The name of its area.",
             "type": "string"
+          },
+          "firstDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day of its plan."
+          },
+          "lastDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day of its plan."
           },
           "task": {
             "$ref": "#/components/schemas/schulkern.weekplans.v1.WeekPlanTask",
@@ -42755,7 +42767,7 @@
             "description": "The last day."
           },
           "leftOut": {
-            "description": "The open tasks of the plan before that are not taken over.",
+            "description": "The open tasks of the plans before that are not taken over.",
             "items": {
               "type": "string"
             },
@@ -88952,14 +88964,19 @@
     },
     "/api/v1/schulkern.weekplans.v1.WeekPlanService/GetWeekPlanStart": {
       "post": {
-        "description": "Reads what the form of a plan offers: the areas of the level, the plan before with its look back, its open tasks nobody decided about yet, the next days and the goal of the epoch. INVALID_ARGUMENT \"student_id\" or \"plan_id\"; PERMISSION_DENIED \"student\" for whoever does not make the plans of the child; NOT_FOUND \"plan\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Week plan\" of PROFILES §3); browser only: a key never calls it. Only while the feature weekplans is on; otherwise UNIMPLEMENTED.",
+        "description": "Reads what the form of a plan offers: the areas of the level, the plan before with its look back, the open tasks of all plans before that nobody decided about yet, the next days and the goal of the epoch. INVALID_ARGUMENT \"student_id\", \"plan_id\" or \"day\"; PERMISSION_DENIED \"student\" for whoever does not make the plans of the child; NOT_FOUND \"plan\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Week plan\" of PROFILES §3); browser only: a key never calls it. Only while the feature weekplans is on; otherwise UNIMPLEMENTED.",
         "operationId": "WeekPlanService_GetWeekPlanStart",
         "requestBody": {
           "content": {
             "application/json": {
               "example": {
                 "studentId": "\u003cid from a List... answer\u003e",
-                "planId": "\u003cid from a List... answer\u003e"
+                "planId": "\u003cid from a List... answer\u003e",
+                "day": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                }
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.weekplans.v1.GetWeekPlanStartRequest"
@@ -88995,7 +89012,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Reads what the form of a plan offers: the areas of the level, the plan before with its look back, its open tasks nobody decided about yet, the next days and the goal of the epoch.",
+        "summary": "Reads what the form of a plan offers: the areas of the level, the plan before with its look back, the open tasks of all plans before that nobody decided about yet, the next days and the goal of the epoch.",
         "tags": [
           "WeekPlanService"
         ],
@@ -89013,6 +89030,7 @@
         "x-schulkern-reasons": [
           "student_id",
           "plan_id",
+          "day",
           "student",
           "plan"
         ],
