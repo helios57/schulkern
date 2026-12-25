@@ -1,4 +1,5 @@
-package comm
+// Package pictures takes out of a picture what the camera wrote into it, for every upload of the app (REQ-CUST-COMM-013, -014, REQ-CUST-GOV-073).
+package pictures
 
 import (
 	"bufio"
@@ -14,11 +15,11 @@ import (
 // upload; whoever uploads past the page is served the same here (REQ-CUST-COMM-013, -014): the server leaves all of that out while it streams
 // the picture into the store. The picture itself is not touched, and the way it has to be turned stays.
 
-// errPicture means that the file is no whole picture of its type.
-var errPicture = errors.New("comm: not a picture")
+// ErrPicture means that the file is no whole picture of its type.
+var ErrPicture = errors.New("pictures: not a picture")
 
-// clean is the stream without what a camera wrote into it; a type without such data passes as it is.
-func clean(contentType string, r io.Reader) io.Reader {
+// Clean is the stream without what a camera wrote into it; a type without such data passes as it is.
+func Clean(contentType string, r io.Reader) io.Reader {
 	switch contentType {
 	case "image/jpeg":
 		return &picture{in: bufio.NewReader(r), next: jpegStart}
@@ -49,7 +50,7 @@ func (p *picture) Read(b []byte) (int, error) {
 		}
 		next, err := p.next(p)
 		if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
-			err = errPicture
+			err = ErrPicture
 		}
 		p.next, p.err = next, err
 	}
@@ -72,7 +73,7 @@ func jpegStart(p *picture) (step, error) {
 		return nil, err
 	}
 	if soi != [2]byte{0xFF, jpegSOI} {
-		return nil, errPicture
+		return nil, ErrPicture
 	}
 	p.out.Write(soi[:])
 	return jpegSegment, nil
@@ -81,7 +82,7 @@ func jpegStart(p *picture) (step, error) {
 // jpegSegment reads one segment. The size of the picture, its colours and its tables stay; notes of any kind go.
 func jpegSegment(p *picture) (step, error) {
 	if b, err := p.in.ReadByte(); err != nil || b != 0xFF {
-		return nil, cmp.Or(err, errPicture)
+		return nil, cmp.Or(err, ErrPicture)
 	}
 	return jpegMarker, nil
 }
@@ -101,7 +102,7 @@ func jpegMarker(p *picture) (step, error) {
 		p.out.Write([]byte{0xFF, jpegEOI})
 		return nil, nil
 	case marker < 0xC0 || (marker >= 0xD0 && marker <= jpegSOI):
-		return nil, errPicture
+		return nil, ErrPicture
 	}
 	var size [2]byte
 	if _, err := io.ReadFull(p.in, size[:]); err != nil {
@@ -109,7 +110,7 @@ func jpegMarker(p *picture) (step, error) {
 	}
 	n := int(binary.BigEndian.Uint16(size[:]))
 	if n < 2 {
-		return nil, errPicture
+		return nil, ErrPicture
 	}
 	body := make([]byte, n-2)
 	if _, err := io.ReadFull(p.in, body); err != nil {
@@ -221,7 +222,7 @@ func pngStart(p *picture) (step, error) {
 		return nil, err
 	}
 	if string(head) != pngSignature {
-		return nil, errPicture
+		return nil, ErrPicture
 	}
 	p.out.Write(head)
 	return pngChunk, nil
@@ -242,7 +243,7 @@ func pngChunk(p *picture) (step, error) {
 		if kind == "IEND" {
 			// The end is empty but for its checksum; what stands behind it is no part of the picture.
 			if size != 0 {
-				return nil, errPicture
+				return nil, ErrPicture
 			}
 			_, err := io.CopyN(&p.out, p.in, 4)
 			return nil, err

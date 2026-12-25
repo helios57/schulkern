@@ -20,6 +20,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/pictures"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 )
@@ -265,7 +266,7 @@ func (s *Service) take(h shelf, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// What the camera wrote into a picture stays outside (clean).
-	received, err := s.Blobs.Receive(clean(want, http.MaxBytesReader(w, r.Body, most+1)), most, func(head []byte) error {
+	received, err := s.Blobs.Receive(pictures.Clean(want, http.MaxBytesReader(w, r.Body, most+1)), most, func(head []byte) error {
 		if typeOf(head) != want {
 			return errType
 		}
@@ -273,7 +274,7 @@ func (s *Service) take(h shelf, w http.ResponseWriter, r *http.Request) {
 	})
 	var cut *http.MaxBytesError
 	switch {
-	case errors.Is(err, errType) || errors.Is(err, errPicture):
+	case errors.Is(err, errType) || errors.Is(err, pictures.ErrPicture):
 		problem(w, http.StatusUnsupportedMediaType, "type")
 		return
 	case errors.Is(err, blob.ErrTooLarge) || errors.As(err, &cut):
