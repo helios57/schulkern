@@ -217,7 +217,7 @@ func checkNextYear(t *testing.T, pool *pgxpool.Pool) {
 			(SELECT count(*) > 30 FROM year_enrolments(y.academic_year_id, lower(y.period)) n WHERE n.state = 'STAYS'),
 			(SELECT string_agg(n.state || n.by_hand, ' ' ORDER BY n.by_hand, n.state) FROM year_enrolments(y.academic_year_id, lower(y.period)) n WHERE n.by_hand > 0 OR n.state = 'ENTERS'),
 			(SELECT coach_on_level_change FROM school_settings))
-		FROM academic_years y WHERE NOT year_released(y.academic_year_id)`); got != "5 0 0 5 t t ENTERS0 GOES1 STAYS2 STAYS4 OPEN" {
+		FROM academic_years y WHERE NOT year_released(y.academic_year_id)`); got != "5 0 0 5 t t ENTERS0 GOES1 STAYS2 STAYS4 STAYS16 OPEN" {
 		t.Errorf("the school year in preparation: %s", got)
 	}
 }

@@ -54,14 +54,15 @@ func writeNextYear(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[s
 			stay = append(stay, c)
 		}
 	}
-	if len(stay) < 3 {
+	if len(stay) < 4 {
 		return fmt.Errorf("only %d children stay", len(stay))
 	}
-	goes, repeats, open := true, stay[1].FromGrade, ""
+	goes, repeats, open, coach := true, stay[1].FromGrade, "", accounts[Lukas.Persona]
 	if _, err := schoolyear.SaveStudents(ctx, tx, now, office, y.ID, []schoolyear.Save{
 		{StudentID: stay[0].StudentID, Choice: schoolyear.Choice{Goes: &goes}},
 		{StudentID: stay[1].StudentID, Choice: schoolyear.Choice{Grade: &repeats}},
 		{StudentID: stay[2].StudentID, Choice: schoolyear.Choice{ClassID: &open}},
+		{StudentID: stay[3].StudentID, Choice: schoolyear.Choice{CoachID: &coach}},
 	}); err != nil {
 		return err
 	}

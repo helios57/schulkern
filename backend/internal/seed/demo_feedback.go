@@ -132,7 +132,7 @@ func (y *year) summaries(eps []catalog.Epoch, pupils []pupil) error {
 	if err != nil {
 		return err
 	}
-	svc := evaluation.NewServiceOn(y.tx, y.at(at), y.log, plans.PlanFor, nil)
+	svc := evaluation.NewServiceOn(alone{y.tx}, y.at(at), y.log, plans.PlanFor, nil)
 	for i, p := range pupils {
 		if modes.Of(p.studentID) != evaluation.ModeYearReport {
 			continue

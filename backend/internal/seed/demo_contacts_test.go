@@ -20,7 +20,7 @@ func checkContacts(t *testing.T, pool *pgxpool.Pool) {
 		"a phone list without a number": `SELECT count(*) FROM (SELECT 1 FROM student_enrollments e JOIN classes c USING (class_id) LEFT JOIN phone_entries p USING (student_id)
 			GROUP BY c.site_id HAVING count(p.entry_id) = 0) x`,
 		"a list without its version": `SELECT count(*) FROM emergency_contacts c WHERE NOT EXISTS (SELECT 1 FROM emergency_contact_lists l WHERE l.student_id = c.student_id)`,
-		"a former year without its lists": `SELECT count(*) FROM academic_years y WHERE NOT EXISTS (SELECT 1 FROM classes c JOIN student_enrollments e USING (class_id)
+		"a former year without its lists": `SELECT count(*) FROM academic_years y WHERE year_released(y.academic_year_id) AND NOT EXISTS (SELECT 1 FROM classes c JOIN student_enrollments e USING (class_id)
 			WHERE c.academic_year_id = y.academic_year_id AND e.coach_user_id IS NOT NULL)`,
 		"nobody with another coach or class than now": `SELECT (count(*) FILTER (WHERE f.coach_user_id <> e.coach_user_id) < 5 OR count(*) FILTER (WHERE fc.name <> c.name) < 5)::int
 			FROM student_enrollments f JOIN student_enrollments e ON e.student_id = f.student_id AND e.active_period >> f.active_period AND e.grade = f.grade + 1
