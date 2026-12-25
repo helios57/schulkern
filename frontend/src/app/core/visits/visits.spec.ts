@@ -113,6 +113,8 @@ describe('VisitsPage', () => {
     await click('visits.change', 0);
     await click('visits.change', 1);
     expect(first().value).toBe('Urs');
+    // The form opens above the list, so it takes the focus.
+    expect(document.activeElement).toBe(first());
     first().value = 'Ursina';
     first().dispatchEvent(new Event('input'));
     await settle();

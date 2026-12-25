@@ -75,12 +75,14 @@ export enum AttendanceNote {
   ATTENDANCE_NOTE_UNSPECIFIED = 0,
   /** ATTENDANCE_NOTE_PARTLY - Here only from "from" to "until"; one of them may be empty. */
   ATTENDANCE_NOTE_PARTLY = 1,
-  /** ATTENDANCE_NOTE_OTHER_SITE - At the site "site" from "from" to "until". */
+  /** ATTENDANCE_NOTE_OTHER_SITE - At the site "site" from "from" to "until"; in a group of a part of the day: here before and after it. */
   ATTENDANCE_NOTE_OTHER_SITE = 2,
   /** ATTENDANCE_NOTE_TRIP - Away with the school, back at "until" when that is known. */
   ATTENDANCE_NOTE_TRIP = 3,
   /** ATTENDANCE_NOTE_LATER - Comes (back) at "until". */
   ATTENDANCE_NOTE_LATER = 4,
+  /** ATTENDANCE_NOTE_BETWEEN - Here, but not from "from" to "until". */
+  ATTENDANCE_NOTE_BETWEEN = 5,
   UNRECOGNIZED = -1,
 }
 
@@ -101,6 +103,9 @@ export function attendanceNoteFromJSON(object: any): AttendanceNote {
     case 4:
     case "ATTENDANCE_NOTE_LATER":
       return AttendanceNote.ATTENDANCE_NOTE_LATER;
+    case 5:
+    case "ATTENDANCE_NOTE_BETWEEN":
+      return AttendanceNote.ATTENDANCE_NOTE_BETWEEN;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -120,6 +125,8 @@ export function attendanceNoteToJSON(object: AttendanceNote): string {
       return "ATTENDANCE_NOTE_TRIP";
     case AttendanceNote.ATTENDANCE_NOTE_LATER:
       return "ATTENDANCE_NOTE_LATER";
+    case AttendanceNote.ATTENDANCE_NOTE_BETWEEN:
+      return "ATTENDANCE_NOTE_BETWEEN";
     case AttendanceNote.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

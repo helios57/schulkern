@@ -280,8 +280,10 @@ export class SchedulePage {
           },
           (error: unknown) => {
             console.warn('the preview did not load', error);
-            // The request can be sent without it.
-            if (call === asked) this.waiting.set(false);
+            if (call !== asked) return;
+            // The request can be sent without it: what the preview of another choice said does not hold for this one.
+            this.preview.set(undefined);
+            this.waiting.set(false);
           },
         ),
       );

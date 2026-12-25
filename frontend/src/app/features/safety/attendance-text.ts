@@ -82,7 +82,7 @@ export function noteText(i18n: Texts, p: AttendancePerson, now: boolean): string
   const { from, until } = p;
   switch (p.note) {
     case AttendanceNote.ATTENDANCE_NOTE_PARTLY:
-      if (from && until) return `${from}–${until}`;
+      if (from && until) return i18n.t('attendance.note.here', { times: `${from}–${until}` });
       return from ? i18n.t('attendance.note.from', { time: from }) : i18n.t('attendance.note.until', { time: until });
     case AttendanceNote.ATTENDANCE_NOTE_OTHER_SITE:
       return now
@@ -92,6 +92,8 @@ export function noteText(i18n: Texts, p: AttendancePerson, now: boolean): string
       return until ? i18n.t('attendance.note.trip.until', { time: until }) : i18n.t('attendance.note.trip');
     case AttendanceNote.ATTENDANCE_NOTE_LATER:
       return i18n.t('attendance.note.later', { time: until });
+    case AttendanceNote.ATTENDANCE_NOTE_BETWEEN:
+      return i18n.t('attendance.note.away', { times: `${from}–${until}` });
     default:
       return '';
   }

@@ -36581,7 +36581,8 @@
               "ATTENDANCE_NOTE_PARTLY",
               "ATTENDANCE_NOTE_OTHER_SITE",
               "ATTENDANCE_NOTE_TRIP",
-              "ATTENDANCE_NOTE_LATER"
+              "ATTENDANCE_NOTE_LATER",
+              "ATTENDANCE_NOTE_BETWEEN"
             ],
             "type": "string"
           },

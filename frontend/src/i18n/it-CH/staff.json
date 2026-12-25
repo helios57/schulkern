@@ -31,6 +31,8 @@
   "none": "Per questa scelta non è registrato nessuno.",
   "next": "diverso dal {date}",
   "ends": "non più dal {date}",
+  "begins": "dal {date}",
+  "away.days": "via {days}",
   "without": "Ancora senza piano",
   "without.none": "Tutti hanno un piano.",
   "ended": "Terminato",

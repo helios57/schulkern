@@ -92,12 +92,14 @@ const (
 	AttendanceNote_ATTENDANCE_NOTE_UNSPECIFIED AttendanceNote = 0
 	// Here only from "from" to "until"; one of them may be empty.
 	AttendanceNote_ATTENDANCE_NOTE_PARTLY AttendanceNote = 1
-	// At the site "site" from "from" to "until".
+	// At the site "site" from "from" to "until"; in a group of a part of the day: here before and after it.
 	AttendanceNote_ATTENDANCE_NOTE_OTHER_SITE AttendanceNote = 2
 	// Away with the school, back at "until" when that is known.
 	AttendanceNote_ATTENDANCE_NOTE_TRIP AttendanceNote = 3
 	// Comes (back) at "until".
 	AttendanceNote_ATTENDANCE_NOTE_LATER AttendanceNote = 4
+	// Here, but not from "from" to "until".
+	AttendanceNote_ATTENDANCE_NOTE_BETWEEN AttendanceNote = 5
 )
 
 // Enum value maps for AttendanceNote.
@@ -108,6 +110,7 @@ var (
 		2: "ATTENDANCE_NOTE_OTHER_SITE",
 		3: "ATTENDANCE_NOTE_TRIP",
 		4: "ATTENDANCE_NOTE_LATER",
+		5: "ATTENDANCE_NOTE_BETWEEN",
 	}
 	AttendanceNote_value = map[string]int32{
 		"ATTENDANCE_NOTE_UNSPECIFIED": 0,
@@ -115,6 +118,7 @@ var (
 		"ATTENDANCE_NOTE_OTHER_SITE":  2,
 		"ATTENDANCE_NOTE_TRIP":        3,
 		"ATTENDANCE_NOTE_LATER":       4,
+		"ATTENDANCE_NOTE_BETWEEN":     5,
 	}
 )
 
@@ -855,13 +859,14 @@ const file_schulkern_safety_v1_attendance_proto_rawDesc = "" +
 	"\x1cATTENDANCE_PHASE_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17ATTENDANCE_PHASE_BEFORE\x10\x01\x12\x1b\n" +
 	"\x17ATTENDANCE_PHASE_DURING\x10\x02\x12\x1a\n" +
-	"\x16ATTENDANCE_PHASE_AFTER\x10\x03*\xa2\x01\n" +
+	"\x16ATTENDANCE_PHASE_AFTER\x10\x03*\xbf\x01\n" +
 	"\x0eAttendanceNote\x12\x1f\n" +
 	"\x1bATTENDANCE_NOTE_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16ATTENDANCE_NOTE_PARTLY\x10\x01\x12\x1e\n" +
 	"\x1aATTENDANCE_NOTE_OTHER_SITE\x10\x02\x12\x18\n" +
 	"\x14ATTENDANCE_NOTE_TRIP\x10\x03\x12\x19\n" +
-	"\x15ATTENDANCE_NOTE_LATER\x10\x042\xfa\x01\n" +
+	"\x15ATTENDANCE_NOTE_LATER\x10\x04\x12\x1b\n" +
+	"\x17ATTENDANCE_NOTE_BETWEEN\x10\x052\xfa\x01\n" +
 	"\x11AttendanceService\x12f\n" +
 	"\rGetAttendance\x12).schulkern.safety.v1.GetAttendanceRequest\x1a*.schulkern.safety.v1.GetAttendanceResponse\x12}\n" +
 	"\x14ExportAttendanceWeek\x120.schulkern.safety.v1.ExportAttendanceWeekRequest\x1a1.schulkern.safety.v1.ExportAttendanceWeekResponse0\x01BQZOgithub.com/helios57/schulkern/backend/internal/gen/schulkern/safety/v1;safetyv1b\x06proto3"

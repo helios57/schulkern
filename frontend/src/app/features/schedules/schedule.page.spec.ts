@@ -40,6 +40,7 @@ describe('the timetable of a child', () => {
     const changes = signal(0);
     const answer = { schedule, custody: true };
     const asked: string[] = [];
+    const sent: string[] = [];
     const previews: { answer: () => void; fail: () => void }[] = [];
     TestBed.configureTestingModule({
       providers: [
@@ -63,6 +64,10 @@ describe('the timetable of a child', () => {
                   rights: { custody: answer.custody, infoOnly: !answer.custody },
                 }),
               ]),
+            request: (r: { halfDays: string }) => {
+              sent.push(r.halfDays);
+              return Promise.resolve();
+            },
             schedule: (id: string) => {
               asked.push(id);
               if (!seesTimetable || !answer.custody)
@@ -70,7 +75,8 @@ describe('the timetable of a child', () => {
               return Promise.resolve(GetScheduleResponse.fromPartial(answer.schedule));
             },
             preview: () => {
-              const p = SchedulePreview.fromPartial({ before: '1111001010', after: '1111001000' });
+              // The first choice changes nothing yet.
+              const p = SchedulePreview.fromPartial({ before: '1111001010', after: '1111001010' });
               if (!held) return Promise.resolve(SchedulePreview.fromPartial({}));
               return new Promise((answer, reject) =>
                 previews.push({ answer: () => answer(p), fail: () => reject(new Error('offline')) }),
@@ -101,6 +107,7 @@ describe('the timetable of a child', () => {
       at,
       asked,
       previews,
+      sent,
       settle,
       form: () => el.querySelector('form')?.textContent ?? '',
       week: () =>
@@ -148,6 +155,12 @@ describe('the timetable of a child', () => {
     page.previews.at(-1)!.fail();
     await page.settle();
     expect(waits()).toBe(false);
+    // What the preview of the older choice said (nothing changes) does not hold this one back.
+    const reason = page.at('schedule.form.reason') as HTMLTextAreaElement;
+    reason.value = 'Training';
+    reason.dispatchEvent(new Event('input'));
+    await page.click('schedule.form.send');
+    expect(page.sent).toEqual(['1111001100']);
   });
 
   it('starts with the week that holds on the chosen day and keeps what was switched', async () => {

@@ -226,6 +226,17 @@ func weekOf(ctx context.Context, db Querier, monday time.Time, member string) (m
 	return plans, absences, err
 }
 
+// daysFrom are the members with a day of their own from a day on.
+func daysFrom(ctx context.Context, db Querier, from time.Time) (map[string]bool, error) {
+	rows, err := db.Query(ctx, `SELECT DISTINCT member_id::text FROM staff_days WHERE day >= $1::date`, from)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]bool{}
+	var id string
+	return out, each(rows, []any{&id}, func() { out[id] = true })
+}
+
 // partsOf reads bits "110", bitsOf writes them.
 func partsOf(bits string) []corev1.DayPart {
 	var out []corev1.DayPart
@@ -326,6 +337,10 @@ func (s *Service) ListStaffPlans(ctx context.Context, req *corev1.ListStaffPlans
 		if err != nil {
 			return err
 		}
+		differ, err := daysFrom(ctx, tx, week)
+		if err != nil {
+			return err
+		}
 		rows, err := tx.Query(ctx, whoPlanned+` ORDER BY 3, 4, 1`, int32(planned), now)
 		if err != nil {
 			return err
@@ -340,7 +355,7 @@ func (s *Service) ListStaffPlans(ctx context.Context, req *corev1.ListStaffPlans
 			switch {
 			case !p.Login() && p.LastDay.Before(week):
 				out.Ended = append(out.Ended, personProto(p))
-			case planned || !p.Login() || len(days[p.MemberID]) > 0:
+			case planned || !p.Login() || len(days[p.MemberID]) > 0 || len(absences[p.MemberID]) > 0 || differ[p.MemberID]:
 				out.Weeks = append(out.Weeks, &corev1.StaffWeek{Person: personProto(p), Presences: presences(days[p.MemberID]), Plans: own, Absences: absences[p.MemberID]})
 			}
 			if p.Login() && !planned {

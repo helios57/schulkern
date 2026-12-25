@@ -1,6 +1,6 @@
 import { Type, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { Role } from '../../../gen/schulkern/core/v1/session';
@@ -18,6 +18,7 @@ import { MyStaffWeekPage } from './my-week.page';
 import { StaffApi } from './staff.api';
 import { staffDictionary } from './staff.i18n';
 import { StaffMemberPage } from './staff-member.page';
+import { StaffPersonPage } from './staff-person.page';
 import { StaffPlanPage } from './staff-plan.page';
 
 const JAN = (day: number): LocalDate => ({ year: 2027, month: 1, day });
@@ -47,7 +48,12 @@ interface Asked<T> {
   fail: () => void;
 }
 
-async function open<P, T>(page: Type<P>, method: 'plans' | 'mine', params: Record<string, string> = {}) {
+async function open<P, T>(
+  page: Type<P>,
+  method: 'plans' | 'mine',
+  params: Record<string, string> = {},
+  api: object = {},
+) {
   const asked: Asked<T>[] = [];
   const me = signal({ today: JAN(11) });
   const choice = signal({ siteId: '', levelId: '' });
@@ -60,6 +66,7 @@ async function open<P, T>(page: Type<P>, method: 'plans' | 'mine', params: Recor
         useValue: {
           changes: signal(0),
           choice,
+          ...api,
           [method]: (week: LocalDate) =>
             new Promise<T>((answer, reject) => asked.push({ week, answer, fail: () => reject(new Error('offline')) })),
         },
@@ -94,7 +101,7 @@ async function open<P, T>(page: Type<P>, method: 'plans' | 'mine', params: Recor
     field.dispatchEvent(new Event('input'));
     await settle();
   };
-  return { asked, me, choice, el, settle, all, texts, click, type };
+  return { asked, me, choice, el, page: fixture.componentInstance, settle, all, texts, click, type };
 }
 
 describe('StaffPlanPage', () => {
@@ -208,5 +215,132 @@ describe('StaffMemberPage', () => {
     await settle();
     expect(asked.length).toBeGreaterThan(1);
     expect((all('staff.member.firstName')[0] as HTMLInputElement).value).toBe('Nina');
+  });
+});
+
+describe('StaffPlanPage, a plan that begins in the middle of a week', () => {
+  const slot = { weekday: 3, part: DayPart.DAY_PART_MORNING, siteId: 'l', levelId: 'p' };
+  const plan = (day: number, slots = [slot]) => ({ from: JAN(day), slots });
+  it.each([
+    ['the first plan', [plan(13)], [here(13)], 'Lernwil, Primarschule, ab 13.01.2027'],
+    [
+      'another one',
+      [plan(4), plan(13, [{ ...slot, levelId: 'o' }])],
+      [here(11), here(13, 'l', 'o')],
+      'Lernwil, Primarschule, Lernwil, Orientierungsschule, ab 13.01.2027 anders',
+    ],
+    ['a plan that ends', [plan(4), plan(13, [])], [here(11)], 'Lernwil, Primarschule, ab 13.01.2027 nicht mehr'],
+    ['one of a later week', [plan(4), plan(20)], [here(11)], 'Lernwil, Primarschule, ab 20.01.2027 anders'],
+  ])('says it at the name: %s', async (_, plans, presences, text) => {
+    const { asked, settle, texts } = await open<StaffPlanPage, ListStaffPlansResponse>(StaffPlanPage, 'plans');
+    asked[0]!.answer(
+      ListStaffPlansResponse.fromPartial({
+        places: PLACES,
+        weeks: [{ person: { id: 'petra', firstName: 'Petra', lastName: 'Lang' }, presences, plans }],
+      }),
+    );
+    await settle();
+    expect(texts('staff.row.meta')).toEqual([text]);
+  });
+
+  it('says why somebody without a plan stands there', async () => {
+    const { asked, settle, texts } = await open<StaffPlanPage, ListStaffPlansResponse>(StaffPlanPage, 'plans');
+    const parts = [DayPart.DAY_PART_MORNING, DayPart.DAY_PART_MIDDAY, DayPart.DAY_PART_AFTERNOON];
+    asked[0]!.answer(
+      ListStaffPlansResponse.fromPartial({
+        places: PLACES,
+        weeks: [{ person: { id: 'lukas' }, absences: [{ id: 'a', firstDay: JAN(13), lastDay: JAN(15), parts }] }],
+      }),
+    );
+    await settle();
+    expect(texts('staff.row.meta')).toEqual(['weg 13.01.2027–15.01.2027']);
+  });
+});
+
+describe('StaffPersonPage', () => {
+  const answer = () =>
+    ListStaffPlansResponse.fromPartial({
+      places: PLACES,
+      weeks: [
+        {
+          person: { id: 'petra', firstName: 'Petra', lastName: 'Lang', version: 1n },
+          plans: [{ from: JAN(4), slots: [{ weekday: 1, part: DayPart.DAY_PART_MORNING, siteId: 'l', levelId: 'p' }] }],
+        },
+      ],
+    });
+  const start = async (savePlan: () => Promise<void>) => {
+    const opened = await open<StaffPersonPage, ListStaffPlansResponse>(
+      StaffPersonPage,
+      'plans',
+      { id: 'petra' },
+      { savePlan },
+    );
+    // The guard of the route, as the router asks it.
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockImplementation(async () => opened.page.mayLeave());
+    const answers = async () => {
+      for (const a of opened.asked) a.answer(answer());
+      await opened.settle();
+    };
+    await answers();
+    await answers();
+    return { ...opened, answers };
+  };
+
+  it('keeps an absence that is typed when the plan is saved, and asks before leaving', async () => {
+    const { all, answers, click, type } = await start(() => Promise.resolve());
+    await click('staff.away.new');
+    await type('staff.away.last', '22.01.2027');
+    await click('staff.form.save');
+    const last = () => (all('staff.away.last')[0] as HTMLInputElement | undefined)?.value;
+    expect(last()).toBe('22.01.2027');
+    expect(all('shell.leave')).toHaveLength(1);
+    await click('shell.leave.stay');
+    await answers();
+    expect(last()).toBe('22.01.2027');
+    // The saved plan stands in the form again.
+    expect(all('staff.form')).toHaveLength(1);
+  });
+
+  it('takes no entry while it saves', async () => {
+    let done = () => undefined as void;
+    const { all, click } = await start(() => new Promise<void>((resolve) => (done = resolve)));
+    expect(all('staff.form')[0]!.hasAttribute('inert')).toBe(false);
+    await click('staff.form.save');
+    expect(all('staff.form')[0]!.hasAttribute('inert')).toBe(true);
+    done();
+  });
+});
+
+describe('the other forms of the staff plan', () => {
+  it.each(['away', 'day'])('take no entry while they save: %s', async (form) => {
+    const never = () => new Promise<never>(() => undefined);
+    const own = await open<MyStaffWeekPage, GetMyStaffWeekResponse>(
+      MyStaffWeekPage,
+      'mine',
+      {},
+      { saveAbsence: never, saveDay: never },
+    );
+    own.asked[0]!.answer(GetMyStaffWeekResponse.fromPartial({ places: PLACES, week: { person: { id: 'me' } } }));
+    await own.settle();
+    await own.click(`staff.${form}.new`);
+    expect(own.all(`staff.${form}.form`)[0]!.hasAttribute('inert')).toBe(false);
+    await own.click(`staff.${form}.save`);
+    expect(own.all(`staff.${form}.form`)[0]!.hasAttribute('inert')).toBe(true);
+  });
+
+  it('the person without a login too', async () => {
+    const { asked, all, settle, click, type } = await open<StaffMemberPage, ListStaffPlansResponse>(
+      StaffMemberPage,
+      'plans',
+      {},
+      { saveMember: () => new Promise<never>(() => undefined) },
+    );
+    asked[0]!.answer(ListStaffPlansResponse.fromPartial({ places: PLACES }));
+    await settle();
+    await type('staff.member.firstName', 'Nina');
+    await type('staff.member.lastName', 'Baumgartner');
+    await type('staff.member.lastDay', '29.01.2027');
+    await click('staff.member.save');
+    expect(all('staff.member.form')[0]!.hasAttribute('inert')).toBe(true);
   });
 });

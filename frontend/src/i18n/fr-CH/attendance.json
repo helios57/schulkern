@@ -50,6 +50,8 @@
   "coming.text": "Dès {time}. Dans aucun total.",
   "note.from": "dès {time}",
   "note.until": "jusqu'à {time}",
+  "note.here": "là {times}",
+  "note.away": "pas là {times}",
   "note.site": "à {site} {times}",
   "note.site.until": "à {site} jusqu'à {time}",
   "note.trip": "en excursion",

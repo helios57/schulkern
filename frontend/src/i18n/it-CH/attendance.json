@@ -50,6 +50,8 @@
   "coming.text": "Dalle {time}. In nessun totale.",
   "note.from": "dalle {time}",
   "note.until": "fino alle {time}",
+  "note.here": "qui {times}",
+  "note.away": "non qui {times}",
   "note.site": "a {site} {times}",
   "note.site.until": "a {site} fino alle {time}",
   "note.trip": "in gita",

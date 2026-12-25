@@ -31,6 +31,8 @@
   "none": "Personne n'est inscrit pour ce choix.",
   "next": "autrement dès le {date}",
   "ends": "plus dès le {date}",
+  "begins": "dès le {date}",
+  "away.days": "absence {days}",
   "without": "Encore sans plan",
   "without.none": "Tout le monde a un plan.",
   "ended": "Terminé",

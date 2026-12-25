@@ -14,7 +14,7 @@ import { numericDate, parseDate, value } from '../people/labels';
 import { ROLE_KEYS } from '../shell/shell';
 import { SessionStore } from '../rpc/session.store';
 import { StaffApi } from './staff.api';
-import { addDays, before, belongs, cellText, count, mondayOf, onDay, partsOf, placeText } from './week';
+import { absenceText, addDays, before, belongs, cellText, count, mondayOf, onDay, partsOf, placeText } from './week';
 
 /**
  * *Einsatzplan* (board StaffPlan; UJ-09.S80, S94): the week of a site, one row per adult with the parts of each weekday, how many are there per
@@ -148,7 +148,10 @@ export class StaffPlanPage {
 
   /** "Orientierungsschule, ab 01.02.2027 anders", "ohne Login, bis 29.01.2027". */
   private meta(w: StaffWeek, monday: LocalDate): string {
-    const slots = w.plans.find((p) => !before(monday, p.from!))?.slots ?? [];
+    const held = w.plans.find((p) => !before(monday, p.from!))?.slots ?? [];
+    // The next plan may begin in the middle of the week: its places are shown as well.
+    const next = w.plans.find((p) => before(monday, p.from!));
+    const slots = [...held, ...(next && before(next.from!, addDays(monday, 7)) ? next.slots : [])];
     const { siteId } = this.choice();
     const at = [
       ...new Set(
@@ -157,11 +160,19 @@ export class StaffPlanPage {
           .map((s) => placeText(this.i18n, this.places(), s.siteId, s.levelId, !siteId)),
       ),
     ];
-    const next = w.plans.find((p) => before(addDays(monday, 6), p.from!));
     return [
       ...at,
       w.person!.lastDay && this.i18n.t('staff.noLogin.until', { date: numericDate(w.person!.lastDay) }),
-      next && this.i18n.t(next.slots.length ? 'staff.next' : 'staff.ends', { date: numericDate(next.from) }),
+      next &&
+        this.i18n.t(!next.slots.length ? 'staff.ends' : held.length ? 'staff.next' : 'staff.begins', {
+          date: numericDate(next.from),
+        }),
+      // Somebody without a plan stands here for her absences alone.
+      !slots.length &&
+        !next &&
+        w.absences
+          .map((a) => this.i18n.t('staff.away.days', { days: absenceText(this.i18n, a, this.places()) }))
+          .join(', '),
     ]
       .filter((t) => t)
       .join(', ');

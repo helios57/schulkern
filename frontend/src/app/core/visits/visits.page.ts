@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
   computed,
   effect,
   inject,
@@ -15,6 +17,7 @@ import { Button } from '../../ui/button';
 import { DateDots } from '../../ui/date-input';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
+import { focusAfterRender } from '../focus';
 import { longDate } from '../format/local-date';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { Leave, LeaveQuestion } from '../leave';
@@ -44,6 +47,8 @@ export class VisitsPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(VisitsApi);
   private readonly session = inject(SessionStore);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   protected readonly value = value;
   protected readonly OWN_WORDS = OWN_WORDS;
 
@@ -171,6 +176,8 @@ export class VisitsPage {
     this.saved.set('');
     this.cancelling.set(false);
     this.form.open(visitDraft(v, this.today(), this.answer()?.places));
+    // The form stands above the list: on the phone nobody would see that it has opened.
+    focusAfterRender(this.injector, this.host, '[data-e2e="visits.firstName"]');
   }
 
   protected close(): void {

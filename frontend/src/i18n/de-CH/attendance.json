@@ -50,6 +50,8 @@
   "coming.text": "Ab {time}. In keiner Zahl.",
   "note.from": "ab {time}",
   "note.until": "bis {time}",
+  "note.here": "da {times}",
+  "note.away": "nicht da {times}",
   "note.site": "in {site} {times}",
   "note.site.until": "in {site} bis {time}",
   "note.trip": "auf einem Ausflug",

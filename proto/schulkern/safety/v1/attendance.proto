@@ -48,12 +48,14 @@ enum AttendanceNote {
   ATTENDANCE_NOTE_UNSPECIFIED = 0;
   // Here only from "from" to "until"; one of them may be empty.
   ATTENDANCE_NOTE_PARTLY = 1;
-  // At the site "site" from "from" to "until".
+  // At the site "site" from "from" to "until"; in a group of a part of the day: here before and after it.
   ATTENDANCE_NOTE_OTHER_SITE = 2;
   // Away with the school, back at "until" when that is known.
   ATTENDANCE_NOTE_TRIP = 3;
   // Comes (back) at "until".
   ATTENDANCE_NOTE_LATER = 4;
+  // Here, but not from "from" to "until".
+  ATTENDANCE_NOTE_BETWEEN = 5;
 }
 
 // A person of the list.

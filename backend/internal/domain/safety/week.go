@@ -117,7 +117,10 @@ func (w *sheet) collect() {
 				order = append(order, s.ID)
 			}
 			byID[s.ID].marks[c] = m
-			if s.Kind == onsite.Grownup {
+		}
+		// The numbers are those of the list: whoever is at two sites in a part counts at one of them.
+		for _, e := range d.In(w.site.ID, col.part).Here {
+			if e.Kind == onsite.Grownup {
 				w.sums[c][1]++
 			} else {
 				w.sums[c][0]++

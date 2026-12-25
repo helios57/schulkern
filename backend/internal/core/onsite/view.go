@@ -27,12 +27,14 @@ const (
 	Plain Why = iota
 	// Partly: she is here only from From to Until; one of them is "" for the border of the part.
 	Partly
-	// OtherSite: she is at the site SiteID from From to Until.
+	// OtherSite: she is at the site SiteID from From to Until; on a list of a part also of somebody who is here before and after it.
 	OtherSite
 	// OnTrip: she is away with the school; Until is when she is back, "" when that is not today.
 	OnTrip
 	// Later: she comes (back) at Until.
 	Later
+	// Between: she is here, but not from From to Until.
+	Between
 )
 
 // Entry is a person of a list with what stands beside her name.
@@ -206,7 +208,7 @@ func (s Somebody) somewhere(now Stay, borders []string) (Entry, bool) {
 }
 
 // In is who is at the site in a part of the day. Somebody who is at two sites in it stands where she is longer, and at the other one, when it is
-// hers, under Away; so nobody is counted twice.
+// hers or she is a child, under Away; so nobody is counted twice. Whoever is somewhere else in the middle of it has that beside her name.
 func (d Day) In(siteID string, part settings.Part) View {
 	v := View{Phase: During, Part: part}
 	begin, end := d.Times.Window(part)
@@ -245,8 +247,15 @@ func (d Day) In(siteID string, part settings.Part) View {
 			if last[main] < end {
 				e.Why, e.Until = Partly, last[main]
 			}
+			if e.Why == Plain {
+				s.gap(&e, main, begin, end)
+			}
 			v.Here = append(v.Here, e)
-		case s.SiteID != siteID || s.Kind != Child:
+		case s.Kind != Child:
+		case s.SiteID != siteID && minutes[siteID] > 0:
+			e.Why, e.Level, e.From, e.Until = Partly, level, first[siteID], last[siteID]
+			v.Away = append(v.Away, e)
+		case s.SiteID != siteID:
 		case len(minutes) > 0:
 			e.Why, e.SiteID, e.From, e.Until = OtherSite, main, first[main], last[main]
 			v.Away = append(v.Away, e)
@@ -256,6 +265,25 @@ func (d Day) In(siteID string, part settings.Part) View {
 		}
 	}
 	return v
+}
+
+// gap says where somebody who is at the site before and after it is in the middle of a part.
+func (s Somebody) gap(e *Entry, siteID, begin, end string) {
+	for _, x := range s.Stays {
+		if x.State == Here && x.SiteID == siteID || x.Until <= begin || x.From >= end {
+			continue
+		}
+		e.From, e.Until = s.through(x)
+		switch x.State {
+		case Here:
+			e.Why, e.SiteID = OtherSite, x.SiteID
+		case Trip:
+			e.Why = OnTrip
+		default:
+			e.Why = Between
+		}
+		return
+	}
 }
 
 func between(from, until string) int {

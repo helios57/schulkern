@@ -217,7 +217,8 @@ export class StaffPersonPage {
     });
     if (!done) return;
     this.form.close();
-    await this.router.navigateByUrl('/people/staff-plan');
+    // The guard asks for an absence or a day that is typed below; whoever stays has the saved plan in the form again.
+    if (!(await this.router.navigateByUrl('/people/staff-plan'))) await this.load(this.today()!);
   }
 
   protected reload(): Promise<void> {

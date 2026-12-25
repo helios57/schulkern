@@ -366,7 +366,31 @@ func remind(ctx context.Context, tx pgx.Tx, actor string, now time.Time, v visit
 	return err
 }
 
-// Remind is the job of a visit's reminder. What the visit is, and when it is due, is read then: a day off or another time may have come meanwhile.
+// remindAnew looks again when the teams of the visits that nobody was reminded of yet are told: a day off or another time of the reminder brings the time
+// forward, or it is over already.
+func remindAnew(ctx context.Context, tx pgx.Tx, actor string, now time.Time) error {
+	list, err := readVisits(ctx, tx, now, ` AND v.reminded_at IS NULL ORDER BY v.visit_id FOR UPDATE OF v`)
+	if err != nil {
+		return err
+	}
+	for _, v := range list {
+		if err := remind(ctx, tx, actor, now, v, true); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// LockCalendar implements settings.CalendarEffects: a visit needs no lock before the days of the school change.
+func (Uses) LockCalendar(context.Context, pgx.Tx) error { return nil }
+
+// CalendarChanged implements settings.CalendarEffects: the last school day before a visit may be another one now.
+func (Uses) CalendarChanged(ctx context.Context, tx pgx.Tx, c settings.CalendarChange, now time.Time) error {
+	return remindAnew(ctx, tx, c.ActorUserID, now)
+}
+
+// Remind is the job of a visit's reminder. What the visit is, and when it is due, is read then: when a day off has gone or the time is a later one, it
+// is queued for then; an earlier time has queued a job of its own (remindAnew).
 func (s *Visits) Remind(ctx context.Context, job jobs.Job) error {
 	return jobs.Classify("database", pgx.BeginFunc(ctx, s.run.Pool, func(tx pgx.Tx) error {
 		now := s.run.Clock.Now()
@@ -558,14 +582,8 @@ func (s *Visits) SaveVisitSettings(ctx context.Context, req *corev1.SaveVisitSet
 			return err
 		}
 		// The visits that nobody was reminded of yet follow the new time.
-		list, err := readVisits(ctx, tx, now, ` AND v.reminded_at IS NULL ORDER BY v.visit_id FOR UPDATE OF v`)
-		if err != nil {
+		if err := remindAnew(ctx, tx, p.UserID, now); err != nil {
 			return err
-		}
-		for _, v := range list {
-			if err := remind(ctx, tx, p.UserID, now, v, true); err != nil {
-				return err
-			}
 		}
 		return Announce(ctx, tx, now)
 	})

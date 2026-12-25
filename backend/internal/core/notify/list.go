@@ -160,6 +160,10 @@ func (rd *Reader) render(l i18n.Locale, reader authz.Subject, r row) (Entry, boo
 		return Entry{}, false
 	}
 	v := View{Kind: r.kind, SubjectKind: r.subjectKind, SubjectID: r.subjectID, RelatedID: r.relatedID, Reader: reader, RoleNames: r.roleNames, Visitor: r.visitor}
+	// Whoever may not open the visits any more reads no name of a visitor, also in what she was told before.
+	if !authz.Allow(reader, authz.ActionVisits) {
+		v.Visitor = ""
+	}
 	if r.hasStudent {
 		s := r.student
 		v.Student = &s

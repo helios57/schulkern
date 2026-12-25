@@ -32,6 +32,8 @@ func told(list []Entry) string {
 			s += "[trip " + e.Until + "]"
 		case Later:
 			s += "[at " + e.Until + "]"
+		case Between:
+			s += "[not " + e.From + "-" + e.Until + "]"
 		}
 		out = append(out, s)
 	}
@@ -60,6 +62,8 @@ func TestView(t *testing.T) {
 		child("Weg", "L", all[0], all[1], here("L", "13:30", "14:30"), Stay{From: "14:30", Until: "16:00", State: Gone}),
 		// A module at the other site from half past one to three.
 		child("Leo", "S", here("S", "07:30", "11:45"), here("S", "11:45", "13:30"), here("L", "13:30", "15:00"), here("S", "15:00", "16:00")),
+		// A module at the other site in the middle of the morning.
+		child("Mia", "S", here("S", "07:30", "10:00"), here("L", "10:00", "11:00"), here("S", "11:00", "11:45")),
 		child("Reise", "L", Stay{From: "07:30", Until: "16:00", State: Trip}),
 	)
 	for _, c := range []struct {
@@ -90,9 +94,10 @@ func TestView(t *testing.T) {
 		part settings.Part
 		want string
 	}{
-		{"L", settings.Morning, "Beide Ganz Kurz Lang Petra Vor Weg Zahn | Reise[trip ] |   |  "},
+		{"L", settings.Morning, "Beide Ganz Kurz Lang Petra Vor Weg Zahn[not 09:00-10:00] | Mia[10:00-11:00] Reise[trip ] |   |  "},
 		{"L", settings.Midday, "Beide Ganz Krank Kurz[-12:30] Lang[-13:00] Weg Zahn | Reise[trip ] |   |  "},
 		{"L", settings.Afternoon, "Ganz Krank Kurz Lang[14:30-] Leo[-15:00] Nach Weg[-14:30] Zahn | Reise[trip ] |   |  "},
+		{"S", settings.Morning, "Leo Mia[L 10:00-11:00] |  |   |  "},
 		{"S", settings.Afternoon, "Petra | Leo[L 13:30-15:00] |   |  "},
 	} {
 		if got := d.In(c.site, c.part).told(); got != c.want {

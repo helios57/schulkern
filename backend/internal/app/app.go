@@ -423,6 +423,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	corev1.RegisterVisitServiceServer(rpc, visits)
 	a.jobs.Register(onsite.JobVisitRemind, visits.Remind)
 	usages.Add(onsite.Uses{})
+	usages.AddCalendar(onsite.Uses{})
 	// The roster sync (slice 1A.4): dry run, commit and report of the two roster files.
 	// A commit that changes classes or guardian links revises the live streams concerned.
 	corev1.RegisterAdapterServiceServer(rpc, adapters.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain, peopleHooks).OnFactsChanged(func(userIDs []string) {

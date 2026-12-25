@@ -13,6 +13,7 @@
 }
 @if (form.draft(); as d) {
   <form
+    [attr.inert]="form.saving() ? '' : null"
     class="sk-form sk-staff-fields"
     novalidate
     (submit)="$event.preventDefault(); save()"

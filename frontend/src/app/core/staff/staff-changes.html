@@ -89,6 +89,7 @@
 
 @if (away.draft(); as d) {
   <form
+    [attr.inert]="away.saving() ? '' : null"
     class="sk-card sk-form sk-staff-fields"
     novalidate
     [attr.aria-label]="i18n.t(personId() ? 'staff.away.new' : 'staff.away.own')"
@@ -172,6 +173,7 @@
 
 @if (day.draft(); as d) {
   <form
+    [attr.inert]="day.saving() ? '' : null"
     class="sk-card sk-form sk-staff-fields"
     novalidate
     [attr.aria-label]="i18n.t('staff.day.new')"

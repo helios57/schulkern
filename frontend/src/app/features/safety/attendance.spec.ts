@@ -51,7 +51,8 @@ describe('the words of the attendance list', () => {
       [{}, true, ''],
       [{ note: N.ATTENDANCE_NOTE_PARTLY, until: '14:30' }, true, 'bis 14:30'],
       [{ note: N.ATTENDANCE_NOTE_PARTLY, from: '10:00' }, false, 'ab 10:00'],
-      [{ note: N.ATTENDANCE_NOTE_PARTLY, from: '10:00', until: '11:00' }, false, '10:00–11:00'],
+      [{ note: N.ATTENDANCE_NOTE_PARTLY, from: '10:00', until: '11:00' }, false, 'da 10:00–11:00'],
+      [{ note: N.ATTENDANCE_NOTE_BETWEEN, from: '09:00', until: '10:00' }, false, 'nicht da 09:00–10:00'],
       [
         { note: N.ATTENDANCE_NOTE_OTHER_SITE, site: 'Lernwil', from: '13:30', until: '15:00' },
         true,

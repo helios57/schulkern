@@ -71,3 +71,28 @@ func TestStart_theSchoolYearMoves(t *testing.T) {
 		t.Errorf("a mistyped day: %d %s, %s", code, msg, state())
 	}
 }
+
+// Through the whole wiring: a day off that the school admin saves in the settings brings the reminder of a visit after it forward (REQ-CUST-GOV-056).
+func TestStart_aDayOffMovesTheReminderOfAVisit(t *testing.T) {
+	ctx := context.Background()
+	pool := testfx.NewPool(t)
+	if _, err := pool.Exec(ctx, `INSERT INTO visits (day, parts, first_name, last_name, eats, updated_at) VALUES ('2027-01-21', B'100', 'Sara', 'Wenger', false, '2027-01-01')`); err != nil {
+		t.Fatal(err)
+	}
+	karin := startInstallation(t, pool, nil, nil).staffSocket(seed.Karin)
+	const settingsRPC = "/schulkern.core.v1.SettingsService/"
+	var now corev1.GetSchoolSettingsResponse
+	if code, msg := karin.Unary(settingsRPC+"GetSchoolSettings", &corev1.GetSchoolSettingsRequest{}, &now); code != 0 {
+		t.Fatalf("the settings: %d %s", code, msg)
+	}
+	c, wednesday := now.GetSettings().GetCalendar(), &commonv1.LocalDate{Year: 2027, Month: 1, Day: 20}
+	c.Holidays = append(c.Holidays, &corev1.Holiday{Name: "Frei", FirstDay: wednesday, LastDay: wednesday})
+	if code, msg := karin.Unary(settingsRPC+"SaveSchoolSettings", &corev1.SaveSchoolSettingsRequest{IdempotencyKey: newKey(), ExpectedVersion: now.GetSettings().GetVersion(),
+		Section: &corev1.SaveSchoolSettingsRequest_Calendar{Calendar: c}}, &corev1.SaveSchoolSettingsResponse{}); code != 0 {
+		t.Fatalf("the day off: %d %s", code, msg)
+	}
+	var at string
+	if err := pool.QueryRow(ctx, `SELECT coalesce(string_agg(to_char(run_at AT TIME ZONE 'Europe/Zurich', 'YYYY-MM-DD HH24:MI'), ','), '') FROM background_jobs WHERE kind = 'visits.remind'`).Scan(&at); err != nil || at != "2027-01-19 15:00" {
+		t.Errorf("reminded at %q, %v", at, err)
+	}
+}

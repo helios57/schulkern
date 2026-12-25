@@ -240,7 +240,7 @@ func TestStaff_whatHolds(t *testing.T) {
 		{true, false, "nowhere", "13 am none*"}, {true, false, "place", "13 am@Spielhausen*"},
 		{false, false, "place", "13 am@Spielhausen*"}, {true, true, "", "13 am away"},
 		{true, true, "place", "13 am away*"}, {false, true, "place", "13 am away*"},
-		{true, true, "nowhere", "13 am none*"}, {false, true, "", "no plan"},
+		{true, true, "nowhere", "13 am none*"}, {false, true, "", ""}, // the last one stands there for the absence alone
 	} {
 		s.exec(`DELETE FROM staff_members`)
 		if c.week {
@@ -595,5 +595,50 @@ func TestStaff_theOpenListsHearOfIt(t *testing.T) {
 		if n := s.text(`SELECT count(*)::text FROM domain_events e JOIN staff_members m ON m.member_id::text = e.entity_id::text WHERE $1 = ANY(e.scopes) OR $2 = ANY(e.scopes)`, events.ScopeTeachers, events.ScopeCare); n != "0" {
 			t.Errorf("%s: %s events tell the lists whom it is about", c.name, n)
 		}
+	}
+}
+
+// An absence or a day of somebody without a plan stands on the office's list, now and for later (UJ-09.S81): who entered it can be found and changed.
+func TestStaff_absentWithoutAPlan(t *testing.T) {
+	s := newSite(t)
+	of := func(name string, monday *commonv1.LocalDate) *corev1.StaffWeek {
+		t.Helper()
+		got, err := s.svc.ListStaffPlans(s.as("Andrea Brunner"), &corev1.ListStaffPlansRequest{Week: monday})
+		if err != nil {
+			t.Fatal(err)
+		}
+		without := slices.ContainsFunc(got.WithoutPlan, func(p *corev1.StaffPerson) bool { return p.FirstName+" "+p.LastName == name })
+		i := slices.IndexFunc(got.Weeks, func(w *corev1.StaffWeek) bool { return w.Person.FirstName+" "+w.Person.LastName == name })
+		if !without {
+			t.Errorf("%s is not among those without a plan", name)
+		}
+		if i < 0 {
+			return nil
+		}
+		return got.Weeks[i]
+	}
+	if w := of("Lukas Meier", on(1, 11)); w != nil {
+		t.Errorf("without anything: %v", w)
+	}
+	away, err := s.svc.SaveStaffAbsence(s.as("Lukas Meier"), &corev1.SaveStaffAbsenceRequest{IdempotencyKey: key(), FirstDay: on(1, 20), LastDay: on(1, 21), Parts: []corev1.DayPart{am, mid, pm}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, monday := range []*commonv1.LocalDate{on(1, 11), on(1, 18)} {
+		if w := of("Lukas Meier", monday); w == nil || len(w.Absences) != 1 || w.Absences[0].Id != away.Id {
+			t.Errorf("the week of %v: %v", monday, w)
+		}
+	}
+	if w := of("Lukas Meier", on(1, 25)); w != nil {
+		t.Errorf("after it: %v", w)
+	}
+	if _, err := s.svc.SaveStaffAbsence(s.as("Andrea Brunner"), &corev1.SaveStaffAbsenceRequest{IdempotencyKey: key(), AbsenceId: away.Id, ExpectedVersion: away.Version, FirstDay: on(1, 20), LastDay: on(1, 20), Parts: []corev1.DayPart{am, mid, pm}}); err != nil {
+		t.Errorf("the office shortens it: %v", err)
+	}
+	if _, err := s.svc.SaveStaffDay(s.as("Petra Lang"), &corev1.SaveStaffDayRequest{IdempotencyKey: key(), Day: on(1, 26), Part: am, What: &corev1.SaveStaffDayRequest_Place{Place: &corev1.StaffPlace{SiteId: s.lernwil}}}); err != nil {
+		t.Fatal(err)
+	}
+	if of("Petra Lang", on(1, 11)) == nil || of("Petra Lang", on(1, 25)) == nil || of("Petra Lang", on(2, 1)) != nil {
+		t.Error("a day of a later week")
 	}
 }

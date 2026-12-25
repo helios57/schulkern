@@ -31,6 +31,8 @@
   "none": "Nobody is entered for this choice.",
   "next": "different from {date}",
   "ends": "no longer from {date}",
+  "begins": "from {date}",
+  "away.days": "away {days}",
   "without": "Without a plan",
   "without.none": "Everybody has a plan.",
   "ended": "Ended",

@@ -2,12 +2,14 @@ package onsite_test
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log/slog"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
 
@@ -17,6 +19,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/onsite"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -455,5 +458,80 @@ func TestCommands_databaseFails(t *testing.T) {
 		}},
 	} {
 		cut.EveryStatement(t, v.pool, c.name, state, c.do)
+	}
+}
+
+// A new day off brings the reminder forward, at once when its time is over; a day off that goes lets it wait again (UJ-09.E85).
+func TestVisits_aDayOffMovesTheReminder(t *testing.T) {
+	v := newVisits(t)
+	off := func(sql string) {
+		t.Helper()
+		if err := pgx.BeginFunc(context.Background(), v.pool, func(tx pgx.Tx) error {
+			if err := (onsite.Uses{}).LockCalendar(context.Background(), tx); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(context.Background(), sql); err != nil {
+				return err
+			}
+			return onsite.Uses{}.CalendarChanged(context.Background(), tx, settings.CalendarChange{ActorUserID: v.user("Karin Tobler")}, v.clock.Now())
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const holiday = `INSERT INTO school_holidays (academic_year_id, name, first_day, last_day) SELECT academic_year_id, 'Frei', '%[1]s', '%[1]s' FROM academic_years WHERE period @> '2027-01-12'::date`
+	if _, err := v.save(v.as("Lukas Meier"), v.sara(1, 21)); err != nil { // a Thursday
+		t.Fatal(err)
+	}
+	off(fmt.Sprintf(holiday, "2027-01-20"))
+	v.at(time.January, 19, 14, 59)
+	if s := v.heard(); s != "" {
+		t.Errorf("before the new time: %s", s)
+	}
+	v.at(time.January, 19, 15, 0)
+	if s := v.heard(); !strings.Contains(s, "Petra Lang: Am Donnerstag, 21.01.2027") {
+		t.Errorf("at the new time: %s", s)
+	}
+	v.at(time.January, 20, 15, 0)
+	if s := v.heard(); s != "" {
+		t.Errorf("reminded twice: %s", s)
+	}
+	// On the 26th at four the 27th becomes a day off: the time of the visit of the 28th is over, so its team hears of it now.
+	if _, err := v.save(v.as("Lukas Meier"), v.sara(1, 28)); err != nil {
+		t.Fatal(err)
+	}
+	v.at(time.January, 26, 16, 0)
+	off(fmt.Sprintf(holiday, "2027-01-27"))
+	if s := v.heard(); !strings.Contains(s, "Petra Lang: Am Donnerstag, 28.01.2027") {
+		t.Errorf("at once: %s", s)
+	}
+	// The day off goes: the reminder waits for the day before again.
+	if _, err := v.save(v.as("Lukas Meier"), v.sara(2, 4)); err != nil {
+		t.Fatal(err)
+	}
+	off(fmt.Sprintf(holiday, "2027-02-03"))
+	off(`DELETE FROM school_holidays WHERE first_day = '2027-02-03'`)
+	v.at(time.February, 2, 15, 0)
+	if s := v.heard(); s != "" {
+		t.Errorf("two days before: %s", s)
+	}
+	v.at(time.February, 3, 15, 0)
+	if s := v.heard(); !strings.Contains(s, "Petra Lang: Morgen Besuch") {
+		t.Errorf("the day before: %s", s)
+	}
+}
+
+// Who may not open the visits any more reads no name of a visitor in what she was told before.
+func TestVisits_theNameGoesWithTheRight(t *testing.T) {
+	v := newVisits(t)
+	if _, err := v.save(v.as("Lukas Meier"), v.sara(1, 14)); err != nil {
+		t.Fatal(err)
+	}
+	v.at(time.January, 13, 15, 0)
+	petra := v.user("Petra Lang")
+	for roles, want := range map[authz.Role]string{authz.RoleTeacher: "Morgen Besuch, Primarschule Lernwil: Sara W., Vormittag und Mittag", authz.RoleKitchenStaff: "Besuch vom 14.01.2027", authz.RoleGuardian: "Besuch vom 14.01.2027"} {
+		list, _, err := notify.NewReader(notify.NewRegistry()).List(context.Background(), v.pool, authz.Subject{UserID: petra, Roles: roles}, v.clock.Now().In(clock.Zurich), i18n.DeCH, 0)
+		if err != nil || len(list) != 1 || list[0].Text.What != want {
+			t.Errorf("with the role %d: %+v, %v, want %q", roles, list, err, want)
+		}
 	}
 }
