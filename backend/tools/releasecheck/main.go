@@ -111,14 +111,14 @@ func check(binary, features string) (idle int, summary string, err error) {
 	defer os.RemoveAll(blobDir)
 
 	// A copy on the disk of the container, whole in the page cache. The kernel maps the cached pages around each one that is read, so the memory of a
-	// server depends on what of its file is cached: on the mounted working copy of a developer it was 5 MB less than in CI. This way it is the same, and the
-	// most it can be, everywhere.
+	// server depends on what of its file is cached: on the mounted working copy of a developer it was 5 MB less than in CI. This way it is the same
+	// everywhere, and the most it can be with the small pages of an unpacked image.
 	copied := filepath.Join(blobDir, "schulkern")
 	raw, err := os.ReadFile(binary)
 	if err != nil {
 		return 0, "", notMeasured{err}
 	}
-	if err := os.WriteFile(copied, raw, 0o755); err != nil {
+	if err := writeInPieces(copied, raw); err != nil {
 		return 0, "", notMeasured{err}
 	}
 	binary = copied
@@ -230,6 +230,22 @@ func check(binary, features string) (idle int, summary string, err error) {
 		return fail("the binary did not exit on SIGTERM in time")
 	}
 	return idle, fmt.Sprintf("ran with the environment of an installation and the features %s on %s: /healthz and /readyz 200, one listening socket (%s), exit 0 on SIGTERM", features, database, want), nil
+}
+
+// writeInPieces writes the program in the pieces of io.Copy, as a container runtime unpacks it from an image. One write of the whole file lets some file
+// systems keep it in pages of 2 MB, and the first read in such a page counts all of it: the same server seemed to take half as much again on the runner of CI.
+func writeInPieces(path string, program []byte) error {
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o755)
+	if err != nil {
+		return err
+	}
+	for piece := range slices.Chunk(program, 32<<10) {
+		if _, err := file.Write(piece); err != nil {
+			file.Close()
+			return err
+		}
+	}
+	return file.Close()
 }
 
 // settled waits until no job is due or running: the maintenance of the last night runs right after a start, and whether it had ended decided the measured
