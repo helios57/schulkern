@@ -14,6 +14,9 @@ import { CONSENT, PHOTO_CONSENT, isStale } from './labels';
 
 const { REGISTRATION_STATE_REGISTERED: GIVEN, REGISTRATION_STATE_OPEN: OPEN } = RegistrationState;
 
+/** Whether her decision waits for the office. */
+const waits = (p?: PhotoConsent): boolean => !!ownDecision(p?.decisions ?? [])?.waiting;
+
 /** What a no changes, by reach. */
 const EFFECTS: Readonly<Record<number, I18nKey>> = {
   [PhotoReach.PHOTO_REACH_CLASS]: 'comm.consents.ask.class',
@@ -44,12 +47,13 @@ export class ConsentsPage {
   protected readonly error = signal('');
   /** What her last decision came to; it goes when something else holds meanwhile. */
   private readonly result = signal<
-    { text: string; student: string; reach: PhotoReach; state: RegistrationState } | undefined
+    { text: string; student: string; reach: PhotoReach; state: RegistrationState; waits: boolean } | undefined
   >(undefined);
   protected readonly said = computed(() => {
     const [r, c] = [this.result(), this.child()];
-    const holds = c?.photos.find((p) => p.reach === r?.reach)?.state;
-    return r && c?.studentId === r.student && holds === r.state ? r.text : '';
+    const now = c?.photos.find((p) => p.reach === r?.reach);
+    const same = now?.state === r?.state && waits(now) === r?.waits;
+    return r && c?.studentId === r.student && same ? r.text : '';
   });
   /** The child she chose, and the audience she is about to say no to. */
   private readonly chosen = signal('');
@@ -65,7 +69,7 @@ export class ConsentsPage {
   protected readonly effect = computed(() => {
     const [c, p] = [this.child(), this.question()];
     if (!c || !p) return '';
-    const text = this.i18n.t(EFFECTS[p.reach]!, { name: c.firstName });
+    const text = `${this.i18n.t(EFFECTS[p.reach]!, { name: c.firstName })} ${this.i18n.t('comm.consents.ask.office')}`;
     const still = c.photos.find((x) => x.reach === PhotoReach.PHOTO_REACH_CLASS && x.state === GIVEN);
     if (p.reach !== PhotoReach.PHOTO_REACH_SCHOOL || !still) return text;
     return `${text} ${this.i18n.t('comm.consents.ask.still', { name: c.firstName, audience: still.name })}`;
@@ -124,8 +128,10 @@ export class ConsentsPage {
       const next = await this.api.setPhoto(child.studentId, p, granted);
       this.children.update((all) => all?.map((c) => (c.studentId === next.studentId ? next : c)));
       this.asking.set(undefined);
-      const state = next.photos.find((x) => x.reach === p.reach)?.state ?? OPEN;
-      this.result.set({ text: this.answer(next, p, granted, state), student: next.studentId, reach: p.reach, state });
+      const now = next.photos.find((x) => x.reach === p.reach);
+      const state = now?.state ?? OPEN;
+      const text = this.answer(next, p, granted, state);
+      this.result.set({ text, student: next.studentId, reach: p.reach, state, waits: waits(now) });
     } catch (error) {
       if (isStale(error)) {
         // She read another text than the one that holds now, and reads that one first.
@@ -138,9 +144,10 @@ export class ConsentsPage {
     }
   }
 
-  /** What holds after her decision: her yes alone opens no photo that the other guardian refused. */
+  /** What holds after her decision, or that it waits for the office: her yes alone opens no photo that the other guardian refused. */
   private answer(next: ChildConsents, p: PhotoConsent, granted: boolean, state: RegistrationState): string {
     const values = { name: next.firstName, audience: p.name };
+    if (waits(next.photos.find((x) => x.reach === p.reach))) return this.i18n.t('comm.consents.photo.asked', values);
     if (!granted) return this.i18n.t('comm.consents.photo.refused', values);
     return this.i18n.t(state === GIVEN ? 'comm.consents.photo.saved' : 'comm.consents.photo.waiting', values);
   }

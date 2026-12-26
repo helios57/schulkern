@@ -445,5 +445,7 @@
   "api.revokeQuestion": "Revocare la chiave «{name}» di {owner}? La persona riceve una notifica e un’e-mail.",
   "tw.coaching.mark": "Coaching selezionabile",
   "familyForm.title": "Modulo delle famiglie",
-  "familyForm.hint": "Blocchi per livello e domande proprie"
+  "familyForm.hint": "Blocchi per livello e domande proprie",
+  "permissions.title": "Autorizzazioni",
+  "permissions.hint": "Che cosa la scuola chiede alle famiglie, per livello"
 }

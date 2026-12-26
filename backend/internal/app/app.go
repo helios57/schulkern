@@ -52,6 +52,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/onsite"
 	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/permissions"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/core/push"
 	"github.com/helios57/schulkern/backend/internal/core/schoolyear/yearrpc"
@@ -266,7 +267,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	var peopleService *people.Service
 	maintain := func(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 		// The files that no record names any more go last, when the features have dropped theirs.
-		err := errors.Join(a.features.Maintain(ctx, pool, now), peopleService.ApplyRoleTerms(ctx), onsite.ForgetVisits(ctx, pool, now), familyform.Maintain(ctx, pool, now))
+		err := errors.Join(a.features.Maintain(ctx, pool, now), peopleService.ApplyRoleTerms(ctx), onsite.ForgetVisits(ctx, pool, now), familyform.Maintain(ctx, pool, now), permissions.Maintain(ctx, pool, now))
 		_, unused := a.blobs.RemoveUnused(ctx, pool, now)
 		_, broken := a.blobs.RemoveBroken(now)
 		return errors.Join(err, unused, broken)
@@ -465,6 +466,9 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 		return nil, fmt.Errorf("app: starting the reminders of the form of the families: %w", err)
 	}
 	familyform.Register(notices, topics)
+	// What the families allow (slice 9B.20): photos, the village at noon, whatever the school asks; what holds is one rule for core and the features.
+	corev1.RegisterPermissionServiceServer(rpc, permissions.NewService(a.pool, a.clock, a.log, peopleHooks, a.jobs.Wake))
+	permissions.Register(notices, topics)
 
 	// Feedback on a test build (ADR-25): everywhere but in production, which answers 404 and UNIMPLEMENTED.
 	feedbackStore := feedback.NewStore(a.pool)

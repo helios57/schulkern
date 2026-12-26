@@ -7,17 +7,21 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/permissions"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 )
 
-// The photo consent and the consent forms (slice 8A.8). One rule for both (migration 0235): a decision holds for the text the guardian read,
-// the no of one guardian who may consent is enough and holds until she changes it, and everybody concerned is told.
+// The photo consent and the consent forms (slice 8A.8). A decision holds for the text the guardian read, the no of one guardian who may consent is enough and
+// holds until she changes it, and everybody concerned is told. The photo consent is one of the permissions of core (core/permissions, migration 0601): what a
+// guardian says about it waits for the office, and the child answers too where the school wants it.
 
 // ConsentService implements the service of the same name.
 type ConsentService struct {
@@ -27,6 +31,7 @@ type ConsentService struct {
 
 // The notices of the consents (PROFILES §3, *Changes and who is informed*; Subject the audience or the title of the form, Message a note).
 const (
+	// KindPhotoConsentOff and KindPhotoConsent stand in lists from before the permissions of core, which tell it themselves now.
 	// KindPhotoConsentOff confirms a refused or revoked photo consent to whoever decided it: what is hidden (Before the reach, After "class"
 	// when photos in letters to the class still show the child).
 	KindPhotoConsentOff = "comm.photo_consent_revoked"
@@ -137,8 +142,9 @@ func consents(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time
 
 func photoConsents(ctx context.Context, tx pgx.Tx, p session.Principal, today string, students []string, of map[string]*commv1.ChildConsents, reads func(string) bool) error {
 	rows, err := tx.Query(ctx, `
-		SELECT s::text, a.reach, a.name, a.description, a.text_version, photo_consent(s, a.reach, $2::date) FROM unnest($1::uuid[]) s CROSS JOIN photo_audiences a
-		WHERE a.offered OR photo_consent(s, a.reach, $2::date) ORDER BY a.position`, students, today)
+		SELECT s::text, a.reach, a.name, a.description, a.text_version, photo_consent(s, a.reach, $2::date)
+		FROM unnest($1::uuid[]) s CROSS JOIN photo_audiences a JOIN permission_topics t ON t.reach = a.reach
+		WHERE permission_asked(t.topic_id, s, $2::date) AND (a.offered OR photo_consent(s, a.reach, $2::date)) ORDER BY a.position`, students, today)
 	if err != nil {
 		return err
 	}
@@ -155,18 +161,22 @@ func photoConsents(ctx context.Context, tx pgx.Tx, p session.Principal, today st
 		return err
 	}
 	if rows, err = tx.Query(ctx, `
-		SELECT c.student_id::text, c.reach, c.user_id::text, u.first_name || ' ' || u.last_name, c.granted, c.decided_at, coalesce(o.first_name || ' ' || o.last_name, ''),
-		       coalesce(c.note, ''), NOT c.granted OR c.text_version = a.text_version
-		FROM photo_consents c JOIN photo_audiences a USING (reach) JOIN users u ON u.user_id = c.user_id LEFT JOIN users o ON o.user_id = c.entered_by
-		WHERE c.student_id = ANY($1::uuid[]) AND may_consent(c.user_id, c.student_id, $2::date) ORDER BY u.last_name, u.first_name, c.user_id`, students, today); err != nil {
+		SELECT c.student_id::text, a.reach, c.user_id::text, u.first_name || ' ' || u.last_name, c.choice > 0, c.at, coalesce(o.first_name || ' ' || o.last_name, ''),
+		       coalesce(c.note, ''), NOT c.waiting AND (c.choice = 0 OR c.text_version = a.text_version), c.waiting
+		FROM (SELECT topic_id, student_id, user_id, choice, text_version, decided_at AS at, entered_by, note, false AS waiting FROM permission_held WHERE student_id = ANY($1::uuid[])
+		      UNION ALL SELECT topic_id, student_id, user_id, choice, text_version, asked_at, entered_by, note, true FROM permission_waiting($2::date) WHERE student_id = ANY($1::uuid[])) c
+		JOIN permission_topics t USING (topic_id) JOIN photo_audiences a ON a.reach = t.reach JOIN users u ON u.user_id = c.user_id LEFT JOIN users o ON o.user_id = c.entered_by
+		WHERE may_consent(c.user_id, c.student_id, $2::date) ORDER BY u.last_name, u.first_name, c.user_id, c.waiting`, students, today); err != nil {
 		return err
 	}
 	var user, who, office, note string
-	var yes, current bool
+	var yes, current, waiting bool
 	var when time.Time
-	_, err = pgx.ForEachRow(rows, []any{&student, &reach, &user, &who, &yes, &when, &office, &note, &current}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{&student, &reach, &user, &who, &yes, &when, &office, &note, &current, &waiting}, func() error {
 		if x := at[student+reach]; x != nil && reads(student) {
-			x.Decisions = append(x.Decisions, decision(p, user, who, yes, when, office, note, current))
+			d := decision(p, user, who, yes, when, office, note, current)
+			d.Waiting = waiting
+			x.Decisions = append(x.Decisions, d)
 		}
 		return nil
 	})
@@ -320,7 +330,8 @@ func one(ctx context.Context, tx pgx.Tx, now time.Time, actor string, n notify.N
 	return batch.Close(ctx, tx)
 }
 
-// SetPhotoConsent gives, refuses or revokes the photo consent of a child for an audience.
+// SetPhotoConsent gives, refuses or revokes the photo consent of a child for an audience; what a guardian says holds once the office has taken it over
+// (REQ-CUST-GOV-083).
 func (s ConsentService) SetPhotoConsent(ctx context.Context, req *commv1.SetPhotoConsentRequest) (*commv1.SetPhotoConsentResponse, error) {
 	out := &commv1.SetPhotoConsentResponse{}
 	student := req.GetStudentId()
@@ -336,28 +347,19 @@ func (s ConsentService) SetPhotoConsent(ctx context.Context, req *commv1.SetPhot
 		if reach == "" {
 			return invalid("reach")
 		}
-		a := audienceText{reach: reach}
-		var own *bool
-		// The school that changes the text at this moment ends this decision too.
-		if err := tx.QueryRow(ctx, `SELECT name, offered, text_version FROM photo_audiences WHERE reach = $1 FOR SHARE`, reach).Scan(&a.name, &a.offered, &a.version); err != nil {
+		// What is stored, what waits for the office and who is told is one rule for every permission (core/permissions).
+		topic, err := permissions.PhotoTopic(ctx, tx, reach)
+		if err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, `
-			SELECT (SELECT granted FROM photo_consents WHERE student_id = $1::uuid AND reach = $2 AND user_id = $3::uuid AND (NOT granted OR text_version = $4))`,
-			student, reach, d.user, a.version).Scan(&own); err != nil {
-			return err
-		}
-		switch {
-		case req.GetTextVersion() != a.version:
-			// She read another text than the one that holds now.
-			return errStale()
-		case req.GetGranted() && !a.offered:
+		if topic == "" {
 			return invalid("reach")
 		}
-		if own == nil || *own != req.GetGranted() {
-			if err := s.setPhotoConsent(ctx, tx, p, now, d, student, a, own, req.GetGranted()); err != nil {
-				return err
-			}
+		choice := map[bool]int32{true: 1}[req.GetGranted()]
+		if err := s.permissions.Say(ctx, tx, now, p, permissions.Answer{Student: student, Topic: topic, User: d.user, Note: d.note, Choice: choice, TextVersion: req.GetTextVersion()}); status.Code(err) == codes.InvalidArgument {
+			return invalid("reach") // not asked, for her level or any more
+		} else if err != nil {
+			return err
 		}
 		list, err := consents(ctx, tx, p, now, []string{student}, d.kids)
 		if err != nil {
@@ -379,52 +381,6 @@ func (s ConsentService) SetPhotoConsent(ctx context.Context, req *commv1.SetPhot
 		}
 		return err
 	})
-}
-
-// audienceText is an audience as it is asked for now.
-type audienceText struct {
-	reach, name string
-	offered     bool
-	version     int32
-}
-
-func (s *Service) setPhotoConsent(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, d decider, student string, a audienceText, own *bool, granted bool) error {
-	if _, err := tx.Exec(ctx, `
-		INSERT INTO photo_consents (student_id, reach, user_id, granted, text_version, decided_at, entered_by, note)
-		VALUES ($1::uuid, $2, $3::uuid, $4, $5, $6, NULLIF($7, '')::uuid, NULLIF($8, ''))
-		ON CONFLICT (student_id, reach, user_id) DO UPDATE SET granted = EXCLUDED.granted, text_version = EXCLUDED.text_version, decided_at = EXCLUDED.decided_at,
-		       entered_by = EXCLUDED.entered_by, note = EXCLUDED.note`, student, a.reach, d.user, granted, a.version, now, d.office, d.note); err != nil {
-		return err
-	}
-	if err := d.audit(ctx, tx, p, now, student, "", a.name, own, granted); err != nil {
-		return err
-	}
-	if err := d.tell(ctx, tx, now, KindPhotoConsent, student, "", a.name, granted); err != nil {
-		return err
-	}
-	if !granted {
-		var class *bool
-		if err := tx.QueryRow(ctx, `SELECT photo_consent($1::uuid, 'CLASS', $2::date)`, student, iso(dayOf(now))).Scan(&class); err != nil {
-			return err
-		}
-		still := ""
-		if a.reach == reachSchool && class != nil && *class {
-			still = "class"
-		}
-		// The confirmation says what is hidden, and what is not.
-		if err := one(ctx, tx, now, "", notify.Notice{Kind: KindPhotoConsentOff, SubjectKind: notify.SubjectStudent, SubjectID: student,
-			Params: notify.Params{Before: a.reach, After: still, Subject: a.name}}, d.user); err != nil {
-			return err
-		}
-	}
-	if err := publicPhotos(ctx, tx, now, []string{student}); err != nil {
-		return err
-	}
-	if err := consentsLive(ctx, tx, now, student); err != nil {
-		return err
-	}
-	// The open pages of the announcements that show the child follow at once.
-	return s.photosLive(ctx, tx, now, []string{student})
 }
 
 // publicPhotos keeps which children may stand outside Schulkern: while the consent for the public holds, photos may be out there, and when it ends,

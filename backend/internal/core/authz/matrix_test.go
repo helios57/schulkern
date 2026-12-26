@@ -211,6 +211,15 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.health.v1.EmergencyListService/GetEmergencyListSettings":  schoolAdmin,
 	"/schulkern.health.v1.EmergencyListService/SaveEmergencyListSettings": schoolAdmin,
 	// The form of the families (slice 9B.18; UJ-17.E160).
+	"/schulkern.core.v1.PermissionService/GetPermissionSettings":  schoolAdmin,
+	"/schulkern.core.v1.PermissionService/SavePermissionTopic":    schoolAdmin,
+	"/schulkern.core.v1.PermissionService/RemovePermissionTopic":  schoolAdmin,
+	"/schulkern.core.v1.PermissionService/SavePermissionRules":    schoolAdmin,
+	"/schulkern.core.v1.PermissionService/ListPermissions":        permissionAnswerers,
+	"/schulkern.core.v1.PermissionService/AnswerPermission":       permissionAnswerers,
+	"/schulkern.core.v1.PermissionService/ListAllowed":            yearReportListers,
+	"/schulkern.core.v1.PermissionService/TakeOverPermissions":    office,
+	"/schulkern.core.v1.PermissionService/ExportAllowed":          yearReportListers,
 	"/schulkern.core.v1.FamilyFormService/GetFamilyFormSettings":  schoolAdmin,
 	"/schulkern.core.v1.FamilyFormService/SaveFamilyFormLevel":    schoolAdmin,
 	"/schulkern.core.v1.FamilyFormService/SaveFamilyFormBlock":    schoolAdmin,
@@ -1087,6 +1096,12 @@ var pickupReaders = map[string]bool{
 var familyChecks = map[string]bool{
 	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
 	"UP-07": false, "UP-08": true, "UP-09": true, "UP-10": false, "UP-12": false,
+}
+
+// permissionAnswerers answer what the school asks about a child: a guardian, the child herself, and the office from paper.
+var permissionAnswerers = map[string]bool{
+	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": false, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // formFillers fill in the form of the families: a guardian her own, the office that of a guardian from paper.

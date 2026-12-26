@@ -52,6 +52,8 @@ export const listsRoutes: Routes = [
         canDeactivate: [mayLeave],
         loadComponent: () => import('./coach-list.page').then((m) => m.CoachListPage),
       },
+      // What the families allow (slice 9B.20, board Allowed): the care staff's too.
+      { path: 'allowed', loadChildren: () => import('../permissions/permissions.routes').then((m) => m.allowedRoutes) },
       // The emergency list of the feature health (slice 9B.16), beside the lists it belongs to.
       {
         path: 'emergency',

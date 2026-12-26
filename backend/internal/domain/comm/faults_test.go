@@ -533,6 +533,7 @@ func TestCommands_areWholeOrNothing(t *testing.T) {
 		}
 	}
 	try("the photo consent", agree(true))
+	s.takeOver()
 	pictures := letter("Fotos", s.klasse("3./4. Klasse"))
 	pictures.Photos = []*commv1.Photo{s.taken(lukas, mael)}
 	var album *commv1.Announcement
@@ -546,6 +547,7 @@ func TestCommands_areWholeOrNothing(t *testing.T) {
 		return err
 	})
 	try("revoking the consent", agree(false))
+	s.takeOver()
 	trip := s.theatre()
 	trip.Audience, trip.Consent.AnswerUntil = s.klasse("3./4. Klasse"), day(2026, 12, 1)
 	form := s.publish(lukas, trip)

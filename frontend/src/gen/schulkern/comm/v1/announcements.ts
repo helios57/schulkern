@@ -357,6 +357,8 @@ export interface ConsentDecision {
   note: string;
   /** It is about the text that holds now; false for an older one, which decides nothing any more. */
   holds: boolean;
+  /** It waits for the office, and until then what was decided before holds (photo consents). */
+  waiting: boolean;
 }
 
 /** A child on a photo without consent for the audience of the letter. */
@@ -1689,7 +1691,17 @@ export const ConsentDetails: MessageFns<ConsentDetails> = {
 };
 
 function createBaseConsentDecision(): ConsentDecision {
-  return { userId: "", name: "", own: false, agrees: false, at: undefined, enteredBy: "", note: "", holds: false };
+  return {
+    userId: "",
+    name: "",
+    own: false,
+    agrees: false,
+    at: undefined,
+    enteredBy: "",
+    note: "",
+    holds: false,
+    waiting: false,
+  };
 }
 
 export const ConsentDecision: MessageFns<ConsentDecision> = {
@@ -1717,6 +1729,9 @@ export const ConsentDecision: MessageFns<ConsentDecision> = {
     }
     if (message.holds !== false) {
       writer.uint32(64).bool(message.holds);
+    }
+    if (message.waiting !== false) {
+      writer.uint32(72).bool(message.waiting);
     }
     return writer;
   },
@@ -1798,6 +1813,14 @@ export const ConsentDecision: MessageFns<ConsentDecision> = {
             message.holds = reader.bool();
             continue;
           }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.waiting = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1828,6 +1851,7 @@ export const ConsentDecision: MessageFns<ConsentDecision> = {
         : "",
       note: isSet(object.note) ? globalThis.String(object.note) : "",
       holds: isSet(object.holds) ? globalThis.Boolean(object.holds) : false,
+      waiting: isSet(object.waiting) ? globalThis.Boolean(object.waiting) : false,
     };
   },
 
@@ -1857,6 +1881,9 @@ export const ConsentDecision: MessageFns<ConsentDecision> = {
     if (message.holds !== false) {
       obj.holds = message.holds;
     }
+    if (message.waiting !== false) {
+      obj.waiting = message.waiting;
+    }
     return obj;
   },
 
@@ -1873,6 +1900,7 @@ export const ConsentDecision: MessageFns<ConsentDecision> = {
     message.enteredBy = object.enteredBy ?? "";
     message.note = object.note ?? "";
     message.holds = object.holds ?? false;
+    message.waiting = object.waiting ?? false;
     return message;
   },
 };

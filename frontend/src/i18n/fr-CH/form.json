@@ -34,6 +34,7 @@
   "stale": "Il y a déjà une de tes indications sur un autre appareil. Ce que tu as saisi ici est encore là.",
   "confirmed.by": "Confirmé en dernier par {name} le {date}",
   "confirmed.never": "Pas encore confirmé",
+  "permissions": "Photos et autres autorisations",
   "confirm.title": "Tout est juste?",
   "confirm": "Confirmer",
   "confirm.what": "Tu confirmes que les indications sont justes. Cela remplace la date et la signature. Les modifications sont valables dès que le secrétariat les a reprises.",

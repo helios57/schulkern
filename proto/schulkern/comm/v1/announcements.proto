@@ -221,6 +221,8 @@ message ConsentDecision {
   string note = 7;
   // It is about the text that holds now; false for an older one, which decides nothing any more.
   bool holds = 8;
+  // It waits for the office, and until then what was decided before holds (photo consents).
+  bool waiting = 9;
 }
 
 // A child on a photo without consent for the audience of the letter.

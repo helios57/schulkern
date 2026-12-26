@@ -118,5 +118,6 @@
   "tab.forms": "Formulare",
   "prepared": "In Vorbereitung",
   "classes.noClass": "Ohne Klasse",
-  "coaches.quiet": "Dieses Schuljahr ist in Vorbereitung. Wählst du einen anderen Coach, gilt das erst im neuen Schuljahr, und niemand wird informiert."
+  "coaches.quiet": "Dieses Schuljahr ist in Vorbereitung. Wählst du einen anderen Coach, gilt das erst im neuen Schuljahr, und niemand wird informiert.",
+  "tab.allowed": "Was ist erlaubt"
 }

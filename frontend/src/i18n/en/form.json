@@ -34,6 +34,7 @@
   "stale": "You already gave an answer on another device. What you typed here is still there.",
   "confirmed.by": "Last confirmed by {name} on {date}",
   "confirmed.never": "Not confirmed yet",
+  "permissions": "Photos and more permissions",
   "confirm.title": "Is everything right?",
   "confirm": "Confirm",
   "confirm.what": "You confirm that the details are right. This takes the place of a date and a signature. Changes hold as soon as the office has taken them over.",

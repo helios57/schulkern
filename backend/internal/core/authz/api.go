@@ -104,7 +104,9 @@ var browserOnly = map[string]bool{
 // external services, whose sealed fields never leave the school through a key (ADR-29), and the pairing of the shared devices.
 var browserOnlyPackages = []string{"/schulkern.health.", "/schulkern.payroll.", "/schulkern.logins.", "/schulkern.weekplans.", "/schulkern.account.v1.DeviceService/",
 	// The form of the families holds all of it: health data, the AHV number, what the school asks.
-	"/schulkern.core.v1.FamilyFormService/"}
+	"/schulkern.core.v1.FamilyFormService/",
+	// What the families allow, with who answered what.
+	"/schulkern.core.v1.PermissionService/"}
 
 // BrowserOnlyRPC reports whether a key may never call the RPC.
 func BrowserOnlyRPC(fullMethod string) bool {
@@ -332,6 +334,8 @@ func ReadOnlyRPCs() []string {
 // openToNamed are the RPCs a guardian may still use for a child whom a pickup restriction keeps from her (REQ-CUST-SAFE-012, PROFILES §3), with the
 // reason: they say nothing of where the child is or will be, or what she reads or does there is her own. Everything else is closed to her.
 var openToNamed = map[string]string{
+	"/schulkern.core.v1.PermissionService/ListPermissions":              "her own consents",
+	"/schulkern.core.v1.PermissionService/AnswerPermission":             "her own consents",
 	"/schulkern.account.v1.AccountService/ListNotifications":            "it judges every entry itself (notify.Renderer.Own)",
 	"/schulkern.core.v1.FamilyService/ListMyChildren":                   "that the child is hers",
 	"/schulkern.core.v1.ChoreService/ListFamilyChores":                  "what the child does in the class",

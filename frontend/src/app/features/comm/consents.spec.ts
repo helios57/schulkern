@@ -89,6 +89,32 @@ const click = async (f: ComponentFixture<unknown>, e2e: string, index = 0) => {
 const pressed = (f: ComponentFixture<unknown>, e2e: string) => el(f, e2e)!.getAttribute('aria-pressed');
 
 describe('the page of the consents', () => {
+  it('an answer that waits for the office is the one she chose, and the page says that it does not hold yet', async () => {
+    const waits = ConsentDecision.fromPartial({
+      userId: 'me',
+      name: 'Anna',
+      own: true,
+      agrees: false,
+      at: AT,
+      waiting: true,
+    });
+    let decisions = [mine(true)];
+    await setUp({
+      list: () => Promise.resolve([child('Leo', [photo(CLASS, 'Klasse', decisions)])]),
+      setPhoto: (id: string) => {
+        decisions = [mine(true), waits];
+        return Promise.resolve(child(id, [photo(CLASS, 'Klasse', decisions)]));
+      },
+    });
+    const f = TestBed.createComponent(ConsentsPage);
+    await settle(f);
+    await click(f, 'consents.photo.no');
+    expect(words(el(f, 'consents.ask'))).toContain('sobald das Sekretariat deine Antwort übernommen hat');
+    await click(f, 'consents.revoke');
+    expect(pressed(f, 'consents.photo.no')).toBe('true');
+    expect(words(el(f, 'consents.said'))).toContain('sobald das Sekretariat sie übernommen hat');
+  });
+
   it('asks before a no that hides photos, keeps on request, and shows what holds when a change fails', async () => {
     const sent: [string, boolean, number][] = [];
     let fail: Error | undefined;

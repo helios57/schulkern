@@ -1,0 +1,359 @@
+// PermissionService: what a family allows (photos and videos, the village at noon, taking away a phone, and whatever else the school asks): the school decides
+// what is asked on which level, a guardian and on some levels the child answer, and an answer holds once the office has taken it over
+// (REQ-CUST-GOV-083, -084; UJ-17).
+syntax = "proto3";
+
+package schulkern.core.v1;
+
+import "google/protobuf/timestamp.proto";
+import "schulkern/core/v1/family_form.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
+
+// Authorization (PROFILES §3, "Permissions of a child"): a guardian with consent authority answers for her child, a student for herself where her level is
+// asked; the office takes over and enters what came on paper, never for a child of its own; the team reads what is allowed, never who said no. Every command
+// takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no UUID or that another person or another call used.
+service PermissionService {
+  // Reads the topics with their levels and the rules.
+  rpc GetPermissionSettings(GetPermissionSettingsRequest) returns (GetPermissionSettingsResponse);
+  // Adds or changes a topic; for the photos of an audience only its levels. Another text or other answers ask every family again, and until it has answered only
+  // a no holds. INVALID_ARGUMENT "name", "description", "options", "levels"; ALREADY_EXISTS "name"; FAILED_PRECONDITION "ask_again" when families have
+  // answered the text that changes, until ask_again is set; NOT_FOUND "topic"; ABORTED "stale".
+  rpc SavePermissionTopic(SavePermissionTopicRequest) returns (SavePermissionTopicResponse);
+  // Removes a topic of the school with every answer to it. FAILED_PRECONDITION "in_use" when somebody has answered: then it is asked no more instead.
+  // NOT_FOUND "topic", also for the photos.
+  rpc RemovePermissionTopic(RemovePermissionTopicRequest) returns (RemovePermissionTopicResponse);
+  // Saves whether a withdrawal holds at once. ABORTED "stale".
+  rpc SavePermissionRules(SavePermissionRulesRequest) returns (SavePermissionRulesResponse);
+
+  // Reads what is asked for the caller's children, for a student herself, or for the child student_id names, which the office may read too.
+  // PERMISSION_DENIED "student".
+  rpc ListPermissions(ListPermissionsRequest) returns (ListPermissionsResponse);
+  // Answers for a child. It waits until the office takes it over, except what the office enters from paper. PERMISSION_DENIED "student"; NOT_FOUND "topic";
+  // INVALID_ARGUMENT "choice", "user_id", "note"; ABORTED "stale" when the text is another one by now.
+  rpc AnswerPermission(AnswerPermissionRequest) returns (AnswerPermissionResponse);
+
+  // Lists what is allowed for the children the caller sees at the school, and for the office what waits for it.
+  rpc ListAllowed(ListAllowedRequest) returns (ListAllowedResponse);
+  // Takes over what waits. PERMISSION_DENIED "student"; INVALID_ARGUMENT "request_ids"; FAILED_PRECONDITION "gone" when one was changed or taken over meanwhile,
+  // or who asked may not decide any more: then nothing is taken over.
+  rpc TakeOverPermissions(TakeOverPermissionsRequest) returns (TakeOverPermissionsResponse);
+  // Reads the list as a PDF (A4 portrait) for these children and topics. INVALID_ARGUMENT "student_ids", "topic_ids".
+  rpc ExportAllowed(ExportAllowedRequest) returns (stream ExportAllowedResponse);
+}
+
+// What a level does with a topic.
+message PermissionLevel {
+  // The level.
+  string level_id = 1;
+  // Its name; not read when saving.
+  string name = 2;
+  // The families of this level are asked.
+  bool asked = 3;
+  // The child answers too, and the more careful answer holds.
+  bool child_answers = 4;
+}
+
+// Something the school asks.
+message PermissionTopic {
+  // Its ID; empty for a new one.
+  string id = 1;
+  // The name; that of a photo audience stands in the settings of the messages.
+  string name = 2;
+  // What it means, for the family; may be empty.
+  string description = 3;
+  // The answers, the most careful first: the first one is the no. Empty for photos, which are no or yes.
+  repeated string options = 4;
+  // Asked at all; when not, what families answered holds on.
+  bool offered = 5;
+  // It is about photos and videos.
+  bool photo = 6;
+  // What each level of the school does.
+  repeated PermissionLevel levels = 7;
+  // The version that was read.
+  int64 row_version = 8;
+  // About how many children somebody has answered; not read when saving.
+  int32 answered = 9;
+}
+
+// Empty.
+message GetPermissionSettingsRequest {}
+
+// What the school asks.
+message GetPermissionSettingsResponse {
+  // The topics, in their order.
+  repeated PermissionTopic topics = 1;
+  // A withdrawal holds at once; otherwise once the office has taken it over.
+  bool withdraw_at_once = 2;
+  // The version of this rule.
+  int64 row_version = 3;
+}
+
+// A topic to save.
+message SavePermissionTopicRequest {
+  // The key of the call.
+  string idempotency_key = 1;
+  // The topic.
+  PermissionTopic topic = 2;
+  // The families that have answered are asked again.
+  bool ask_again = 3;
+}
+
+// The topic was saved.
+message SavePermissionTopicResponse {
+  // Its ID.
+  string id = 1;
+}
+
+// A topic to remove.
+message RemovePermissionTopicRequest {
+  // The key of the call.
+  string idempotency_key = 1;
+  // The topic.
+  string topic_id = 2;
+}
+
+// The topic is gone.
+message RemovePermissionTopicResponse {}
+
+// The rules to save.
+message SavePermissionRulesRequest {
+  // The key of the call.
+  string idempotency_key = 1;
+  // A withdrawal holds at once.
+  bool withdraw_at_once = 2;
+  // The version that was read.
+  int64 row_version = 3;
+}
+
+// The rules were saved.
+message SavePermissionRulesResponse {}
+
+// Whose permissions to read.
+message ListPermissionsRequest {
+  // One child; empty for the caller's own children, or for a student herself.
+  string student_id = 1;
+}
+
+// What is asked, child by child.
+message ListPermissionsResponse {
+  // The children, the youngest first.
+  repeated ChildPermissions children = 1;
+}
+
+// What is asked for a child.
+message ChildPermissions {
+  // The child.
+  string student_id = 1;
+  // Her first name.
+  string first_name = 2;
+  // First and last name.
+  string name = 3;
+  // The caller answers for her, or is the child and answers herself.
+  bool may_answer = 4;
+  // The caller is the child: of the others she reads nothing.
+  bool self = 5;
+  // The topics.
+  repeated ChildPermission topics = 6;
+  // Who may answer, for whoever enters a paper; for the office alone.
+  repeated PermissionPerson people = 7;
+}
+
+// Somebody who answers for a child.
+message PermissionPerson {
+  // The guardian; empty for the child herself.
+  string user_id = 1;
+  // The name.
+  string name = 2;
+}
+
+// A topic as it stands for a child.
+message ChildPermission {
+  // The topic.
+  string topic_id = 1;
+  // Its name.
+  string name = 2;
+  // What it means.
+  string description = 3;
+  // The answers, the most careful first; empty for photos.
+  repeated string options = 4;
+  // It is about photos and videos.
+  bool photo = 5;
+  // The version of the text, to send with an answer.
+  int32 text_version = 6;
+  // What holds now, as the place in options (0 for no, 1 for yes with photos); absent while it is not answered, and for the child herself.
+  optional int32 choice = 7;
+  // Who answered what; for the child herself only her own answers.
+  repeated PermissionAnswer answers = 8;
+  // The child answers here too.
+  bool child_answers = 9;
+  // The caller answers this topic.
+  bool may_answer = 10;
+}
+
+// The answer of one person.
+message PermissionAnswer {
+  // Who; empty for the child herself.
+  string user_id = 1;
+  // The name.
+  string name = 2;
+  // It is the caller's own.
+  bool own = 3;
+  // The answer.
+  int32 choice = 4;
+  // When.
+  google.protobuf.Timestamp at = 5;
+  // It waits for the office.
+  bool waiting = 6;
+  // It counts: the text is still the same one, or it is a no. Never true for one that waits.
+  bool holds = 7;
+  // Who of the office entered it from paper; empty for the person herself.
+  string entered_by_name = 8;
+}
+
+// An answer for a child.
+message AnswerPermissionRequest {
+  // The key of the call.
+  string idempotency_key = 1;
+  // The child.
+  string student_id = 2;
+  // The topic.
+  string topic_id = 3;
+  // The answer, as the place in options.
+  int32 choice = 4;
+  // The version of the text the page shows.
+  int32 text_version = 5;
+  // The office enters a paper: note says where it lies. Empty for the caller herself.
+  string note = 6;
+  // Whose paper it is: a guardian, or empty for the child herself; read only with a note.
+  string user_id = 7;
+}
+
+// The answer was kept.
+message AnswerPermissionResponse {
+  // The child as she stands now.
+  ChildPermissions child = 1;
+}
+
+// Which children to list.
+message ListAllowedRequest {
+  // One child; empty for all.
+  string student_id = 1;
+}
+
+// What is allowed.
+message ListAllowedResponse {
+  // The topics that are asked, in their order.
+  repeated AllowedTopic topics = 1;
+  // The children, by last name.
+  repeated AllowedChild children = 2;
+  // The sites of the children.
+  repeated FamilyFormPlace sites = 3;
+  // The levels of the children.
+  repeated FamilyFormPlace levels = 4;
+  // What waits for the office, the oldest first; for the office alone, without its own children.
+  repeated PermissionRequest requests = 5;
+  // The caller takes over.
+  bool may_take_over = 6;
+}
+
+// A topic of the list.
+message AllowedTopic {
+  // The topic.
+  string id = 1;
+  // Its name.
+  string name = 2;
+  // The answers, the most careful first; empty for photos.
+  repeated string options = 3;
+  // It is about photos and videos.
+  bool photo = 4;
+}
+
+// A child of the list.
+message AllowedChild {
+  // The child.
+  string student_id = 1;
+  // First name.
+  string first_name = 2;
+  // Last name.
+  string last_name = 3;
+  // Her class.
+  string class_name = 4;
+  // Its site.
+  string site_id = 5;
+  // Her level.
+  string level_id = 6;
+  // What is allowed, for each topic that is asked on her level.
+  repeated AllowedAnswer answers = 7;
+}
+
+// What is allowed for a child in one topic. Never who said so.
+message AllowedAnswer {
+  // The topic.
+  string topic_id = 1;
+  // What holds, as the place in options; absent while it is not answered.
+  optional int32 choice = 2;
+  // A more careful answer waits for the office.
+  bool withdrawal_reported = 3;
+}
+
+// An answer that waits for the office.
+message PermissionRequest {
+  // Its ID.
+  string id = 1;
+  // The child.
+  string student_id = 2;
+  // First and last name.
+  string student_name = 3;
+  // Her class.
+  string class_name = 4;
+  // The topic.
+  string topic_id = 5;
+  // Who answered.
+  string by_name = 6;
+  // The child herself did.
+  bool by_child = 7;
+  // The answer.
+  int32 choice = 8;
+  // When.
+  google.protobuf.Timestamp at = 9;
+  // What holds now; absent while it is not answered.
+  optional int32 before = 10;
+  // What holds once it is taken over; absent while somebody else still has to answer.
+  optional int32 after = 11;
+}
+
+// What to take over.
+message TakeOverPermissionsRequest {
+  // The key of the call.
+  string idempotency_key = 1;
+  // The answers, as they were shown.
+  repeated string request_ids = 2;
+}
+
+// They hold now.
+message TakeOverPermissionsResponse {}
+
+// What to print.
+message ExportAllowedRequest {
+  // The children on the page.
+  repeated string student_ids = 1;
+  // The topics on the page.
+  repeated string topic_ids = 2;
+  // What the page is filtered by, for the head of the sheet; may be empty.
+  string narrowed = 3;
+}
+
+// A part of the file.
+message ExportAllowedResponse {
+  // The name of the file; in the first part only.
+  string file_name = 1;
+  // The next bytes.
+  bytes data = 2;
+}
+
+// Something about the permissions changed; the payload of the live event.
+message PermissionsChanged {
+  // The child; empty when the topics changed.
+  string student_id = 1;
+}

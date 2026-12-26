@@ -30,6 +30,8 @@ var leads = byLength([]lead{
 	{"/dates/preview", i18n.NoticeToDatesPreview, ""},
 	{"/family-form/changes", i18n.NoticeToFormChanges, i18n.NoticeToFormChangesOf},
 	{"/family-form/", i18n.NoticeToForm, i18n.NoticeToFormOf},
+	{"/permissions", i18n.NoticeToPermissions, ""},
+	{"/lists/allowed", i18n.NoticeToAllowed, ""},
 	{"/absences", i18n.NoticeToAbsences, ""},
 	{"/bus", i18n.NoticeToBus, ""},
 	{"/post/messages/", i18n.NoticeToMessage, ""},

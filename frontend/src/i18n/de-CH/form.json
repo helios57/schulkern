@@ -34,6 +34,7 @@
   "stale": "Auf einem anderen Gerät steht schon eine Angabe von dir. Was du hier getippt hast, steht noch da.",
   "confirmed.by": "Zuletzt bestätigt von {name} am {date}",
   "confirmed.never": "Noch nicht bestätigt",
+  "permissions": "Fotos und weitere Einwilligungen",
   "confirm.title": "Stimmt alles?",
   "confirm": "Bestätigen",
   "confirm.what": "Du bestätigst, dass die Angaben stimmen. Das ersetzt Datum und Unterschrift. Änderungen gelten, sobald das Sekretariat sie übernommen hat.",

@@ -202,13 +202,12 @@ describe('the page of the coach list', () => {
     }
   });
 
-  it('is to read only for a teacher and the care staff, who has this list alone', async () => {
+  it('is to read only for a teacher and the care staff, who has it and what is allowed', async () => {
     const p = await render({ canChange: false, role: Role.ROLE_CARE_STAFF });
     expect(p.all('coachee.coach')).toHaveLength(0);
     expect(p.all('coaches.message')).toHaveLength(0);
-    expect([...document.querySelectorAll('[data-e2e^="people.tab."]')].at(-1)!.getAttribute('data-e2e')).toBe(
-      'people.tab.coaches',
-    );
+    const tabs = [...document.querySelectorAll('[data-e2e^="people.tab."]')].map((x) => x.getAttribute('data-e2e'));
+    expect(tabs.slice(-2)).toEqual(['people.tab.coaches', 'people.tab.allowed']);
   });
 
   it('prints what is chosen, each coach on a page of her own when asked', async () => {

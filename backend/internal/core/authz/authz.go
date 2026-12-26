@@ -775,6 +775,15 @@ const (
 	ActionChildData        Action = "childdata.read"
 )
 
+// The permissions of a child (PermissionService, slice 9B.20; REQ-CUST-GOV-083, -084), the rows "Permissions of a child": ActionPermissionAnswer is reading and
+// answering them, ◐ a guardian with consent authority, ◐ a student for herself where her level is asked, ✓ the office from paper; ActionPermissionRead is the list
+// of what is allowed, ✓ the team, without who said no; ActionPermissionDecide is taking over, ✓ the office, never for a child of its own.
+const (
+	ActionPermissionAnswer Action = "permission.answer"
+	ActionPermissionRead   Action = "permission.read"
+	ActionPermissionDecide Action = "permission.decide"
+)
+
 // ActionDailySettings is keeping the lines of the bus, the groups of the care and the prepared broadcasts (slice 6C.0): the PROFILES §3
 // row "Settings of absences, bus, care and roll call", the school admin alone.
 const ActionDailySettings Action = "daily.settings"
@@ -1006,6 +1015,12 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleTeacher|RoleCareStaff|Office) != 0
 	case ActionFamilyFormOwn:
 		return s.Roles.Has(RoleGuardian)
+	case ActionPermissionAnswer:
+		return s.Roles&(RoleGuardian|RoleStudentOS|Office) != 0
+	case ActionPermissionRead:
+		return s.Roles&(RoleTeacher|RoleCareStaff|Office) != 0
+	case ActionPermissionDecide:
+		return s.Roles&Office != 0
 	case ActionFamilyForm:
 		return s.Roles&(RoleGuardian|Office) != 0
 	case ActionFamilyFormDecide:

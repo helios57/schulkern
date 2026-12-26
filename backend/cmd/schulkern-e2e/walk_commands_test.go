@@ -199,6 +199,8 @@ var notCarriedOut = map[string]string{
 	"/schulkern.core.v1.FamilyFormService/SaveFamilyFormAnswer":                     aboutOne,
 	"/schulkern.core.v1.FamilyFormService/SaveFamilyFormCheck":                      aSetting,
 	"/schulkern.core.v1.EmergencyContactService/SaveEmergencyContact":               aboutOne,
+	"/schulkern.core.v1.PermissionService/SavePermissionTopic":                      aSetting,
+	"/schulkern.core.v1.PermissionService/AnswerPermission":                         aboutOne,
 	"/schulkern.core.v1.FeedbackService/Send":                                       aboutThem,
 	"/schulkern.core.v1.MasterDataService/SetRoles":                                 aboutThem,
 	"/schulkern.core.v1.MasterDataService/UpdateGuardianContact":                    aboutOne,

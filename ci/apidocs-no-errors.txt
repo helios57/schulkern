@@ -12,6 +12,8 @@
 /schulkern.core.v1.MasterDataService/GetDashboard
 /schulkern.core.v1.MasterDataService/GetInvitations
 /schulkern.core.v1.MasterDataService/ListClasses
+/schulkern.core.v1.PermissionService/GetPermissionSettings
+/schulkern.core.v1.PermissionService/ListAllowed
 /schulkern.epochs.v1.CatalogService/ListLevelWorkloadBands
 /schulkern.epochs.v1.CatalogService/ListMyOfferings
 /schulkern.epochs.v1.CatalogService/SearchStudents

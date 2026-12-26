@@ -1,0 +1,238 @@
+<header class="sk-pagehead">
+  <div>
+    <a sk-back skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/settings">{{
+      i18n.t('settings.title')
+    }}</a>
+    <h1 class="sk-h1">{{ i18n.t('permissions.title') }}</h1>
+  </div>
+</header>
+<sk-leave />
+<p class="sk-m0">{{ i18n.t('permissions.settings.lead') }}</p>
+@if (failed()) {
+  <p class="sk-error sk-m0" role="alert" data-e2e="permissionSettings.unloaded">{{ i18n.t('permissions.unloaded') }}</p>
+}
+
+@if (data(); as d) {
+  <section class="sk-card sk-vstack" aria-labelledby="ps-rule">
+    <h2 class="sk-h3 sk-m0" id="ps-rule">{{ i18n.t('permissions.settings.rule') }}</h2>
+    <label class="sk-check">
+      <input
+        type="checkbox"
+        [checked]="d.withdrawAtOnce"
+        [disabled]="busy()"
+        (change)="setAtOnce($event)"
+        data-e2e="permissionSettings.atOnce"
+      /><span>{{ i18n.t('permissions.settings.atOnce') }}</span>
+    </label>
+    <p class="sk-help sk-m0">{{ i18n.t('permissions.settings.atOnce.help') }}</p>
+    <sk-save-note
+      okId="permissionSettings.rule.saved"
+      badId="permissionSettings.rule.failed"
+      [saved]="ruleSaved()"
+      [failed]="ruleProblem()"
+    />
+  </section>
+
+  <section class="sk-card sk-vstack" aria-labelledby="ps-topics">
+    <h2 class="sk-h3 sk-m0" id="ps-topics">{{ i18n.t('permissions.settings.topics') }}</h2>
+    <p class="sk-help sk-m0">{{ i18n.t('permissions.settings.topics.help') }}</p>
+    <ul class="sk-ff-list">
+      @for (t of topics(); track t.topic.id) {
+        <li class="sk-ff-block sk-ff-block--own" data-e2e="permissionSettings.topic">
+          <span class="sk-grow sk-min0">
+            <span class="sk-strong sk-block sk-wrap-anywhere" data-e2e="permissionSettings.topic.name">{{
+              t.topic.name
+            }}</span>
+            <span class="sk-xs sk-muted sk-block sk-wrap-anywhere">{{ t.answers }}</span>
+            <span class="sk-xs sk-muted sk-block sk-wrap-anywhere" data-e2e="permissionSettings.topic.levels">{{
+              t.levels
+            }}</span>
+            @if (t.topic.photo) {
+              <span skChip><sk-icon name="image" />{{ i18n.t('permissions.settings.photo') }}</span>
+            }
+          </span>
+          @if (removing() === t.topic.id) {
+            <span class="sk-actions">
+              <button skButton [disabled]="busy()" (click)="removing.set('')">
+                {{ i18n.t('permissions.cancel') }}
+              </button>
+              <button
+                skButton
+                variant="danger"
+                [disabled]="busy()"
+                (click)="remove(t.topic.id)"
+                data-e2e="permissionSettings.remove.yes"
+              >
+                {{ i18n.t('permissions.settings.remove') }}
+              </button>
+            </span>
+          } @else {
+            <button
+              skButton
+              class="sk-btn--icon"
+              [disabled]="busy() || !!draft()"
+              [attr.aria-label]="i18n.t('permissions.settings.edit.of', { name: t.topic.name })"
+              (click)="edit(t.topic)"
+              data-e2e="permissionSettings.edit"
+            >
+              <sk-icon name="edit" />
+            </button>
+            @if (!t.topic.photo) {
+              <button
+                skButton
+                class="sk-btn--icon"
+                [disabled]="busy() || !!draft()"
+                [attr.aria-label]="i18n.t('permissions.settings.remove.of', { name: t.topic.name })"
+                (click)="removing.set(t.topic.id)"
+                data-e2e="permissionSettings.remove"
+              >
+                <sk-icon name="trash" />
+              </button>
+            }
+          }
+        </li>
+      } @empty {
+        <li class="sk-sm sk-muted">{{ i18n.t('permissions.settings.none') }}</li>
+      }
+    </ul>
+
+    @if (draft(); as x) {
+      <form
+        class="sk-form sk-ff-own"
+        novalidate
+        (submit)="$event.preventDefault(); save()"
+        data-e2e="permissionSettings.form"
+      >
+        @if (x.topic.photo) {
+          <p class="sk-strong sk-m0">{{ x.topic.name }}</p>
+          <p class="sk-help sk-m0">{{ i18n.t('permissions.settings.photo.help') }}</p>
+        } @else {
+          <sk-field [label]="i18n.t('permissions.settings.name')">
+            <input
+              skInput
+              type="text"
+              maxlength="80"
+              autocomplete="off"
+              [readOnly]="busy()"
+              [value]="x.topic.name"
+              (input)="type({ name: value($event) })"
+              data-e2e="permissionSettings.name"
+            />
+          </sk-field>
+          <sk-field [label]="i18n.t('permissions.settings.description')">
+            <textarea
+              skInput
+              rows="3"
+              maxlength="600"
+              [readOnly]="busy()"
+              [value]="x.topic.description"
+              (input)="type({ description: value($event) })"
+              data-e2e="permissionSettings.description"
+            ></textarea>
+          </sk-field>
+          <h3 class="sk-label sk-m0">{{ i18n.t('permissions.settings.options') }}</h3>
+          <p class="sk-help sk-m0">{{ i18n.t('permissions.settings.options.help') }}</p>
+          @for (o of x.topic.options; track $index) {
+            <div class="sk-ff-row sk-ff-row--one">
+              <input
+                class="sk-input"
+                type="text"
+                maxlength="80"
+                autocomplete="off"
+                [attr.aria-label]="i18n.t('permissions.settings.option', { n: $index + 1 })"
+                [placeholder]="i18n.t('permissions.settings.option', { n: $index + 1 })"
+                [readOnly]="busy()"
+                [value]="o"
+                (input)="setOption($index, value($event))"
+                data-e2e="permissionSettings.option"
+              />
+              <button
+                skButton
+                class="sk-btn--icon"
+                [disabled]="busy() || $count <= 2"
+                [attr.aria-label]="i18n.t('permissions.settings.option.remove', { n: $index + 1 })"
+                (click)="withoutOption($index)"
+              >
+                <sk-icon name="close" />
+              </button>
+            </div>
+          }
+          @if (x.topic.options.length < max) {
+            <button
+              skButton
+              class="sk-self-start"
+              [disabled]="busy()"
+              (click)="addOption()"
+              data-e2e="permissionSettings.option.add"
+            >
+              <sk-icon name="plus" />{{ i18n.t('permissions.settings.option.add') }}
+            </button>
+          }
+          <label class="sk-check">
+            <input
+              type="checkbox"
+              [checked]="x.topic.offered"
+              [disabled]="busy()"
+              (change)="type({ offered: !x.topic.offered })"
+              data-e2e="permissionSettings.offered"
+            /><span>{{ i18n.t('permissions.settings.offered') }}</span>
+          </label>
+        }
+        <h3 class="sk-label sk-m0">{{ i18n.t('permissions.settings.levels') }}</h3>
+        @for (l of x.topic.levels; track l.levelId) {
+          <fieldset class="sk-ff-person" [disabled]="busy()" data-e2e="permissionSettings.level">
+            <legend class="sk-label">{{ l.name }}</legend>
+            <label class="sk-check">
+              <input
+                type="checkbox"
+                [checked]="l.asked"
+                (change)="setLevel(l, { asked: !l.asked, childAnswers: !l.asked && l.childAnswers })"
+                data-e2e="permissionSettings.level.asked"
+              /><span>{{ i18n.t('permissions.settings.asked') }}</span>
+            </label>
+            <label class="sk-check">
+              <input
+                type="checkbox"
+                [checked]="l.childAnswers"
+                [disabled]="!l.asked"
+                (change)="setLevel(l, { childAnswers: !l.childAnswers })"
+                data-e2e="permissionSettings.level.child"
+              /><span>{{ i18n.t('permissions.settings.child') }}</span>
+            </label>
+          </fieldset>
+        }
+        @if (askAgain() || x.again) {
+          <label class="sk-check">
+            <input
+              type="checkbox"
+              [checked]="x.again"
+              [disabled]="busy()"
+              (change)="setAgain(!x.again)"
+              data-e2e="permissionSettings.again"
+            /><span>{{ i18n.t('permissions.settings.again') }}</span>
+          </label>
+        }
+        <div class="sk-actions">
+          <button skButton type="button" [disabled]="busy()" (click)="close()" data-e2e="permissionSettings.cancel">
+            {{ i18n.t('permissions.cancel') }}
+          </button>
+          <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="permissionSettings.save">
+            {{ i18n.t('permissions.save') }}
+          </button>
+        </div>
+      </form>
+    } @else {
+      <button skButton class="sk-self-start" [disabled]="busy()" (click)="edit()" data-e2e="permissionSettings.add">
+        <sk-icon name="plus" />{{ i18n.t('permissions.settings.add') }}
+      </button>
+    }
+    <sk-save-note
+      okId="permissionSettings.saved"
+      badId="permissionSettings.failed"
+      [saved]="done()"
+      [failed]="problem()"
+      [stale]="stale()"
+      (reload)="reload()"
+    />
+  </section>
+}

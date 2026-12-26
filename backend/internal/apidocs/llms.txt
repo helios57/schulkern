@@ -316,6 +316,17 @@
 - /api/v1/schulkern.core.v1.OverrideService/DecideOverrideRequest  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Approves or declines a request.
 - /api/v1/schulkern.core.v1.OverrideService/ListOverrideRequests  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The open requests the caller owns (the school admin: all), oldest first; with decided = true the decided ones of the last 30 days, newest first.
 
+### PermissionService
+
+- /api/v1/schulkern.core.v1.PermissionService/AnswerPermission  [browser only]: Answers for a child.
+- /api/v1/schulkern.core.v1.PermissionService/GetPermissionSettings  [browser only]: Reads the topics with their levels and the rules.
+- /api/v1/schulkern.core.v1.PermissionService/ListAllowed  [browser only]: Lists what is allowed for the children the caller sees at the school, and for the office what waits for it.
+- /api/v1/schulkern.core.v1.PermissionService/ListPermissions  [browser only]: Reads what is asked for the caller's children, for a student herself, or for the child student_id names, which the office may read too.
+- /api/v1/schulkern.core.v1.PermissionService/RemovePermissionTopic  [browser only]: Removes a topic of the school with every answer to it.
+- /api/v1/schulkern.core.v1.PermissionService/SavePermissionRules  [browser only]: Saves whether a withdrawal holds at once.
+- /api/v1/schulkern.core.v1.PermissionService/SavePermissionTopic  [browser only]: Adds or changes a topic; for the photos of an audience only its levels.
+- /api/v1/schulkern.core.v1.PermissionService/TakeOverPermissions  [browser only]: Takes over what waits.
+
 ### PickupService
 
 - /api/v1/schulkern.core.v1.PickupService/EndPickupRestriction  [step-up; roles SCHOOL_ADMIN]: Ends a restriction at once, because the authority lifted it or, with mistaken, because it was recorded by mistake: it holds no more, and stays in the list as ended.

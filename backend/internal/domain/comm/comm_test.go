@@ -28,6 +28,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/permissions"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/domain/comm"
@@ -87,7 +88,8 @@ func (s *services) RegisterService(_ *grpc.ServiceDesc, impl any) {
 }
 
 type site struct {
-	hooks *people.Hooks
+	permissions *permissions.Service
+	hooks       *people.Hooks
 	services
 	t         *testing.T
 	pool      *pgxpool.Pool
@@ -130,6 +132,9 @@ func wire(t *testing.T, pool *pgxpool.Pool, c *clocktest.FakeClock) *site {
 	hooks.AddDuties(s)
 	s.hooks = hooks
 	s.people = people.NewService(pool, c, log, "").WithHooks(hooks)
+	topics := notify.NewTopics()
+	permissions.Register(s.notices, topics)
+	s.permissions = permissions.NewService(pool, c, log, hooks, func() {})
 	reg, err := feature.New([]feature.Feature{comm.Feature()}, []string{comm.Name})
 	if err != nil {
 		t.Fatal(err)
@@ -138,7 +143,7 @@ func wire(t *testing.T, pool *pgxpool.Pool, c *clocktest.FakeClock) *site {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := reg.Start(feature.Deps{FieldKeys: fields, Pool: s.pool, Clock: s.clock, Log: log, Notices: s.notices, Overrides: registry, Calendar: s.calendars, Topics: notify.NewTopics(),
+	if err := reg.Start(feature.Deps{FieldKeys: fields, Pool: s.pool, Clock: s.clock, Log: log, Notices: s.notices, Overrides: registry, Calendar: s.calendars, Topics: topics,
 		People: hooks, Blobs: s.blobs, Wake: func() { s.woken.Add(1) },
 		Person: func(*http.Request) (session.Principal, bool) { return s.person, s.person.UserID != "" }}, &s.services, s.runner); err != nil {
 		t.Fatal(err)

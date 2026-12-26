@@ -21,6 +21,8 @@ var oneCapacity = map[string]string{
 	"schulkern.core.v1.FamilyFormService/SaveFamilyFormAnswer":     "the office names the guardian of the paper in for_user_id; without it she is the guardian herself",
 	"schulkern.core.v1.FamilyFormService/ConfirmFamilyForm":        "the office names the guardian of the paper in for_user_id; without it she is the guardian herself",
 	"schulkern.core.v1.FamilyFormService/PrintFamilyForm":          "the office names the guardian of the paper in for_user_id; without it she is the guardian herself",
+	"schulkern.core.v1.PermissionService/ListPermissions":          "her own children, herself, or the child the office names",
+	"schulkern.core.v1.PermissionService/AnswerPermission":         "the office names the guardian or the child of the paper; without a name she answers for herself",
 	"schulkern.core.v1.FamilyService":                              "her own children",
 	"schulkern.core.v1.SettingsService":                            "settings everyone reads",
 	"schulkern.core.v1.ContactListService/SetListScope":            "her own choice for a list she may read (lists.ScopeLists)",

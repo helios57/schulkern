@@ -46,6 +46,11 @@ export const settingsRoutes: Routes = [
         path: 'family-form',
         loadChildren: () => import('../family-form/form.routes').then((m) => m.formSettingsRoutes),
       },
+      // What the school asks the families (slice 9B.20, board PermissionSettings).
+      {
+        path: 'permissions',
+        loadChildren: () => import('../permissions/permissions.routes').then((m) => m.permissionSettingsRoutes),
+      },
       // The master data of the daily features (slice 6C.0), each only while its feature is on.
       {
         path: 'bus',

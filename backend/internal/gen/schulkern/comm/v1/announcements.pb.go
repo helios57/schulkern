@@ -728,7 +728,9 @@ type ConsentDecision struct {
 	// The note of the office about the paper.
 	Note string `protobuf:"bytes,7,opt,name=note,proto3" json:"note,omitempty"`
 	// It is about the text that holds now; false for an older one, which decides nothing any more.
-	Holds         bool `protobuf:"varint,8,opt,name=holds,proto3" json:"holds,omitempty"`
+	Holds bool `protobuf:"varint,8,opt,name=holds,proto3" json:"holds,omitempty"`
+	// It waits for the office, and until then what was decided before holds (photo consents).
+	Waiting       bool `protobuf:"varint,9,opt,name=waiting,proto3" json:"waiting,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -815,6 +817,13 @@ func (x *ConsentDecision) GetNote() string {
 func (x *ConsentDecision) GetHolds() bool {
 	if x != nil {
 		return x.Holds
+	}
+	return false
+}
+
+func (x *ConsentDecision) GetWaiting() bool {
+	if x != nil {
+		return x.Waiting
 	}
 	return false
 }
@@ -3882,7 +3891,7 @@ const file_schulkern_comm_v1_announcements_proto_rawDesc = "" +
 	"\x0eConsentDetails\x12\x1a\n" +
 	"\bquestion\x18\x01 \x01(\tR\bquestion\x12A\n" +
 	"\fanswer_until\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\vanswerUntil\x12\x18\n" +
-	"\aversion\x18\x03 \x01(\x05R\aversion\"\xdd\x01\n" +
+	"\aversion\x18\x03 \x01(\x05R\aversion\"\xf7\x01\n" +
 	"\x0fConsentDecision\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +
@@ -3892,7 +3901,8 @@ const file_schulkern_comm_v1_announcements_proto_rawDesc = "" +
 	"\n" +
 	"entered_by\x18\x06 \x01(\tR\tenteredBy\x12\x12\n" +
 	"\x04note\x18\a \x01(\tR\x04note\x12\x14\n" +
-	"\x05holds\x18\b \x01(\bR\x05holds\"\x99\x01\n" +
+	"\x05holds\x18\b \x01(\bR\x05holds\x12\x18\n" +
+	"\awaiting\x18\t \x01(\bR\awaiting\"\x99\x01\n" +
 	"\x0eMissingConsent\x12#\n" +
 	"\rattachment_id\x18\x01 \x01(\tR\fattachmentId\x12\x1a\n" +
 	"\bposition\x18\x02 \x01(\x05R\bposition\x12!\n" +

@@ -19,6 +19,7 @@ import {
 import { expect, test } from '../../fixtures';
 import type { Server } from '../../fixtures/harness';
 import { signInByLink, useSession } from '../../fixtures/login';
+import { takeOver } from '../../fixtures/permissions';
 import { seed } from '../../fixtures/seed';
 import { noticeList } from '../../fixtures/unlock';
 import { guardianAccepts } from '../../fixtures/week';
@@ -55,12 +56,16 @@ async function consentsOf(page: Page, child?: string): Promise<void> {
   if (child) await page.getByTestId('consents.child').filter({ hasText: child }).click();
 }
 
-/** Gives the consent for the class on the page of the consents. */
-async function agree(page: Page, child?: string): Promise<void> {
+/** Gives the consent for the class on the page of the consents, and the office takes it over. */
+async function agree(page: Page, office: Page, server: Server, child?: string): Promise<void> {
   await consentsOf(page, child);
   const row = audience(page, 'Klasse');
   await expect(row.getByTestId('consents.photo.state')).toHaveText('Keine Einwilligung');
   await row.getByTestId('consents.photo.yes').click();
+  await expect(page.getByTestId('consents.said')).toContainText('sobald das Sekretariat sie übernommen hat');
+  await expect(row.getByTestId('consents.decision')).toContainText('wartet auf das Sekretariat');
+  await expect(row.getByTestId('consents.photo.state')).toHaveText('Keine Einwilligung');
+  await takeOver(office, server);
   await expect(row.getByTestId('consents.photo.state')).toHaveText('Eingewilligt');
   await expect(row.getByTestId('consents.decision')).toContainText('Du: Ja, 21.09.2026');
 }
@@ -93,17 +98,15 @@ test.describe('UJ-04 photo consent', () => {
     shot,
   }) => {
     await at(server, '2026-09-21T10:12:00+02:00');
-    await mayConsent(await newPage(), server);
+    const admin = await newPage();
+    await mayConsent(admin, server);
     const guardian = await newPage();
     await signInByLink(guardian, server, mail, mirjam.email);
-    await agree(guardian, LEO.firstName);
-    await expect(guardian.getByTestId('consents.said')).toHaveText(
-      `Gespeichert: Fotos von ${LEO.firstName} dürfen für «Klasse» erscheinen.`,
-    );
+    await agree(guardian, admin, server, LEO.firstName);
     await shot('UJ-04.S5', 'Consents', guardian);
     const sandra = await newPage();
     await signInByLink(sandra, server, mail, SANDRA.email);
-    await agree(sandra);
+    await agree(sandra, admin, server);
 
     await useSession(page, 'lukas');
     await page.goto('/post/announcements/new');
@@ -147,12 +150,13 @@ test.describe('UJ-04 photo consent', () => {
     shot,
   }) => {
     await at(server, '2026-09-21T10:12:00+02:00');
-    await mayConsent(await newPage(), server);
+    const admin = await newPage();
+    await mayConsent(admin, server);
     await signInByLink(page, server, mail, mirjam.email);
-    await agree(page, LEO.firstName);
+    await agree(page, admin, server, LEO.firstName);
     const sandra = await newPage();
     await signInByLink(sandra, server, mail, SANDRA.email);
-    await agree(sandra);
+    await agree(sandra, admin, server);
     const teacher = await newPage();
     await useSession(teacher, 'lukas');
     await teacher.goto('/post/announcements/new');
@@ -172,11 +176,15 @@ test.describe('UJ-04 photo consent', () => {
     const row = audience(page, 'Klasse');
     await row.getByTestId('consents.photo.no').click();
     await expect(page.getByTestId('consents.ask')).toContainText(
-      `Fotos in Mitteilungen an die Klasse, auf denen ${LEO.firstName} markiert ist, werden sofort für alle ausgeblendet.`,
+      `Fotos in Mitteilungen an die Klasse, auf denen ${LEO.firstName} markiert ist, werden für alle ausgeblendet.`,
     );
     await shot('UJ-04.E10', 'Consents');
     expect((await sandra.request.get(address(leos!.attachmentId))).status()).toBe(200);
     await page.getByTestId('consents.revoke').click();
+    // Until the office takes it over the photo stays.
+    await expect(page.getByTestId('consents.said')).toContainText('sobald das Sekretariat sie übernommen hat');
+    expect((await sandra.request.get(address(leos!.attachmentId))).status()).toBe(200);
+    await takeOver(admin, server);
     await expect(row.getByTestId('consents.photo.state')).toHaveText('Nicht eingewilligt');
 
     // The open page of another family loses Leo's photo, live, and the other one stays; its address answers nobody any more.
@@ -199,11 +207,7 @@ test.describe('UJ-04 photo consent', () => {
     await expect(hidden.getByTestId('comm.photos.takeHidden')).toHaveText('Foto 1 aus der Serie entfernen');
 
     await server.quiesce();
-    expect((await noticeList(page))[0]).toContain(
-      `Fotos mit ${LEO.firstName} in Mitteilungen an die Klasse sind in Schulkern ausgeblendet.`,
-    );
-    const admin = await newPage();
-    await useSession(admin, 'karin');
+    expect((await noticeList(page))[0]).toContain('gilt jetzt: nicht erlaubt');
     expect(await auditOf(admin, server, 'CONSENT_CHANGED')).toHaveLength(3);
   });
 
@@ -231,13 +235,17 @@ test.describe('UJ-04 photo consent', () => {
       others.map((s) => s.name),
       BEN.coach,
     );
+    const office = await newPage();
+    await useSession(office, 'andrea');
     const mother = await newPage();
     await signInByLink(mother, server, mail, mirjam.email);
-    await agree(mother, LEO.firstName);
+    await agree(mother, office, server, LEO.firstName);
     const sandra = await newPage();
     await signInByLink(sandra, server, mail, SANDRA.email);
-    await agree(sandra);
+    await agree(sandra, office, server);
     await audience(sandra, 'Schule').getByTestId('consents.photo.yes').click();
+    await expect(audience(sandra, 'Schule').getByTestId('consents.decision')).toBeVisible();
+    await takeOver(office, server);
     await expect(audience(sandra, 'Schule').getByTestId('consents.photo.state')).toHaveText('Eingewilligt');
 
     await useSession(page, 'lukas');
@@ -283,6 +291,8 @@ test.describe('UJ-04 photo consent', () => {
     // With the consent for the school Leo's photo is back, live.
     await consentsOf(mother, LEO.firstName);
     await audience(mother, 'Schule').getByTestId('consents.photo.yes').click();
+    await expect(audience(mother, 'Schule').getByTestId('consents.decision')).toBeVisible();
+    await takeOver(office, server);
     await expect(father.getByTestId('comm.photo.image')).toHaveCount(2);
   });
 
@@ -297,7 +307,7 @@ test.describe('UJ-04 photo consent', () => {
     const admin = await newPage();
     await mayConsent(admin, server);
     await signInByLink(page, server, mail, SANDRA.email);
-    await agree(page);
+    await agree(page, admin, server);
     const reto = await newPage();
     await guardianAccepts(admin, reto, server, mail, RETO);
     await consentsOf(reto);
@@ -305,6 +315,10 @@ test.describe('UJ-04 photo consent', () => {
     await expect(his.getByTestId('consents.decision')).toContainText(`${SANDRA.name}: Ja, 21.09.2026`);
     await his.getByTestId('consents.photo.no').click();
     await reto.getByTestId('consents.revoke').click();
+    await expect(his.getByTestId('consents.decision').filter({ hasText: 'Du' })).toContainText(
+      'wartet auf das Sekretariat',
+    );
+    await takeOver(admin, server);
     await expect(his.getByTestId('consents.photo.state')).toHaveText('Nicht eingewilligt');
 
     // Sandra's page follows, names who said no, and her yes alone opens nothing.
@@ -313,9 +327,13 @@ test.describe('UJ-04 photo consent', () => {
     await expect(hers.getByTestId('consents.decision')).toHaveCount(2);
     await shot('UJ-04.E54', 'Consents');
     await server.quiesce();
-    expect((await noticeList(page))[0]).toContain(`${RETO.name} hat für ${MAEL.firstName} nicht in Fotos eingewilligt`);
+    expect((await noticeList(page)).join()).toContain(
+      `${RETO.name} hat für ${MAEL.name} zu «Fotos und Videos: Klasse» geantwortet: nicht erlaubt.`,
+    );
 
     await his.getByTestId('consents.photo.yes').click();
+    await expect(his.getByTestId('consents.decision').filter({ hasText: 'Du: Ja' })).toBeVisible();
+    await takeOver(admin, server);
     await expect(his.getByTestId('consents.photo.state')).toHaveText('Eingewilligt');
     await consentsOf(page);
     await expect(hers.getByTestId('consents.photo.state')).toHaveText('Eingewilligt');
@@ -342,10 +360,14 @@ test.describe('UJ-04 photo consent', () => {
     await consentsOf(guardian, LEO.firstName);
     const open = audience(guardian, 'Öffentlich');
     await open.getByTestId('consents.photo.yes').click();
+    await expect(open.getByTestId('consents.decision')).toBeVisible();
+    await takeOver(page, server);
     await expect(open.getByTestId('consents.photo.state')).toHaveText('Eingewilligt');
     await open.getByTestId('consents.photo.no').click();
     await expect(guardian.getByTestId('consents.ask')).toContainText('Was gedruckt ist, lässt sich nicht zurückholen.');
     await guardian.getByTestId('consents.revoke').click();
+    await expect(open.getByTestId('consents.decision').filter({ hasText: 'wartet' })).toBeVisible();
+    await takeOver(page, server);
     const task = page.getByTestId('consents.takedown');
     await expect(task).toContainText(LEO.name);
     await expect(task).toContainText('Widerrufen am 21.09.2026');
@@ -377,6 +399,8 @@ test.describe('UJ-04 photo consent', () => {
     await expect(row.getByTestId('consents.decision')).toContainText(`vom Papier eingetragen von ${andrea.name}`);
     await expect(row).not.toContainText('Ordner 3');
     await server.quiesce();
-    expect((await noticeList(sandra))[0]).toContain(`${RETO.name} hat für ${MAEL.firstName} in Fotos eingewilligt`);
+    expect((await noticeList(sandra))[0]).toContain(
+      `${RETO.name} hat für ${MAEL.name} zu «Fotos und Videos: Klasse» geantwortet: erlaubt.`,
+    );
   });
 });

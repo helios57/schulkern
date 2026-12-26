@@ -146,6 +146,11 @@ export const shellRoutes: Routes = [
         path: 'family-form',
         loadChildren: () => import('../family-form/form.routes').then((m) => withEnd(m.formRoutes)),
       },
+      // What a family allows (slice 9B.20, board Permissions): a guardian, a student, and the office from paper.
+      {
+        path: 'permissions',
+        loadChildren: () => import('../permissions/permissions.routes').then((m) => withEnd(m.permissionsRoutes)),
+      },
       // The dates of the school year (issue 447, boards Dates, DateKinds, DateLetters): everyone signed in, each those that concern her.
       { path: 'dates', loadChildren: () => import('../dates/dates.routes').then((m) => withEnd(m.datesRoutes)) },
       // The notification list of everyone signed in (slice 1A.9, board Notifications).

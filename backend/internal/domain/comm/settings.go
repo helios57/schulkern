@@ -240,12 +240,13 @@ func (s SettingsService) SaveCommSettings(ctx context.Context, req *commv1.SaveC
 	})
 }
 
-// consentsTo are the guardians who may consent for the children with a photo consent for one of the audiences.
+// consentsTo are the guardians who may consent for the children with a photo consent for one of the audiences, or with one that waits for the office.
 func consentsTo(ctx context.Context, tx pgx.Tx, now time.Time, audiences []string) ([]recipient, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT DISTINCT g.user_id::text, sg.student_id::text FROM student_guardians sg JOIN guardians g USING (guardian_id)
 		WHERE sg.valid_period @> $1::date AND may_consent(g.user_id, sg.student_id, $1::date)
-		  AND EXISTS (SELECT 1 FROM unnest($2::text[]) r WHERE photo_consent(sg.student_id, r, $1::date)) ORDER BY 2, 1`, iso(dayOf(now)), audiences)
+		  AND EXISTS (SELECT 1 FROM unnest($2::text[]) r WHERE photo_consent(sg.student_id, r, $1::date)
+		       OR EXISTS (SELECT 1 FROM permission_waiting($1::date) q JOIN permission_topics t USING (topic_id) WHERE q.student_id = sg.student_id AND t.reach = r AND q.choice > 0)) ORDER BY 2, 1`, iso(dayOf(now)), audiences)
 	if err != nil {
 		return nil, err
 	}

@@ -12,9 +12,10 @@ import {
 import { Commands } from '../../core/rpc/attempt';
 import { EventStream } from '../../core/rpc/events';
 
-/** The live events that change the page: a consent of a child, a consent form, and the audiences of the school. */
+/** The live events that change the page: a consent of a child, what the office took over about her photos (core), a consent form, and the audiences of the school. */
 const EVENTS = [
   'schulkern.comm.v1.ConsentsChanged',
+  'schulkern.core.v1.PermissionsChanged',
   'schulkern.comm.v1.AnnouncementChanged',
   'schulkern.comm.v1.CommSettingsChanged',
 ];

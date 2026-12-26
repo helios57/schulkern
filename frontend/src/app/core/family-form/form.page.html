@@ -221,6 +221,13 @@
     </section>
   }
 
+  <a
+    skButton
+    class="sk-self-start"
+    [routerLink]="guardian() ? ['/permissions', id()] : ['/permissions']"
+    data-e2e="form.permissions"
+    ><sk-icon name="check" />{{ i18n.t('form.permissions') }}</a
+  >
   <section class="sk-card sk-vstack" aria-labelledby="ff-confirm" data-e2e="form.confirm">
     <h2 class="sk-h3 sk-m0" id="ff-confirm">{{ i18n.t('form.confirm.title') }}</h2>
     @if (!done() || answers() > 0) {

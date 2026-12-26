@@ -41,9 +41,37 @@ func (s *site) photoRequest(student string, reach commv1.PhotoReach, granted boo
 	return &commv1.SetPhotoConsentRequest{IdempotencyKey: key(), StudentId: student, Reach: reach, Granted: granted, TextVersion: version}
 }
 
+// takeOver is the office, which takes over everything that waits for it.
+func (s *site) takeOver() {
+	s.t.Helper()
+	list, err := s.permissions.ListAllowed(s.as(andrea), &corev1.ListAllowedRequest{})
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	var ids []string
+	for _, r := range list.Requests {
+		ids = append(ids, r.Id)
+	}
+	if len(ids) == 0 {
+		return
+	}
+	if _, err := s.permissions.TakeOverPermissions(s.as(andrea), &corev1.TakeOverPermissionsRequest{IdempotencyKey: key(), RequestIds: ids}); err != nil {
+		s.t.Fatal(err)
+	}
+}
+
+// consent is a decision that the office has taken over, and what the guardian reads then.
 func (s *site) consent(email, student string, reach commv1.PhotoReach, granted bool) (*commv1.ChildConsents, error) {
-	out, err := s.consents.SetPhotoConsent(s.as(email), s.photoRequest(student, reach, granted))
-	return out.GetChild(), err
+	s.t.Helper()
+	if _, err := s.consents.SetPhotoConsent(s.as(email), s.photoRequest(student, reach, granted)); err != nil {
+		return nil, err
+	}
+	s.takeOver()
+	out, err := s.consents.ListConsents(s.as(email), &commv1.ListConsentsRequest{StudentId: student})
+	if err != nil {
+		return nil, err
+	}
+	return out.Children[0], nil
 }
 
 func (s *site) mustConsent(email, student string, reach commv1.PhotoReach, granted bool) {
@@ -138,7 +166,7 @@ func TestPhotos_consent(t *testing.T) {
 		t.Fatalf("missing: %v", missing)
 	}
 	s.run()
-	if n := get[int](s, `SELECT count(*)::int FROM announcements`); n != 0 || len(s.told(mirjam)) != 0 {
+	if n := get[int](s, `SELECT count(*)::int FROM announcements`); n != 0 || len(s.told(mirjam)) != 1 { // that her answer holds
 		t.Fatalf("something was stored or sent: %d", n)
 	}
 	// A draft keeps what she has done; it needs no consent, and its photos are hers alone.
@@ -182,8 +210,9 @@ func TestPhotos_consent(t *testing.T) {
 	if got, _ = s.read(lukas, a.Id); len(got.Content.Photos) != 2 || !got.Content.Photos[0].Hidden || got.Content.Photos[0].HiddenSince == nil {
 		t.Errorf("the author: %v", got.Content.Photos)
 	}
-	s.last(mirjam, "Foto-Einwilligung für Leo («Klasse») gilt nicht: Fotos mit Leo in Mitteilungen an die Klasse sind in Schulkern ausgeblendet.")
-	s.wantTold(lukas)
+	s.last(mirjam, "Die Antwort für Leo Keller zu «Fotos und Videos: Klasse» gilt jetzt: nicht erlaubt.")
+	s.wantTold(lukas, "Für Leo Keller gilt bei «Fotos und Videos: Klasse» jetzt: erlaubt.", "Für Mael Wyss gilt bei «Fotos und Videos: Klasse» jetzt: erlaubt.",
+		"Für Leo Keller gilt bei «Fotos und Videos: Klasse» jetzt: nicht erlaubt. Bitte nehmt schon veröffentlichte Fotos und Videos mit dem Kind weg.")
 	// A typo is corrected without a word about the hidden photos; Leo on another photo stops it.
 	c.Title = "Fotos vom Klassenfest im September"
 	if a, missing = s.try(lukas, a.Id, a.Version, c); a == nil || !a.Content.Photos[0].Hidden {
@@ -404,7 +433,7 @@ func TestSettings_aConsentInTheSameMoment(t *testing.T) {
 	var out *commv1.SaveCommSettingsResponse
 	var wg sync.WaitGroup
 	defer wg.Wait()
-	release := testfx.Hold(t, s.pool, `BEFORE INSERT ON photo_consents FOR EACH ROW`)
+	release := testfx.Hold(t, s.pool, `BEFORE INSERT ON permission_requests FOR EACH ROW`)
 	defer release()
 	wg.Go(func() { _, agreed = s.consents.SetPhotoConsent(mother, request) })
 	testfx.Eventually(t, "the consent is on its way", testfx.Waiting(t, s.pool, 1))
@@ -542,9 +571,9 @@ func TestConsents_oneNoIsEnough(t *testing.T) {
 	s.authority()
 	mael := s.student("Mael", "Wyss")
 	s.mustConsent(sandra, mael, forClass, true)
-	s.last(reto, "Sandra Wyss hat für Mael in Fotos eingewilligt («Klasse»).")
+	s.last(reto, "Sandra Wyss hat für Mael Wyss zu «Fotos und Videos: Klasse» geantwortet: erlaubt.")
 	s.mustConsent(reto, mael, forClass, false)
-	s.last(sandra, "Reto Wyss hat für Mael nicht in Fotos eingewilligt («Klasse»). Das gilt, bis Reto Wyss es ändert.")
+	s.last(sandra, "Reto Wyss hat für Mael Wyss zu «Fotos und Videos: Klasse» geantwortet: nicht erlaubt.")
 	s.eq("one no", s.given(sandra, ""), "Klasse NOT_COMING Reto Wyss no Sandra Wyss yes*")
 	s.mustConsent(sandra, mael, forClass, false)
 	s.mustConsent(sandra, mael, forClass, true)
@@ -705,11 +734,11 @@ func TestConsents_revoked(t *testing.T) {
 		s.mustConsent(mirjam, leo, reach, true)
 	}
 	s.mustConsent(mirjam, leo, forSchool, false)
-	s.last(mirjam, "Foto-Einwilligung für Leo («Schule») gilt nicht: Fotos mit Leo in Mitteilungen an die Schule sind in Schulkern ausgeblendet. Fotos in Mitteilungen an die Klasse bleiben, bis du auch diese Einwilligung widerrufst.")
+	s.last(mirjam, "Die Antwort für Leo Keller zu «Fotos und Videos: Schule» gilt jetzt: nicht erlaubt.")
 	s.mustConsent(mirjam, leo, forClass, false)
 	s.mustConsent(mirjam, leo, forSchool, true)
 	s.mustConsent(mirjam, leo, forSchool, false)
-	s.last(mirjam, "Foto-Einwilligung für Leo («Schule») gilt nicht: Fotos mit Leo in Mitteilungen an die Schule sind in Schulkern ausgeblendet.")
+	s.last(mirjam, "Die Antwort für Leo Keller zu «Fotos und Videos: Schule» gilt jetzt: nicht erlaubt.")
 	takedowns := func() []*commv1.PhotoTakedown {
 		t.Helper()
 		out, err := s.consents.ListTakedowns(s.as(andrea), &commv1.ListTakedownsRequest{})
@@ -722,7 +751,7 @@ func TestConsents_revoked(t *testing.T) {
 		t.Fatalf("%d before a no for the public", n)
 	}
 	s.mustConsent(mirjam, leo, forPublic, false)
-	s.last(mirjam, "Foto-Einwilligung für Leo («Öffentlich») gilt nicht: Die Schule veröffentlicht keine neuen Fotos und nimmt weg, was sie ausserhalb von Schulkern wegnehmen kann.")
+	s.last(mirjam, "Die Antwort für Leo Keller zu «Fotos und Videos: Öffentlich» gilt jetzt: nicht erlaubt.")
 	for _, who := range []string{andrea, karin} {
 		s.last(who, "Leo Keller: «Öffentlich» widerrufen. Bitte prüfe Website, Flyer und Zeitung.")
 	}
@@ -833,9 +862,8 @@ func TestConsents_paper(t *testing.T) {
 	}
 	s.eq("the office reads its note", s.given(andrea, mael), "Klasse REGISTERED Reto Wyss yes by Andrea Brunner «Ordner 3, 18.09.2026»")
 	s.eq("the families do not", s.given(sandra, ""), "Klasse REGISTERED Reto Wyss yes by Andrea Brunner «»")
-	for _, who := range []string{sandra, reto} {
-		s.last(who, "Reto Wyss hat für Mael in Fotos eingewilligt («Klasse»).")
-	}
+	s.last(sandra, "Reto Wyss hat für Mael Wyss zu «Fotos und Videos: Klasse» geantwortet: erlaubt.")
+	s.last(reto, "Die Antwort für Mael Wyss zu «Fotos und Videos: Klasse» gilt jetzt: erlaubt.")
 	if text := get[string](s, `SELECT actor_user_id::text || ' ' || after_value || ' ' || reason FROM admin_audit_log WHERE action = 'CONSENT_CHANGED'`); text != s.user(andrea)+" given Ordner 3, 18.09.2026" {
 		t.Errorf("the audit trail: %s", text)
 	}
@@ -1204,8 +1232,10 @@ func TestConsents_linkedAgain(t *testing.T) {
 		t.Error("the author's list still says yes")
 	}
 	public := "Mael Wyss: «Öffentlich» widerrufen. Bitte prüfe Website, Flyer und Zeitung."
-	s.wantTold(karin, "Mael Wyss: Die Einwilligung zu «Theaterbesuch in Thun» gilt nach der Frist nicht mehr.", public)
-	s.wantTold(andrea, public)
+	s.wantTold(karin, "Für Mael Wyss gilt bei «Fotos und Videos: Öffentlich» jetzt: nicht erlaubt. Bitte nehmt schon veröffentlichte Fotos und Videos mit dem Kind weg.",
+		"Mael Wyss: Die Einwilligung zu «Theaterbesuch in Thun» gilt nach der Frist nicht mehr.", public)
+	waits := "Für Mael Wyss wartet eine Antwort zu «Fotos und Videos: Öffentlich». Sie gilt, sobald du sie übernimmst."
+	s.wantTold(andrea, waits, waits, public)
 }
 
 // The right to consent ends at the moment a guardian decides: the decision is refused, or it is seen and ended with the right; never does a list or
@@ -1276,6 +1306,7 @@ func TestConsents_twoAtOnce(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	s.takeOver()
 	s.eq("no holds", s.given(andrea, mael), "Klasse NOT_COMING Reto Wyss no Sandra Wyss yes | Theaterbesuch in Thun NOT_COMING Reto Wyss no Sandra Wyss yes")
 	if coming := get[bool](s, `SELECT coming FROM announcement_responses WHERE student_id = $1::uuid`, mael); coming {
 		t.Error("the author's list says yes")

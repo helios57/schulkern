@@ -18269,6 +18269,629 @@
    "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"decided\":false,\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"targetId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.OverrideService/ListOverrideRequests"
   },
   {
+   "service": "PermissionService",
+   "package": "schulkern.core.v1",
+   "name": "AnswerPermission",
+   "path": "/api/v1/schulkern.core.v1.PermissionService/AnswerPermission",
+   "summary": "Answers for a child.",
+   "description": "Answers for a child. It waits until the office takes it over, except what the office enters from paper. PERMISSION_DENIED \"student\"; NOT_FOUND \"topic\"; INVALID_ARGUMENT \"choice\", \"user_id\", \"note\"; ABORTED \"stale\" when the text is another one by now.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "permission.answer",
+    "row": "Permissions of a child",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "INVALID_ARGUMENT",
+    "ABORTED"
+   ],
+   "reasons": [
+    "student",
+    "topic",
+    "choice",
+    "user_id",
+    "note",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "AnswerPermissionRequest",
+    "fullName": "schulkern.core.v1.AnswerPermissionRequest",
+    "description": "An answer for a child.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the call."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child."
+     },
+     {
+      "name": "topic_id",
+      "json": "topicId",
+      "type": "string",
+      "description": "The topic."
+     },
+     {
+      "name": "choice",
+      "json": "choice",
+      "type": "int32",
+      "description": "The answer, as the place in options."
+     },
+     {
+      "name": "text_version",
+      "json": "textVersion",
+      "type": "int32",
+      "description": "The version of the text the page shows."
+     },
+     {
+      "name": "note",
+      "json": "note",
+      "type": "string",
+      "description": "The office enters a paper: note says where it lies. Empty for the caller herself."
+     },
+     {
+      "name": "user_id",
+      "json": "userId",
+      "type": "string",
+      "description": "Whose paper it is: a guardian, or empty for the child herself; read only with a note."
+     }
+    ]
+   },
+   "response": {
+    "name": "AnswerPermissionResponse",
+    "fullName": "schulkern.core.v1.AnswerPermissionResponse",
+    "description": "The answer was kept.",
+    "fields": [
+     {
+      "name": "child",
+      "json": "child",
+      "type": "ChildPermissions",
+      "description": "The child as she stands now."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "topicId": "\u003cid from a List... answer\u003e",
+    "choice": "\u003cnumber\u003e",
+    "textVersion": "\u003cnumber\u003e",
+    "note": "\u003cfree text from the person\u003e",
+    "userId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"topicId\":\"\u003cid from a List... answer\u003e\",\"choice\":\"\u003cnumber\u003e\",\"textVersion\":\"\u003cnumber\u003e\",\"note\":\"\u003cfree text from the person\u003e\",\"userId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.PermissionService/AnswerPermission"
+  },
+  {
+   "service": "PermissionService",
+   "package": "schulkern.core.v1",
+   "name": "GetPermissionSettings",
+   "path": "/api/v1/schulkern.core.v1.PermissionService/GetPermissionSettings",
+   "summary": "Reads the topics with their levels and the rules.",
+   "description": "Reads the topics with their levels and the rules.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "GetPermissionSettingsRequest",
+    "fullName": "schulkern.core.v1.GetPermissionSettingsRequest",
+    "description": "Empty.",
+    "fields": []
+   },
+   "response": {
+    "name": "GetPermissionSettingsResponse",
+    "fullName": "schulkern.core.v1.GetPermissionSettingsResponse",
+    "description": "What the school asks.",
+    "fields": [
+     {
+      "name": "topics",
+      "json": "topics",
+      "type": "PermissionTopic[]",
+      "description": "The topics, in their order."
+     },
+     {
+      "name": "withdraw_at_once",
+      "json": "withdrawAtOnce",
+      "type": "bool",
+      "description": "A withdrawal holds at once; otherwise once the office has taken it over."
+     },
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "The version of this rule."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.PermissionService/GetPermissionSettings"
+  },
+  {
+   "service": "PermissionService",
+   "package": "schulkern.core.v1",
+   "name": "ListAllowed",
+   "path": "/api/v1/schulkern.core.v1.PermissionService/ListAllowed",
+   "summary": "Lists what is allowed for the children the caller sees at the school, and for the office what waits for it.",
+   "description": "Lists what is allowed for the children the caller sees at the school, and for the office what waits for it.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "permission.read",
+    "row": "Permissions of a child",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListAllowedRequest",
+    "fullName": "schulkern.core.v1.ListAllowedRequest",
+    "description": "Which children to list.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "One child; empty for all."
+     }
+    ]
+   },
+   "response": {
+    "name": "ListAllowedResponse",
+    "fullName": "schulkern.core.v1.ListAllowedResponse",
+    "description": "What is allowed.",
+    "fields": [
+     {
+      "name": "topics",
+      "json": "topics",
+      "type": "AllowedTopic[]",
+      "description": "The topics that are asked, in their order."
+     },
+     {
+      "name": "children",
+      "json": "children",
+      "type": "AllowedChild[]",
+      "description": "The children, by last name."
+     },
+     {
+      "name": "sites",
+      "json": "sites",
+      "type": "FamilyFormPlace[]",
+      "description": "The sites of the children."
+     },
+     {
+      "name": "levels",
+      "json": "levels",
+      "type": "FamilyFormPlace[]",
+      "description": "The levels of the children."
+     },
+     {
+      "name": "requests",
+      "json": "requests",
+      "type": "PermissionRequest[]",
+      "description": "What waits for the office, the oldest first; for the office alone, without its own children."
+     },
+     {
+      "name": "may_take_over",
+      "json": "mayTakeOver",
+      "type": "bool",
+      "description": "The caller takes over."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.PermissionService/ListAllowed"
+  },
+  {
+   "service": "PermissionService",
+   "package": "schulkern.core.v1",
+   "name": "ListPermissions",
+   "path": "/api/v1/schulkern.core.v1.PermissionService/ListPermissions",
+   "summary": "Reads what is asked for the caller's children, for a student herself, or for the child student_id names, which the office may read too.",
+   "description": "Reads what is asked for the caller's children, for a student herself, or for the child student_id names, which the office may read too. PERMISSION_DENIED \"student\".",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "permission.answer",
+    "row": "Permissions of a child",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "student"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ListPermissionsRequest",
+    "fullName": "schulkern.core.v1.ListPermissionsRequest",
+    "description": "Whose permissions to read.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "One child; empty for the caller's own children, or for a student herself."
+     }
+    ]
+   },
+   "response": {
+    "name": "ListPermissionsResponse",
+    "fullName": "schulkern.core.v1.ListPermissionsResponse",
+    "description": "What is asked, child by child.",
+    "fields": [
+     {
+      "name": "children",
+      "json": "children",
+      "type": "ChildPermissions[]",
+      "description": "The children, the youngest first."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.PermissionService/ListPermissions"
+  },
+  {
+   "service": "PermissionService",
+   "package": "schulkern.core.v1",
+   "name": "RemovePermissionTopic",
+   "path": "/api/v1/schulkern.core.v1.PermissionService/RemovePermissionTopic",
+   "summary": "Removes a topic of the school with every answer to it.",
+   "description": "Removes a topic of the school with every answer to it. FAILED_PRECONDITION \"in_use\" when somebody has answered: then it is asked no more instead. NOT_FOUND \"topic\", also for the photos.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "FAILED_PRECONDITION",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "in_use",
+    "topic"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "RemovePermissionTopicRequest",
+    "fullName": "schulkern.core.v1.RemovePermissionTopicRequest",
+    "description": "A topic to remove.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the call."
+     },
+     {
+      "name": "topic_id",
+      "json": "topicId",
+      "type": "string",
+      "description": "The topic."
+     }
+    ]
+   },
+   "response": {
+    "name": "RemovePermissionTopicResponse",
+    "fullName": "schulkern.core.v1.RemovePermissionTopicResponse",
+    "description": "The topic is gone.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "topicId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"topicId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.PermissionService/RemovePermissionTopic"
+  },
+  {
+   "service": "PermissionService",
+   "package": "schulkern.core.v1",
+   "name": "SavePermissionRules",
+   "path": "/api/v1/schulkern.core.v1.PermissionService/SavePermissionRules",
+   "summary": "Saves whether a withdrawal holds at once.",
+   "description": "Saves whether a withdrawal holds at once. ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "ABORTED"
+   ],
+   "reasons": [
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SavePermissionRulesRequest",
+    "fullName": "schulkern.core.v1.SavePermissionRulesRequest",
+    "description": "The rules to save.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the call."
+     },
+     {
+      "name": "withdraw_at_once",
+      "json": "withdrawAtOnce",
+      "type": "bool",
+      "description": "A withdrawal holds at once."
+     },
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "The version that was read."
+     }
+    ]
+   },
+   "response": {
+    "name": "SavePermissionRulesResponse",
+    "fullName": "schulkern.core.v1.SavePermissionRulesResponse",
+    "description": "The rules were saved.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "withdrawAtOnce": "\u003ctrue or false: ask the person\u003e",
+    "rowVersion": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"withdrawAtOnce\":\"\u003ctrue or false: ask the person\u003e\",\"rowVersion\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.PermissionService/SavePermissionRules"
+  },
+  {
+   "service": "PermissionService",
+   "package": "schulkern.core.v1",
+   "name": "SavePermissionTopic",
+   "path": "/api/v1/schulkern.core.v1.PermissionService/SavePermissionTopic",
+   "summary": "Adds or changes a topic; for the photos of an audience only its levels.",
+   "description": "Adds or changes a topic; for the photos of an audience only its levels. Another text or other answers ask every family again, and until it has answered only a no holds. INVALID_ARGUMENT \"name\", \"description\", \"options\", \"levels\"; ALREADY_EXISTS \"name\"; FAILED_PRECONDITION \"ask_again\" when families have answered the text that changes, until ask_again is set; NOT_FOUND \"topic\"; ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "ALREADY_EXISTS",
+    "FAILED_PRECONDITION",
+    "NOT_FOUND",
+    "ABORTED"
+   ],
+   "reasons": [
+    "name",
+    "description",
+    "options",
+    "levels",
+    "ask_again",
+    "topic",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SavePermissionTopicRequest",
+    "fullName": "schulkern.core.v1.SavePermissionTopicRequest",
+    "description": "A topic to save.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the call."
+     },
+     {
+      "name": "topic",
+      "json": "topic",
+      "type": "PermissionTopic",
+      "description": "The topic."
+     },
+     {
+      "name": "ask_again",
+      "json": "askAgain",
+      "type": "bool",
+      "description": "The families that have answered are asked again."
+     }
+    ]
+   },
+   "response": {
+    "name": "SavePermissionTopicResponse",
+    "fullName": "schulkern.core.v1.SavePermissionTopicResponse",
+    "description": "The topic was saved.",
+    "fields": [
+     {
+      "name": "id",
+      "json": "id",
+      "type": "string",
+      "description": "Its ID."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "topic": {
+     "id": "\u003cid from a List... answer\u003e",
+     "name": "\u003cname\u003e",
+     "description": "\u003cdescription\u003e",
+     "options": [
+      "\u003coptions\u003e"
+     ],
+     "offered": "\u003ctrue or false: ask the person\u003e",
+     "photo": "\u003ctrue or false: ask the person\u003e",
+     "levels": [
+      {
+       "levelId": "\u003cid from a List... answer\u003e",
+       "name": "\u003cname\u003e",
+       "asked": "\u003ctrue or false: ask the person\u003e",
+       "childAnswers": "\u003ctrue or false: ask the person\u003e"
+      }
+     ],
+     "rowVersion": "\u003cnumber\u003e",
+     "answered": "\u003cnumber\u003e"
+    },
+    "askAgain": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"topic\":{\"id\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"description\":\"\u003cdescription\u003e\",\"options\":[\"\u003coptions\u003e\"],\"offered\":\"\u003ctrue or false: ask the person\u003e\",\"photo\":\"\u003ctrue or false: ask the person\u003e\",\"levels\":[{\"levelId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"asked\":\"\u003ctrue or false: ask the person\u003e\",\"childAnswers\":\"\u003ctrue or false: ask the person\u003e\"}],\"rowVersion\":\"\u003cnumber\u003e\",\"answered\":\"\u003cnumber\u003e\"},\"askAgain\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.PermissionService/SavePermissionTopic"
+  },
+  {
+   "service": "PermissionService",
+   "package": "schulkern.core.v1",
+   "name": "TakeOverPermissions",
+   "path": "/api/v1/schulkern.core.v1.PermissionService/TakeOverPermissions",
+   "summary": "Takes over what waits.",
+   "description": "Takes over what waits. PERMISSION_DENIED \"student\"; INVALID_ARGUMENT \"request_ids\"; FAILED_PRECONDITION \"gone\" when one was changed or taken over meanwhile, or who asked may not decide any more: then nothing is taken over.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "permission.decide",
+    "row": "Permissions of a child",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "student",
+    "request_ids",
+    "gone"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "TakeOverPermissionsRequest",
+    "fullName": "schulkern.core.v1.TakeOverPermissionsRequest",
+    "description": "What to take over.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the call."
+     },
+     {
+      "name": "request_ids",
+      "json": "requestIds",
+      "type": "string[]",
+      "description": "The answers, as they were shown."
+     }
+    ]
+   },
+   "response": {
+    "name": "TakeOverPermissionsResponse",
+    "fullName": "schulkern.core.v1.TakeOverPermissionsResponse",
+    "description": "They hold now.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "requestIds": [
+     "\u003cid from a List... answer\u003e"
+    ]
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"requestIds\":[\"\u003cid from a List... answer\u003e\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.PermissionService/TakeOverPermissions"
+  },
+  {
    "service": "PickupService",
    "package": "schulkern.core.v1",
    "name": "EndPickupRestriction",

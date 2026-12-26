@@ -4,6 +4,7 @@ import { MasterDataServiceDefinition } from '../../../frontend/src/gen/schulkern
 import { FULL, LEO, at, call, day, key, refusal, rights } from '../../fixtures/comm';
 import { expect, test } from '../../fixtures';
 import { signIn, signInByLink, useSession } from '../../fixtures/login';
+import { takeOver } from '../../fixtures/permissions';
 import { seed } from '../../fixtures/seed';
 import { noticeList } from '../../fixtures/unlock';
 import { guardianAccepts } from '../../fixtures/week';
@@ -175,6 +176,8 @@ test.describe('UJ-04 consent forms', () => {
     await mine.getByTestId('consents.child').filter({ hasText: LEO.firstName }).click();
     const row = mine.getByTestId('consents.photo').filter({ hasText: 'Klasse' });
     await row.getByTestId('consents.photo.yes').click();
+    await expect(row.getByTestId('consents.decision')).toBeVisible();
+    await takeOver(admin, server);
     await expect(row.getByTestId('consents.photo.state')).toHaveText('Eingewilligt');
     await admin.goto('/settings');
     await admin.getByTestId('settings.comm.edit').click();

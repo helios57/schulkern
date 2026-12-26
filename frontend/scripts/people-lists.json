@@ -13,6 +13,10 @@
     "core/family-form/change-list.page": {
       "path": "/family-form/changes"
     },
+    "core/permissions/allowed.page": {
+      "path": "/lists/allowed",
+      "as": "andrea"
+    },
     "core/family-form/check.page": {
       "path": "/family-form/check"
     },
@@ -239,7 +243,8 @@
       "core/shell/my-children",
       "features/epochs/surveys/survey-list",
       "core/family-form/form.page",
-      "core/family-form/forms.page"
+      "core/family-form/forms.page",
+      "core/permissions/permissions.page"
     ],
     "settings, dates, modules, messages: its rows are no people": [
       "core/dates/dates.page",
@@ -273,6 +278,7 @@
       "core/dates/import.page",
       "core/dates/letter.page",
       "core/family-form/form-settings.page",
+      "core/permissions/permission-settings.page",
       "core/school-year/reset.page",
       "core/school-year/school-year.page",
       "core/school-year/settings.page",

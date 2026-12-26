@@ -27,6 +27,8 @@ const (
 	NoticeToFormChangesOf      Key = "notice.to.form_changes_of"
 	NoticeToForm               Key = "notice.to.form"
 	NoticeToFormOf             Key = "notice.to.form_of"
+	NoticeToPermissions        Key = "notice.to.permissions"
+	NoticeToAllowed            Key = "notice.to.allowed"
 	NoticeToAbsences           Key = "notice.to.absences"
 	NoticeToBus                Key = "notice.to.bus"
 	NoticeToMessage            Key = "notice.to.message"
@@ -98,6 +100,8 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToFormChangesOf:      "Zu den Änderungen für {student}",
 			NoticeToForm:               "Zum Formular",
 			NoticeToFormOf:             "Zum Formular für {student}",
+			NoticeToPermissions:        "Zu den Einwilligungen",
+			NoticeToAllowed:            "Zur Liste «Was ist erlaubt»",
 			NoticeToAbsences:           "Zu den Absenzen",
 			NoticeToBus:                "Zum Schulbus",
 			NoticeToMessage:            "Zur Nachricht",
@@ -165,6 +169,8 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToFormChangesOf:      "Vers les changements pour {student}",
 			NoticeToForm:               "Vers le formulaire",
 			NoticeToFormOf:             "Vers le formulaire pour {student}",
+			NoticeToPermissions:        "Vers les autorisations",
+			NoticeToAllowed:            "Vers la liste « Ce qui est permis »",
 			NoticeToAbsences:           "Vers les absences",
 			NoticeToBus:                "Vers le bus scolaire",
 			NoticeToMessage:            "Vers le message",
@@ -232,6 +238,8 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToFormChangesOf:      "Vai alle modifiche per {student}",
 			NoticeToForm:               "Vai al modulo",
 			NoticeToFormOf:             "Vai al modulo per {student}",
+			NoticeToPermissions:        "Vai alle autorizzazioni",
+			NoticeToAllowed:            "Vai alla lista «Che cosa è permesso»",
 			NoticeToAbsences:           "Vai alle assenze",
 			NoticeToBus:                "Vai allo scuolabus",
 			NoticeToMessage:            "Vai al messaggio",
@@ -299,6 +307,8 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToFormChangesOf:      "Go to the changes for {student}",
 			NoticeToForm:               "Go to the form",
 			NoticeToFormOf:             "Go to the form for {student}",
+			NoticeToPermissions:        "Go to the permissions",
+			NoticeToAllowed:            "Go to the list “What is allowed”",
 			NoticeToAbsences:           "Go to the absences",
 			NoticeToBus:                "Go to the school bus",
 			NoticeToMessage:            "Go to the message",

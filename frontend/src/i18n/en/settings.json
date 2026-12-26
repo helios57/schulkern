@@ -445,5 +445,7 @@
   "api.revokeQuestion": "Revoke the key \"{name}\" of {owner}? The person gets a notification and an email.",
   "tw.coaching.mark": "Coaching selectable",
   "familyForm.title": "Form of the families",
-  "familyForm.hint": "Blocks per level and questions of your own"
+  "familyForm.hint": "Blocks per level and questions of your own",
+  "permissions.title": "Permissions",
+  "permissions.hint": "What the school asks the families, for each level"
 }

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Was ist erlaubt</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{me}}"><span class="sk-avatar" aria-hidden="true">{{init}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{me}}</strong><span class="sk-xs sk-muted">{{role}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{init}}</span><span><strong>{{me}}</strong><span class="sk-xs sk-muted">{{role}}</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead"><h1 class="sk-h1">Was ist erlaubt</h1><button class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>PDF</button></header>
+<sc-if value="{{office}}" hint-placeholder-val="{{ true }}"><section class="sk-card sk-vstack"><h2 class="sk-h3" style="margin: 0">Wartet auf dich</h2><p class="sk-help" style="margin: 0">Eine Antwort gilt erst, wenn du sie übernimmst. Ändert sich etwas, erfahren es die Schulleitung und der Coach.</p><ul style="list-style: none; margin: 0; padding: 0"><li class="sk-vstack" style="gap: 4px; padding: 8px 0"><div class="sk-row"><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">Nora Keller</span><span class="sk-xs sk-muted sk-num">OS 7/8 · 18.01.2027</span></span><button class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg>Übernehmen</button></div><span class="sk-sm">Fotos und Videos: Klasse</span><span class="sk-sm">Mirjam Keller: Nicht erlaubt</span><span class="sk-sm sk-muted">Danach gilt: Nicht erlaubt (jetzt: Erlaubt)</span><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Widerruf gemeldet</span></li><li class="sk-vstack" style="gap: 4px; padding: 8px 0"><div class="sk-row"><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">Mael Wyss</span><span class="sk-xs sk-muted sk-num">3./4. Klasse · 18.01.2027</span></span><button class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg>Übernehmen</button></div><span class="sk-sm">Fotos und Videos: Schule</span><span class="sk-sm">Sandra Wyss: Erlaubt</span><span class="sk-sm sk-muted">Es fehlt noch eine Antwort.</span></li></ul><button class="sk-btn sk-btn--primary" style="align-self: flex-start">Alle 2 übernehmen</button></section></sc-if>
+<sc-if value="{{some}}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; gap: 12px"><div class="sk-field"><label class="sk-label" for="al-site">Standort</label><select class="sk-input" id="al-site"><option>Alle Standorte</option></select></div><div class="sk-field"><label class="sk-label" for="al-level">Stufe</label><select class="sk-input" id="al-level"><option>Alle Stufen</option></select></div><div class="sk-field"><label class="sk-label" for="al-topic">Einwilligung</label><select class="sk-input" id="al-topic"><option>Alle Einwilligungen</option></select></div><div class="sk-field"><label class="sk-label" for="al-answer">Antwort</label><select class="sk-input" id="al-answer"><option>Alle Antworten</option></select></div></div><div class="sk-field" style="max-width: 26rem"><label class="sk-label" for="al-search">Suche</label><input class="sk-input" id="al-search" type="search" placeholder="Name oder Klasse"></div><div class="sk-card sk-vstack"><div><span class="sk-strong" style="display: block">Nora Keller</span><span class="sk-xs sk-muted">OS 7/8</span></div><dl class="sk-kv"><dt>Fotos und Videos: Klasse</dt><dd><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg>Erlaubt</span> <span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Widerruf gemeldet</span></dd><dt>Dorf am Mittag</dt><dd><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>Noch nicht beantwortet</span></dd></dl></div><div class="sk-card sk-vstack"><div><span class="sk-strong" style="display: block">Leo Keller</span><span class="sk-xs sk-muted">3./4. Klasse</span></div><dl class="sk-kv"><dt>Fotos und Videos: Klasse</dt><dd><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Nicht erlaubt</span></dd></dl></div><div class="sk-card sk-vstack"><div><span class="sk-strong" style="display: block">Mael Wyss</span><span class="sk-xs sk-muted">3./4. Klasse</span></div><dl class="sk-kv"><dt>Fotos und Videos: Klasse</dt><dd><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg>Erlaubt</span></dd></dl></div></sc-if>
+<sc-if value="{{noneHere}}" hint-placeholder-val="{{ false }}"><p style="margin: 0">Niemand mit dieser Auswahl.</p></sc-if>
+<sc-if value="{{none}}" hint-placeholder-val="{{ false }}"><div class="sk-empty"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg><div>Hier steht, was die Familien erlauben, sobald die Schule etwas fragt.</div></div></sc-if>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"Sekretariat","options":["Sekretariat","Team","niemand mit dieser Auswahl","nichts gefragt"],"section":"State"},"$preview":{"width":1280,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const z = this.props.zustand ?? 'Sekretariat';
+    const office = z === 'Sekretariat';
+    const me = office ? { me: 'Andrea Brunner', init: 'AB', role: 'Sekretariat' } : { me: 'Lukas Meier', init: 'LM', role: 'Lehrperson' };
+    return Object.assign(this.look(), me, { office, some: office || z === 'Team', noneHere: z === 'niemand mit dieser Auswahl', none: z === 'nichts gefragt' });
+  }
+
+  look() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    return { hue: this.props.hue ?? 220, scheme: mode === 'dark' ? 'dark' : 'light', contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1200px' };
+  }
+}
+</script>
+</body>
+</html>

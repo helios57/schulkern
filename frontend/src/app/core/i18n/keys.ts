@@ -22,6 +22,7 @@ import type modules from '../../../i18n/de-CH/modules.json';
 import type calendar from '../../../i18n/de-CH/calendar.json';
 import type notifications from '../../../i18n/de-CH/notifications.json';
 import type plan from '../../../i18n/de-CH/plan.json';
+import type permissions from '../../../i18n/de-CH/permissions.json';
 import type people from '../../../i18n/de-CH/people.json';
 import type reflection from '../../../i18n/de-CH/reflection.json';
 import type reports from '../../../i18n/de-CH/reports.json';
@@ -64,6 +65,7 @@ interface Dictionaries {
   calendar: typeof calendar;
   notifications: typeof notifications;
   people: typeof people;
+  permissions: typeof permissions;
   plan: typeof plan;
   reflection: typeof reflection;
   reports: typeof reports;

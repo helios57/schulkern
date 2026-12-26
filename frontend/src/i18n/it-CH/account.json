@@ -124,6 +124,8 @@
   "browser.EDGE": "Edge",
   "api.title": "Accesso API",
   "api.link": "Chiavi personali per strumenti come Claude Code",
+  "permissions.title": "Altre autorizzazioni",
+  "permissions.link": "Foto e che cosa chiede ancora la scuola",
   "api.keys": "Le tue chiavi API",
   "api.lead": "Con una chiave API personale, uno strumento come Claude Code può fare a tuo nome esattamente ciò che puoi fare in Schulkern, e niente di più.",
   "api.failed": "Non ha funzionato. Riprova, per favore.",

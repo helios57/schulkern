@@ -13,6 +13,7 @@ import { SessionStore } from '../rpc/session.store';
 import { CURRICULA, SEXES, addressLine, countryName, formatPhone, phoneKey } from './contact';
 import { gradeInCount, numericDate } from './labels';
 import { ChildDataSlot } from '../family-form/data-slot';
+import { PermissionSlot } from '../permissions/permission-slot';
 import { HealthSlot } from './health-slot';
 import { CallLinks, CallSlot, Calls } from './calls';
 import { ConferenceSlot } from './conference-slot';
@@ -36,6 +37,7 @@ import { levelLine, nextLine } from './student-level';
     CallSlot,
     Chip,
     ChildDataSlot,
+    PermissionSlot,
     HealthSlot,
     ReportSlot,
     ConferenceSlot,

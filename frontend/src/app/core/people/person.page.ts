@@ -48,6 +48,7 @@ import {
 } from './labels';
 import { StepUpCancelled } from '../auth/step-up';
 import { ChildDataSlot } from '../family-form/data-slot';
+import { PermissionSlot } from '../permissions/permission-slot';
 import { HealthSlot } from './health-slot';
 import { ConferenceSlot } from './conference-slot';
 import { ReportSlot } from './report-slot';
@@ -86,6 +87,7 @@ import { StudentLevelPanel } from './student-level';
     CoachRole,
     ContactPersons,
     ChildDataSlot,
+    PermissionSlot,
     HealthSlot,
     ReportSlot,
     ConferenceSlot,

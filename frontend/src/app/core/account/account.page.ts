@@ -109,6 +109,8 @@ export class AccountPage {
   protected readonly confirming = signal(false);
 
   /** Staff must use a second factor; for guardians and students it is optional. */
+  /** She answers for her children, or for herself (slice 9B.20). */
+  protected readonly family = computed(() => this.session.roles().some((r) => GUARDIAN_OR_STUDENT.includes(r)));
   protected readonly staff = computed(() => this.session.roles().some((r) => !GUARDIAN_OR_STUDENT.includes(r)));
   /** A demo session shares its persona's account with other visitors: it sets up no second factor. */
   protected readonly demo = computed(() => this.school.testing()?.demo === true);

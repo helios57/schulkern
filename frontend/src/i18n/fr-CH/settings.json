@@ -445,5 +445,7 @@
   "api.revokeQuestion": "Révoquer la clé « {name} » de {owner} ? La personne reçoit une notification et un e-mail.",
   "tw.coaching.mark": "Coaching possible",
   "familyForm.title": "Formulaire des familles",
-  "familyForm.hint": "Blocs par niveau et questions propres"
+  "familyForm.hint": "Blocs par niveau et questions propres",
+  "permissions.title": "Autorisations",
+  "permissions.hint": "Ce que l'école demande aux familles, par niveau"
 }

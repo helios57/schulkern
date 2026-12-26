@@ -1,0 +1,153 @@
+<header class="sk-pagehead">
+  <div>
+    <a
+      sk-back
+      skButton
+      variant="ghost"
+      class="sk-btn--flush sk-self-start"
+      [routerLink]="paperOf() ? ['/people', paperOf()] : '/account'"
+      >{{ i18n.t(paperOf() ? 'permissions.back.child' : 'permissions.back') }}</a
+    >
+    <h1 class="sk-h1">{{ i18n.t('permissions.title') }}</h1>
+  </div>
+</header>
+<sk-leave />
+
+@if (missing()) {
+  <div class="sk-empty" data-e2e="permissions.missing">
+    <sk-icon name="lock" />
+    <div>{{ i18n.t('permissions.missing') }}</div>
+  </div>
+} @else if (failed()) {
+  <div class="sk-banner" role="alert" data-e2e="permissions.unloaded">
+    <sk-icon name="alert" />
+    <div class="sk-grow">{{ i18n.t('permissions.unloaded') }}</div>
+    <button skButton (click)="load()">{{ i18n.t('permissions.retry') }}</button>
+  </div>
+}
+
+@if (children(); as all) {
+  @if (paperOf()) {
+    <section class="sk-card sk-vstack" data-e2e="permissions.paper">
+      <p class="sk-m0">{{ i18n.t('permissions.paper.lead') }}</p>
+      <sk-field [label]="i18n.t('permissions.paper.who')">
+        <select skInput [disabled]="!!saving()" (change)="choosePerson(value($event))" data-e2e="permissions.paper.who">
+          <option value="-" [selected]="person() === undefined">{{ i18n.t('permissions.paper.choose') }}</option>
+          @for (p of people(); track p.userId) {
+            <option [value]="p.userId || 'child'" [selected]="person() === p.userId">{{ p.name }}</option>
+          }
+        </select>
+      </sk-field>
+      <sk-field
+        [label]="i18n.t('permissions.paper.note')"
+        [help]="i18n.t('permissions.paper.note.help')"
+        [error]="noteMissing() ? i18n.t('permissions.paper.note.missing') : undefined"
+      >
+        <input
+          skInput
+          type="text"
+          maxlength="200"
+          autocomplete="off"
+          [readOnly]="!!saving()"
+          [value]="note()"
+          (input)="typeNote(value($event))"
+          data-e2e="permissions.paper.note"
+        />
+      </sk-field>
+    </section>
+  } @else if (all.length > 0) {
+    <p class="sk-m0">{{ i18n.t('permissions.lead') }}</p>
+  }
+  @for (r of rows(); track r.child.studentId) {
+    <section class="sk-card sk-vstack" [attr.aria-labelledby]="`pm-${r.child.studentId}`" data-e2e="permissions.child">
+      <h2 class="sk-h3 sk-m0" [id]="`pm-${r.child.studentId}`" data-e2e="permissions.child.name">{{ r.title }}</h2>
+      @for (t of r.topics; track t.id) {
+        <div class="sk-ff-field" data-e2e="permissions.topic">
+          <h3 class="sk-label sk-m0 sk-wrap-anywhere" data-e2e="permissions.topic.name">{{ t.name }}</h3>
+          @if (t.topic.description) {
+            <p class="sk-help sk-m0 sk-wrap-anywhere">{{ t.topic.description }}</p>
+          }
+          @if (t.holds) {
+            <p class="sk-m0 sk-wrap-anywhere">
+              <span class="sk-muted">{{ i18n.t('permissions.now') }}</span>&ngsp;
+              <span class="sk-strong" data-e2e="permissions.topic.holds">{{ t.holds }}</span>
+            </p>
+          }
+          @if (t.withdrawn) {
+            <p class="sk-m0">
+              <span skChip tone="warn" data-e2e="permissions.topic.withdrawn"
+                ><sk-icon name="alert" />{{ i18n.t('permissions.withdrawn') }}</span
+              >
+            </p>
+          }
+          @if (t.answers.length > 0) {
+            <ul class="sk-ff-list">
+              @for (a of t.answers; track $index) {
+                <li class="sk-sm sk-num sk-wrap-anywhere" data-e2e="permissions.answer">
+                  {{ a.text }}
+                  @if (a.waiting) {
+                    <span skChip tone="accent" data-e2e="permissions.answer.waits"
+                      ><sk-icon name="clock" />{{ i18n.t('permissions.waits') }}</span
+                    >
+                  } @else if (a.old) {
+                    <span skChip data-e2e="permissions.answer.old">{{ i18n.t('permissions.old') }}</span>
+                  }
+                </li>
+              }
+            </ul>
+          }
+          @if (t.again) {
+            <p class="sk-sm sk-m0" data-e2e="permissions.topic.again">{{ i18n.t('permissions.again') }}</p>
+          }
+          @if (t.canAnswer) {
+            <fieldset class="sk-ff-set" [disabled]="saving() === t.id">
+              <legend class="sk-vh">{{ t.name }}</legend>
+              @for (c of t.choices; track $index) {
+                <label class="sk-check">
+                  <input
+                    type="radio"
+                    [name]="t.id"
+                    [checked]="t.chosen === $index"
+                    (change)="choose(t.id, t.topic, $index)"
+                    data-e2e="permissions.choice"
+                  /><span class="sk-wrap-anywhere">{{ c }}</span>
+                </label>
+              }
+            </fieldset>
+            @if (t.draft) {
+              <div class="sk-actions">
+                <button skButton [disabled]="!!saving()" (click)="cancel(t.id)" data-e2e="permissions.cancel">
+                  {{ i18n.t('permissions.cancel') }}
+                </button>
+                <button
+                  skButton
+                  variant="primary"
+                  [disabled]="!!saving()"
+                  (click)="save(r.child, t.topic)"
+                  data-e2e="permissions.save"
+                >
+                  {{ i18n.t('permissions.save') }}
+                </button>
+              </div>
+            }
+          }
+          <div role="status">
+            @if (t.saved) {
+              <p class="sk-sm sk-m0" data-e2e="permissions.saved">{{ t.saved }}</p>
+            }
+          </div>
+          @if (t.problem) {
+            <p class="sk-error sk-m0" role="alert" data-e2e="permissions.problem">{{ t.problem }}</p>
+          }
+        </div>
+      } @empty {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="permissions.child.nothing">{{ i18n.t('permissions.nothing') }}</p>
+      }
+    </section>
+  } @empty {
+    <div class="sk-empty" data-e2e="permissions.none">
+      <sk-icon name="check" />
+      <div>{{ i18n.t('permissions.nothing') }}</div>
+    </div>
+  }
+}

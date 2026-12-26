@@ -4134,6 +4134,10 @@
           "userId": {
             "description": "The guardian.",
             "type": "string"
+          },
+          "waiting": {
+            "description": "It waits for the office, and until then what was decided before holds (photo consents).",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -8590,6 +8594,87 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.AllowedAnswer": {
+        "description": "What is allowed for a child in one topic. Never who said so.",
+        "properties": {
+          "choice": {
+            "description": "What holds, as the place in options; absent while it is not answered.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "topicId": {
+            "description": "The topic.",
+            "type": "string"
+          },
+          "withdrawalReported": {
+            "description": "A more careful answer waits for the office.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.AllowedChild": {
+        "description": "A child of the list.",
+        "properties": {
+          "answers": {
+            "description": "What is allowed, for each topic that is asked on her level.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.AllowedAnswer"
+            },
+            "type": "array"
+          },
+          "className": {
+            "description": "Her class.",
+            "type": "string"
+          },
+          "firstName": {
+            "description": "First name.",
+            "type": "string"
+          },
+          "lastName": {
+            "description": "Last name.",
+            "type": "string"
+          },
+          "levelId": {
+            "description": "Her level.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "Its site.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.AllowedTopic": {
+        "description": "A topic of the list.",
+        "properties": {
+          "id": {
+            "description": "The topic.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "options": {
+            "description": "The answers, the most careful first; empty for photos.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "photo": {
+            "description": "It is about photos and videos.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.AlsoAsked": {
         "description": "Another person who asked for the same.",
         "properties": {
@@ -8628,6 +8713,52 @@
           "question": {
             "description": "The question, as its author wrote it.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.AnswerPermissionRequest": {
+        "description": "An answer for a child.",
+        "properties": {
+          "choice": {
+            "description": "The answer, as the place in options.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "idempotencyKey": {
+            "description": "The key of the call.",
+            "type": "string"
+          },
+          "note": {
+            "description": "The office enters a paper: note says where it lies. Empty for the caller herself.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          },
+          "textVersion": {
+            "description": "The version of the text the page shows.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "topicId": {
+            "description": "The topic.",
+            "type": "string"
+          },
+          "userId": {
+            "description": "Whose paper it is: a guardian, or empty for the child herself; read only with a note.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.AnswerPermissionResponse": {
+        "description": "The answer was kept.",
+        "properties": {
+          "child": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ChildPermissions",
+            "description": "The child as she stands now."
           }
         },
         "type": "object"
@@ -9201,6 +9332,100 @@
             "description": "Her numbers, one per kind.",
             "items": {
               "$ref": "#/components/schemas/schulkern.core.v1.Phone"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ChildPermission": {
+        "description": "A topic as it stands for a child.",
+        "properties": {
+          "answers": {
+            "description": "Who answered what; for the child herself only her own answers.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.PermissionAnswer"
+            },
+            "type": "array"
+          },
+          "childAnswers": {
+            "description": "The child answers here too.",
+            "type": "boolean"
+          },
+          "choice": {
+            "description": "What holds now, as the place in options (0 for no, 1 for yes with photos); absent while it is not answered, and for the child herself.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "description": {
+            "description": "What it means.",
+            "type": "string"
+          },
+          "mayAnswer": {
+            "description": "The caller answers this topic.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "options": {
+            "description": "The answers, the most careful first; empty for photos.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "photo": {
+            "description": "It is about photos and videos.",
+            "type": "boolean"
+          },
+          "textVersion": {
+            "description": "The version of the text, to send with an answer.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "topicId": {
+            "description": "The topic.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ChildPermissions": {
+        "description": "What is asked for a child.",
+        "properties": {
+          "firstName": {
+            "description": "Her first name.",
+            "type": "string"
+          },
+          "mayAnswer": {
+            "description": "The caller answers for her, or is the child and answers herself.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "First and last name.",
+            "type": "string"
+          },
+          "people": {
+            "description": "Who may answer, for whoever enters a paper; for the office alone.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.PermissionPerson"
+            },
+            "type": "array"
+          },
+          "self": {
+            "description": "The caller is the child: of the others she reads nothing.",
+            "type": "boolean"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          },
+          "topics": {
+            "description": "The topics.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.ChildPermission"
             },
             "type": "array"
           }
@@ -12130,6 +12355,36 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.GetPermissionSettingsRequest": {
+        "description": "Empty.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.GetPermissionSettingsResponse": {
+        "description": "What the school asks.",
+        "properties": {
+          "rowVersion": {
+            "description": "The version of this rule.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "topics": {
+            "description": "The topics, in their order.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.PermissionTopic"
+            },
+            "type": "array"
+          },
+          "withdrawAtOnce": {
+            "description": "A withdrawal holds at once; otherwise once the office has taken it over.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.GetPersonRequest": {
         "description": "Asks for one person's page.",
         "properties": {
@@ -13171,6 +13426,61 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.ListAllowedRequest": {
+        "description": "Which children to list.",
+        "properties": {
+          "studentId": {
+            "description": "One child; empty for all.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ListAllowedResponse": {
+        "description": "What is allowed.",
+        "properties": {
+          "children": {
+            "description": "The children, by last name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.AllowedChild"
+            },
+            "type": "array"
+          },
+          "levels": {
+            "description": "The levels of the children.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.FamilyFormPlace"
+            },
+            "type": "array"
+          },
+          "mayTakeOver": {
+            "description": "The caller takes over.",
+            "type": "boolean"
+          },
+          "requests": {
+            "description": "What waits for the office, the oldest first; for the office alone, without its own children.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.PermissionRequest"
+            },
+            "type": "array"
+          },
+          "sites": {
+            "description": "The sites of the children.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.FamilyFormPlace"
+            },
+            "type": "array"
+          },
+          "topics": {
+            "description": "The topics that are asked, in their order.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.AllowedTopic"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.ListAuditEntriesRequest": {
         "description": "Asks for one page of the administrative audit trail, newest first, narrowed by the filters.",
         "properties": {
@@ -13619,6 +13929,29 @@
             "description": "The size of each group, without filters (the page header).",
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ListPermissionsRequest": {
+        "description": "Whose permissions to read.",
+        "properties": {
+          "studentId": {
+            "description": "One child; empty for the caller's own children, or for a student herself.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ListPermissionsResponse": {
+        "description": "What is asked, child by child.",
+        "properties": {
+          "children": {
+            "description": "The children, the youngest first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.ChildPermissions"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -14440,6 +14773,187 @@
               "type": "string"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.PermissionAnswer": {
+        "description": "The answer of one person.",
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When."
+          },
+          "choice": {
+            "description": "The answer.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "enteredByName": {
+            "description": "Who of the office entered it from paper; empty for the person herself.",
+            "type": "string"
+          },
+          "holds": {
+            "description": "It counts: the text is still the same one, or it is a no. Never true for one that waits.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The name.",
+            "type": "string"
+          },
+          "own": {
+            "description": "It is the caller's own.",
+            "type": "boolean"
+          },
+          "userId": {
+            "description": "Who; empty for the child herself.",
+            "type": "string"
+          },
+          "waiting": {
+            "description": "It waits for the office.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.PermissionLevel": {
+        "description": "What a level does with a topic.",
+        "properties": {
+          "asked": {
+            "description": "The families of this level are asked.",
+            "type": "boolean"
+          },
+          "childAnswers": {
+            "description": "The child answers too, and the more careful answer holds.",
+            "type": "boolean"
+          },
+          "levelId": {
+            "description": "The level.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name; not read when saving.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.PermissionPerson": {
+        "description": "Somebody who answers for a child.",
+        "properties": {
+          "name": {
+            "description": "The name.",
+            "type": "string"
+          },
+          "userId": {
+            "description": "The guardian; empty for the child herself.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.PermissionRequest": {
+        "description": "An answer that waits for the office.",
+        "properties": {
+          "after": {
+            "description": "What holds once it is taken over; absent while somebody else still has to answer.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "at": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When."
+          },
+          "before": {
+            "description": "What holds now; absent while it is not answered.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "byChild": {
+            "description": "The child herself did.",
+            "type": "boolean"
+          },
+          "byName": {
+            "description": "Who answered.",
+            "type": "string"
+          },
+          "choice": {
+            "description": "The answer.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "className": {
+            "description": "Her class.",
+            "type": "string"
+          },
+          "id": {
+            "description": "Its ID.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          },
+          "studentName": {
+            "description": "First and last name.",
+            "type": "string"
+          },
+          "topicId": {
+            "description": "The topic.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.PermissionTopic": {
+        "description": "Something the school asks.",
+        "properties": {
+          "answered": {
+            "description": "About how many children somebody has answered; not read when saving.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "description": {
+            "description": "What it means, for the family; may be empty.",
+            "type": "string"
+          },
+          "id": {
+            "description": "Its ID; empty for a new one.",
+            "type": "string"
+          },
+          "levels": {
+            "description": "What each level of the school does.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.PermissionLevel"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "The name; that of a photo audience stands in the settings of the messages.",
+            "type": "string"
+          },
+          "offered": {
+            "description": "Asked at all; when not, what families answered holds on.",
+            "type": "boolean"
+          },
+          "options": {
+            "description": "The answers, the most careful first: the first one is the no. Empty for photos, which are no or yes.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "photo": {
+            "description": "It is about photos and videos.",
+            "type": "boolean"
+          },
+          "rowVersion": {
+            "description": "The version that was read.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
           }
         },
         "type": "object"
@@ -15488,6 +16002,25 @@
         "properties": {},
         "type": "object"
       },
+      "schulkern.core.v1.RemovePermissionTopicRequest": {
+        "description": "A topic to remove.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "The key of the call.",
+            "type": "string"
+          },
+          "topicId": {
+            "description": "The topic.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.RemovePermissionTopicResponse": {
+        "description": "The topic is gone.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.core.v1.RemoveSchoolDateRequest": {
         "description": "Asks to remove a date.",
         "properties": {
@@ -16436,6 +16969,61 @@
       "schulkern.core.v1.SaveGuardianDefaultsResponse": {
         "description": "Empty answer: the proposal was saved.",
         "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.SavePermissionRulesRequest": {
+        "description": "The rules to save.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "The key of the call.",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version that was read.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "withdrawAtOnce": {
+            "description": "A withdrawal holds at once.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SavePermissionRulesResponse": {
+        "description": "The rules were saved.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.SavePermissionTopicRequest": {
+        "description": "A topic to save.",
+        "properties": {
+          "askAgain": {
+            "description": "The families that have answered are asked again.",
+            "type": "boolean"
+          },
+          "idempotencyKey": {
+            "description": "The key of the call.",
+            "type": "string"
+          },
+          "topic": {
+            "$ref": "#/components/schemas/schulkern.core.v1.PermissionTopic",
+            "description": "The topic."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SavePermissionTopicResponse": {
+        "description": "The topic was saved.",
+        "properties": {
+          "id": {
+            "description": "Its ID.",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "schulkern.core.v1.SavePickupRestrictionRequest": {
@@ -19111,6 +19699,28 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      },
+      "schulkern.core.v1.TakeOverPermissionsRequest": {
+        "description": "What to take over.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "The key of the call.",
+            "type": "string"
+          },
+          "requestIds": {
+            "description": "The answers, as they were shown.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.TakeOverPermissionsResponse": {
+        "description": "They hold now.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.core.v1.ThemeState": {
@@ -63043,6 +63653,654 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.core.v1.PermissionService/AnswerPermission": {
+      "post": {
+        "description": "Answers for a child. It waits until the office takes it over, except what the office enters from paper. PERMISSION_DENIED \"student\"; NOT_FOUND \"topic\"; INVALID_ARGUMENT \"choice\", \"user_id\", \"note\"; ABORTED \"stale\" when the text is another one by now.\n\nRights: roles GUARDIAN, STUDENT_OS, SECRETARY, SCHOOL_ADMIN (row \"Permissions of a child\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "PermissionService_AnswerPermission",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "topicId": "\u003cid from a List... answer\u003e",
+                "choice": "\u003cnumber\u003e",
+                "textVersion": "\u003cnumber\u003e",
+                "note": "\u003cfree text from the person\u003e",
+                "userId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.AnswerPermissionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.AnswerPermissionResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Answers for a child.",
+        "tags": [
+          "PermissionService"
+        ],
+        "x-schulkern-action": "permission.answer",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "NOT_FOUND",
+          "INVALID_ARGUMENT",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Permissions of a child",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student",
+          "topic",
+          "choice",
+          "user_id",
+          "note",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.PermissionService/GetPermissionSettings": {
+      "post": {
+        "description": "Reads the topics with their levels and the rules.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "PermissionService_GetPermissionSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.GetPermissionSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.GetPermissionSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads the topics with their levels and the rules.",
+        "tags": [
+          "PermissionService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.PermissionService/ListAllowed": {
+      "post": {
+        "description": "Lists what is allowed for the children the caller sees at the school, and for the office what waits for it.\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Permissions of a child\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "PermissionService_ListAllowed",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.ListAllowedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.ListAllowedResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Lists what is allowed for the children the caller sees at the school, and for the office what waits for it.",
+        "tags": [
+          "PermissionService"
+        ],
+        "x-schulkern-action": "permission.read",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Permissions of a child",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.PermissionService/ListPermissions": {
+      "post": {
+        "description": "Reads what is asked for the caller's children, for a student herself, or for the child student_id names, which the office may read too. PERMISSION_DENIED \"student\".\n\nRights: roles GUARDIAN, STUDENT_OS, SECRETARY, SCHOOL_ADMIN (row \"Permissions of a child\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "PermissionService_ListPermissions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.ListPermissionsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.ListPermissionsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads what is asked for the caller's children, for a student herself, or for the child student_id names, which the office may read too.",
+        "tags": [
+          "PermissionService"
+        ],
+        "x-schulkern-action": "permission.answer",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Permissions of a child",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.PermissionService/RemovePermissionTopic": {
+      "post": {
+        "description": "Removes a topic of the school with every answer to it. FAILED_PRECONDITION \"in_use\" when somebody has answered: then it is asked no more instead. NOT_FOUND \"topic\", also for the photos.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "PermissionService_RemovePermissionTopic",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "topicId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.RemovePermissionTopicRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.RemovePermissionTopicResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Removes a topic of the school with every answer to it.",
+        "tags": [
+          "PermissionService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "in_use",
+          "topic"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.PermissionService/SavePermissionRules": {
+      "post": {
+        "description": "Saves whether a withdrawal holds at once. ABORTED \"stale\".\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "PermissionService_SavePermissionRules",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "withdrawAtOnce": "\u003ctrue or false: ask the person\u003e",
+                "rowVersion": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SavePermissionRulesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SavePermissionRulesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves whether a withdrawal holds at once.",
+        "tags": [
+          "PermissionService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.PermissionService/SavePermissionTopic": {
+      "post": {
+        "description": "Adds or changes a topic; for the photos of an audience only its levels. Another text or other answers ask every family again, and until it has answered only a no holds. INVALID_ARGUMENT \"name\", \"description\", \"options\", \"levels\"; ALREADY_EXISTS \"name\"; FAILED_PRECONDITION \"ask_again\" when families have answered the text that changes, until ask_again is set; NOT_FOUND \"topic\"; ABORTED \"stale\".\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "PermissionService_SavePermissionTopic",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "topic": {
+                  "id": "\u003cid from a List... answer\u003e",
+                  "name": "\u003cname\u003e",
+                  "description": "\u003cdescription\u003e",
+                  "options": [
+                    "\u003coptions\u003e"
+                  ],
+                  "offered": "\u003ctrue or false: ask the person\u003e",
+                  "photo": "\u003ctrue or false: ask the person\u003e",
+                  "levels": [
+                    {
+                      "levelId": "\u003cid from a List... answer\u003e",
+                      "name": "\u003cname\u003e",
+                      "asked": "\u003ctrue or false: ask the person\u003e",
+                      "childAnswers": "\u003ctrue or false: ask the person\u003e"
+                    }
+                  ],
+                  "rowVersion": "\u003cnumber\u003e",
+                  "answered": "\u003cnumber\u003e"
+                },
+                "askAgain": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SavePermissionTopicRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SavePermissionTopicResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Adds or changes a topic; for the photos of an audience only its levels.",
+        "tags": [
+          "PermissionService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ALREADY_EXISTS",
+          "FAILED_PRECONDITION",
+          "NOT_FOUND",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "name",
+          "description",
+          "options",
+          "levels",
+          "ask_again",
+          "topic",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.PermissionService/TakeOverPermissions": {
+      "post": {
+        "description": "Takes over what waits. PERMISSION_DENIED \"student\"; INVALID_ARGUMENT \"request_ids\"; FAILED_PRECONDITION \"gone\" when one was changed or taken over meanwhile, or who asked may not decide any more: then nothing is taken over.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Permissions of a child\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "PermissionService_TakeOverPermissions",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "requestIds": [
+                  "\u003cid from a List... answer\u003e"
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.TakeOverPermissionsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.TakeOverPermissionsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Takes over what waits.",
+        "tags": [
+          "PermissionService"
+        ],
+        "x-schulkern-action": "permission.decide",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Permissions of a child",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student",
+          "request_ids",
+          "gone"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.core.v1.PickupService/EndPickupRestriction": {
       "post": {
         "description": "Ends a restriction at once, because the authority lifted it or, with mistaken, because it was recorded by mistake: it holds no more, and stays in the list as ended. Nobody is told. FAILED_PRECONDITION \"STEP_UP_REQUIRED\"; INVALID_ARGUMENT \"reason\" (missing for a mistake, or over 300 characters); NOT_FOUND \"not found\"; ABORTED \"stale\" when somebody changed or ended it since row_version.\n\nRights: roles SCHOOL_ADMIN (row \"Pickup restriction (court or KESB): record, change, end\" of PROFILES §3); asks for a second factor: not through a key.",
@@ -97326,6 +98584,10 @@
     {
       "description": "The RPCs of schulkern.core.v1.OverrideService.",
       "name": "OverrideService"
+    },
+    {
+      "description": "The RPCs of schulkern.core.v1.PermissionService.",
+      "name": "PermissionService"
     },
     {
       "description": "The RPCs of schulkern.comm.v1.PhoneListService.",

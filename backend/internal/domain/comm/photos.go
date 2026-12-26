@@ -157,7 +157,7 @@ func photosOf(ctx context.Context, tx pgx.Tx, today time.Time, id string, manage
 		SELECT f.attachment_id::text, a.state <> 'DRAFT' AND coalesce(x.hidden, false), x.since, coalesce(x.wider, false), coalesce(x.ids, '{}'), coalesce(x.names, '{}'), f.nobody
 		FROM announcement_attachments f JOIN announcements a USING (announcement_id) CROSS JOIN LATERAL (
 			SELECT bool_or(c.consent IS NOT TRUE) AS hidden, bool_or(c.reach = 'SCHOOL' AND c.consent IS NULL AND photo_consent(c.student, 'CLASS', $2::date)) AS wider,
-			       max((SELECT max(d.decided_at) FROM photo_consents d WHERE d.student_id = c.student AND d.reach = c.reach AND NOT d.granted)) AS since,
+			       max((SELECT max(d.decided_at) FROM permission_held d JOIN permission_topics p USING (topic_id) WHERE d.student_id = c.student AND p.reach = c.reach AND d.choice = 0)) AS since,
 			       array_agg(s.student_id::text ORDER BY s.last_name, s.first_name) FILTER (WHERE s.student_id IS NOT NULL) AS ids,
 			       array_agg(s.first_name || ' ' || s.last_name ORDER BY s.last_name, s.first_name) FILTER (WHERE s.student_id IS NOT NULL) AS names
 			FROM photo_children(f.attachment_id, $2::date) c LEFT JOIN students s ON s.student_id = c.student) x

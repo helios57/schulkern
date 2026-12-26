@@ -12,7 +12,7 @@ import { zurichDateTime } from '../../core/people/labels';
   template: `
     @if (decisions().length > 0) {
       <ul class="sk-cm-plain sk-sm" [attr.aria-label]="i18n.t('comm.decisions')">
-        @for (d of decisions(); track d.userId) {
+        @for (d of decisions(); track $index) {
           <li class="sk-num" data-e2e="consents.decision">{{ text(d) }}</li>
         }
       </ul>
@@ -43,13 +43,15 @@ export class Decisions {
       const paper = this.i18n.t('comm.decisions.paper', { name: d.enteredBy });
       parts.push(d.note ? `${paper} («${d.note}»)` : paper);
     }
-    if (!d.holds) parts.push(this.i18n.t('comm.decisions.old'));
+    if (d.waiting) parts.push(this.i18n.t('comm.decisions.waiting'));
+    else if (!d.holds) parts.push(this.i18n.t('comm.decisions.old'));
     return parts.join(' · ');
   }
 }
 
-/** What the caller herself decided about the text that holds now. */
-export const ownDecision = (list: readonly ConsentDecision[]) => list.find((d) => d.own && d.holds);
+/** What the caller herself decided about the text that holds now: first what waits for the office, then what holds. */
+export const ownDecision = (list: readonly ConsentDecision[]) =>
+  list.find((d) => d.own && d.waiting) ?? list.find((d) => d.own && d.holds);
 
 /** Her answer was for an older text, and she has not decided about this one. */
 export const askedAgain = (list: readonly ConsentDecision[]) =>

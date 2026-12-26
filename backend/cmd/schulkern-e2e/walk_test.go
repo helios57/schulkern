@@ -513,6 +513,10 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 	unary(t, karin, formService+"SaveFamilyFormCheck", &corev1.SaveFamilyFormCheckRequest{IdempotencyKey: key(), Check: &corev1.FamilyFormCheck{
 		Deadline: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 11}, RemindDays: []int32{7, 0}, EntryDays: 14}}, &corev1.SaveFamilyFormCheckResponse{})
 	answer("form.skills", markPlace+"LATER")
+	// The school asks for one thing more, and what Sandra answered waits for the office; she may consent for him.
+	w.exec(`UPDATE student_guardians SET consent_authority = true WHERE student_id = $1::uuid AND guardian_id = $2::uuid`, w.mael, w.sandra)
+	village := w.text(`INSERT INTO permission_topics (name, description, options, position) VALUES ('Dorf', '', '{Nein,Ja}', 90) RETURNING topic_id::text`)
+	unary(t, sandra, "/schulkern.core.v1.PermissionService/AnswerPermission", &corev1.AnswerPermissionRequest{IdempotencyKey: key(), StudentId: w.mael, TopicId: village, Choice: 1, TextVersion: 1}, &corev1.AnswerPermissionResponse{})
 	// The overview of the week plans is on for every level, and a date of the school is for hers.
 	w.exec(`INSERT INTO plan_overview_levels (level_id, enabled, updated_at) SELECT level_id, true, '2026-10-01' FROM school_levels ON CONFLICT (level_id) DO UPDATE SET enabled = true`)
 	w.exec(`WITH d AS (INSERT INTO school_dates (academic_year_id, kind_id, title, first_day, last_day) SELECT (SELECT academic_year_id FROM academic_years WHERE period @> date '2026-11-16'),
@@ -575,6 +579,7 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		"level_ids":   one(`SELECT student_level_id($1::uuid, '2026-11-16', '2026-11-16')::text`, w.mael),
 	}
 	w.sharedTalk(karin)
+	w.ids["topic_id"], w.ids["topic_ids"], w.ids["request_ids"] = []string{village}, []string{village}, one(`SELECT request_id::text FROM permission_requests`)
 	w.ids["round_id"], w.ids["plan_id"] = rounds, one(`SELECT plan_id::text FROM conference_plans`)
 	w.ids["series_id"] = one(`SELECT c.series_id::text FROM conference_series c JOIN conference_series_students x USING (series_id) WHERE c.group_id IS NOT NULL AND x.student_id = $1::uuid`, w.mael)
 	w.ids["visit_id"] = one(`INSERT INTO visits (day, parts, first_name, last_name, eats, updated_at) VALUES ('2026-11-20', B'100', 'Karl', 'Rundgang', false, '2026-11-01') RETURNING visit_id::text`)
