@@ -332,14 +332,23 @@ func (n deputyNews) tell(ctx context.Context, db TxDB, today time.Time, batch *n
 }
 
 // daysOf reads the days of every coachee of the coach and of the children of known, by child (attending_stays: who is at the school between two school years).
+// While no later school year is released, a last enrolment that ends with its own goes on without an end: nothing else is known of the days after it.
 // While a change of the coach can still be undone, the family knows of the coach before it alone, and so does this.
 func daysOf(ctx context.Context, db Querier, today time.Time, coach string, known []string) (map[string]coacheeDays, error) {
 	rows, err := db.Query(ctx, `
-		WITH days AS (
-			SELECT a.student_id, a.period, e.student_id IS NULL AS gap,
+		WITH last AS (
+			SELECT DISTINCT ON (e.student_id) e.student_id, upper(e.active_period) AS until,
+			       upper(e.active_period) >= y.until AND NOT EXISTS (SELECT 1 FROM released_years n WHERE n.period >> r.period) AS open
+			FROM student_enrollments e JOIN classes c ON c.class_id = e.class_id
+			JOIN released_years r ON r.academic_year_id = c.academic_year_id JOIN attending_years() y ON y.year = c.academic_year_id
+			ORDER BY e.student_id, lower(e.active_period) DESC),
+		days AS (
+			SELECT a.student_id, CASE WHEN l.open AND upper(a.period) = l.until THEN daterange(lower(a.period), NULL) ELSE a.period END AS period, e.student_id IS NULL AS gap,
 			       CASE WHEN m.student_id IS NOT NULL AND a.period @> $2::date THEN m.before_id ELSE coalesce(e.coach_user_id, c.class_teacher_user_id) END AS coach
 			FROM attending_stays($2::date) a LEFT JOIN student_enrollments e ON e.student_id = a.student_id AND e.active_period = a.period
-			LEFT JOIN classes c ON c.class_id = e.class_id LEFT JOIN coach_moves m ON m.student_id = a.student_id)
+			LEFT JOIN classes c ON c.class_id = e.class_id LEFT JOIN coach_moves m ON m.student_id = a.student_id
+			LEFT JOIN last l ON l.student_id = a.student_id
+			WHERE NOT (coalesce(l.open, false) AND lower(a.period) >= l.until))
 		SELECT student_id::text, lower(period), least(coalesce(upper(period), 'infinity'), '2200-01-01'::date) - 1, NOT gap AND coalesce(coach = $1::uuid, false), gap
 		FROM days WHERE student_id = ANY($3::uuid[]) OR student_id IN (SELECT student_id FROM days WHERE NOT gap AND coach = $1::uuid)
 		ORDER BY student_id, lower(period)`, coach, today.Format(time.DateOnly), append([]string{}, known...))
@@ -415,6 +424,11 @@ func tellNewCoachDeputies(ctx context.Context, db TxDB, today time.Time, batch *
 	said = slices.DeleteFunc(said, func(d Deputy) bool { return !d.covers(student) || slices.Contains(leaves, d.UserID) })
 	if len(said) == 0 {
 		return nil
+	}
+	for i := range said { // before the change the child was with another coach
+		if said[i].First.Before(today) {
+			said[i].First = today
+		}
 	}
 	known, err := knownOf(ctx, db, today, after.id)
 	if err != nil {

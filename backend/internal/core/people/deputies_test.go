@@ -1016,6 +1016,11 @@ func TestCoachDeputy_theCoachChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 	want("the end of the deputy of the former coach", "", "Petra Lang ends")
+	move(miriam)
+	want("two days later the other coach again", "Simon Hunziker from", "")
+	if got := s.lastTold(leo); got != "2026-11-05|2026-11-20" {
+		t.Errorf("the family reads of the days %q, want them from the change on", got)
+	}
 }
 
 // nextYear enters the school year 2027/28 with a class of each coach and the children of each; it begins on 16 August 2027. It returns the last day of this one.
@@ -1210,6 +1215,80 @@ func TestCoachDeputy_whileTheCoachChanges(t *testing.T) {
 		}
 		if n := s.count(`SELECT count(DISTINCT payload) FROM notifications WHERE kind = $1 AND subject_id = $2::uuid`, notify.KindCoachDeputyFamily, leo); n != 1 {
 			t.Errorf("the move first %t: %d different notices", moveFirst, n)
+		}
+	}
+}
+
+// In May nobody knows the next school year yet. A child whose enrolment ends with this one stays with its coach as far as anybody knows, so its family reads the
+// whole period; one that leaves before has no days after that. Once the next year is released, its enrolments count.
+func TestCoachDeputy_beforeTheNextYearIsReleased(t *testing.T) {
+	const across, after = "2027-06-01|2027-09-30", "2027-08-20|2027-08-31"
+	const ends, off, silent = "Petra Lang ends", "Petra Lang does not come", ""
+	for _, c := range []struct {
+		state, period      string
+		entered            string // the days Leo's family reads in May
+		shortened, removed string // what it reads on 7 June
+	}{
+		{"not released", across, across, "Petra Lang until 2027-09-15", ends},
+		{"not released", after, after, "Petra Lang until 2027-08-25", off},
+		{"he leaves on 18 June", across, "2027-06-01|2027-06-18", silent, ends},
+		{"he leaves on 18 June", after, "", silent, silent},
+		{"released with the same coach", across, across, "Petra Lang until 2027-09-15", ends},
+		{"released with the same coach", after, after, "Petra Lang until 2027-08-25", off},
+		// That Miriam is the coach from August on is for the release to say; until then nothing is told of these days.
+		{"released with another coach", across, across, silent, ends},
+		{"released with another coach", after, after, silent, silent},
+	} {
+		for _, remove := range []bool{false, true} {
+			s := newSite(t)
+			s.clock.Set(time.Date(2027, 5, 10, 9, 0, 0, 0, clock.Zurich))
+			lukas, petra, miriam, leo := s.user("Lukas", "Meier"), s.user("Petra", "Lang"), s.user("Miriam", "Hofer"), s.student("Leo", "Keller")
+			if strings.HasPrefix(c.state, "he leaves") {
+				s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-06-19') WHERE student_id = $1::uuid`, leo)
+			}
+			set := func(n int, id, period string) string {
+				t.Helper()
+				first, last, _ := strings.Cut(period, "|")
+				a, _ := time.Parse(time.DateOnly, first)
+				b, _ := time.Parse(time.DateOnly, last)
+				out, err := s.setDeputy(s.as("UP-12"), n, &corev1.SetCoachDeputyRequest{DeputyId: id, CoachUserId: lukas, DeputyUserId: petra,
+					FirstDay: day(2027, int(a.Month()), a.Day()), LastDay: day(2027, int(b.Month()), b.Day())})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return out.Deputy.Id
+			}
+			heard := s.familyReads()
+			id := set(1, "", c.period)
+			if got := s.lastTold(leo); got != c.entered {
+				t.Errorf("%s, %s: the family reads of the days %q, want %q", c.state, c.period, got, c.entered)
+			}
+			heard(leo)
+			list, err := people.ReadDeputies(context.Background(), s.pool, time.Date(2027, 5, 10, 0, 0, 0, 0, time.UTC))
+			if err != nil || len(list) != 1 || slices.Contains(list[0].Told, leo) != (c.entered != "") {
+				t.Errorf("%s, %s: the form names %v, %v", c.state, c.period, list, err)
+			}
+			switch c.state {
+			case "released with the same coach":
+				s.nextYear(map[string][]string{lukas: {leo}})
+			case "released with another coach":
+				s.nextYear(map[string][]string{miriam: {leo}})
+			}
+			s.clock.Set(time.Date(2027, 6, 7, 9, 0, 0, 0, clock.Zurich))
+			want := c.shortened
+			if remove {
+				want = c.removed
+				if _, err := s.svc.RemoveCoachDeputy(s.as("UP-12"), &corev1.RemoveCoachDeputyRequest{IdempotencyKey: key(2), DeputyId: id}); err != nil {
+					t.Fatal(err)
+				}
+			} else if c.period == across {
+				set(2, id, "2027-06-01|2027-09-15")
+			} else {
+				set(2, id, "2027-08-20|2027-08-25")
+			}
+			if got := heard(leo); got != want {
+				t.Errorf("%s, %s, removed %t: the family reads %q, want %q", c.state, c.period, remove, got, want)
+			}
 		}
 	}
 }
