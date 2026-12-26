@@ -78,6 +78,15 @@ func IsUUID(s string) bool {
 	return err == nil
 }
 
+// Canonical is an ID as the database spells it, "" for anything that is none: what somebody sends with capital letters is the same ID, also as the key of a map or of a lock.
+func Canonical(s string) string {
+	id, err := uuid.Parse(s)
+	if err != nil {
+		return ""
+	}
+	return id.String()
+}
+
 // Invalid, Refused, Denied, Missing and Stale are the answers of PROTO-CONTRACTS §4.
 func Invalid(field string) error { return status.Error(codes.InvalidArgument, field) }
 

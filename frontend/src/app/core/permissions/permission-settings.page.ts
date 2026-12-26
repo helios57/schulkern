@@ -136,7 +136,12 @@ export class PermissionSettingsPage {
   protected edit(topic?: PermissionTopic): void {
     this.say();
     this.removing.set('');
-    const levels = (this.data()?.topics[0]?.levels ?? []).map((l) => ({ ...l, asked: true, childAnswers: false }));
+    const levels = (this.data()?.topics[0]?.levels ?? []).map((l) => ({
+      ...l,
+      asked: true,
+      childAnswers: false,
+      childOpen: 0,
+    }));
     this.draft.set({
       topic: topic ?? PermissionTopic.fromPartial({ offered: true, options: ['', ''], levels }),
       key: crypto.randomUUID(),

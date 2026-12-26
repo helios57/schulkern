@@ -78,7 +78,7 @@ func (s ConsentService) ListConsents(ctx context.Context, req *commv1.ListConsen
 			return err
 		}
 		ids := keys(kids)
-		if one := req.GetStudentId(); one != "" {
+		if one := canonical(req.GetStudentId()); one != "" {
 			if !isUUID(one) {
 				return invalid("student_id")
 			}
@@ -334,12 +334,12 @@ func one(ctx context.Context, tx pgx.Tx, now time.Time, actor string, n notify.N
 // (REQ-CUST-GOV-083).
 func (s ConsentService) SetPhotoConsent(ctx context.Context, req *commv1.SetPhotoConsentRequest) (*commv1.SetPhotoConsentResponse, error) {
 	out := &commv1.SetPhotoConsentResponse{}
-	student := req.GetStudentId()
+	student, guardian := canonical(req.GetStudentId()), canonical(req.GetGuardianUserId())
 	return out, s.command(ctx, req.GetIdempotencyKey(), "SetPhotoConsent", out, func(tx pgx.Tx, p session.Principal, now time.Time) error {
-		if err := holdGuardian(ctx, tx, p, req.GetGuardianUserId()); err != nil {
+		if err := holdGuardian(ctx, tx, p, guardian); err != nil {
 			return err
 		}
-		d, err := decides(ctx, tx, p, now, student, req.GetGuardianUserId(), req.GetNote())
+		d, err := decides(ctx, tx, p, now, student, guardian, req.GetNote())
 		if err != nil {
 			return err
 		}
@@ -436,9 +436,9 @@ func consentsLive(ctx context.Context, tx pgx.Tx, now time.Time, student string)
 // AnswerConsent answers a consent form for a child.
 func (s ConsentService) AnswerConsent(ctx context.Context, req *commv1.AnswerConsentRequest) (*commv1.AnswerConsentResponse, error) {
 	out := &commv1.AnswerConsentResponse{}
-	student := req.GetStudentId()
+	student, guardian := canonical(req.GetStudentId()), canonical(req.GetGuardianUserId())
 	return out, s.command(ctx, req.GetIdempotencyKey(), "AnswerConsent", out, func(tx pgx.Tx, p session.Principal, now time.Time) error {
-		if err := holdGuardian(ctx, tx, p, req.GetGuardianUserId()); err != nil {
+		if err := holdGuardian(ctx, tx, p, guardian); err != nil {
 			return err
 		}
 		r, err := s.readerOf(ctx, tx, p, now)
@@ -453,7 +453,7 @@ func (s ConsentService) AnswerConsent(ctx context.Context, req *commv1.AnswerCon
 		if a.kind != consent || a.state != published {
 			return refused("no_consent")
 		}
-		d, err := decides(ctx, tx, p, now, student, req.GetGuardianUserId(), req.GetNote())
+		d, err := decides(ctx, tx, p, now, student, guardian, req.GetNote())
 		if err != nil {
 			return err
 		}
@@ -480,7 +480,7 @@ func (s ConsentService) AnswerConsent(ctx context.Context, req *commv1.AnswerCon
 		}
 		return err
 	}, func(tx pgx.Tx, p session.Principal, now time.Time) (err error) {
-		if req.GetGuardianUserId() == "" {
+		if guardian == "" {
 			out.Child, err = s.childAgain(ctx, tx, p, now, req.GetAnnouncementId(), student)
 		}
 		return err

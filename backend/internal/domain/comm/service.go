@@ -70,6 +70,14 @@ func isUUID(s string) bool {
 	return err == nil
 }
 
+// canonical is an ID that was sent, as the database spells it; what is none stays as it is, for the check that refuses it.
+func canonical(s string) string {
+	if id, err := uuid.Parse(s); err == nil {
+		return id.String()
+	}
+	return s
+}
+
 func invalid(field string) error { return status.Error(codes.InvalidArgument, field) }
 
 func refused(why string) error { return status.Error(codes.FailedPrecondition, why) }

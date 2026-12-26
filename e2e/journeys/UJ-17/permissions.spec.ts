@@ -39,6 +39,8 @@ test('the school admin says what the families are asked, and on which level @UJ-
   await signIn(mother, server, mail, mirjam.email);
   await openPermissions(mother);
   await expect(mother.getByTestId('permissions.child')).toHaveCount(2);
+  await answer(mother, server, NORAH.name, 'Klasse', 1);
+  await takeOver(page, server);
 
   await page.goto('/settings');
   await page.getByTestId('settings.permissions').click();
@@ -83,9 +85,19 @@ test('the school admin says what the families are asked, and on which level @UJ-
     .getByTestId('permissionSettings.topic')
     .filter({ has: page.getByTestId('permissionSettings.topic.name').getByText('Klasse', { exact: true }) });
   await photos.getByTestId('permissionSettings.edit').click();
+  // What she allowed is open again once Nora is asked too: the school admin reads it before, the mother afterwards.
+  await expect(topic(mother, PHOTOS, nora!).getByTestId('permissions.topic.holds')).toHaveText('Erlaubt');
+  await expect(page.getByTestId('permissionSettings.level.opens')).toHaveCount(0);
   await levels.filter({ hasText: LEVEL }).getByTestId('permissionSettings.level.child').check();
+  await expect(page.getByTestId('permissionSettings.level.opens')).toContainText(
+    'Dadurch ist eine Einwilligung wieder',
+  );
   await page.getByTestId('permissionSettings.save').click();
   await expect(photos.getByTestId('permissionSettings.topic.levels')).toContainText(`${LEVEL} (auch das Kind)`);
+  await expect(topic(mother, PHOTOS, nora!).getByTestId('permissions.topic.holds')).toHaveText(
+    'Noch nicht beantwortet',
+  );
+  expect((await noticeList(mother))[0]).toContain(`neu auch ${NORAH.name} selbst`);
   await shot('UJ-17.S194', 'PermissionSettings');
 });
 

@@ -322,6 +322,10 @@ func Maintain(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 		if err != nil {
 			return err
 		}
+		// Whoever comes back is new: her family is asked again (askNew).
+		if _, err := tx.Exec(ctx, `DELETE FROM family_form_asks WHERE student_id = ANY($1::uuid[])`, ids); err != nil {
+			return err
+		}
 		gone := []string{}
 		for id, l := range left {
 			if !l.Since.AddDate(1, 0, 0).After(command.Today(now)) {
@@ -341,7 +345,6 @@ func Maintain(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 			`DELETE FROM family_form_answers WHERE saved_at < $1 OR student_id = ANY($2::uuid[])`,
 			`DELETE FROM family_form_changes WHERE decided_at < $1 OR student_id = ANY($2::uuid[])`,
 			`DELETE FROM child_field_values WHERE $1::timestamptz IS NOT NULL AND student_id = ANY($2::uuid[])`,
-			`DELETE FROM family_form_asks WHERE $1::timestamptz IS NOT NULL AND student_id = ANY($2::uuid[])`,
 			`DELETE FROM family_form_confirmations WHERE $1::timestamptz IS NOT NULL AND student_id = ANY($2::uuid[])`,
 		} {
 			if _, err := tx.Exec(ctx, sql, now.AddDate(-1, 0, 0), gone); err != nil {

@@ -79,8 +79,9 @@ func (s *Service) ListPermissions(ctx context.Context, req *corev1.ListPermissio
 			return err
 		}
 		ids := []string{}
-		if one := req.GetStudentId(); one != "" {
-			if !command.IsUUID(one) {
+		if req.GetStudentId() != "" {
+			one := command.Canonical(req.GetStudentId())
+			if one == "" {
 				return command.Invalid("student_id")
 			}
 			if _, mine := r.children[one]; !mine && one != r.self && !r.desk(one) {
@@ -120,7 +121,7 @@ func (r *reader) read(ctx context.Context, tx pgx.Tx, students []string) ([]*cor
 	}
 	if rows, err = tx.Query(ctx, `
 		SELECT s::text, t.topic_id::text, t.name, t.description, coalesce(t.options, '{}'), t.reach IS NOT NULL, t.text_version, permission_choice(t.topic_id, s, $2::date)::int,
-		       permission_child(t.topic_id, s, $2::date)
+		       coalesce(permission_child(t.topic_id, s, $2::date), false)
 		FROM unnest($1::uuid[]) s CROSS JOIN permission_texts t WHERE permission_asked(t.topic_id, s, $2::date) AND (t.offered OR permission_choice(t.topic_id, s, $2::date) IS NOT NULL)
 		ORDER BY t.position, t.topic_id`, students, r.today); err != nil {
 		return nil, err
@@ -152,7 +153,7 @@ func (r *reader) read(ctx context.Context, tx pgx.Tx, students []string) ([]*cor
 		FROM (SELECT topic_id, student_id, user_id, choice, text_version, decided_at AS at, entered_by, false AS waiting FROM permission_held WHERE student_id = ANY($1::uuid[])
 		      UNION ALL SELECT topic_id, student_id, user_id, choice, text_version, asked_at, entered_by, true FROM permission_waiting($2::date) WHERE student_id = ANY($1::uuid[])) h
 		JOIN permission_texts t ON t.topic_id = h.topic_id JOIN students s ON s.student_id = h.student_id LEFT JOIN users u ON u.user_id = h.user_id LEFT JOIN users e ON e.user_id = h.entered_by
-		WHERE CASE WHEN h.user_id IS NULL THEN permission_child(h.topic_id, h.student_id, $2::date) ELSE may_consent(h.user_id, h.student_id, $2::date) END
+		WHERE permission_decides(h.user_id, h.topic_id, h.student_id, $2::date)
 		ORDER BY h.user_id IS NULL, u.last_name, u.first_name, h.user_id, h.waiting`, students, r.today); err != nil {
 		return nil, err
 	}
@@ -209,14 +210,14 @@ func (s *Service) AnswerPermission(ctx context.Context, req *corev1.AnswerPermis
 	if err != nil {
 		return nil, err
 	}
-	a := Answer{Student: req.GetStudentId(), Topic: req.GetTopicId(), Choice: req.GetChoice(), TextVersion: req.GetTextVersion()}
+	a := Answer{Student: command.Canonical(req.GetStudentId()), Topic: command.Canonical(req.GetTopicId()), Choice: req.GetChoice(), TextVersion: req.GetTextVersion()}
 	if a.Note, err = command.Text("note", req.GetNote(), maxNote); err != nil {
 		return nil, err
 	}
-	if !command.IsUUID(a.Student) {
+	if a.Student == "" {
 		return nil, command.Invalid("student_id")
 	}
-	if !command.IsUUID(a.Topic) {
+	if a.Topic == "" {
 		return nil, command.Missing("topic")
 	}
 	out := &corev1.AnswerPermissionResponse{}
@@ -227,10 +228,10 @@ func (s *Service) AnswerPermission(ctx context.Context, req *corev1.AnswerPermis
 		}
 		switch {
 		case a.Note != "":
-			if a.User = req.GetUserId(); !r.desk(a.Student) {
+			if !r.desk(a.Student) {
 				return errDenied
 			}
-			if a.User != "" && !command.IsUUID(a.User) {
+			if a.User = command.Canonical(req.GetUserId()); a.User == "" && req.GetUserId() != "" {
 				return command.Invalid("user_id")
 			}
 		case r.children[a.Student]:
@@ -258,8 +259,43 @@ func PhotoTopic(ctx context.Context, tx pgx.Tx, reach string) (string, error) {
 	return ids[0], nil
 }
 
-// Say keeps an answer in the transaction of the caller, who has checked that the person of the session may give it or enter it. What the office enters holds at
-// once, and so does a withdrawal where the school wants it; anything else waits for the office. INVALID_ARGUMENT "user_id" for somebody who does not decide.
+// mayEnter refuses whoever may not say it: with a note the office enters a paper, never about a child of its own, without one a person speaks for herself; and nobody
+// says anything about a child who has left.
+func mayEnter(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, a Answer) error {
+	today := command.Today(now)
+	_, left, err := attending.At(ctx, tx, today, a.Student)
+	if err != nil {
+		return err
+	}
+	if _, gone := left[a.Student]; gone {
+		return errDenied
+	}
+	if a.Note != "" {
+		own, err := people.OwnChildren(ctx, tx, today, p.UserID)
+		if err == nil && (p.Roles&authz.Office == 0 || own[a.Student]) {
+			err = errDenied
+		}
+		return err
+	}
+	if a.User != "" {
+		if a.User != p.UserID {
+			return errDenied
+		}
+		return nil
+	}
+	var self bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM students WHERE student_id = $1::uuid AND user_id = $2::uuid)`, a.Student, p.UserID).Scan(&self); err != nil {
+		return err
+	}
+	if !self {
+		return errDenied
+	}
+	return nil
+}
+
+// Say keeps an answer in the transaction of the caller; whether the person of the session may give or enter it is checked here, for every caller. What the office
+// enters holds at once, and so does a withdrawal where the school wants it; anything else waits for the office. PERMISSION_DENIED "student" for whoever may not
+// say it, INVALID_ARGUMENT "user_id" for a person who does not decide.
 func (s *Service) Say(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, a Answer) error {
 	if a.User != "" {
 		// The right of the guardian does not end between here and the commit (as with every consent).
@@ -268,6 +304,9 @@ func (s *Service) Say(ctx context.Context, tx pgx.Tx, now time.Time, p session.P
 		}
 	}
 	if err := lock(ctx, tx, a.Student); err != nil {
+		return err
+	}
+	if err := mayEnter(ctx, tx, now, p, a); err != nil {
 		return err
 	}
 	today := command.ISO(command.Today(now))
@@ -283,7 +322,7 @@ func (s *Service) Say(ctx context.Context, tx pgx.Tx, now time.Time, p session.P
 	}
 	err := tx.QueryRow(ctx, `
 		SELECT t.topic_id::text, coalesce(t.reach, ''), t.name, coalesce(t.options, '{}'), t.text_version, t.offered, permission_choice(t.topic_id, $2::uuid, $4::date)::int,
-		       permission_asked(t.topic_id, $2::uuid, $4::date) AND CASE WHEN $3 = '' THEN permission_child(t.topic_id, $2::uuid, $4::date) ELSE may_consent(NULLIF($3, '')::uuid, $2::uuid, $4::date) END,
+		       permission_asked(t.topic_id, $2::uuid, $4::date) AND CASE WHEN $3 = '' THEN coalesce(permission_child(t.topic_id, $2::uuid, $4::date), false) ELSE may_consent(NULLIF($3, '')::uuid, $2::uuid, $4::date) END,
 		       (SELECT h.choice::int FROM permission_held h WHERE h.topic_id = t.topic_id AND h.student_id = $2::uuid AND h.user_id IS NOT DISTINCT FROM NULLIF($3, '')::uuid
 		          AND (h.choice = 0 OR h.text_version = t.text_version)),
 		       (SELECT q.choice::int FROM permission_waiting($4::date) q WHERE q.topic_id = t.topic_id AND q.student_id = $2::uuid AND q.user_id IS NOT DISTINCT FROM NULLIF($3, '')::uuid),
@@ -301,11 +340,10 @@ func (s *Service) Say(ctx context.Context, tx pgx.Tx, now time.Time, p session.P
 	case a.Choice < 0 || int(a.Choice) >= t.answers() || a.Choice > 0 && !offered:
 		return command.Invalid("choice")
 	}
-	same := own != nil && *own == a.Choice
-	if waits == nil && same || waits != nil && *waits == a.Choice {
-		return nil // she says what she said
+	office, same, again := a.Note != "", own != nil && *own == a.Choice, waits != nil && *waits == a.Choice
+	if waits == nil && same || again && !office {
+		return nil // she says what she said; a paper holds at once also when the same answer waits
 	}
-	office := a.Note != ""
 	r := request{Answer: a, topic: t, at: now}
 	if office {
 		r.by = p.UserID
@@ -320,7 +358,7 @@ func (s *Service) Say(ctx context.Context, tx pgx.Tx, now time.Time, p session.P
 	case same: // she takes back what waited
 		return announce(ctx, tx, now, a.Student)
 	case office || atOnce && holds != nil && a.Choice < *holds:
-		if err := s.apply(ctx, tx, now, p, a.Student, []request{r}, true); err != nil {
+		if err := s.apply(ctx, tx, now, p, a.Student, []request{r}, !again); err != nil {
 			return err
 		}
 	default:
@@ -402,6 +440,13 @@ func (s *Service) apply(ctx context.Context, tx pgx.Tx, now time.Time, p session
 	}
 	for _, r := range list {
 		if err := r.store(ctx, tx); err != nil {
+			return err
+		}
+		if r.id == "" {
+			continue // it never waited: the trail has it as an answer
+		}
+		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.PermissionAnswerTaken, SubjectKind: audit.KindStudent, SubjectID: student,
+			RelatedID: r.User, Field: r.topic.name}); err != nil {
 			return err
 		}
 	}

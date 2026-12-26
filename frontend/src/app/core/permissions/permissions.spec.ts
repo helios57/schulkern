@@ -337,6 +337,28 @@ describe('the settings of the permissions', () => {
     expect(page.all('permissionSettings.form')).toHaveLength(0);
   });
 
+  it('says how many permissions are open again before the children answer too', async () => {
+    const os = { levelId: 'os', name: 'OS', asked: true, childOpen: 12 };
+    const one = { levelId: 'ps', name: 'PS', asked: true, childOpen: 1 };
+    const topics = [{ id: 'class', name: 'Klasse', photo: true, offered: true, levels: [os, one] }];
+    const page = await render(PermissionSettingsPage, {
+      settings: async () => GetPermissionSettingsResponse.fromPartial({ topics }),
+    });
+    await page.click('permissionSettings.edit', 0);
+    expect(page.all('permissionSettings.level.opens')).toHaveLength(0);
+    await page.click('permissionSettings.level.child', 0);
+    await page.click('permissionSettings.level.child', 1);
+    expect(page.texts('permissionSettings.level.opens').map((t) => t.split(',')[0])).toEqual([
+      'Dadurch sind 12 Einwilligungen wieder offen',
+      'Dadurch ist eine Einwilligung wieder offen',
+    ]);
+    // Nothing is allowed yet for a permission that is new.
+    await page.click('permissionSettings.cancel');
+    await page.click('permissionSettings.add');
+    await page.click('permissionSettings.level.child', 0);
+    expect(page.all('permissionSettings.level.opens')).toHaveLength(0);
+  });
+
   it('a level that is not asked asks no child either', async () => {
     const page = await render(PermissionSettingsPage, { settings: async () => settings });
     await page.click('permissionSettings.edit', 0);

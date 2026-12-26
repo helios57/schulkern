@@ -61,6 +61,21 @@ func At(ctx context.Context, db Querier, today time.Time, students ...string) (h
 	return here, left, nil
 }
 
+// Coming are the children who were never at the school up to today and will be, each with her first day; At says nothing about them.
+func Coming(ctx context.Context, db Querier, today time.Time) (map[string]time.Time, error) {
+	rows, err := db.Query(ctx, `SELECT student_id::text, min(lower(active_period)) FROM student_enrollments GROUP BY student_id HAVING min(lower(active_period)) > $1::date`, today.Format(time.DateOnly))
+	if err != nil {
+		return nil, fmt.Errorf("attending: reading who comes to the school: %w", err)
+	}
+	out := map[string]time.Time{}
+	var id string
+	var day time.Time
+	if _, err := pgx.ForEachRow(rows, []any{&id, &day}, func() error { out[id] = day; return nil }); err != nil {
+		return nil, fmt.Errorf("attending: reading who comes to the school: %w", err)
+	}
+	return out, nil
+}
+
 // Days are the children of here and their days as two lists, for unnest($n::uuid[], $m::date[]).
 func Days(here map[string]time.Time) (students []string, days []time.Time) {
 	students, days = make([]string, 0, len(here)), make([]time.Time, 0, len(here))

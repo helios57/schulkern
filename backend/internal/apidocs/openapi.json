@@ -14827,6 +14827,11 @@
             "description": "The child answers too, and the more careful answer holds.",
             "type": "boolean"
           },
+          "childOpen": {
+            "description": "For how many children of this level the permission that holds is open once they answer too, until they have; 0 where they do already. Not read when saving.",
+            "format": "int32",
+            "type": "integer"
+          },
           "levelId": {
             "description": "The level.",
             "type": "string"
@@ -64140,7 +64145,8 @@
                       "levelId": "\u003cid from a List... answer\u003e",
                       "name": "\u003cname\u003e",
                       "asked": "\u003ctrue or false: ask the person\u003e",
-                      "childAnswers": "\u003ctrue or false: ask the person\u003e"
+                      "childAnswers": "\u003ctrue or false: ask the person\u003e",
+                      "childOpen": "\u003cnumber\u003e"
                     }
                   ],
                   "rowVersion": "\u003cnumber\u003e",

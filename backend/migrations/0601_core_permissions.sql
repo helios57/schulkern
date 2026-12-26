@@ -80,12 +80,28 @@ CREATE VIEW permission_held AS
     SELECT t.topic_id, c.student_id, c.user_id, c.granted::integer::smallint, c.text_version, c.decided_at, c.entered_by, c.note
     FROM photo_consents c JOIN permission_topics t ON t.reach = c.reach;
 
--- Whether a topic is asked for a child, and whether she answers herself, by her level on the day. Between two school years she has none: then it is asked.
+-- The level whose rules hold for a child: that of the day whose class is hers, as core attending.At has it: today, her last day once an enrolment has ended (in the
+-- summer the answers stay what they were until the new school year begins), her first day while she comes later. NULL when no level holds her grade.
+CREATE FUNCTION permission_level(student uuid, today date) RETURNS uuid LANGUAGE sql STABLE AS $$
+    SELECT student_level_id(student, d.day, d.day) FROM (SELECT coalesce(
+        (SELECT least(today, coalesce(upper(e.active_period) - 1, today)) FROM student_enrollments e
+         WHERE e.student_id = student AND lower(e.active_period) <= today ORDER BY lower(e.active_period) DESC LIMIT 1),
+        (SELECT min(lower(e.active_period)) FROM student_enrollments e WHERE e.student_id = student AND lower(e.active_period) > today)) AS day) d
+$$;
+
+-- Whether a topic is asked for a child, and whether she answers herself, by her level. Without a level it is asked, and whether she answers is not known (NULL).
 CREATE FUNCTION permission_asked(topic uuid, student uuid, today date) RETURNS boolean LANGUAGE sql STABLE AS $$
-    SELECT coalesce((SELECT l.asked FROM permission_levels l WHERE l.topic_id = topic AND l.level_id = student_level_id(student, today, today)), true)
+    SELECT coalesce((SELECT l.asked FROM permission_levels l WHERE l.topic_id = topic AND l.level_id = permission_level(student, today)), true)
 $$;
 CREATE FUNCTION permission_child(topic uuid, student uuid, today date) RETURNS boolean LANGUAGE sql STABLE AS $$
-    SELECT coalesce((SELECT l.child_answers FROM permission_levels l WHERE l.topic_id = topic AND l.level_id = student_level_id(student, today, today)), false)
+    SELECT CASE WHEN h.level IS NOT NULL THEN coalesce((SELECT l.child_answers FROM permission_levels l WHERE l.topic_id = topic AND l.level_id = h.level), false) END
+    FROM (SELECT permission_level(student, today) AS level) h
+$$;
+
+-- Whether what somebody said counts (NULL is the child): of a guardian while she may consent, of the child where she answers. What she has said counts too while
+-- nobody knows whether she does: in doubt nothing becomes allowed.
+CREATE FUNCTION permission_decides(by uuid, topic uuid, student uuid, today date) RETURNS boolean LANGUAGE sql STABLE AS $$
+    SELECT CASE WHEN by IS NULL THEN coalesce(permission_child(topic, student, today), true) ELSE may_consent(by, student, today) END
 $$;
 
 -- What is allowed: the most careful answer of everybody who decides. A no counts whatever text it was about, any other answer only for the text that holds
@@ -94,11 +110,11 @@ $$;
 CREATE FUNCTION permission_choice_with(topic uuid, student uuid, by uuid, says smallint, today date) RETURNS smallint LANGUAGE sql STABLE AS $$
     SELECT CASE WHEN NOT permission_asked(topic, student, today) THEN NULL
                 WHEN min(h.choice) = 0 THEN 0::smallint
-                WHEN bool_or(h.user_id IS NOT NULL) AND (bool_or(h.user_id IS NULL) OR NOT permission_child(topic, student, today)) THEN min(h.choice) END
+                WHEN bool_or(h.user_id IS NOT NULL) AND (bool_or(h.user_id IS NULL) OR permission_child(topic, student, today) IS NOT TRUE) THEN min(h.choice) END
     FROM (SELECT a.user_id, a.choice FROM permission_held a JOIN permission_texts t ON t.topic_id = a.topic_id
           WHERE a.topic_id = topic AND a.student_id = student AND (a.choice = 0 OR a.text_version = t.text_version) AND (says IS NULL OR a.user_id IS DISTINCT FROM by)
           UNION ALL SELECT by, says WHERE says IS NOT NULL) h
-    WHERE CASE WHEN h.user_id IS NULL THEN permission_child(topic, student, today) ELSE may_consent(h.user_id, student, today) END
+    WHERE permission_decides(h.user_id, topic, student, today)
 $$;
 CREATE FUNCTION permission_choice(topic uuid, student uuid, today date) RETURNS smallint LANGUAGE sql STABLE AS $$
     SELECT permission_choice_with(topic, student, NULL, NULL, today)
@@ -107,8 +123,14 @@ $$;
 -- What waits for the office and still counts: from somebody who decides, about a topic that is asked, for the text that holds now (a no for any).
 CREATE FUNCTION permission_waiting(today date) RETURNS SETOF permission_requests LANGUAGE sql STABLE AS $$
     SELECT q.* FROM permission_requests q JOIN permission_texts t ON t.topic_id = q.topic_id
-    WHERE (q.choice = 0 OR q.text_version = t.text_version) AND permission_asked(q.topic_id, q.student_id, today)
-      AND CASE WHEN q.user_id IS NULL THEN permission_child(q.topic_id, q.student_id, today) ELSE may_consent(q.user_id, q.student_id, today) END
+    WHERE (q.choice = 0 OR q.text_version = t.text_version) AND permission_asked(q.topic_id, q.student_id, today) AND permission_decides(q.user_id, q.topic_id, q.student_id, today)
+$$;
+
+-- The children about whom somebody who decides has said something else than no to the text that holds now, taken over or not: another text ends that.
+CREATE FUNCTION permission_ending(topic uuid, today date) RETURNS SETOF uuid LANGUAGE sql STABLE AS $$
+    SELECT h.student_id FROM permission_held h JOIN permission_texts t ON t.topic_id = h.topic_id
+    WHERE h.topic_id = topic AND h.choice > 0 AND h.text_version = t.text_version AND permission_asked(topic, h.student_id, today) AND permission_decides(h.user_id, topic, h.student_id, today)
+    UNION SELECT q.student_id FROM permission_waiting(today) q WHERE q.topic_id = topic AND q.choice > 0
 $$;
 
 -- The photos ask the same rule, so whatever shows one follows by itself.

@@ -199,6 +199,16 @@
                 data-e2e="permissionSettings.level.child"
               /><span>{{ i18n.t('permissions.settings.child') }}</span>
             </label>
+            @if (l.childAnswers && l.childOpen > 0) {
+              <p class="sk-help sk-m0" role="status" data-e2e="permissionSettings.level.opens">
+                {{
+                  i18n.t(
+                    l.childOpen === 1 ? 'permissions.settings.child.opens.one' : 'permissions.settings.child.opens',
+                    { n: l.childOpen }
+                  )
+                }}
+              </p>
+            }
           </fieldset>
         }
         @if (askAgain() || x.again) {

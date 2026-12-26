@@ -1468,6 +1468,7 @@
   "trail.change.mealMonthWaived": "Repas de midi {month}, forfait non facturé ({amount})",
   "trail.action.LUNCH_WEEK_PRINTED": "Semaine du repas de midi imprimée",
   "trail.action.FAMILY_FORM_CHANGED": "Formulaire des familles",
+  "trail.action.PERMISSION_ANSWER_TAKEN": "Réponse à une autorisation reprise",
   "trail.action.FAMILY_FORM_ANSWER_TAKEN": "Donnée du formulaire reprise",
   "palette.0": "Aucune couleur",
   "palette.1": "Rouge",

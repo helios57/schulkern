@@ -75,6 +75,8 @@
   "settings.levels": "Levels",
   "settings.asked": "Ask on this level",
   "settings.child": "The child answers too",
+  "settings.child.opens": "{n} permissions are open again until the children have answered themselves. The children and their parents get a notice.",
+  "settings.child.opens.one": "One permission is open again until the child has answered. The child and the parents get a notice.",
   "settings.again": "Ask every family again",
   "settings.add": "Add a permission",
   "settings.edit.of": "Change {name}",

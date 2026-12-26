@@ -75,6 +75,8 @@
   "settings.levels": "Niveaux",
   "settings.asked": "Demander à ce niveau",
   "settings.child": "L’enfant répond aussi",
+  "settings.child.opens": "{n} autorisations seront de nouveau sans réponse jusqu'à ce que les enfants aient répondu eux-mêmes. Les enfants et leurs parents reçoivent un avis.",
+  "settings.child.opens.one": "Une autorisation sera de nouveau sans réponse jusqu'à ce que l'enfant ait répondu. L'enfant et ses parents reçoivent un avis.",
   "settings.again": "Demander encore une fois à toutes les familles",
   "settings.add": "Ajouter une autorisation",
   "settings.edit.of": "Modifier {name}",

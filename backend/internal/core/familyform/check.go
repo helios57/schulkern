@@ -106,18 +106,8 @@ func expected(ctx context.Context, tx pgx.Tx, today time.Time) (map[string]time.
 	if err != nil {
 		return nil, err
 	}
-	rows, err := tx.Query(ctx, `SELECT student_id::text, min(lower(active_period)) FROM student_enrollments WHERE lower(active_period) > $1::date GROUP BY student_id`, command.ISO(today))
-	if err != nil {
-		return nil, err
-	}
-	var id string
-	var day time.Time
-	_, err = pgx.ForEachRow(rows, []any{&id, &day}, func() error {
-		if _, ok := here[id]; !ok {
-			here[id] = day
-		}
-		return nil
-	})
+	coming, err := attending.Coming(ctx, tx, today)
+	maps.Copy(here, coming)
 	return here, err
 }
 

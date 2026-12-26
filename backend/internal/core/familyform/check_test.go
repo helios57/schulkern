@@ -265,6 +265,17 @@ func TestCheck_comingAndLeaving(t *testing.T) {
 	if c := s.check(andrea); len(c.Open) != 0 {
 		t.Errorf("she left: %v", c.Open)
 	}
+	// She comes back within the year: she is new again, although she was asked before.
+	s.clock.Set(time.Date(2026, 12, 6, 3, 30, 0, 0, clock.Zurich))
+	if err := familyform.Maintain(context.Background(), s.pool, s.clock.Now()); err != nil {
+		t.Fatal(err)
+	}
+	s.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) SELECT student_id, '[2026-12-14,2027-07-03)', grade, class_id FROM student_enrollments WHERE student_id = $1::uuid`, leo)
+	s.at(time.December, 14, 9)
+	s.eq("asked again", s.got(familyform.KindEntry, mirjam, leo), "2")
+	if o := openOf(s.check(andrea), leo); o == nil || o.Deadline.GetDay() != 28 {
+		t.Errorf("she is back: %v", o)
+	}
 }
 
 // printed is a piece of a line as the sheet holds it.

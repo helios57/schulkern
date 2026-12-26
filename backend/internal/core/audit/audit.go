@@ -164,6 +164,9 @@ const (
 	FamilyFormChanged Action = "FAMILY_FORM_CHANGED"
 	// FamilyFormAnswerTaken: the office took over the answer to a field that the form keeps (subject the student, field its key), never the answer.
 	FamilyFormAnswerTaken Action = "FAMILY_FORM_ANSWER_TAKEN"
+	// PermissionAnswerTaken: the office took over an answer about a permission (subject the student, related_id the guardian who gave it, none for the child
+	// herself, field the name of the permission), never the answer.
+	PermissionAnswerTaken Action = "PERMISSION_ANSWER_TAKEN"
 	// FamilyFormEntered: the office entered the form of a guardian (related_id) from paper (subject the student, field "family_form"), never what it says.
 	FamilyFormEntered Action = "FAMILY_FORM_ENTERED"
 	// ContactRoleSet: what a guardian is to a student (related_id), field "contact_role", before and after the names of the roles.

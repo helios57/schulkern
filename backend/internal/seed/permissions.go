@@ -63,7 +63,7 @@ func WriteDemoPermissions(ctx context.Context, conn *pgx.Conn, now time.Time) er
 				SELECT s.student_id, row_number() OVER (ORDER BY s.last_name, s.first_name, s.student_id) AS n,
 				       (SELECT g.user_id FROM student_guardians sg JOIN guardians g USING (guardian_id) WHERE sg.student_id = s.student_id AND may_consent(g.user_id, s.student_id, $1::date)
 				        ORDER BY EXISTS (SELECT 1 FROM demo_personas d WHERE d.user_id = g.user_id) DESC, g.guardian_id LIMIT 1) AS user_id
-				FROM students s WHERE EXISTS (SELECT 1 FROM student_enrollments e WHERE e.student_id = s.student_id AND e.active_period @> $1::date)) `
+				FROM students s WHERE EXISTS (SELECT 1 FROM attending_stays($1::date) e WHERE e.student_id = s.student_id AND e.period @> $1::date)) `
 		for _, sql := range []string{
 			deciders + `INSERT INTO photo_consents (student_id, reach, user_id, granted, text_version, decided_at)
 				SELECT k.student_id, a.reach, k.user_id, a.reach = 'CLASS' OR (k.n + a.position) % 5 <> 0, a.text_version, $2 FROM kids k CROSS JOIN photo_audiences a

@@ -84,6 +84,24 @@ func TestAt(t *testing.T) {
 	// The year has begun, and nobody is in it: that says nothing, however long it takes.
 	want("2027-12-01", " here 2027-07-02 here 2027-07-02 left 2027-02-28")
 	exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) SELECT $1::uuid, '[2027-08-20,2028-07-31)', 9, class_id FROM classes WHERE name = 'Neue Klasse'`, norah)
+	// Whoever was here before does not come: she is still of the school. Before the year of the fixture all three of them do.
+	comes := func(day string) (n int) {
+		t.Helper()
+		at, _ := time.Parse(time.DateOnly, day)
+		coming, err := attending.Coming(ctx, pool, at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, x := range []string{leo, norah, mael} {
+			if first, ok := coming[x]; ok && first.After(at) && first.Year() == 2026 {
+				n++
+			}
+		}
+		return n
+	}
+	if early, late := comes("2026-01-01"), comes("2027-07-20"); early != 3 || late != 0 {
+		t.Errorf("who comes: %d and %d", early, late)
+	}
 	want("2027-08-20", " here 2027-07-02 here 2027-08-20 left 2027-02-28")
 	want("2027-09-18", " here 2027-07-02 here 2027-09-18 left 2027-02-28")
 	want("2027-09-19", " left 2027-07-02 here 2027-09-19 left 2027-02-28")
@@ -97,6 +115,9 @@ func TestAt(t *testing.T) {
 	want("2027-09-14", " here 2027-07-02 here 2027-09-14 left 2027-02-28")
 	want("2027-09-15", " left 2027-07-02 here 2027-09-15 left 2027-02-28")
 	pool.Close()
+	if _, err := attending.Coming(ctx, pool, time.Time{}); err == nil {
+		t.Error("who comes, answered without a database")
+	}
 	if _, _, err := attending.At(ctx, pool, time.Time{}); err == nil {
 		t.Error("answered without a database")
 	}

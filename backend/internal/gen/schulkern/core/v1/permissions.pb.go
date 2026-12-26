@@ -36,7 +36,9 @@ type PermissionLevel struct {
 	// The families of this level are asked.
 	Asked bool `protobuf:"varint,3,opt,name=asked,proto3" json:"asked,omitempty"`
 	// The child answers too, and the more careful answer holds.
-	ChildAnswers  bool `protobuf:"varint,4,opt,name=child_answers,json=childAnswers,proto3" json:"child_answers,omitempty"`
+	ChildAnswers bool `protobuf:"varint,4,opt,name=child_answers,json=childAnswers,proto3" json:"child_answers,omitempty"`
+	// For how many children of this level the permission that holds is open once they answer too, until they have; 0 where they do already. Not read when saving.
+	ChildOpen     int32 `protobuf:"varint,5,opt,name=child_open,json=childOpen,proto3" json:"child_open,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -97,6 +99,13 @@ func (x *PermissionLevel) GetChildAnswers() bool {
 		return x.ChildAnswers
 	}
 	return false
+}
+
+func (x *PermissionLevel) GetChildOpen() int32 {
+	if x != nil {
+		return x.ChildOpen
+	}
+	return 0
 }
 
 // Something the school asks.
@@ -2021,12 +2030,14 @@ var File_schulkern_core_v1_permissions_proto protoreflect.FileDescriptor
 
 const file_schulkern_core_v1_permissions_proto_rawDesc = "" +
 	"\n" +
-	"#schulkern/core/v1/permissions.proto\x12\x11schulkern.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a#schulkern/core/v1/family_form.proto\"{\n" +
+	"#schulkern/core/v1/permissions.proto\x12\x11schulkern.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a#schulkern/core/v1/family_form.proto\"\x9a\x01\n" +
 	"\x0fPermissionLevel\x12\x19\n" +
 	"\blevel_id\x18\x01 \x01(\tR\alevelId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
 	"\x05asked\x18\x03 \x01(\bR\x05asked\x12#\n" +
-	"\rchild_answers\x18\x04 \x01(\bR\fchildAnswers\"\x9a\x02\n" +
+	"\rchild_answers\x18\x04 \x01(\bR\fchildAnswers\x12\x1d\n" +
+	"\n" +
+	"child_open\x18\x05 \x01(\x05R\tchildOpen\"\x9a\x02\n" +
 	"\x0fPermissionTopic\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +

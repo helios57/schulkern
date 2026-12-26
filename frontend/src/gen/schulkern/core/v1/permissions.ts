@@ -29,6 +29,8 @@ export interface PermissionLevel {
   asked: boolean;
   /** The child answers too, and the more careful answer holds. */
   childAnswers: boolean;
+  /** For how many children of this level the permission that holds is open once they answer too, until they have; 0 where they do already. Not read when saving. */
+  childOpen: number;
 }
 
 /** Something the school asks. */
@@ -352,7 +354,7 @@ export interface PermissionsChanged {
 }
 
 function createBasePermissionLevel(): PermissionLevel {
-  return { levelId: "", name: "", asked: false, childAnswers: false };
+  return { levelId: "", name: "", asked: false, childAnswers: false, childOpen: 0 };
 }
 
 export const PermissionLevel: MessageFns<PermissionLevel> = {
@@ -368,6 +370,9 @@ export const PermissionLevel: MessageFns<PermissionLevel> = {
     }
     if (message.childAnswers !== false) {
       writer.uint32(32).bool(message.childAnswers);
+    }
+    if (message.childOpen !== 0) {
+      writer.uint32(40).int32(message.childOpen);
     }
     return writer;
   },
@@ -417,6 +422,14 @@ export const PermissionLevel: MessageFns<PermissionLevel> = {
             message.childAnswers = reader.bool();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.childOpen = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -443,6 +456,11 @@ export const PermissionLevel: MessageFns<PermissionLevel> = {
         : isSet(object.child_answers)
         ? globalThis.Boolean(object.child_answers)
         : false,
+      childOpen: isSet(object.childOpen)
+        ? globalThis.Number(object.childOpen)
+        : isSet(object.child_open)
+        ? globalThis.Number(object.child_open)
+        : 0,
     };
   },
 
@@ -460,6 +478,9 @@ export const PermissionLevel: MessageFns<PermissionLevel> = {
     if (message.childAnswers !== false) {
       obj.childAnswers = message.childAnswers;
     }
+    if (message.childOpen !== 0) {
+      obj.childOpen = Math.round(message.childOpen);
+    }
     return obj;
   },
 
@@ -472,6 +493,7 @@ export const PermissionLevel: MessageFns<PermissionLevel> = {
     message.name = object.name ?? "";
     message.asked = object.asked ?? false;
     message.childAnswers = object.childAnswers ?? false;
+    message.childOpen = object.childOpen ?? 0;
     return message;
   },
 };

@@ -52,6 +52,8 @@ message PermissionLevel {
   bool asked = 3;
   // The child answers too, and the more careful answer holds.
   bool child_answers = 4;
+  // For how many children of this level the permission that holds is open once they answer too, until they have; 0 where they do already. Not read when saving.
+  int32 child_open = 5;
 }
 
 // Something the school asks.

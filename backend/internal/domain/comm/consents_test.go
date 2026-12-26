@@ -839,6 +839,35 @@ func TestConsents_publicEndsWithoutANo(t *testing.T) {
 	}
 }
 
+// UJ-04.E55: another text also ends a yes while the child has not answered yet, and the child's own; whoever has left hears nothing.
+func TestConsents_anotherTextWhereTheChildAnswers(t *testing.T) {
+	s := newSite(t)
+	s.authority()
+	norah, leo := s.norah(), s.student("Leo", "Keller")
+	s.exec(`INSERT INTO permission_levels (topic_id, level_id, asked, child_answers) SELECT topic_id, student_level_id($1::uuid, $2::date, $2::date), true, true FROM permission_topics WHERE reach = 'CLASS'`,
+		norah, s.clock.Now().Format(time.DateOnly))
+	s.exec(`INSERT INTO photo_consents (student_id, reach, user_id, granted, text_version, decided_at) SELECT x, 'CLASS', $2::uuid, true, 1, $3 FROM unnest($1::uuid[]) x`, []string{norah, leo}, s.user(mirjam), s.clock.Now())
+	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), $2::date) WHERE student_id = $1::uuid`, leo, s.clock.Now().Format(time.DateOnly))
+	settings, err := s.settings.GetCommSettings(s.as(karin), &commv1.GetCommSettingsRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings.Settings.PhotoAudiences[0].Description = "Etwas anderes"
+	save := func(end bool) (int32, error) {
+		out, err := s.settings.SaveCommSettings(s.as(karin), &commv1.SaveCommSettingsRequest{IdempotencyKey: key(), Settings: settings.Settings, EndConsents: end})
+		return out.GetEnding(), err
+	}
+	if n, err := save(false); err != nil || n != 1 {
+		t.Fatalf("%d children, %v, want Norah alone", n, err)
+	}
+	if _, err := save(true); err != nil {
+		t.Fatal(err)
+	}
+	s.run()
+	s.eq("her mother and she", get[string](s, `SELECT string_agg(kind, ' ' ORDER BY kind) FROM notifications WHERE subject_id = $1::uuid`, norah), "comm.photo_consent_again permissions.missing")
+	s.eq("nobody for Leo", get[string](s, `SELECT count(*)::text FROM notifications WHERE subject_id = $1::uuid`, leo), "0")
+}
+
 // UJ-04.S55: the office enters what a guardian signed on paper, for her alone, with a note, and everybody concerned is told.
 func TestConsents_paper(t *testing.T) {
 	s := newSite(t)
@@ -870,6 +899,21 @@ func TestConsents_paper(t *testing.T) {
 	if n := get[int](s, `SELECT count(*)::int FROM processed_commands WHERE position(convert_to('Ordner', 'UTF8') in response) > 0`); n != 0 {
 		t.Error("the note is kept for a retry")
 	}
+	// Never for a child of her own, whoever signed it, and for none who has left.
+	link := get[string](s, `WITH g AS (INSERT INTO guardians (user_id, created_at, updated_at) VALUES ($2::uuid, $3, $3) RETURNING guardian_id)
+		INSERT INTO student_guardians (student_id, guardian_id, custody, academic_view, billing, pickup, consent_authority, info_only, valid_period)
+		SELECT $1::uuid, guardian_id, true, true, false, false, true, false, '[2026-08-01,)' FROM g RETURNING guardian_id::text`, mael, s.user(andrea), s.clock.Now())
+	for _, id := range []string{mael, strings.ToUpper(mael)} {
+		req := s.photoRequest(id, forClass, false)
+		req.GuardianUserId, req.Note = strings.ToUpper(s.user(reto)), "Papier"
+		_, err := s.consents.SetPhotoConsent(s.as(andrea), req)
+		s.want("her own child", err, codes.PermissionDenied, "student")
+	}
+	s.exec(`DELETE FROM student_guardians WHERE guardian_id = $1::uuid`, link)
+	period := get[string](s, `SELECT active_period::text FROM student_enrollments WHERE student_id = $1::uuid`, mael)
+	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), $2::date) WHERE student_id = $1::uuid`, mael, s.clock.Now().Format(time.DateOnly))
+	s.want("a child who has left", enter(andrea, s.user(reto), "Papier", false), codes.PermissionDenied, "student")
+	s.exec(`UPDATE student_enrollments SET active_period = $2::daterange WHERE student_id = $1::uuid`, mael, period)
 	// The same for a form.
 	a := s.publish(karin, s.theatreFor("3./4. Klasse"))
 	_, err := s.consents.AnswerConsent(s.as(andrea), &commv1.AnswerConsentRequest{IdempotencyKey: key(), AnnouncementId: a.Id, StudentId: mael, Agrees: false, Version: 1, GuardianUserId: s.user(sandra), Note: "Telefon"})

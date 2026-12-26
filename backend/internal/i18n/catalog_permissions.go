@@ -12,6 +12,8 @@ const (
 	NoticePermissionHolds      Key = "notice.permissions.holds"
 	NoticePermissionOwn        Key = "notice.permissions.own"
 	NoticePermissionAgain      Key = "notice.permissions.again"
+	NoticePermissionChild      Key = "notice.permissions.child"
+	NoticePermissionMissing    Key = "notice.permissions.missing"
 	PermissionPhotos           Key = "permissions.photos"
 	PermissionOpen             Key = "permissions.open"
 	AllowedTitle               Key = "allowed.title"
@@ -38,6 +40,8 @@ func permissionCatalogs() map[Locale]map[Key]string {
 			NoticePermissionHolds:      "Die Antwort für {student} zu «{topic}» gilt jetzt: {answer}.",
 			NoticePermissionOwn:        "Deine Antwort zu «{topic}» gilt jetzt: {answer}.",
 			NoticePermissionAgain:      "Die Schule fragt zu «{topic}» etwas Neues. Bitte antworte für {student} noch einmal.",
+			NoticePermissionChild:      "Die Schule fragt zu «{topic}» neu auch {student} selbst. Es ist erst wieder erlaubt, wenn auch diese Antwort da ist.",
+			NoticePermissionMissing:    "Die Schule fragt dich zu «{topic}». Deine Antwort fehlt noch.",
 			PermissionPhotos:           "Fotos und Videos: {audience}",
 			PermissionOpen:             "noch nicht beantwortet",
 			AllowedTitle:               "Was ist erlaubt",
@@ -60,6 +64,8 @@ func permissionCatalogs() map[Locale]map[Key]string {
 			NoticePermissionHolds:      "La réponse pour {student} à «{topic}» est maintenant valable: {answer}.",
 			NoticePermissionOwn:        "Ta réponse à «{topic}» est maintenant valable: {answer}.",
 			NoticePermissionAgain:      "L'école pose une nouvelle question pour «{topic}». Merci de répondre encore une fois pour {student}.",
+			NoticePermissionChild:      "L'école demande désormais aussi l'avis de {student} pour «{topic}». Ce n'est de nouveau autorisé qu'avec cette réponse.",
+			NoticePermissionMissing:    "L'école te pose une question sur «{topic}». Ta réponse manque encore.",
 			PermissionPhotos:           "Photos et vidéos: {audience}",
 			PermissionOpen:             "pas encore de réponse",
 			AllowedTitle:               "Ce qui est autorisé",
@@ -82,6 +88,8 @@ func permissionCatalogs() map[Locale]map[Key]string {
 			NoticePermissionHolds:      "La risposta per {student} a «{topic}» ora vale: {answer}.",
 			NoticePermissionOwn:        "La tua risposta a «{topic}» ora vale: {answer}.",
 			NoticePermissionAgain:      "La scuola pone una nuova domanda per «{topic}». Per favore rispondi ancora una volta per {student}.",
+			NoticePermissionChild:      "Per «{topic}» la scuola ora chiede anche a {student}. È di nuovo permesso solo quando arriva anche questa risposta.",
+			NoticePermissionMissing:    "La scuola ti chiede qualcosa su «{topic}». Manca ancora la tua risposta.",
 			PermissionPhotos:           "Foto e video: {audience}",
 			PermissionOpen:             "non ancora risposto",
 			AllowedTitle:               "Che cosa è permesso",
@@ -104,6 +112,8 @@ func permissionCatalogs() map[Locale]map[Key]string {
 			NoticePermissionHolds:      "The answer about “{topic}” for {student} now holds: {answer}.",
 			NoticePermissionOwn:        "Your answer about “{topic}” now holds: {answer}.",
 			NoticePermissionAgain:      "The school asks something new about “{topic}”. Please answer again for {student}.",
+			NoticePermissionChild:      "The school now asks {student} about “{topic}” too. It is allowed again only once this answer is there as well.",
+			NoticePermissionMissing:    "The school asks you about “{topic}”. Your answer is still missing.",
 			PermissionPhotos:           "Photos and videos: {audience}",
 			PermissionOpen:             "not answered yet",
 			AllowedTitle:               "What is allowed",

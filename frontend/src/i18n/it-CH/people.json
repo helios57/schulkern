@@ -1468,6 +1468,7 @@
   "trail.change.mealMonthWaived": "Mensa {month}, forfait non fatturato ({amount})",
   "trail.action.LUNCH_WEEK_PRINTED": "Settimana del pranzo stampata",
   "trail.action.FAMILY_FORM_CHANGED": "Modulo delle famiglie",
+  "trail.action.PERMISSION_ANSWER_TAKEN": "Risposta a un'autorizzazione ripresa",
   "trail.action.FAMILY_FORM_ANSWER_TAKEN": "Dato del modulo ripreso",
   "palette.0": "Nessun colore",
   "palette.1": "Rosso",

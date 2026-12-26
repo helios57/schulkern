@@ -1468,6 +1468,7 @@
   "trail.change.mealMonthWaived": "Mittagstisch {month}, Pauschale nicht verrechnet ({amount})",
   "trail.action.LUNCH_WEEK_PRINTED": "Wochenübersicht des Mittagessens gedruckt",
   "trail.action.FAMILY_FORM_CHANGED": "Formular der Familien",
+  "trail.action.PERMISSION_ANSWER_TAKEN": "Antwort zu einer Einwilligung übernommen",
   "trail.action.FAMILY_FORM_ANSWER_TAKEN": "Angabe aus dem Formular übernommen",
   "palette.0": "Keine Farbe",
   "palette.1": "Rot",

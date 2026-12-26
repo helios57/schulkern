@@ -2,6 +2,7 @@ package comm
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/permissions"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -176,11 +178,24 @@ func (s SettingsService) SaveCommSettings(ctx context.Context, req *commv1.SaveC
 				renewed = append(renewed, a.reach)
 			}
 		}
-		asked, err := consentsTo(ctx, tx, now, renewed)
+		ending := map[string][]string{} // the children whose consents end, by the topic of the audience
+		children := []string{}
+		for _, reach := range renewed {
+			topic, err := permissions.PhotoTopic(ctx, tx, reach)
+			if err != nil {
+				return err
+			}
+			if ending[topic], err = permissions.Ending(ctx, tx, now, topic); err != nil {
+				return err
+			}
+			children = append(children, ending[topic]...)
+		}
+		asked, err := consenting(ctx, tx, now, children)
 		if err != nil {
 			return err
 		}
-		if out.Ending = childrenOf(asked); out.Ending > 0 && !req.GetEndConsents() {
+		slices.Sort(children)
+		if out.Ending = int32(len(slices.Compact(children))); out.Ending > 0 && !req.GetEndConsents() {
 			return errAsk
 		}
 		out.Ending = 0
@@ -213,6 +228,11 @@ func (s SettingsService) SaveCommSettings(ctx context.Context, req *commv1.SaveC
 		if err := send(ctx, tx, now, p.UserID, KindPhotoAsk, audit.SchoolID, notify.Params{}, asked); err != nil {
 			return err
 		}
+		for _, topic := range slices.Sorted(maps.Keys(ending)) {
+			if err := permissions.AskChildren(ctx, tx, now, p.UserID, topic, ending[topic]); err != nil {
+				return err
+			}
+		}
 		if old.phoneList && (!next.phoneList || next.phonePer != old.phonePer) {
 			// The list is over or for other readers, and so is every release: the parents are told and asked again.
 			if err := stopPhones(ctx, tx, now, p.UserID); err != nil {
@@ -237,21 +257,6 @@ func (s SettingsService) SaveCommSettings(ctx context.Context, req *commv1.SaveC
 		r, err := readRules(ctx, tx, "")
 		out.Settings = r.wire()
 		return err
-	})
-}
-
-// consentsTo are the guardians who may consent for the children with a photo consent for one of the audiences, or with one that waits for the office.
-func consentsTo(ctx context.Context, tx pgx.Tx, now time.Time, audiences []string) ([]recipient, error) {
-	rows, err := tx.Query(ctx, `
-		SELECT DISTINCT g.user_id::text, sg.student_id::text FROM student_guardians sg JOIN guardians g USING (guardian_id)
-		WHERE sg.valid_period @> $1::date AND may_consent(g.user_id, sg.student_id, $1::date)
-		  AND EXISTS (SELECT 1 FROM unnest($2::text[]) r WHERE photo_consent(sg.student_id, r, $1::date)
-		       OR EXISTS (SELECT 1 FROM permission_waiting($1::date) q JOIN permission_topics t USING (topic_id) WHERE q.student_id = sg.student_id AND t.reach = r AND q.choice > 0)) ORDER BY 2, 1`, iso(dayOf(now)), audiences)
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (x recipient, err error) {
-		return x, r.Scan(&x.user, &x.student)
 	})
 }
 

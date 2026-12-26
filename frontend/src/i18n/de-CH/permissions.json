@@ -75,6 +75,8 @@
   "settings.levels": "Stufen",
   "settings.asked": "Auf dieser Stufe fragen",
   "settings.child": "Das Kind antwortet auch",
+  "settings.child.opens": "Dadurch sind {n} Einwilligungen wieder offen, bis die Kinder selbst geantwortet haben. Die Kinder und ihre Eltern bekommen eine Mitteilung.",
+  "settings.child.opens.one": "Dadurch ist eine Einwilligung wieder offen, bis das Kind selbst geantwortet hat. Das Kind und seine Eltern bekommen eine Mitteilung.",
   "settings.again": "Alle Familien noch einmal fragen",
   "settings.add": "Einwilligung hinzufügen",
   "settings.edit.of": "{name} ändern",

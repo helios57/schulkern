@@ -63,10 +63,10 @@ func (s *Service) ExportAllowed(req *corev1.ExportAllowedRequest, stream grpc.Se
 func chosen(field string, ids []string) (map[string]bool, error) {
 	out := map[string]bool{}
 	for _, id := range ids {
-		if !command.IsUUID(id) {
+		if id = command.Canonical(id); id == "" {
 			return nil, command.Invalid(field)
 		}
-		out[strings.ToLower(id)] = true
+		out[id] = true
 	}
 	if len(out) == 0 || len(out) > maxPrinted {
 		return nil, command.Invalid(field)

@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/helios57/schulkern/backend/internal/core/attending"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/people"
@@ -26,12 +27,13 @@ func (s *Service) ListAllowed(ctx context.Context, req *corev1.ListAllowedReques
 	if err != nil {
 		return nil, err
 	}
-	if one := req.GetStudentId(); one != "" && !command.IsUUID(one) {
+	one := command.Canonical(req.GetStudentId())
+	if one == "" && req.GetStudentId() != "" {
 		return nil, command.Invalid("student_id")
 	}
 	out := &corev1.ListAllowedResponse{MayTakeOver: p.Roles&authz.Office != 0}
 	return out, s.run.Read(ctx, "listing what is allowed", func(tx pgx.Tx, now time.Time) error {
-		return list(ctx, tx, now, p, req.GetStudentId(), out)
+		return list(ctx, tx, now, p, one, out)
 	})
 }
 
@@ -40,6 +42,20 @@ func list(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, on
 	here, _, err := people.WhoIsHere(ctx, tx, today)
 	if err != nil {
 		return err
+	}
+	if p.Roles&authz.Office != 0 {
+		// Their families answer already, and the office takes it over.
+		coming, err := attending.Coming(ctx, tx, today)
+		if err != nil {
+			return err
+		}
+		later, err := people.ListedOn(ctx, tx, coming)
+		if err != nil {
+			return err
+		}
+		for _, x := range later {
+			here = append(here, people.Pupil{ListedStudent: x, Day: coming[x.ID]})
+		}
 	}
 	own, err := people.OwnChildren(ctx, tx, today, p.UserID)
 	if err != nil {
@@ -159,10 +175,9 @@ func (s *Service) TakeOverPermissions(ctx context.Context, req *corev1.TakeOverP
 	}
 	ids := slices.Clone(req.GetRequestIds())
 	for i, id := range ids {
-		if !command.IsUUID(id) {
+		if ids[i] = command.Canonical(id); ids[i] == "" {
 			return nil, command.Invalid("request_ids")
 		}
-		ids[i] = strings.ToLower(id)
 	}
 	slices.Sort(ids)
 	ids = slices.Compact(ids)
