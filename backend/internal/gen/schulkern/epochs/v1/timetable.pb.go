@@ -1166,7 +1166,9 @@ func (*GetTimetableSettingsRequest) Descriptor() ([]byte, []int) {
 type GetTimetableSettingsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Students and guardians see the timetable of all offerings (the default).
-	Families      bool `protobuf:"varint,1,opt,name=families,proto3" json:"families,omitempty"`
+	Families bool `protobuf:"varint,1,opt,name=families,proto3" json:"families,omitempty"`
+	// The school's own name of the *Modulform Blockzeit* (kind `STUDY_TIME`), the same in every language; empty is the built-in one.
+	StudyTimeName string `protobuf:"bytes,2,opt,name=study_time_name,json=studyTimeName,proto3" json:"study_time_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1208,13 +1210,23 @@ func (x *GetTimetableSettingsResponse) GetFamilies() bool {
 	return false
 }
 
-// Changes the setting.
+func (x *GetTimetableSettingsResponse) GetStudyTimeName() string {
+	if x != nil {
+		return x.StudyTimeName
+	}
+	return ""
+}
+
+// Changes one of the two settings.
 type SaveTimetableSettingsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// Whether students and guardians see the timetable.
-	Families      bool `protobuf:"varint,2,opt,name=families,proto3" json:"families,omitempty"`
+	Families bool `protobuf:"varint,2,opt,name=families,proto3" json:"families,omitempty"`
+	// The own name of the *Modulform Blockzeit*, at most 30 characters, empty for the built-in one. A request that names it changes only the
+	// name and leaves `families` as it is.
+	StudyTimeName *string `protobuf:"bytes,3,opt,name=study_time_name,json=studyTimeName,proto3,oneof" json:"study_time_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1263,11 +1275,20 @@ func (x *SaveTimetableSettingsRequest) GetFamilies() bool {
 	return false
 }
 
+func (x *SaveTimetableSettingsRequest) GetStudyTimeName() string {
+	if x != nil && x.StudyTimeName != nil {
+		return *x.StudyTimeName
+	}
+	return ""
+}
+
 // The setting as saved.
 type SaveTimetableSettingsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Whether students and guardians see the timetable.
-	Families      bool `protobuf:"varint,1,opt,name=families,proto3" json:"families,omitempty"`
+	Families bool `protobuf:"varint,1,opt,name=families,proto3" json:"families,omitempty"`
+	// The own name of the *Modulform Blockzeit*, empty for the built-in one.
+	StudyTimeName string `protobuf:"bytes,2,opt,name=study_time_name,json=studyTimeName,proto3" json:"study_time_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1309,7 +1330,14 @@ func (x *SaveTimetableSettingsResponse) GetFamilies() bool {
 	return false
 }
 
-// The live event of a changed setting (scope school).
+func (x *SaveTimetableSettingsResponse) GetStudyTimeName() string {
+	if x != nil {
+		return x.StudyTimeName
+	}
+	return ""
+}
+
+// The live event of a changed setting (scope school). The new name of the *Modulform Blockzeit* comes with WhoAmI.
 type TimetableSettingsChanged struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Whether students and guardians see the timetable now.
@@ -1448,14 +1476,18 @@ const file_schulkern_epochs_v1_timetable_proto_rawDesc = "" +
 	"\tFreePlace\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"\x1d\n" +
-	"\x1bGetTimetableSettingsRequest\":\n" +
+	"\x1bGetTimetableSettingsRequest\"b\n" +
 	"\x1cGetTimetableSettingsResponse\x12\x1a\n" +
-	"\bfamilies\x18\x01 \x01(\bR\bfamilies\"c\n" +
+	"\bfamilies\x18\x01 \x01(\bR\bfamilies\x12&\n" +
+	"\x0fstudy_time_name\x18\x02 \x01(\tR\rstudyTimeName\"\xa4\x01\n" +
 	"\x1cSaveTimetableSettingsRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1a\n" +
-	"\bfamilies\x18\x02 \x01(\bR\bfamilies\";\n" +
+	"\bfamilies\x18\x02 \x01(\bR\bfamilies\x12+\n" +
+	"\x0fstudy_time_name\x18\x03 \x01(\tH\x00R\rstudyTimeName\x88\x01\x01B\x12\n" +
+	"\x10_study_time_name\"c\n" +
 	"\x1dSaveTimetableSettingsResponse\x12\x1a\n" +
-	"\bfamilies\x18\x01 \x01(\bR\bfamilies\"6\n" +
+	"\bfamilies\x18\x01 \x01(\bR\bfamilies\x12&\n" +
+	"\x0fstudy_time_name\x18\x02 \x01(\tR\rstudyTimeName\"6\n" +
 	"\x18TimetableSettingsChanged\x12\x1a\n" +
 	"\bfamilies\x18\x01 \x01(\bR\bfamilies2\xe0\x05\n" +
 	"\x10TimetableService\x12c\n" +
@@ -1558,6 +1590,7 @@ func file_schulkern_epochs_v1_timetable_proto_init() {
 	file_schulkern_epochs_v1_timetable_proto_msgTypes[0].OneofWrappers = []any{}
 	file_schulkern_epochs_v1_timetable_proto_msgTypes[4].OneofWrappers = []any{}
 	file_schulkern_epochs_v1_timetable_proto_msgTypes[9].OneofWrappers = []any{}
+	file_schulkern_epochs_v1_timetable_proto_msgTypes[18].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

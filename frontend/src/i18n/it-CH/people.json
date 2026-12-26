@@ -1251,6 +1251,7 @@
   "audit.offeringType.text.off": "senza testo personale del bambino",
   "audit.timetable.on": "Offerte per fascia oraria: mostrate a bambini e genitori",
   "audit.timetable.off": "Offerte per fascia oraria: nascoste a bambini e genitori",
+  "audit.studyTimeName": "Forma di modulo «Tempo di blocco»: nome {before} → {after}",
   "audit.loginReads.on": "Accessi: visualizzazione e stampa sono nel registro",
   "audit.loginReads.off": "Accessi: visualizzazione e stampa non sono nel registro",
   "audit.enrol.student.on": "{level}: il bambino si iscrive da sé",

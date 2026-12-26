@@ -326,7 +326,11 @@ func (o *PlanOverviewService) weeks(ctx context.Context, p session.Principal, no
 	if err != nil {
 		return nil, err
 	}
-	pc := printouts.Context{Locale: i18n.Parse(tag), Coaching: coaching}
+	own, err := printouts.StudyTimeName(ctx, s.pool)
+	if err != nil {
+		return nil, err
+	}
+	pc := printouts.Context{Locale: i18n.Parse(tag), StudyTime: own, Coaching: coaching}
 	out := map[string]*epochsv1.PlanOverviewWeek{}
 	for _, v := range views {
 		out[v.StudentId] = pc.PlanOverview(v, there(v.StudentId), parts, func(w *epochsv1.GridWindow) bool {

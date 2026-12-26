@@ -233,6 +233,8 @@
     } @else {
       <p class="sk-sm sk-muted" data-e2e="cp.none">{{ i18n.t('plan.cp.none') }}</p>
     }
-    <p class="sk-xs sk-muted sk-m0" data-e2e="cp.hint">{{ i18n.t('plan.cp.hint') }}</p>
+    <p class="sk-xs sk-muted sk-m0" data-e2e="cp.hint">
+      {{ i18n.t('plan.cp.hint', { study: i18n.t('modules.kind.studyTime') }) }}
+    </p>
   </section>
 }

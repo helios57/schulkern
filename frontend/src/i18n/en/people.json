@@ -1251,6 +1251,7 @@
   "audit.offeringType.text.off": "without a text of the child",
   "audit.timetable.on": "Offerings by time window: shown to children and parents",
   "audit.timetable.off": "Offerings by time window: hidden from children and parents",
+  "audit.studyTimeName": "Module form “Block time”: name {before} → {after}",
   "audit.loginReads.on": "Logins: uncovering and printing are in the log",
   "audit.loginReads.off": "Logins: uncovering and printing are not in the log",
   "audit.enrol.student.on": "{level}: the child enrols personally",

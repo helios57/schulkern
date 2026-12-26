@@ -227,6 +227,29 @@ func TestTimetable(t *testing.T) {
 		t.Errorf("on again: %v", err)
 	}
 	refused("a malformed key", codes.InvalidArgument, "idempotency_key", func() error { return second(save("x", true)) })
+	// The school's own name of the Modulform Blockzeit (UJ-17.S182): it leaves the other setting alone, and the other one leaves it alone.
+	named := func(name string) (*epochsv1.SaveTimetableSettingsResponse, error) {
+		return svc.SaveTimetableSettings(admin, &epochsv1.SaveTimetableSettingsRequest{IdempotencyKey: key(), StudyTimeName: &name})
+	}
+	for range 2 {
+		if got, err := named("  Atelier  zeit "); err != nil || got.StudyTimeName != "Atelier zeit" || !got.Families {
+			t.Fatalf("the own name: %v %v", got, err)
+		}
+	}
+	if got, err := save(key(), false); err != nil || got.StudyTimeName != "Atelier zeit" || got.Families {
+		t.Errorf("the other setting: %v %v", got, err)
+	}
+	if got, err := svc.GetTimetableSettings(admin, &epochsv1.GetTimetableSettingsRequest{}); err != nil || got.StudyTimeName != "Atelier zeit" || got.Families {
+		t.Errorf("as stored: %v %v", got, err)
+	}
+	refused("31 characters", codes.InvalidArgument, "study_time_name", func() error { return second(named(strings.Repeat("ü", 31))) })
+	refused("a control character", codes.InvalidArgument, "study_time_name", func() error { return second(named("Atelier\x1fzeit")) })
+	if got, err := named(""); err != nil || got.StudyTimeName != "" || got.Families {
+		t.Errorf("the built-in name again: %v %v", got, err)
+	}
+	if n := s.id(`SELECT string_agg(coalesce(before_value, '') || '>' || coalesce(after_value, ''), ' ' ORDER BY at, entry_id) FROM admin_audit_log WHERE field = 'epoch_study_time_name'`); n != ">Atelier zeit Atelier zeit>" {
+		t.Errorf("audit rows of the name: %q", n)
+	}
 	refused("no session, setting", codes.Unauthenticated, "", func() error {
 		return second(svc.SaveTimetableSettings(context.Background(), &epochsv1.SaveTimetableSettingsRequest{IdempotencyKey: key()}))
 	})

@@ -5,6 +5,7 @@ import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
 import {
   GetTimetableRequest,
   GetTimetableResponse,
+  GetTimetableSettingsResponse,
   ListFreeStudentsResponse,
   TimetableParticipant,
   TimetableServiceDefinition,
@@ -66,8 +67,24 @@ export class TimetableApi {
 
   /** Whether students and guardians see the timetable. */
   async families(): Promise<boolean> {
-    return (await firstValueFrom(this.transport.request(this.service, this.service.methods.getTimetableSettings, {})))
-      .families;
+    return (await this.settings()).families;
+  }
+
+  /** The two settings of the school: who sees the timetable, and its own name of the *Modulform Blockzeit*. */
+  settings(): Promise<GetTimetableSettingsResponse> {
+    return firstValueFrom(this.transport.request(this.service, this.service.methods.getTimetableSettings, {}));
+  }
+
+  /** Saves the own name ("" for the built-in one) and returns it as saved. */
+  async saveStudyTimeName(idempotencyKey: string, studyTimeName: string): Promise<string> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.saveTimetableSettings, {
+        idempotencyKey,
+        families: false,
+        studyTimeName,
+      }),
+    );
+    return answer.studyTimeName;
   }
 
   async saveFamilies(idempotencyKey: string, families: boolean): Promise<boolean> {

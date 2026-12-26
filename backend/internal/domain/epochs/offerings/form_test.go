@@ -216,6 +216,34 @@ func TestForm_withEnrolments(t *testing.T) {
 	}
 }
 
+// Issue #517, REQ-CUST-ACAD-039: a notice names the Modulform Blockzeit as the school calls it on that day.
+func TestForm_theNoticeSaysTheSchoolsOwnName(t *testing.T) {
+	s := newFormSite(t)
+	o, err := s.create(&epochsv1.OfferingFields{Kind: study, Weekday: 1, FirstWindow: 1, LastWindow: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.exec(`UPDATE module_offerings SET status = 'RELEASED', released_at = '2026-10-01T10:00:00Z' WHERE offering_id = $1::uuid`, o.Id)
+	s.exec(`INSERT INTO epoch_timetable_settings (study_time_name) VALUES ('Atelierzeit')`)
+	s.enrol(s.id(`SELECT student_id::text FROM students ORDER BY student_id LIMIT 1`), s.epoch, o.Id, "CONFIRMED")
+	if _, err := s.change(o, func(f *epochsv1.OfferingFields) { f.Kind, f.WorkloadTenths = guided, 10 }, &epochsv1.UpdateOfferingRequest{}); err != nil {
+		t.Fatal(err)
+	}
+	var payload []byte
+	if err := s.pool.QueryRow(context.Background(), `SELECT payload FROM notifications WHERE kind = $1 LIMIT 1`, offerings.KindOfferingChanged).Scan(&payload); err != nil {
+		t.Fatal(err)
+	}
+	params, err := notify.ParseParams(payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range []i18n.Locale{i18n.DeCH, i18n.En} {
+		if text := offerings.Renderers()[offerings.KindOfferingChanged].Render(l, notify.View{Params: params}).What; !strings.Contains(text, "Atelierzeit") {
+			t.Errorf("%v: %q", l, text)
+		}
+	}
+}
+
 // REQ-CUST-ACAD-088: a changed module leaves an offering with a form of its own alone; a copy beside it keeps the form, one into another
 // epoch takes the module's again; an epoch that has ended keeps what was held (E107).
 func TestForm_theModuleIsOnlyTheTemplate(t *testing.T) {

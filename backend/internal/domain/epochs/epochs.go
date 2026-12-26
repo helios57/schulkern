@@ -10,6 +10,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/calendar"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/completions"
@@ -21,6 +22,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/printouts"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/reports"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/surveys"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -116,6 +118,7 @@ func Feature() feature.Feature {
 			if r.People != nil {
 				r.People.SetOfferingTexts(evaluation.OfferingTexts{Table: reports.Overview})
 				r.People.SetGoals(completions.Goals{}) // her week plan can take the goal over as a task
+				r.People.SetStudyTimeName(func(ctx context.Context, db people.Querier) (string, error) { return printouts.StudyTimeName(ctx, db) })
 			}
 			for kind, handler := range evaluationSvc.Jobs() {
 				r.Job(kind, handler)

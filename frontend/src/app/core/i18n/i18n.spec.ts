@@ -63,6 +63,18 @@ describe('I18n', () => {
     expect(i18n.t('shell.role.CARE_STAFF')).toBe(care);
   });
 
+  it("keeps the school's own name of the Modulform Blockzeit beside the names of the roles, until it is emptied", () => {
+    const i18n = TestBed.inject(I18n);
+    const builtin = i18n.t('modules.kind.studyTime');
+    i18n.setStudyTimeName('Atelierzeit');
+    i18n.setRoleNames([{ role: 'CARE_STAFF', name: 'Hort-Team' }]);
+    expect(i18n.t('modules.kind.studyTime')).toBe('Atelierzeit');
+    i18n.setRoleNames([]);
+    expect(i18n.t('modules.kind.studyTime')).toBe('Atelierzeit');
+    i18n.setStudyTimeName('');
+    expect(i18n.t('modules.kind.studyTime')).toBe(builtin);
+  });
+
   it('keeps the old texts until the new locale is loaded', async () => {
     const i18n = TestBed.inject(I18n);
     await i18n.use('de-CH');

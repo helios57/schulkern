@@ -313,5 +313,5 @@
 
 @if (yearShown(); as y) {
   <sk-report-year [report]="y" />
-  <p class="sk-xs sk-muted sk-m0">{{ i18n.t('reports.hint.year') }}</p>
+  <p class="sk-xs sk-muted sk-m0">{{ i18n.t('reports.hint.year', { study: i18n.t('modules.kind.studyTime') }) }}</p>
 }

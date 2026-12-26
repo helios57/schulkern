@@ -30,6 +30,9 @@ export function mirroredLocale(view: Window | null): Locale | undefined {
   }
 }
 
+/** The key of the name of the *Modulform Blockzeit*. */
+const STUDY_TIME = 'modules.kind.studyTime';
+
 /**
  * The translation service: signal-based, with one dictionary per feature and locale that is loaded
  * with the feature (no @angular/localize; the locale can change at runtime). A key is
@@ -94,12 +97,28 @@ export class I18n {
     this.document.documentElement.lang = locale;
   }
 
-  /** The school's own names of the roles (REQ-CUST-GOV-066), by the key of the built-in name; the same in every language. */
+  /** The school's own names (REQ-CUST-GOV-066, REQ-CUST-ACAD-039), by the key of the built-in name; the same in every language. */
   private readonly own = signal<ReadonlyMap<string, string>>(new Map());
 
   /** Sets the school's own names: wherever a role is named (*shell.role.…*), its own name stands instead of the built-in one. */
   setRoleNames(names: readonly { role: string; name: string }[]): void {
-    this.own.set(new Map(names.map((n) => [`shell.role.${n.role}`, n.name])));
+    this.own.update(
+      (own) =>
+        new Map([
+          ...[...own].filter(([key]) => key === STUDY_TIME),
+          ...names.map((n) => [`shell.role.${n.role}`, n.name] as const),
+        ]),
+    );
+  }
+
+  /** Sets the school's own name of the *Modulform Blockzeit*; empty is the built-in one. */
+  setStudyTimeName(name: string): void {
+    this.own.update((own) => {
+      const next = new Map(own);
+      if (name) next.set(STUDY_TIME, name);
+      else next.delete(STUDY_TIME);
+      return next;
+    });
   }
 
   /** The text for a key in the current locale. Reads a signal, so templates follow a locale change. */
@@ -107,7 +126,7 @@ export class I18n {
     return this.own().get(key) ?? this.builtin(key, params);
   }
 
-  /** The text of the dictionary, whatever the school calls a role. */
+  /** The text of the dictionary, whatever the school calls it. */
   builtin(key: I18nKey, params?: Readonly<Record<string, string | number>>): string {
     const dot = key.indexOf('.');
     const text = this.state().features[key.slice(0, dot)]?.[key.slice(dot + 1)];

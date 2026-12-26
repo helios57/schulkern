@@ -194,7 +194,11 @@
       </table>
     }
     <p class="sk-xs sk-muted sk-m0">
-      {{ i18n.t(bySubject() ? 'reports.school.note.subject' : 'reports.school.note.person') }}
+      {{
+        i18n.t(bySubject() ? 'reports.school.note.subject' : 'reports.school.note.person', {
+          study: i18n.t('modules.kind.studyTime'),
+        })
+      }}
     </p>
   </section>
 

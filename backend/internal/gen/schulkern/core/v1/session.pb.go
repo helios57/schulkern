@@ -297,7 +297,9 @@ type WhoAmIResponse struct {
 	// off.
 	YearReports bool `protobuf:"varint,16,opt,name=year_reports,json=yearReports,proto3" json:"year_reports,omitempty"`
 	// The person has the week plans in her menu (feature weekplans): a level of the school works with them, and she makes, reads or has one.
-	WeekPlans     bool `protobuf:"varint,17,opt,name=week_plans,json=weekPlans,proto3" json:"week_plans,omitempty"`
+	WeekPlans bool `protobuf:"varint,17,opt,name=week_plans,json=weekPlans,proto3" json:"week_plans,omitempty"`
+	// The school's own name of the *Modulform Blockzeit* (feature epochs), shown in every language; empty for the built-in one.
+	StudyTimeName string `protobuf:"bytes,18,opt,name=study_time_name,json=studyTimeName,proto3" json:"study_time_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -451,6 +453,13 @@ func (x *WhoAmIResponse) GetWeekPlans() bool {
 	return false
 }
 
+func (x *WhoAmIResponse) GetStudyTimeName() string {
+	if x != nil {
+		return x.StudyTimeName
+	}
+	return ""
+}
+
 // Personal appearance (REQ-CUST-GOV-023): data-scheme, data-contrast and data-text on the root.
 // Stored per person (users.appearance, slice 1C.2); a person who never chose has the defaults:
 // device, normal, 100.
@@ -522,7 +531,7 @@ var File_schulkern_core_v1_session_proto protoreflect.FileDescriptor
 const file_schulkern_core_v1_session_proto_rawDesc = "" +
 	"\n" +
 	"\x1fschulkern/core/v1/session.proto\x12\x11schulkern.core.v1\x1a\x1fschulkern/common/v1/types.proto\x1a schulkern/core/v1/settings.proto\"\x0f\n" +
-	"\rWhoAmIRequest\"\x82\x05\n" +
+	"\rWhoAmIRequest\"\xaa\x05\n" +
 	"\x0eWhoAmIResponse\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1d\n" +
 	"\n" +
@@ -546,7 +555,8 @@ const file_schulkern_core_v1_session_proto_rawDesc = "" +
 	"role_names\x18\x0f \x03(\v2\x1b.schulkern.core.v1.RoleNameR\troleNames\x12!\n" +
 	"\fyear_reports\x18\x10 \x01(\bR\vyearReports\x12\x1d\n" +
 	"\n" +
-	"week_plans\x18\x11 \x01(\bR\tweekPlans\"\x95\x01\n" +
+	"week_plans\x18\x11 \x01(\bR\tweekPlans\x12&\n" +
+	"\x0fstudy_time_name\x18\x12 \x01(\tR\rstudyTimeName\"\x95\x01\n" +
 	"\n" +
 	"Appearance\x121\n" +
 	"\x06scheme\x18\x01 \x01(\x0e2\x19.schulkern.core.v1.SchemeR\x06scheme\x127\n" +

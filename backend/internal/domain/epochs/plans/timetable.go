@@ -9,7 +9,10 @@ import (
 	"context"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
@@ -315,20 +318,35 @@ func (t *TimetableService) ListTimetableParticipants(ctx context.Context, req *e
 	return out, nil
 }
 
-// GetTimetableSettings tells whether students and guardians see the timetable.
+// StudyTimeAuditField is the field of the audit row of the own name of the Modulform Blockzeit, before and after; "" is the built-in one.
+const StudyTimeAuditField = "epoch_study_time_name"
+
+// maxStudyTimeName is how long the own name is at most, as a label of an Art.
+const maxStudyTimeName = 30
+
+// GetTimetableSettings tells whether students and guardians see the timetable, and the school's own name of the Modulform Blockzeit.
 func (t *TimetableService) GetTimetableSettings(ctx context.Context, _ *epochsv1.GetTimetableSettingsRequest) (*epochsv1.GetTimetableSettingsResponse, error) {
 	on, err := familiesSeeTimetable(ctx, t.s.pool)
 	if err != nil {
 		return nil, t.s.done("reading the timetable setting", err)
 	}
-	return &epochsv1.GetTimetableSettingsResponse{Families: on}, nil
+	own, err := printouts.StudyTimeName(ctx, t.s.pool)
+	if err != nil {
+		return nil, t.s.done("reading the name of the study time", err)
+	}
+	return &epochsv1.GetTimetableSettingsResponse{Families: on, StudyTimeName: own}, nil
 }
 
-// SaveTimetableSettings changes the setting (the school admin, authz), once per idempotency key.
+// SaveTimetableSettings changes one of the two settings (the school admin, authz), once per idempotency key: the own name when the request names
+// it, else whether the families see the timetable. INVALID_ARGUMENT study_time_name for a name over 30 characters or with a control character.
 func (t *TimetableService) SaveTimetableSettings(ctx context.Context, req *epochsv1.SaveTimetableSettingsRequest) (*epochsv1.SaveTimetableSettingsResponse, error) {
 	p, err := principal(ctx)
 	if err != nil {
 		return nil, err
+	}
+	name := strings.Join(strings.Fields(req.GetStudyTimeName()), " ")
+	if utf8.RuneCountInString(name) > maxStudyTimeName || strings.ContainsFunc(name, unicode.IsControl) {
+		return nil, status.Error(codes.InvalidArgument, "study_time_name")
 	}
 	out := &epochsv1.SaveTimetableSettingsResponse{}
 	err = t.s.command(ctx, p, req.GetIdempotencyKey(), "SaveTimetableSettings", out, func(tx pgx.Tx, now time.Time) error {
@@ -336,21 +354,29 @@ func (t *TimetableService) SaveTimetableSettings(ctx context.Context, req *epoch
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('epoch_timetable_settings'))`); err != nil {
 			return err
 		}
-		was, err := familiesSeeTimetable(ctx, tx)
-		if err != nil {
+		var err error
+		if out.Families, err = familiesSeeTimetable(ctx, tx); err != nil {
 			return err
 		}
-		out.Families = req.GetFamilies()
-		if was == out.Families {
+		if out.StudyTimeName, err = printouts.StudyTimeName(ctx, tx); err != nil {
+			return err
+		}
+		entry := audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged, SubjectKind: audit.KindSchool, SubjectID: audit.SchoolID}
+		if req.StudyTimeName != nil {
+			entry.Field, entry.Before, entry.After = StudyTimeAuditField, out.StudyTimeName, name
+			out.StudyTimeName = name
+		} else {
+			entry.Field, entry.Before, entry.After = TimetableAuditField, strconv.FormatBool(out.Families), strconv.FormatBool(req.GetFamilies())
+			out.Families = req.GetFamilies()
+		}
+		if entry.Before == entry.After {
 			return nil
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO epoch_timetable_settings (families) VALUES ($1)
-			ON CONFLICT (only_row) DO UPDATE SET families = excluded.families`, out.Families); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO epoch_timetable_settings (families, study_time_name) VALUES ($1, $2)
+			ON CONFLICT (only_row) DO UPDATE SET families = excluded.families, study_time_name = excluded.study_time_name`, out.Families, out.StudyTimeName); err != nil {
 			return err
 		}
-		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged,
-			SubjectKind: audit.KindSchool, SubjectID: audit.SchoolID, Field: TimetableAuditField,
-			Before: strconv.FormatBool(was), After: strconv.FormatBool(out.Families)}); err != nil {
+		if err := audit.Append(ctx, tx, now, entry); err != nil {
 			return err
 		}
 		// A message of one bool always marshals.

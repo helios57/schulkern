@@ -26,6 +26,7 @@ const whoAmI = (features: string[], role = Role.ROLE_GUARDIAN): WhoAmIResponse =
   gradeLabels: [],
   yearReports: false,
   weekPlans: false,
+  studyTimeName: '',
   roleNames: [],
 });
 

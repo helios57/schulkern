@@ -178,7 +178,7 @@ func GroupOverview(c Context, coach *epochsv1.StatisticsCoach, p *epochsv1.Stati
 	}
 	s.feedback(st.Feedback)
 	s.y -= 6
-	s.text("", c.t(i18n.StatisticsNote, nil))
+	s.text("", c.t(i18n.StatisticsNote, map[string]string{"study": c.KindName(epochsv1.ModuleKind_MODULE_KIND_STUDY_TIME)}))
 	return pdf.Compose(s.finish(lh))
 }
 
@@ -233,7 +233,7 @@ func SchoolStatistics(c Context, st *epochsv1.SchoolStatistics, grades []string,
 	case bySubject && len(st.Subjects) > 0:
 		sh.subjectTable(st.Subjects)
 		sh.y -= 6
-		sh.text("", c.t(i18n.StatisticsSubjectNote, nil))
+		sh.text("", c.t(i18n.StatisticsSubjectNote, map[string]string{"study": c.KindName(epochsv1.ModuleKind_MODULE_KIND_STUDY_TIME)}))
 	case !bySubject && len(s.Rows) > 0:
 		sh.people(s.Rows, true, year)
 	default:
@@ -242,7 +242,7 @@ func SchoolStatistics(c Context, st *epochsv1.SchoolStatistics, grades []string,
 	if !bySubject {
 		sh.feedback(s.Feedback)
 		sh.y -= 6
-		sh.text("", c.t(i18n.StatisticsNote, nil))
+		sh.text("", c.t(i18n.StatisticsNote, map[string]string{"study": c.KindName(epochsv1.ModuleKind_MODULE_KIND_STUDY_TIME)}))
 	}
 	return pdf.Compose(sh.finish(lh))
 }

@@ -216,6 +216,19 @@ func tellChanged(ctx context.Context, tx pgx.Tx, b *notify.Batch, now time.Time,
 				return err
 			}
 		}
+		if c.key == "kind" {
+			// The school's own name of the Modulform Blockzeit goes into the notice as it is today; without one the kind stays, and each reader
+			// reads it in her language.
+			own, err := printouts.StudyTimeName(ctx, tx)
+			if err != nil {
+				return err
+			}
+			for _, v := range []*string{&c.old, &c.new} {
+				if own != "" && modules.KindOf(*v) == epochsv1.ModuleKind_MODULE_KIND_STUDY_TIME {
+					*v = own
+				}
+			}
+		}
 		lines = append(lines, strings.Join([]string{c.key, c.old, c.new}, unit))
 	}
 	rows, err := tx.Query(ctx, `
@@ -306,7 +319,9 @@ func changeText(l i18n.Locale, line string) string {
 				return i18n.T(l, i18n.NoticeNoRoom, nil)
 			}
 		case "kind":
-			return printouts.Context{Locale: l}.KindName(modules.KindOf(v))
+			if name := (printouts.Context{Locale: l}).KindName(modules.KindOf(v)); name != "" {
+				return name
+			}
 		case "hours":
 			tenths, _ := strconv.Atoi(v)
 			return hoursText(l, tenths)

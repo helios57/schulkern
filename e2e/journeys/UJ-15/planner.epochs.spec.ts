@@ -69,7 +69,7 @@ test.describe('UJ-15 week planner', () => {
     await expect(w3.getByTestId('plan.option.meta')).toHaveText([
       '1,5 WS · Treffpunkt mit Aufträgen',
       '1 WS · Treffpunkt',
-      'betreut, ohne WS',
+      'Blockzeit, ohne WS',
     ]);
     await expect(option(w3, 'Handarbeit').getByTestId('plan.option.limit')).toHaveText('max. 10 · 8 angefragt');
     await expect(w3.getByRole('radio').last()).toHaveText('Frei lassen');

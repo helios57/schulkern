@@ -23,7 +23,7 @@ export function noHours(kind: ModuleKind | undefined): boolean {
 /** The weekly hours the form offers, in tenths (1, 1,5, 2 and 3 WS). */
 export const WORKLOADS: readonly number[] = [10, 15, 20, 30];
 
-/** The name of a kind. */
+/** The name of a kind; the own name of the school for *Blockzeit* where it has one (I18n.setStudyTimeName). */
 export function kindName(i18n: I18n, kind: ModuleKind): string {
   const k = KINDS.find((x) => x.kind === kind);
   return k ? i18n.t(k.name) : '';

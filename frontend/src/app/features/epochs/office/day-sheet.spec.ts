@@ -151,6 +151,7 @@ describe('the Tagblatt page', () => {
       gradeLabels: [],
       yearReports: false,
       weekPlans: false,
+      studyTimeName: '',
       roleNames: [],
     });
     const fixture = TestBed.createComponent(DaySheetPage);

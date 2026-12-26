@@ -295,7 +295,7 @@ class Component extends DCLogic {
     const longNames = { Mo: 'Montag', Di: 'Dienstag', Mi: 'Mittwoch', Do: 'Donnerstag', Fr: 'Freitag' };
     const times = { Mo: full, Di: full, Mi: short, Do: full, Fr: short };
     dayNames.forEach((d) => times[d].forEach((t, i) => {
-      O.push({ id: 'lern-' + d.toLowerCase() + (i + 1), d: d, w: i + 1, len: 1, title: 'Lernzeit', ws: 0, kind: 'betreut, ohne WS', note: '', noteKind: '', study: true });
+      O.push({ id: 'lern-' + d.toLowerCase() + (i + 1), d: d, w: i + 1, len: 1, title: 'Lernzeit', ws: 0, kind: 'Blockzeit, ohne WS', note: '', noteKind: '', study: true });
     }));
     const byId = {}; O.forEach((o) => { byId[o.id] = o; });
     byId.holz.topic = 'Vogelhaus';

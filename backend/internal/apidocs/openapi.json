@@ -18339,6 +18339,10 @@
             },
             "type": "array"
           },
+          "studyTimeName": {
+            "description": "The school's own name of the *Modulform Blockzeit* (feature epochs), shown in every language; empty for the built-in one.",
+            "type": "string"
+          },
           "today": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "Today in Europe/Zurich on the server's clock: the UI never takes the date from the browser."
@@ -23971,6 +23975,10 @@
           "families": {
             "description": "Students and guardians see the timetable of all offerings (the default).",
             "type": "boolean"
+          },
+          "studyTimeName": {
+            "description": "The school's own name of the *Modulform Blockzeit* (kind `STUDY_TIME`), the same in every language; empty is the built-in one.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -29381,7 +29389,7 @@
         "type": "object"
       },
       "schulkern.epochs.v1.SaveTimetableSettingsRequest": {
-        "description": "Changes the setting.",
+        "description": "Changes one of the two settings.",
         "properties": {
           "families": {
             "description": "Whether students and guardians see the timetable.",
@@ -29389,6 +29397,10 @@
           },
           "idempotencyKey": {
             "description": "A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice.",
+            "type": "string"
+          },
+          "studyTimeName": {
+            "description": "The own name of the *Modulform Blockzeit*, at most 30 characters, empty for the built-in one. A request that names it changes only the name and leaves `families` as it is.",
             "type": "string"
           }
         },
@@ -29400,6 +29412,10 @@
           "families": {
             "description": "Whether students and guardians see the timetable.",
             "type": "boolean"
+          },
+          "studyTimeName": {
+            "description": "The own name of the *Modulform Blockzeit*, empty for the built-in one.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -79528,7 +79544,8 @@
           "content": {
             "application/json": {
               "example": {
-                "families": "\u003ctrue or false: ask the person\u003e"
+                "families": "\u003ctrue or false: ask the person\u003e",
+                "studyTimeName": "\u003cstudy time name\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.SaveTimetableSettingsRequest"

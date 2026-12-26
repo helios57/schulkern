@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -27,8 +29,10 @@ type Context struct {
 	// PrintsTarget has the students of a statistic; false: her target is not printed (UJ-16.S91).
 	PrintsTarget map[string]bool
 	Locale       i18n.Locale
-	School       settings.School
-	ThemeCSS     string
+	// StudyTime is the school's own name of the Modulform Blockzeit (StudyTimeName), "" for the built-in one.
+	StudyTime string
+	School    settings.School
+	ThemeCSS  string
 	// Logo is the school's logo in the letterhead, nil for none (slice 5A.1).
 	Logo image.Image
 	Now  time.Time
@@ -172,5 +176,19 @@ func LoadContext(ctx context.Context, db Loader, userID string, now time.Time) (
 	if err != nil {
 		return Context{}, err
 	}
-	return Context{Locale: i18n.Parse(tag), School: school, ThemeCSS: css, Logo: logo, Now: now}, nil
+	own, err := StudyTimeName(ctx, db)
+	if err != nil {
+		return Context{}, err
+	}
+	return Context{Locale: i18n.Parse(tag), StudyTime: own, School: school, ThemeCSS: css, Logo: logo, Now: now}, nil
+}
+
+// StudyTimeName reads the school's own name of the Modulform Blockzeit, the same in every language, "" for the built-in one (issue #517;
+// REQ-CUST-ACAD-039).
+func StudyTimeName(ctx context.Context, db interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}) (string, error) {
+	var own string
+	err := db.QueryRow(ctx, `SELECT coalesce((SELECT study_time_name FROM epoch_timetable_settings), '')`).Scan(&own)
+	return own, err
 }

@@ -875,6 +875,10 @@ export class AuditText {
     return key ? this.i18n.t(key) : entry.field;
   }
 
+  private ownName(name: string): string {
+    return name ? `«${name}»` : this.i18n.t('people.none');
+  }
+
   /** A change of the school settings, without a person's name. */
   settings(entry: AuditEntry): string {
     if (entry.field === 'api_access') {
@@ -926,6 +930,12 @@ export class AuditText {
     // Wish 356: whether students and guardians see the timetable of all offerings.
     if (entry.field === 'epoch_timetable_families')
       return this.i18n.t(entry.after === 'true' ? 'people.audit.timetable.on' : 'people.audit.timetable.off');
+    // Issue 517: the school's own name of the *Modulform Blockzeit*; empty is the built-in one.
+    if (entry.field === 'epoch_study_time_name')
+      return this.i18n.t('people.audit.studyTimeName', {
+        before: this.ownName(entry.before),
+        after: this.ownName(entry.after),
+      });
     // Issue 398: whether the log of the logins holds uncovering and printing too.
     if (entry.field === 'login_log_reads')
       return this.i18n.t(entry.after === 'true' ? 'people.audit.loginReads.on' : 'people.audit.loginReads.off');

@@ -217,23 +217,32 @@ export interface GetTimetableSettingsRequest {
 export interface GetTimetableSettingsResponse {
   /** Students and guardians see the timetable of all offerings (the default). */
   families: boolean;
+  /** The school's own name of the *Modulform Blockzeit* (kind `STUDY_TIME`), the same in every language; empty is the built-in one. */
+  studyTimeName: string;
 }
 
-/** Changes the setting. */
+/** Changes one of the two settings. */
 export interface SaveTimetableSettingsRequest {
   /** A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice. */
   idempotencyKey: string;
   /** Whether students and guardians see the timetable. */
   families: boolean;
+  /**
+   * The own name of the *Modulform Blockzeit*, at most 30 characters, empty for the built-in one. A request that names it changes only the
+   * name and leaves `families` as it is.
+   */
+  studyTimeName?: string | undefined;
 }
 
 /** The setting as saved. */
 export interface SaveTimetableSettingsResponse {
   /** Whether students and guardians see the timetable. */
   families: boolean;
+  /** The own name of the *Modulform Blockzeit*, empty for the built-in one. */
+  studyTimeName: string;
 }
 
-/** The live event of a changed setting (scope school). */
+/** The live event of a changed setting (scope school). The new name of the *Modulform Blockzeit* comes with WhoAmI. */
 export interface TimetableSettingsChanged {
   /** Whether students and guardians see the timetable now. */
   families: boolean;
@@ -2147,13 +2156,16 @@ export const GetTimetableSettingsRequest: MessageFns<GetTimetableSettingsRequest
 };
 
 function createBaseGetTimetableSettingsResponse(): GetTimetableSettingsResponse {
-  return { families: false };
+  return { families: false, studyTimeName: "" };
 }
 
 export const GetTimetableSettingsResponse: MessageFns<GetTimetableSettingsResponse> = {
   encode(message: GetTimetableSettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.families !== false) {
       writer.uint32(8).bool(message.families);
+    }
+    if (message.studyTimeName !== "") {
+      writer.uint32(18).string(message.studyTimeName);
     }
     return writer;
   },
@@ -2179,6 +2191,14 @@ export const GetTimetableSettingsResponse: MessageFns<GetTimetableSettingsRespon
             message.families = reader.bool();
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studyTimeName = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2192,13 +2212,23 @@ export const GetTimetableSettingsResponse: MessageFns<GetTimetableSettingsRespon
   },
 
   fromJSON(object: any): GetTimetableSettingsResponse {
-    return { families: isSet(object.families) ? globalThis.Boolean(object.families) : false };
+    return {
+      families: isSet(object.families) ? globalThis.Boolean(object.families) : false,
+      studyTimeName: isSet(object.studyTimeName)
+        ? globalThis.String(object.studyTimeName)
+        : isSet(object.study_time_name)
+        ? globalThis.String(object.study_time_name)
+        : "",
+    };
   },
 
   toJSON(message: GetTimetableSettingsResponse): unknown {
     const obj: any = {};
     if (message.families !== false) {
       obj.families = message.families;
+    }
+    if (message.studyTimeName !== "") {
+      obj.studyTimeName = message.studyTimeName;
     }
     return obj;
   },
@@ -2209,12 +2239,13 @@ export const GetTimetableSettingsResponse: MessageFns<GetTimetableSettingsRespon
   fromPartial(object: DeepPartial<GetTimetableSettingsResponse>): GetTimetableSettingsResponse {
     const message = createBaseGetTimetableSettingsResponse();
     message.families = object.families ?? false;
+    message.studyTimeName = object.studyTimeName ?? "";
     return message;
   },
 };
 
 function createBaseSaveTimetableSettingsRequest(): SaveTimetableSettingsRequest {
-  return { idempotencyKey: "", families: false };
+  return { idempotencyKey: "", families: false, studyTimeName: undefined };
 }
 
 export const SaveTimetableSettingsRequest: MessageFns<SaveTimetableSettingsRequest> = {
@@ -2224,6 +2255,9 @@ export const SaveTimetableSettingsRequest: MessageFns<SaveTimetableSettingsReque
     }
     if (message.families !== false) {
       writer.uint32(16).bool(message.families);
+    }
+    if (message.studyTimeName !== undefined) {
+      writer.uint32(26).string(message.studyTimeName);
     }
     return writer;
   },
@@ -2257,6 +2291,14 @@ export const SaveTimetableSettingsRequest: MessageFns<SaveTimetableSettingsReque
             message.families = reader.bool();
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.studyTimeName = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2277,6 +2319,11 @@ export const SaveTimetableSettingsRequest: MessageFns<SaveTimetableSettingsReque
         ? globalThis.String(object.idempotency_key)
         : "",
       families: isSet(object.families) ? globalThis.Boolean(object.families) : false,
+      studyTimeName: isSet(object.studyTimeName)
+        ? globalThis.String(object.studyTimeName)
+        : isSet(object.study_time_name)
+        ? globalThis.String(object.study_time_name)
+        : undefined,
     };
   },
 
@@ -2288,6 +2335,9 @@ export const SaveTimetableSettingsRequest: MessageFns<SaveTimetableSettingsReque
     if (message.families !== false) {
       obj.families = message.families;
     }
+    if (message.studyTimeName !== undefined) {
+      obj.studyTimeName = message.studyTimeName;
+    }
     return obj;
   },
 
@@ -2298,18 +2348,22 @@ export const SaveTimetableSettingsRequest: MessageFns<SaveTimetableSettingsReque
     const message = createBaseSaveTimetableSettingsRequest();
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.families = object.families ?? false;
+    message.studyTimeName = object.studyTimeName ?? undefined;
     return message;
   },
 };
 
 function createBaseSaveTimetableSettingsResponse(): SaveTimetableSettingsResponse {
-  return { families: false };
+  return { families: false, studyTimeName: "" };
 }
 
 export const SaveTimetableSettingsResponse: MessageFns<SaveTimetableSettingsResponse> = {
   encode(message: SaveTimetableSettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.families !== false) {
       writer.uint32(8).bool(message.families);
+    }
+    if (message.studyTimeName !== "") {
+      writer.uint32(18).string(message.studyTimeName);
     }
     return writer;
   },
@@ -2335,6 +2389,14 @@ export const SaveTimetableSettingsResponse: MessageFns<SaveTimetableSettingsResp
             message.families = reader.bool();
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studyTimeName = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2348,13 +2410,23 @@ export const SaveTimetableSettingsResponse: MessageFns<SaveTimetableSettingsResp
   },
 
   fromJSON(object: any): SaveTimetableSettingsResponse {
-    return { families: isSet(object.families) ? globalThis.Boolean(object.families) : false };
+    return {
+      families: isSet(object.families) ? globalThis.Boolean(object.families) : false,
+      studyTimeName: isSet(object.studyTimeName)
+        ? globalThis.String(object.studyTimeName)
+        : isSet(object.study_time_name)
+        ? globalThis.String(object.study_time_name)
+        : "",
+    };
   },
 
   toJSON(message: SaveTimetableSettingsResponse): unknown {
     const obj: any = {};
     if (message.families !== false) {
       obj.families = message.families;
+    }
+    if (message.studyTimeName !== "") {
+      obj.studyTimeName = message.studyTimeName;
     }
     return obj;
   },
@@ -2365,6 +2437,7 @@ export const SaveTimetableSettingsResponse: MessageFns<SaveTimetableSettingsResp
   fromPartial(object: DeepPartial<SaveTimetableSettingsResponse>): SaveTimetableSettingsResponse {
     const message = createBaseSaveTimetableSettingsResponse();
     message.families = object.families ?? false;
+    message.studyTimeName = object.studyTimeName ?? "";
     return message;
   },
 };

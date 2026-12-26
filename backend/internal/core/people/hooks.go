@@ -55,6 +55,7 @@ type Hooks struct {
 	fields     YearReportFields
 	weekPlans  WeekPlans
 	goals      Goals
+	studyTime  StudyTimeName
 	hidden     []Hidden
 }
 

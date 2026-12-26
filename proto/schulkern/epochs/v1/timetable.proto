@@ -233,23 +233,30 @@ message GetTimetableSettingsRequest {}
 message GetTimetableSettingsResponse {
   // Students and guardians see the timetable of all offerings (the default).
   bool families = 1;
+  // The school's own name of the *Modulform Blockzeit* (kind `STUDY_TIME`), the same in every language; empty is the built-in one.
+  string study_time_name = 2;
 }
 
-// Changes the setting.
+// Changes one of the two settings.
 message SaveTimetableSettingsRequest {
   // A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice.
   string idempotency_key = 1;
   // Whether students and guardians see the timetable.
   bool families = 2;
+  // The own name of the *Modulform Blockzeit*, at most 30 characters, empty for the built-in one. A request that names it changes only the
+  // name and leaves `families` as it is.
+  optional string study_time_name = 3;
 }
 
 // The setting as saved.
 message SaveTimetableSettingsResponse {
   // Whether students and guardians see the timetable.
   bool families = 1;
+  // The own name of the *Modulform Blockzeit*, empty for the built-in one.
+  string study_time_name = 2;
 }
 
-// The live event of a changed setting (scope school).
+// The live event of a changed setting (scope school). The new name of the *Modulform Blockzeit* comes with WhoAmI.
 message TimetableSettingsChanged {
   // Whether students and guardians see the timetable now.
   bool families = 1;

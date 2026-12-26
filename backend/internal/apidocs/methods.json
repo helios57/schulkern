@@ -20317,6 +20317,12 @@
       "json": "weekPlans",
       "type": "bool",
       "description": "The person has the week plans in her menu (feature weekplans): a level of the school works with them, and she makes, reads or has one."
+     },
+     {
+      "name": "study_time_name",
+      "json": "studyTimeName",
+      "type": "string",
+      "description": "The school's own name of the *Modulform Blockzeit* (feature epochs), shown in every language; empty for the built-in one."
      }
     ]
    },
@@ -39108,6 +39114,12 @@
       "json": "families",
       "type": "bool",
       "description": "Students and guardians see the timetable of all offerings (the default)."
+     },
+     {
+      "name": "study_time_name",
+      "json": "studyTimeName",
+      "type": "string",
+      "description": "The school's own name of the *Modulform Blockzeit* (kind `STUDY_TIME`), the same in every language; empty is the built-in one."
      }
     ]
    },
@@ -39326,7 +39338,7 @@
    "request": {
     "name": "SaveTimetableSettingsRequest",
     "fullName": "schulkern.epochs.v1.SaveTimetableSettingsRequest",
-    "description": "Changes the setting.",
+    "description": "Changes one of the two settings.",
     "fields": [
      {
       "name": "idempotency_key",
@@ -39339,6 +39351,12 @@
       "json": "families",
       "type": "bool",
       "description": "Whether students and guardians see the timetable."
+     },
+     {
+      "name": "study_time_name",
+      "json": "studyTimeName",
+      "type": "string",
+      "description": "The own name of the *Modulform Blockzeit*, at most 30 characters, empty for the built-in one. A request that names it changes only the name and leaves `families` as it is."
      }
     ]
    },
@@ -39352,14 +39370,21 @@
       "json": "families",
       "type": "bool",
       "description": "Whether students and guardians see the timetable."
+     },
+     {
+      "name": "study_time_name",
+      "json": "studyTimeName",
+      "type": "string",
+      "description": "The own name of the *Modulform Blockzeit*, empty for the built-in one."
      }
     ]
    },
    "example": {
     "idempotencyKey": "\u003cnew UUID per change\u003e",
-    "families": "\u003ctrue or false: ask the person\u003e"
+    "families": "\u003ctrue or false: ask the person\u003e",
+    "studyTimeName": "\u003cstudy time name\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"families\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.TimetableService/SaveTimetableSettings"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"families\":\"\u003ctrue or false: ask the person\u003e\",\"studyTimeName\":\"\u003cstudy time name\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.TimetableService/SaveTimetableSettings"
   },
   {
    "service": "DiagnosisService",

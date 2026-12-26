@@ -37,8 +37,12 @@ var kindKeys = map[epochsv1.ModuleKind]i18n.Key{
 	epochsv1.ModuleKind_MODULE_KIND_OFFER:        i18n.PrintKindOffer,
 }
 
-// KindName is the built-in name of a module kind in the reader's language, "" for one without a name.
+// KindName is the name of a module kind: the school's own one of the Modulform Blockzeit, else the built-in one in the reader's language, ""
+// for one without a name. Every text of the server that names a Modulform takes it from here.
 func (c Context) KindName(k epochsv1.ModuleKind) string {
+	if k == epochsv1.ModuleKind_MODULE_KIND_STUDY_TIME && c.StudyTime != "" {
+		return c.StudyTime
+	}
 	key, ok := kindKeys[k]
 	if !ok {
 		return ""

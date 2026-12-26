@@ -521,7 +521,8 @@ export class PlannerPage {
         ? []
         : [this.i18n.t('plan.ws', { n: tenths(o.workloadTenths, this.decimal()) })]),
     ];
-    const kind = artLabel(o, study ? this.i18n.t('plan.kind.studyTime') : kindName(this.i18n, o.moduleKind));
+    const name = kindName(this.i18n, o.moduleKind);
+    const kind = artLabel(o, study ? this.i18n.t('plan.kind.studyTime', { name }) : name);
     const held = cell.held.find((h) => h.offering.id === o.id);
     const on = !!held;
     const waiting = cell.waiting.find((h) => h.offering.id === o.id);

@@ -37,6 +37,7 @@ const mirjam: WhoAmIResponse = {
   gradeLabels: [],
   yearReports: true,
   weekPlans: false,
+  studyTimeName: '',
   roleNames: [],
 };
 

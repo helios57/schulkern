@@ -4,7 +4,7 @@ The one document that keeps history besides the commit messages and the making-o
 
 ## 2026-12-26: one word for one thing (issue 517)
 
-The words of the head of the partner school hold on every screen, in every PDF and in every notice, in all four languages: *Epochenplan* for the modules a child chose, *Belegung* for the half-days and middays she is at school, *Angebote nach Zeitfenstern* for all offerings of an epoch, *Tagblatt* for the day sheet, *Blockzeit* for the *Modulform* of supervised work time, and *Alltag* for the pages of the day in the menu of every role. *Wochenplan* now means only the personal tasks of a week, and *Einschreibung* only a place in an offering. The glossary holds the words, and the gate of the dictionaries reports an old one.
+The words of the head of the partner school hold on every screen, in every PDF and in every notice, in all four languages: *Epochenplan* for the modules a child chose, *Belegung* for the half-days and middays she is at school, *Angebote nach Zeitfenstern* for all offerings of an epoch, *Tagblatt* for the day sheet, *Blockzeit* for the *Modulform* of supervised work time, and *Alltag* for the pages of the day in the menu of every role. *Wochenplan* now means only the personal tasks of a week, and *Einschreibung* only a place in an offering. How the *Modulform Blockzeit* is called is a setting of the school in *Epochen* (migration 0570). The glossary holds the words, and the gate of the dictionaries reports an old one.
 
 ## 2026-12-25: notices, the menu, who is free, deputies, slips and the calendar (issues 509, 504, 514, 519, 398 and a part of 521)
 

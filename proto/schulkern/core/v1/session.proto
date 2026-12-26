@@ -61,6 +61,8 @@ message WhoAmIResponse {
   bool year_reports = 16;
   // The person has the week plans in her menu (feature weekplans): a level of the school works with them, and she makes, reads or has one.
   bool week_plans = 17;
+  // The school's own name of the *Modulform Blockzeit* (feature epochs), shown in every language; empty for the built-in one.
+  string study_time_name = 18;
 }
 
 // The roles of AUTH-AND-SECURITY §3 (internal/core/authz).

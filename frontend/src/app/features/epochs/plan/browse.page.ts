@@ -431,7 +431,7 @@ export class BrowsePage {
       hit,
       title: f?.groupLabel ? `${o.moduleTitle} · ${f.groupLabel}` : o.moduleTitle,
       topic: f?.topic ?? '',
-      kind: artLabel(o, study ? this.i18n.t('plan.kind.studyTime') : kindName(this.i18n, o.moduleKind)),
+      kind: artLabel(o, kindName(this.i18n, o.moduleKind)),
       ws:
         study || o.workloadTenths === 0
           ? this.i18n.t('plan.search.noWs')

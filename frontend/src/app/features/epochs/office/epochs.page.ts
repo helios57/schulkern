@@ -28,6 +28,7 @@ import {
   rangeText,
   windowTooEarly,
 } from './epochs';
+import { StudyTimeName } from '../timetable/study-time-name';
 import { TimetableSetting } from '../timetable/timetable-setting';
 
 /** The live event of a change of the date of the year planning (scope school; slice 2D.21). */
@@ -59,6 +60,7 @@ interface StatusLine {
     EnrolmentRules,
     PlanOverviewSetting,
     PlacePrioritySetting,
+    StudyTimeName,
     TimetableSetting,
     BackLink,
   ],

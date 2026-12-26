@@ -147,7 +147,7 @@ export class OfferingInfoPage {
   protected readonly kind = computed(() => {
     const o = this.offering();
     if (!o) return '';
-    return artLabel(o, this.studyTime() ? this.i18n.t('plan.kind.studyTime') : kindName(this.i18n, o.moduleKind));
+    return artLabel(o, kindName(this.i18n, o.moduleKind));
   });
   protected readonly kindHelp = computed(() => {
     const k = KINDS.find((x) => x.kind === this.offering()?.moduleKind);

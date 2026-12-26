@@ -266,6 +266,8 @@ export interface WhoAmIResponse {
   yearReports: boolean;
   /** The person has the week plans in her menu (feature weekplans): a level of the school works with them, and she makes, reads or has one. */
   weekPlans: boolean;
+  /** The school's own name of the *Modulform Blockzeit* (feature epochs), shown in every language; empty for the built-in one. */
+  studyTimeName: string;
 }
 
 /**
@@ -353,6 +355,7 @@ function createBaseWhoAmIResponse(): WhoAmIResponse {
     roleNames: [],
     yearReports: false,
     weekPlans: false,
+    studyTimeName: "",
   };
 }
 
@@ -415,6 +418,9 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
     }
     if (message.weekPlans !== false) {
       writer.uint32(136).bool(message.weekPlans);
+    }
+    if (message.studyTimeName !== "") {
+      writer.uint32(146).string(message.studyTimeName);
     }
     return writer;
   },
@@ -578,6 +584,14 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
             message.weekPlans = reader.bool();
             continue;
           }
+          case 18: {
+            if (tag !== 146) {
+              break;
+            }
+
+            message.studyTimeName = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -641,6 +655,11 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
         : isSet(object.week_plans)
         ? globalThis.Boolean(object.week_plans)
         : false,
+      studyTimeName: isSet(object.studyTimeName)
+        ? globalThis.String(object.studyTimeName)
+        : isSet(object.study_time_name)
+        ? globalThis.String(object.study_time_name)
+        : "",
     };
   },
 
@@ -697,6 +716,9 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
     if (message.weekPlans !== false) {
       obj.weekPlans = message.weekPlans;
     }
+    if (message.studyTimeName !== "") {
+      obj.studyTimeName = message.studyTimeName;
+    }
     return obj;
   },
 
@@ -728,6 +750,7 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
     message.roleNames = object.roleNames?.map((e) => RoleName.fromPartial(e)) || [];
     message.yearReports = object.yearReports ?? false;
     message.weekPlans = object.weekPlans ?? false;
+    message.studyTimeName = object.studyTimeName ?? "";
     return message;
   },
 };

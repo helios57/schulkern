@@ -35,6 +35,8 @@ export const SETTINGS_CHANGED = 'schulkern.core.v1.SchoolSettingsChanged';
 
 /** The live change of a template of the year reports: it can name care staff (slice 6B.7). */
 const YEAR_REPORT_TEMPLATE = 'schulkern.learning.v1.YearReportTemplateChanged';
+/** The name of the *Modulform Blockzeit* may have changed (feature epochs). */
+const EPOCH_NAMES = 'schulkern.epochs.v1.TimetableSettingsChanged';
 
 /** The live change of the school theme (SettingsService.SetTheme, scope school, slice 5A.1). */
 export const THEME_CHANGED = 'schulkern.core.v1.SchoolThemeChanged';
@@ -147,6 +149,7 @@ export class SessionStore {
     });
     // A child of hers was linked or unlinked: she may have the view of a guardian now, or none any more.
     const kids = stream?.of(CHILDREN_CHANGED).subscribe(() => void this.refresh());
+    const kindNames = stream?.of(EPOCH_NAMES).subscribe(() => void this.refresh());
     // A template of the year reports names care staff, or does not any more: *Berichte* in the menu.
     const named = stream?.of(YEAR_REPORT_TEMPLATE).subscribe(() => {
       if (this.view() === Role.ROLE_CARE_STAFF) void this.refresh();
@@ -182,6 +185,7 @@ export class SessionStore {
       theme?.unsubscribe();
       snapshots?.unsubscribe();
       kids?.unsubscribe();
+      kindNames?.unsubscribe();
       named?.unsubscribe();
     });
   }
@@ -244,6 +248,7 @@ export class SessionStore {
       await this.appearance.adopt(fromWire(me.appearance, me.locale), me.appearanceVersion);
       setOwnGradeLabels(me.gradeLabels);
       this.i18n.setRoleNames(me.roleNames);
+      this.i18n.setStudyTimeName(me.studyTimeName);
       const view = this.view();
       const roles = this.roles();
       this.me.set(me);
@@ -315,6 +320,7 @@ export class SessionStore {
     await this.appearance.adopt(fromWire(me.appearance, me.locale), me.appearanceVersion);
     setOwnGradeLabels(me.gradeLabels);
     this.i18n.setRoleNames(me.roleNames);
+    this.i18n.setStudyTimeName(me.studyTimeName);
     this.chosen.set(keptView(me.userId));
     this.me.set(me);
     const navigation = this.router.currentNavigation();

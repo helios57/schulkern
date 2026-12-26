@@ -1251,6 +1251,7 @@
   "audit.offeringType.text.off": "ohne eigenen Text des Kindes",
   "audit.timetable.on": "Angebote nach Zeitfenstern: für Kinder und Eltern eingeschaltet",
   "audit.timetable.off": "Angebote nach Zeitfenstern: für Kinder und Eltern ausgeschaltet",
+  "audit.studyTimeName": "Modulform «Blockzeit»: Name {before} → {after}",
   "audit.loginReads.on": "Zugangsdaten: Aufdecken und Drucken stehen im Protokoll",
   "audit.loginReads.off": "Zugangsdaten: Aufdecken und Drucken stehen nicht im Protokoll",
   "audit.enrol.student.on": "{level}: Das Kind schreibt sich selbst ein",

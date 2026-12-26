@@ -1251,6 +1251,7 @@
   "audit.offeringType.text.off": "sans texte personnel de l'enfant",
   "audit.timetable.on": "Offres par plage horaire : affichées aux enfants et aux parents",
   "audit.timetable.off": "Offres par plage horaire : masquées aux enfants et aux parents",
+  "audit.studyTimeName": "Forme de module « Temps de bloc » : nom {before} → {after}",
   "audit.loginReads.on": "Accès : l'affichage et l'impression figurent dans le journal",
   "audit.loginReads.off": "Accès : l'affichage et l'impression ne figurent pas dans le journal",
   "audit.enrol.student.on": "{level} : l'enfant s'inscrit personnellement",
