@@ -219,6 +219,7 @@ styles() {
   node ci/check-styles.mjs
   npm run --silent check:sheets -w frontend
   npm run --silent check:lists -w frontend
+  npm run --silent check:starts -w frontend
 }
 locales() {
   node ci/check-locales.mjs

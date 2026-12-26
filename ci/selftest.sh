@@ -346,6 +346,17 @@ sed 's/<sk-people-search/<sk-planted/' "$T/$VISITS" > "$T/visits.planted" && mv 
 must_fail "a list with people without the search field" 'visits\.page lists people and has no search field' node "$LISTS"
 restore "$VISITS"
 
+# --- what the frame loads on its own (frontend/scripts/check-starts.mjs) --------------------------
+FRAME_STARTS="$T/frontend/scripts/check-starts.mjs"
+STARTS_LIST=frontend/scripts/starts.mjs
+must_pass "the parts the frame loads on its own" node "$FRAME_STARTS"
+sed "s#, 'core/shell/menu-width'##" "$T/$STARTS_LIST" > "$T/starts.planted" && mv "$T/starts.planted" "$T/$STARTS_LIST"
+must_fail "a part of the frame that no start list names" 'core/shell/shell\.ts loads core/shell/menu-width, which no list' node "$FRAME_STARTS"
+restore "$STARTS_LIST"
+sed "s#styles: \['menu'\]#styles: []#" "$T/$STARTS_LIST" > "$T/starts.planted" && mv "$T/starts.planted" "$T/$STARTS_LIST"
+must_fail "a sheet of the frame that no start list names" 'core/shell/shell\.ts loads menu\.css, which no list' node "$FRAME_STARTS"
+restore "$STARTS_LIST"
+
 # --- generated stylesheets (frontend/scripts/port-sk-css.mjs --check) ----------------------------
 must_pass "generated stylesheets" node "$T/frontend/scripts/port-sk-css.mjs" --check
 TOKENS=frontend/src/styles/tokens.css
