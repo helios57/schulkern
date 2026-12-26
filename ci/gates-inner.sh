@@ -200,7 +200,7 @@ install() {
 
 # What a killed run left behind: per-test clones and outdated fixture templates, when they have no
 # session and are older than a few minutes (another run on this machine keeps its own). Always runs
-# (also with GATES_ONLY), before any test opens a database.
+# (also with GATES_ONLY, except alone with journeys-report), before any test opens a database.
 db_sweep() {
   cd backend
   go run ./tools/dbsweep
@@ -572,13 +572,15 @@ govulncheck() {
 npm_audit() { npm audit --omit=dev --audit-level=low; }
 
 gate install install
-# always, whatever GATES_ONLY says
-printf '\n=== db-sweep ===\n'
-run_gate db_sweep
-if [ "$gate_rc" -ne 0 ]; then
-  failed="$failed db-sweep"
-  summary="${summary}FAIL  db-sweep
+# always, whatever GATES_ONLY says; only the CI job that merges the reports of the parts opens no database and has none to sweep
+if [ "${GATES_ONLY:-}" != "install journeys-report" ]; then
+  printf '\n=== db-sweep ===\n'
+  run_gate db_sweep
+  if [ "$gate_rc" -ne 0 ]; then
+    failed="$failed db-sweep"
+    summary="${summary}FAIL  db-sweep
 "
+  fi
 fi
 # The longest first, so that none of them runs alone at the end.
 beside selftest selftest
