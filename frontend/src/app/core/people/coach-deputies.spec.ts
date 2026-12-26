@@ -1,7 +1,9 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { CoachDeputy } from '../../../gen/schulkern/core/v1/people';
 import { I18n } from '../i18n/i18n';
+import { SessionStore } from '../rpc/session.store';
 import { CoachDeputies } from './coach-deputies';
 import { peopleDictionary } from './people.i18n';
 
@@ -16,11 +18,14 @@ const petra = (change: Partial<CoachDeputy>) =>
     ...change,
   });
 
-// UJ-16.S95, S96, REQ-CUST-GOV-030: the line in the form says who will be told as the server does it (people.TestCoachDeputy_familiesHearOfTheEndOnce).
+// UJ-16.S95, S96, REQ-CUST-GOV-030: the line in the form says who will be told as the server does it (people.familyNews).
 describe('who hears of a deputy', () => {
   async function render(deputies: CoachDeputy[]) {
     TestBed.configureTestingModule({
-      providers: [{ provide: NG_GO_RPC_CLIENT, useValue: { createTransport: () => ({}) } }],
+      providers: [
+        { provide: NG_GO_RPC_CLIENT, useValue: { createTransport: () => ({}) } },
+        { provide: SessionStore, useValue: { me: signal({ today: day(5) }) } },
+      ],
     });
     await TestBed.inject(I18n).use('de-CH');
     await TestBed.inject(I18n).register('people', peopleDictionary);
@@ -81,6 +86,20 @@ describe('who hears of a deputy', () => {
     expect(says()).toBe(`${STAFF}, die Familien nicht.`);
     await type('last', '10.11.2026');
     expect(says()).toContain('oder weniger lang hat');
+  });
+
+  it('is the family that was told, when a period that has not begun starts later, and not when somebody follows on whoever has begun', async () => {
+    const { click, says, type } = await render([
+      petra({ firstDay: day(10), lastDay: day(20), toldStudentIds: ['leo'] }),
+      petra({ id: 'b', toldStudentIds: ['leo'] }),
+    ]);
+    await click('change');
+    await type('first', '12.11.2026');
+    expect(says()).toContain('oder weniger lang hat');
+    await click('cancel');
+    await click('change', 1);
+    await type('first', '10.11.2026');
+    expect(says()).toBe(`${STAFF}, die Familien nicht.`);
   });
 
   it('asks before the end with the families that were told, also when the tick is gone', async () => {

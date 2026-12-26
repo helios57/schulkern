@@ -391,6 +391,9 @@ func (s *Service) handStudents(ctx context.Context, tx pgx.Tx, now time.Time, h 
 			_, err = batch.Add(ctx, tx, notify.Notice{Kind: notify.KindCoachChanged, SubjectKind: notify.SubjectStudent, SubjectID: st.id,
 				Params: notify.Params{Before: h.FromName, After: h.To.Name, Subject: notify.CoachLeaves}},
 				without(append([]string{st.userID}, family...), h.From, h.To.ID)...)
+			if err == nil {
+				err = tellNewCoachDeputies(ctx, tx, h.After(), batch, st.id, h.From, coachRef{h.To.ID, h.To.Name}, h.From)
+			}
 		}
 		if err != nil {
 			return nil, err

@@ -757,7 +757,7 @@ func TestCoachDeputy_familiesHearOfTheEndOnce(t *testing.T) {
 	id = set(id, petra, false)
 	want("the tick goes, she goes on", "", "")
 	end(id)
-	want("ended early", "Petra Lang ends", "Petra Lang ends")
+	want("ended on the first day", "Petra Lang does not come", "Petra Lang does not come")
 
 	id = set("", petra, true)
 	want("told again", "Petra Lang from", "Petra Lang from")
@@ -853,8 +853,8 @@ func (s *site) familyReads() func(child string) string {
 }
 
 // What each family reads after every way to change a deputy: hand over today, later or for a shorter time, shorten, lengthen or end; with the tick, without it or
-// with the tick set later; for all coachees or for single ones. Petra stands in from the 3rd to the 20th; it is the 5th. She reads "ends" only when the coach is
-// the coach again today, and nothing about whoever she was not told of.
+// with the tick set later; for all coachees or for single ones. Petra stands in from the 3rd to the 20th; it is the 5th. The rules are
+// those of familyNews; this is what they come to for the coach who changes his deputy.
 func TestCoachDeputy_whatEachFamilyReads(t *testing.T) {
 	s := newSite(t)
 	lukas, petra, simon := s.user("Lukas", "Meier"), s.user("Petra", "Lang"), s.user("Simon", "Hunziker")
@@ -865,6 +865,7 @@ func TestCoachDeputy_whatEachFamilyReads(t *testing.T) {
 		tick, quiet = true, false
 		P, S        = "Petra Lang", "Simon Hunziker"
 		from, ends  = " from", " ends"
+		until4      = " until 2026-11-04"
 		until9      = " until 2026-11-09"
 		until10     = " until 2026-11-10"
 		off         = " does not come"
@@ -882,6 +883,7 @@ func TestCoachDeputy_whatEachFamilyReads(t *testing.T) {
 	begin := step{3, petra, 3, 20, tick, all, P + from, P + from}
 	beginQuiet := step{3, petra, 3, 20, quiet, all, "", ""}
 	beginLeo := step{3, petra, 3, 20, tick, onlyLeo, P + from, ""}
+	today := step{3, petra, 5, 20, tick, all, P + from, P + from}
 	later := step{3, petra, 10, 20, tick, all, P + from, P + from}
 	for name, steps := range map[string][]step{
 		"today, tick":                           {begin, {5, simon, 5, 20, tick, all, S + from, S + from}, {on: 9, leo: S + ends, mael: S + ends}},
@@ -892,8 +894,8 @@ func TestCoachDeputy_whatEachFamilyReads(t *testing.T) {
 		"today, tick, from Leo to all":          {beginLeo, {5, simon, 5, 20, tick, all, S + from, S + from}},
 		"today, no tick, from Leo to all":       {beginLeo, {5, simon, 5, 20, quiet, all, "", ""}, {on: 9, leo: P + ends}},
 		"today, tick, from Leo to Mael":         {beginLeo, {5, simon, 5, 20, tick, onlyMael, P + ends, S + from}},
-		"today and shorter, tick":               {begin, {5, simon, 5, 10, tick, all, S + from, S + from}, {on: 9, leo: S + ends, mael: S + ends}},
-		"today and shorter, no tick":            {begin, {5, simon, 5, 10, quiet, all, "", ""}, {7, simon, 5, 10, tick, all, S + from, S + from}},
+		"today and shorter, tick":               {begin, {5, simon, 5, 10, tick, all, S + from + ", " + P + until4, S + from + ", " + P + until4}, {on: 9, leo: S + ends, mael: S + ends}},
+		"today and shorter, no tick":            {begin, {5, simon, 5, 10, quiet, all, P + until4, P + until4}, {7, simon, 5, 10, tick, all, S + from, S + from}},
 		"today, nobody was told, tick":          {beginQuiet, {5, simon, 5, 20, tick, all, S + from, S + from}},
 		"today, nobody was told, no tick":       {beginQuiet, {5, simon, 5, 20, quiet, all, "", ""}, {on: 9}},
 		"later, tick, and he does not come":     {begin, {5, simon, 10, 20, tick, all, S + from, S + from}, {on: 6, leo: S + off, mael: S + off}},
@@ -909,7 +911,13 @@ func TestCoachDeputy_whatEachFamilyReads(t *testing.T) {
 		"after her last day, no tick":           {begin, {5, simon, 25, 28, quiet, all, "", ""}, {on: 6}},
 		"not begun, on the same days, tick":     {later, {5, simon, 10, 20, tick, all, S + from, S + from}},
 		"not begun, on the same days, no tick":  {later, {5, simon, 10, 20, quiet, all, "", ""}, {on: 6, leo: P + off, mael: P + off}},
-		"not begun, for Mael alone, tick":       {later, {5, simon, 12, 20, tick, onlyMael, P + off, S + from}},
+		"not begun, for Mael alone, tick":       {later, {5, simon, 12, 20, tick, onlyMael, P + off, S + from + ", " + P + off}},
+		"not begun, to other days, tick":        {later, {5, simon, 25, 28, tick, all, S + from + ", " + P + off, S + from + ", " + P + off}},
+		"not begun, to other days, no tick":     {later, {5, simon, 25, 28, quiet, all, P + off, P + off}},
+		"not begun, she herself later, tick":    {later, {5, petra, 25, 28, tick, all, P + " until 2026-11-28", P + " until 2026-11-28"}},
+		"begins today, he takes later, tick":    {today, {5, simon, 10, 20, tick, all, S + from + ", " + P + off, S + from + ", " + P + off}},
+		"begins today, he takes a part, tick":   {today, {5, simon, 5, 10, tick, all, S + from + ", " + P + off, S + from + ", " + P + off}},
+		"begins today, ended":                   {today, {on: 5, leo: P + off, mael: P + off}},
 		"shorter, tick":                         {begin, {5, petra, 3, 10, tick, all, P + until10, P + until10}},
 		"shorter, no tick":                      {begin, {5, petra, 3, 10, quiet, all, P + until10, P + until10}, {6, petra, 3, 10, tick, all, "", ""}},
 		"shorter, tick, Mael alone":             {begin, {5, petra, 3, 10, tick, onlyMael, P + ends, P + until10}},
@@ -956,4 +964,55 @@ func TestCoachDeputy_whatEachFamilyReads(t *testing.T) {
 			}
 		}
 	}
+}
+
+// Another coach: the family reads who the coach is now, so what it knew of the deputies of the one before is over without a word, and it hears who stands in for the
+// new one. What becomes of the old deputy later is nothing to it.
+func TestCoachDeputy_theCoachChanges(t *testing.T) {
+	s := newSite(t)
+	s.clock.Set(time.Date(2026, 11, 3, 9, 0, 0, 0, clock.Zurich))
+	lukas, petra, simon, miriam := s.user("Lukas", "Meier"), s.user("Petra", "Lang"), s.user("Simon", "Hunziker"), s.user("Miriam", "Hofer")
+	leo := s.ids(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)[0]
+	mael := s.ids(`SELECT student_id::text FROM students WHERE first_name = 'Mael' AND last_name = 'Wyss'`)[0]
+	heard, n := s.familyReads(), 0
+	set := func(coach, deputy string) string {
+		t.Helper()
+		n++
+		out, err := s.svc.SetCoachDeputy(s.asTeacher(coach), &corev1.SetCoachDeputyRequest{IdempotencyKey: key(n), CoachUserId: coach, DeputyUserId: deputy,
+			FirstDay: day(2026, 11, 3), LastDay: day(2026, 11, 20), TellFamilies: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out.Deputy.Id
+	}
+	move := func(coach string) {
+		t.Helper()
+		n++
+		if _, err := s.svc.MoveCoachees(s.as("UP-12"), &corev1.MoveCoacheesRequest{IdempotencyKey: key(n), StudentIds: []string{leo}, CoachUserId: coach}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := func(what, ofLeo, ofMael string) {
+		t.Helper()
+		if l, m := heard(leo), heard(mael); l != ofLeo || m != ofMael {
+			t.Errorf("%s: Leo %q, Mael %q; want %q, %q", what, l, m, ofLeo, ofMael)
+		}
+	}
+	hers := set(lukas, petra)
+	want("told", "Petra Lang from", "Petra Lang from")
+	set(miriam, simon)
+	want("the deputy of another coach", "", "")
+	move(miriam)
+	want("Leo has another coach", "Simon Hunziker from", "")
+	move(petra)
+	want("and one without a deputy", "", "")
+	move(lukas)
+	want("and the first one again", "Petra Lang from", "")
+	move(petra)
+	s.clock.Set(time.Date(2026, 11, 5, 9, 0, 0, 0, clock.Zurich))
+	n++
+	if _, err := s.svc.RemoveCoachDeputy(s.asTeacher(lukas), &corev1.RemoveCoachDeputyRequest{IdempotencyKey: key(n), DeputyId: hers}); err != nil {
+		t.Fatal(err)
+	}
+	want("the end of the deputy of the former coach", "", "Petra Lang ends")
 }

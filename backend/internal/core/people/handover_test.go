@@ -2,7 +2,6 @@ package people_test
 
 import (
 	"context"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"slices"
@@ -147,10 +146,9 @@ func TestHandOver(t *testing.T) {
 	x.deputy(x.petra, x.lukas, "[2027-02-01,2027-02-10)")  // she cannot stand in for herself
 	x.deputy(x.lukas, simon, "[2027-01-12,2027-02-10)")    // his own
 	x.deputy(andrea, x.lukas, "[2027-01-12,2027-02-10)")   // stale: Andrea is no teacher
-	// Miriam's families know of him since the 13th.
-	x.exec(`INSERT INTO coach_deputy_told (deputy_id, student_id, told_user_id, first_day, last_day)
-		SELECT d.deputy_id, e.student_id, d.deputy_user_id, lower(d.period), upper(d.period) - 1 FROM coach_deputies d JOIN student_enrollments e ON e.active_period && d.period JOIN classes c USING (class_id)
-		WHERE d.coach_user_id = $1::uuid AND coalesce(e.coach_user_id, c.class_teacher_user_id) = $1::uuid`, x.miriam)
+	x.familiesKnow()
+	hers := x.ids(`SELECT DISTINCT student_id::text FROM coach_deputy_told t JOIN coach_deputies d USING (deputy_id) WHERE d.coach_user_id = $1::uuid`, x.miriam)
+	his := x.ids(`SELECT DISTINCT student_id::text FROM coach_deputy_told t JOIN coach_deputies d USING (deputy_id) WHERE d.coach_user_id = $1::uuid`, x.lukas)
 	want := x.holds()
 	if !strings.HasPrefix(want, "classes=1 coachees=10 deputies=3") {
 		t.Fatalf("he holds %s", want)
@@ -184,21 +182,67 @@ func TestHandOver(t *testing.T) {
 			t.Errorf("%s read of %d deputies, want %d", who, got, n)
 		}
 	}
-	// Each of these families reads once that Petra stands in now, and never that nobody does any more.
-	for _, id := range x.ids(`SELECT DISTINCT student_id::text FROM coach_deputy_told t JOIN coach_deputies d USING (deputy_id) WHERE d.coach_user_id = $1::uuid`, x.miriam) {
-		for _, raw := range x.ids(`SELECT encode(payload, 'hex') FROM notifications WHERE kind = $1 AND subject_id = $2::uuid`, notify.KindCoachDeputyFamily, id) {
-			b, _ := hex.DecodeString(raw)
-			if p, err := notify.ParseParams(b); err != nil || p.Subject != "Petra Lang" || p.After != "2027-01-16|2027-01-29" || p.Before != "" {
-				t.Errorf("a family of Miriam's reads %+v, %v", p, err)
-			}
+	// Miriam's families read once that Petra stands in now, and never that nobody does any more. His own read who the coach is now, and nothing of his deputy or
+	// of the one of Petra that he was to be.
+	heard := x.familyReads()
+	for _, id := range hers {
+		if got := heard(id); got != "Petra Lang from" {
+			t.Errorf("a family of Miriam's reads %q", got)
 		}
 	}
-	if n, of := x.count(`SELECT count(DISTINCT subject_id) FROM notifications n WHERE kind = $1 AND EXISTS (SELECT 1 FROM coach_deputy_told t WHERE t.student_id = n.subject_id)`, notify.KindCoachDeputyFamily),
-		x.count(`SELECT count(DISTINCT student_id) FROM coach_deputy_told`); n == 0 || n != of {
-		t.Errorf("%d of %d families of Miriam's read of Petra", n, of)
+	for _, id := range his {
+		if got := heard(id); got != "" {
+			t.Errorf("a family of his reads %q", got)
+		}
+	}
+	if len(hers) == 0 || len(his) != 10 {
+		t.Errorf("%d and %d families knew of a deputy", len(hers), len(his))
 	}
 	if n := x.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'COACH_DEPUTY_SET'`); n != 4 {
 		t.Errorf("%d deputies in the trail", n)
+	}
+}
+
+// familiesKnow writes down that the families of every coachee were told of the deputies as they stand.
+func (x *exit) familiesKnow() {
+	x.t.Helper()
+	x.exec(`INSERT INTO coach_deputy_told (deputy_id, student_id, told_user_id, first_day, last_day)
+		SELECT DISTINCT d.deputy_id, e.student_id, d.deputy_user_id, lower(d.period), upper(d.period) - 1 FROM coach_deputies d JOIN student_enrollments e ON e.active_period && d.period
+		JOIN classes c USING (class_id) WHERE coalesce(e.coach_user_id, c.class_teacher_user_id) = d.coach_user_id`)
+}
+
+// Nobody takes over: the families of the coach he stood in for read that it is over, or that nothing comes of a period after his last day; his own read until when
+// his deputy was there, and never that he is the coach again.
+func TestHandOver_withoutASuccessor(t *testing.T) {
+	for _, c := range []struct{ his, hers, ofHis, ofHers string }{
+		{"[2027-01-12,2027-02-10)", "[2027-01-13,2027-01-30)", "Simon Hunziker until 2027-01-15", "Lukas Meier ends"},
+		{"[2027-01-16,2027-02-10)", "[2027-01-16,2027-01-30)", "Simon Hunziker does not come", "Lukas Meier does not come"},
+	} {
+		x := newExit(t)
+		x.plan.Successor, x.plan.Fallback = people.Taker{}, people.Taker{}
+		x.deputy(x.lukas, x.user("Simon", "Hunziker"), c.his)
+		x.deputy(x.miriam, x.lukas, c.hers)
+		x.familiesKnow()
+		coachees := func(coach string) []string {
+			return x.ids(`SELECT DISTINCT student_id::text FROM coach_deputy_told t JOIN coach_deputies d USING (deputy_id) WHERE d.coach_user_id = $1::uuid`, coach)
+		}
+		his, hers := coachees(x.lukas), coachees(x.miriam)
+		if len(his) == 0 || len(hers) == 0 {
+			t.Fatal("nobody knows of a deputy")
+		}
+		x.exec(`DELETE FROM notifications`)
+		x.mustRun()
+		heard := x.familyReads()
+		for _, id := range his {
+			if got := heard(id); got != c.ofHis {
+				t.Errorf("%s: a family of his reads %q, want %q", c.his, got, c.ofHis)
+			}
+		}
+		for _, id := range hers {
+			if got := heard(id); got != c.ofHers {
+				t.Errorf("%s: a family of Miriam's reads %q, want %q", c.hers, got, c.ofHers)
+			}
+		}
 	}
 }
 

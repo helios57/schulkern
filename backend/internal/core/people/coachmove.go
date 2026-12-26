@@ -53,7 +53,10 @@ func tellCoach(ctx context.Context, db TxDB, today time.Time, batch *notify.Batc
 	}
 	_, err = batch.Add(ctx, db, notify.Notice{Kind: notify.KindCoachChanged, SubjectKind: notify.SubjectStudent, SubjectID: studentID,
 		Params: notify.Params{Before: before.name, After: after.name, Message: message}}, without(append([]string{studentUser, before.id, deputy, after.id}, family...), skip...)...)
-	return err
+	if err != nil {
+		return err
+	}
+	return tellNewCoachDeputies(ctx, db, today, batch, studentID, before.id, after, skip...)
 }
 
 // openMove is a change that can still be undone.
