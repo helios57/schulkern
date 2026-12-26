@@ -432,29 +432,45 @@ var serverKey = regexp.MustCompile(`"publicKey": *"[^"]*"`)
 // planned one, and with all its children.
 func TestSchoolYear_untilTheFirstDayWithoutARelease(t *testing.T) {
 	t.Parallel()
-	scene := func(prepare ...func(*leakTest)) (staff, others map[string]string) {
-		l := newLeakTest(t)
-		for _, p := range prepare {
-			p(l)
-		}
-		staff, others = map[string]string{}, map[string]string{}
-		for _, day := range []time.Time{zurich(2027, 6, 21, 9), zurich(2027, 7, 6, 9), zurich(2027, 8, 16, 9)} {
-			l.setClock(day)
-			l.quiesce()
-			l.exec(`DELETE FROM auth_totp`) // everybody signs in again on each day and sets up a second factor then
-			s, o := l.people()
-			for out, people := range map[*map[string]string]map[string]reader{&staff: s, &others: o} {
-				for k, v := range l.all(people) {
-					i := strings.LastIndex(k, " ")
-					(*out)[k[:i]+" "+day.Format("02.01.")+k[i+1:]] = serverKey.ReplaceAllString(anID.ReplaceAllString(v, "ID"), "")
-				}
-			}
-		}
-		return staff, others
+	// The three schools live side by side; each has its own server, database and clock.
+	type answered struct{ staff, others map[string]string }
+	scenes := []struct {
+		name    string
+		prepare []func(*leakTest)
+		got     answered
+	}{
+		{name: "without a next year"},
+		{name: "planned", prepare: []func(*leakTest){(*leakTest).plan}},
+		{name: "with its children", prepare: []func(*leakTest){(*leakTest).plan, (*leakTest).children}},
 	}
-	_, others := scene()
-	staff, _ := scene((*leakTest).plan)
-	staffNow, othersNow := scene((*leakTest).plan, (*leakTest).children)
-	differ(t, "until the first day, with a preparation", others, othersNow)
-	differ(t, "until the first day, teachers and care staff", staff, staffNow)
+	t.Run("schools", func(t *testing.T) {
+		for i := range scenes {
+			sc := &scenes[i]
+			t.Run(sc.name, func(t *testing.T) {
+				t.Parallel()
+				l := newLeakTest(t)
+				for _, p := range sc.prepare {
+					p(l)
+				}
+				sc.got = answered{staff: map[string]string{}, others: map[string]string{}}
+				for _, day := range []time.Time{zurich(2027, 6, 21, 9), zurich(2027, 7, 6, 9), zurich(2027, 8, 16, 9)} {
+					l.setClock(day)
+					l.quiesce()
+					staff, others := l.people() // everybody signs in again on each day
+					for out, people := range map[*map[string]string]map[string]reader{&sc.got.staff: staff, &sc.got.others: others} {
+						for k, v := range l.all(people) {
+							i := strings.LastIndex(k, " ")
+							(*out)[k[:i]+" "+day.Format("02.01.")+k[i+1:]] = serverKey.ReplaceAllString(anID.ReplaceAllString(v, "ID"), "")
+						}
+					}
+				}
+			})
+		}
+	})
+	if t.Failed() {
+		return
+	}
+	without, planned, prepared := scenes[0].got, scenes[1].got, scenes[2].got
+	differ(t, "until the first day, with a preparation", without.others, prepared.others)
+	differ(t, "until the first day, teachers and care staff", planned.staff, prepared.staff)
 }

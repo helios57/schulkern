@@ -34,6 +34,8 @@ type harness struct {
 	held *pgx.Conn
 	// sockets are those of the RPC clients (rpcAs).
 	sockets []*testfx.Socket
+	// secrets are the authenticator apps of the people signed in by fullSession, by address.
+	secrets map[string]string
 }
 
 // stop ends the server at the end of its test. A connection that a client opened and never used is closed first: net/http waits five seconds before it

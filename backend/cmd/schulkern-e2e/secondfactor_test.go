@@ -79,15 +79,22 @@ func (h *harness) setUpSecondFactor(cookies []*http.Cookie) string {
 	return setup.Secret
 }
 
-// fullSession signs a person in for real; a staff member sets up the second factor first, as
-// every staff member must (UJ-01.S3, S8).
+// fullSession signs a person in for real; a staff member sets up the second factor the first time, as
+// every staff member must (UJ-01.S3, S8), and gives its code from then on.
 func (h *harness) fullSession(p seed.Person) []*http.Cookie {
 	h.t.Helper()
 	cookies := h.signIn(p)
 	switch state := h.sessionState(cookies); state {
 	case "FULL":
 	case "MFA_SETUP_REQUIRED":
-		h.setUpSecondFactor(cookies)
+		if h.secrets == nil {
+			h.secrets = map[string]string{}
+		}
+		h.secrets[p.Email] = h.setUpSecondFactor(cookies)
+	case "MFA_REQUIRED":
+		if res := h.post("/auth/totp/verify", `{"code":"`+h.totp(h.secrets[p.Email])+`"}`, cookies); res.StatusCode != http.StatusOK {
+			h.t.Fatalf("POST /auth/totp/verify: %d", res.StatusCode)
+		}
 	default:
 		h.t.Fatalf("%s signs in to the state %q", p.Persona, state)
 	}
