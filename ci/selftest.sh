@@ -1885,6 +1885,7 @@ image_tar() { # image_tar <dir> <tar>: the tree as a tar, with Docker's own entr
 IMG="$TMP/image"
 mkdir -p "$IMG"
 printf 'static binary\nbuild\t-tags=grpcnotrace\nbuild\t-trimpath=true\nbuild\tCGO_ENABLED=0\n' > "$TMP/image-binary"
+sh "$T/backend/internal/seed/stamp.sh" >> "$TMP/image-binary"
 cp "$TMP/image-binary" "$IMG/schulkern"
 printf 'certificates' > "$IMG/etc-ca"
 mkdir -p "$IMG/etc/ssl/certs" && mv "$IMG/etc-ca" "$IMG/etc/ssl/certs/ca-certificates.crt"
@@ -1905,6 +1906,7 @@ must_pass "image check on a binary with other text in it" image_with 'other text
 must_fail "image: openapi.json as text in the binary (no gzip in the Dockerfile)" 'the binary holds openapi.json as text' image_with '  "$ref": "#/components/schemas/Error"'
 must_fail "image: methods.json as text in the binary (no gzip in the Dockerfile)" 'the binary holds methods.json as text' image_with '   "service": "AccountService",'
 must_fail "image: a build without the tag of the release" 'the binary was built without -tags=grpcnotrace' image_with '' '/-tags=/d'
+must_fail "image: a build without the stamp of the example data" 'the binary does not hold the stamp of the example data' image_with '' '/^seed-/d'
 must_fail "image: llms.txt as text in the binary (no gzip in the Dockerfile)" 'the binary holds llms\.txt as text' image_with "$(cat "$T/backend/internal/apidocs/llms.txt")"
 must_fail "image: a guide as text in the binary (no gzip in the Dockerfile)" 'the binary holds guide-import\.md as text' image_with "$(cat "$T/backend/internal/apidocs/guide-import.md")"
 must_fail "image: the migrations as text in the binary (no pack.sh in the Dockerfile)" 'the binary holds the migrations as text' image_with 'CREATE TABLE schema_migrations ('
@@ -1921,7 +1923,7 @@ restore backend/internal/apidocs/methods.json
 must_fail "image: root as the user" 'the user must be numeric and not root \(is "0:0"\)' sh "$T/ci/check-image.sh" "$TMP/image.tar" 0:0 1000
 must_fail "image: a user by name" 'the user must be numeric \(is "nobody"\)' sh "$T/ci/check-image.sh" "$TMP/image.tar" nobody 1000
 must_fail "image: no user" 'the user must be numeric and not root \(is ""\)' sh "$T/ci/check-image.sh" "$TMP/image.tar" "" 1000
-must_fail "image: over the budget" 'image: 91 bytes, the budget is 20' sh "$T/ci/check-image.sh" "$TMP/image.tar" 65532:65532 20
+must_fail "image: over the budget" 'image: 121 bytes, the budget is 20' sh "$T/ci/check-image.sh" "$TMP/image.tar" 65532:65532 20
 
 # The build cache: what nobody used for 48 hours goes, once a day, and nothing else.
 GC="$TMP/go-cache"
