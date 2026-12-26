@@ -11,38 +11,32 @@ const (
 	LoginSlipUnreadable Key = "logins.slip.unreadable"
 )
 
-func init() {
-	for locale, texts := range loginsCatalogs {
-		for key, text := range texts {
-			catalogs[locale][key] = text
-		}
-	}
-}
-
 // Swiss German writes ss, never the sharp s (AGENTS.md §5).
-var loginsCatalogs = map[Locale]map[Key]string{
-	DeCH: {
-		NoticeTopicLogins:   "Zugangsdaten",
-		NoticeLoginChanged:  "Die Zugangsdaten von {first_name} für {service} wurden geändert",
-		LoginSlipTitle:      "Zugangsdaten",
-		LoginSlipUnreadable: "nicht lesbar, bitte im Sekretariat melden",
-	},
-	FrCH: {
-		NoticeTopicLogins:   "Données d'accès",
-		NoticeLoginChanged:  "Les données d'accès de {first_name} pour {service} ont été modifiées",
-		LoginSlipTitle:      "Données d'accès",
-		LoginSlipUnreadable: "illisible, merci de t'adresser au secrétariat",
-	},
-	ItCH: {
-		NoticeTopicLogins:   "Dati di accesso",
-		NoticeLoginChanged:  "I dati di accesso di {first_name} per {service} sono stati modificati",
-		LoginSlipTitle:      "Dati di accesso",
-		LoginSlipUnreadable: "illeggibile, rivolgiti alla segreteria",
-	},
-	En: {
-		NoticeTopicLogins:   "Logins",
-		NoticeLoginChanged:  "The login of {first_name} for {service} was changed",
-		LoginSlipTitle:      "Logins",
-		LoginSlipUnreadable: "not readable, please ask the school office",
-	},
+func loginsCatalogs() map[Locale]map[Key]string {
+	return map[Locale]map[Key]string{
+		DeCH: {
+			NoticeTopicLogins:   "Zugangsdaten",
+			NoticeLoginChanged:  "Die Zugangsdaten von {first_name} für {service} wurden geändert",
+			LoginSlipTitle:      "Zugangsdaten",
+			LoginSlipUnreadable: "nicht lesbar, bitte im Sekretariat melden",
+		},
+		FrCH: {
+			NoticeTopicLogins:   "Données d'accès",
+			NoticeLoginChanged:  "Les données d'accès de {first_name} pour {service} ont été modifiées",
+			LoginSlipTitle:      "Données d'accès",
+			LoginSlipUnreadable: "illisible, merci de t'adresser au secrétariat",
+		},
+		ItCH: {
+			NoticeTopicLogins:   "Dati di accesso",
+			NoticeLoginChanged:  "I dati di accesso di {first_name} per {service} sono stati modificati",
+			LoginSlipTitle:      "Dati di accesso",
+			LoginSlipUnreadable: "illeggibile, rivolgiti alla segreteria",
+		},
+		En: {
+			NoticeTopicLogins:   "Logins",
+			NoticeLoginChanged:  "The login of {first_name} for {service} was changed",
+			LoginSlipTitle:      "Logins",
+			LoginSlipUnreadable: "not readable, please ask the school office",
+		},
+	}
 }

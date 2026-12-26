@@ -11,38 +11,32 @@ const (
 	NoticeClassTeacherCleared Key = "notice.class_teacher_cleared"
 )
 
-func init() {
-	for locale, texts := range classCatalogs {
-		for key, text := range texts {
-			catalogs[locale][key] = text
-		}
-	}
-}
-
 // Swiss German writes ss, never the sharp s (AGENTS.md §5).
-var classCatalogs = map[Locale]map[Key]string{
-	DeCH: {
-		NoticeTopicClassTeacher:   "Klassenlehrperson",
-		NoticeClassTeacherSet:     "Klassenlehrperson von «{class}»: {after}",
-		NoticeClassTeacherChanged: "Klassenlehrperson von «{class}»: {before} → {after}",
-		NoticeClassTeacherCleared: "Klassenlehrperson von «{class}»: {before} → keine",
-	},
-	FrCH: {
-		NoticeTopicClassTeacher:   "Titulaire de classe",
-		NoticeClassTeacherSet:     "Titulaire de la classe « {class} » : {after}",
-		NoticeClassTeacherChanged: "Titulaire de la classe « {class} » : {before} → {after}",
-		NoticeClassTeacherCleared: "Titulaire de la classe « {class} » : {before} → aucun",
-	},
-	ItCH: {
-		NoticeTopicClassTeacher:   "Docente di classe",
-		NoticeClassTeacherSet:     "Docente della classe «{class}»: {after}",
-		NoticeClassTeacherChanged: "Docente della classe «{class}»: {before} → {after}",
-		NoticeClassTeacherCleared: "Docente della classe «{class}»: {before} → nessuno",
-	},
-	En: {
-		NoticeTopicClassTeacher:   "Class teacher",
-		NoticeClassTeacherSet:     "Class teacher of «{class}»: {after}",
-		NoticeClassTeacherChanged: "Class teacher of «{class}»: {before} → {after}",
-		NoticeClassTeacherCleared: "Class teacher of «{class}»: {before} → none",
-	},
+func classCatalogs() map[Locale]map[Key]string {
+	return map[Locale]map[Key]string{
+		DeCH: {
+			NoticeTopicClassTeacher:   "Klassenlehrperson",
+			NoticeClassTeacherSet:     "Klassenlehrperson von «{class}»: {after}",
+			NoticeClassTeacherChanged: "Klassenlehrperson von «{class}»: {before} → {after}",
+			NoticeClassTeacherCleared: "Klassenlehrperson von «{class}»: {before} → keine",
+		},
+		FrCH: {
+			NoticeTopicClassTeacher:   "Titulaire de classe",
+			NoticeClassTeacherSet:     "Titulaire de la classe « {class} » : {after}",
+			NoticeClassTeacherChanged: "Titulaire de la classe « {class} » : {before} → {after}",
+			NoticeClassTeacherCleared: "Titulaire de la classe « {class} » : {before} → aucun",
+		},
+		ItCH: {
+			NoticeTopicClassTeacher:   "Docente di classe",
+			NoticeClassTeacherSet:     "Docente della classe «{class}»: {after}",
+			NoticeClassTeacherChanged: "Docente della classe «{class}»: {before} → {after}",
+			NoticeClassTeacherCleared: "Docente della classe «{class}»: {before} → nessuno",
+		},
+		En: {
+			NoticeTopicClassTeacher:   "Class teacher",
+			NoticeClassTeacherSet:     "Class teacher of «{class}»: {after}",
+			NoticeClassTeacherChanged: "Class teacher of «{class}»: {before} → {after}",
+			NoticeClassTeacherCleared: "Class teacher of «{class}»: {before} → none",
+		},
+	}
 }

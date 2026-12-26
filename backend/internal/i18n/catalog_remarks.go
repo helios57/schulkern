@@ -12,42 +12,36 @@ const (
 	NoticeCoachRemarkGoneChild Key = "notice.coach_remark.gone_child"
 )
 
-func init() {
-	for locale, texts := range remarkCatalogs {
-		for key, text := range texts {
-			catalogs[locale][key] = text
-		}
-	}
-}
-
 // Swiss German writes ss, never the sharp s (AGENTS.md §5).
-var remarkCatalogs = map[Locale]map[Key]string{
-	DeCH: {
-		NoticeTopicReport:          "Auswertung",
-		NoticeCoachRemark:          "Zu deiner Auswertung der Epoche {epoch} gibt es eine Bemerkung.",
-		NoticeCoachRemarkChild:     "Zur Auswertung von {student} in Epoche {epoch} gibt es eine Bemerkung.",
-		NoticeCoachRemarkGone:      "Die Bemerkung zu deiner Auswertung der Epoche {epoch} wurde entfernt.",
-		NoticeCoachRemarkGoneChild: "Die Bemerkung zur Auswertung von {student} in Epoche {epoch} wurde entfernt.",
-	},
-	FrCH: {
-		NoticeTopicReport:          "Bilan",
-		NoticeCoachRemark:          "Ton bilan de l’époque {epoch} contient une remarque.",
-		NoticeCoachRemarkChild:     "Le bilan de {student} pour l’époque {epoch} contient une remarque.",
-		NoticeCoachRemarkGone:      "La remarque dans ton bilan de l’époque {epoch} a été supprimée.",
-		NoticeCoachRemarkGoneChild: "La remarque dans le bilan de {student} pour l’époque {epoch} a été supprimée.",
-	},
-	ItCH: {
-		NoticeTopicReport:          "Valutazione",
-		NoticeCoachRemark:          "La tua valutazione dell’epoca {epoch} contiene un’osservazione.",
-		NoticeCoachRemarkChild:     "La valutazione di {student} per l’epoca {epoch} contiene un’osservazione.",
-		NoticeCoachRemarkGone:      "L’osservazione nella tua valutazione dell’epoca {epoch} è stata rimossa.",
-		NoticeCoachRemarkGoneChild: "L’osservazione nella valutazione di {student} per l’epoca {epoch} è stata rimossa.",
-	},
-	En: {
-		NoticeTopicReport:          "Report",
-		NoticeCoachRemark:          "There is a remark on your report of epoch {epoch}.",
-		NoticeCoachRemarkChild:     "There is a remark on the report of {student} for epoch {epoch}.",
-		NoticeCoachRemarkGone:      "The remark on your report of epoch {epoch} was removed.",
-		NoticeCoachRemarkGoneChild: "The remark on the report of {student} for epoch {epoch} was removed.",
-	},
+func remarkCatalogs() map[Locale]map[Key]string {
+	return map[Locale]map[Key]string{
+		DeCH: {
+			NoticeTopicReport:          "Auswertung",
+			NoticeCoachRemark:          "Zu deiner Auswertung der Epoche {epoch} gibt es eine Bemerkung.",
+			NoticeCoachRemarkChild:     "Zur Auswertung von {student} in Epoche {epoch} gibt es eine Bemerkung.",
+			NoticeCoachRemarkGone:      "Die Bemerkung zu deiner Auswertung der Epoche {epoch} wurde entfernt.",
+			NoticeCoachRemarkGoneChild: "Die Bemerkung zur Auswertung von {student} in Epoche {epoch} wurde entfernt.",
+		},
+		FrCH: {
+			NoticeTopicReport:          "Bilan",
+			NoticeCoachRemark:          "Ton bilan de l’époque {epoch} contient une remarque.",
+			NoticeCoachRemarkChild:     "Le bilan de {student} pour l’époque {epoch} contient une remarque.",
+			NoticeCoachRemarkGone:      "La remarque dans ton bilan de l’époque {epoch} a été supprimée.",
+			NoticeCoachRemarkGoneChild: "La remarque dans le bilan de {student} pour l’époque {epoch} a été supprimée.",
+		},
+		ItCH: {
+			NoticeTopicReport:          "Valutazione",
+			NoticeCoachRemark:          "La tua valutazione dell’epoca {epoch} contiene un’osservazione.",
+			NoticeCoachRemarkChild:     "La valutazione di {student} per l’epoca {epoch} contiene un’osservazione.",
+			NoticeCoachRemarkGone:      "L’osservazione nella tua valutazione dell’epoca {epoch} è stata rimossa.",
+			NoticeCoachRemarkGoneChild: "L’osservazione nella valutazione di {student} per l’epoca {epoch} è stata rimossa.",
+		},
+		En: {
+			NoticeTopicReport:          "Report",
+			NoticeCoachRemark:          "There is a remark on your report of epoch {epoch}.",
+			NoticeCoachRemarkChild:     "There is a remark on the report of {student} for epoch {epoch}.",
+			NoticeCoachRemarkGone:      "The remark on your report of epoch {epoch} was removed.",
+			NoticeCoachRemarkGoneChild: "The remark on the report of {student} for epoch {epoch} was removed.",
+		},
+	}
 }

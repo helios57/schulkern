@@ -1,6 +1,8 @@
 package i18n
 
 import (
+	"os"
+	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
@@ -25,15 +27,15 @@ func placeholders(text string) string {
 // The parity gate of the server's catalogs (ADR-15): every key in all four locales, no empty text,
 // the same placeholders, and de-CH without the sharp s.
 func TestCatalogs_parity(t *testing.T) {
-	reference := catalogs[DeCH]
+	reference := catalogs()[DeCH]
 	if len(reference) == 0 {
 		t.Fatal("the de-CH catalog is empty")
 	}
-	if len(catalogs) != len(Locales) {
-		t.Fatalf("%d catalogs for %d locales", len(catalogs), len(Locales))
+	if len(catalogs()) != len(Locales) {
+		t.Fatalf("%d catalogs for %d locales", len(catalogs()), len(Locales))
 	}
 	for _, locale := range Locales {
-		catalog := catalogs[locale]
+		catalog := catalogs()[locale]
 		for key, text := range reference {
 			got, ok := catalog[key]
 			switch {
@@ -55,6 +57,37 @@ func TestCatalogs_parity(t *testing.T) {
 		if strings.ContainsRune(text, '\u00df') {
 			t.Errorf("de-CH: %q holds a sharp s; Swiss German writes ss", key)
 		}
+	}
+}
+
+// A function of texts that sources does not name would leave its keys without a text in every language alike, which the parity does not see.
+func TestSources_complete(t *testing.T) {
+	files, err := filepath.Glob("*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	made := regexp.MustCompile(`(?m)^func (\w+)\(\) map\[Locale\]map\[Key\]string \{`)
+	raw, err := os.ReadFile("i18n.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, list, _ := strings.Cut(string(raw), "var sources = ")
+	list, _, _ = strings.Cut(list, "}\n")
+	found := 0
+	for _, file := range files {
+		text, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range made.FindAllStringSubmatch(string(text), -1) {
+			found++
+			if !strings.Contains(list, "\t"+m[1]+",\n") {
+				t.Errorf("%s: sources in i18n.go lacks %s", file, m[1])
+			}
+		}
+	}
+	if found < len(sources) {
+		t.Errorf("%d functions found for %d sources", found, len(sources))
 	}
 }
 

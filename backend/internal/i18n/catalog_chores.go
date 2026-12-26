@@ -22,66 +22,60 @@ const (
 	ChoreOpen    Key = "chores.open"
 )
 
-func init() {
-	for locale, texts := range choreCatalogs {
-		for key, text := range texts {
-			catalogs[locale][key] = text
-		}
-	}
-}
-
 // Swiss German writes ss, never the sharp s (AGENTS.md §5).
-var choreCatalogs = map[Locale]map[Key]string{
-	DeCH: {
-		NoticeTopicChores:      "Ämtli",
-		NoticeChoreAssigned:    "{student} hat ein Ämtli: {chore} ({weeks})",
-		NoticeChoreAssignedOwn: "Du hast ein Ämtli: {chore} ({weeks})",
-		ChoreWeek:              "Woche {week}",
-		ChoreWeeks:             "Wochen {first}–{last}",
-		ChoreGridTitle:         "Ämtli {class}",
-		ChoreGridSubtitle:      "{school} · {weeks} ({from} – {to})",
-		ChoreGridStudent:       "Schüler/in",
-		ChoreDone:              "erledigt",
-		ChoreNotDone:           "nicht erledigt",
-		ChoreOpen:              "offen",
-	},
-	FrCH: {
-		NoticeTopicChores:      "Tâches de classe",
-		NoticeChoreAssigned:    "{student} a une tâche de classe : {chore} ({weeks})",
-		NoticeChoreAssignedOwn: "Tu as une tâche de classe : {chore} ({weeks})",
-		ChoreWeek:              "semaine {week}",
-		ChoreWeeks:             "semaines {first}–{last}",
-		ChoreGridTitle:         "Tâches de classe {class}",
-		ChoreGridSubtitle:      "{school} · {weeks} ({from} – {to})",
-		ChoreGridStudent:       "Élève",
-		ChoreDone:              "fait",
-		ChoreNotDone:           "pas fait",
-		ChoreOpen:              "ouvert",
-	},
-	ItCH: {
-		NoticeTopicChores:      "Incarichi di classe",
-		NoticeChoreAssigned:    "{student} ha un incarico di classe: {chore} ({weeks})",
-		NoticeChoreAssignedOwn: "Hai un incarico di classe: {chore} ({weeks})",
-		ChoreWeek:              "settimana {week}",
-		ChoreWeeks:             "settimane {first}–{last}",
-		ChoreGridTitle:         "Incarichi di classe {class}",
-		ChoreGridSubtitle:      "{school} · {weeks} ({from} – {to})",
-		ChoreGridStudent:       "Allieva/o",
-		ChoreDone:              "svolto",
-		ChoreNotDone:           "non svolto",
-		ChoreOpen:              "aperto",
-	},
-	En: {
-		NoticeTopicChores:      "Class chores",
-		NoticeChoreAssigned:    "{student} has a class chore: {chore} ({weeks})",
-		NoticeChoreAssignedOwn: "You have a class chore: {chore} ({weeks})",
-		ChoreWeek:              "week {week}",
-		ChoreWeeks:             "weeks {first}–{last}",
-		ChoreGridTitle:         "Class chores {class}",
-		ChoreGridSubtitle:      "{school} · {weeks} ({from} – {to})",
-		ChoreGridStudent:       "Student",
-		ChoreDone:              "done",
-		ChoreNotDone:           "not done",
-		ChoreOpen:              "open",
-	},
+func choreCatalogs() map[Locale]map[Key]string {
+	return map[Locale]map[Key]string{
+		DeCH: {
+			NoticeTopicChores:      "Ämtli",
+			NoticeChoreAssigned:    "{student} hat ein Ämtli: {chore} ({weeks})",
+			NoticeChoreAssignedOwn: "Du hast ein Ämtli: {chore} ({weeks})",
+			ChoreWeek:              "Woche {week}",
+			ChoreWeeks:             "Wochen {first}–{last}",
+			ChoreGridTitle:         "Ämtli {class}",
+			ChoreGridSubtitle:      "{school} · {weeks} ({from} – {to})",
+			ChoreGridStudent:       "Schüler/in",
+			ChoreDone:              "erledigt",
+			ChoreNotDone:           "nicht erledigt",
+			ChoreOpen:              "offen",
+		},
+		FrCH: {
+			NoticeTopicChores:      "Tâches de classe",
+			NoticeChoreAssigned:    "{student} a une tâche de classe : {chore} ({weeks})",
+			NoticeChoreAssignedOwn: "Tu as une tâche de classe : {chore} ({weeks})",
+			ChoreWeek:              "semaine {week}",
+			ChoreWeeks:             "semaines {first}–{last}",
+			ChoreGridTitle:         "Tâches de classe {class}",
+			ChoreGridSubtitle:      "{school} · {weeks} ({from} – {to})",
+			ChoreGridStudent:       "Élève",
+			ChoreDone:              "fait",
+			ChoreNotDone:           "pas fait",
+			ChoreOpen:              "ouvert",
+		},
+		ItCH: {
+			NoticeTopicChores:      "Incarichi di classe",
+			NoticeChoreAssigned:    "{student} ha un incarico di classe: {chore} ({weeks})",
+			NoticeChoreAssignedOwn: "Hai un incarico di classe: {chore} ({weeks})",
+			ChoreWeek:              "settimana {week}",
+			ChoreWeeks:             "settimane {first}–{last}",
+			ChoreGridTitle:         "Incarichi di classe {class}",
+			ChoreGridSubtitle:      "{school} · {weeks} ({from} – {to})",
+			ChoreGridStudent:       "Allieva/o",
+			ChoreDone:              "svolto",
+			ChoreNotDone:           "non svolto",
+			ChoreOpen:              "aperto",
+		},
+		En: {
+			NoticeTopicChores:      "Class chores",
+			NoticeChoreAssigned:    "{student} has a class chore: {chore} ({weeks})",
+			NoticeChoreAssignedOwn: "You have a class chore: {chore} ({weeks})",
+			ChoreWeek:              "week {week}",
+			ChoreWeeks:             "weeks {first}–{last}",
+			ChoreGridTitle:         "Class chores {class}",
+			ChoreGridSubtitle:      "{school} · {weeks} ({from} – {to})",
+			ChoreGridStudent:       "Student",
+			ChoreDone:              "done",
+			ChoreNotDone:           "not done",
+			ChoreOpen:              "open",
+		},
+	}
 }

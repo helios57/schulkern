@@ -35,54 +35,48 @@ const (
 	ExportDay5 Key = "exports.day.5"
 )
 
-func init() {
-	for locale, texts := range exportCatalogs {
-		for key, text := range texts {
-			catalogs[locale][key] = text
-		}
-	}
-}
-
 // Swiss German writes ss, never the sharp s (AGENTS.md §5).
-var exportCatalogs = map[Locale]map[Key]string{
-	DeCH: {
-		ExportListTitle: "Teilnehmende {title}", ExportListSubtitle: "{school} · Modul {module}",
-		ExportColName: "Name", ExportColClass: "Klasse", ExportColCoach: "Coach", ExportColState: "Zustand",
-		ExportStateConfirm: "Bestätigt", ExportStateTrial: "Schnuppern",
-		ExportFactEpoch: "Epoche", ExportFactTime: "Zeit", ExportFactRoom: "Raum", ExportFactTeacher: "Lehrperson", ExportFactParticipants: "Teilnehmende",
-		ExportEpoch: "Epoche {n} ({first} – {last})", ExportParticipants: "{n}", ExportParticipantsMax: "{n} von {max}",
-		ExportNoTime: "Ohne feste Zeit", ExportNoRoom: "Ohne Raum",
-		ExportPrinted: "Gedruckt am {date} um {time}", ExportPage: "Seite {n} von {m}",
-		ExportDay1: "Mo", ExportDay2: "Di", ExportDay3: "Mi", ExportDay4: "Do", ExportDay5: "Fr",
-	},
-	FrCH: {
-		ExportListTitle: "Participants {title}", ExportListSubtitle: "{school} · module {module}",
-		ExportColName: "Nom", ExportColClass: "Classe", ExportColCoach: "Coach", ExportColState: "État",
-		ExportStateConfirm: "Confirmé", ExportStateTrial: "Essai",
-		ExportFactEpoch: "Époque", ExportFactTime: "Horaire", ExportFactRoom: "Salle", ExportFactTeacher: "Enseignant·e", ExportFactParticipants: "Participants",
-		ExportEpoch: "Époque {n} ({first} – {last})", ExportParticipants: "{n}", ExportParticipantsMax: "{n} sur {max}",
-		ExportNoTime: "Sans horaire fixe", ExportNoRoom: "Sans salle",
-		ExportPrinted: "Imprimé le {date} à {time}", ExportPage: "Page {n} sur {m}",
-		ExportDay1: "Lu", ExportDay2: "Ma", ExportDay3: "Me", ExportDay4: "Je", ExportDay5: "Ve",
-	},
-	ItCH: {
-		ExportListTitle: "Partecipanti {title}", ExportListSubtitle: "{school} · modulo {module}",
-		ExportColName: "Nome", ExportColClass: "Classe", ExportColCoach: "Coach", ExportColState: "Stato",
-		ExportStateConfirm: "Confermato", ExportStateTrial: "Prova",
-		ExportFactEpoch: "Epoca", ExportFactTime: "Orario", ExportFactRoom: "Aula", ExportFactTeacher: "Docente", ExportFactParticipants: "Partecipanti",
-		ExportEpoch: "Epoca {n} ({first} – {last})", ExportParticipants: "{n}", ExportParticipantsMax: "{n} su {max}",
-		ExportNoTime: "Senza orario fisso", ExportNoRoom: "Senza aula",
-		ExportPrinted: "Stampato il {date} alle {time}", ExportPage: "Pagina {n} di {m}",
-		ExportDay1: "Lu", ExportDay2: "Ma", ExportDay3: "Me", ExportDay4: "Gi", ExportDay5: "Ve",
-	},
-	En: {
-		ExportListTitle: "Participants {title}", ExportListSubtitle: "{school} · module {module}",
-		ExportColName: "Name", ExportColClass: "Class", ExportColCoach: "Coach", ExportColState: "State",
-		ExportStateConfirm: "Confirmed", ExportStateTrial: "Trial",
-		ExportFactEpoch: "Epoch", ExportFactTime: "Time", ExportFactRoom: "Room", ExportFactTeacher: "Teacher", ExportFactParticipants: "Participants",
-		ExportEpoch: "Epoch {n} ({first} – {last})", ExportParticipants: "{n}", ExportParticipantsMax: "{n} of {max}",
-		ExportNoTime: "No fixed time", ExportNoRoom: "No room",
-		ExportPrinted: "Printed on {date} at {time}", ExportPage: "Page {n} of {m}",
-		ExportDay1: "Mon", ExportDay2: "Tue", ExportDay3: "Wed", ExportDay4: "Thu", ExportDay5: "Fri",
-	},
+func exportCatalogs() map[Locale]map[Key]string {
+	return map[Locale]map[Key]string{
+		DeCH: {
+			ExportListTitle: "Teilnehmende {title}", ExportListSubtitle: "{school} · Modul {module}",
+			ExportColName: "Name", ExportColClass: "Klasse", ExportColCoach: "Coach", ExportColState: "Zustand",
+			ExportStateConfirm: "Bestätigt", ExportStateTrial: "Schnuppern",
+			ExportFactEpoch: "Epoche", ExportFactTime: "Zeit", ExportFactRoom: "Raum", ExportFactTeacher: "Lehrperson", ExportFactParticipants: "Teilnehmende",
+			ExportEpoch: "Epoche {n} ({first} – {last})", ExportParticipants: "{n}", ExportParticipantsMax: "{n} von {max}",
+			ExportNoTime: "Ohne feste Zeit", ExportNoRoom: "Ohne Raum",
+			ExportPrinted: "Gedruckt am {date} um {time}", ExportPage: "Seite {n} von {m}",
+			ExportDay1: "Mo", ExportDay2: "Di", ExportDay3: "Mi", ExportDay4: "Do", ExportDay5: "Fr",
+		},
+		FrCH: {
+			ExportListTitle: "Participants {title}", ExportListSubtitle: "{school} · module {module}",
+			ExportColName: "Nom", ExportColClass: "Classe", ExportColCoach: "Coach", ExportColState: "État",
+			ExportStateConfirm: "Confirmé", ExportStateTrial: "Essai",
+			ExportFactEpoch: "Époque", ExportFactTime: "Horaire", ExportFactRoom: "Salle", ExportFactTeacher: "Enseignant·e", ExportFactParticipants: "Participants",
+			ExportEpoch: "Époque {n} ({first} – {last})", ExportParticipants: "{n}", ExportParticipantsMax: "{n} sur {max}",
+			ExportNoTime: "Sans horaire fixe", ExportNoRoom: "Sans salle",
+			ExportPrinted: "Imprimé le {date} à {time}", ExportPage: "Page {n} sur {m}",
+			ExportDay1: "Lu", ExportDay2: "Ma", ExportDay3: "Me", ExportDay4: "Je", ExportDay5: "Ve",
+		},
+		ItCH: {
+			ExportListTitle: "Partecipanti {title}", ExportListSubtitle: "{school} · modulo {module}",
+			ExportColName: "Nome", ExportColClass: "Classe", ExportColCoach: "Coach", ExportColState: "Stato",
+			ExportStateConfirm: "Confermato", ExportStateTrial: "Prova",
+			ExportFactEpoch: "Epoca", ExportFactTime: "Orario", ExportFactRoom: "Aula", ExportFactTeacher: "Docente", ExportFactParticipants: "Partecipanti",
+			ExportEpoch: "Epoca {n} ({first} – {last})", ExportParticipants: "{n}", ExportParticipantsMax: "{n} su {max}",
+			ExportNoTime: "Senza orario fisso", ExportNoRoom: "Senza aula",
+			ExportPrinted: "Stampato il {date} alle {time}", ExportPage: "Pagina {n} di {m}",
+			ExportDay1: "Lu", ExportDay2: "Ma", ExportDay3: "Me", ExportDay4: "Gi", ExportDay5: "Ve",
+		},
+		En: {
+			ExportListTitle: "Participants {title}", ExportListSubtitle: "{school} · module {module}",
+			ExportColName: "Name", ExportColClass: "Class", ExportColCoach: "Coach", ExportColState: "State",
+			ExportStateConfirm: "Confirmed", ExportStateTrial: "Trial",
+			ExportFactEpoch: "Epoch", ExportFactTime: "Time", ExportFactRoom: "Room", ExportFactTeacher: "Teacher", ExportFactParticipants: "Participants",
+			ExportEpoch: "Epoch {n} ({first} – {last})", ExportParticipants: "{n}", ExportParticipantsMax: "{n} of {max}",
+			ExportNoTime: "No fixed time", ExportNoRoom: "No room",
+			ExportPrinted: "Printed on {date} at {time}", ExportPage: "Page {n} of {m}",
+			ExportDay1: "Mon", ExportDay2: "Tue", ExportDay3: "Wed", ExportDay4: "Thu", ExportDay5: "Fri",
+		},
+	}
 }

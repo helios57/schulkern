@@ -8,33 +8,27 @@ const (
 	NoticeCalendarRenewed Key = "notice.calendar_renewed"
 )
 
-func init() {
-	for locale, texts := range calendarCatalogs {
-		for key, text := range texts {
-			catalogs[locale][key] = text
-		}
+func calendarCatalogs() map[Locale]map[Key]string {
+	return map[Locale]map[Key]string{
+		DeCH: {
+			NoticeTopicCalendar:   "Kalender-Link",
+			NoticeTopicCalendarOf: "{student} · Kalender-Link",
+			NoticeCalendarRenewed: "Wurde erneuert. Der alte Link funktioniert nicht mehr.",
+		},
+		FrCH: {
+			NoticeTopicCalendar:   "Lien de calendrier",
+			NoticeTopicCalendarOf: "{student} · Lien de calendrier",
+			NoticeCalendarRenewed: "A été renouvelé. L’ancien lien ne fonctionne plus.",
+		},
+		ItCH: {
+			NoticeTopicCalendar:   "Link del calendario",
+			NoticeTopicCalendarOf: "{student} · Link del calendario",
+			NoticeCalendarRenewed: "È stato rinnovato. Il vecchio link non funziona più.",
+		},
+		En: {
+			NoticeTopicCalendar:   "Calendar link",
+			NoticeTopicCalendarOf: "{student} · Calendar link",
+			NoticeCalendarRenewed: "Was renewed. The old link no longer works.",
+		},
 	}
-}
-
-var calendarCatalogs = map[Locale]map[Key]string{
-	DeCH: {
-		NoticeTopicCalendar:   "Kalender-Link",
-		NoticeTopicCalendarOf: "{student} · Kalender-Link",
-		NoticeCalendarRenewed: "Wurde erneuert. Der alte Link funktioniert nicht mehr.",
-	},
-	FrCH: {
-		NoticeTopicCalendar:   "Lien de calendrier",
-		NoticeTopicCalendarOf: "{student} · Lien de calendrier",
-		NoticeCalendarRenewed: "A été renouvelé. L’ancien lien ne fonctionne plus.",
-	},
-	ItCH: {
-		NoticeTopicCalendar:   "Link del calendario",
-		NoticeTopicCalendarOf: "{student} · Link del calendario",
-		NoticeCalendarRenewed: "È stato rinnovato. Il vecchio link non funziona più.",
-	},
-	En: {
-		NoticeTopicCalendar:   "Calendar link",
-		NoticeTopicCalendarOf: "{student} · Calendar link",
-		NoticeCalendarRenewed: "Was renewed. The old link no longer works.",
-	},
 }

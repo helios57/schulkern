@@ -18,34 +18,28 @@ const (
 	DaySheetGrid Key = "daysheet.grid"
 )
 
-func init() {
-	for locale, texts := range daySheetCatalogs {
-		for key, text := range texts {
-			catalogs[locale][key] = text
-		}
-	}
-}
-
 // Swiss German writes ss, never the sharp s (AGENTS.md §5).
-var daySheetCatalogs = map[Locale]map[Key]string{
-	DeCH: {
-		DaySheetTitle: "Tagblatt · {day} · Epoche {n}",
-		DaySheetDay1:  "Montag", DaySheetDay2: "Dienstag", DaySheetDay3: "Mittwoch", DaySheetDay4: "Donnerstag", DaySheetDay5: "Freitag",
-		DaySheetNotes: "Notizen", DaySheetNotThere: "nicht da", DaySheetGrid: "Zeitraster",
-	},
-	FrCH: {
-		DaySheetTitle: "Feuille du jour · {day} · Époque {n}",
-		DaySheetDay1:  "lundi", DaySheetDay2: "mardi", DaySheetDay3: "mercredi", DaySheetDay4: "jeudi", DaySheetDay5: "vendredi",
-		DaySheetNotes: "Notes", DaySheetNotThere: "pas là", DaySheetGrid: "Grille horaire",
-	},
-	ItCH: {
-		DaySheetTitle: "Foglio del giorno · {day} · Epoca {n}",
-		DaySheetDay1:  "lunedì", DaySheetDay2: "martedì", DaySheetDay3: "mercoledì", DaySheetDay4: "giovedì", DaySheetDay5: "venerdì",
-		DaySheetNotes: "Note", DaySheetNotThere: "non c’è", DaySheetGrid: "Griglia oraria",
-	},
-	En: {
-		DaySheetTitle: "Day sheet · {day} · Epoch {n}",
-		DaySheetDay1:  "Monday", DaySheetDay2: "Tuesday", DaySheetDay3: "Wednesday", DaySheetDay4: "Thursday", DaySheetDay5: "Friday",
-		DaySheetNotes: "Notes", DaySheetNotThere: "not there", DaySheetGrid: "Time grid",
-	},
+func daySheetCatalogs() map[Locale]map[Key]string {
+	return map[Locale]map[Key]string{
+		DeCH: {
+			DaySheetTitle: "Tagblatt · {day} · Epoche {n}",
+			DaySheetDay1:  "Montag", DaySheetDay2: "Dienstag", DaySheetDay3: "Mittwoch", DaySheetDay4: "Donnerstag", DaySheetDay5: "Freitag",
+			DaySheetNotes: "Notizen", DaySheetNotThere: "nicht da", DaySheetGrid: "Zeitraster",
+		},
+		FrCH: {
+			DaySheetTitle: "Feuille du jour · {day} · Époque {n}",
+			DaySheetDay1:  "lundi", DaySheetDay2: "mardi", DaySheetDay3: "mercredi", DaySheetDay4: "jeudi", DaySheetDay5: "vendredi",
+			DaySheetNotes: "Notes", DaySheetNotThere: "pas là", DaySheetGrid: "Grille horaire",
+		},
+		ItCH: {
+			DaySheetTitle: "Foglio del giorno · {day} · Epoca {n}",
+			DaySheetDay1:  "lunedì", DaySheetDay2: "martedì", DaySheetDay3: "mercoledì", DaySheetDay4: "giovedì", DaySheetDay5: "venerdì",
+			DaySheetNotes: "Note", DaySheetNotThere: "non c’è", DaySheetGrid: "Griglia oraria",
+		},
+		En: {
+			DaySheetTitle: "Day sheet · {day} · Epoch {n}",
+			DaySheetDay1:  "Monday", DaySheetDay2: "Tuesday", DaySheetDay3: "Wednesday", DaySheetDay4: "Thursday", DaySheetDay5: "Friday",
+			DaySheetNotes: "Notes", DaySheetNotThere: "not there", DaySheetGrid: "Time grid",
+		},
+	}
 }

@@ -17,8 +17,8 @@ const (
 	NoticeRoleDaysFailed  Key = "notice.role_days.failed"
 )
 
-func init() {
-	for locale, texts := range map[Locale]map[Key]string{
+func roleCatalogs() map[Locale]map[Key]string {
+	return map[Locale]map[Key]string{
 		DeCH: {
 			MailRolesEndedBody: "Hallo {first_name}\n\n" +
 				"Rollen: {before} → {after}\n" +
@@ -99,10 +99,6 @@ func init() {
 				"The office of {school} answers your questions.\n\n" +
 				"{school}\n",
 		},
-	} {
-		for key, text := range texts {
-			catalogs[locale][key] = text
-		}
 	}
 }
 

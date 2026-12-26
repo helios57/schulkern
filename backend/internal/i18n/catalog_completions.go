@@ -22,66 +22,60 @@ const (
 	PrintCompletionOpen Key = "print.completion.open"
 )
 
-func init() {
-	for locale, texts := range completionCatalogs {
-		for key, text := range texts {
-			catalogs[locale][key] = text
-		}
-	}
-}
-
 // Swiss German writes ss, never the sharp s (AGENTS.md §5).
-var completionCatalogs = map[Locale]map[Key]string{
-	DeCH: {
-		NoticeCompletionRecorded:    "Abschluss eingetragen: {student} in «{module}»: {status}.",
-		NoticeCompletionChanged:     "Abschluss geändert: {student} in «{module}»: {was} → {status}.",
-		NoticeTopicCompletion:       "Abschluss",
-		CompletionStateCompleted:    "Abgeschlossen",
-		CompletionStateNotCompleted: "Nicht abgeschlossen",
-		NoticeRemovalRequested:      "{teacher} bittet, {student} aus «{module}» abzumelden.",
-		NoticeRemovalRequestedWith:  "{teacher} bittet, {student} aus «{module}» abzumelden. Kommentar: {comment}",
-		CompletionStateUpgrade:      "Abgeschlossen mit Upgrade",
-		CompletionStateAttended:     "Besucht",
-		CompletionStateWorkMissing:  "LK oder Produkt fehlt",
-		PrintCompletionOpen:         "Offen",
-	},
-	FrCH: {
-		NoticeCompletionRecorded:    "Validation enregistrée : {student} dans « {module} » : {status}.",
-		NoticeCompletionChanged:     "Validation modifiée : {student} dans « {module} » : {was} → {status}.",
-		NoticeTopicCompletion:       "Validation",
-		CompletionStateCompleted:    "Terminé",
-		CompletionStateNotCompleted: "Non terminé",
-		NoticeRemovalRequested:      "{teacher} demande de désinscrire {student} de « {module} ».",
-		NoticeRemovalRequestedWith:  "{teacher} demande de désinscrire {student} de « {module} ». Commentaire : {comment}",
-		CompletionStateUpgrade:      "Terminé avec upgrade",
-		CompletionStateAttended:     "Fréquenté",
-		CompletionStateWorkMissing:  "Évaluation ou produit manquant",
-		PrintCompletionOpen:         "En attente",
-	},
-	ItCH: {
-		NoticeCompletionRecorded:    "Conclusione registrata: {student} in «{module}»: {status}.",
-		NoticeCompletionChanged:     "Conclusione modificata: {student} in «{module}»: {was} → {status}.",
-		NoticeTopicCompletion:       "Conclusione",
-		CompletionStateCompleted:    "Concluso",
-		CompletionStateNotCompleted: "Non concluso",
-		NoticeRemovalRequested:      "{teacher} chiede di cancellare {student} da «{module}».",
-		NoticeRemovalRequestedWith:  "{teacher} chiede di cancellare {student} da «{module}». Commento: {comment}",
-		CompletionStateUpgrade:      "Concluso con upgrade",
-		CompletionStateAttended:     "Frequentato",
-		CompletionStateWorkMissing:  "Verifica o prodotto mancante",
-		PrintCompletionOpen:         "Aperto",
-	},
-	En: {
-		NoticeCompletionRecorded:    "Completion recorded: {student} in “{module}”: {status}.",
-		NoticeCompletionChanged:     "Completion changed: {student} in “{module}”: {was} → {status}.",
-		NoticeTopicCompletion:       "Completion",
-		CompletionStateCompleted:    "Completed",
-		CompletionStateNotCompleted: "Not completed",
-		NoticeRemovalRequested:      "{teacher} asks to unenrol {student} from “{module}”.",
-		NoticeRemovalRequestedWith:  "{teacher} asks to unenrol {student} from “{module}”. Comment: {comment}",
-		CompletionStateUpgrade:      "Completed with upgrade",
-		CompletionStateAttended:     "Attended",
-		CompletionStateWorkMissing:  "Assessment or product missing",
-		PrintCompletionOpen:         "Open",
-	},
+func completionCatalogs() map[Locale]map[Key]string {
+	return map[Locale]map[Key]string{
+		DeCH: {
+			NoticeCompletionRecorded:    "Abschluss eingetragen: {student} in «{module}»: {status}.",
+			NoticeCompletionChanged:     "Abschluss geändert: {student} in «{module}»: {was} → {status}.",
+			NoticeTopicCompletion:       "Abschluss",
+			CompletionStateCompleted:    "Abgeschlossen",
+			CompletionStateNotCompleted: "Nicht abgeschlossen",
+			NoticeRemovalRequested:      "{teacher} bittet, {student} aus «{module}» abzumelden.",
+			NoticeRemovalRequestedWith:  "{teacher} bittet, {student} aus «{module}» abzumelden. Kommentar: {comment}",
+			CompletionStateUpgrade:      "Abgeschlossen mit Upgrade",
+			CompletionStateAttended:     "Besucht",
+			CompletionStateWorkMissing:  "LK oder Produkt fehlt",
+			PrintCompletionOpen:         "Offen",
+		},
+		FrCH: {
+			NoticeCompletionRecorded:    "Validation enregistrée : {student} dans « {module} » : {status}.",
+			NoticeCompletionChanged:     "Validation modifiée : {student} dans « {module} » : {was} → {status}.",
+			NoticeTopicCompletion:       "Validation",
+			CompletionStateCompleted:    "Terminé",
+			CompletionStateNotCompleted: "Non terminé",
+			NoticeRemovalRequested:      "{teacher} demande de désinscrire {student} de « {module} ».",
+			NoticeRemovalRequestedWith:  "{teacher} demande de désinscrire {student} de « {module} ». Commentaire : {comment}",
+			CompletionStateUpgrade:      "Terminé avec upgrade",
+			CompletionStateAttended:     "Fréquenté",
+			CompletionStateWorkMissing:  "Évaluation ou produit manquant",
+			PrintCompletionOpen:         "En attente",
+		},
+		ItCH: {
+			NoticeCompletionRecorded:    "Conclusione registrata: {student} in «{module}»: {status}.",
+			NoticeCompletionChanged:     "Conclusione modificata: {student} in «{module}»: {was} → {status}.",
+			NoticeTopicCompletion:       "Conclusione",
+			CompletionStateCompleted:    "Concluso",
+			CompletionStateNotCompleted: "Non concluso",
+			NoticeRemovalRequested:      "{teacher} chiede di cancellare {student} da «{module}».",
+			NoticeRemovalRequestedWith:  "{teacher} chiede di cancellare {student} da «{module}». Commento: {comment}",
+			CompletionStateUpgrade:      "Concluso con upgrade",
+			CompletionStateAttended:     "Frequentato",
+			CompletionStateWorkMissing:  "Verifica o prodotto mancante",
+			PrintCompletionOpen:         "Aperto",
+		},
+		En: {
+			NoticeCompletionRecorded:    "Completion recorded: {student} in “{module}”: {status}.",
+			NoticeCompletionChanged:     "Completion changed: {student} in “{module}”: {was} → {status}.",
+			NoticeTopicCompletion:       "Completion",
+			CompletionStateCompleted:    "Completed",
+			CompletionStateNotCompleted: "Not completed",
+			NoticeRemovalRequested:      "{teacher} asks to unenrol {student} from “{module}”.",
+			NoticeRemovalRequestedWith:  "{teacher} asks to unenrol {student} from “{module}”. Comment: {comment}",
+			CompletionStateUpgrade:      "Completed with upgrade",
+			CompletionStateAttended:     "Attended",
+			CompletionStateWorkMissing:  "Assessment or product missing",
+			PrintCompletionOpen:         "Open",
+		},
+	}
 }
