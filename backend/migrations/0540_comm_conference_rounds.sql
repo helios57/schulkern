@@ -65,7 +65,7 @@ CREATE TABLE conference_round_groups (
 COMMENT ON TABLE conference_round_groups IS 'retention: OPERATIONAL';
 
 -- A child in a round. excluded: she is not invited, with a reason for the team alone. remark: internal, for the team. separate: her parents have a
--- conference each. unplaced_at: the program found no free time for her.
+-- conference each. unplaced_at: the program found no free time for her. unstaffed_at: nobody of her team works at the school any more, and the school admins know.
 CREATE TABLE conference_round_students (
     round_id       uuid        NOT NULL REFERENCES conference_rounds (round_id) ON DELETE CASCADE,
     student_id     uuid        NOT NULL REFERENCES students (student_id) ON DELETE CASCADE,
@@ -75,6 +75,7 @@ CREATE TABLE conference_round_students (
     remark         text        CHECK (remark <> '' AND char_length(remark) <= 500),
     separate       boolean     NOT NULL DEFAULT false,
     unplaced_at    timestamptz,
+    unstaffed_at   timestamptz,
     row_version    bigint      NOT NULL DEFAULT 1,
     PRIMARY KEY (round_id, student_id)
 );
@@ -192,7 +193,7 @@ BEGIN
     RETURN NULL;
 END $$;
 
-CREATE TRIGGER conference_slots_occupied AFTER INSERT OR UPDATE OF period, removed ON conference_slots FOR EACH ROW EXECUTE FUNCTION conference_occupied();
+CREATE TRIGGER conference_slots_occupied AFTER INSERT OR UPDATE OF period, removed, teacher_user_id ON conference_slots FOR EACH ROW EXECUTE FUNCTION conference_occupied();
 CREATE TRIGGER conference_bookings_occupied AFTER INSERT OR UPDATE OF slot_id, status ON conference_bookings FOR EACH ROW EXECUTE FUNCTION conference_occupied();
 CREATE TRIGGER conference_series_team_occupied AFTER INSERT ON conference_series_team FOR EACH ROW EXECUTE FUNCTION conference_occupied();
 CREATE TRIGGER conference_round_team_occupied AFTER INSERT OR DELETE ON conference_round_team FOR EACH ROW EXECUTE FUNCTION conference_occupied();

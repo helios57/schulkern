@@ -6,6 +6,7 @@ import {
   ROUND,
   ROUND_DAY,
   UPPER,
+  besideTheText,
   bookSlot,
   listed,
   makeRound,
@@ -90,6 +91,8 @@ test.describe('UJ-04 rounds of conferences', () => {
     await expect(page.getByTestId('setup.round')).toContainText(`${LOWER}: ${ROUND_DAY}, ${UPPER}: ${ROUND_DAY}`);
     await expect(page.getByTestId('setup.round')).toContainText('in Vorbereitung');
     await expect(page.getByTestId('setup.plan')).toHaveCount(1);
+    await besideTheText(page, 'setup.round');
+    await besideTheText(page, 'setup.plan');
     await shot('UJ-04.S90', 'ConferenceRounds');
   });
 
@@ -116,10 +119,16 @@ test.describe('UJ-04 rounds of conferences', () => {
     await expect(page.getByTestId('round.child.member')).toHaveText([lukas.name]);
     await page.getByTestId('round.child.add').selectOption({ label: claudia.name });
     await expect(page.getByTestId('round.child.member')).toHaveText([lukas.name, claudia.name]);
+    await page.getByTestId('round.child.remark').fill('Claudia kennt die Familie.');
     await shot('UJ-04.S91', 'ConferenceRounds');
+    // The team is saved, and the remark she has typed as well is still there to save.
     await page.getByTestId('round.child.save').click();
+    await expect(page.getByTestId('round.child.part')).toContainText('noch nicht gespeichert');
+    await expect(page.getByTestId('round.child.remark')).toHaveValue('Claudia kennt die Familie.');
+    await page.getByTestId('round.child.remark.save').click();
     const both = page.getByTestId('rounds.section').filter({ hasText: `${lukas.name}, ${claudia.name}` });
     await expect(both).toContainText(listed(LEO));
+    await expect(both).toContainText('Intern: Claudia kennt die Familie.');
     await page.getByTestId('rounds.block.from').fill('8:00');
     await page.getByTestId('rounds.block.to').fill('9:00');
     await page.getByTestId('rounds.block.add').click();
@@ -220,6 +229,8 @@ test.describe('UJ-04 rounds of conferences', () => {
     await office.goto(`/post/conferences/rounds/${id}`);
     await expect(rowIn(office, listed(LEO))).toContainText(`${ROUND_DAY}, ${to}`);
     await expect(rowIn(office, listed(LEO)).getByTestId('rounds.row.status')).toHaveText('eingetragen');
+    await besideTheText(page, 'conferences.booking');
+    await besideTheText(office, 'rounds.row');
     await shot('UJ-04.S92', 'Conferences');
   });
 
@@ -450,15 +461,19 @@ test.describe('UJ-04 rounds of conferences', () => {
     await apart(office, server);
     const id = await makeRound(office, server);
     await openRound(office, server, id);
+    await guardianAccepts(office, page, server, mail, RETO);
     const coach = await newPage();
     await useSession(coach, 'lukas');
     await coach.goto(`/post/conferences/rounds/${id}`);
+    // The office writes a remark about Mael meanwhile.
+    await office.goto(`/post/conferences/rounds/${id}`);
+    await rowIn(office, listed(MAEL)).getByTestId('rounds.row.edit').click();
+    await office.getByTestId('round.child.remark').fill('Beide möchten einzeln kommen.');
     await rowIn(coach, listed(MAEL)).getByTestId('rounds.row.edit').click();
     await coach.getByTestId('round.child.separate').check();
     await coach.getByTestId('round.child.save').click();
     await expect(rowIn(coach, listed(MAEL))).toHaveCount(2);
 
-    await guardianAccepts(office, page, server, mail, RETO);
     const sandra = await newPage();
     await signInByLink(sandra, server, mail, SANDRA.email);
     await bookSlot(sandra, server, MAEL.firstName, '08:25');
@@ -476,6 +491,17 @@ test.describe('UJ-04 rounds of conferences', () => {
     await expect(rowIn(coach, listed(MAEL)).filter({ hasText: 'Reto' })).toContainText('08:50');
     await expect(rowIn(coach, listed(MAEL)).filter({ hasText: 'Sandra' })).toContainText('08:25');
     await shot('UJ-04.E93', 'ConferenceRounds', coach);
+    // The sheet of the office is still open with what she typed; saving says that something changed, and leaving asks first.
+    await office.getByTestId('round.child.remark.save').click();
+    await expect(office.getByTestId('round.child.error')).toContainText(
+      'Inzwischen hat jemand anderes etwas geändert.',
+    );
+    await office.getByTestId('round.child.back').click();
+    await office.getByTestId('shell.leave.stay').click();
+    await expect(office.getByTestId('round.child.remark')).toHaveValue('Beide möchten einzeln kommen.');
+    await office.getByTestId('round.child.back').click();
+    await office.getByTestId('shell.leave.go').click();
+    await expect(rowIn(office, listed(MAEL))).toHaveCount(2);
     await server.quiesce();
     expect((await noticeList(page)).filter((n) => n.includes('08:25'))).toEqual([]);
   });

@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   ConferencePerson,
@@ -9,6 +19,7 @@ import {
 } from '../../../gen/schulkern/comm/v1/conference_rounds';
 import { ConferenceWarning } from '../../../gen/schulkern/comm/v1/conferences';
 import { I18n } from '../../core/i18n/i18n';
+import { Leave, TypedForm } from '../../core/leave';
 import { checked, numericDate, value } from '../../core/people/labels';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
@@ -20,7 +31,7 @@ import { RoundsApi } from './rounds.api';
 /**
  * How the conference of one child is held (board ConferenceRounds, the sheet; UJ-04.S91, S93, S94): the team, separate conferences, whether she is
  * invited, the internal remark, and in an open round her slot. What was typed is saved with the version it was opened with, so it never writes
- * over what somebody else saved meanwhile.
+ * over what somebody else saved meanwhile. The settings and the remark are saved apart: the sheet stays while the other part is not saved.
  */
 @Component({
   selector: 'sk-round-child',
@@ -31,6 +42,7 @@ import { RoundsApi } from './rounds.api';
 export class RoundChild implements OnInit {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(RoundsApi);
+  private readonly leave = inject(Leave);
   protected readonly value = value;
   protected readonly checked = checked;
   protected readonly statusKey = statusKey;
@@ -46,6 +58,28 @@ export class RoundChild implements OnInit {
   protected readonly excluded = signal(false);
   protected readonly reason = signal('');
   protected readonly remark = signal('');
+  /** The settings and the remark as they are saved, to know what is only typed. */
+  private readonly savedSettings = signal('');
+  private readonly savedRemark = signal('');
+  private readonly settings = computed(() =>
+    JSON.stringify([
+      this.team().map((m) => m.userId),
+      this.separate(),
+      this.excluded(),
+      this.excluded() ? this.reason() : '',
+    ]),
+  );
+  private readonly typed: TypedForm = {
+    dirty: () =>
+      this.settings() !== this.savedSettings() || this.remark() !== this.savedRemark() || this.message() !== '',
+    discard: () => {
+      this.savedSettings.set(this.settings());
+      this.savedRemark.set(this.remark());
+      this.message.set('');
+    },
+  };
+  /** One part is saved and the other one waits. */
+  protected readonly part = signal(false);
   protected readonly times = signal<readonly ConferenceTime[] | undefined>(undefined);
   protected readonly slot = signal('');
   protected readonly message = signal('');
@@ -68,14 +102,20 @@ export class RoundChild implements OnInit {
     return r.startsAt ? `${numericDate(r.day)}, ${r.startsAt}–${r.endsAt}` : '';
   });
 
+  constructor() {
+    inject(DestroyRef).onDestroy(this.leave.watch(this.typed));
+  }
+
   ngOnInit(): void {
     const r = this.row();
     this.version = r.version;
-    this.team.set(r.team);
+    this.team.set(r.roundTeam);
     this.separate.set(r.separate);
     this.excluded.set(this.notInvited());
     this.reason.set(r.reason);
     this.remark.set(r.remark);
+    this.savedSettings.set(this.settings());
+    this.savedRemark.set(r.remark);
     if (this.slots()) void this.loadTimes();
   }
 
@@ -101,8 +141,9 @@ export class RoundChild implements OnInit {
   }
 
   protected save(): Promise<void> {
-    return this.send(() =>
-      this.api.saveChild({
+    return this.send(async () => {
+      const settings = this.settings();
+      await this.api.saveChild({
         roundId: this.round().roundId,
         studentId: this.row().studentId,
         version: this.version,
@@ -110,14 +151,19 @@ export class RoundChild implements OnInit {
         separate: this.separate(),
         excluded: this.excluded(),
         reason: this.reason(),
-      }),
-    );
+      });
+      this.version++;
+      this.savedSettings.set(settings);
+    });
   }
 
   protected saveRemark(): Promise<void> {
-    return this.send(() =>
-      this.api.saveRemark(this.round().roundId, this.row().studentId, this.version, this.remark()),
-    );
+    return this.send(async () => {
+      const remark = this.remark();
+      await this.api.saveRemark(this.round().roundId, this.row().studentId, this.version, remark);
+      this.version++;
+      this.savedRemark.set(remark);
+    });
   }
 
   protected chooseSlot(id: string): void {
@@ -134,26 +180,41 @@ export class RoundChild implements OnInit {
         ? await this.api.move(r.bookingId, this.slot(), anyway)
         : await this.api.enter(this.slot(), r.studentId, r.guardianIds, anyway);
       this.warned.set(warning !== ConferenceWarning.CONFERENCE_WARNING_UNSPECIFIED);
+      if (!this.warned()) this.slot.set('');
       return !this.warned();
     });
   }
 
   protected cancel(): Promise<void> {
     const r = this.row();
-    return this.send(() => this.api.cancel(r.bookingId, r.slotId, this.message()));
+    return this.send(async () => {
+      await this.api.cancel(r.bookingId, r.slotId, this.message());
+      this.message.set('');
+    });
   }
 
   protected decline(): Promise<void> {
     const r = this.row();
-    return this.send(() => this.api.decline(this.round().roundId, r.studentId, r.guardianIds, this.message()));
+    return this.send(async () => {
+      await this.api.decline(this.round().roundId, r.studentId, r.guardianIds, this.message());
+      this.message.set('');
+    });
+  }
+
+  protected async back(): Promise<void> {
+    if (await this.leave.mayLeave([this.typed])) this.closed.emit();
   }
 
   private async send(call: () => Promise<boolean | void>): Promise<void> {
     if (this.busy()) return;
     this.busy.set(true);
     this.error.set('');
+    this.part.set(false);
     try {
-      if ((await call()) !== false) this.closed.emit();
+      if ((await call()) === false) return;
+      if (!this.typed.dirty()) return this.closed.emit();
+      this.part.set(true);
+      if (this.slots()) void this.loadTimes();
     } catch (error) {
       this.error.set(roundRefusal(this.i18n, error));
       if (this.slots()) void this.loadTimes();

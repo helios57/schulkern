@@ -12,6 +12,7 @@ import {
 } from '../../../gen/schulkern/comm/v1/conference_rounds';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { I18n } from '../../core/i18n/i18n';
+import { Leave, LeaveQuestion } from '../../core/leave';
 import { numericDate, value } from '../../core/people/labels';
 import { officeView } from '../../core/people/office';
 import { SessionStore } from '../../core/rpc/session.store';
@@ -45,7 +46,8 @@ const same = (a: ConferenceRow, b: ConferenceRow) =>
  */
 @Component({
   selector: 'sk-rounds-page',
-  imports: [Button, Chip, Field, Icon, Input, PostTabs, RoundChild, RouterLink],
+  imports: [Button, Chip, Field, Icon, Input, LeaveQuestion, PostTabs, RoundChild, RouterLink],
+  providers: [Leave],
   templateUrl: './rounds.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,6 +57,7 @@ export class RoundsPage {
   private readonly api = inject(RoundsApi);
   private readonly session = inject(SessionStore);
   private readonly document = inject(DOCUMENT);
+  private readonly leave = inject(Leave);
   protected readonly value = value;
   protected readonly day = numericDate;
   protected readonly statusKey = statusKey;
@@ -153,16 +156,23 @@ export class RoundsPage {
       const round = rounds.find((r) => r.roundId === wanted) ?? rounds[0];
       const data = round && (await this.api.round(round.roundId, view));
       if (!current()) return;
+      const before = this.data()?.round?.roundId;
       this.rounds.set(rounds);
       this.data.set(data);
       this.failed.set(false);
       if (first) this.choice.set({ ...(kept ?? EVERYTHING), roundId: round?.roundId ?? '' });
       const open = this.edited();
-      if (open) this.edited.set(data?.rows.find((r) => same(r, open)));
+      // Her parents may come apart meanwhile, or the row is gone: what is typed in the sheet stays, and saving says what has changed.
+      if (open)
+        this.edited.set(data?.rows.find((r) => same(r, open)) ?? (round?.roundId === before ? open : undefined));
     } catch (error) {
       console.warn('the rounds did not load', error);
       if (current()) this.failed.set(true);
     }
+  }
+
+  mayLeave(): Promise<boolean> | boolean {
+    return this.leave.mayLeave();
   }
 
   private there<T extends { id: string }>(of: (r: ConferenceRow) => string, all: readonly T[]): readonly T[] {

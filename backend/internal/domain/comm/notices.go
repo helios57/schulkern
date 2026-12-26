@@ -155,6 +155,13 @@ func Renderers() map[string]notify.Renderer {
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConference, nil), Link: roundPath(v.RelatedID),
 				What: i18n.T(l, i18n.NoticeConferenceUnplaced, map[string]string{"round": v.Params.Subject, "n": v.Params.After})}
 		}},
+		KindConferenceGone: {Render: func(l i18n.Locale, v notify.View) notify.Text {
+			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConference, nil), Link: conferencesPath(v), What: i18n.T(l, i18n.NoticeConferenceGone, map[string]string{"when": readStamp(v.Params.After)})}
+		}},
+		KindConferenceUnstaffed: {Render: func(l i18n.Locale, v notify.View) notify.Text {
+			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConference, nil), Link: roundPath(v.RelatedID),
+				What: i18n.T(l, i18n.NoticeConferenceUnstaffed, map[string]string{"round": v.Params.Subject, "team": v.Params.Before, "n": v.Params.After})}
+		}},
 		KindConferenceRound: {Render: func(l i18n.Locale, v notify.View) notify.Text {
 			key := map[string]i18n.Key{"": i18n.NoticeConferenceRoundNew, "open": i18n.NoticeConferenceRoundOpen, "settled": i18n.NoticeConferenceRoundSettled}[v.Params.Before]
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConference, nil), Link: roundPath(v.RelatedID),
@@ -257,7 +264,7 @@ func RegisterTopics() {
 	}
 	for _, kind := range []string{KindConferencesOpen, KindConferenceBooked, KindConferenceJoined, KindConferenceLeft, KindConferenceMoved, KindConferenceOff, KindConferenceDayOff, KindConferenceEntered,
 		KindConferenceInvited, KindConferenceReminder, KindConferenceAssigned, KindConferenceConfirmed, KindConferenceWithout, KindConferenceAgain, KindConferenceDeclined,
-		KindConferenceOther, KindConferenceNone, KindConferenceUnplaced, KindConferenceRound} {
+		KindConferenceOther, KindConferenceNone, KindConferenceUnplaced, KindConferenceUnstaffed, KindConferenceGone, KindConferenceRound} {
 		notify.RegisterTopic(kind, i18n.NoticeTopicConference)
 	}
 	notify.RegisterTopic(KindPhoneEntry, i18n.NoticeTopicPhones)

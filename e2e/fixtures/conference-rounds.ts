@@ -100,3 +100,30 @@ export async function bookSlot(guardian: Page, server: Server, first: string, st
 export const rowIn = (page: Page, child: string) => page.getByTestId('rounds.row').filter({ hasText: child });
 export const offerFor = (page: Page, first: string) =>
   page.getByTestId('conferences.offer').filter({ hasText: `${first} · ` });
+
+/** Checks at 320 px that in no row of a kind a button or a chip lies over the text beside it. */
+export async function besideTheText(page: Page, row: string): Promise<void> {
+  const before = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: before.height });
+  await expect(page.getByTestId(row).first()).toBeVisible();
+  const covered = await page.getByTestId(row).evaluateAll((rows) =>
+    rows.flatMap((r) =>
+      [...r.children].flatMap((part) => {
+        const text = document.createRange();
+        text.selectNodeContents(part);
+        const lines = [...text.getClientRects()];
+        return [...r.children]
+          .filter((other) => other !== part)
+          .filter((other) => {
+            const o = other.getBoundingClientRect();
+            return lines.some(
+              (l) => l.left < o.right - 1 && o.left < l.right - 1 && l.top < o.bottom - 1 && o.top < l.bottom - 1,
+            );
+          })
+          .map((other) => `"${other.textContent?.trim()}" over "${part.textContent?.trim()}"`);
+      }),
+    ),
+  );
+  expect(covered).toEqual([]);
+  await page.setViewportSize(before);
+}

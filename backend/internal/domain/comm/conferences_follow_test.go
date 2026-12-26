@@ -414,7 +414,7 @@ func TestRenderers_aGuardianGoesToTheFamilysConferences(t *testing.T) {
 			continue
 		}
 		pages := map[bool]string{true: comm.ConferencesPath + "/children", false: comm.ConferencesPath}
-		if slices.Contains([]string{comm.KindConferenceOther, comm.KindConferenceNone, comm.KindConferenceRound, comm.KindConferenceUnplaced}, kind) {
+		if slices.Contains([]string{comm.KindConferenceOther, comm.KindConferenceNone, comm.KindConferenceRound, comm.KindConferenceUnplaced, comm.KindConferenceUnstaffed}, kind) {
 			// What only the school reads leads to the round.
 			pages = map[bool]string{false: comm.ConferencesPath + "/rounds/"}
 		}

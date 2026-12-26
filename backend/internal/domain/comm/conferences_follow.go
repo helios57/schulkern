@@ -103,8 +103,16 @@ func (s *Service) followSeries(ctx context.Context, tx pgx.Tx, now time.Time, id
 
 // followBooked ends the conferences about the children who left and takes the guardians whose right ended off the others. It returns whether anything changed.
 func followBooked(ctx context.Context, tx pgx.Tx, now time.Time, booked []booking, left []string) (moved bool, err error) {
+	stay, _, err := atSchool(ctx, tx, dayOf(now), left)
+	if err != nil {
+		return false, err
+	}
 	for _, b := range booked {
 		switch {
+		case slices.Contains(left, b.student) && !slices.Contains(stay, b.student):
+			if err = end(ctx, tx, now, b, "", false, ""); err == nil {
+				err = tellStaff(ctx, tx, now, "", KindConferenceGone, b.slot.series, notify.Params{After: stamp(b.slot.from)}, b.slot.people...)
+			}
 		case slices.Contains(left, b.student) || len(b.users) == 0:
 			err = end(ctx, tx, now, b, "", false, "")
 		case len(b.users) < len(b.all):

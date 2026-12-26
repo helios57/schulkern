@@ -1,4 +1,4 @@
-<section class="sk-sheet sk-vstack" aria-labelledby="rc-title" data-e2e="round.child">
+<section class="sk-sheet sk-vstack" aria-labelledby="rc-title" [inert]="busy()" data-e2e="round.child">
   <div>
     <h2 class="sk-h2" id="rc-title">{{ row().studentName }}</h2>
     <p class="sk-m0 sk-cluster">
@@ -11,6 +11,11 @@
   </div>
   @if (error(); as text) {
     <p class="sk-error" role="alert" data-e2e="round.child.error"><sk-icon name="alert" />{{ text }}</p>
+  }
+  @if (part()) {
+    <div class="sk-row sk-row--info sk-strong" role="status" data-e2e="round.child.part">
+      <sk-icon name="check" /><span class="sk-grow">{{ i18n.t('rounds.saved.part') }}</span>
+    </div>
   }
   @if (wantsOther()) {
     <div class="sk-banner" role="note" data-e2e="round.child.other">
@@ -190,7 +195,7 @@
       </button>
     </section>
   }
-  <button skButton variant="ghost" class="sk-self-start" (click)="closed.emit()" data-e2e="round.child.back">
+  <button skButton variant="ghost" class="sk-self-start" (click)="back()" data-e2e="round.child.back">
     {{ i18n.t('rounds.back') }}
   </button>
 </section>

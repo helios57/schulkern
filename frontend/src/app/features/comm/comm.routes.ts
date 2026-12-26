@@ -42,8 +42,8 @@ const conferences = viewIs((role) => tabsOf(role).some((t) => t.path === 'confer
 /** The texts of the rounds, with every page of the conferences. */
 const roundTexts = { rounds: () => inject(I18n).register('rounds', roundsDictionary) };
 
-/** The templates with something typed ask before it is lost. */
-const mayLeave = afterLoading((page: RoundSetupPage | null) => page?.mayLeave() ?? true);
+/** The templates and the list of a round ask before something typed is lost. */
+const mayLeave = afterLoading((page: Pick<RoundSetupPage, 'mayLeave'> | null) => page?.mayLeave() ?? true);
 
 /** The announcements: the families, teachers and the office. */
 const announcements = viewIs((role) => tabsOf(role).some((t) => t.path === 'announcements'));
@@ -108,6 +108,7 @@ export const commRoutes: Routes = [
         canMatch: [viewIs((role) => role === Role.ROLE_CARE_STAFF)],
         providers: [RoundsApi],
         resolve: roundTexts,
+        canDeactivate: [mayLeave],
         loadComponent: () => import('./rounds.page').then((m) => m.RoundsPage),
       },
       {
@@ -123,6 +124,7 @@ export const commRoutes: Routes = [
         canMatch: [roundReaders],
         providers: [RoundsApi],
         resolve: roundTexts,
+        canDeactivate: [mayLeave],
         loadComponent: () => import('./rounds.page').then((m) => m.RoundsPage),
       },
       {
@@ -130,6 +132,7 @@ export const commRoutes: Routes = [
         canMatch: [roundReaders],
         providers: [RoundsApi],
         resolve: roundTexts,
+        canDeactivate: [mayLeave],
         loadComponent: () => import('./rounds.page').then((m) => m.RoundsPage),
       },
       {

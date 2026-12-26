@@ -506,14 +506,16 @@ func (s ConferenceService) EnterConference(ctx context.Context, req *commv1.Ente
 	})
 }
 
-// busy tells the staff before a family is entered: who of the guardians has another conference at this time, by name alone, or that the
-// child has one in this series or round already. but is the booking that is moved away and does not count.
+// busy tells the staff before a family is entered: who of the guardians has another conference at this time, also one she holds for the school, or who of the team one as a
+// parent, by name alone; or that the child has one in this series or round already. but is the booking that is moved away and does not count.
 func busy(ctx context.Context, tx pgx.Tx, now time.Time, x slot, student string, guardians []string, but string) (commv1.ConferenceWarning, []string, error) {
 	names, err := column(ctx, tx, `
 		SELECT DISTINCT u.first_name || ' ' || u.last_name FROM conference_booking_attendees a JOIN conference_bookings b USING (booking_id) JOIN conference_slots s USING (slot_id)
 		JOIN users u ON u.user_id = a.user_id
-		WHERE a.user_id = ANY($1::uuid[]) AND b.status = 'CONFIRMED' AND s.period && tstzrange($2, $3) AND may_confer(a.user_id, b.student_id, $4::date) AND b.booking_id IS DISTINCT FROM NULLIF($5, '')::uuid ORDER BY 1`,
-		guardians, x.from, x.to, iso(dayOf(now)), but)
+		WHERE a.user_id = ANY($1::uuid[]) AND b.status = 'CONFIRMED' AND s.period && tstzrange($2, $3) AND may_confer(a.user_id, b.student_id, $4::date) AND b.booking_id IS DISTINCT FROM NULLIF($5, '')::uuid
+		UNION SELECT u.first_name || ' ' || u.last_name FROM conference_busy y JOIN conference_bookings b USING (slot_id) JOIN users u ON u.user_id = y.user_id
+		WHERE y.user_id = ANY($1::uuid[]) AND b.status = 'CONFIRMED' AND y.period && tstzrange($2, $3) AND y.slot_id <> $6::uuid AND b.booking_id IS DISTINCT FROM NULLIF($5, '')::uuid ORDER BY 1`,
+		append(slices.Clone(guardians), x.people...), x.from, x.to, iso(dayOf(now)), but, x.id)
 	if err != nil {
 		return 0, nil, err
 	}

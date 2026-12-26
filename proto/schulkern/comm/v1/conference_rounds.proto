@@ -341,7 +341,7 @@ message ConferenceRow {
   repeated string guardian_names = 10;
   // Their accounts, for EnterConference; only for whoever manages the child.
   repeated string guardian_ids = 11;
-  // The team, the first one first.
+  // Who comes from the school, the first one first: the team, or whoever offered a date of its own.
   repeated ConferencePerson team = 12;
   // What the family wrote.
   string note = 13;
@@ -363,6 +363,8 @@ message ConferenceRow {
   string level_id = 21;
   // The site of her class; empty while the school has none.
   string site_id = 22;
+  // The team of the child in the round, which SaveConferenceChild sets; as the remark.
+  repeated ConferencePerson round_team = 23;
 }
 
 // A time somebody of a team is not there.

@@ -143,12 +143,12 @@ func (s *Service) rowsOf(ctx context.Context, tx pgx.Tx, now time.Time, r round,
 			continue
 		}
 		row := func(p party) roundRow {
-			w := &commv1.ConferenceRow{StudentId: c.student, StudentName: c.name, GroupId: c.group, LevelId: c.level, SiteId: c.site, GuardianNames: p.names, Separate: c.separate, Manage: x.manages(c.student), Inside: x.inside(c)}
+			w := &commv1.ConferenceRow{StudentId: c.student, StudentName: c.name, GroupId: c.group, LevelId: c.level, SiteId: c.site, GuardianNames: p.names, Separate: c.separate && !own, Manage: x.manages(c.student), Inside: x.inside(c)}
 			for _, m := range c.team {
 				w.Team = append(w.Team, &commv1.ConferencePerson{UserId: m.user, Name: m.name})
 			}
 			if w.Inside {
-				w.Remark, w.Reason, w.Version = c.remark, c.reason, c.version
+				w.Remark, w.Reason, w.Version, w.RoundTeam = c.remark, c.reason, c.version, w.Team
 			}
 			if w.Manage {
 				w.GuardianIds = p.users
@@ -186,6 +186,9 @@ func (s *Service) rowsOf(ctx context.Context, tx pgx.Tx, now time.Time, r round,
 				continue
 			}
 			a, until := answerOf(said, c.series, p, g.deadline)
+			if own && a.kind != answerOther && a.kind != answerNone {
+				continue // whether and how the school plans a conference is not for a parent
+			}
 			switch {
 			case c.excluded:
 				w.Status = commv1.ConferenceStatus_CONFERENCE_STATUS_NOT_INVITED

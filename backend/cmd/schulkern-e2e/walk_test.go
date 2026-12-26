@@ -90,6 +90,8 @@ var ownNotices = map[string]string{
 var noChild = map[string]string{
 	"comm.conference_round":            "a round of conferences by its name, no child",
 	"comm.conference_unplaced":         "how many children have no slot, no name",
+	"comm.conference_gone":             "her own time that is free again, no child",
+	"comm.conference_unstaffed":        "who of the school left and for how many children, no name of a child",
 	"comm.message_waits":               "during her own absence a message waits for her",
 	"bus.driver_ends":                  "her work as the driver, no child",
 	"bus.driver_rides":                 "about a child it is hidden; without one it names none",

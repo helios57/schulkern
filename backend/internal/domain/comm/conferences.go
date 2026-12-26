@@ -65,6 +65,11 @@ const (
 	// round (Subject, After its day, Before "" when it is made, "open" and "settled").
 	KindConferenceUnplaced = "comm.conference_unplaced"
 	KindConferenceRound    = "comm.conference_round"
+	// KindConferenceUnstaffed tells the school admins that nobody of a team is left (Subject the round, Before who it was, After for how many children).
+	KindConferenceUnstaffed = "comm.conference_unstaffed"
+	// KindConferenceGone tells whoever comes from the school that a conference is off because the child has left (After the time): staff read nothing about
+	// a child who is not at the school any more, so it names none.
+	KindConferenceGone = "comm.conference_gone"
 )
 
 // The limits of a series and of a note.
@@ -96,12 +101,17 @@ type slot struct {
 	booking           string // the confirmed one
 }
 
+// teamTaken is whether somebody of the team of a slot (w.ids) is somewhere else at that time: in another conference or blocked, or in one as a parent.
+const teamTaken = `(EXISTS (SELECT 1 FROM conference_busy y WHERE y.user_id = ANY(w.ids::uuid[]) AND y.period && s.period AND y.slot_id IS DISTINCT FROM s.slot_id)
+	OR EXISTS (SELECT 1 FROM conference_booking_attendees ba JOIN conference_bookings bo USING (booking_id) JOIN conference_slots bs ON bs.slot_id = bo.slot_id
+	           WHERE ba.user_id = ANY(w.ids::uuid[]) AND bo.status = 'CONFIRMED' AND bo.slot_id <> s.slot_id AND bs.period && s.period))`
+
 func (x slot) begun(now time.Time) bool { return !x.from.After(now) }
 
 const selectSlot = `
 	SELECT s.slot_id::text, s.series_id::text, s.teacher_user_id::text, w.names, w.ids, lower(s.period), upper(s.period), s.removed,
 	       c.separate_parents, coalesce(r.name, ''), coalesce(b.booking_id::text, ''), coalesce(c.round_id::text, ''), c.group_id IS NOT NULL,
-	       c.group_id IS NOT NULL AND EXISTS (SELECT 1 FROM conference_busy y WHERE y.user_id::text = ANY(w.ids) AND y.period && s.period AND y.slot_id IS DISTINCT FROM s.slot_id),
+	       c.group_id IS NOT NULL AND ` + teamTaken + `,
 	       CASE WHEN c.group_id IS NULL THEN u.status = 'LOCKED' OR u.roles & 4 = 0 ELSE NOT w.works END
 	FROM conference_slots s JOIN conference_series c USING (series_id) JOIN users u ON u.user_id = s.teacher_user_id
 	CROSS JOIN LATERAL (SELECT coalesce(string_agg(m.first_name || ' ' || m.last_name, ', ' ORDER BY p.place, m.user_id), '') AS names,
@@ -228,6 +238,9 @@ func bookings(ctx context.Context, tx pgx.Tx, today time.Time, where string, arg
 // attends is the condition that the person $1 comes to a confirmed booking and may still.
 const attends = `WHERE b.status = 'CONFIRMED' AND may_confer($1::uuid, b.student_id, {today})
 	AND EXISTS (SELECT 1 FROM conference_booking_attendees a WHERE a.booking_id = b.booking_id AND a.user_id = $1::uuid)`
+
+// holds is the condition that the person $1 comes to a confirmed booking for the school.
+const holds = `WHERE b.status = 'CONFIRMED' AND EXISTS (SELECT 1 FROM conference_busy y WHERE y.slot_id = b.slot_id AND y.user_id = $1::uuid)`
 
 // ListFamilyConferences lists the slots offered to the caller's children and her own bookings.
 func (s ConferenceService) ListFamilyConferences(ctx context.Context, _ *commv1.ListFamilyConferencesRequest) (*commv1.ListFamilyConferencesResponse, error) {
@@ -461,15 +474,26 @@ func (s ConferenceService) BookConference(ctx context.Context, req *commv1.BookC
 	})
 }
 
-// overlapping is another conference of a guardian at the time of a slot, with the next free slot of the series; but is the booking that is
+// overlapping is another conference of a guardian at the time of a slot, also one she holds for the school, with the next free slot of the series; but is the booking that is
 // moved away and does not count.
 func overlapping(ctx context.Context, tx pgx.Tx, now time.Time, person string, x slot, but string) (*commv1.FamilyBooking, *commv1.FamilySlot, error) {
 	same, err := bookings(ctx, tx, dayOf(now), attends+` AND s.period && tstzrange($2, $3) AND b.booking_id IS DISTINCT FROM NULLIF($4, '')::uuid`, person, x.from, x.to, but)
-	if err != nil || len(same) == 0 {
+	if err != nil {
 		return nil, nil, err
 	}
+	var other *commv1.FamilyBooking
+	if len(same) > 0 {
+		other = same[0].wire(now, person)
+	} else {
+		held, err := bookings(ctx, tx, dayOf(now), holds+` AND s.period && tstzrange($2, $3) AND s.slot_id <> $4::uuid AND b.booking_id IS DISTINCT FROM NULLIF($5, '')::uuid`, person, x.from, x.to, x.id, but)
+		if err != nil || len(held) == 0 {
+			return nil, nil, err
+		}
+		h := held[0].wire(now, person)
+		other = &commv1.FamilyBooking{StudentName: h.StudentName, TeacherName: h.TeacherName, Day: h.Day, StartsAt: h.StartsAt, EndsAt: h.EndsAt}
+	}
 	next, err := nextFree(ctx, tx, now, person, x)
-	return same[0].wire(now, person), next, err
+	return other, next, err
 }
 
 // MoveConference moves the caller's conference to another slot of the series.
@@ -623,7 +647,8 @@ func lockFamily(ctx context.Context, tx pgx.Tx, series, student string) error {
 // nextFree is the free slot of the series that follows x, else the first one, at which the guardian has no other conference and in a round the whole team is free.
 func nextFree(ctx context.Context, tx pgx.Tx, now time.Time, userID string, x slot) (*commv1.FamilySlot, error) {
 	list, err := slots(ctx, tx, ` WHERE s.series_id = $1::uuid AND NOT s.removed AND lower(s.period) > $2 AND b.booking_id IS NULL
-		AND (c.group_id IS NULL OR NOT EXISTS (SELECT 1 FROM conference_busy y WHERE y.user_id::text = ANY(w.ids) AND y.period && s.period))
+		AND (c.group_id IS NULL OR NOT `+teamTaken+`)
+		AND NOT EXISTS (SELECT 1 FROM conference_busy y JOIN conference_bookings o USING (slot_id) WHERE y.user_id = $3::uuid AND o.status = 'CONFIRMED' AND y.slot_id <> s.slot_id AND y.period && s.period)
 		AND NOT EXISTS (
 			SELECT 1 FROM conference_booking_attendees a JOIN conference_bookings o USING (booking_id) JOIN conference_slots t ON t.slot_id = o.slot_id
 			WHERE a.user_id = $3::uuid AND o.status = 'CONFIRMED' AND t.period && s.period)

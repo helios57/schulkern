@@ -16,6 +16,8 @@ const (
 	NoticeConferenceOther        Key = "notice.conference.other"
 	NoticeConferenceNone         Key = "notice.conference.none"
 	NoticeConferenceUnplaced     Key = "notice.conference.unplaced"
+	NoticeConferenceGone         Key = "notice.conference.gone"
+	NoticeConferenceUnstaffed    Key = "notice.conference.unstaffed"
 	NoticeConferenceRoundNew     Key = "notice.conference.round_new"
 	NoticeConferenceRoundOpen    Key = "notice.conference.round_open"
 	NoticeConferenceRoundSettled Key = "notice.conference.round_settled"
@@ -61,6 +63,8 @@ var conferenceCatalog = map[Locale]map[Key]string{
 		NoticeConferenceOther:        "Elterngespräch von {student}: Die Familie möchte wenn möglich einen anderen Termin.",
 		NoticeConferenceNone:         "Elterngespräch von {student}: Die Familie möchte kein Gespräch.",
 		NoticeConferenceUnplaced:     "{round}: Für {n} Gespräche fand Schulkern keine freie Zeit.",
+		NoticeConferenceGone:         "Dein Gespräch am {when} findet nicht statt: Das Kind hat die Schule verlassen.",
+		NoticeConferenceUnstaffed:    "{round}: {team} ist nicht mehr da. Für {n} Gespräche braucht es ein neues Gesprächsteam.",
 		NoticeConferenceRoundNew:     "{round} am {day}: Bitte Gesprächsteams prüfen und Zeiten sperren, in denen du nicht da bist.",
 		NoticeConferenceRoundOpen:    "{round} am {day}: Die Zeitslots sind offen, die Eltern sind eingeladen.",
 		NoticeConferenceRoundSettled: "{round} am {day}: Die Frist ist vorbei, die Termine stehen fest.",
@@ -96,6 +100,8 @@ var conferenceCatalog = map[Locale]map[Key]string{
 		NoticeConferenceOther:        "Entretien pour {student} : la famille souhaite si possible une autre date.",
 		NoticeConferenceNone:         "Entretien pour {student} : la famille ne souhaite pas d'entretien.",
 		NoticeConferenceUnplaced:     "{round} : pour {n} entretiens, Schulkern n'a trouvé aucun horaire libre.",
+		NoticeConferenceGone:         "Ton entretien du {when} n'a pas lieu : l'enfant a quitté l'école.",
+		NoticeConferenceUnstaffed:    "{round} : {team} n'est plus là. Il faut une nouvelle équipe pour {n} entretiens.",
 		NoticeConferenceRoundNew:     "{round} le {day} : merci de vérifier les équipes et de bloquer les heures où tu n'es pas là.",
 		NoticeConferenceRoundOpen:    "{round} le {day} : les horaires sont ouverts, les parents sont invités.",
 		NoticeConferenceRoundSettled: "{round} le {day} : le délai est passé, les rendez-vous sont fixés.",
@@ -131,6 +137,8 @@ var conferenceCatalog = map[Locale]map[Key]string{
 		NoticeConferenceOther:        "Colloquio per {student}: la famiglia desidera se possibile un'altra data.",
 		NoticeConferenceNone:         "Colloquio per {student}: la famiglia non desidera un colloquio.",
 		NoticeConferenceUnplaced:     "{round}: per {n} colloqui Schulkern non ha trovato un orario libero.",
+		NoticeConferenceGone:         "Il tuo colloquio del {when} non ha luogo: il bambino ha lasciato la scuola.",
+		NoticeConferenceUnstaffed:    "{round}: {team} non lavora più qui. Per {n} colloqui serve un nuovo team.",
 		NoticeConferenceRoundNew:     "{round} il {day}: controlla i team e blocca gli orari in cui non ci sei.",
 		NoticeConferenceRoundOpen:    "{round} il {day}: gli orari sono aperti, i genitori sono invitati.",
 		NoticeConferenceRoundSettled: "{round} il {day}: il termine è scaduto, gli appuntamenti sono fissati.",
@@ -166,6 +174,8 @@ var conferenceCatalog = map[Locale]map[Key]string{
 		NoticeConferenceOther:        "Conference about {student}: the family would like another date if possible.",
 		NoticeConferenceNone:         "Conference about {student}: the family wants no conference.",
 		NoticeConferenceUnplaced:     "{round}: Schulkern found no free time for {n} conferences.",
+		NoticeConferenceGone:         "Your conference on {when} does not take place: the child has left the school.",
+		NoticeConferenceUnstaffed:    "{round}: {team} has left. {n} conferences need a new team.",
 		NoticeConferenceRoundNew:     "{round} on {day}: please check the teams and block the times you are not there.",
 		NoticeConferenceRoundOpen:    "{round} on {day}: the slots are open, the parents are invited.",
 		NoticeConferenceRoundSettled: "{round} on {day}: the deadline is over, the times are settled.",

@@ -95,13 +95,19 @@ func (s *Service) followOpen(ctx context.Context, tx pgx.Tx, now time.Time, r ro
 	if _, err := followBooked(ctx, tx, now, booked, left); err != nil {
 		return err
 	}
+	alone, err := s.unstaffed(ctx, tx, now, r, slices.DeleteFunc(booked, func(b booking) bool { return slices.Contains(left, b.student) || len(b.users) == 0 }))
+	if err != nil {
+		return err
+	}
+	// Without a team there is no slot to choose and none to assign: these families are invited again with the new one (askLate).
+	waiting := func(o openParty) bool { return slices.Contains(alone, o.student) }
 	for _, g := range r.groups {
 		if g.remind && !g.reminded && !today.After(g.deadline) && !today.Before(g.deadline.AddDate(0, 0, -g.remindDays)) {
 			open, err := s.openParties(ctx, tx, now, r, []string{g.id})
 			if err != nil {
 				return err
 			}
-			if err := remind(ctx, tx, now, g, open); err != nil {
+			if err := remind(ctx, tx, now, g, slices.DeleteFunc(open, waiting)); err != nil {
 				return err
 			}
 			if _, err := tx.Exec(ctx, `UPDATE conference_round_groups SET reminded_at = $2 WHERE group_id = $1::uuid`, g.id, now); err != nil {
@@ -116,7 +122,9 @@ func (s *Service) followOpen(ctx context.Context, tx pgx.Tx, now time.Time, r ro
 			return err
 		}
 		// Once it is settled only those are left whom the school had asked again, when their own last day is over.
-		open = slices.DeleteFunc(open, func(o openParty) bool { return !today.After(o.until) || g.settled && !o.again || o.unplaced })
+		open = slices.DeleteFunc(open, func(o openParty) bool {
+			return !today.After(o.until) || g.settled && !o.again || o.unplaced || waiting(o)
+		})
 		if g.assign {
 			if err := s.assign(ctx, tx, now, r, open); err != nil {
 				return err
@@ -132,6 +140,56 @@ func (s *Service) followOpen(ctx context.Context, tx pgx.Tx, now time.Time, r ro
 		}
 	}
 	return nil
+}
+
+// unstaffed ends the conferences to come of the children of whose team nobody works at the school any more, and tells the school admins once that these need a new team.
+// It returns these children.
+func (s *Service) unstaffed(ctx context.Context, tx pgx.Tx, now time.Time, r round, booked []booking) (alone []string, err error) {
+	children, err := roundChildren(ctx, tx, r.id)
+	if err != nil {
+		return nil, err
+	}
+	children = slices.DeleteFunc(children, func(c roundChild) bool { return c.series == "" || c.staffed })
+	for _, c := range children {
+		alone = append(alone, c.student)
+	}
+	need := map[string]bool{}
+	for _, b := range booked {
+		if b.slot.grouped && slices.Contains(alone, b.student) {
+			if err := end(ctx, tx, now, b, "", true, ""); err != nil {
+				return nil, err
+			}
+			need[b.student] = true
+		}
+	}
+	open, err := s.openParties(ctx, tx, now, r, nil)
+	if err != nil {
+		return nil, err
+	}
+	var names, fresh []string
+	for _, c := range children {
+		g := r.group(c.group)
+		if c.unstaffed || dayOf(now).After(g.day) || !need[c.student] && !slices.ContainsFunc(open, func(o openParty) bool {
+			return o.student == c.student && (g.forAll || !dayOf(now).After(o.until))
+		}) {
+			continue
+		}
+		fresh = append(fresh, c.student)
+		for _, m := range c.team {
+			if !slices.Contains(names, m.name) {
+				names = append(names, m.name)
+			}
+		}
+	}
+	if len(fresh) == 0 {
+		return alone, nil
+	}
+	if _, err := tx.Exec(ctx, `UPDATE conference_round_students SET unstaffed_at = $3 WHERE round_id = $1::uuid AND student_id = ANY($2::uuid[])`, r.id, fresh, now); err != nil {
+		return nil, err
+	}
+	slices.Sort(names)
+	return alone, people.TellAdmins(ctx, tx, now, "", notify.Notice{Kind: KindConferenceUnstaffed, RelatedID: r.id,
+		Params: notify.Params{Subject: r.name, Before: strings.Join(names, ", "), After: strconv.Itoa(len(fresh))}})
 }
 
 // openParty is a conference to hold that has no slot and no answer yet.
@@ -260,7 +318,7 @@ func tellTeams(ctx context.Context, tx pgx.Tx, now time.Time, actor, kind string
 	return tellStaff(ctx, tx, now, actor, kind, r.id, notify.Params{Subject: r.name, After: iso(r.first()), Before: what}, users...)
 }
 
-// tellStaff writes a notice about a round, which names no child.
+// tellStaff writes a notice about a round or a series, which names no child.
 func tellStaff(ctx context.Context, tx pgx.Tx, now time.Time, actor, kind, roundID string, params notify.Params, users ...string) error {
 	batch := notify.NewBatch(actor, now)
 	for _, u := range users {

@@ -374,7 +374,7 @@ export interface ConferenceRow {
   guardianNames: string[];
   /** Their accounts, for EnterConference; only for whoever manages the child. */
   guardianIds: string[];
-  /** The team, the first one first. */
+  /** Who comes from the school, the first one first: the team, or whoever offered a date of its own. */
   team: ConferencePerson[];
   /** What the family wrote. */
   note: string;
@@ -396,6 +396,8 @@ export interface ConferenceRow {
   levelId: string;
   /** The site of her class; empty while the school has none. */
   siteId: string;
+  /** The team of the child in the round, which SaveConferenceChild sets; as the remark. */
+  roundTeam: ConferencePerson[];
 }
 
 /** A time somebody of a team is not there. */
@@ -3260,6 +3262,7 @@ function createBaseConferenceRow(): ConferenceRow {
     version: 0n,
     levelId: "",
     siteId: "",
+    roundTeam: [],
   };
 }
 
@@ -3333,6 +3336,9 @@ export const ConferenceRow: MessageFns<ConferenceRow> = {
     }
     if (message.siteId !== "") {
       writer.uint32(178).string(message.siteId);
+    }
+    for (const v of message.roundTeam) {
+      ConferencePerson.encode(v!, writer.uint32(186).fork()).join();
     }
     return writer;
   },
@@ -3526,6 +3532,14 @@ export const ConferenceRow: MessageFns<ConferenceRow> = {
             message.siteId = reader.string();
             continue;
           }
+          case 23: {
+            if (tag !== 186) {
+              break;
+            }
+
+            message.roundTeam.push(ConferencePerson.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3608,6 +3622,11 @@ export const ConferenceRow: MessageFns<ConferenceRow> = {
         : isSet(object.site_id)
         ? globalThis.String(object.site_id)
         : "",
+      roundTeam: globalThis.Array.isArray(object?.roundTeam)
+        ? object.roundTeam.map((e: any) => ConferencePerson.fromJSON(e))
+        : globalThis.Array.isArray(object?.round_team)
+        ? object.round_team.map((e: any) => ConferencePerson.fromJSON(e))
+        : [],
     };
   },
 
@@ -3679,6 +3698,9 @@ export const ConferenceRow: MessageFns<ConferenceRow> = {
     if (message.siteId !== "") {
       obj.siteId = message.siteId;
     }
+    if (message.roundTeam?.length) {
+      obj.roundTeam = message.roundTeam.map((e) => ConferencePerson.toJSON(e));
+    }
     return obj;
   },
 
@@ -3709,6 +3731,7 @@ export const ConferenceRow: MessageFns<ConferenceRow> = {
     message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
     message.levelId = object.levelId ?? "";
     message.siteId = object.siteId ?? "";
+    message.roundTeam = object.roundTeam?.map((e) => ConferencePerson.fromPartial(e)) || [];
     return message;
   },
 };

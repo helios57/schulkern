@@ -88,10 +88,20 @@ func (s RoundService) SaveConferenceChild(ctx context.Context, req *commv1.SaveC
 		if req.GetExcluded() && c.series != "" {
 			return refused("opened")
 		}
-		booked, err := bookings(ctx, tx, dayOf(now), `WHERE b.status = 'CONFIRMED' AND c.round_id = $1::uuid AND b.student_id = $2::uuid AND lower(s.period) > $3`, r.id, c.student, now)
+		// Whoever books, moves or enters her at this moment comes before or after: all her slots of the round, in the order of every other command.
+		if _, err := tx.Exec(ctx, `
+			SELECT 1 FROM conference_slots s JOIN conference_series c USING (series_id) JOIN conference_series_students y USING (series_id)
+			WHERE c.round_id = $1::uuid AND y.student_id = $2::uuid ORDER BY s.slot_id FOR UPDATE OF s`, r.id, c.student); err != nil {
+			return err
+		}
+		all, err := bookings(ctx, tx, dayOf(now), `WHERE b.status = 'CONFIRMED' AND c.round_id = $1::uuid AND b.student_id = $2::uuid`, r.id, c.student)
 		if err != nil {
 			return err
 		}
+		if !slices.Equal(team, c.team) && slices.ContainsFunc(all, func(b booking) bool { return b.slot.grouped && b.slot.begun(now) }) {
+			return refused("held") // who was there stays as it was
+		}
+		booked := slices.DeleteFunc(all, func(b booking) bool { return b.slot.begun(now) })
 		if req.GetSeparate() != c.separate && len(booked) > 0 {
 			return refused("booked")
 		}
@@ -110,22 +120,51 @@ func (s RoundService) SaveConferenceChild(ctx context.Context, req *commv1.SaveC
 				return err
 			}
 		}
-		if r.open && !req.GetExcluded() && c.series == "" {
-			// She is included now, so her family is invited as the others were.
-			c.team, c.separate = team, req.GetSeparate()
-			if err := invite(ctx, tx, now, p.UserID, r, *r.group(c.group), c); err != nil {
-				return err
+		// She is included now, or has a team again, so her family is invited as the others were; parents who come apart now are asked when the deadline is over.
+		works := func(m member) bool {
+			return slices.ContainsFunc(staff, func(x *commv1.ConferencePerson) bool { return x.UserId == m.user })
+		}
+		fresh := c.series == "" || !c.staffed && slices.ContainsFunc(team, works)
+		if r.open && !req.GetExcluded() && (fresh || req.GetSeparate() != c.separate) {
+			if c.series == "" {
+				c.team, c.separate = team, req.GetSeparate()
+				if err := invite(ctx, tx, now, p.UserID, r, *r.group(c.group), c); err != nil {
+					return err
+				}
 			}
-			open, err := s.openParties(ctx, tx, now, r, nil)
-			if err != nil {
-				return err
-			}
-			if err := tellInvited(ctx, tx, now, p.UserID, r, slices.DeleteFunc(open, func(o openParty) bool { return o.student != c.student })); err != nil {
+			if err := s.askLate(ctx, tx, now, p.UserID, r, c, fresh); err != nil {
 				return err
 			}
 		}
 		return roundLive(ctx, tx, now, r.id)
 	})
+}
+
+// askLate invites the family of a child in an open round: whoever has no slot and no answer, with two days of its own when the deadline is over. Without everybody only those
+// hear of it for whom it is over.
+func (s RoundService) askLate(ctx context.Context, tx pgx.Tx, now time.Time, actor string, r round, c roundChild, everybody bool) error {
+	g, today := *r.group(c.group), dayOf(now)
+	if today.After(g.day) {
+		return nil // there is nothing left to choose
+	}
+	open, err := s.openParties(ctx, tx, now, r, nil)
+	if err != nil {
+		return err
+	}
+	open = slices.DeleteFunc(open, func(o openParty) bool { return o.student != c.student || !everybody && !today.After(o.until) })
+	for i, o := range open {
+		if !today.After(o.until) {
+			continue
+		}
+		if err := reopen(ctx, tx, now, r, c.student, o.series, o.users, g); err != nil {
+			return err
+		}
+		open[i].until = *g.again(today)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE conference_round_students SET unplaced_at = NULL WHERE round_id = $1::uuid AND student_id = $2::uuid AND unplaced_at IS NOT NULL`, r.id, c.student); err != nil {
+		return err
+	}
+	return tellInvited(ctx, tx, now, actor, r, open)
 }
 
 // changeTeam writes the team of a child. With a conference already booked everybody of the new team must be free then, and who comes to it hears of the change.
@@ -137,6 +176,9 @@ func (s RoundService) changeTeam(ctx context.Context, tx pgx.Tx, now time.Time, 
 		if _, err := tx.Exec(ctx, `INSERT INTO conference_round_team (round_id, student_id, user_id, position) VALUES ($1::uuid, $2::uuid, $3::uuid, $4)`, r.id, c.student, m.user, i); err != nil {
 			return clash(err)
 		}
+	}
+	if _, err := tx.Exec(ctx, `UPDATE conference_round_students SET unstaffed_at = NULL WHERE round_id = $1::uuid AND student_id = $2::uuid AND unstaffed_at IS NOT NULL`, r.id, c.student); err != nil {
+		return err
 	}
 	if c.series != "" {
 		if _, err := tx.Exec(ctx, `UPDATE conference_series SET teacher_user_id = $2::uuid WHERE series_id = $1::uuid`, c.series, team[0].user); err != nil {
@@ -359,7 +401,7 @@ func reopen(ctx context.Context, tx pgx.Tx, now time.Time, r round, student, ser
 	if err := forget(ctx, tx, r.id, student, users); err != nil {
 		return err
 	}
-	_, err := tx.Exec(ctx, `INSERT INTO conference_answers (series_id, user_id, kind, until, answered_at) VALUES ($1::uuid, $2::uuid, 'AGAIN', $3::date, $4)`, series, users[0], g.again(dayOf(now)), now)
+	_, err := tx.Exec(ctx, `INSERT INTO conference_answers (series_id, user_id, kind, until, answered_at) SELECT $1::uuid, unnest($2::uuid[]), 'AGAIN', $3::date, $4`, series, users, g.again(dayOf(now)), now)
 	return err
 }
 

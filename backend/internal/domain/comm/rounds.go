@@ -147,6 +147,8 @@ type roundChild struct {
 	student, name, group, series string
 	level, site                  string // hers on the day of the round
 	excluded, separate, unplaced bool
+	staffed                      bool // somebody of the team still works here
+	unstaffed                    bool // nobody does, and the school admins know
 	reason, remark               string
 	version                      int64
 	team                         []member
@@ -165,6 +167,7 @@ func roundChildren(ctx context.Context, db querier, roundID string, students ...
 		       coalesce((SELECT coalesce(k.site_id, (SELECT site_id FROM sites ORDER BY site_id LIMIT 1))::text FROM student_enrollments e JOIN classes k USING (class_id)
 		                 WHERE e.student_id = x.student_id AND e.active_period @> g.day), ''),
 		       x.excluded, x.separate, x.unplaced_at IS NOT NULL, coalesce(x.exclude_reason, ''), coalesce(x.remark, ''), x.row_version,
+		       EXISTS (SELECT 1 FROM conference_round_team t JOIN users u USING (user_id) WHERE t.round_id = x.round_id AND t.student_id = x.student_id AND u.status <> 'LOCKED'), x.unstaffed_at IS NOT NULL,
 		       ARRAY(SELECT t.user_id::text FROM conference_round_team t WHERE t.round_id = x.round_id AND t.student_id = x.student_id ORDER BY t.position, t.user_id),
 		       ARRAY(SELECT u.first_name || ' ' || u.last_name FROM conference_round_team t JOIN users u USING (user_id) WHERE t.round_id = x.round_id AND t.student_id = x.student_id ORDER BY t.position, t.user_id)
 		FROM conference_round_students x JOIN students s USING (student_id) JOIN conference_round_groups g USING (group_id)
@@ -174,7 +177,7 @@ func roundChildren(ctx context.Context, db querier, roundID string, students ...
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (c roundChild, err error) {
 		var users, names []string
-		err = r.Scan(&c.student, &c.name, &c.group, &c.series, &c.level, &c.site, &c.excluded, &c.separate, &c.unplaced, &c.reason, &c.remark, &c.version, &users, &names)
+		err = r.Scan(&c.student, &c.name, &c.group, &c.series, &c.level, &c.site, &c.excluded, &c.separate, &c.unplaced, &c.reason, &c.remark, &c.version, &c.staffed, &c.unstaffed, &users, &names)
 		for i := range users {
 			c.team = append(c.team, member{users[i], names[i]})
 		}

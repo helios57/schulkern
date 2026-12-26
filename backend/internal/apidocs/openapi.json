@@ -3707,6 +3707,13 @@
             "description": "The internal remark; only for the team, the coach and the office.",
             "type": "string"
           },
+          "roundTeam": {
+            "description": "The team of the child in the round, which SaveConferenceChild sets; as the remark.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConferencePerson"
+            },
+            "type": "array"
+          },
           "separate": {
             "description": "The parents have a conference each.",
             "type": "boolean"
@@ -3746,7 +3753,7 @@
             "type": "string"
           },
           "team": {
-            "description": "The team, the first one first.",
+            "description": "Who comes from the school, the first one first: the team, or whoever offered a date of its own.",
             "items": {
               "$ref": "#/components/schemas/schulkern.comm.v1.ConferencePerson"
             },

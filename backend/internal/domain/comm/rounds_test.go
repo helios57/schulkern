@@ -108,7 +108,7 @@ func (s *site) child(email, id, name string, change func(*commv1.SaveConferenceC
 		return errors.New("not in the round")
 	}
 	req := &commv1.SaveConferenceChildRequest{IdempotencyKey: key(), RoundId: id, StudentId: r.StudentId, Version: r.Version, Separate: r.Separate}
-	for _, m := range r.Team {
+	for _, m := range r.RoundTeam {
 		req.Team = append(req.Team, m.UserId)
 	}
 	change(req)

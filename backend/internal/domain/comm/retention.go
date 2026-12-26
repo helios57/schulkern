@@ -37,7 +37,10 @@ func Retention(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 				return err
 			}
 		}
-		about, err := column(ctx, tx, `SELECT student_id::text FROM conference_bookings UNION SELECT student_id::text FROM conference_round_students UNION SELECT student_id::text FROM conference_series_students`)
+		// A conference that is still to come waits for the look of the morning (followBooked), which ends it and tells everybody; the next night it goes.
+		about, err := column(ctx, tx, `
+			(SELECT student_id::text FROM conference_bookings UNION SELECT student_id::text FROM conference_round_students UNION SELECT student_id::text FROM conference_series_students)
+			EXCEPT SELECT b.student_id::text FROM conference_bookings b JOIN conference_slots s USING (slot_id) WHERE b.status = 'CONFIRMED' AND upper(s.period) > $1`, now)
 		if err != nil || len(about) == 0 {
 			return err
 		}

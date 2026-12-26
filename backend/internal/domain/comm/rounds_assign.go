@@ -132,6 +132,15 @@ func (s *Service) assignFamily(ctx context.Context, tx pgx.Tx, now time.Time, r 
 		for _, b := range theirs {
 			taken = append(taken, b.slot.span())
 		}
+		// A parent who works here is taken by what she does for the school, too.
+		rows, err := tx.Query(ctx, `SELECT lower(period), upper(period) FROM conference_busy WHERE user_id = ANY($1::uuid[]) AND upper(period) > $2 ORDER BY 1, 2`, users, now)
+		if err != nil {
+			return err
+		}
+		var at span
+		if _, err := pgx.ForEachRow(rows, []any{&at.from, &at.to}, func() error { taken = append(taken, at); return nil }); err != nil {
+			return err
+		}
 		for i, x := range best(wants, taken) {
 			if x == nil {
 				without = append(without, family[i].student)
