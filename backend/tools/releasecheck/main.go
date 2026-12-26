@@ -8,7 +8,7 @@
 //     fixture template, and answers /healthz and /readyz with 200;
 //   - it has exactly one listening socket, the TCP port it was told to use: no
 //     debug port, no control listener, no second way in (read from /proc);
-//   - ready and without a request, it takes less memory than the limit
+//   - ready, with the jobs of its start done and without a request, it takes less memory than the limit
 //     (REQ-TECH-SYS-001; idleRssBytes in ci/budgets.json);
 //   - on SIGTERM it exits with status 0.
 //
@@ -30,10 +30,13 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -41,6 +44,9 @@ import (
 
 // notMeasured marks a failure of the check itself, not of the binary.
 type notMeasured struct{ error }
+
+// starts of the binary, one after the other: the memory of one start differs from the next by up to 1 MB, and the median is judged.
+const starts = 5
 
 func main() {
 	limit, features := 0, ""
@@ -55,7 +61,17 @@ func main() {
 		fmt.Fprintln(os.Stderr, "usage: releasecheck <path of the schulkern binary> <limit of the idle memory in bytes> <list of the features>")
 		os.Exit(2)
 	}
-	summary, err := check(os.Args[1], limit, features)
+	idle, summary := make([]int, starts), ""
+	var err error
+	for i := range idle {
+		if idle[i], summary, err = check(os.Args[1], features); err != nil {
+			break
+		}
+	}
+	slices.Sort(idle)
+	if median := idle[starts/2]; err == nil && median >= limit {
+		err = fmt.Errorf("the idle binary takes %.1f MB of memory, the limit is %.1f MB (idleRssBytes in ci/budgets.json)", mb(median), mb(limit))
+	}
 	if err != nil {
 		var skipped notMeasured
 		if errors.As(err, &skipped) {
@@ -65,20 +81,21 @@ func main() {
 		fmt.Fprintln(os.Stderr, "releasecheck:", err)
 		os.Exit(1)
 	}
-	fmt.Println("releasecheck: ok (" + summary + ")")
+	fmt.Printf("releasecheck: ok (%s, %.1f MB of memory idle, the median of %d starts from %.1f to %.1f)\n", summary, mb(idle[starts/2]), starts, mb(idle[0]), mb(idle[starts-1]))
 }
 
-func check(binary string, idleLimit int, features string) (summary string, err error) {
+// check starts the binary once and returns what it takes idle.
+func check(binary, features string) (idle int, summary string, err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	admin, err := testfx.AdminConfig()
 	if err != nil {
-		return "", notMeasured{err}
+		return 0, "", notMeasured{err}
 	}
 	database, _, err := testfx.CreateClone(ctx, admin)
 	if err != nil {
-		return "", notMeasured{err}
+		return 0, "", notMeasured{err}
 	}
 	defer func() {
 		if dropErr := testfx.DropDatabase(context.Background(), admin, database); dropErr != nil && err == nil {
@@ -89,14 +106,27 @@ func check(binary string, idleLimit int, features string) (summary string, err e
 	// The blob directory of the installation, removed afterwards.
 	blobDir, err := os.MkdirTemp("", "schulkern-blobs-")
 	if err != nil {
-		return "", notMeasured{err}
+		return 0, "", notMeasured{err}
 	}
 	defer os.RemoveAll(blobDir)
+
+	// A copy on the disk of the container, whole in the page cache. The kernel maps the cached pages around each one that is read, so the memory of a
+	// server depends on what of its file is cached: on the mounted working copy of a developer it was 5 MB less than in CI. This way it is the same, and the
+	// most it can be, everywhere.
+	copied := filepath.Join(blobDir, "schulkern")
+	raw, err := os.ReadFile(binary)
+	if err != nil {
+		return 0, "", notMeasured{err}
+	}
+	if err := os.WriteFile(copied, raw, 0o755); err != nil {
+		return 0, "", notMeasured{err}
+	}
+	binary = copied
 
 	// A free port: taken and given back; the binary opens it itself.
 	probe, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
-		return "", notMeasured{err}
+		return 0, "", notMeasured{err}
 	}
 	addr := probe.Addr().String()
 	port := probe.Addr().(*net.TCPAddr).Port
@@ -125,7 +155,7 @@ func check(binary string, idleLimit int, features string) (summary string, err e
 	}
 	cmd.Stdout, cmd.Stderr = &log, &log
 	if err := cmd.Start(); err != nil {
-		return "", notMeasured{fmt.Errorf("starting %s: %w", binary, err)}
+		return 0, "", notMeasured{fmt.Errorf("starting %s: %w", binary, err)}
 	}
 	exited := make(chan error, 1)
 	go func() { exited <- cmd.Wait() }()
@@ -136,8 +166,8 @@ func check(binary string, idleLimit int, features string) (summary string, err e
 			<-exited
 		}
 	}()
-	fail := func(format string, args ...any) (string, error) {
-		return "", fmt.Errorf(format+"\noutput of the binary:\n%s", append(args, log.String())...)
+	fail := func(format string, args ...any) (int, string, error) {
+		return 0, "", fmt.Errorf(format+"\noutput of the binary:\n%s", append(args, log.String())...)
 	}
 
 	client := &http.Client{Timeout: 5 * time.Second}
@@ -166,22 +196,21 @@ func check(binary string, idleLimit int, features string) (summary string, err e
 		return fail("/healthz answered %d", code)
 	}
 	client.CloseIdleConnections()
+	if err := settled(ctx, dsn); err != nil {
+		return 0, "", notMeasured{err}
+	}
 
 	proc, err := os.ReadFile(filepath.Join("/proc", strconv.Itoa(cmd.Process.Pid), "status"))
 	if err != nil {
-		return "", notMeasured{fmt.Errorf("reading the memory of the binary: %w", err)}
+		return 0, "", notMeasured{fmt.Errorf("reading the memory of the binary: %w", err)}
 	}
-	idle, err := residentBytes(string(proc))
+	idle, err = residentBytes(string(proc))
 	if err != nil {
-		return "", notMeasured{err}
+		return 0, "", notMeasured{err}
 	}
-	if idle >= idleLimit {
-		return fail("the idle binary takes %.1f MB of memory, the limit is %.1f MB (idleRssBytes in ci/budgets.json)", mb(idle), mb(idleLimit))
-	}
-
 	sockets, err := listeningSockets(cmd.Process.Pid)
 	if err != nil {
-		return "", notMeasured{err}
+		return 0, "", notMeasured{err}
 	}
 	want := fmt.Sprintf("tcp port %d", port)
 	if len(sockets) != 1 || sockets[0] != want {
@@ -189,7 +218,7 @@ func check(binary string, idleLimit int, features string) (summary string, err e
 	}
 
 	if err := cmd.Process.Signal(syscall.SIGTERM); err != nil {
-		return "", notMeasured{err}
+		return 0, "", notMeasured{err}
 	}
 	select {
 	case err := <-exited:
@@ -200,7 +229,27 @@ func check(binary string, idleLimit int, features string) (summary string, err e
 	case <-ctx.Done():
 		return fail("the binary did not exit on SIGTERM in time")
 	}
-	return fmt.Sprintf("ran with the environment of an installation and the features %s on %s: /healthz and /readyz 200, one listening socket (%s), %.1f MB of memory idle, exit 0 on SIGTERM", features, database, want, mb(idle)), nil
+	return idle, fmt.Sprintf("ran with the environment of an installation and the features %s on %s: /healthz and /readyz 200, one listening socket (%s), exit 0 on SIGTERM", features, database, want), nil
+}
+
+// settled waits until no job is due or running: the maintenance of the last night runs right after a start, and whether it had ended decided the measured
+// memory.
+func settled(ctx context.Context, db *pgx.ConnConfig) error {
+	conn, err := pgx.ConnectConfig(ctx, db)
+	if err != nil {
+		return err
+	}
+	defer conn.Close(context.WithoutCancel(ctx))
+	for {
+		var open bool
+		if err := conn.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM background_jobs WHERE status = 'RUNNING' OR status = 'QUEUED' AND run_at <= $1)`,
+			clock.SystemClock{}.Now()).Scan(&open); err != nil || !open {
+			return err
+		}
+		if err := clock.Wait(ctx, 10*time.Millisecond); err != nil {
+			return err
+		}
+	}
 }
 
 // featureList reads e2e/features.txt, one feature per line with comments, as SCHULKERN_FEATURES takes it.
