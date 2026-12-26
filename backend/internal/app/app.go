@@ -189,6 +189,8 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 		poolCfg.ConnConfig = opts.DB
 	}
 	poolCfg.MaxConns = poolMaxConns
+	// Only a mode of pgx that nothing here uses reads this cache; each connection would hold it empty, 100 KB.
+	poolCfg.ConnConfig.DescriptionCacheCapacity = 0
 	// Whoever a pickup restriction names reads a school without the child (REQ-CUST-SAFE-012).
 	peopleHooks := &people.Hooks{}
 	keeper := people.NewKeeper(a.clock, a.log, peopleHooks)
@@ -199,9 +201,6 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	}
 	if err := a.migrate(ctx, poolCfg.ConnConfig); err != nil {
 		return nil, err
-	}
-	for i := range a.migrations {
-		a.migrations[i].SQL = "" // they have run; readyz compares the numbers and checksums
 	}
 	if a.pool, err = pgxpool.NewWithConfig(ctx, poolCfg); err != nil {
 		return nil, fmt.Errorf("app: creating the database pool: %w", err)
@@ -540,7 +539,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 		IdleTimeout:       2 * time.Minute,
 		ConnState:         a.trackConn,
 	}
-	// What only the start needed (the texts of the migrations, the tables it built from) goes back to the system before the server says that it is
+	// What only the start needed (the tables it built from) goes back to the system before the server says that it is
 	// ready. Go would collect it by itself, but in an idle server only after about two minutes (REQ-TECH-SYS-001).
 	debug.FreeOSMemory()
 	// The runner looks for due jobs until Shutdown; what is due is decided by the clock.
@@ -563,7 +562,7 @@ func (a *App) migrate(ctx context.Context, db *pgx.ConnConfig) error {
 		return fmt.Errorf("app: connecting to the database: %w", err)
 	}
 	defer conn.Close(context.WithoutCancel(ctx))
-	applied, err := migrate.ApplyLoaded(ctx, conn, a.migrations, a.clock.Now())
+	applied, err := migrate.ApplyLoaded(ctx, conn, migrations.FS, a.migrations, a.clock.Now())
 	if err != nil {
 		return fmt.Errorf("app: %w", err)
 	}

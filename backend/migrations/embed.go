@@ -5,7 +5,7 @@ package migrations
 
 import "embed"
 
-// FS contains every *.sql file of this directory.
+// FS contains every *.sql file of this directory, in the release packed as migrate.Packed with migrate.List.
 //
-//go:embed *.sql
+//go:embed *.sql*
 var FS embed.FS

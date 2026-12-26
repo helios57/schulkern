@@ -1,8 +1,12 @@
 package migrate_test
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
+	"crypto/sha256"
 	"errors"
+	"fmt"
 	"strings"
 	"sync"
 	"testing"
@@ -272,6 +276,48 @@ func TestLoad_rejectsBadFiles(t *testing.T) {
 		if _, err := migrate.Load(fs); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("Load: %v; want an error containing %q", err, want)
 		}
+	}
+}
+
+// The release build packs the files: what has run is not read again, and what runs must have the checksum that stands in the list.
+func TestPacked(t *testing.T) {
+	pool := testfx.NewEmpty(t)
+	if _, err := apply(t, pool, files(map[string]string{"0001_infra_base.sql": base})); err != nil {
+		t.Fatal(err)
+	}
+	second := "INSERT INTO things VALUES (1, 'once');\n"
+	pack := func(texts ...string) string {
+		var out bytes.Buffer
+		zw := gzip.NewWriter(&out)
+		_, _ = zw.Write([]byte(strings.Join(texts, "")))
+		_ = zw.Close()
+		return out.String()
+	}
+	line := func(text, name string) string {
+		return fmt.Sprintf("%x %d %s\n", sha256.Sum256([]byte(text)), len(text), name)
+	}
+	list := line(base, "0001_infra_base.sql")
+	// Everything has run: the packed texts are not looked at.
+	if n, err := apply(t, pool, files(map[string]string{migrate.List: list, migrate.Packed: "damaged"})); err != nil || n != 0 {
+		t.Fatalf("nothing to do: applied %d, %v", n, err)
+	}
+	list += line(second, "0002_test_second.sql")
+	for want, bad := range map[string]map[string]string{
+		"unpacking all":         {migrate.List: list, migrate.Packed: "damaged"},
+		"unpacking 0002_test":   {migrate.List: list, migrate.Packed: pack(base, second[:5])},
+		"0002_test_second: its": {migrate.List: list, migrate.Packed: pack(base, strings.Replace(second, "once", "else", 1))},
+		"opening":               {migrate.List: list},
+		"a line that is none":   {migrate.List: "nothing\n"},
+	} {
+		if n, err := apply(t, pool, files(bad)); err == nil || n != 0 || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: applied %d, %v", want, n, err)
+		}
+	}
+	if n, err := apply(t, pool, files(map[string]string{migrate.List: list, migrate.Packed: pack(base, second)})); err != nil || n != 1 {
+		t.Fatalf("applied %d, %v; want the second alone", n, err)
+	}
+	if got, err := migrate.Pending(context.Background(), pool, load(t, files(map[string]string{"0001_infra_base.sql": base, "0002_test_second.sql": second}))); err != nil || got != 0 {
+		t.Errorf("a build that is not packed finds other checksums: %d, %v", got, err)
 	}
 }
 

@@ -2,7 +2,8 @@
 # Judges how a release binary was built, the same for the binary of the gate "release-binary" (ci/release-build.sh) and for the one
 # in the image (deploy/Dockerfile, ci/check-image.sh): ci/check-release-build.sh <binary>
 #   - go build wrote the flags of the release into it;
-#   - the API documents are in it packed (backend/internal/apidocs): a line of each, as the source holds it, is not there as text.
+#   - the API documents are in it packed (backend/internal/apidocs): a line of each, as the source holds it, is not there as text;
+#   - so are the migrations (backend/migrations/pack.sh).
 # A POSIX shell is enough (the image gate runs on the host). Exit 1 on a finding, 2 when nothing was measured.
 set -eu
 binary=$1
@@ -28,5 +29,11 @@ packed methods.json '"service": "AccountService"'
 for path in "$docs"/*.txt "$docs"/*.md; do
   packed "$(basename "$path")" "$(LC_ALL=C awk 'length($0) > length(l) { l = $0 } END { print l }' "$path")"
 done
+text='CREATE TABLE schema_migrations'
+grep -q -F "$text" "$docs/../../migrations/0001_infra_base.sql" || { echo "release build: not measured: the first migration does not hold the text this check looks for: $text"; exit 2; }
+if grep -a -q -F "$text" "$binary"; then
+  echo "release build: the binary holds the migrations as text; the build packs them (backend/migrations/pack.sh) before go build"
+  bad=1
+fi
 [ "$bad" -eq 0 ] || exit 1
-echo "release build: ok (the flags of the release, the API documents packed)"
+echo "release build: ok (the flags of the release, the API documents and the migrations packed)"

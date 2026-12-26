@@ -17,11 +17,13 @@
 package migrate
 
 import (
+	"compress/gzip"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"regexp"
 	"sort"
@@ -44,56 +46,131 @@ var fileName = regexp.MustCompile(`^(\d{4})_([a-z0-9]+)_([a-z0-9_]+)\.sql$`)
 type Migration struct {
 	Version  int
 	Name     string // file name without ".sql"
-	SQL      string
 	Checksum string // sha256 of the file, hex
-	NoTx     bool
 }
 
-// Load reads and validates every *.sql file of files, ordered by version.
+// The release build packs the migrations (backend/migrations/pack.sh): Packed holds the text of all, one after the other in the order of their names, and
+// List has a line "<sha256> <bytes> <name>" for each. With them a start reads no migration that has already run: they grow with every slice, and every page
+// of the binary that was read counts as memory of the server (REQ-TECH-SYS-001).
+const (
+	List   = "list.sql.txt"
+	Packed = "all.sql.gz"
+)
+
+// Load lists the *.sql files of files, ordered by version, with their checksums. In every build but the release it reads and validates their texts.
 func Load(files fs.FS) ([]Migration, error) {
-	entries, err := fs.ReadDir(files, ".")
+	packed, err := readList(files)
 	if err != nil {
-		return nil, fmt.Errorf("migrate: reading migrations: %w", err)
+		return nil, err
+	}
+	if packed == nil {
+		names, err := fs.Glob(files, "*.sql")
+		if err != nil {
+			return nil, fmt.Errorf("migrate: reading migrations: %w", err)
+		}
+		for _, name := range names {
+			packed = append(packed, listed{name: name})
+		}
 	}
 	var out []Migration
 	seen := map[int]string{}
-	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".sql") {
-			continue
-		}
-		m := fileName.FindStringSubmatch(e.Name())
+	for _, f := range packed {
+		m := fileName.FindStringSubmatch(f.name)
 		if m == nil {
-			return nil, fmt.Errorf("migrate: %q is not named NNNN_<area>_<name>.sql", e.Name())
+			return nil, fmt.Errorf("migrate: %q is not named NNNN_<area>_<name>.sql", f.name)
 		}
 		version, _ := strconv.Atoi(m[1])
 		if other, dup := seen[version]; dup {
-			return nil, fmt.Errorf("migrate: version %04d is used by %q and %q", version, other, e.Name())
+			return nil, fmt.Errorf("migrate: version %04d is used by %q and %q", version, other, f.name)
 		}
-		seen[version] = e.Name()
-		raw, err := fs.ReadFile(files, e.Name())
-		if err != nil {
-			return nil, fmt.Errorf("migrate: reading %s: %w", e.Name(), err)
+		seen[version] = f.name
+		if f.sum == "" {
+			raw, err := fs.ReadFile(files, f.name)
+			if err != nil {
+				return nil, fmt.Errorf("migrate: reading %s: %w", f.name, err)
+			}
+			if f.sum, _, _, err = parse(f.name, raw); err != nil {
+				return nil, err
+			}
 		}
-		// Checksums are taken over LF text so a checkout with CRLF cannot change them.
-		text := strings.ReplaceAll(string(raw), "\r\n", "\n")
-		sum := sha256.Sum256([]byte(text))
-		mig := Migration{
-			Version:  version,
-			Name:     strings.TrimSuffix(e.Name(), ".sql"),
-			SQL:      text,
-			Checksum: hex.EncodeToString(sum[:]),
-			NoTx:     strings.HasPrefix(text, NoTransactionMarker),
-		}
-		if mig.NoTx && !singleStatement(text) {
-			return nil, fmt.Errorf("migrate: %s has the no-transaction marker and must hold exactly one statement", e.Name())
-		}
-		if mig.NoTx && !ifNotExists.MatchString(sqlComment.ReplaceAllString(text, "")) {
-			return nil, fmt.Errorf("migrate: %s has the no-transaction marker and must use IF NOT EXISTS, so that it can run again after a crash", e.Name())
-		}
-		out = append(out, mig)
+		out = append(out, Migration{Version: version, Name: strings.TrimSuffix(f.name, ".sql"), Checksum: f.sum})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Version < out[j].Version })
 	return out, nil
+}
+
+// listed is a line of List.
+type listed struct {
+	sum, name string
+	size      int
+}
+
+// readList reads List; nil without the file.
+func readList(files fs.FS) ([]listed, error) {
+	raw, err := fs.ReadFile(files, List)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("migrate: reading %s: %w", List, err)
+	}
+	var out []listed
+	for line := range strings.Lines(string(raw)) {
+		f := strings.Fields(line)
+		if len(f) != 3 || len(f[0]) != 2*sha256.Size {
+			return nil, fmt.Errorf("migrate: %s has a line that is none", List)
+		}
+		size, err := strconv.Atoi(f[1])
+		if err != nil || size < 0 {
+			return nil, fmt.Errorf("migrate: %s has a line that is none", List)
+		}
+		out = append(out, listed{sum: f[0], size: size, name: f[2]})
+	}
+	return out, nil
+}
+
+// texts returns the files as they are, or those of Packed unpacked, by name.
+func texts(files fs.FS) (func(name string) ([]byte, error), error) {
+	list, err := readList(files)
+	if err != nil {
+		return nil, err
+	}
+	if list == nil {
+		return func(name string) ([]byte, error) { return fs.ReadFile(files, name) }, nil
+	}
+	f, err := files.Open(Packed)
+	if err != nil {
+		return nil, fmt.Errorf("migrate: opening %s: %w", Packed, err)
+	}
+	defer f.Close()
+	zr, err := gzip.NewReader(f)
+	if err != nil {
+		return nil, fmt.Errorf("migrate: unpacking %s: %w", Packed, err)
+	}
+	all := map[string][]byte{}
+	for _, l := range list {
+		text := make([]byte, l.size)
+		if _, err := io.ReadFull(zr, text); err != nil {
+			return nil, fmt.Errorf("migrate: unpacking %s: %w", l.name, err)
+		}
+		all[l.name] = text
+	}
+	return func(name string) ([]byte, error) { return all[name], nil }, nil
+}
+
+// parse validates the text of a file.
+func parse(name string, raw []byte) (sum, text string, noTx bool, err error) {
+	// Checksums are taken over LF text so a checkout with CRLF cannot change them.
+	text = strings.ReplaceAll(string(raw), "\r\n", "\n")
+	hash := sha256.Sum256([]byte(text))
+	noTx = strings.HasPrefix(text, NoTransactionMarker)
+	if noTx && !singleStatement(text) {
+		return "", "", false, fmt.Errorf("migrate: %s has the no-transaction marker and must hold exactly one statement", name)
+	}
+	if noTx && !ifNotExists.MatchString(sqlComment.ReplaceAllString(text, "")) {
+		return "", "", false, fmt.Errorf("migrate: %s has the no-transaction marker and must use IF NOT EXISTS, so that it can run again after a crash", name)
+	}
+	return hex.EncodeToString(hash[:]), text, noTx, nil
 }
 
 // Checksum is one hash over all files, used to key test database templates.
@@ -137,11 +214,11 @@ func Apply(ctx context.Context, conn *pgx.Conn, files fs.FS, now time.Time) (int
 	if err != nil {
 		return 0, err
 	}
-	return ApplyLoaded(ctx, conn, migs, now)
+	return ApplyLoaded(ctx, conn, files, migs, now)
 }
 
-// ApplyLoaded is Apply for files that Load has read already.
-func ApplyLoaded(ctx context.Context, conn *pgx.Conn, migs []Migration, now time.Time) (int, error) {
+// ApplyLoaded is Apply for files whose list Load has made already.
+func ApplyLoaded(ctx context.Context, conn *pgx.Conn, files fs.FS, migs []Migration, now time.Time) (int, error) {
 	if _, err := conn.Exec(ctx, "SELECT pg_advisory_lock($1)", lockKey); err != nil {
 		return 0, fmt.Errorf("migrate: taking the lock: %w", err)
 	}
@@ -155,6 +232,7 @@ func ApplyLoaded(ctx context.Context, conn *pgx.Conn, migs []Migration, now time
 		return 0, err
 	}
 	count := 0
+	var read func(name string) ([]byte, error) // with the first file that has not run
 	for _, m := range migs {
 		if sum, done := applied[m.Version]; done {
 			if sum != m.Checksum {
@@ -162,7 +240,16 @@ func ApplyLoaded(ctx context.Context, conn *pgx.Conn, migs []Migration, now time
 			}
 			continue
 		}
-		if err := applyOne(ctx, conn, m, now); err != nil {
+		if read == nil {
+			if read, err = texts(files); err != nil {
+				return count, err
+			}
+		}
+		raw, err := read(m.Name + ".sql")
+		if err != nil {
+			return count, fmt.Errorf("migrate: reading %s: %w", m.Name, err)
+		}
+		if err := applyOne(ctx, conn, m, raw, now); err != nil {
 			return count, fmt.Errorf("migrate: %s: %w", m.Name, err)
 		}
 		count++
@@ -225,9 +312,16 @@ func appliedChecksums(ctx context.Context, q Querier) (map[int]string, error) {
 
 const recordSQL = "INSERT INTO schema_migrations (version, name, checksum, applied_at) VALUES ($1, $2, $3, $4)"
 
-func applyOne(ctx context.Context, conn *pgx.Conn, m Migration, now time.Time) error {
-	if m.NoTx {
-		if _, err := conn.Exec(ctx, m.SQL); err != nil {
+func applyOne(ctx context.Context, conn *pgx.Conn, m Migration, raw []byte, now time.Time) error {
+	sum, text, noTx, err := parse(m.Name, raw)
+	if err != nil {
+		return err
+	}
+	if sum != m.Checksum {
+		return fmt.Errorf("its text has the checksum %s, %s says %s", sum, List, m.Checksum)
+	}
+	if noTx {
+		if _, err := conn.Exec(ctx, text); err != nil {
 			return err
 		}
 		// An interrupted CREATE INDEX CONCURRENTLY leaves an invalid index that IF NOT EXISTS accepts.
@@ -251,7 +345,7 @@ func applyOne(ctx context.Context, conn *pgx.Conn, m Migration, now time.Time) e
 	if _, err := tx.Exec(ctx, "SET LOCAL lock_timeout = '2s'"); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, m.SQL); err != nil {
+	if _, err := tx.Exec(ctx, text); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, recordSQL, m.Version, m.Name, m.Checksum, now); err != nil {

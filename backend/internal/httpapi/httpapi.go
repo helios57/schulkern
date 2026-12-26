@@ -99,8 +99,9 @@ func NewHandler(opts Options) http.Handler {
 		opts.API.route(mux, origin)
 	}
 	// The documentation of the API (slice 1D.21): its files for a signed-in person or a key, its page for the app.
+	pages := spa(opts.Web)
 	if opts.Auth != nil {
-		docsRoutes(mux, opts.Auth, opts.API, spa(opts.Web), opts.Log)
+		docsRoutes(mux, opts.Auth, opts.API, pages, opts.Log)
 	}
 	if opts.School.School != nil && opts.School.ThemeCSS != nil {
 		opts.School.register(mux)
@@ -108,7 +109,7 @@ func NewHandler(opts Options) http.Handler {
 	if opts.Routes != nil {
 		opts.Routes(mux)
 	}
-	mux.Handle("GET /", spa(opts.Web))
+	mux.Handle("GET /", pages)
 	return securityHeaders(contentSecurityPolicy(opts.BaseURL), mux)
 }
 
