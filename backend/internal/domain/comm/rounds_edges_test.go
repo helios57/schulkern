@@ -450,6 +450,83 @@ func TestRounds_theMorningBesideTheFamily(t *testing.T) {
 	}
 }
 
+// The nightly maintenance takes the slots before the conferences, like every other command: it waits for whoever changes one, and neither stands in the way of the other.
+func TestRounds_retentionBesideAChange(t *testing.T) {
+	s := newSite(t)
+	s.opened()
+	leo, ctx := s.student("Leo", "Keller"), context.Background()
+	if _, err := s.book(mirjam, s.slotAt(mirjam, "Leo", "08:00"), leo, false); err != nil {
+		t.Fatal(err)
+	}
+	s.exec(`UPDATE student_enrollments SET active_period = daterange('2026-08-17', '2026-11-06') WHERE student_id = $1::uuid`, leo)
+	s.clock.Set(time.Date(2026, 11, 10, 3, 30, 0, 0, clock.Zurich))
+	change, err := s.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = change.Rollback(ctx) }()
+	if _, err := change.Exec(ctx, `SELECT 1 FROM conference_slots WHERE slot_id IN (SELECT slot_id FROM conference_bookings) FOR UPDATE`); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() { done <- comm.Retention(ctx, s.pool, s.clock.Now()) }()
+	testfx.Eventually(t, "the maintenance waits", func() bool {
+		return get[int](s, `SELECT count(*)::int FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`) == 1
+	})
+	if _, err := change.Exec(ctx, `UPDATE conference_bookings SET note = 'Danke' WHERE student_id = $1::uuid`, leo); err != nil {
+		t.Errorf("the change: %v", err)
+	}
+	if err := change.Commit(ctx); err != nil {
+		t.Errorf("the change: %v", err)
+	}
+	if err := <-done; err != nil {
+		t.Errorf("the maintenance: %v", err)
+	}
+	if n := get[int](s, `SELECT count(*)::int FROM conference_bookings WHERE student_id = $1::uuid`, leo); n != 0 {
+		t.Errorf("%d conferences of a child who left", n)
+	}
+}
+
+// Back on the morning of the reminder: the family reads the invitation with the deadline alone, not the reminder beside it.
+func TestRounds_theTeamIsBackWithTheReminder(t *testing.T) {
+	s := newSite(t)
+	s.opened()
+	account := func(status string) {
+		s.exec(`UPDATE users SET status = $2 WHERE user_id = $1::uuid`, s.user(lukas), status)
+	}
+	s.morningOf(time.October, 23)
+	account("LOCKED")
+	s.morningOf(time.October, 24)
+	account("ACTIVE")
+	n := len(s.told(mirjam))
+	s.morningOf(time.October, 25)
+	got := slices.DeleteFunc(s.told(mirjam)[n:], func(x string) bool { return !strings.Contains(x, "Leo") })
+	if len(got) != 1 || !strings.HasPrefix(got[0], "1. Elterngespräch für Leo am 04.11.2026: Bitte tragen Sie sich bis am 28.10.2026 ein.") {
+		t.Errorf("she reads %q", got)
+	}
+}
+
+// Somebody of the team who comes as a parent too reads once that the conference does not take place: as a parent.
+func TestRounds_aParentInTheTeamIsToldOnce(t *testing.T) {
+	s := newSite(t)
+	anna := s.student("Anna", "Nussbaum")
+	s.father(lukas, anna)
+	s.opened(func(id string) {
+		if err := s.child(andrea, id, "Nussbaum Anna", func(r *commv1.SaveConferenceChildRequest) { r.Team = append(r.Team, s.user(lukas)) }); err != nil {
+			t.Fatal(err)
+		}
+	})
+	if _, err := s.book(lukas, s.slotAt(lukas, "Anna", "08:00"), anna, false); err != nil {
+		t.Fatal(err)
+	}
+	s.exec(`UPDATE student_enrollments SET active_period = daterange('2026-08-17', '2026-09-22') WHERE student_id = $1::uuid`, anna)
+	n := len(s.told(lukas))
+	s.morningOf(time.September, 22)
+	if got := s.told(lukas)[n:]; len(got) != 1 || !strings.Contains(got[0], "abgesagt") {
+		t.Errorf("he reads %q", got)
+	}
+}
+
 // The account of the only person of a team was locked over a morning and is open again: her families are invited again, and the next time the school admins hear of it anew.
 func TestRounds_theTeamIsBack(t *testing.T) {
 	s := newSite(t)

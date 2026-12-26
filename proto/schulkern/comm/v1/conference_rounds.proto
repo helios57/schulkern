@@ -563,6 +563,8 @@ message ExportConferenceRoundPdfRequest {
   string user_id = 6;
   // Only this status; unspecified for every one.
   ConferenceStatus status = 7;
+  // The search on the page, unset for none; it only leaves rows out.
+  schulkern.common.v1.ListSearch search = 8;
 }
 
 // The PDF.

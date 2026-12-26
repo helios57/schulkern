@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
-import { LocalDate } from "../../common/v1/types";
+import { ListSearch, LocalDate } from "../../common/v1/types";
 import { Role, roleFromJSON, roleToJSON } from "../../core/v1/session";
 
 export const protobufPackage = "schulkern.comm.v1";
@@ -610,6 +610,8 @@ export interface ExportConferenceRoundPdfRequest {
   userId: string;
   /** Only this status; unspecified for every one. */
   status: ConferenceStatus;
+  /** The search on the page, unset for none; it only leaves rows out. */
+  search: ListSearch | undefined;
 }
 
 /** The PDF. */
@@ -5740,7 +5742,7 @@ export const ListChildConferencesResponse: MessageFns<ListChildConferencesRespon
 };
 
 function createBaseExportConferenceRoundPdfRequest(): ExportConferenceRoundPdfRequest {
-  return { roundId: "", view: 0, byPerson: false, levelId: "", siteId: "", userId: "", status: 0 };
+  return { roundId: "", view: 0, byPerson: false, levelId: "", siteId: "", userId: "", status: 0, search: undefined };
 }
 
 export const ExportConferenceRoundPdfRequest: MessageFns<ExportConferenceRoundPdfRequest> = {
@@ -5765,6 +5767,9 @@ export const ExportConferenceRoundPdfRequest: MessageFns<ExportConferenceRoundPd
     }
     if (message.status !== 0) {
       writer.uint32(56).int32(message.status);
+    }
+    if (message.search !== undefined) {
+      ListSearch.encode(message.search, writer.uint32(66).fork()).join();
     }
     return writer;
   },
@@ -5838,6 +5843,14 @@ export const ExportConferenceRoundPdfRequest: MessageFns<ExportConferenceRoundPd
             message.status = reader.int32() as any;
             continue;
           }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.search = ListSearch.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5879,6 +5892,7 @@ export const ExportConferenceRoundPdfRequest: MessageFns<ExportConferenceRoundPd
         ? globalThis.String(object.user_id)
         : "",
       status: isSet(object.status) ? conferenceStatusFromJSON(object.status) : 0,
+      search: isSet(object.search) ? ListSearch.fromJSON(object.search) : undefined,
     };
   },
 
@@ -5905,6 +5919,9 @@ export const ExportConferenceRoundPdfRequest: MessageFns<ExportConferenceRoundPd
     if (message.status !== 0) {
       obj.status = conferenceStatusToJSON(message.status);
     }
+    if (message.search !== undefined) {
+      obj.search = ListSearch.toJSON(message.search);
+    }
     return obj;
   },
 
@@ -5920,6 +5937,9 @@ export const ExportConferenceRoundPdfRequest: MessageFns<ExportConferenceRoundPd
     message.siteId = object.siteId ?? "";
     message.userId = object.userId ?? "";
     message.status = object.status ?? 0;
+    message.search = (object.search !== undefined && object.search !== null)
+      ? ListSearch.fromPartial(object.search)
+      : undefined;
     return message;
   },
 };

@@ -121,6 +121,7 @@
                 type="text"
                 inputmode="numeric"
                 autocomplete="off"
+                maxlength="5"
                 [value]="sum(at).first"
                 (input)="setSum(at, { first: value($event) })"
                 data-e2e="setup.sum.first"

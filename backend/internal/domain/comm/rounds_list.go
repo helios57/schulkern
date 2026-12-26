@@ -362,6 +362,10 @@ func (s RoundService) ListChildConferences(ctx context.Context, req *commv1.List
 // ExportConferenceRoundPdf prints the list as the caller has narrowed it.
 func (s RoundService) ExportConferenceRoundPdf(ctx context.Context, req *commv1.ExportConferenceRoundPdfRequest) (*commv1.ExportConferenceRoundPdfResponse, error) {
 	out := &commv1.ExportConferenceRoundPdfResponse{}
+	search, err := lists.ReadSearch(req.GetSearch())
+	if err != nil {
+		return nil, err
+	}
 	return out, s.read(ctx, "printing a round", func(tx pgx.Tx, p session.Principal, now time.Time) error {
 		r, _, rows, _, err := s.readRound(ctx, tx, now, req.GetRoundId(), p.InView(req.GetView()))
 		if err != nil {
@@ -375,6 +379,7 @@ func (s RoundService) ExportConferenceRoundPdf(ctx context.Context, req *commv1.
 			}
 			return false
 		})
+		rows = lists.Found(search, rows, func(w roundRow) string { return w.StudentId })
 		// A list without anybody is printed as such: an error would tell somebody named in a pickup restriction that a child was left out.
 		var where []string
 		for _, x := range []struct{ id, sql string }{{req.GetSiteId(), sitesSQL}, {req.GetLevelId(), levelsSQL}} {
@@ -391,6 +396,9 @@ func (s RoundService) ExportConferenceRoundPdf(ctx context.Context, req *commv1.
 		look, err := lists.ReadLook(ctx, tx, now, p.UserID)
 		if err != nil {
 			return err
+		}
+		if search.On() {
+			where = append(where, search.Line(look.Locale))
 		}
 		out.FileName = i18n.T(look.Locale, i18n.ConferencePDFFile, nil) + "-" + look.Now.Format(time.DateOnly) + ".pdf"
 		out.Data = roundPDF(look, r, strings.Join(where, " · "), byWhom(rows, req.GetByPerson(), req.GetUserId()), req.GetByPerson())

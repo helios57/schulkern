@@ -1,6 +1,5 @@
 import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { I18n } from '../i18n/i18n';
 import { lazyCard } from '../lazy-card';
 import { SessionStore } from '../rpc/session.store';
 
@@ -20,14 +19,9 @@ import { SessionStore } from '../rpc/session.store';
 })
 export class ConferenceSlot {
   private readonly session = inject(SessionStore);
-  private readonly i18n = inject(I18n);
   readonly studentId = input.required<string>();
   protected readonly card = lazyCard(
-    async () => {
-      const m = await import('../../features/comm/past-conferences');
-      await this.i18n.register('rounds', m.roundsDictionary);
-      return m.PastConferences;
-    },
+    async () => (await import('../../features/comm/past-conferences')).PastConferences,
     () => this.session.features().includes('comm'),
   );
 }

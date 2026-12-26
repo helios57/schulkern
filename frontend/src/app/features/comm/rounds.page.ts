@@ -13,6 +13,8 @@ import {
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { I18n } from '../../core/i18n/i18n';
 import { Leave, LeaveQuestion } from '../../core/leave';
+import { PeopleSearch } from '../../core/lists/people-search';
+import { ListSearch } from '../../core/lists/search';
 import { numericDate, value } from '../../core/people/labels';
 import { officeView } from '../../core/people/office';
 import { SessionStore } from '../../core/rpc/session.store';
@@ -46,7 +48,7 @@ const same = (a: ConferenceRow, b: ConferenceRow) =>
  */
 @Component({
   selector: 'sk-rounds-page',
-  imports: [Button, Chip, Field, Icon, Input, LeaveQuestion, PostTabs, RoundChild, RouterLink],
+  imports: [Button, Chip, Field, Icon, Input, LeaveQuestion, PeopleSearch, PostTabs, RoundChild, RouterLink],
   providers: [Leave],
   templateUrl: './rounds.page.html',
   host: { class: 'sk-page' },
@@ -114,7 +116,8 @@ export class RoundsPage {
       userId: known(this.people(), c.userId),
     };
   });
-  protected readonly shown = computed(() => {
+  /** What the choice leaves, before the search. */
+  protected readonly chosen = computed(() => {
     const c = this.narrowed();
     return (this.data()?.rows ?? []).filter(
       (r) =>
@@ -124,6 +127,10 @@ export class RoundsPage {
         (!c.status || r.status === c.status),
     );
   });
+  protected readonly search = new ListSearch();
+  protected readonly shown = computed(() =>
+    this.search.find(this.chosen(), (r) => [r.studentName, ...r.guardianNames]),
+  );
   protected readonly groups = computed(() => rowGroups(this.shown(), this.choice().byPerson, this.narrowed().userId));
   private readonly invitable = computed(() => {
     const kids = new Map((this.data()?.rows ?? []).map((r) => [r.studentId, r]));
@@ -253,7 +260,8 @@ export class RoundsPage {
     const { byPerson, levelId, siteId, userId, status } = this.narrowed();
     const request = { roundId: this.data()!.round!.roundId, view: this.session.view() };
     return this.send(async () => {
-      const file = await this.api.pdf({ ...request, byPerson, levelId, siteId, userId, status });
+      const search = this.search.printed(this.shown().map((r) => r.studentId));
+      const file = await this.api.pdf({ ...request, byPerson, levelId, siteId, userId, status, search });
       saveFile(this.document, { ...file, contentType: 'application/pdf' });
     });
   }

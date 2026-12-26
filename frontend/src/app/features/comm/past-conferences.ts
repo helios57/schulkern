@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { PastConference } from '../../../gen/schulkern/comm/v1/conference_rounds';
 import { I18n } from '../../core/i18n/i18n';
+import { cardTexts } from '../../core/lazy-card';
 import { numericDate } from '../../core/people/labels';
+import { roundsDictionary } from './comm.i18n';
 import { RoundsApi } from './rounds.api';
-
-export { roundsDictionary } from './comm.i18n';
 
 /**
  * The conferences with the parents of a child that have taken place, with the day and the team (REQ-CUST-COMM-027; UJ-04.S94), for her team, her coach and
@@ -14,7 +14,7 @@ export { roundsDictionary } from './comm.i18n';
   selector: 'sk-past-conferences',
   providers: [RoundsApi],
   template: `
-    @if (list().length > 0) {
+    @if (ready() && list().length > 0) {
       <section class="sk-card sk-vstack" aria-labelledby="pd-t-cf" data-e2e="person.conferences">
         <h2 class="sk-h3 sk-m0" id="pd-t-cf">{{ i18n.t('rounds.past') }}</h2>
         @for (c of list(); track $index) {
@@ -39,6 +39,7 @@ export class PastConferences {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(RoundsApi);
   readonly studentId = input.required<string>();
+  protected readonly ready = cardTexts(['rounds', roundsDictionary]);
   protected readonly list = signal<readonly PastConference[]>([]);
 
   constructor() {

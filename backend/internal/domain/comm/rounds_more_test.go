@@ -16,6 +16,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/domain/comm"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 )
@@ -184,6 +185,14 @@ func TestRounds_whoReadsWhat(t *testing.T) {
 		!strings.Contains(string(pdftest.Plain(file.Data)), upper) {
 		t.Errorf("a list without anybody: %v", err)
 	}
+	// Searched, the file holds the found children alone and says so; a search opens nothing she may not read.
+	word := &commonv1.ListSearch{Text: "keller", Ids: []string{s.student("Leo", "Keller")}}
+	file, err := s.rounds.ExportConferenceRoundPdf(s.as(claudia), &commv1.ExportConferenceRoundPdfRequest{RoundId: id, Search: word})
+	if text := string(pdftest.Plain(file.GetData())); err != nil || !strings.Contains(text, "Keller Leo") || strings.Contains(text, "Wyss Mael") || !strings.Contains(text, "keller") {
+		t.Errorf("the found one alone: %v\n%s", err, text)
+	}
+	_, err = s.rounds.ExportConferenceRoundPdf(s.as(claudia), &commv1.ExportConferenceRoundPdfRequest{RoundId: id, Search: &commonv1.ListSearch{Text: strings.Repeat("x", 101)}})
+	s.want("a word too long", err, codes.InvalidArgument, "search")
 	// What she narrowed the list to is there the next time.
 	kept := &commv1.ConferenceView{RoundId: id, ByPerson: true, UserId: s.user(lukas), Status: booked}
 	keep := func(v *commv1.ConferenceView) error {
@@ -203,7 +212,7 @@ func TestRounds_whoReadsWhat(t *testing.T) {
 		t.Errorf("another level: %v", r)
 	}
 	s.exec(`DELETE FROM conference_round_team WHERE user_id = $1::uuid`, s.user(claudia))
-	_, err := s.rounds.GetConferenceRound(s.as(claudia), &commv1.GetConferenceRoundRequest{RoundId: id})
+	_, err = s.rounds.GetConferenceRound(s.as(claudia), &commv1.GetConferenceRoundRequest{RoundId: id})
 	s.want("in no team", err, codes.NotFound, "round")
 	if out, err := s.rounds.ListConferenceRounds(s.as(claudia), &commv1.ListConferenceRoundsRequest{}); err != nil || len(out.Rounds) != 0 {
 		t.Errorf("her rounds: %v %v", out, err)

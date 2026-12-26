@@ -4277,6 +4277,10 @@
             "description": "The round.",
             "type": "string"
           },
+          "search": {
+            "$ref": "#/components/schemas/schulkern.common.v1.ListSearch",
+            "description": "The search on the page, unset for none; it only leaves rows out."
+          },
           "siteId": {
             "description": "Only this site; empty for every one.",
             "type": "string"
@@ -49357,7 +49361,13 @@
                 "levelId": "\u003cid from a List... answer\u003e",
                 "siteId": "\u003cid from a List... answer\u003e",
                 "userId": "\u003cid from a List... answer\u003e",
-                "status": "\u003cone of: CONFERENCE_STATUS_BOOKED, CONFERENCE_STATUS_ASSIGNED, CONFERENCE_STATUS_OTHER, CONFERENCE_STATUS_NONE, CONFERENCE_STATUS_OPEN, CONFERENCE_STATUS_NOT_REGISTERED, CONFERENCE_STATUS_NOT_INVITED\u003e"
+                "status": "\u003cone of: CONFERENCE_STATUS_BOOKED, CONFERENCE_STATUS_ASSIGNED, CONFERENCE_STATUS_OTHER, CONFERENCE_STATUS_NONE, CONFERENCE_STATUS_OPEN, CONFERENCE_STATUS_NOT_REGISTERED, CONFERENCE_STATUS_NOT_INVITED\u003e",
+                "search": {
+                  "text": "\u003ctext\u003e",
+                  "ids": [
+                    "\u003cid from a List... answer\u003e"
+                  ]
+                }
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.comm.v1.ExportConferenceRoundPdfRequest"

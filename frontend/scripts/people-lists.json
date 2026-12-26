@@ -67,6 +67,9 @@
     "features/comm/phone-list.page": {
       "path": "/post/phones"
     },
+    "features/comm/rounds.page": {
+      "path": "/post/conferences/rounds"
+    },
     "features/comm/school-phone-list.page": {
       "path": "/post/phones"
     },
@@ -241,6 +244,7 @@
       "features/comm/edit.page",
       "features/comm/list.page",
       "features/comm/messages.page",
+      "features/comm/round-setup.page",
       "features/epochs/exports/exports.page",
       "features/epochs/office/catalog.page",
       "features/epochs/office/epochs.page",
@@ -303,6 +307,7 @@
       "core/requests/request-card",
       "features/comm/conference-card",
       "features/comm/phone-entries",
+      "features/comm/round-child",
       "features/epochs/coach/student-feedback",
       "features/epochs/coaching/coaching-section",
       "features/epochs/decide/decision-card",

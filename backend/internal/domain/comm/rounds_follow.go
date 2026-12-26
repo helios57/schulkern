@@ -100,7 +100,7 @@ func (s *Service) followOpen(ctx context.Context, tx pgx.Tx, now time.Time, r ro
 	if _, err := followBooked(ctx, tx, now, booked, left); err != nil {
 		return err
 	}
-	alone, err := s.unstaffed(ctx, tx, now, r, slices.DeleteFunc(booked, func(b booking) bool { return slices.Contains(left, b.student) || len(b.users) == 0 }))
+	alone, back, err := s.unstaffed(ctx, tx, now, r, slices.DeleteFunc(booked, func(b booking) bool { return slices.Contains(left, b.student) || len(b.users) == 0 }))
 	if err != nil {
 		return err
 	}
@@ -112,7 +112,8 @@ func (s *Service) followOpen(ctx context.Context, tx pgx.Tx, now time.Time, r ro
 			if err != nil {
 				return err
 			}
-			if err := remind(ctx, tx, now, g, slices.DeleteFunc(open, waiting)); err != nil {
+			// Who is invited again this morning has the deadline from that.
+			if err := remind(ctx, tx, now, g, slices.DeleteFunc(open, func(o openParty) bool { return waiting(o) || slices.Contains(back, o.student) })); err != nil {
 				return err
 			}
 			if _, err := tx.Exec(ctx, `UPDATE conference_round_groups SET reminded_at = $2 WHERE group_id = $1::uuid`, g.id, now); err != nil {
@@ -148,18 +149,19 @@ func (s *Service) followOpen(ctx context.Context, tx pgx.Tx, now time.Time, r ro
 }
 
 // unstaffed ends the conferences to come of the children of whose team nobody works at the school any more, and tells the school admins once that these need a new team.
-// It returns these children.
-func (s *Service) unstaffed(ctx context.Context, tx pgx.Tx, now time.Time, r round, booked []booking) (alone []string, err error) {
+// It returns these children, and those whose families it invited again because somebody of the team is back.
+func (s *Service) unstaffed(ctx context.Context, tx pgx.Tx, now time.Time, r round, booked []booking) (alone, back []string, err error) {
 	children, err := roundChildren(ctx, tx, r.id)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	for _, c := range children {
 		// Somebody of the team is back: her family chooses again, and the next time the school admins hear of it anew.
 		if c.series != "" && c.staffed && c.unstaffed {
 			if err := s.askLate(ctx, tx, now, "", r, c, true); err != nil {
-				return nil, err
+				return nil, nil, err
 			}
+			back = append(back, c.student)
 		}
 	}
 	children = slices.DeleteFunc(children, func(c roundChild) bool { return c.series == "" || c.staffed })
@@ -170,14 +172,14 @@ func (s *Service) unstaffed(ctx context.Context, tx pgx.Tx, now time.Time, r rou
 	for _, b := range booked {
 		if b.slot.grouped && slices.Contains(alone, b.student) {
 			if err := end(ctx, tx, now, b, "", true, ""); err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			need[b.student] = true
 		}
 	}
 	open, err := s.openParties(ctx, tx, now, r, nil)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	var names, fresh []string
 	for _, c := range children {
@@ -195,13 +197,13 @@ func (s *Service) unstaffed(ctx context.Context, tx pgx.Tx, now time.Time, r rou
 		}
 	}
 	if len(fresh) == 0 {
-		return alone, nil
+		return alone, back, nil
 	}
 	if _, err := tx.Exec(ctx, `UPDATE conference_round_students SET unstaffed_at = $3 WHERE round_id = $1::uuid AND student_id = ANY($2::uuid[])`, r.id, fresh, now); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	slices.Sort(names)
-	return alone, people.TellAdmins(ctx, tx, now, "", notify.Notice{Kind: KindConferenceUnstaffed, RelatedID: r.id,
+	return alone, back, people.TellAdmins(ctx, tx, now, "", notify.Notice{Kind: KindConferenceUnstaffed, RelatedID: r.id,
 		Params: notify.Params{Subject: r.name, Before: strings.Join(names, ", "), After: strconv.Itoa(len(fresh))}})
 }
 

@@ -25,6 +25,12 @@ const slotDay = `(lower(s.period) AT TIME ZONE 'Europe/Zurich')::date`
 func Retention(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 	today := iso(dayOf(now))
 	err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		// The rounds, then the slots, each in the order of every other command: whoever books or looks at a round at this moment comes before or after.
+		for _, sql := range []string{`SELECT 1 FROM conference_rounds ORDER BY round_id FOR UPDATE`, `SELECT 1 FROM conference_slots ORDER BY slot_id FOR UPDATE`} {
+			if _, err := tx.Exec(ctx, sql); err != nil {
+				return err
+			}
+		}
 		for _, sql := range []string{
 			`UPDATE conference_bookings b SET note = NULL, cancel_message = NULL FROM conference_slots s
 			 WHERE s.slot_id = b.slot_id AND (b.note IS NOT NULL OR b.cancel_message IS NOT NULL) AND ` + yearOver(slotDay),

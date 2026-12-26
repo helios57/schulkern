@@ -192,6 +192,7 @@
                   type="text"
                   inputmode="numeric"
                   autocomplete="off"
+                  maxlength="5"
                   [value]="from()"
                   (input)="from.set(value($event)); hit.set([])"
                   data-e2e="rounds.block.from"
@@ -203,6 +204,7 @@
                   type="text"
                   inputmode="numeric"
                   autocomplete="off"
+                  maxlength="5"
                   [value]="to()"
                   (input)="to.set(value($event)); hit.set([])"
                   data-e2e="rounds.block.to"
@@ -251,6 +253,9 @@
           <sk-icon name="download" />{{ i18n.t('rounds.pdf') }}
         </button>
       </div>
+      @if (data()!.rows.length > 0) {
+        <sk-people-search [search]="search" by="names" [shown]="shown().length" [of]="chosen().length" />
+      }
       @for (g of groups(); track g.name) {
         <section class="sk-card sk-vstack sk-cm-wide" [attr.aria-label]="g.name" data-e2e="rounds.section">
           <h2 class="sk-h3">{{ g.name || i18n.t('rounds.noTeam') }}</h2>
@@ -297,7 +302,9 @@
           </ul>
         </section>
       } @empty {
-        <p class="sk-card sk-empty sk-cm-wide" data-e2e="rounds.empty">{{ i18n.t('rounds.empty') }}</p>
+        @if (!search.on()) {
+          <p class="sk-card sk-empty sk-cm-wide" data-e2e="rounds.empty">{{ i18n.t('rounds.empty') }}</p>
+        }
       }
     }
   }

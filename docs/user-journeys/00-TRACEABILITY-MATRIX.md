@@ -244,7 +244,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-GOV-074` | MUST | One directory of a child's data, and the form that the school puts together | `UP-09`, `UP-12`, `UP-04`, `UP-01` | `UJ-17.S160`, `UJ-17.S163`, `UJ-17.S164`, `UJ-17.E160`, `UJ-17.E162` |
 | `REQ-CUST-GOV-075` | MUST | A guardian fills in the form and confirms it | `UP-01`, `UP-02` | `UJ-17.S161`, `UJ-17.S164`, `UJ-17.E160`, `UJ-17.E161` |
 | `REQ-CUST-GOV-076` | MUST | The office checks what a family changed | `UP-12`, `UP-09`, `UP-01` | `UJ-17.S162`, `UJ-17.S163`, `UJ-17.S164`, `UJ-17.E160`, `UJ-17.E161`, `UJ-17.E163`, `UJ-17.E164` |
-| `REQ-CUST-GOV-078` | MUST | One search on every list with people | `UP-12`, `UP-09`, `UP-04`, `UP-07` | `UJ-17.S170`, `UJ-17.S171`, `UJ-17.S172`, `UJ-17.E150`, `UJ-09.S97` |
+| `REQ-CUST-GOV-078` | MUST | One search on every list with people | `UP-12`, `UP-09`, `UP-04`, `UP-07` | `UJ-17.S170`, `UJ-17.S171`, `UJ-17.S172`, `UJ-17.E150`, `UJ-09.S97`, `UJ-04.S94` |
 | `REQ-CUST-ADM-001` | MUST | Public inquiry form | `UP-13`, `UP-12` | `UJ-08.S1`, `UJ-08.E1` |
 | `REQ-CUST-ADM-002` | MUST | Pipeline & waitlist | `UP-12`, `UP-09` | `UJ-08.S2`, `UJ-08.S3`, `UJ-08.E3`, `UJ-08.S1`, `UJ-08.S7`, `UJ-08.S31`, `UJ-08.S32` |
 | `REQ-CUST-ADM-003` | MUST | Info events & trial days | `UP-13`, `UP-04`, `UP-12` | `UJ-08.S2`, `UJ-08.S6`, `UJ-08.E6`, `UJ-08.S30`, `UJ-08.E30`, `UJ-08.E31`, `UJ-08.S32` |

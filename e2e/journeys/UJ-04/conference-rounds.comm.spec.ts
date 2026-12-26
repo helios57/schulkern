@@ -174,7 +174,8 @@ test.describe('UJ-04 rounds of conferences', () => {
     await shot('UJ-04.S91', 'Notifications', family);
     const sandra = await newPage();
     await signInByLink(sandra, server, mail, SANDRA.email);
-    expect(await noticeList(sandra)).toEqual([]);
+    // Of the date itself every family hears; she is not invited.
+    expect(await noticeList(sandra)).toEqual(['Neuer Termin: Elterngespräche, 10.02.2027']);
   });
 
   test('a family chooses two slots that follow each other @UJ-04.S92 @phone', async ({
@@ -368,7 +369,16 @@ test.describe('UJ-04 rounds of conferences', () => {
     expect(file).toContain('09:15');
     expect(file).not.toContain('Team gedacht');
     expect(file).not.toContain(listed(NORAH));
+    // Searched, the list and its PDF hold the found ones alone; the word is not kept.
+    await page.getByTestId('search').fill('KELLER');
+    await expect(page.getByTestId('rounds.row')).toHaveCount(1);
+    await expect(page.getByTestId('search.found')).toHaveText('1 von 2');
+    const part = pdfText(await bytesOf(await downloadOf(page, () => page.getByTestId('rounds.pdf').click())));
+    expect(part).toContain(listed(LEO));
+    expect(part).toContain('Suche: «KELLER»');
+    expect(part).not.toContain(listed(MAEL));
     await page.reload();
+    await expect(page.getByTestId('search')).toHaveValue('');
     await expect(page.getByTestId('rounds.person')).toContainText(lukas.name);
     await expect(page.getByTestId('rounds.row')).toHaveCount(2);
     await expect(page.getByTestId('rounds.byPerson')).toHaveAttribute('aria-pressed', 'true');
