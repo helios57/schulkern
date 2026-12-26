@@ -81,6 +81,9 @@ const ALLOWED = {
   weekplans: 'the feature Wochenplan itself',
   'shell:nav.weekTasks': 'the menu entry of the feature Wochenplan',
   'people:audit.weekPlan': 'the audit trail of the feature Wochenplan',
+  'people:audit.weekPlanKeep': 'the audit trail of the feature Wochenplan',
+  'people:audit.weekPlanPicture.added': 'the audit trail of the feature Wochenplan',
+  'people:audit.weekPlanPicture.removed': 'the audit trail of the feature Wochenplan',
 };
 const retired = (where, text) => {
   for (const [word, instead] of RETIRED)
