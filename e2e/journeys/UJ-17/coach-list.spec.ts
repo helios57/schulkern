@@ -303,7 +303,7 @@ test.describe('UJ-17 the coach list', () => {
     await expect(care.getByRole('heading', { level: 1 })).toHaveText('Mein Coach ist:');
     await expect(row(care, 'Leo K.')).toBeVisible();
     await expect(at(care, 'coachee.coach')).toHaveCount(0);
-    await expect(care.locator('[data-e2e^="people.tab."]')).toHaveText(['Coaches']);
+    await expect(care.locator('[data-e2e^="people.tab."]')).toHaveText(['Coaches', 'Was ist erlaubt']);
     await shot('UJ-17.E129', 'CoachList', care);
     for (const who of [lukas, care]) {
       const answers = await withRpc(who, server, async (rpc) => [

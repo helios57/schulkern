@@ -37,11 +37,12 @@ test.describe('UJ-11 the choice how a topic is mailed', () => {
     const w = await coachWorld(server, mail, newPage, { mirjam: true });
     const mirjam = w.mirjam!;
 
-    // The topics of the core, the dates of the school and the form of the families, and the one of the enabled feature are listed, and the way it comes by default is *Sofort*.
+    // The topics of the core, the dates of the school, the form of the families and the permissions, and the one of the enabled feature are listed, and the way it comes by default is *Sofort*.
     await mirjam.goto('/account');
     await expect(topics(mirjam).getByTestId('account.notify.topic.label')).toHaveText([
       'Termine der Schule',
       'Formular «Organisatorisches»',
+      'Einwilligungen',
       TOPIC,
     ]);
     await expect(topic(mirjam).getByTestId('account.notify.choice.IMMEDIATE')).toHaveAttribute('aria-pressed', 'true');
