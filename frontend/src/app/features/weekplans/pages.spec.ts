@@ -487,6 +487,9 @@ describe('the week plan of a child', () => {
         ],
         canAdd: true,
         denied: false,
+        offline: false,
+        /** What an answer waits for. */
+        slow: Promise.resolve(),
       };
       const find = (id: string) => server.areas.flatMap((a) => a.tasks).find((t) => t.id === id);
       const store = (own: { taskId: string; areaId: string; text: string }) => {
@@ -505,12 +508,17 @@ describe('the week plan of a child', () => {
         server.areas.forEach((a) => (a.tasks = a.tasks.filter((t) => t.id !== id)));
         return Promise.resolve();
       };
-      const now = () =>
-        server.denied
-          ? refused(GrpcStatus.PERMISSION_DENIED, 'student')
+      const now = async () => {
+        await server.slow;
+        return server.denied || server.offline
+          ? refused(
+              server.offline ? GrpcStatus.UNAVAILABLE : GrpcStatus.PERMISSION_DENIED,
+              server.offline ? 'lost' : 'student',
+            )
           : Promise.resolve(
               child({ canAdd: server.canAdd, plan: { ...child().plan!, areas: structuredClone(server.areas) } }),
             );
+      };
       const page = await render(WeekPlanChildPage, { child: now, saveOwn, removeOwn });
       const input = () => page.all('weekplan.own.text')[0] as HTMLInputElement | undefined;
       return {
@@ -727,6 +735,97 @@ describe('the week plan of a child', () => {
       await t.answer();
       expect(t.form()).toBe('closed');
       expect(t.page.all('weekplan.problem')).toHaveLength(0);
+    });
+
+    it('a new task whose answer was lost is sent again only after the plan was read', async () => {
+      const t = await open();
+      await t.press('weekplan.own.add', 'Lesen');
+      await t.page.type('weekplan.own.text', 'Referat');
+      await t.page.click('weekplan.own.save');
+      t.store({ taskId: '', areaId: 'l', text: 'Referat' });
+      t.server.offline = true;
+      await t.answer(lost());
+      await t.page.type('weekplan.own.text', 'Referat 2');
+      await t.page.click('weekplan.own.save');
+      expect(t.saveOwn).toHaveBeenCalledTimes(1);
+      expect(t.page.all('weekplan.problem')).toHaveLength(1);
+      expect(t.form()).toBe('new in Lesen: Referat 2');
+      t.server.offline = false;
+      await t.page.click('weekplan.own.save');
+      expect(t.saveOwn.mock.lastCall![0]).toMatchObject({ taskId: 'N', before: 'Referat', text: 'Referat 2' });
+      await t.answer();
+      expect(t.list()).toEqual(['Karteikarten', 'Referat 2', 'Brief']);
+    });
+
+    it('takes no task of another area for the one whose answer was lost', async () => {
+      const t = await open();
+      await t.press('weekplan.own.add', 'Lesen');
+      await t.page.type('weekplan.own.text', 'Referat');
+      await t.page.click('weekplan.own.save');
+      // The same words in another area, written on another device.
+      t.server.areas[1]!.tasks.push({ id: 'X', text: 'Referat', own: true });
+      await t.answer(lost());
+      await t.page.click('weekplan.own.save');
+      expect(t.saveOwn.mock.lastCall![0]).toMatchObject({ taskId: '', areaId: 'l', text: 'Referat' });
+    });
+
+    it('takes no task for the one whose answer was lost that was saved before the form opened, also while the plan is still being read', async () => {
+      const t = await open();
+      await t.press('weekplan.own.add', 'Lesen');
+      await t.page.type('weekplan.own.text', 'Vokabeln');
+      await t.page.click('weekplan.own.save');
+      let read!: () => void;
+      t.server.slow = new Promise((resolve) => (read = resolve));
+      await t.answer();
+      // The same words once more, before the first task stands on the page.
+      await t.press('weekplan.own.add', 'Lesen');
+      expect(t.form()).toBe('new in Lesen: ');
+      expect(t.list()).toEqual(['Karteikarten', 'Brief']);
+      read();
+      await t.page.type('weekplan.own.text', 'Vokabeln');
+      await t.page.click('weekplan.own.save');
+      await t.answer(lost());
+      await t.page.click('weekplan.own.save');
+      expect(t.saveOwn.mock.lastCall![0]).toMatchObject({ taskId: '', areaId: 'l', text: 'Vokabeln' });
+    });
+
+    it('the second attempt is on its way as the first one was', async () => {
+      const t = await open();
+      await t.press('weekplan.own.edit', 'Karteikarten');
+      await t.page.type('weekplan.own.text', 'Referat');
+      await t.page.click('weekplan.own.save');
+      await t.answer(lost());
+      await t.page.type('weekplan.own.text', 'Referat 2');
+      await t.page.click('weekplan.own.save');
+      t.find('A')!.text = 'Referat';
+      await t.answer(stale());
+      const save = () => t.page.all('weekplan.own.save')[0] as HTMLButtonElement;
+      expect(t.saveOwn).toHaveBeenCalledTimes(3);
+      expect(save().disabled).toBe(true);
+      await t.page.click('weekplan.own.save');
+      expect(t.saveOwn).toHaveBeenCalledTimes(3);
+      await t.answer();
+      expect(t.form()).toBe('closed');
+    });
+
+    it('she types on where she was when the new task is saved, and nothing takes the focus from elsewhere', async () => {
+      for (const inField of [true, false]) {
+        const t = await open();
+        await t.press('weekplan.own.add', 'Lesen');
+        await t.page.type('weekplan.own.text', 'Referat');
+        await t.page.click('weekplan.own.save');
+        await t.page.type('weekplan.own.text', 'Referat 2');
+        const field = () => t.page.all('weekplan.own.text')[0] as HTMLInputElement;
+        const [old, tick] = [field(), t.page.all('weekplan.tick')[1]!];
+        (inField ? old : tick).focus();
+        if (inField) old.setSelectionRange(3, 5);
+        await t.answer();
+        expect(t.form()).toBe('edit in Lesen: Referat 2');
+        expect(field()).not.toBe(old);
+        expect(document.activeElement === field()).toBe(inField);
+        if (inField) expect([field().selectionStart, field().selectionEnd]).toEqual([3, 5]);
+        TestBed.resetTestingModule();
+      }
     });
 
     it('her words stay to be copied when she may not write there or not read any more', async () => {

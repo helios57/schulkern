@@ -168,6 +168,7 @@
                   <form class="sk-wp-own" (submit)="saveOwn($event)">
                     <sk-field [label]="i18n.t('weekplans.own.text')">
                       <input
+                        #own
                         skInput
                         type="text"
                         autocomplete="off"
@@ -308,6 +309,7 @@
             <form class="sk-wp-own" (submit)="saveOwn($event)">
               <sk-field [label]="i18n.t('weekplans.own.text')">
                 <input
+                  #own
                   skInput
                   type="text"
                   autocomplete="off"

@@ -1,4 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  afterRenderEffect,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -164,6 +175,14 @@ export class WeekPlanChildPage {
       untracked(() => void this.load());
     });
     this.leave.watch(this.own);
+    afterRenderEffect(() => {
+      const field: HTMLInputElement | undefined = this.field()?.nativeElement;
+      const at = this.cursor;
+      if (!field || !at || field === at.field) return;
+      this.cursor = undefined;
+      field.focus();
+      field.setSelectionRange(at.start, at.end);
+    });
   }
 
   protected days(p: Pick<WeekPlan, 'firstDay' | 'lastDay'>): string {
@@ -173,22 +192,25 @@ export class WeekPlanChildPage {
   private latest = 0;
   /** The ticks that are under way, each with whether it was saved: no older answer takes them off the screen again. */
   private readonly ticks = signal<ReadonlySet<Promise<boolean>>>(new Set());
-  protected async load(): Promise<void> {
+  /** Reads the plan again; the answer of the server, or undefined when there was none. */
+  protected async load(): Promise<GetWeekPlansResponse | undefined> {
     const call = ++this.latest;
     try {
       const answer = await this.api.child(this.asked(), this.planId());
-      if (call !== this.latest || untracked(this.ticks).size > 0) return;
+      if (call !== this.latest || untracked(this.ticks).size > 0) return answer;
       this.data.set(answer);
       this.drafts.read(answer.plan, answer.canTick);
       this.failed.set(false);
       this.denied.set(false);
+      return answer;
     } catch (error) {
-      if (call !== this.latest) return;
+      if (call !== this.latest) return undefined;
       if (reasonOf(error) === 'student' || reasonOf(error) === 'plan') {
         this.data.set(undefined);
         this.drafts.read(undefined, false);
         this.denied.set(true);
       } else this.failed.set(true);
+      return undefined;
     }
   }
 
@@ -242,15 +264,21 @@ export class WeekPlanChildPage {
   /** The last click that opens or closes the form counts. */
   private turn = 0;
   /** Puts another form in the place of the open one, or none; asks first when words would be lost. */
-  private async replace(next?: OwnForm): Promise<void> {
+  private async replace(next?: () => OwnForm | undefined): Promise<void> {
     const turn = ++this.turn;
     if (!(await this.leave.mayLeave([this.own])) || turn !== this.turn) return;
     this.problem.set('');
-    this.form.set(next);
+    this.cursor = undefined;
+    this.form.set(next?.());
   }
 
   protected open(area: string, task?: WeekPlanTask): Promise<void> {
-    return this.replace(new OwnForm(this.plan()!.id, area, new Set(this.ownTasks().map((t) => t.id)), task));
+    // What the form knows is what stands there when it opens: a save it waited for is among it.
+    return this.replace(() => {
+      const plan = this.plan();
+      const known = new Set([...this.ownTasks().map((t) => t.id), ...this.saved]);
+      return plan && new OwnForm(plan.id, area, known, this.ownTasks().find((t) => t.id === task?.id) ?? task);
+    });
   }
 
   protected close(): Promise<void> {
@@ -273,19 +301,46 @@ export class WeekPlanChildPage {
     await f.answer;
   }
 
+  /** The own tasks this page saved, also while the plan is not read again yet. */
+  private readonly saved = new Set<string>();
+  private readonly field = viewChild('own', { read: ElementRef<HTMLInputElement> });
+  /** Where she was typing in the field of a new task that became a saved one: the field that takes its place gets the focus back. */
+  private cursor: { field: HTMLInputElement; start: number | null; end: number | null } | undefined;
+
+  /** The form of a new task is the one of a saved task from now on; its field is built anew at the place of the task. */
+  private becomes(f: OwnForm, id: string): void {
+    const field: HTMLInputElement | undefined = this.field()?.nativeElement;
+    if (!f.task() && this.form() === f && field && field === this.document.activeElement)
+      this.cursor = { field, start: field.selectionStart, end: field.selectionEnd };
+    f.task.set(id);
+  }
+
   /** Sends the form and says whether it was saved. The answer changes this form alone, and what is said on the page only while it is open. */
   private async sendOwn(f: OwnForm): Promise<boolean> {
     const typed = f.text();
     const text = typed.trim();
     f.sending.set(typed);
     const open = () => this.form() === f;
-    // The answer to a new task was lost, but it is there: from now on she changes it.
-    const there = f.task() ? undefined : this.ownTasks().find((t) => !f.known.has(t.id) && f.sent.has(t.text));
-    if (there) f.task.set(there.id);
+    if (!f.task() && f.sent.size > 0) {
+      // The answer to the new task was lost: only the plan as it is now says whether it is there. If it is, from now on she changes it.
+      const now = await this.load();
+      const area = now?.plan?.areas.find((a) => a.id === f.area);
+      const there = area?.tasks.find((t) => t.own && !f.known.has(t.id) && f.sent.has(t.text));
+      if (!now) {
+        if (open()) this.problem.set(this.i18n.t('weekplans.error.save'));
+        f.sending.set(undefined);
+        return false;
+      }
+      if (there) {
+        f.base.set(there.text);
+        this.becomes(f, there.id);
+      }
+    }
     f.sent.add(text);
     const own = { planId: f.plan, taskId: f.task(), areaId: f.area, before: this.edited()?.text ?? f.base(), text };
     try {
       const id = await this.api.saveOwn(own, f.commands);
+      this.saved.add(id);
       if (open() && f.text() === typed) {
         this.form.set(undefined);
         void this.load();
@@ -294,7 +349,7 @@ export class WeekPlanChildPage {
       // She typed on while it was saved: that is a change of the saved task.
       await this.load();
       f.base.set(text);
-      f.task.set(id);
+      this.becomes(f, id);
       return true;
     } catch (error) {
       await this.load();
@@ -302,7 +357,7 @@ export class WeekPlanChildPage {
       // Only her own save before stood there, whose answer was lost.
       if (open() && reasonOf(error) === 'stale' && now !== undefined && now !== own.before && f.sent.has(now)) {
         f.base.set(now);
-        return this.sendOwn(f);
+        return await this.sendOwn(f);
       }
       if (open()) this.refused(error);
       return false;
