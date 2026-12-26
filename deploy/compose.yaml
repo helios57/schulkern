@@ -26,7 +26,9 @@ services:
       # each costs a multiple.
       - pgsocket:/var/run/postgresql
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "postgres"]
+      # Over TCP: on a fresh volume the image first runs a server of its own to set itself up, which answers on the socket alone and stops
+      # again. A check through the socket called that one healthy, and the tests started in the gap before the real one.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
       interval: 1s
       timeout: 3s
       retries: 60
@@ -78,7 +80,9 @@ services:
       - angular_cache:/work/frontend/.angular
       - go_mod:/go/pkg/mod
       - cache:/cache
-      - pgsocket:/var/run/postgresql
+      # nocopy: Docker gives an empty volume the owner that the directory has in the image of the container being created. This image has a
+      # user postgres with another number, and the server could no longer create its socket.
+      - pgsocket:/var/run/postgresql:nocopy
 
 volumes:
   # Per project (one project per working copy, ci/compose.sh): the data and what depends on the
