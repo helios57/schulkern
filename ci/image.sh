@@ -29,8 +29,8 @@ rc=0
 docker export "$container" > "$out/image-rootfs.tar" || rc=$?
 docker rm "$container" > /dev/null
 [ "$rc" -eq 0 ] || { echo "image: not measured: docker export failed"; exit 2; }
-budget=$(sed -n 's/.*"imageBytes": *\([0-9][0-9]*\).*/\1/p' ci/budgets.json)
-[ -n "$budget" ] || { echo "image: not measured: ci/budgets.json has no imageBytes"; exit 2; }
+budget=$(sed -n 's/.*"binaryBytes": *\([0-9][0-9]*\).*/\1/p' ci/budgets.json)
+[ -n "$budget" ] || { echo "image: not measured: ci/budgets.json has no binaryBytes"; exit 2; }
 rc=0
 sh ci/check-image.sh "$out/image-rootfs.tar" "$user" "$budget" || rc=$?
 rm -f "$out/image-rootfs.tar"

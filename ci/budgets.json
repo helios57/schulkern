@@ -1,5 +1,5 @@
 {
-  "comment": "Thresholds of the size gates. Orchestrator only (AGENTS.md \u00a710). initialBundleGzipBytes: REQ-TECH-SYS-004 (target < 100 KB; fixed after the first measurement). initialBundleBrotliBytes: the same files as a browser gets them over https (at most 90 KB, issue 495). startWaves, startFiles and startBrotliBytes: what a start page may need, the first load included; startPartFiles and startPartBrotliBytes: what one enabled feature may add to it (ci/start-files.mjs). binaryBytes: AGENTS.md \u00a74 (< 50 MB, owner 2026-12-10). idleRssBytes: the memory of the release binary right after its start, REQ-TECH-SYS-001 (< 40 MB). imageBytes: the files of the release image (binary and CA bundle), AGENTS.md \u00a74 (< 50 MB).",
+  "comment": "Thresholds of the size gates. Orchestrator only (AGENTS.md \u00a710). initialBundleGzipBytes: REQ-TECH-SYS-004 (target < 100 KB; fixed after the first measurement). initialBundleBrotliBytes: the same files as a browser gets them over https (at most 90 KB, issue 495). startWaves, startFiles and startBrotliBytes: what a start page may need, the first load included; startPartFiles and startPartBrotliBytes: what one enabled feature may add to it (ci/start-files.mjs). binaryBytes: the release binary, and the files of the release image (binary and CA bundle), AGENTS.md \u00a74 (< 60 MB, owner 2026-12-26). idleRssBytes: the memory of the release binary right after its start, REQ-TECH-SYS-001 (< 40 MB).",
   "initialBundleGzipBytes": 102400,
   "initialBundleBrotliBytes": 92160,
   "startWaves": 3,
@@ -7,7 +7,6 @@
   "startBrotliBytes": 368640,
   "startPartFiles": 20,
   "startPartBrotliBytes": 51200,
-  "binaryBytes": 52428800,
-  "idleRssBytes": 41943040,
-  "imageBytes": 52428800
+  "binaryBytes": 62914560,
+  "idleRssBytes": 41943040
 }

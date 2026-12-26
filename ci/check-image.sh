@@ -5,7 +5,7 @@
 #   - the binary has no test build in it and no profiling endpoint;
 #   - the binary is built like the one the other gates judge (ci/check-release-build.sh);
 #   - the user is numeric and not root;
-#   - the files together are smaller than the budget (ci/budgets.json imageBytes).
+#   - the files together are smaller than the budget (ci/budgets.json binaryBytes, the same limit as for the binary).
 #
 #   sh ci/check-image.sh <rootfs.tar> <user> <budget in bytes>
 # The tar is `docker export` of a container of the image; Docker adds its own mount points
