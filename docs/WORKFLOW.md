@@ -35,7 +35,7 @@ Reviews kept finding the same kinds of defects. The building agent checks each p
 6. **Rights that change while a page is open:** the page follows or closes.
 7. **Every page opens by its address,** on the phone too, with its styles and texts.
 8. **Tests can fail:** each fix is undone once to see its test turn red. Walks over all calls send requests that are really carried out, nested fields included, and read error texts too.
-9. **Coverage with a margin:** a changed package stays at 90.5 % or more, so timing in CI does not push it below the gate.
+9. **Coverage with a margin:** a changed package stays at 90.5 % or more, so timing in CI does not push it below the gate. The report of a bundle names the number of every changed package, also of one that only got a line.
 10. **A new feature is complete:** topic of its notices, demo data, retention, rotation of its sealed columns, its place on the demo (`SCHULKERN_FEATURES`). A new topic, tab or menu entry stands in a list that a journey of another area reads: UJ-11.S10 (topics) and UJ-17.E129 (tabs under *Personen*) are changed and run with it.
 11. **A change of the live stream reaches every page:** whoever changes `core/events`, `command`, `session` or `authz` runs all specs with live steps (a second person's `newPage()`) before the push, not only those of the own journey.
 12. **A start page that loads something new is on the lists:** `frontend/scripts/starts.mjs` names it, so the page does not wait one more way to the server (FRONTEND-AND-UX §1). A static check reads what the frame and the start pages load on their own; for what a component inside them loads, every change of the frame or of a start page runs `e2e/smoke/start.spec.ts` in its area checks.
@@ -49,6 +49,7 @@ Reviews kept finding the same kinds of defects. The building agent checks each p
 20. **What belongs to the whole PostgreSQL server** (roles, passwords) is locked and tested as such: an advisory lock holds for one database only, and test packages run side by side. A test never changes the password of a role that others use.
 21. **After a crash of the computer** the compose projects are removed (`ci/clean.sh`; the test databases run without fsync), and the first run installs the frontend packages again.
 22. **Nothing new in the first package:** a text goes into the dictionary of the page that shows it, never into `shell.json` unless the frame shows it without a click; a class goes into the sheet of its area, one that only the shell has into `menu.css`; a sheet or dialog comes with `lazyCard`, or with the part that needs it without a network (FRONTEND-AND-UX §1).
+23. **A changed default is a change of the rule:** search the requirements, the journeys, the texts in four languages and the tests for the old number in the same round. A statement about the law says no more than its source.
 
 ## 4. Rounds
 
