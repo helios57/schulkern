@@ -41,6 +41,7 @@
       [row]="row"
       [round]="data()!.round!"
       [staff]="data()!.staff"
+      [lost]="lost()"
       (closed)="edited.set(undefined)"
     />
   } @else {
@@ -285,7 +286,7 @@
                   <button
                     skButton
                     [attr.aria-label]="i18n.t('rounds.edit.label', { student: r.studentName })"
-                    (click)="edited.set(r)"
+                    (click)="edit(r)"
                     data-e2e="rounds.row.edit"
                   >
                     {{ i18n.t('rounds.edit') }}

@@ -124,7 +124,7 @@ func (s RoundService) SaveConferenceChild(ctx context.Context, req *commv1.SaveC
 		works := func(m member) bool {
 			return slices.ContainsFunc(staff, func(x *commv1.ConferencePerson) bool { return x.UserId == m.user })
 		}
-		fresh := c.series == "" || !c.staffed && slices.ContainsFunc(team, works)
+		fresh := c.series == "" || (c.unstaffed || !c.staffed) && slices.ContainsFunc(team, works)
 		if r.open && !req.GetExcluded() && (fresh || req.GetSeparate() != c.separate) {
 			if c.series == "" {
 				c.team, c.separate = team, req.GetSeparate()
@@ -141,8 +141,8 @@ func (s RoundService) SaveConferenceChild(ctx context.Context, req *commv1.SaveC
 }
 
 // askLate invites the family of a child in an open round: whoever has no slot and no answer, with two days of its own when the deadline is over. Without everybody only those
-// hear of it for whom it is over.
-func (s RoundService) askLate(ctx context.Context, tx pgx.Tx, now time.Time, actor string, r round, c roundChild, everybody bool) error {
+// hear of it for whom it is over, and the child still counts as one without a team.
+func (s *Service) askLate(ctx context.Context, tx pgx.Tx, now time.Time, actor string, r round, c roundChild, everybody bool) error {
 	g, today := *r.group(c.group), dayOf(now)
 	if today.After(g.day) {
 		return nil // there is nothing left to choose
@@ -153,7 +153,7 @@ func (s RoundService) askLate(ctx context.Context, tx pgx.Tx, now time.Time, act
 	}
 	open = slices.DeleteFunc(open, func(o openParty) bool { return o.student != c.student || !everybody && !today.After(o.until) })
 	for i, o := range open {
-		if !today.After(o.until) {
+		if !today.After(o.until) && !(everybody && today.After(g.deadline)) {
 			continue
 		}
 		if err := reopen(ctx, tx, now, r, c.student, o.series, o.users, g); err != nil {
@@ -161,7 +161,8 @@ func (s RoundService) askLate(ctx context.Context, tx pgx.Tx, now time.Time, act
 		}
 		open[i].until = *g.again(today)
 	}
-	if _, err := tx.Exec(ctx, `UPDATE conference_round_students SET unplaced_at = NULL WHERE round_id = $1::uuid AND student_id = $2::uuid AND unplaced_at IS NOT NULL`, r.id, c.student); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE conference_round_students SET unplaced_at = NULL, unstaffed_at = CASE WHEN $3 THEN NULL ELSE unstaffed_at END
+		WHERE round_id = $1::uuid AND student_id = $2::uuid AND (unplaced_at IS NOT NULL OR unstaffed_at IS NOT NULL)`, r.id, c.student, everybody); err != nil {
 		return err
 	}
 	return tellInvited(ctx, tx, now, actor, r, open)
@@ -354,7 +355,7 @@ func (s RoundService) BlockConferenceTime(ctx context.Context, req *commv1.Block
 
 // askAgain ends a conference of a round because somebody of the team is not there: the family chooses again, for two more days when the deadline is over.
 func (s *Service) askAgain(ctx context.Context, tx pgx.Tx, now time.Time, actor string, b booking) error {
-	if err := cancel(ctx, tx, now, b, actor, true, ""); err != nil {
+	if done, err := cancel(ctx, tx, now, b, actor, true, ""); err != nil || !done {
 		return err
 	}
 	r, g, err := childGroup(ctx, tx, b.slot.round, b.student)
@@ -473,6 +474,9 @@ func (s RoundService) DeclineOtherDate(ctx context.Context, req *commv1.DeclineO
 		i := slices.IndexFunc(all[c.student], func(x party) bool { return x.meets(req.GetGuardians()) })
 		if i < 0 {
 			return refused("answer")
+		}
+		if !all[c.student][i].holds(req.GetGuardians()) {
+			return invalid("guardians")
 		}
 		g := *r.group(c.group)
 		if a, _ := answerOf(said, c.series, all[c.student][i], g.deadline); a.kind != answerOther {

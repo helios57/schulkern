@@ -46,6 +46,7 @@ export function rowGroups(rows: readonly ConferenceRow[], byPerson: boolean, use
 
 const REFUSED: Readonly<Record<string, I18nKey>> = {
   stale: 'rounds.error.stale',
+  guardians: 'rounds.error.stale', // the parents come apart now
   busy: 'rounds.error.busy',
   taken: 'rounds.error.taken',
   team: 'rounds.error.team',

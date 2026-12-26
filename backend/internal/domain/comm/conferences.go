@@ -457,6 +457,9 @@ func (s ConferenceService) BookConference(ctx context.Context, req *commv1.BookC
 				return err
 			}
 		}
+		if x.grouped && x.busy {
+			return errTaken // somebody of the team by now: the list she chose from is old, and she reads no reason
+		}
 		id, err := store(ctx, tx, now, x, req.GetStudentId(), note, p.UserID, come.users)
 		if err != nil {
 			return err
@@ -570,6 +573,20 @@ func (s ConferenceService) MoveConference(ctx context.Context, req *commv1.MoveC
 				return errAsk
 			}
 		}
+		if comes && x.grouped && x.busy {
+			// The slot she gives up does not count.
+			var elsewhere bool
+			if err := tx.QueryRow(ctx, `
+				SELECT EXISTS (SELECT 1 FROM conference_busy WHERE user_id = ANY($1::uuid[]) AND period && tstzrange($2, $3) AND slot_id IS DISTINCT FROM $4::uuid AND slot_id IS DISTINCT FROM $5::uuid)
+				    OR EXISTS (SELECT 1 FROM conference_booking_attendees a JOIN conference_bookings o USING (booking_id) JOIN conference_slots t ON t.slot_id = o.slot_id
+				               WHERE a.user_id = ANY($1::uuid[]) AND o.status = 'CONFIRMED' AND o.booking_id <> $6::uuid AND t.period && tstzrange($2, $3))`,
+				x.people, x.from, x.to, x.id, b.slot.id, b.id).Scan(&elsewhere); err != nil {
+				return err
+			}
+			if elsewhere {
+				return errTaken
+			}
+		}
 		if _, err := tx.Exec(ctx, `UPDATE conference_bookings SET slot_id = $2::uuid WHERE booking_id = $1::uuid`, b.id, x.id); err != nil {
 			return taken(err)
 		}
@@ -586,12 +603,14 @@ func (s ConferenceService) MoveConference(ctx context.Context, req *commv1.MoveC
 	})
 }
 
+var errTaken = status.Error(codes.AlreadyExists, "taken")
+
 // taken maps the constraint of one booking per slot to the answer for the slower one (UJ-04.E1).
 func taken(err error) error {
 	var pg *pgconn.PgError
 	// Somebody else has the slot, or somebody of the team another conference at that time.
 	if errors.As(err, &pg) && (pg.ConstraintName == "conference_bookings_one_per_slot" || pg.ConstraintName == noOverlap) {
-		return status.Error(codes.AlreadyExists, "taken")
+		return errTaken
 	}
 	return err
 }

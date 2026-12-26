@@ -470,8 +470,14 @@ test.describe('UJ-04 rounds of conferences', () => {
     await rowIn(office, listed(MAEL)).getByTestId('rounds.row.edit').click();
     await office.getByTestId('round.child.remark').fill('Beide möchten einzeln kommen.');
     await rowIn(coach, listed(MAEL)).getByTestId('rounds.row.edit').click();
+    await expect(coach.getByTestId('round.child.time')).toBeVisible();
     await coach.getByTestId('round.child.separate').check();
+    await coach.getByTestId('round.child.remark').fill('Einzeln einladen.');
     await coach.getByTestId('round.child.save').click();
+    // The sheet stays for the remark, but offers no appointment any more: whom it would be for only the new list knows.
+    await expect(coach.getByTestId('round.child.part')).toBeVisible();
+    await expect(coach.getByTestId('round.child.time')).toHaveCount(0);
+    await coach.getByTestId('round.child.remark.save').click();
     await expect(rowIn(coach, listed(MAEL))).toHaveCount(2);
 
     const sandra = await newPage();

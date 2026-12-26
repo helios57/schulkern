@@ -485,6 +485,16 @@ func (s ConferenceService) EnterConference(ctx context.Context, req *commv1.Ente
 		if len(guardians) == 0 {
 			return invalid("guardians")
 		}
+		if x.grouped {
+			// In a round who comes together is settled for the child, whatever the page still shows.
+			come, err := partyOf(ctx, tx, dayOf(now), req.GetStudentId(), guardians[0], x.separate)
+			if err != nil {
+				return err
+			}
+			if !come.holds(guardians) {
+				return invalid("guardians")
+			}
+		}
 		if err := lockFamily(ctx, tx, x.series, req.GetStudentId()); err != nil {
 			return err
 		}
@@ -582,8 +592,8 @@ func endSlots(ctx context.Context, tx pgx.Tx, now time.Time, actor string, ids [
 	if _, err := tx.Exec(ctx, `UPDATE conference_slots SET removed = true WHERE slot_id = ANY($1::uuid[])`, ids); err != nil {
 		return 0, err
 	}
-	for _, b := range list {
-		if err := cancel(ctx, tx, now, b, actor, true, text); err != nil {
+	for _, b := range list { // confirmed, and the caller holds their slots
+		if _, err := cancel(ctx, tx, now, b, actor, true, text); err != nil {
 			return 0, err
 		}
 	}
@@ -639,16 +649,16 @@ func tellDay(ctx context.Context, tx pgx.Tx, now time.Time, actor string, list [
 
 // end cancels one conference and tells everybody but the one who did it; actor is "" when it ended by itself.
 func end(ctx context.Context, tx pgx.Tx, now time.Time, b booking, actor string, bySchool bool, text string) error {
-	if err := cancel(ctx, tx, now, b, actor, bySchool, text); err != nil {
+	if done, err := cancel(ctx, tx, now, b, actor, bySchool, text); err != nil || !done {
 		return err
 	}
 	return tell(ctx, tx, now, actor, KindConferenceOff, b.student, b.slot, text, append(slices.Clone(b.slot.people), b.users...)...)
 }
 
-// cancel marks one conference as cancelled.
-func cancel(ctx context.Context, tx pgx.Tx, now time.Time, b booking, actor string, bySchool bool, text string) error {
-	_, err := tx.Exec(ctx, `
-		UPDATE conference_bookings SET status = 'CANCELLED', cancelled_by = NULLIF($2, '')::uuid, cancelled_at = $3, by_school = $4, cancel_message = NULLIF($5, '') WHERE booking_id = $1::uuid`,
+// cancel marks one conference as cancelled; done is false when it was over already, and then nobody is told again.
+func cancel(ctx context.Context, tx pgx.Tx, now time.Time, b booking, actor string, bySchool bool, text string) (done bool, err error) {
+	tag, err := tx.Exec(ctx, `
+		UPDATE conference_bookings SET status = 'CANCELLED', cancelled_by = NULLIF($2, '')::uuid, cancelled_at = $3, by_school = $4, cancel_message = NULLIF($5, '') WHERE booking_id = $1::uuid AND status = 'CONFIRMED'`,
 		b.id, actor, now, bySchool, text)
-	return err
+	return tag.RowsAffected() > 0, err
 }

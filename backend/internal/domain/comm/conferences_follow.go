@@ -110,7 +110,12 @@ func followBooked(ctx context.Context, tx pgx.Tx, now time.Time, booked []bookin
 	for _, b := range booked {
 		switch {
 		case slices.Contains(left, b.student) && !slices.Contains(stay, b.student):
-			if err = end(ctx, tx, now, b, "", false, ""); err == nil {
+			// The family reads that it is cancelled; the team reads the notice without a name, the only one of the two it could open.
+			var done bool
+			if done, err = cancel(ctx, tx, now, b, "", false, ""); err != nil || !done {
+				break
+			}
+			if err = tell(ctx, tx, now, "", KindConferenceOff, b.student, b.slot, "", b.users...); err == nil {
 				err = tellStaff(ctx, tx, now, "", KindConferenceGone, b.slot.series, notify.Params{After: stamp(b.slot.from)}, b.slot.people...)
 			}
 		case slices.Contains(left, b.student) || len(b.users) == 0:

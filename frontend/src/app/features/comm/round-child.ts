@@ -50,6 +50,8 @@ export class RoundChild implements OnInit {
   readonly row = input.required<ConferenceRow>();
   readonly round = input.required<ConferenceRound>();
   readonly staff = input.required<readonly ConferencePerson[]>();
+  /** The row is not in the list any more: who comes to which conference is not known here, so nothing of an appointment is offered. */
+  readonly lost = input(false);
   readonly closed = output<void>();
 
   private version = 0n;
@@ -92,10 +94,18 @@ export class RoundChild implements OnInit {
     this.staff().filter((s) => !this.team().some((m) => m.userId === s.userId)),
   );
   protected readonly notInvited = computed(() => this.row().status === ConferenceStatus.CONFERENCE_STATUS_NOT_INVITED);
-  protected readonly wantsOther = computed(() => this.row().status === ConferenceStatus.CONFERENCE_STATUS_OTHER);
+  /** Separate conferences or one, as this sheet has saved it; until the list says so too the row is an old one. */
+  private readonly savedSeparate = signal<boolean | undefined>(undefined);
+  private readonly old = computed(
+    () => this.lost() || (this.savedSeparate() ?? this.row().separate) !== this.row().separate,
+  );
+  protected readonly wantsOther = computed(
+    () => !this.old() && this.row().status === ConferenceStatus.CONFERENCE_STATUS_OTHER,
+  );
   /** She has slots: her family is invited, and there is somebody to enter. */
   protected readonly slots = computed(
-    () => this.row().manage && this.round().open && !this.notInvited() && this.row().guardianIds.length > 0,
+    () =>
+      !this.old() && this.row().manage && this.round().open && !this.notInvited() && this.row().guardianIds.length > 0,
   );
   protected readonly when = computed(() => {
     const r = this.row();
@@ -142,7 +152,7 @@ export class RoundChild implements OnInit {
 
   protected save(): Promise<void> {
     return this.send(async () => {
-      const settings = this.settings();
+      const [settings, separate] = [this.settings(), this.separate()];
       await this.api.saveChild({
         roundId: this.round().roundId,
         studentId: this.row().studentId,
@@ -154,6 +164,7 @@ export class RoundChild implements OnInit {
       });
       this.version++;
       this.savedSettings.set(settings);
+      this.savedSeparate.set(separate);
     });
   }
 

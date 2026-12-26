@@ -78,6 +78,8 @@ export class RoundsPage {
   protected readonly busy = signal(false);
   protected readonly opening = signal(false);
   protected readonly edited = signal<ConferenceRow | undefined>(undefined);
+  /** The row of the open sheet is not in the list any more, for example because her parents come apart now. */
+  protected readonly lost = signal(false);
 
   /** The time to block, as typed; the names of the children whose conference would end. */
   protected readonly who = signal('');
@@ -163,8 +165,11 @@ export class RoundsPage {
       if (first) this.choice.set({ ...(kept ?? EVERYTHING), roundId: round?.roundId ?? '' });
       const open = this.edited();
       // Her parents may come apart meanwhile, or the row is gone: what is typed in the sheet stays, and saving says what has changed.
-      if (open)
-        this.edited.set(data?.rows.find((r) => same(r, open)) ?? (round?.roundId === before ? open : undefined));
+      if (open) {
+        const row = data?.rows.find((r) => same(r, open));
+        this.lost.set(!row);
+        this.edited.set(row ?? (round?.roundId === before ? open : undefined));
+      }
     } catch (error) {
       console.warn('the rounds did not load', error);
       if (current()) this.failed.set(true);
@@ -178,6 +183,11 @@ export class RoundsPage {
   private there<T extends { id: string }>(of: (r: ConferenceRow) => string, all: readonly T[]): readonly T[] {
     const ids = new Set((this.data()?.rows ?? []).map(of));
     return all.filter((x) => ids.has(x.id));
+  }
+
+  protected edit(row: ConferenceRow): void {
+    this.lost.set(false);
+    this.edited.set(row);
   }
 
   protected pick(change: Partial<ConferenceView>): void {

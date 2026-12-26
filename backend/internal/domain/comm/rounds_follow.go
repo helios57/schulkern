@@ -73,8 +73,13 @@ func (s *Service) followRound(ctx context.Context, tx pgx.Tx, now time.Time, id 
 
 func (s *Service) followOpen(ctx context.Context, tx pgx.Tx, now time.Time, r round) error {
 	today := dayOf(now)
-	// Who has left the school has no conference any more, and a guardian whose right ended comes to none.
-	students, err := column(ctx, tx, `SELECT x.student_id::text FROM conference_series c JOIN conference_series_students x USING (series_id) WHERE c.round_id = $1::uuid AND c.group_id IS NOT NULL AND x.left_on IS NULL`, r.id)
+	// Whoever books, moves or signs off at this moment comes before or after: the slots to come first, in the order of every other command.
+	if _, err := tx.Exec(ctx, `
+		SELECT 1 FROM conference_slots s JOIN conference_series c USING (series_id) WHERE c.round_id = $1::uuid AND lower(s.period) > $2 ORDER BY s.slot_id FOR UPDATE OF s`, r.id, now); err != nil {
+		return err
+	}
+	// Who has left the school has no conference any more, also when she was marked before, and a guardian whose right ended comes to none.
+	students, err := column(ctx, tx, `SELECT DISTINCT x.student_id::text FROM conference_series c JOIN conference_series_students x USING (series_id) WHERE c.round_id = $1::uuid AND c.group_id IS NOT NULL`, r.id)
 	if err != nil {
 		return err
 	}
@@ -148,6 +153,14 @@ func (s *Service) unstaffed(ctx context.Context, tx pgx.Tx, now time.Time, r rou
 	children, err := roundChildren(ctx, tx, r.id)
 	if err != nil {
 		return nil, err
+	}
+	for _, c := range children {
+		// Somebody of the team is back: her family chooses again, and the next time the school admins hear of it anew.
+		if c.series != "" && c.staffed && c.unstaffed {
+			if err := s.askLate(ctx, tx, now, "", r, c, true); err != nil {
+				return nil, err
+			}
+		}
 	}
 	children = slices.DeleteFunc(children, func(c roundChild) bool { return c.series == "" || c.staffed })
 	for _, c := range children {

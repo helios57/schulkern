@@ -106,8 +106,16 @@ func TestRounds_retentionLeavesTheMorningItsWork(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	mails := func() int {
+		return get[int](s, `SELECT count(*)::int FROM background_jobs WHERE kind = 'notify.notice_email'`)
+	}
+	before := mails()
 	night(22)
 	s.morningOf(time.September, 22)
+	// One to each of the two families, and one to him for each conference.
+	if n := mails() - before; n != 4 {
+		t.Errorf("%d emails", n)
+	}
 	got := s.told(lukas)
 	for _, want := range []string{"Dein Gespräch am 04.11.2026, 08:00 findet nicht statt: Das Kind hat die Schule verlassen.", "Dein Gespräch am 07.10.2026, 16:00 findet nicht statt: Das Kind hat die Schule verlassen."} {
 		if !slices.Contains(got, want) {
@@ -344,5 +352,181 @@ func TestRounds_aDateOfHisOwnKeepsTheTeam(t *testing.T) {
 	}
 	if r := s.row(claudia, id, "Wyss Mael"); r == nil || len(r.RoundTeam) != 0 {
 		t.Errorf("a colleague of the level reads the settings: %v", r)
+	}
+}
+
+// Parents who come apart never come together, whatever the page of the office still shows (UJ-04.E93).
+func TestRounds_apartIsApart(t *testing.T) {
+	s := newSite(t)
+	s.apart()
+	id := s.opened()
+	mael := s.student("Mael", "Wyss")
+	both := s.row(lukas, id, "Wyss Mael").GuardianIds
+	if len(both) != 2 {
+		t.Fatalf("the two of them: %v", both)
+	}
+	slot := s.slotAt(sandra, "Mael", "08:00")
+	if err := s.child(lukas, id, "Wyss Mael", func(r *commv1.SaveConferenceChildRequest) { r.Separate = true }); err != nil {
+		t.Fatal(err)
+	}
+	s.want("both in one", s.enter(lukas, slot, mael, both...), codes.InvalidArgument, "guardians")
+	if err := s.answerRound(sandra, "Mael", commv1.ConferenceAnswer_CONFERENCE_ANSWER_OTHER, ""); err != nil {
+		t.Fatal(err)
+	}
+	_, err := s.rounds.DeclineOtherDate(s.as(lukas), &commv1.DeclineOtherDateRequest{IdempotencyKey: key(), RoundId: id, StudentId: mael, Guardians: both})
+	s.want("no other date for both", err, codes.InvalidArgument, "guardians")
+	if err := s.enter(lukas, slot, mael, s.user(sandra)); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.enter(lukas, s.slotAt(reto, "Mael", "08:25"), mael, s.user(reto)); err != nil {
+		t.Fatal(err)
+	}
+	s.eq("his", s.mine(reto), "Mael bei Lukas Meier 08:25-08:45")
+}
+
+// The look of the morning beside a family that signs off, moves or books at the same moment: a conference ends once, at the time it had last, and none stays of a child
+// who left (REQ-CUST-COMM-026).
+func TestRounds_theMorningBesideTheFamily(t *testing.T) {
+	const gone = "Dein Gespräch am 04.11.2026, "
+	for _, x := range []struct {
+		name, booked string
+		do           func(s *site, leo string) error
+		want         []string
+	}{
+		{"signs off", "08:00", func(s *site, _ string) error { return s.off(mirjam, s.family(mirjam).Bookings[0].BookingId, "") }, nil},
+		{"moves", "08:00", func(s *site, _ string) error {
+			_, err := s.moveTo(mirjam, s.family(mirjam).Bookings[0].BookingId, s.slotAt(mirjam, "Leo", "08:50"), true)
+			return err
+		}, []string{gone + "08:50 findet nicht statt: Das Kind hat die Schule verlassen."}},
+		{"books", "", func(s *site, leo string) error { return s.bookWith(mirjam, s.slotAt(mirjam, "Leo", "09:15"), leo, "") },
+			[]string{gone + "09:15 findet nicht statt: Das Kind hat die Schule verlassen."}},
+	} {
+		t.Run(x.name, func(t *testing.T) {
+			s := newSite(t)
+			id := s.opened()
+			leo := s.student("Leo", "Keller")
+			if x.booked != "" {
+				if _, err := s.book(mirjam, s.slotAt(mirjam, "Leo", x.booked), leo, false); err != nil {
+					t.Fatal(err)
+				}
+			}
+			s.exec(`UPDATE student_enrollments SET active_period = daterange('2026-08-17', '2026-09-22') WHERE student_id = $1::uuid`, leo)
+			s.clock.Set(time.Date(2026, 9, 22, 5, 30, 0, 0, clock.Zurich))
+			if a, b := s.meanwhile(func() error { return x.do(s, leo) }, func() error { return comm.FollowRound(s.pool, s.clock, id) }); a != nil || b != nil {
+				t.Fatal(a, b)
+			}
+			var got []string
+			for _, n := range s.told(lukas) {
+				if strings.HasPrefix(n, gone) {
+					got = append(got, n)
+				}
+			}
+			if !slices.Equal(got, x.want) {
+				t.Errorf("he hears %q, not %q", got, x.want)
+			}
+			if n := get[int](s, `SELECT count(*)::int FROM conference_bookings WHERE status = 'CONFIRMED'`); n != 0 {
+				t.Errorf("%d conferences stay", n)
+			}
+			if n := get[int](s, `SELECT count(*)::int FROM notifications WHERE kind = 'comm.conference_off' AND user_id = $1::uuid`, s.user(mirjam)); n != len(x.want) {
+				t.Errorf("the family is told %d times", n)
+			}
+		})
+	}
+	// What a race of an earlier morning has left is ended too.
+	s := newSite(t)
+	id := s.opened()
+	leo := s.student("Leo", "Keller")
+	if _, err := s.book(mirjam, s.slotAt(mirjam, "Leo", "08:00"), leo, false); err != nil {
+		t.Fatal(err)
+	}
+	s.exec(`UPDATE student_enrollments SET active_period = daterange('2026-08-17', '2026-09-22') WHERE student_id = $1::uuid`, leo)
+	s.exec(`UPDATE conference_series_students SET left_on = '2026-09-22' WHERE student_id = $1::uuid`, leo)
+	s.clock.Set(time.Date(2026, 9, 23, 5, 30, 0, 0, clock.Zurich))
+	if err := comm.FollowRound(s.pool, s.clock, id); err != nil {
+		t.Fatal(err)
+	}
+	if n := get[int](s, `SELECT count(*)::int FROM conference_bookings WHERE status = 'CONFIRMED'`); n != 0 {
+		t.Errorf("%d conferences of a child who left before", n)
+	}
+}
+
+// The account of the only person of a team was locked over a morning and is open again: her families are invited again, and the next time the school admins hear of it anew.
+func TestRounds_theTeamIsBack(t *testing.T) {
+	s := newSite(t)
+	id := s.opened()
+	leo := s.student("Leo", "Keller")
+	if _, err := s.book(mirjam, s.slotAt(mirjam, "Leo", "08:00"), leo, false); err != nil {
+		t.Fatal(err)
+	}
+	account := func(status string) {
+		s.exec(`UPDATE users SET status = $2 WHERE user_id = $1::uuid`, s.user(lukas), status)
+	}
+	asked := func() (n int) {
+		for _, x := range s.told(karin) {
+			if strings.Contains(x, "ist nicht mehr da") {
+				n++
+			}
+		}
+		return n
+	}
+	s.morningOf(time.October, 28)
+	account("LOCKED")
+	s.morningOf(time.October, 29)
+	account("ACTIVE")
+	s.morningOf(time.October, 30)
+	s.last(mirjam, "1. Elterngespräch für Leo am 04.11.2026: Bitte tragen Sie sich bis am 01.11.2026 ein. Sonst teilen wir Ihnen einen Termin zu.")
+	if c := s.offers(mirjam, "Leo"); c.Round.Over || len(c.Slots) == 0 {
+		t.Errorf("she cannot choose: %v", c)
+	}
+	n := len(s.told(mirjam))
+	s.morningOf(time.October, 31)
+	if got := s.told(mirjam); len(got) != n || asked() != 1 {
+		t.Errorf("every morning again: %q, %d", got[n:], asked())
+	}
+	account("LOCKED")
+	s.morningOf(time.November, 1)
+	if asked() != 2 {
+		t.Errorf("the school admins hear it %d times", asked())
+	}
+	// He is back, and before the next morning she gets another team: the family is invited all the same.
+	account("ACTIVE")
+	if err := s.child(karin, id, "Keller Leo", func(r *commv1.SaveConferenceChildRequest) { r.Team = []string{s.user(hofer)} }); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.told(mirjam); !strings.Contains(got[len(got)-1], "bis am 03.11.2026 ein.") {
+		t.Errorf("with another team: %q", got[len(got)-1])
+	}
+}
+
+// A list that is old on the screen: somebody of the team is a father at that time by now. The slot is taken, and the family reads no reason (UJ-04.E90).
+func TestRounds_anOldListOfSlots(t *testing.T) {
+	s := newSite(t)
+	anna, leo := s.student("Anna", "Nussbaum"), s.student("Leo", "Keller")
+	s.father(lukas, anna)
+	s.opened()
+	old, first := s.slotAt(mirjam, "Leo", "08:50"), s.slotAt(mirjam, "Leo", "08:00")
+	if _, err := s.book(lukas, s.slotAt(lukas, "Anna", "08:50"), anna, false); err != nil {
+		t.Fatal(err)
+	}
+	s.want("booking", s.bookWith(mirjam, old, leo, ""), codes.AlreadyExists, "taken")
+	if err := s.bookWith(mirjam, first, leo, ""); err != nil {
+		t.Fatal(err)
+	}
+	b := s.family(mirjam).Bookings[0]
+	_, err := s.moveTo(mirjam, b.BookingId, old, true)
+	s.want("moving", err, codes.AlreadyExists, "taken")
+	if _, err := s.moveTo(mirjam, b.BookingId, s.slotAt(mirjam, "Leo", "08:25"), true); err != nil {
+		t.Error(err)
+	}
+}
+
+// Another teacher on the slots of a series takes over the time at once.
+func TestConferences_anotherTeacherIsTaken(t *testing.T) {
+	s := newSite(t)
+	slot := s.offer(lukas, afternoon(s.klasse("3./4. Klasse"))).Slots[0].SlotId
+	s.exec(`UPDATE conference_series SET teacher_user_id = $2::uuid WHERE series_id = (SELECT series_id FROM conference_slots WHERE slot_id = $1::uuid)`, slot, s.user(hofer))
+	s.exec(`UPDATE conference_slots SET teacher_user_id = $2::uuid WHERE slot_id = $1::uuid`, slot, s.user(hofer))
+	if !s.takenBy(slot, hofer) || s.takenBy(slot, lukas) {
+		t.Error("the time still belongs to the teacher before")
 	}
 }

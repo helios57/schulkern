@@ -196,6 +196,11 @@ func (p party) has(user string) bool { return slices.Contains(p.users, user) }
 
 func (p party) meets(users []string) bool { return slices.ContainsFunc(users, p.has) }
 
+// holds is whether everybody of a list comes to this one conference.
+func (p party) holds(users []string) bool {
+	return len(users) > 0 && !slices.ContainsFunc(users, func(u string) bool { return !p.has(u) })
+}
+
 // parties are the conferences there are to hold: one per child with all who may confer about her (may_confer), or with separate one per household; only a
 // shared household record makes two guardians one. Whoever a pickup restriction names comes with nobody else and is in none of them (REQ-CUST-SAFE-012).
 func parties(ctx context.Context, db querier, today time.Time, separate map[string]bool) (map[string][]party, error) {
