@@ -259,8 +259,9 @@ func TestDemoReset_restoresTheSeedAndKeepsFeedbackAndTesters(t *testing.T) {
 	if n := count(t, pool, `SELECT count(*) FROM unused_files WHERE file_key = '`+oldKey+`'`); n != 1 {
 		t.Fatalf("the image only a deleted item showed is marked %d times", n)
 	}
-	if n := count(t, pool, `SELECT count(*) FROM unused_files`); n != 1 {
-		t.Fatalf("%d files are marked, want only that of the deleted item", n)
+	// The pictures of the weekly plans were dropped and drawn anew, so their files are marked and named again: the clean-up takes such a mark away.
+	if n := count(t, pool, `SELECT count(*) FROM unused_files WHERE file_key NOT IN (SELECT file_sha256 FROM week_plan_pictures)`); n != 1 {
+		t.Fatalf("%d files that nothing names are marked, want only that of the deleted item", n)
 	}
 	// The export lists the visitor's item apart, after the tester's, as untrusted.
 	export := schulkern(t, bin, resetEnv(db, testers, blobs), "feedback", "export")
