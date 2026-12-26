@@ -182,7 +182,7 @@
   "tabs": "Sections of the mail",
   "set.separate.help": "Default for new conference slots. The teacher can change it for each series.",
   "set.care": "Care staff of a level read the conference notes of their level",
-  "set.care.help": "Without this setting they read only the notes of conferences they attended and what they wrote down themselves.",
+  "set.care.help": "Without this setting they read only the notes of conferences they attended and what they wrote down themselves. With it they also see the list of the conferences of their level, with the remarks of the parents.",
   "set.care.short": "Conference notes for care staff",
   "set.care.own": "Only their own",
   "set.care.level": "Their level",

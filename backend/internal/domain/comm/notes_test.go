@@ -411,6 +411,26 @@ func TestNotes_theAnswerWasLost(t *testing.T) {
 	}
 	s.want("after the school admin", send(lukas, leo, "Dritter"), codes.Aborted, "stale")
 	s.eq("hers stays", s.may(lukas, leo), "lists talk writes Ergänzt talks")
+
+	// Shared and added to in another tab meanwhile: the guardian of the talk decides who reads it, so a late second save changes nothing of it.
+	id = key()
+	mael := s.student("Mael", "Wyss")
+	with := func(email, text string) error {
+		_, err := s.talk(lukas, mael, func(r *commv1.SaveShortTalkRequest) { r.TalkId, r.GuardianId, r.Text = id, s.guardian(email), text })
+		return err
+	}
+	if err := with(sandra, "Erster"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.shareAs(lukas, lukas, mael); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.notes.SaveConferenceNote(s.as(lukas), &commv1.SaveConferenceNoteRequest{IdempotencyKey: key(), TalkId: id, Kind: commv1.ConferenceNoteKind_CONFERENCE_NOTE_KIND_PARENTS, Text: "Nachtrag"}); err != nil {
+		t.Fatal(err)
+	}
+	s.want("after it was shared", with(reto, "Dritter"), codes.Aborted, "stale")
+	s.eq("she reads it", s.received(sandra), "Mael 07:30: Erster")
+	s.eq("he does not", s.received(reto), "")
 }
 
 // shareAs shares what somebody else sees.

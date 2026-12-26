@@ -218,7 +218,7 @@ func accountsOf(ctx context.Context, tx pgx.Tx, students []string) ([]string, er
 }
 
 // ownTalk is the talk with the ID that the page of the caller made, when it is stored already: the answer to its first save was lost, and what she sends now
-// takes the place of that one. ABORTED "stale" when somebody else wrote since. Two saves of one ID run one after the other.
+// takes the place of that one. ABORTED "stale" when somebody else wrote since, or when it is shared. Two saves of one ID run one after the other.
 func (s *Service) ownTalk(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, id, student string) (e entry, old *note, err error) {
 	e = entry{id: id, student: student}
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, id); err != nil {
@@ -233,6 +233,9 @@ func (s *Service) ownTalk(ctx context.Context, tx pgx.Tx, p session.Principal, n
 	}
 	if e.student != student || !slices.Contains(e.people, p.UserID) {
 		return e, nil, denied("entry")
+	}
+	if e.hasShared() {
+		return e, nil, errStale() // from then on it is only added to
 	}
 	if old = e.open(noteParents); old == nil || old.writer != p.UserID {
 		return e, nil, errStale()

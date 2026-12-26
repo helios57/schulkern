@@ -182,7 +182,7 @@
   "tabs": "Bereiche der Post",
   "set.separate.help": "Vorgabe für neue Gesprächstermine. Die Lehrperson kann sie bei jeder Reihe ändern.",
   "set.care": "Betreuungspersonen einer Stufe lesen die Gesprächsnotizen ihrer Stufe",
-  "set.care.help": "Ohne diese Einstellung lesen sie nur die Notizen der Gespräche, an denen sie dabei waren, und was sie selbst notiert haben.",
+  "set.care.help": "Ohne diese Einstellung lesen sie nur die Notizen der Gespräche, an denen sie dabei waren, und was sie selbst notiert haben. Mit ihr sehen sie auch die Liste der Gespräche ihrer Stufe, samt den Bemerkungen der Eltern.",
   "set.care.short": "Gesprächsnotizen für die Betreuung",
   "set.care.own": "Nur eigene",
   "set.care.level": "Ihre Stufe",
