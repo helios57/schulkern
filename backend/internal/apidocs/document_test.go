@@ -42,7 +42,7 @@ func TestDocument_textAndPacked(t *testing.T) {
 // Only a release build packs the documents, in its own copy of the sources. A packed form that was left in the working copy wins over
 // the text, so an old one would be served: where both lie, they say the same.
 func TestDocument_noStalePackedForm(t *testing.T) {
-	for _, d := range []Document{OpenAPI, Methods} {
+	for _, d := range []Document{OpenAPI, Methods, LLMS, GuideStart, GuideWarnings, GuideImport, GuideGlossary, Personas} {
 		if !sameForms(t, d) {
 			t.Errorf("%s.gz lies in the working copy and is not the packed form of %s: delete it", d.name, d.name)
 		}

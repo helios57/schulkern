@@ -133,15 +133,16 @@ func TestMCP_theProtocol(t *testing.T) {
 	if res := rl.msg.Result["resources"].([]any); len(res) != 5 || res[0].(map[string]any)["uri"] != "schulkern://guide/start" {
 		t.Fatalf("resources: %s", rl.raw)
 	}
-	for uri, want := range map[string][]byte{"schulkern://guide/start": apidocs.GuideStart, "schulkern://guide/warnings": apidocs.GuideWarnings,
+	for uri, doc := range map[string]apidocs.Document{"schulkern://guide/start": apidocs.GuideStart, "schulkern://guide/warnings": apidocs.GuideWarnings,
 		"schulkern://guide/glossary": apidocs.GuideGlossary, "schulkern://guide/import": apidocs.GuideImport, "schulkern://personas": apidocs.Personas} {
+		want := doc.Bytes()
 		rr := s.mcp(key, "resources/read", map[string]any{"uri": uri})
 		c := rr.msg.Result["contents"].([]any)[0].(map[string]any)
 		if c["text"] != string(want) || c["mimeType"] != "text/markdown" || rr.msg.Result["ttlMs"] == nil || len(want) == 0 {
 			t.Fatalf("%s: %s", uri, rr.raw)
 		}
 	}
-	if !strings.Contains(string(apidocs.GuideWarnings), "warnings") || !strings.Contains(string(apidocs.Personas), "UP-09") {
+	if !strings.Contains(string(apidocs.GuideWarnings.Bytes()), "warnings") || !strings.Contains(string(apidocs.Personas.Bytes()), "UP-09") {
 		t.Fatal("the guides are not the sections")
 	}
 	if rr := s.mcp(key, "resources/read", map[string]any{"uri": "schulkern://nothing"}); rr.msg.Error == nil || rr.msg.Error.Code != rpcInvalidParams {

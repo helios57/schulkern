@@ -2,8 +2,8 @@
 // openapi.json, methods.json and llms.txt, and the guides of the MCP server. backend/tools/apidocs writes them from the proto comments and from authz
 // (ci/gen.sh); the generated code gate fails when they differ from the sources. Never edit them by hand.
 //
-// The two JSON documents are text in the repository, where every tool and test reads them. They grow with every RPC, so the release
-// build packs them (deploy/Dockerfile: gzip puts openapi.json.gz in the place of openapi.json), and this package reads the form it finds.
+// They are text in the repository, where every tool and test reads them. They grow with every RPC, so the release build packs them
+// (deploy/Dockerfile: gzip puts openapi.json.gz in the place of openapi.json), and this package reads the form it finds.
 package apidocs
 
 import (
@@ -15,7 +15,7 @@ import (
 
 // Each pattern matches the text or its packed form.
 //
-//go:embed openapi.json* methods.json*
+//go:embed openapi.json* methods.json* llms.txt* guide-*.md* personas.md*
 var documents embed.FS
 
 var (
@@ -23,6 +23,18 @@ var (
 	OpenAPI = Document{documents, "openapi.json"}
 	// Methods is the data of the page /api/docs: one entry per method.
 	Methods = Document{documents, "methods.json"}
+	// LLMS is /llms.txt, the short guide for an AI tool.
+	LLMS = Document{documents, "llms.txt"}
+)
+
+// The guides of the MCP server (slice 1D.22; API-AND-MCP §7): copies of docs/api/README.md, of its section on errors
+// and warnings, of docs/GLOSSARY.md and of the personas of PROFILES §1.
+var (
+	GuideStart    = Document{documents, "guide-start.md"}
+	GuideWarnings = Document{documents, "guide-warnings.md"}
+	GuideImport   = Document{documents, "guide-import.md"}
+	GuideGlossary = Document{documents, "guide-glossary.md"}
+	Personas      = Document{documents, "personas.md"}
 )
 
 // Document is a file that the binary holds as text or packed (<name>.gz), and that is read only when somebody asks for it.
@@ -64,23 +76,3 @@ func (d Document) Bytes() []byte {
 	}
 	return raw
 }
-
-// LLMS is /llms.txt, the short guide for an AI tool.
-//
-//go:embed llms.txt
-var LLMS []byte
-
-// The guides of the MCP server (slice 1D.22; API-AND-MCP §7): copies of docs/api/README.md, of its section on errors
-// and warnings, of docs/GLOSSARY.md and of the personas of PROFILES §1.
-var (
-	//go:embed guide-start.md
-	GuideStart []byte
-	//go:embed guide-warnings.md
-	GuideWarnings []byte
-	//go:embed guide-import.md
-	GuideImport []byte
-	//go:embed guide-glossary.md
-	GuideGlossary []byte
-	//go:embed personas.md
-	Personas []byte
-)

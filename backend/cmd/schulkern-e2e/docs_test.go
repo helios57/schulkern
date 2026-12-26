@@ -57,7 +57,7 @@ func TestDocs_filesNeedASessionOrAKeyAndAreTheCheckedInOnes(t *testing.T) {
 	files := map[string][]byte{
 		"/api/v1/openapi.json": apidocs.OpenAPI.Bytes(),
 		"/api/v1/methods.json": apidocs.Methods.Bytes(),
-		"/llms.txt":            apidocs.LLMS,
+		"/llms.txt":            apidocs.LLMS.Bytes(),
 	}
 	cookies := h.fullSession(seed.Andrea)
 	for path, want := range files {

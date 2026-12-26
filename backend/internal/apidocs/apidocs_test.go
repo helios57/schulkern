@@ -200,7 +200,7 @@ func TestMethodsAndGuide_agreeWithTheDocument(t *testing.T) {
 			}
 		}
 	}
-	guide := string(apidocs.LLMS)
+	guide := string(apidocs.LLMS.Bytes())
 	for _, want := range []string{"# Schulkern JSON API", "Authorization: Bearer", "/api/v1/openapi.json", "need a session or a key", "read only", "browser only", "step-up", "MasterDataService/CreateStudent"} {
 		if !strings.Contains(guide, want) {
 			t.Errorf("llms.txt lacks %q", want)

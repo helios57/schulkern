@@ -35,7 +35,7 @@ COPY --from=web /src/backend/web/dist/ web/dist/
 RUN --mount=type=cache,target=/go/pkg/mod,id=schulkern-gomod \
     --mount=type=cache,target=/root/.cache/go-build,id=schulkern-gobuild \
     case "$BUILD_ID" in *[!0-9a-z+.-]*|'') echo "BUILD_ID must be a short commit SHA" >&2; exit 1 ;; esac \
- && gzip -9n internal/apidocs/openapi.json internal/apidocs/methods.json \
+ && gzip -9n internal/apidocs/*.json internal/apidocs/*.txt internal/apidocs/*.md \
  && CGO_ENABLED=0 GOOS=linux go build -trimpath -tags grpcnotrace \
       -ldflags="-s -w -X github.com/helios57/schulkern/backend/internal/app.buildStamp=$BUILD_ID" \
       -o /out/schulkern ./cmd/schulkern \

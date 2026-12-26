@@ -24,5 +24,9 @@ packed() { # packed <document> <a text that stands in it>
 }
 packed openapi.json '"$ref": "#/components/schemas/Error"'
 packed methods.json '"service": "AccountService"'
+# llms.txt and the guides: the longest line of each stands nowhere else.
+for path in "$docs"/*.txt "$docs"/*.md; do
+  packed "$(basename "$path")" "$(LC_ALL=C awk 'length($0) > length(l) { l = $0 } END { print l }' "$path")"
+done
 [ "$bad" -eq 0 ] || exit 1
 echo "release build: ok (the flags of the release, the API documents packed)"

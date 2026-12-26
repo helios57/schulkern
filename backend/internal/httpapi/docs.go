@@ -1,7 +1,6 @@
 package httpapi
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -39,22 +38,20 @@ type docFile struct {
 
 // docFileOf computes the ETag once: the files never change while the server runs. It comes from the embedded form (in a
 // release the packed one), so a start does not unpack anything.
-func docFileOf(path, contentType string, embedded io.Reader, open func() io.Reader) docFile {
+func docFileOf(path, contentType string, doc apidocs.Document) docFile {
+	embedded, _ := doc.Embedded()
 	sum := sha256.New()
 	_, _ = io.Copy(sum, embedded)
-	return docFile{path: path, contentType: contentType, open: open, etag: `"` + hex.EncodeToString(sum.Sum(nil)[:12]) + `"`}
+	return docFile{path: path, contentType: contentType, open: doc.Open, etag: `"` + hex.EncodeToString(sum.Sum(nil)[:12]) + `"`}
 }
 
 // docsRoutes registers the files and the page. A person is who her session cookie or her key says; without either the
 // answer is 401, with a key that does not work the answer of the API (401, or 403 api_disabled).
 func docsRoutes(mux *http.ServeMux, sessions *auth.Service, api *API, page http.Handler, log *slog.Logger) {
-	openAPI, _ := apidocs.OpenAPI.Embedded()
-	methods, _ := apidocs.Methods.Embedded()
-	llms := func() io.Reader { return bytes.NewReader(apidocs.LLMS) }
 	files := []docFile{
-		docFileOf(DocsOpenAPIPath, "application/json; charset=utf-8", openAPI, apidocs.OpenAPI.Open),
-		docFileOf(DocsMethodsPath, "application/json; charset=utf-8", methods, apidocs.Methods.Open),
-		docFileOf(DocsLLMSPath, "text/plain; charset=utf-8", llms(), llms),
+		docFileOf(DocsOpenAPIPath, "application/json; charset=utf-8", apidocs.OpenAPI),
+		docFileOf(DocsMethodsPath, "application/json; charset=utf-8", apidocs.Methods),
+		docFileOf(DocsLLMSPath, "text/plain; charset=utf-8", apidocs.LLMS),
 	}
 	for _, f := range files {
 		mux.HandleFunc("GET "+f.path, func(w http.ResponseWriter, r *http.Request) {

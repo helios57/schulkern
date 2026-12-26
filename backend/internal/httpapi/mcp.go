@@ -257,7 +257,7 @@ func (c *mcpCall) handle(h http.Header, body []byte) (int, *rpcResponse) {
 		for _, r := range mcpResources {
 			if r.uri == uri {
 				return c.ok(map[string]any{
-					"contents": []map[string]any{{"uri": r.uri, "mimeType": "text/markdown", "text": string(r.text)}},
+					"contents": []map[string]any{{"uri": r.uri, "mimeType": "text/markdown", "text": string(r.text.Bytes())}},
 					"ttlMs":    mcpTTL, "cacheScope": "private",
 				})
 			}
@@ -416,7 +416,7 @@ var mcpTools = []map[string]any{
 // mcpResource is one guide the server serves.
 type mcpResource struct {
 	uri, name, title, description string
-	text                          []byte
+	text                          apidocs.Document
 }
 
 var mcpResources = []mcpResource{

@@ -48,7 +48,7 @@ func TestDocs_filesForASessionOrAKeyOnly(t *testing.T) {
 		}
 		return secret
 	}
-	files := map[string][]byte{DocsOpenAPIPath: apidocs.OpenAPI.Bytes(), DocsMethodsPath: apidocs.Methods.Bytes(), DocsLLMSPath: apidocs.LLMS}
+	files := map[string][]byte{DocsOpenAPIPath: apidocs.OpenAPI.Bytes(), DocsMethodsPath: apidocs.Methods.Bytes(), DocsLLMSPath: apidocs.LLMS.Bytes()}
 	allow := func(a string) {
 		if err := settings.SaveAPIAccess(context.Background(), s.pool, s.clock.Now(), a); err != nil {
 			t.Fatal(err)

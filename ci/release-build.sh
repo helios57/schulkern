@@ -8,7 +8,8 @@ out=$(cd "$1" && pwd)
 cd "$(dirname "$0")/../backend"
 docs=$(pwd)/internal/apidocs
 replace=""
-for name in openapi.json methods.json; do
+for path in "$docs"/*.json "$docs"/*.txt "$docs"/*.md; do
+  name=$(basename "$path")
   gzip -9nc "$docs/$name" > "$out/$name.gz"
   replace="$replace${replace:+,}\"$docs/$name\":\"\",\"$docs/$name.gz\":\"$out/$name.gz\""
 done

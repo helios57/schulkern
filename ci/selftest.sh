@@ -1875,6 +1875,8 @@ must_pass "image check on a binary with other text in it" image_with 'other text
 must_fail "image: openapi.json as text in the binary (no gzip in the Dockerfile)" 'the binary holds openapi.json as text' image_with '  "$ref": "#/components/schemas/Error"'
 must_fail "image: methods.json as text in the binary (no gzip in the Dockerfile)" 'the binary holds methods.json as text' image_with '   "service": "AccountService",'
 must_fail "image: a build without the tag of the release" 'the binary was built without -tags=grpcnotrace' image_with '' '/-tags=/d'
+must_fail "image: llms.txt as text in the binary (no gzip in the Dockerfile)" 'the binary holds llms\.txt as text' image_with "$(cat "$T/backend/internal/apidocs/llms.txt")"
+must_fail "image: a guide as text in the binary (no gzip in the Dockerfile)" 'the binary holds guide-import\.md as text' image_with "$(cat "$T/backend/internal/apidocs/guide-import.md")"
 # The tree has no build output, and go list wants a file where the web app is embedded.
 mkdir -p "$T/backend/web/dist" && : > "$T/backend/web/dist/placeholder"
 must_pass "release binary without a template package" sh "$T/ci/check-release-templates.sh"
