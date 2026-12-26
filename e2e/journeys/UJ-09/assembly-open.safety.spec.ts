@@ -54,7 +54,7 @@ test.describe('UJ-09 alarms at other times', () => {
     await expect.poll(() => lost).toBeGreaterThan(0);
     await expect(claudia.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(claudia.getByTestId('alarm.bar')).toHaveCount(0);
-    await claudia.unroute('**/*.js');
+    await claudia.unrouteAll({ behavior: 'wait' }); // an answer still on its way arrives first
     await hers.breakSocket();
     await expect(claudia.getByTestId('alarm.bar')).toHaveText('Übung in Lernwil ist nicht beendet');
 
@@ -63,7 +63,7 @@ test.describe('UJ-09 alarms at other times', () => {
     await claudia.getByTestId('shell.feedback.open').click();
     await expect(claudia.getByTestId('shell.feedback.open')).toContainText('Feedback lädt');
     await expect(claudia.getByRole('link', { name: /Übung in Lernwil/ })).toBeVisible(); // not inert
-    await claudia.unroute('**/*.js');
+    await claudia.unrouteAll({ behavior: 'wait' }); // an answer still on its way arrives first
     await hers.breakSocket();
     await expect(claudia.getByTestId('feedback.note')).toBeVisible();
     await expect(claudia.getByTestId('shell.app')).toHaveAttribute('inert', '');
