@@ -40,18 +40,61 @@ type Querier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// readers is the one rule about who has a part p: whoever is of the staff today and in its audience, while the year is not released. Somebody without a place
-// of work works everywhere, as for the dates. $1 is the instant, $2 the roles that can have it (ReadBy).
+// readers is the one rule about who has a part p: whoever is of the staff today and in its audience, while the year is not released. Where somebody works is
+// what staff_works says, the same as for what she reads in the part (WorksOf); whoever works nowhere is in no choice by place. $1 is the instant, $2 the
+// roles that can have it (ReadBy).
 const readers = `
 	SELECT p.academic_year_id, p.part, u.user_id, u.first_name || ' ' || u.last_name AS name, u.last_name, u.first_name, r.bits
 	FROM year_parts p CROSS JOIN users u CROSS JOIN LATERAL (SELECT roles_at(u.user_id, u.roles, $1) AS bits) r
 	WHERE r.bits & $2 <> 0 AND u.status <> 'LOCKED' AND NOT year_released(p.academic_year_id) AND CASE p.audience
 		WHEN 'TEAM' THEN true
 		WHEN 'PERSONS' THEN EXISTS (SELECT 1 FROM year_part_people x WHERE x.academic_year_id = p.academic_year_id AND x.part = p.part AND x.user_id = u.user_id)
-		ELSE EXISTS (SELECT 1 FROM year_part_places x WHERE x.academic_year_id = p.academic_year_id AND x.part = p.part AND (
-			NOT EXISTS (SELECT 1 FROM staff_places s WHERE s.user_id = u.user_id) OR EXISTS (SELECT 1 FROM staff_places s WHERE s.user_id = u.user_id
-				AND (s.site_id IS NULL OR x.site_id IS NULL OR s.site_id = x.site_id) AND (s.level_id IS NULL OR x.level_id IS NULL OR s.level_id = x.level_id))))
+		ELSE u.user_id IN (SELECT w.user_id FROM staff_works(($1::timestamptz AT TIME ZONE 'Europe/Zurich')::date) w JOIN year_part_places x
+			ON (w.site_id IS NULL OR x.site_id IS NULL OR w.site_id = x.site_id) AND (w.level_id IS NULL OR x.level_id IS NULL OR w.level_id = x.level_id)
+			WHERE x.academic_year_id = p.academic_year_id AND x.part = p.part)
 	END`
+
+// Place is a site and a level by their IDs; "" is every one of them.
+type Place struct{ Site, Level string }
+
+// Meets reports whether two places have something in common.
+func (p Place) Meets(o Place) bool {
+	return (p.Site == "" || o.Site == "" || p.Site == o.Site) && (p.Level == "" || o.Level == "" || p.Level == o.Level)
+}
+
+// Holds reports whether a child of the site and the level is in the place; one whose site or level is open is only where every one of them is.
+func (p Place) Holds(site, level string) bool {
+	return (p.Site == "" || p.Site == site) && (p.Level == "" || p.Level == level)
+}
+
+// WorksOf says where each of the accounts works (staff_works); nil asks for everybody. Whoever works nowhere is not in it.
+func WorksOf(ctx context.Context, db Querier, now time.Time, users []string) (map[string][]Place, error) {
+	rows, err := db.Query(ctx, `SELECT user_id::text, coalesce(site_id::text, ''), coalesce(level_id::text, '')
+		FROM staff_works(($1::timestamptz AT TIME ZONE 'Europe/Zurich')::date) WHERE $2::uuid[] IS NULL OR user_id = ANY($2) ORDER BY 1, 2, 3`, now, users)
+	if err != nil {
+		return nil, fmt.Errorf("yearparts: reading where the staff work: %w", err)
+	}
+	out := map[string][]Place{}
+	var id string
+	var at Place
+	if _, err := pgx.ForEachRow(rows, []any{&id, &at.Site, &at.Level}, func() error { out[id] = append(out[id], at); return nil }); err != nil {
+		return nil, fmt.Errorf("yearparts: reading where the staff work: %w", err)
+	}
+	return out, nil
+}
+
+// Within are the places a part of the year in preparation is released for: outside the office nobody reads a child of another one in it. A part for the
+// whole team or for persons is for every place.
+func Within(ctx context.Context, db Querier, part Part) ([]Place, error) {
+	rows, err := db.Query(ctx, `
+		SELECT coalesce(x.site_id::text, ''), coalesce(x.level_id::text, '') FROM year_parts p LEFT JOIN year_part_places x
+			ON x.academic_year_id = p.academic_year_id AND x.part = p.part AND p.audience = 'PLACES'
+		WHERE p.part = $1 AND NOT year_released(p.academic_year_id) AND (p.audience <> 'PLACES' OR x.part IS NOT NULL)`, string(part))
+	if err != nil {
+		return nil, fmt.Errorf("yearparts: reading for which places a part is: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[Place])
+}
 
 // ReadBy are the roles that can have a part: for the dates everybody of the staff, for the parts that name children whoever reads the list of a year that runs.
 func ReadBy(part Part) authz.Role {

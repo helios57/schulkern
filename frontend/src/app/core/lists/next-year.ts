@@ -73,8 +73,10 @@ export class NextCoach {
       studentId,
       version: child.version,
       choice: { ...child.choice, coachUserId },
+      // The list says nothing of a change of the current year, so that stays open.
+      keepsOpen: true,
     });
-    return { studentId, version, choice: child.choice };
+    return { studentId, version, choice: child.choice, keepsOpen: true };
   }
 
   async save(yearId: string, student: YearStudentSave): Promise<bigint> {

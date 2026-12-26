@@ -170,7 +170,7 @@
   "remove.title": "Supprimer l’année scolaire",
   "remove.text": "Rien n’est encore planifié pour l’année {year}. Tu peux la supprimer et la recréer.",
   "remove.holidays": "L’année {year} ne contient que des vacances et des jours de congé ({n}). Ils disparaissent avec elle si tu la supprimes.",
-  "remove.team": "L’équipe voit déjà les dates {year}. Celles et ceux qui les ont reçoivent un avis si tu supprimes l’année scolaire.",
+  "remove.team": "L’équipe voit déjà des parties de l’année scolaire {year}. Celles et ceux qui les ont reçoivent un avis si tu supprimes l’année scolaire.",
   "remove.do": "Supprimer l’année {year}",
   "remove.not": "L’année scolaire ne peut pas être supprimée, car quelque chose y est déjà planifié (par exemple des époques, des dates ou des modèles de rapports annuels).",
   "tab.settings": "Réglages",
@@ -209,8 +209,5 @@
   "settings.wait.1440": "24 heures",
   "settings.wait.minutes": "{n} minutes",
   "settings.effect": "Personne n’est averti.",
-  "settings.saved": "Enregistré.",
-  "todo.title": "Ouvrir l’année scolaire {year}",
-  "todo.hint": "En préparation · {n} points ouverts · premier jour d’école {day}",
-  "todo.hint.one": "En préparation · 1 point ouvert · premier jour d’école {day}"
+  "settings.saved": "Enregistré."
 }

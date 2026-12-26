@@ -399,7 +399,7 @@ type YearPreparation struct {
 	// How many children are not in the new year by hand.
 	Go int32 `protobuf:"varint,15,opt,name=go,proto3" json:"go,omitempty"`
 	// How many children stay in their grade.
-	Repeat        int32 `protobuf:"varint,16,opt,name=repeat,proto3" json:"repeat,omitempty"`
+	Repeat int32 `protobuf:"varint,16,opt,name=repeat,proto3" json:"repeat,omitempty"`
 	// What is still open (Noch offen), in the order in which it matters. It prevents nothing.
 	Open          []*YearOpenPoint `protobuf:"bytes,17,rep,name=open,proto3" json:"open,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1885,7 +1885,9 @@ type YearStudentSave struct {
 	// The version it was opened with.
 	Version int64 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
 	// What stands by hand from now on; empty follows the proposal in everything.
-	Choice        *YearChoice `protobuf:"bytes,3,opt,name=choice,proto3" json:"choice,omitempty"`
+	Choice *YearChoice `protobuf:"bytes,3,opt,name=choice,proto3" json:"choice,omitempty"`
+	// The page did not show what the current year has changed since the choice was made: it stays open. Otherwise the save confirms it.
+	KeepsOpen     *bool `protobuf:"varint,4,opt,name=keeps_open,json=keepsOpen,proto3,oneof" json:"keeps_open,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1939,6 +1941,13 @@ func (x *YearStudentSave) GetChoice() *YearChoice {
 		return x.Choice
 	}
 	return nil
+}
+
+func (x *YearStudentSave) GetKeepsOpen() bool {
+	if x != nil && x.KeepsOpen != nil {
+		return *x.KeepsOpen
+	}
+	return false
 }
 
 // Saves what stands by hand for one or many children.
@@ -2808,7 +2817,7 @@ type PreviewYearResetResponse struct {
 	Holidays int32 `protobuf:"varint,6,opt,name=holidays,proto3" json:"holidays,omitempty"`
 	// What was read, for the reset or the removal: another one as soon as something changed.
 	State string `protobuf:"bytes,7,opt,name=state,proto3" json:"state,omitempty"`
-	// Something of the year is released to the team already (its dates): it stays after a reset; when the year is removed, whoever has it is told.
+	// Something of the year is released to the team already (the dates, the coaches or the classes): it stays after a reset; when the year is removed, whoever has it is told.
 	TeamHasParts  bool `protobuf:"varint,8,opt,name=team_has_parts,json=teamHasParts,proto3" json:"team_has_parts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -3287,12 +3296,15 @@ const file_schulkern_core_v1_school_year_proto_rawDesc = "" +
 	"\vset_by_name\x18\x10 \x01(\tR\tsetByName\x121\n" +
 	"\x06set_at\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\x05setAt\x12#\n" +
 	"\rguardian_name\x18\x12 \x01(\tR\fguardianName\x12%\n" +
-	"\x0eguardian_email\x18\x13 \x01(\tR\rguardianEmail\"\x81\x01\n" +
+	"\x0eguardian_email\x18\x13 \x01(\tR\rguardianEmail\"\xb4\x01\n" +
 	"\x0fYearStudentSave\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x03R\aversion\x125\n" +
-	"\x06choice\x18\x03 \x01(\v2\x1d.schulkern.core.v1.YearChoiceR\x06choice\"\x9b\x01\n" +
+	"\x06choice\x18\x03 \x01(\v2\x1d.schulkern.core.v1.YearChoiceR\x06choice\x12\"\n" +
+	"\n" +
+	"keeps_open\x18\x04 \x01(\bH\x00R\tkeepsOpen\x88\x01\x01B\r\n" +
+	"\v_keeps_open\"\x9b\x01\n" +
 	"\x17SaveYearStudentsRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
 	"\ayear_id\x18\x02 \x01(\tR\x06yearId\x12>\n" +
@@ -3548,6 +3560,7 @@ func file_schulkern_core_v1_school_year_proto_init() {
 		return
 	}
 	file_schulkern_core_v1_school_year_proto_msgTypes[17].OneofWrappers = []any{}
+	file_schulkern_core_v1_school_year_proto_msgTypes[19].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

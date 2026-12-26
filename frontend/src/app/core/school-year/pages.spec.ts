@@ -277,7 +277,7 @@ describe('the reset of the preparation', () => {
     changes.set(1);
     await settle();
     expect(texts('schoolyear.reset.goes')[0]).toContain('(4)');
-    expect(texts('schoolyear.remove.team')[0]).toContain('Das Team sieht die Termine 2027/28 schon');
+    expect(texts('schoolyear.remove.team')[0]).toContain('Das Team sieht Teile des Schuljahrs 2027/28 schon');
     Object.assign(api.preview, { choices: 5, state: 'c' });
     await press('schoolyear.reset.confirm');
     expect(api.reset).toHaveBeenLastCalledWith('y1', 'b');

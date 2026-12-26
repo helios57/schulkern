@@ -66,7 +66,7 @@ describe('the page of the coach list', () => {
             set: (year: string, id: string, to: string) => {
               calls.push(['next', year, id, to]);
               if (!refuse) children.find((c) => c.studentId === id)!.coachUserId = to;
-              return done({ studentId: id, version: 5n, choice: undefined });
+              return done({ studentId: id, version: 5n, choice: undefined, keepsOpen: true });
             },
             save: (year: string, save: { studentId: string }) => {
               calls.push(['back', year, save]);
@@ -231,7 +231,7 @@ describe('the page of the coach list', () => {
     await p.act(p.all('coaches.undo')[0]!);
     expect(p.calls).toEqual([
       ['next', 'y1', 'Leo K.', 'miriam'],
-      ['back', 'y1', { studentId: 'Leo K.', version: 5n, choice: undefined }],
+      ['back', 'y1', { studentId: 'Leo K.', version: 5n, choice: undefined, keepsOpen: true }],
     ]);
     expect(p.groups()[0]).toEqual(['Lukas', '2 Kinder']);
     p.refuse(new GrpcError(GrpcStatus.ABORTED, 'stale'));

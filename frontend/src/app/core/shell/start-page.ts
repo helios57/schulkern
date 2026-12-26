@@ -14,6 +14,7 @@ export function startFiles(view: Role, features: readonly string[]): StartFiles 
   const page = startPage(view, features);
   const admin = view === Role.ROLE_SCHOOL_ADMIN;
   const parts: readonly (readonly [StartPart, boolean])[] = [
+    ['yearTodo', admin],
     ['halfDays', admin && on('schedules')],
     ['safetyFlags', admin && on('health')],
     ['emergencyTasks', page === 'overview' && on('health')],

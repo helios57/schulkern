@@ -57,6 +57,8 @@ type Save struct {
 	StudentID string
 	Version   int64
 	Choice
+	// KeepsOpen: whoever saves was not shown what the current year has changed since the choice was made, so that stays open (Changed).
+	KeepsOpen bool
 }
 
 // Saved is the version of a child's choice after a save, 0 when nothing stands by hand any more.
@@ -119,7 +121,7 @@ func SaveStudents(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, ye
 		return nil, err
 	}
 	rows, err := tx.Query(ctx, `
-		SELECT y.student_id::text, y.version, y.seen, h.goes, h.grade::integer, CASE WHEN h.class_set THEN coalesce(h.class_id::text, '') END, h.level_id::text,
+		SELECT y.student_id::text, y.version, y.seen, h.seen, h.goes, h.grade::integer, CASE WHEN h.class_set THEN coalesce(h.class_id::text, '') END, h.level_id::text,
 		       CASE WHEN h.coach_set THEN coalesce(h.coach_user_id::text, '') END, coalesce(c.name, ''), coalesce(l.name, ''), coalesce(u.first_name || ' ' || u.last_name, ''), y.changed
 		FROM year_enrolments($1::uuid, $3::date) y
 		LEFT JOIN year_student_choices h ON h.academic_year_id = $1::uuid AND h.student_id = y.student_id
@@ -132,12 +134,13 @@ func SaveStudents(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, ye
 		id      string
 		version int64
 		seen    []byte
+		had     []byte
 		Choice
 		class, level, coach string
 		changed             bool
 	}
 	before, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (h held, err error) {
-		err = r.Scan(&h.id, &h.version, &h.seen, &h.Goes, &h.Grade, &h.ClassID, &h.LevelID, &h.CoachID, &h.class, &h.level, &h.coach, &h.changed)
+		err = r.Scan(&h.id, &h.version, &h.seen, &h.had, &h.Goes, &h.Grade, &h.ClassID, &h.LevelID, &h.CoachID, &h.class, &h.level, &h.coach, &h.changed)
 		return h, err
 	})
 	if err != nil {
@@ -152,11 +155,15 @@ func SaveStudents(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, ye
 		if s.Version != was.version {
 			return nil, ErrStale
 		}
-		if equal(s.Choice, was.Choice) && !was.changed {
+		if equal(s.Choice, was.Choice) && (!was.changed || s.KeepsOpen) {
 			out = append(out, Saved{StudentID: s.StudentID, Version: was.version})
 			continue
 		}
-		version, err := write(ctx, tx, now, actor, yearID, s, was.seen)
+		seen := was.seen
+		if was.changed && s.KeepsOpen {
+			seen = was.had
+		}
+		version, err := write(ctx, tx, now, actor, yearID, s, seen)
 		if err != nil {
 			return nil, err
 		}

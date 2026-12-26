@@ -263,8 +263,20 @@ func (s *Service) keep(ctx context.Context, tx pgx.Tx, now time.Time, y year, pa
 		return nil, err
 	}
 	out := &corev1.KeptYearPart{Drafts: int32(drafts), Finishable: int32(finishable)}
-	if out.EligibleUserIds, err = accounts(ctx, tx, now, ReadBy(part)); err != nil {
+	may, err := accounts(ctx, tx, now, ReadBy(part))
+	if err != nil {
 		return nil, err
+	}
+	works, err := WorksOf(ctx, tx, now, may)
+	if err != nil {
+		return nil, err
+	}
+	for _, id := range may {
+		x := &corev1.YearPartCandidate{UserId: id}
+		for _, at := range works[id] {
+			x.Places = append(x.Places, &corev1.SchoolPlace{SiteId: at.Site, LevelId: at.Level})
+		}
+		out.Eligible = append(out.Eligible, x)
 	}
 	if k == nil {
 		return out, nil

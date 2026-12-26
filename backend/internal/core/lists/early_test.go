@@ -27,6 +27,7 @@ const (
 	partCoaches = corev1.YearPart_YEAR_PART_COACHES
 	partClasses = corev1.YearPart_YEAR_PART_CLASSES
 	wholeTeam   = corev1.YearPartAudience_YEAR_PART_AUDIENCE_TEAM
+	byPlace     = corev1.YearPartAudience_YEAR_PART_AUDIENCE_PLACES
 )
 
 // early is the school with 2027/28 in preparation, the parts of the team and the preparation itself.
@@ -220,6 +221,45 @@ func TestParts_whoReadsWhom(t *testing.T) {
 	}
 	want(t, "the class list", e.svc.GetClassList(&corev1.GetClassListRequest{YearId: e.next}, &sent[corev1.GetClassListResponse]{ctx: ctx}), codes.NotFound, "year")
 
+	// The two are not on her paper either, and when all three get another coach she is told of the third alone.
+	name := func(id string) string {
+		return e.text(`SELECT first_name || ' ' || last_name FROM students WHERE student_id = $1::uuid`, id)
+	}
+	last := func(id string) string {
+		return e.text(`SELECT last_name FROM students WHERE student_id = $1::uuid`, id)
+	}
+	initial := func(id string) string {
+		return e.text(`SELECT first_name || ' ' || left(last_name, 1) || '.' FROM students WHERE student_id = $1::uuid`, id)
+	}
+	paper := e.coachesPdf(ctx, &corev1.ExportCoachListPdfRequest{YearId: e.next})
+	if strings.Contains(paper, initial(own)) || strings.Contains(paper, initial(banned)) || !strings.Contains(paper, initial(others[2])) {
+		t.Errorf("the paper of the coaches: %.600s", paper)
+	}
+	if _, err := e.parts.ConfirmYearPart(ctx, &corev1.ConfirmYearPartRequest{IdempotencyKey: idem(), YearId: e.next, Part: partCoaches, Round: e.part("Petra Lang", partCoaches).Mine.Round}); err != nil {
+		t.Fatal(err)
+	}
+	var lines []*corev1.YearPartLine
+	for _, id := range []string{own, banned, others[2]} {
+		e.coach(name(id), "Petra Lang")
+	}
+	changes := e.part("Karin Tobler", partCoaches).Kept.Changes
+	if len(changes) != 3 {
+		t.Fatalf("the changes: %v", changes)
+	}
+	for _, c := range changes {
+		lines = append(lines, &corev1.YearPartLine{State: c.State, Text: "Coach neu: " + c.ChildAfter.Name})
+	}
+	if _, err := e.parts.SendYearPartNews(e.as("Karin Tobler"), &corev1.SendYearPartNewsRequest{IdempotencyKey: idem(), YearId: e.next, Part: partCoaches, Lines: lines}); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.part("Petra Lang", partCoaches).Mine.ChangedIds; !slices.Equal(got, []string{others[2]}) {
+		t.Errorf("she is to confirm %q", got)
+	}
+	told := e.text(`SELECT coalesce(string_agg(encode(n.payload, 'escape'), ' '), '') FROM notifications n WHERE n.user_id = $1::uuid`, petra)
+	if strings.Contains(told, initial(own)) || strings.Contains(told, initial(banned)) || !strings.Contains(told, initial(others[2])) {
+		t.Errorf("she is told %q", told)
+	}
+
 	e.release(partClasses, wholeTeam, nil)
 	head, pupil := e.classes(ctx, e.next)
 	seen := pupils(pupil)
@@ -237,11 +277,14 @@ func TestParts_whoReadsWhom(t *testing.T) {
 	if !head.CoachesHidden || slices.ContainsFunc(pupil, func(c *corev1.ClassListChild) bool { return c.CoachName != "" }) {
 		t.Error("the class list shows the coaches")
 	}
-	text := e.classesPdf(ctx, "klassenliste-2027-28.pdf", &corev1.ExportClassListPdfRequest{YearId: e.next, StudentIds: seen, WithCoach: true})
+	text := e.classesPdf(ctx, "klassenliste-2027-28.pdf", &corev1.ExportClassListPdfRequest{YearId: e.next, StudentIds: append(slices.Clone(seen), own, banned), WithCoach: true})
 	if strings.Contains(text, "Coach") || !strings.Contains(text, "In Vorbereitung") {
 		t.Errorf("her paper: %.300s", text)
 	}
 
+	if strings.Contains(text, last(own)) || strings.Contains(text, last(banned)) || !strings.Contains(text, last(others[2])) {
+		t.Errorf("the children on her paper: %.600s", text)
+	}
 	// The care staff read the coaches and never the classes, as in a year that runs; whoever works nowhere special reads all of them.
 	e.release(partCoaches, wholeTeam, nil)
 	if e.part("Claudia Schmid", partCoaches).Mine == nil {
@@ -252,7 +295,7 @@ func TestParts_whoReadsWhom(t *testing.T) {
 	if _, list := e.coaches(e.as("Claudia Schmid"), e.next); len(list) != 46 {
 		t.Errorf("Claudia reads %d children", len(list))
 	}
-	if ids := e.part("Karin Tobler", partClasses).Kept.EligibleUserIds; slices.Contains(ids, e.user("Claudia Schmid")) || !slices.Contains(ids, petra) {
+	if ids := candidates(e.part("Karin Tobler", partClasses).Kept, nil); slices.Contains(ids, e.user("Claudia Schmid")) || !slices.Contains(ids, petra) {
 		t.Error("who can be chosen for the classes")
 	}
 	// The office reads its own child too, but never one a restriction keeps from it.
@@ -406,4 +449,126 @@ func (f *faulty) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row 
 		return brokenRow{}
 	}
 	return f.Tx.QueryRow(ctx, sql, args...)
+}
+
+// candidates are who can have the part and, with a place, who of them works there.
+func candidates(kept *corev1.KeptYearPart, at *yearparts.Place) (out []string) {
+	for _, c := range kept.GetEligible() {
+		if at == nil || slices.ContainsFunc(c.Places, func(p *corev1.SchoolPlace) bool { return at.Meets(yearparts.Place{Site: p.SiteId, Level: p.LevelId}) }) {
+			out = append(out, c.UserId)
+		}
+	}
+	return out
+}
+
+// An own child is one also before she enters: by a link that begins later, and by the address the office wrote down with her entry, however it is written.
+// The same for a pickup restriction that begins later (REQ-CUST-GOV-085).
+func TestParts_ownChildWhoComesLater(t *testing.T) {
+	for name, set := range map[string]func(e *early, child string){
+		"a link from the first school day": func(e *early, child string) {
+			e.link("Claudia Schmid", child, people.Flags{Custody: true})
+			e.exec(`UPDATE student_guardians SET valid_period = '[2027-08-16,)' WHERE student_id = $1::uuid AND guardian_id = $2::uuid`, child, e.guardian("Claudia Schmid"))
+		},
+		"the address of the entry": func(e *early, child string) {
+			e.exec(`UPDATE student_entries SET guardian_first_name = 'Claudia', guardian_last_name = 'Schmid', guardian_email = (SELECT upper(email::text) FROM users WHERE user_id = $2::uuid) WHERE student_id = $1::uuid`,
+				child, e.user("Claudia Schmid"))
+		},
+		"a restriction from the first school day": func(e *early, child string) {
+			e.exec(`INSERT INTO pickup_restrictions (student_id, user_id, person_name, reference, valid_period, recorded_at) VALUES ($1::uuid, $2::uuid, 'Claudia Schmid', 'KESB 2027-2', '[2027-08-16,)', '2027-01-01')`, child, e.user("Claudia Schmid"))
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEarly(t)
+			child, all := e.ids(`n.state = 'STAYS'`)[0], 46
+			if name == "the address of the entry" {
+				child, all = e.text(`WITH n AS (INSERT INTO students (first_name, last_name, preferred_locale, created_at, updated_at) VALUES ('Noa', 'Zimmerli', 'de-CH', '2027-01-01', '2027-01-01') RETURNING student_id)
+					INSERT INTO student_entries (student_id, first_day, grade, source, entered_at) SELECT student_id, '2027-08-16', 3, 'OFFICE', '2027-01-01' FROM n RETURNING student_id::text`), 47
+			}
+			e.release(partCoaches, wholeTeam, nil)
+			claudia := e.as("Claudia Schmid")
+			if _, list := e.coaches(claudia, e.next); !slices.Contains(coachees(list), child) || len(list) != all {
+				t.Fatalf("before: %d children", len(list))
+			}
+			set(e, child)
+			if _, list := e.coaches(claudia, e.next); slices.Contains(coachees(list), child) || len(list) != all-1 {
+				t.Errorf("she reads %d children, her own among them", len(list))
+			}
+			_, err := e.parts.AddYearPartFeedback(claudia, &corev1.AddYearPartFeedbackRequest{IdempotencyKey: idem(), YearId: e.next, Part: partCoaches, EntryId: child, Text: "x"})
+			want(t, "a feedback about her", err, codes.NotFound, "entry")
+		})
+	}
+}
+
+// Released by site and level, a part goes to whoever works there, entered or by her children, and nobody reads a child of another place in it.
+func TestParts_bySiteAndLevel(t *testing.T) {
+	for name, part := range map[string]corev1.YearPart{"coaches": partCoaches, "classes": partClasses} {
+		t.Run(name, func(t *testing.T) {
+			e := newEarly(t)
+			reads := func(who string) []string {
+				if part == partCoaches {
+					_, list := e.coaches(e.as(who), e.next)
+					return coachees(list)
+				}
+				_, list := e.classes(e.as(who), e.next)
+				return pupils(list)
+			}
+			nothing := func(who string) {
+				t.Helper()
+				_, err := e.parts.GetYearPart(e.as(who), &corev1.GetYearPartRequest{YearId: e.next, Part: part})
+				want(t, who, err, codes.NotFound, "year")
+			}
+			is := func(what string, got, want []string) {
+				t.Helper()
+				if len(want) == 0 {
+					t.Fatalf("%s: nobody to read", what)
+				}
+				equal(t, what, got, want)
+			}
+			e.text(`INSERT INTO users (email, first_name, last_name, roles, status, preferred_locale, created_at, updated_at)
+				SELECT 'nina@example.ch', 'Nina', 'Neu', roles, 'ACTIVE', 'de-CH', created_at, updated_at FROM users WHERE email = 'petra.lang@example.ch' RETURNING user_id::text`)
+
+			// Emma, the one child of the Mittelstufe Petra coaches, goes to Daniel.
+			e.exec(`UPDATE student_enrollments SET coach_user_id = $2::uuid WHERE coach_user_id = $1::uuid AND grade <= 8`, e.user("Petra Lang"), e.user("Daniel Ryser"))
+			// Petra and Simon stand nowhere and have children of the Oberstufe alone: a part for the Mittelstufe is none of theirs, nor of Nina, who has none.
+			e.release(part, byPlace, func(r *corev1.SaveYearPartRequest) { r.Places = []*corev1.SchoolPlace{{LevelId: e.mittelstufe}} })
+			nothing("Petra Lang")
+			nothing("Simon Hunziker")
+			nothing("Nina Neu")
+			kept := e.part("Karin Tobler", part).Kept
+			at := candidates(kept, &yearparts.Place{Level: e.mittelstufe})
+			for _, r := range kept.Readers {
+				if !slices.Contains(at, r.UserId) {
+					t.Errorf("%s has the part and the form does not name her", r.Name)
+				}
+			}
+			if slices.Contains(at, e.user("Petra Lang")) || slices.Contains(at, e.user("Nina Neu")) || !slices.Contains(candidates(kept, nil), e.user("Nina Neu")) || !slices.Contains(at, e.user("Daniel Ryser")) {
+				t.Errorf("the form names %q", at)
+			}
+			// Daniel has it by his children, and reads those of the Mittelstufe where he works.
+			for _, id := range reads("Daniel Ryser") {
+				if !slices.Contains(e.ids(`n.level_id = $2::uuid`, e.mittelstufe), id) {
+					t.Errorf("Daniel reads %s, who is of another level", id)
+				}
+			}
+
+			// Petra works at both levels: she reads the one that is released, also of the children she coaches or leads herself.
+			e.exec(`INSERT INTO staff_places (user_id, site_id, level_id) SELECT $1::uuid, $2::uuid, l FROM unnest($3::uuid[]) l`, e.user("Petra Lang"), e.lernwil, []string{e.mittelstufe, e.oberstufe})
+			is("the Mittelstufe of Petra", reads("Petra Lang"), e.ids(`coalesce(c.site_id, $2::uuid) = $2::uuid AND n.level_id = $3::uuid`, e.lernwil, e.mittelstufe))
+			// The same when both come from her children; one without a class yet is at no site.
+			e.exec(`DELETE FROM staff_places`)
+			e.coach(e.text(`SELECT first_name || ' ' || last_name FROM students WHERE student_id = $1::uuid`, e.ids(`c.class_id IS NOT NULL AND coalesce(c.site_id, $2::uuid) = $2::uuid AND n.level_id = $3::uuid`, e.lernwil, e.mittelstufe)[0]), "Petra Lang")
+			is("the Mittelstufe of her child", reads("Petra Lang"), e.ids(`coalesce(c.site_id, $2::uuid) = $2::uuid AND n.level_id = $3::uuid`, e.lernwil, e.mittelstufe))
+			// The whole team: both.
+			e.release(part, wholeTeam, func(r *corev1.SaveYearPartRequest) { r.RowVersion = e.part("Karin Tobler", part).Kept.RowVersion })
+			is("both levels", reads("Petra Lang"), e.ids(`coalesce(c.site_id, $2::uuid) = $2::uuid AND n.level_id = ANY($3::uuid[])`, e.lernwil, []string{e.mittelstufe, e.oberstufe}))
+			if len(reads("Nina Neu")) != 46 {
+				t.Error("with the whole team Nina reads every child")
+			}
+			// One site: nobody of the other one, for Miriam, who works there.
+			e.release(part, byPlace, func(r *corev1.SaveYearPartRequest) {
+				r.Places, r.RowVersion = []*corev1.SchoolPlace{{SiteId: e.lernwil}}, e.part("Karin Tobler", part).Kept.RowVersion
+			})
+			nothing("Miriam Hofer")
+		})
+	}
 }

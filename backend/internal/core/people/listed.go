@@ -230,13 +230,23 @@ func ListGuardians(ctx context.Context, db Querier, day time.Time, studentIDs []
 // What a printed list says about whom she is not handed over to is another question: NotToEach on the day.
 func OwnChildren(ctx context.Context, db Querier, today time.Time, userID string) (map[string]bool, error) {
 	out := map[string]bool{}
-	return out, ownPairs(ctx, db, today, []string{userID}, nil, func(student, _ string) { out[student] = true })
+	return out, ownPairs(ctx, db, today, false, []string{userID}, nil, func(student, _ string) { out[student] = true })
 }
 
 // KeptFrom is the same question from the side of the children: for each of them the accounts to whom she is an own child.
 func KeptFrom(ctx context.Context, db Querier, today time.Time, students []string) (map[string]map[string]bool, error) {
+	return keptFrom(ctx, db, today, false, students)
+}
+
+// KeptFromAhead is KeptFrom for what is prepared, where a child stands before she enters: an own child is also one whose guardian somebody is from a later
+// day on, or whom the office has named with her entry by the address of the account (Entry; REQ-CUST-GOV-085).
+func KeptFromAhead(ctx context.Context, db Querier, today time.Time, students []string) (map[string]map[string]bool, error) {
+	return keptFrom(ctx, db, today, true, students)
+}
+
+func keptFrom(ctx context.Context, db Querier, today time.Time, ahead bool, students []string) (map[string]map[string]bool, error) {
 	out := map[string]map[string]bool{}
-	return out, ownPairs(ctx, db, today, nil, students, func(student, user string) {
+	return out, ownPairs(ctx, db, today, ahead, nil, students, func(student, user string) {
 		if out[student] == nil {
 			out[student] = map[string]bool{}
 		}
@@ -245,15 +255,16 @@ func KeptFrom(ctx context.Context, db Querier, today time.Time, students []strin
 }
 
 // ownPairs goes through the children and the accounts that are linked to them today, or kept from them by a pickup restriction that holds then or
-// begins later; nil asks for every account, or for every child.
-func ownPairs(ctx context.Context, db Querier, today time.Time, users, students []string, do func(student, user string)) error {
+// begins later; nil asks for every account, or for every child. ahead: also those who will be linked (KeptFromAhead).
+func ownPairs(ctx context.Context, db Querier, today time.Time, ahead bool, users, students []string, do func(student, user string)) error {
 	rows, err := db.Query(ctx, `
 		SELECT x.student_id::text, x.user_id::text FROM (
-		    SELECT sg.student_id, g.user_id FROM student_guardians sg JOIN guardians g USING (guardian_id) WHERE sg.valid_period @> $1::date
+		    SELECT sg.student_id, g.user_id FROM student_guardians sg JOIN guardians g USING (guardian_id) WHERE sg.valid_period && daterange($1::date, CASE WHEN NOT $4 THEN $1::date END, '[]')
+		    UNION SELECT n.student_id, u.user_id FROM student_entries n JOIN users u ON u.email = n.guardian_email::citext WHERE $4
 		    UNION SELECT r.student_id, r.user_id FROM pickup_restrictions r WHERE r.ended_at IS NULL AND r.valid_period && daterange($1::date, NULL)
 		    UNION SELECT r.student_id, g.user_id FROM pickup_restrictions r JOIN guardians g USING (guardian_id) WHERE r.ended_at IS NULL AND r.valid_period && daterange($1::date, NULL)) x
 		WHERE x.user_id IS NOT NULL AND ($2::uuid[] IS NULL OR x.user_id = ANY($2)) AND ($3::uuid[] IS NULL OR x.student_id = ANY($3))`,
-		today.Format(time.DateOnly), users, students)
+		today.Format(time.DateOnly), users, students, ahead)
 	if err != nil {
 		return fmt.Errorf("people: reading whose own children they are: %w", err)
 	}

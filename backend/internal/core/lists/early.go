@@ -164,18 +164,12 @@ func (r Reader) coachesOf(ctx context.Context, db people.Querier, y Year, list [
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[people.CoachPlaces])
 }
 
-// where is a site and a level; "" is every one of them.
-type where struct{ site, level string }
-
-func (w where) meets(o where) bool {
-	return (w.site == "" || o.site == "" || w.site == o.site) && (w.level == "" || o.level == "" || w.level == o.level)
-}
-
 // seesOf returns for each child who of the accounts reads her on the list of a part:
-//   - the office every child, her own too; whoever else is linked to a child as a guardian does not read her here;
+//   - the office every child, her own too; whoever else is linked to a child as a guardian, or will be with her entry, does not read her here;
 //   - the children she coaches herself, or on the class list those of the class she leads;
-//   - the others where she works (staff_places), and without such a place those of the sites and levels where she has a child, today or next year; whoever has
-//     none there either reads all of them, unless the school shows the teachers only the children of their own site;
+//   - the others where she works (yearparts.WorksOf, the same answer as for whom a part is released); whoever works nowhere reads all of them, unless the
+//     school shows the teachers only the children of their own site;
+//   - never more than the sites and levels the part is released for (yearparts.Within);
 //   - nobody a child whom a pickup restriction keeps from her.
 func seesOf(ctx context.Context, db people.Querier, now time.Time, part yearparts.Part, list []people.ListedStudent, users []string) ([]map[string]bool, error) {
 	out := make([]map[string]bool, len(list))
@@ -185,11 +179,19 @@ func seesOf(ctx context.Context, db people.Querier, now time.Time, part yearpart
 	}
 	users = append([]string{}, users...)
 	today := duty.DayOf(now)
-	works, leads, err := workOf(ctx, db, today, users)
+	works, err := yearparts.WorksOf(ctx, db, now, users)
 	if err != nil {
 		return nil, err
 	}
-	own, err := people.KeptFrom(ctx, db, today, students)
+	within, err := yearparts.Within(ctx, db, part)
+	if err != nil {
+		return nil, err
+	}
+	leads, err := leadersOf(ctx, db)
+	if err != nil {
+		return nil, err
+	}
+	own, err := people.KeptFromAhead(ctx, db, today, students)
 	if err != nil {
 		return nil, err
 	}
@@ -212,8 +214,9 @@ func seesOf(ctx context.Context, db people.Querier, now time.Time, part yearpart
 		everywhere := len(works[id]) == 0 && !(teacher && s.TeachersOwnSite)
 		for i, c := range list {
 			hers := part == yearparts.Coaches && c.CoachID == id || part == yearparts.Classes && c.ClassID != "" && leads[c.ClassID] == id
-			at := where{c.SiteID, c.LevelID}
-			out[i][id] = !slices.Contains(banned, c.ID) && (office || !own[c.ID][id] && (hers || everywhere || slices.ContainsFunc(works[id], at.meets)))
+			at := yearparts.Place{Site: c.SiteID, Level: c.LevelID}
+			released := slices.ContainsFunc(within, func(p yearparts.Place) bool { return p.Holds(c.SiteID, c.LevelID) })
+			out[i][id] = !slices.Contains(banned, c.ID) && (office || released && !own[c.ID][id] && (hers || everywhere || slices.ContainsFunc(works[id], at.Meets)))
 		}
 		return nil
 	}); err != nil {
@@ -222,65 +225,18 @@ func seesOf(ctx context.Context, db people.Querier, now time.Time, part yearpart
 	return out, nil
 }
 
-// workOf says for each of the accounts where she works, and who leads which class of the year in preparation.
-func workOf(ctx context.Context, db people.Querier, today time.Time, users []string) (works map[string][]where, leads map[string]string, err error) {
-	works, leads = map[string][]where{}, map[string]string{}
-	set := map[string]bool{}
-	var id string
-	var at where
-	rows, err := db.Query(ctx, `SELECT user_id::text, coalesce(site_id::text, ''), coalesce(level_id::text, '') FROM staff_places WHERE user_id = ANY($1::uuid[])`, users)
-	if err != nil {
-		return nil, nil, fmt.Errorf("lists: reading where the staff work: %w", err)
-	}
-	if _, err := pgx.ForEachRow(rows, []any{&id, &at.site, &at.level}, func() error {
-		works[id], set[id] = append(works[id], at), true
-		return nil
-	}); err != nil {
-		return nil, nil, fmt.Errorf("lists: reading where the staff work: %w", err)
-	}
-	add := func(id string, at where) {
-		if id != "" && !set[id] && slices.Contains(users, id) && !slices.Contains(works[id], at) {
-			works[id] = append(works[id], at)
-		}
-	}
-	list, err := people.EnrolledStudents(ctx, db, today)
-	if err != nil {
-		return nil, nil, err
-	}
-	teachers := map[string]string{}
-	rows, err = db.Query(ctx, `SELECT class_id::text, class_teacher_user_id::text FROM classes WHERE class_teacher_user_id = ANY($1::uuid[]) AND archived_at IS NULL`, users)
-	if err != nil {
-		return nil, nil, fmt.Errorf("lists: reading the class teachers: %w", err)
-	}
-	var class string
-	if _, err := pgx.ForEachRow(rows, []any{&class, &id}, func() error { teachers[class] = id; return nil }); err != nil {
-		return nil, nil, fmt.Errorf("lists: reading the class teachers: %w", err)
-	}
+// leadersOf are the class teachers of the year in preparation, by class.
+func leadersOf(ctx context.Context, db people.Querier) (map[string]string, error) {
+	out := map[string]string{}
 	y, ok, err := schoolyear.InPreparation(ctx, db)
-	if err != nil {
-		return nil, nil, err
+	if err != nil || !ok {
+		return out, err
 	}
-	if ok {
-		classes, err := classesOf(ctx, db, y.ID)
-		if err != nil {
-			return nil, nil, err
-		}
-		for _, c := range classes {
-			leads[c.ID] = c.TeacherID
-		}
-		next, err := inYear(ctx, db, y.ID)
-		if err != nil {
-			return nil, nil, err
-		}
-		list = append(list, next...)
+	classes, err := schoolyear.Classes(ctx, db, y.ID)
+	for _, c := range classes {
+		out[c.ID] = c.TeacherID
 	}
-	for _, c := range list {
-		add(c.CoachID, where{c.SiteID, c.LevelID})
-		if c.ClassID != "" {
-			add(teachers[c.ClassID], where{c.SiteID, c.LevelID})
-		}
-	}
-	return works, leads, nil
+	return out, err
 }
 
 // EarlyCoaches is which coach has which child of the next school year, as a part that the team reads before its release.

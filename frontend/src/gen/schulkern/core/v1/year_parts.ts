@@ -83,7 +83,7 @@ export enum YearPartAudience {
   YEAR_PART_AUDIENCE_UNSPECIFIED = 0,
   /** YEAR_PART_AUDIENCE_TEAM - Everybody of today's staff. */
   YEAR_PART_AUDIENCE_TEAM = 1,
-  /** YEAR_PART_AUDIENCE_PLACES - Whoever works at one of the places; whoever has no place of work works everywhere. */
+  /** YEAR_PART_AUDIENCE_PLACES - Whoever works at one of the places: where she is entered, else where she has a child or a class. Whoever has neither is not among them. */
   YEAR_PART_AUDIENCE_PLACES = 2,
   /** YEAR_PART_AUDIENCE_PERSONS - The chosen persons. */
   YEAR_PART_AUDIENCE_PERSONS = 3,
@@ -219,6 +219,14 @@ export interface YearPartReader {
   changed: number;
 }
 
+/** Somebody who can have a part, for the choice of its audience. */
+export interface YearPartCandidate {
+  /** The ID of the account. */
+  userId: string;
+  /** Where she works, as YEAR_PART_AUDIENCE_PLACES counts it; empty when that is nowhere. */
+  places: SchoolPlace[];
+}
+
 /** A part as the school admin keeps it. */
 export interface KeptYearPart {
   /** The team has it. */
@@ -245,8 +253,8 @@ export interface KeptYearPart {
   readers: YearPartReader[];
   /** What came back: the open first, then the newest first. */
   feedback: YearPartFeedback[];
-  /** The accounts that can have the part at all, for the choice of the persons: whoever reads such a list of a year that runs. */
-  eligibleUserIds: string[];
+  /** Who can have the part at all: whoever reads such a list of a year that runs. */
+  eligible: YearPartCandidate[];
 }
 
 /** Asks for a part of a school year. */
@@ -1261,6 +1269,95 @@ export const YearPartReader: MessageFns<YearPartReader> = {
   },
 };
 
+function createBaseYearPartCandidate(): YearPartCandidate {
+  return { userId: "", places: [] };
+}
+
+export const YearPartCandidate: MessageFns<YearPartCandidate> = {
+  encode(message: YearPartCandidate, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    for (const v of message.places) {
+      SchoolPlace.encode(v!, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): YearPartCandidate {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseYearPartCandidate();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.places.push(SchoolPlace.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): YearPartCandidate {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      places: globalThis.Array.isArray(object?.places) ? object.places.map((e: any) => SchoolPlace.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: YearPartCandidate): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.places?.length) {
+      obj.places = message.places.map((e) => SchoolPlace.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<YearPartCandidate>): YearPartCandidate {
+    return YearPartCandidate.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<YearPartCandidate>): YearPartCandidate {
+    const message = createBaseYearPartCandidate();
+    message.userId = object.userId ?? "";
+    message.places = object.places?.map((e) => SchoolPlace.fromPartial(e)) || [];
+    return message;
+  },
+};
+
 function createBaseKeptYearPart(): KeptYearPart {
   return {
     released: false,
@@ -1274,7 +1371,7 @@ function createBaseKeptYearPart(): KeptYearPart {
     changes: [],
     readers: [],
     feedback: [],
-    eligibleUserIds: [],
+    eligible: [],
   };
 }
 
@@ -1316,8 +1413,8 @@ export const KeptYearPart: MessageFns<KeptYearPart> = {
     for (const v of message.feedback) {
       YearPartFeedback.encode(v!, writer.uint32(90).fork()).join();
     }
-    for (const v of message.eligibleUserIds) {
-      writer.uint32(98).string(v!);
+    for (const v of message.eligible) {
+      YearPartCandidate.encode(v!, writer.uint32(98).fork()).join();
     }
     return writer;
   },
@@ -1428,7 +1525,7 @@ export const KeptYearPart: MessageFns<KeptYearPart> = {
               break;
             }
 
-            message.eligibleUserIds.push(reader.string());
+            message.eligible.push(YearPartCandidate.decode(reader, reader.uint32()));
             continue;
           }
         }
@@ -1470,10 +1567,8 @@ export const KeptYearPart: MessageFns<KeptYearPart> = {
       feedback: globalThis.Array.isArray(object?.feedback)
         ? object.feedback.map((e: any) => YearPartFeedback.fromJSON(e))
         : [],
-      eligibleUserIds: globalThis.Array.isArray(object?.eligibleUserIds)
-        ? object.eligibleUserIds.map((e: any) => globalThis.String(e))
-        : globalThis.Array.isArray(object?.eligible_user_ids)
-        ? object.eligible_user_ids.map((e: any) => globalThis.String(e))
+      eligible: globalThis.Array.isArray(object?.eligible)
+        ? object.eligible.map((e: any) => YearPartCandidate.fromJSON(e))
         : [],
     };
   },
@@ -1513,8 +1608,8 @@ export const KeptYearPart: MessageFns<KeptYearPart> = {
     if (message.feedback?.length) {
       obj.feedback = message.feedback.map((e) => YearPartFeedback.toJSON(e));
     }
-    if (message.eligibleUserIds?.length) {
-      obj.eligibleUserIds = message.eligibleUserIds;
+    if (message.eligible?.length) {
+      obj.eligible = message.eligible.map((e) => YearPartCandidate.toJSON(e));
     }
     return obj;
   },
@@ -1539,7 +1634,7 @@ export const KeptYearPart: MessageFns<KeptYearPart> = {
     message.changes = object.changes?.map((e) => YearPartChange.fromPartial(e)) || [];
     message.readers = object.readers?.map((e) => YearPartReader.fromPartial(e)) || [];
     message.feedback = object.feedback?.map((e) => YearPartFeedback.fromPartial(e)) || [];
-    message.eligibleUserIds = object.eligibleUserIds?.map((e) => e) || [];
+    message.eligible = object.eligible?.map((e) => YearPartCandidate.fromPartial(e)) || [];
     return message;
   },
 };

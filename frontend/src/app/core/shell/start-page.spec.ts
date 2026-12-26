@@ -5,7 +5,7 @@ describe('startFiles', () => {
   it('follows the routes of the start page', () => {
     const all = ['epochs', 'meals'];
     expect(startFiles(Role.ROLE_SECRETARY, all)).toBe('overview');
-    expect(startFiles(Role.ROLE_SCHOOL_ADMIN, [])).toBe('overview');
+    expect(startFiles(Role.ROLE_SCHOOL_ADMIN, [])).toBe('overview yearTodo');
     expect(startFiles(Role.ROLE_TEACHER, all)).toBe('teacher');
     expect(startFiles(Role.ROLE_GUARDIAN, all)).toBe('week');
     expect(startFiles(Role.ROLE_STUDENT_OS, all)).toBe('week');
@@ -19,8 +19,10 @@ describe('startFiles', () => {
 
   it('adds what the enabled features show there, and nothing that is off', () => {
     const all = ['epochs', 'meals', 'schedules', 'health', 'learning', 'comm'];
-    expect(startFiles(Role.ROLE_SCHOOL_ADMIN, all)).toBe('overview halfDays safetyFlags emergencyTasks openFields');
-    expect(startFiles(Role.ROLE_SCHOOL_ADMIN, ['schedules'])).toBe('overview halfDays');
+    expect(startFiles(Role.ROLE_SCHOOL_ADMIN, all)).toBe(
+      'overview yearTodo halfDays safetyFlags emergencyTasks openFields',
+    );
+    expect(startFiles(Role.ROLE_SCHOOL_ADMIN, ['schedules'])).toBe('overview yearTodo halfDays');
     expect(startFiles(Role.ROLE_SECRETARY, all)).toBe('overview emergencyTasks');
     expect(startFiles(Role.ROLE_TEACHER, all)).toBe('teacher openFields');
     expect(startFiles(Role.ROLE_CARE_STAFF, all)).toBe('pickup openFields');

@@ -170,7 +170,7 @@ func (s *Service) SaveYearStudents(ctx context.Context, req *corev1.SaveYearStud
 			c = &corev1.YearChoice{}
 		}
 		ids[i] = strings.ToLower(x.GetStudentId())
-		saves[i] = schoolyear.Save{StudentID: ids[i], Version: x.GetVersion(), Choice: schoolyear.Choice{Goes: c.Goes, ClassID: c.ClassId, LevelID: c.LevelId, CoachID: c.CoachUserId}}
+		saves[i] = schoolyear.Save{StudentID: ids[i], Version: x.GetVersion(), Choice: schoolyear.Choice{Goes: c.Goes, ClassID: c.ClassId, LevelID: c.LevelId, CoachID: c.CoachUserId}, KeepsOpen: x.GetKeepsOpen()}
 		if c.Grade != nil {
 			grade := int(c.GetGrade())
 			saves[i].Grade = &grade

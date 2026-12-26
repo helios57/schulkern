@@ -284,9 +284,10 @@ func TestWhoHasAPart(t *testing.T) {
 		t.Errorf("as a guardian he reads of the next year: %v %v", list.GetYears(), err)
 	}
 
-	// One site: Petra has it no more, Lukas, who works everywhere, keeps it. A level alone and both together go the same way.
+	// One site: Petra has it no more, Lukas, who is entered nowhere and has his children there, keeps it, and the secretary, who works nowhere, is only
+	// reached with the whole team or by name. A level alone and both together go the same way.
 	p.forget()
-	if p.release(&corev1.SaveYearPartRequest{Audience: places, Places: []*corev1.SchoolPlace{{SiteId: p.lernwil}, {SiteId: p.lernwil}}}); p.told(yearparts.KindWithdrawn) != petra || p.notices() != "1" {
+	if p.release(&corev1.SaveYearPartRequest{Audience: places, Places: []*corev1.SchoolPlace{{SiteId: p.lernwil}, {SiteId: p.lernwil}}}); p.told(yearparts.KindWithdrawn) != office+" "+petra || p.notices() != "2" {
 		t.Errorf("one site: %s", p.told(yearparts.KindWithdrawn))
 	}
 	if p.titles(petra) != "year" || p.titles(lukas) == "year" || len(p.kept().Places) != 1 {
@@ -304,7 +305,7 @@ func TestWhoHasAPart(t *testing.T) {
 	}
 	p.forget()
 	p.release(&corev1.SaveYearPartRequest{Audience: persons, UserIds: []string{p.user(petra), p.user(lukas), p.user(petra)}})
-	if p.told(yearparts.KindOpen) != petra || p.told(yearparts.KindWithdrawn) != office+" "+elena || p.told(".entered") != petra || p.titles(petra) != "Startfest Elternabend" || p.titles(elena) != "year" {
+	if p.told(yearparts.KindOpen) != petra || p.told(yearparts.KindWithdrawn) != elena || p.told(".entered") != petra || p.titles(petra) != "Startfest Elternabend" || p.titles(elena) != "year" {
 		t.Errorf("two persons: open %s, withdrawn %s, entered %s", p.told(yearparts.KindOpen), p.told(yearparts.KindWithdrawn), p.told(".entered"))
 	}
 	p.exec(`UPDATE users SET roles = $2 WHERE email = $1`, lukas, int32(authz.RoleGuardian))

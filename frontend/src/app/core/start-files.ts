@@ -2,8 +2,9 @@ import type { Locale } from './i18n/i18n';
 
 /** The start pages whose files the build lists (frontend/scripts/starts.mjs); `shell` is what everyone signed in needs. */
 export type Start = 'shell' | 'home' | 'overview' | 'pickup' | 'teacher' | 'week' | 'kitchen';
-/** What an enabled feature adds to a start page, listed there too. */
-export type StartPart = 'halfDays' | 'safetyFlags' | 'emergencyTasks' | 'openFields' | 'phoneHint' | 'alarmBar';
+/** What an enabled feature or her role adds to a start page, listed there too. */
+export type StartPart =
+  'yearTodo' | 'halfDays' | 'safetyFlags' | 'emergencyTasks' | 'openFields' | 'phoneHint' | 'alarmBar';
 /** A start page with its parts, in one text: "overview halfDays emergencyTasks". */
 export type StartFiles = Start | `${Start} ${string}`;
 

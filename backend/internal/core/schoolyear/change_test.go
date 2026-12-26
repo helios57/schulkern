@@ -34,6 +34,13 @@ func (s *suite) set(y schoolyear.Year, c schoolyear.Choice, firstNames ...string
 	})
 }
 
+func (s *suite) save(y schoolyear.Year, x schoolyear.Save) error {
+	return s.tx(func(ctx context.Context, tx pgx.Tx) error {
+		_, err := schoolyear.SaveStudents(ctx, tx, s.now, s.actor, y.ID, []schoolyear.Save{x})
+		return err
+	})
+}
+
 func (s *suite) must(err error) {
 	s.t.Helper()
 	if err != nil {
@@ -165,6 +172,14 @@ func TestSaveStudents_theCurrentYearChanged(t *testing.T) {
 	got := s.student(y, "Mara")
 	if !got.Changed || got.ClassName != "Basisstufe" || got.RuleClassName != "3./4. Klasse" || got.FromClassName != "3./4. Klasse" {
 		t.Errorf("after the change of class: %+v", got)
+	}
+	// Another coach from a list that says nothing of it leaves the change open, also when the coach is set back.
+	mara, coach := got, s.text(`SELECT user_id::text FROM users WHERE first_name = 'Simon' AND may_coach(user_id)`)
+	for _, c := range []*string{&coach, nil, nil} {
+		s.must(s.save(y, schoolyear.Save{StudentID: mara.StudentID, Version: mara.Version, Choice: schoolyear.Choice{ClassID: &basis, CoachID: c}, KeepsOpen: true}))
+		if mara = s.student(y, "Mara"); !mara.Changed || c != nil && mara.CoachID != coach {
+			t.Errorf("after another coach: %+v", mara)
+		}
 	}
 	s.must(s.set(y, schoolyear.Choice{ClassID: &basis}, "Mara"))
 	if got := s.student(y, "Mara"); got.Changed || got.ClassName != "Basisstufe" {

@@ -21,8 +21,8 @@ export const STARTS = {
   home: { modules: ['core/shell/start.page'], texts: ['family'], styles: ['family'] },
   // *Übersicht* of the office (board Dashboard).
   overview: {
-    modules: ['core/people/people.routes', 'core/people/dashboard.page', 'core/school-year/todo.row'],
-    texts: ['people', 'lists', 'schoolyear'],
+    modules: ['core/people/people.routes', 'core/people/dashboard.page'],
+    texts: ['people', 'lists'],
     styles: ['people'],
   },
   // *Abholen* of the care staff (board Guardians).
@@ -45,6 +45,8 @@ export const STARTS = {
   },
   // What an enabled feature adds to a start page: loaded with the page in whose `on` it stands, only while the feature is on
   // (core/shell/start-page.ts).
+  // What is open in the school year in preparation on *Übersicht* (core, the school admin's).
+  yearTodo: { on: ['overview'], modules: ['core/school-year/todo.row'], texts: [], styles: [] },
   // The open requests for other half-days on *Übersicht* (feature schedules, the school admin's).
   halfDays: { on: ['overview'], modules: ['features/schedules/open-requests.row'], texts: ['schedules'], styles: [] },
   // The to-dos after a revoked consent (feature health, the school admin's), and the tasks of the emergency list (the office's).

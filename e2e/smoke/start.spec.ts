@@ -48,7 +48,7 @@ test.describe('the start pages load in one wave', () => {
   test.use({ features: 'epochs,meals' });
 
   for (const [who, start, url] of [
-    ['karin', 'overview', '/overview'],
+    ['karin', 'overview yearTodo', '/overview'],
     ['lukas', 'teacher', '/'],
     ['thomas', 'home', '/'],
     ['elena', 'kitchen', '/kitchen'],
@@ -118,7 +118,7 @@ test.describe('the rows that features add to a start page load with it', () => {
     await useSession(page, 'karin');
     await expect
       .poll(() => page.evaluate(() => localStorage.getItem('sk.start')))
-      .toBe('overview halfDays safetyFlags emergencyTasks');
+      .toBe('overview yearTodo halfDays safetyFlags emergencyTasks');
     const leo = await withRpc(page, server, (rpc) => studentId(rpc, 'Leo Keller'));
     await withRpc(page, server, (rpc) => writeImportant(rpc, leo, DIABETES));
     const mirjam = await newPage();

@@ -26,7 +26,9 @@ test.describe('UJ-07 the preparation is reset', () => {
     await expect(page.getByTestId('schoolyear.remove.text')).toBeVisible();
     await expect(page.getByTestId('schoolyear.remove.team')).toHaveCount(0);
     await releaseDates(page, server, await nextYear(page, server));
-    await expect(page.getByTestId('schoolyear.remove.team')).toContainText('Das Team sieht die Termine 2027/28 schon');
+    await expect(page.getByTestId('schoolyear.remove.team')).toContainText(
+      'Das Team sieht Teile des Schuljahrs 2027/28 schon',
+    );
     await expect(page.getByTestId('schoolyear.reset.goes')).toHaveText('nichts, es steht nichts von Hand');
     await expect(page.getByTestId('schoolyear.remove.text')).toContainText('noch nichts geplant');
     await page.getByTestId('schoolyear.remove').click();

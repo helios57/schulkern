@@ -58,7 +58,7 @@ enum YearPartAudience {
   YEAR_PART_AUDIENCE_UNSPECIFIED = 0;
   // Everybody of today's staff.
   YEAR_PART_AUDIENCE_TEAM = 1;
-  // Whoever works at one of the places; whoever has no place of work works everywhere.
+  // Whoever works at one of the places: where she is entered, else where she has a child or a class. Whoever has neither is not among them.
   YEAR_PART_AUDIENCE_PLACES = 2;
   // The chosen persons.
   YEAR_PART_AUDIENCE_PERSONS = 3;
@@ -146,6 +146,14 @@ message YearPartReader {
   int32 changed = 4;
 }
 
+// Somebody who can have a part, for the choice of its audience.
+message YearPartCandidate {
+  // The ID of the account.
+  string user_id = 1;
+  // Where she works, as YEAR_PART_AUDIENCE_PLACES counts it; empty when that is nowhere.
+  repeated SchoolPlace places = 2;
+}
+
 // A part as the school admin keeps it.
 message KeptYearPart {
   // The team has it.
@@ -170,8 +178,8 @@ message KeptYearPart {
   repeated YearPartReader readers = 10;
   // What came back: the open first, then the newest first.
   repeated YearPartFeedback feedback = 11;
-  // The accounts that can have the part at all, for the choice of the persons: whoever reads such a list of a year that runs.
-  repeated string eligible_user_ids = 12;
+  // Who can have the part at all: whoever reads such a list of a year that runs.
+  repeated YearPartCandidate eligible = 12;
 }
 
 // Asks for a part of a school year.

@@ -12666,10 +12666,10 @@
             "format": "int32",
             "type": "integer"
           },
-          "eligibleUserIds": {
-            "description": "The accounts that can have the part at all, for the choice of the persons: whoever reads such a list of a year that runs.",
+          "eligible": {
+            "description": "Who can have the part at all: whoever reads such a list of a year that runs.",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/schulkern.core.v1.YearPartCandidate"
             },
             "type": "array"
           },
@@ -15025,7 +15025,7 @@
             "type": "string"
           },
           "teamHasParts": {
-            "description": "Something of the year is released to the team already (its dates): it stays after a reset; when the year is removed, whoever has it is told.",
+            "description": "Something of the year is released to the team already (the dates, the coaches or the classes): it stays after a reset; when the year is removed, whoever has it is told.",
             "type": "boolean"
           }
         },
@@ -19675,6 +19675,23 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.YearPartCandidate": {
+        "description": "Somebody who can have a part, for the choice of its audience.",
+        "properties": {
+          "places": {
+            "description": "Where she works, as YEAR_PART_AUDIENCE_PLACES counts it; empty when that is nowhere.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.SchoolPlace"
+            },
+            "type": "array"
+          },
+          "userId": {
+            "description": "The ID of the account.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.YearPartChange": {
         "description": "An entry that is another one than the team was told last.",
         "properties": {
@@ -20112,6 +20129,10 @@
           "choice": {
             "$ref": "#/components/schemas/schulkern.core.v1.YearChoice",
             "description": "What stands by hand from now on; empty follows the proposal in everything."
+          },
+          "keepsOpen": {
+            "description": "The page did not show what the current year has changed since the choice was made: it stays open. Otherwise the save confirms it.",
+            "type": "boolean"
           },
           "studentId": {
             "description": "The student (UUID).",
@@ -65093,7 +65114,8 @@
                       "classId": "\u003cid from a List... answer\u003e",
                       "levelId": "\u003cid from a List... answer\u003e",
                       "coachUserId": "\u003cid from a List... answer\u003e"
-                    }
+                    },
+                    "keepsOpen": "\u003ctrue or false: ask the person\u003e"
                   }
                 ]
               },

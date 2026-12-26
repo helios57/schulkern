@@ -340,10 +340,16 @@ describe('the page of the early dates', () => {
       { userId: 'c', name: 'Carla' },
     ],
   });
+  // Where they work as the server counts it: Beat by his children at the other site too, Carla nowhere.
+  const eligible = [
+    { userId: 'a', places: [{ siteId: 'l' }] },
+    { userId: 'b', places: [{ siteId: 's' }, { siteId: 'l', levelId: 'm' }] },
+    { userId: 'c' },
+  ];
   const served = (kept: () => object, calls: unknown[]) => ({
     changes: signal(0),
     list: async () => state,
-    get: async () => GetYearPartResponse.fromPartial({ kept: kept() }),
+    get: async () => GetYearPartResponse.fromPartial({ kept: { eligible, ...kept() } }),
     save: async (r: SaveYearPartRequest) => {
       calls.push(r);
       return { told: 2, finished: 1 };
@@ -369,7 +375,7 @@ describe('the page of the early dates', () => {
     await p.click('preview.save');
     expect(p.all('places.wrong')).toHaveLength(1);
     await p.click('places.wholeSite', 0);
-    expect(p.text('preview.names')).toEqual(['Das sehen 2: Andrea, Carla']);
+    expect(p.text('preview.names')).toEqual(['Das sehen 2: Andrea, Beat']);
     await p.type('preview.deadline', '10.01.2027');
     await p.click('preview.save');
     expect(calls).toHaveLength(0);

@@ -111,8 +111,11 @@ export class PartPage {
 
   /** Who can have the part: whoever reads such a list of a year that runs. */
   protected readonly staff = computed(() => {
-    const may = this.kept()?.eligibleUserIds ?? [];
-    return (this.state()?.staff ?? []).filter((p) => may.length === 0 || may.includes(p.userId));
+    const may = new Map(this.kept()?.eligible.map((p) => [p.userId, p.places]));
+    return (this.state()?.staff ?? []).flatMap((p) => {
+      const works = may.get(p.userId);
+      return works ? [{ ...p, works }] : [];
+    });
   });
   protected readonly year = computed(() => this.state()?.years.find((y) => y.id === this.yearId));
   protected readonly placesMode = computed(() => this.form()?.audience === YearPartAudience.YEAR_PART_AUDIENCE_PLACES);
@@ -126,7 +129,7 @@ export class PartPage {
     const has = (p: (typeof staff)[number]) =>
       this.personsMode()
         ? f.userIds.includes(p.userId)
-        : !this.placesMode() || (f.places.length > 0 && f.places.some((x) => holdsFor(p.places, x)));
+        : !this.placesMode() || (p.works.length > 0 && f.places.some((x) => holdsFor(p.works, x)));
     return staff.filter(has).map((p) => p.name);
   });
   protected readonly noOne = computed(

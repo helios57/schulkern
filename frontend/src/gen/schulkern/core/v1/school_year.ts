@@ -583,7 +583,11 @@ export interface YearStudentSave {
   /** The version it was opened with. */
   version: bigint;
   /** What stands by hand from now on; empty follows the proposal in everything. */
-  choice: YearChoice | undefined;
+  choice:
+    | YearChoice
+    | undefined;
+  /** The page did not show what the current year has changed since the choice was made: it stays open. Otherwise the save confirms it. */
+  keepsOpen?: boolean | undefined;
 }
 
 /** Saves what stands by hand for one or many children. */
@@ -742,7 +746,7 @@ export interface PreviewYearResetResponse {
   holidays: number;
   /** What was read, for the reset or the removal: another one as soon as something changed. */
   state: string;
-  /** Something of the year is released to the team already (its dates): it stays after a reset; when the year is removed, whoever has it is told. */
+  /** Something of the year is released to the team already (the dates, the coaches or the classes): it stays after a reset; when the year is removed, whoever has it is told. */
   teamHasParts: boolean;
 }
 
@@ -3692,7 +3696,7 @@ export const YearStudent: MessageFns<YearStudent> = {
 };
 
 function createBaseYearStudentSave(): YearStudentSave {
-  return { studentId: "", version: 0n, choice: undefined };
+  return { studentId: "", version: 0n, choice: undefined, keepsOpen: undefined };
 }
 
 export const YearStudentSave: MessageFns<YearStudentSave> = {
@@ -3708,6 +3712,9 @@ export const YearStudentSave: MessageFns<YearStudentSave> = {
     }
     if (message.choice !== undefined) {
       YearChoice.encode(message.choice, writer.uint32(26).fork()).join();
+    }
+    if (message.keepsOpen !== undefined) {
+      writer.uint32(32).bool(message.keepsOpen);
     }
     return writer;
   },
@@ -3749,6 +3756,14 @@ export const YearStudentSave: MessageFns<YearStudentSave> = {
             message.choice = YearChoice.decode(reader, reader.uint32());
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.keepsOpen = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3770,6 +3785,11 @@ export const YearStudentSave: MessageFns<YearStudentSave> = {
         : "",
       version: isSet(object.version) ? BigInt(object.version) : 0n,
       choice: isSet(object.choice) ? YearChoice.fromJSON(object.choice) : undefined,
+      keepsOpen: isSet(object.keepsOpen)
+        ? globalThis.Boolean(object.keepsOpen)
+        : isSet(object.keeps_open)
+        ? globalThis.Boolean(object.keeps_open)
+        : undefined,
     };
   },
 
@@ -3784,6 +3804,9 @@ export const YearStudentSave: MessageFns<YearStudentSave> = {
     if (message.choice !== undefined) {
       obj.choice = YearChoice.toJSON(message.choice);
     }
+    if (message.keepsOpen !== undefined) {
+      obj.keepsOpen = message.keepsOpen;
+    }
     return obj;
   },
 
@@ -3797,6 +3820,7 @@ export const YearStudentSave: MessageFns<YearStudentSave> = {
     message.choice = (object.choice !== undefined && object.choice !== null)
       ? YearChoice.fromPartial(object.choice)
       : undefined;
+    message.keepsOpen = object.keepsOpen ?? undefined;
     return message;
   },
 };

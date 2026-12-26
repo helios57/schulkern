@@ -170,7 +170,7 @@
   "remove.title": "Schuljahr entfernen",
   "remove.text": "Im Schuljahr {year} ist noch nichts geplant. Du kannst es entfernen und neu anlegen.",
   "remove.holidays": "Im Schuljahr {year} sind erst Ferien und freie Tage eingetragen ({n}). Sie gehen mit, wenn du es entfernst.",
-  "remove.team": "Das Team sieht die Termine {year} schon. Wer sie hat, erhält eine Mitteilung, wenn du das Schuljahr entfernst.",
+  "remove.team": "Das Team sieht Teile des Schuljahrs {year} schon. Wer sie hat, erhält eine Mitteilung, wenn du das Schuljahr entfernst.",
   "remove.do": "Schuljahr {year} entfernen",
   "remove.not": "Entfernen lässt sich das Schuljahr nicht, weil darin schon etwas geplant ist (zum Beispiel Epochen, Termine oder Vorlagen der Jahresberichte).",
   "tab.settings": "Einstellungen",
@@ -209,8 +209,5 @@
   "settings.wait.1440": "24 Stunden",
   "settings.wait.minutes": "{n} Minuten",
   "settings.effect": "Niemand wird benachrichtigt.",
-  "settings.saved": "Gespeichert.",
-  "todo.title": "Schuljahr {year} freigeben",
-  "todo.hint": "In Vorbereitung · {n} Punkte offen · erster Schultag {day}",
-  "todo.hint.one": "In Vorbereitung · 1 Punkt offen · erster Schultag {day}"
+  "settings.saved": "Gespeichert."
 }
