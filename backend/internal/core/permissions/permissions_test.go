@@ -553,10 +553,55 @@ func TestPermissions_afterTheChildHasLeft(t *testing.T) {
 	s.mustAnswer(mirjam, s.leo, s.photos, no)
 	request := s.text(`SELECT request_id::text FROM permission_requests`)
 	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-01-10') WHERE student_id = $1::uuid`, s.leo)
+	want(t, "the yes of before her no", s.answer(mirjam, s.leo, s.photos, yes), codes.PermissionDenied, "student")
+	want(t, "and from paper", s.paper(andrea, s.leo, s.photos, s.user(mirjam), yes), codes.PermissionDenied, "student")
+	s.eq("her no still waits", s.text(`SELECT request_id::text FROM permission_requests`), request)
 	_, err = s.svc.TakeOverPermissions(s.as(andrea), &corev1.TakeOverPermissionsRequest{IdempotencyKey: key(), RequestIds: []string{request}})
 	want(t, "the office takes over nothing more", err, codes.PermissionDenied, "student")
 	s.mustAnswer(mirjam, s.leo, s.photos, no)
 	s.eq("it holds", s.text(`SELECT photo_consent($1::uuid, 'CLASS', '2027-01-11')::text`, s.leo), "false")
+}
+
+// UJ-17.E192: about a child who has left the office alone finds a notice, only the one of what is allowed, and nobody whom a pickup restriction keeps from her.
+func TestNotices_afterTheChildHasLeft(t *testing.T) {
+	s := newSite(t)
+	const sandra = "Sandra Wyss"
+	reg := notify.NewRegistry()
+	permissions.Register(reg, notify.NewTopics())
+	finds := func(who string, roles authz.Role) (out string) {
+		t.Helper()
+		if err := pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error {
+			list, _, err := notify.NewReader(reg).List(context.Background(), tx, authz.Subject{UserID: s.user(who), Roles: roles}, s.clock.Now(), i18n.DeCH, 0)
+			for _, e := range list {
+				out += e.Kind + " "
+			}
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	if err := pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error {
+		for i, kind := range []string{permissions.KindAsked, permissions.KindTeam} {
+			if _, err := notify.NewBatch("", s.clock.Now().Add(time.Duration(i)*time.Second)).Add(context.Background(), tx,
+				notify.Notice{Kind: kind, SubjectKind: notify.SubjectStudent, SubjectID: s.leo}, s.user(andrea), s.user(lukas), s.user(sandra)); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	both := permissions.KindTeam + " " + permissions.KindAsked + " "
+	s.eq("the coach before", finds(lukas, authz.RoleTeacher), both)
+	s.eq("the office before", finds(andrea, authz.RoleSecretary), both)
+	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-01-10') WHERE student_id = $1::uuid`, s.leo)
+	s.eq("the coach", finds(lukas, authz.RoleTeacher), "")
+	s.eq("the office", finds(andrea, authz.RoleSecretary), permissions.KindTeam+" ")
+	s.eq("another of the office", finds(sandra, authz.RoleSecretary), permissions.KindTeam+" ")
+	s.exec(`INSERT INTO pickup_restrictions (student_id, guardian_id, reference, valid_period, recorded_at)
+		SELECT $1::uuid, guardian_id, 'KESB 1', '[2027-01-11,)', $3 FROM guardians WHERE user_id = $2::uuid`, s.leo, s.user(sandra), s.clock.Now())
+	s.eq("whom a restriction names", finds(sandra, authz.RoleSecretary), "")
 }
 
 // UJ-17.E193: a child reads and says only what is hers, nobody of the team learns who said no, and the office never decides about a child of its own.
@@ -711,7 +756,7 @@ func (x *sheet) Send(p *corev1.ExportAllowedResponse) error {
 	return nil
 }
 
-// UJ-17.S196: the file holds what the page shows, and nobody whom the reader does not see.
+// printed is the text of the file about one child and one topic.
 func (s *site) printed(who, student, topic string) string {
 	s.t.Helper()
 	out := &sheet{ctx: s.as(who)}
@@ -721,6 +766,7 @@ func (s *site) printed(who, student, topic string) string {
 	return string(pdftest.Plain(out.data))
 }
 
+// UJ-17.S196: the file holds what the page shows, and nobody whom the reader does not see.
 func TestExportAllowed(t *testing.T) {
 	s := newSite(t)
 	id := s.village()

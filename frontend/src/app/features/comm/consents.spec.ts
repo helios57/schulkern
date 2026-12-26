@@ -135,6 +135,15 @@ describe('the page of the consents', () => {
     expect(pressed(f, 'consents.photo.no')).toBe('true');
   });
 
+  it('tells nobody who may not decide that she can take something back', async () => {
+    const leo = { ...child('Leo', [photo(CLASS, 'Klasse', [his(true)])]), left: true, mayChange: false };
+    await setUp({ list: () => Promise.resolve([leo]) });
+    const f = TestBed.createComponent(ConsentsPage);
+    await settle(f);
+    expect(words(f.nativeElement as HTMLElement)).toContain('Was für Leo gilt.');
+    expect(words(f.nativeElement as HTMLElement)).not.toContain('widerrufen');
+  });
+
   it('asks before a no that hides photos, keeps on request, and shows what holds when a change fails', async () => {
     const sent: [string, boolean, number][] = [];
     let fail: Error | undefined;

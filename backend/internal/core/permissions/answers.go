@@ -340,7 +340,7 @@ func (s *Service) Say(ctx context.Context, tx pgx.Tx, now time.Time, p session.P
 		return command.Stale()
 	case a.Choice < 0 || int(a.Choice) >= t.answers() || a.Choice > 0 && !offered:
 		return command.Invalid("choice")
-	case gone && a.Choice > 0 && (own == nil || a.Choice > *own):
+	case gone && a.Choice > 0 && (own == nil || a.Choice > *own || waits != nil && a.Choice > *waits):
 		return errDenied
 	}
 	office, same, again := a.Note != "", own != nil && *own == a.Choice, waits != nil && *waits == a.Choice

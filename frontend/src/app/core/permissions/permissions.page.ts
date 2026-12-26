@@ -69,6 +69,7 @@ export class PermissionsPage {
     (this.children() ?? []).map((child) => ({
       child,
       title: child.self ? this.i18n.t('permissions.own') : child.name,
+      mayTakeBack: child.left && (!!this.paperOf() || child.topics.some((topic) => topic.mayAnswer)),
       topics: child.topics.map((topic) => this.row(child, topic)),
     })),
   );
@@ -128,9 +129,11 @@ export class PermissionsPage {
     return this.person() !== '' || topic.childAnswers;
   }
 
-  /** The most that whoever answers may still say about a child who has left: what she said and still counts, else no. */
+  /** The most that whoever answers may still say about a child who has left: what she said and still counts, or the more careful answer that waits, else no. */
   private most(topic: ChildPermission): number {
-    return this.answersOf(topic).find((a) => a.holds)?.choice ?? 0;
+    const said = this.answersOf(topic);
+    const own = said.find((a) => a.holds)?.choice ?? 0;
+    return Math.min(own, said.find((a) => a.waiting)?.choice ?? own);
   }
 
   private answersOf(topic: ChildPermission): PermissionAnswer[] {

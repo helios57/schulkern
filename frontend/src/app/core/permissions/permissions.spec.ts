@@ -212,6 +212,26 @@ describe('what the school asks a family', () => {
     expect(offered()).toEqual(['Nein']);
   });
 
+  it('about a child who has left she is offered no more than the more careful answer that waits', async () => {
+    const answers = [
+      { userId: 'mirjam', own: true, choice: 2, holds: true },
+      { userId: 'mirjam', own: true, choice: 1, waiting: true },
+    ];
+    const page = await render(PermissionsPage, {
+      permissions: async () => [child({ choice: 2, answers }, { left: true })],
+    });
+    const offered = page.all('permissions.choice').map((e) => e.parentElement!.textContent!.trim());
+    expect(offered).toEqual(['Nein', 'Im Einzelfall']);
+  });
+
+  it('tells nobody who may not answer that she can take something back', async () => {
+    const page = await render(PermissionsPage, {
+      permissions: async () => [child({ choice: 1, mayAnswer: false }, { left: true, mayAnswer: false })],
+    });
+    expect(page.all('permissions.child')).toHaveLength(1);
+    expect(page.all('permissions.child.left')).toHaveLength(0);
+  });
+
   it('without a right the page says so', async () => {
     const page = await render(PermissionsPage, {
       permissions: () => Promise.reject(refusal(GrpcStatus.PERMISSION_DENIED, 'student')),

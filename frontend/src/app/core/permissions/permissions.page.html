@@ -61,7 +61,7 @@
   @for (r of rows(); track r.child.studentId) {
     <section class="sk-card sk-vstack" [attr.aria-labelledby]="`pm-${r.child.studentId}`" data-e2e="permissions.child">
       <h2 class="sk-h3 sk-m0" [id]="`pm-${r.child.studentId}`" data-e2e="permissions.child.name">{{ r.title }}</h2>
-      @if (r.child.left) {
+      @if (r.mayTakeBack) {
         <p class="sk-sm sk-m0" data-e2e="permissions.child.left">{{ i18n.t('permissions.left') }}</p>
       }
       @for (t of r.topics; track t.id) {
