@@ -375,7 +375,7 @@ class Component extends DCLogic {
       ['L', 'Blockzeit', 'Betreute Arbeitszeit im Zeitfenster; zählt keine Wochenstunden.'],
       ['A', 'Angebot', 'Kurs nach Interesse, zum Beispiel Tanzen oder Kochen. Hat immer eine feste Zeit und zählt keine Wochenstunden.']
     ];
-    const arts = { T: ['Input', 'Werkstatt'], TA: ['Input mit Auftrag'], L: ['Lernzeit'], A: ['Angebot', 'draussen', 'Kochen'] };
+    const arts = { T: ['Input', 'Werkstatt'], TA: ['Input mit Auftrag'], L: ['Blockzeit'], A: ['Angebot', 'draussen', 'Kochen'] };
     const loss = st.tried && !st.told && (st.kind === 'L' || st.kind === 'A');
     const addRule = () => {
       if (draft.k === 'mod' && !draft.id) return;

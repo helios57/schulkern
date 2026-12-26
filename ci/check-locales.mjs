@@ -106,6 +106,21 @@ for (const name of existsSync(catalogs) ? readdirSync(catalogs).sort() : []) {
         retired(`${name}:${i + 1}`, text);
     });
 }
+// The journeys and requirements quote the screens. *Lernzeit* is also the title of a module of the test data, so there only the Modulform counts.
+const DOC_WORDS = [
+  ...RETIRED.filter(([word]) => !/Lernzeit|Wochenpl/.test(word.source)),
+  [/(?:kind|\*Modulform\*|\| – \|)[^|."]{0,40}?\*Lernzeit\*/, '*Blockzeit*'],
+];
+for (const dir of ['user-journeys', 'requirements'].map((d) => join(root, 'docs', d)).filter((d) => existsSync(d)))
+  for (const file of readdirSync(dir, { recursive: true })
+    .filter((f) => f.endsWith('.md'))
+    .sort())
+    readFileSync(join(dir, file), 'utf8')
+      .split('\n')
+      .forEach((line, i) => {
+        for (const [word, instead] of DOC_WORDS)
+          if (word.test(line)) problems.push(`${file}:${i + 1} says "${word.exec(line)[0]}"; the word is ${instead}`);
+      });
 
 if (features.size === 0) {
   console.error('locales: not measured: no dictionaries under frontend/src/i18n');

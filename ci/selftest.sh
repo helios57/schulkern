@@ -394,6 +394,10 @@ restore frontend/src/i18n/de-CH/shell.json
 sed 's/PrintKindStudy: "Blockzeit"/PrintKindStudy: "Lernzeit"/' "$ORIG/backend/internal/i18n/catalog_printouts.go" > "$T/backend/internal/i18n/catalog_printouts.go"
 must_fail "a word the school replaced in a Go catalog" 'catalog_printouts\.go:[0-9]+ says "Lernzeit"' node "$T/ci/check-locales.mjs"
 restore backend/internal/i18n/catalog_printouts.go
+mkdir -p "$T/docs/user-journeys"
+echo 'She creates a module of the kind *Lernzeit*; the module *Lernzeit* may keep its title.' > "$T/docs/user-journeys/UJ-99-planted.md"
+must_fail "the old name of a Modulform in a journey" 'UJ-99-planted\.md:1 says "kind \*Lernzeit\*"' node "$T/ci/check-locales.mjs"
+rm "$T/docs/user-journeys/UJ-99-planted.md"
 
 # --- hard-coded text in templates (ci/check-template-text.mjs) -------------------------------------
 must_pass "template-text" node "$T/ci/check-template-text.mjs"

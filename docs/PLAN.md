@@ -42,7 +42,7 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 | 6 | `health`, `learning`, `absences`, `bus`, `care` (the absence cascade reaches `meals` from Phase 3) | UJ-06.S1, S20, S21, S26, S27, S30, S60, S61, E1, E2, E5, E7, E20, E21, E26, E28, E30, E60–E65; UJ-01.E12; UJ-11.E51, E52; UJ-04.S60, S63; UJ-02.S6, S17, S18, S31, S32, S80–S98, E8, E16–E18, E33, E34, E80–E97; UJ-17.E35; UJ-03 (all except S5, S9, S11–S17, S40, E11–E14, E16–E19, E40, E45, E46, S86–S90, E86–E88); UJ-09.S70, E70; UJ-07.S2, E2, E4; UJ-12.S5, E4 | `GOV-003`, `-004`; `ACAD-014`–`016`; `CUST-OPS-*` (the meal rows from Phase 3; paid care joins the childcare certificate `FIN-016`); `RPC-018`; `SEC-005`–`007`, `-013`; `TECH-OPS-007` |
 | 7 | `safety`; who is there: the staff plan, the attendance list, visits, the assembly point and the lunch lists | UJ-09 (all except S70, S97, E70); UJ-19.E21; UJ-03.E45, E46, S86–S90, E86–E88; UJ-06.S28, S29, E31, E32; UJ-04.S61 | `SAFE-*`, `RPC-010`; `GOV-054`–`-056`; `OPS-021` |
 | 8 | `comm` | UJ-04 (all except S60, S61, S63, S64, S90–S94, E7, E61, E90–E93) | `COMM-*`, `RPC-009` |
-| 9 | `admissions`, family changes, withdrawal, lists of the children, `logins`, `weekplans` | UJ-08 (all); UJ-10.S1–S4, S30, S50–S52, E1–E3, E5, E7, E8, E50–E54; UJ-05.E13; UJ-19.E22; UJ-17.S120–S149, S180, S170–S172, S152–S156, E120–E148, E150; UJ-09.S97; UJ-16.S81–S84, E81, E82, S100–S109, E100–E105; UJ-15.S90–S92; UJ-06.S80–S84, E80–E82; UJ-04.S64, S90–S94, E61, E90–E93; UJ-07.E37; UJ-11.S60–S65, E60–E65 | `ADM-001`–`010`; `GOV-010`, `-011`, `-049`–`-052`, `-059`–`-061`, `-065`–`-071`; `COMM-019`–`-029`; `ACAD-091`, `-095`–`-098` |
+| 9 | `admissions`, family changes, withdrawal, lists of the children, `logins`, `weekplans` | UJ-08 (all); UJ-10.S1–S4, S30, S50–S52, E1–E3, E5, E7, E8, E50–E54; UJ-05.E13; UJ-19.E22; UJ-17.S120–S149, S180, S170–S172, S152–S156, E120–E148, E150; UJ-09.S97; UJ-16.S81–S84, E81, E82, S100–S109, E100–E105; UJ-15.S90–S92; UJ-06.S80–S84, E80–E82; UJ-04.S64, S90–S94, E61, E90–E93; UJ-07.E37; UJ-11.S60–S65, E60–E65 | `ADM-001`–`010`; `GOV-010`, `-011`, `-049`–`-052`, `-059`–`-061`, `-065`–`-071`; `COMM-019`–`-027`; `ACAD-091`, `-095`–`-100` |
 | 10 | Privacy rights, retention, `m365` | UJ-06.S2–S5, S40–S42, E4, E6, E8, E9, E27; UJ-10.S5, E4 | `GOV-002`, `-005`–`-008`, `-014`, `-016`–`-019`; `DB-008` |
 | 11 | Full import, the next school year in preparation and its release, pupil lists, incident response, benchmark → **v1.0** | UJ-07.S1, S3–S7, S20–S36, E1, E3, E5–E8, E20–E36; UJ-12.S6, S7, E3, E30 | `ACAD-011`, `-080`–`-084`; `GOV-062`–`-064`; `ADM-008`, `-011`; `TECH-OPS-005` (remaining alerts), `-006`, `-008`, `-009`; `QA-009` |
 
@@ -53,7 +53,7 @@ flowchart LR
     P0["0 skeleton<br/>K1–K10"] --> P1["1 core<br/>1A · 1B · 1C · 1D"] --> P2["2 epochs<br/>2A–2H<br/>first test version"] --> P3["3 finance<br/>and meals"] --> P4["4 payroll"] --> P510["5–10 features<br/>in the owner's order"] --> P11["11 v1.0"]
 ```
 
-Phases 0–2 hold 687 steps (34 · 153 · 500) in 170 slices, Phase 3 holds 76 in 26 slices (§6a) and phases 4–11 hold 618 in 133 slices (§6b); six steps are in no phase. Phase 2 is accepted at the exit of milestone 2G (owner, 2026-12-12); the first slice of Phase 3 (finance and meals) follows that roll-out.
+Phases 0–2 hold 688 steps (34 · 153 · 501) in 169 slices, Phase 3 holds 76 in 26 slices (§6a) and phases 4–11 hold 624 in 134 slices (§6b); six steps are in no phase. These numbers stand only here, counted from `e2e/steps.tsv`. Phase 2 is accepted at the exit of milestone 2G (owner, 2026-12-12); the first slice of Phase 3 (finance and meals) follows that roll-out.
 
 ## 1. How We Build
 
@@ -314,7 +314,7 @@ Related issues are built together ([WORKFLOW §1](WORKFLOW.md)). The rows stand 
 | `.github/workflows/` | `gates.yml`, `image.yml`, `rehearsal.yml`, `nightly.yml` |
 | Root | `.gitattributes` (`* text=auto eol=lf`), `.gitignore`, `.gitleaks.toml`, `.npmrc` (`engine-strict`), `package.json` (workspaces), Prettier config |
 
-## 4. Phase 0: Walking Skeleton (34 Steps, Slices K1–K10)
+## 4. Phase 0: Walking Skeleton (Slices K1–K10)
 
 Common exit of every slice: §1 *Done*. Migration range `0001`–`0019`.
 
@@ -331,16 +331,16 @@ Common exit of every slice: §1 *Done*. Migration range `0001`–`0019`.
 | **K9** Upgrade and rollback | Image `N+1` replaces `N` with connected clients, and back | `UJ-12.S2`, `S3` (both `go`, rehearsal) | Migration compatibility check with the previous binary; `UNAVAILABLE` on shutdown; both `Shutdown` calls | Client resumes with `last_seen_pub_seq` after a restart | `N` = this slice's own previous commit until a rolled-out tag exists | K8 |
 | **K10** Test instance and demo | Testers use a build and their feedback comes back; visitors try the demo without a login | `UJ-13.S4`, `S6` (`go`), `S7` (`go`), `E4`, `S11`, `S12`, `E7` (`go`), `E8` (`go`) | `SCHULKERN_ENV=test`: `SCHULKERN_TESTERS` bound to personas (plus-addressed), reserved-domain mail suppressed, nightly reset keeping feedback and testers, `schulkern demo-seed`, `/gallery/<sha>/` | *Testversion* chip and *Feedback* button only in `test`; route kept with a feedback item | `deploy/k8s/overlays/test`; `nightly.yml` | K8 |
 
-**Exit of Phase 0 (milestone 0):** all 34 steps green; rehearsal green; 50-writer and leak checks pass; first roll-out done.
+**Exit of Phase 0 (milestone 0):** all steps green; rehearsal green; 50-writer and leak checks pass; first roll-out done.
 **Owner can test:** sign in on the test instance with the own mailbox, set up the second factor, send feedback with a screenshot and see it listed live in a second window.
 
 **After milestone 0, in parallel to 1A: V1 Journey videos.** A Playwright project `video` records the journey tests at a readable pace, with WebVTT subtitles from the step titles; one video per journey and locale, built by CI; every accepted milestone gets a GitHub release (`v0.1.9` for milestone 0) with the videos and the making-of attached, and the README links them (owner, 2026-12-08). No journey step of its own; it reuses the tagged tests.
 
-## 5. Phase 1: Minimal Core (150 Steps)
+## 5. Phase 1: Minimal Core
 
 Order: what `epochs` needs comes first (1A people, 1B settings), then the remaining sign-in and account work (1C: password first, Microsoft and Google last, owner 2026-12-08). Migration range `0020`–`0049`. Proto: `core.v1`, `account.v1`. Frontend areas: `features/people`, `features/settings`, `features/account`. Every RPC gets its row in the authorization matrix in the slice that adds it.
 
-### Milestone 1A: People, Roster, Invitations, Coaches, Notifications (45 Steps)
+### Milestone 1A: People, Roster, Invitations, Coaches, Notifications
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Seed · extra tests | Needs |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -355,9 +355,9 @@ Order: what `epochs` needs comes first (1A people, 1B settings), then the remain
 | **1A.9** Notification list | Everyone sees what changed and who did it | `UJ-11.S17`, `E13`, `E14`, `E15` (`go`), `E18` | `ListNotifications` (server-rendered text through the renderer registry, filtered by `authz` on the subject), `MarkNotificationsRead`, scope `user:<id>` | Bell with count in the shell, `/notifications` (`Notifications`) | Vitest for the notification store | 1A.8 |
 | **1A.10** Contact and statistics data | The office keeps addresses, phone numbers and the statistics data, and exports a class list (the partner school's current practice, database design, 2026-12-08) | `UJ-17.S58`, `S59`, `S60`, `E30`, `S61` | `guardian_phones` (E.164), household address editing (Type S), student statistics fields with `ahv_number_sealed` (EAN-13 check digit, `internal/crypto`), the optional roster columns ([DATA-MODEL](architecture/DATA-MODEL.md), *Roster files*), class list CSV with an audit row; the print block `@media print` in `app.css` (`REQ-TECH-RPC-013`); `0024_people_contact_statistics` | `PersonEdit` sections *Adresse und Telefon*, *Angaben für die Statistik*; `PersonDetail`; *Liste exportieren* on `People` (boards extended in the slice) | Go tests: AHV check digit, a transplanted ciphertext fails, the audit row holds no AHV value | 1A.2, 1A.4 |
 
-**Exit of 1A:** 45 of 151 steps green in `core-only`; security review of people and adapters. **Owner can test:** upload the demo roster, correct a name with a reason, invite people in a wave, move a child to another coach and see the notice arrive for the coach and the guardian.
+**Exit of 1A:** its steps green in `core-only`; security review of people and adapters. **Owner can test:** upload the demo roster, correct a name with a reason, invite people in a wave, move a child to another coach and see the notice arrive for the coach and the guardian.
 
-### Milestone 1B: Settings and Audit Trail (10 Steps)
+### Milestone 1B: Settings and Audit Trail
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Seed · extra tests | Needs |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -365,9 +365,9 @@ Order: what `epochs` needs comes first (1A people, 1B settings), then the remain
 | **1B.2** Time windows, sites, rooms, subjects | The admin defines the week grid and the lists modules use | `UJ-17.S24`, `S50`, `S51`, `S62`, `E10` | `time_windows` (weekday, position, start, end, kind `MODULE`/`FIXED`, label), `sites` (`classes.site_id`, `rooms.site_id`, the *Standort* filter of the people list), `rooms`, `subjects` (name, three-letter prefix); `SaveTimeWindows`; `0032_time_windows_rooms_subjects` | `/settings/time-windows` (`TimeWindows`), lists in `SettingsSchool`; `ui/` week grid (preview variant) | Seed v3: the windows of AUTHORING §6 with the fixed *Coaching* block, rooms, subjects | 1B.1 |
 | **1B.3** Audit trail | The admin and the DPO read what was changed | `UJ-17.S25`, `E12` | Audit trail query (filters, paging); DPO read-only role; app role has `INSERT` only on `admin_audit_log` (Go test) | `/audit` (`AuditTrail`) | — | 1A.2 |
 
-**Exit of 1B:** 55 of 151 steps green. **Owner can test:** set the school year and holidays, build the week grid with a fixed coaching block, add rooms and subjects, read the audit trail.
+**Exit of 1B:** its steps green. **Owner can test:** set the school year and holidays, build the week grid with a fixed coaching block, add rooms and subjects, read the audit trail.
 
-### Milestone 1C: Sign-In Methods, Account, Appearance (17 Steps)
+### Milestone 1C: Sign-In Methods, Account, Appearance
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Seed · extra tests | Needs |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -378,9 +378,9 @@ Order: what `epochs` needs comes first (1A people, 1B settings), then the remain
 | **1C.5** The width of the menu | Wish [#504](https://github.com/helios57/schulkern/issues/504) | `UJ-13.S21` | — | — | — | 1C.2 |
 | **1C.6** A calendar at every date field | Wish [#521](https://github.com/helios57/schulkern/issues/521) | `UJ-17.S181` | — | — | — | 1C.2, 9B.14 |
 
-**Exit of 1C:** 72 of 151 steps green in `core-only`. **Owner can test:** sign in with a password, then with Google or the school account (once registered), switch language and dark mode, sign out another device.
+**Exit of 1C:** its steps green in `core-only`. **Owner can test:** sign in with a password, then with Google or the school account (once registered), switch language and dark mode, sign out another device.
 
-### Milestone 1D: School Life — Chore Lists, Pass Lists, School Checks, Serial Letters, Class List, Levels and Classes (79 Steps)
+### Milestone 1D: School Life — Chore Lists, Pass Lists, School Checks, Serial Letters, Class List, Levels and Classes
 
 Milestone issue: [#211](https://github.com/helios57/schulkern/issues/211) (its slices as sub-issues in the order of the board).
 
@@ -412,13 +412,13 @@ Owner, 2026-12-08: these functions of the partner school's current system are `M
 | **1D.24** The settings answer at their button, a new *Art* at the bottom, date dots | Story, acceptance criteria, tests and definition of done: [#359](https://github.com/helios57/schulkern/issues/359) | `UJ-17.S100`, `E100` | — | — | — | 1B.1, 1B.2, 1D.16 |
 | **1D.25** Two admins on one settings card: classes, sites | Story, acceptance criteria, tests and definition of done: [#364](https://github.com/helios57/schulkern/issues/364) (the core part) | `UJ-17.E116` | — | — | — | 1D.24 |
 
-**Exit of Phase 1 (milestone 1D):** all 151 steps green in `core-only`; authorization matrix covers every core RPC; security review of the letters (merge fields, recipients, the info-only choice), of the check entries and of the further sign-in addresses and linked accounts; phase review done. **Owner can test:** assign a chore and check it, enter a pass and print the list for an excursion day, plan a dentist round and mark the class, send a letter to the two Primary classes and print it two-sided, add a second sign-in address and a Google account with another address and sign in with each.
+**Exit of Phase 1 (milestone 1D):** all steps green in `core-only`; authorization matrix covers every core RPC; security review of the letters (merge fields, recipients, the info-only choice), of the check entries and of the further sign-in addresses and linked accounts; phase review done. **Owner can test:** assign a chore and check it, enter a pass and print the list for an excursion day, plan a dentist round and mark the class, send a letter to the two Primary classes and print it two-sided, add a second sign-in address and a Google account with another address and sign in with each.
 
-## 6. Phase 2: Epoch Modules (472 Steps)
+## 6. Phase 2: Epoch Modules
 
 Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`–`0199`. Proto: `epochs.v1`. Backend: `internal/domain/epochs/{catalog,plan,enrol,draw,decide,selfmodule,completion,report,ical,export,importer}`; frontend: `features/epochs/{teacher,student,coach,office}`. Seed v4 (added in 2A.1 and extended per slice): epochs 1–5 of 2026/27, the fixture table of `UJ-02` (Nora's plan with WS per offering), modules `WER-001`…, the offerings of the boards.
 
-### Milestone 2A: Epochs, Modules, Offerings (42 Steps)
+### Milestone 2A: Epochs, Modules, Offerings
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -437,7 +437,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 
 **Exit of 2A:** security review of authoring. **Owner can test:** as admin create the epochs; as a teacher create a module, add a rule, offer it for an epoch, release it, copy it into the next epoch; as admin see the catalog.
 
-### Milestone 2B: Plan and Enrol (46 Steps)
+### Milestone 2B: Plan and Enrol
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -453,7 +453,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 
 **Exit of 2B:** **Owner can test (with the student tester):** plan a week on the phone, search and enrol, enrol in spite of a rule, request a limited place with an alternative, see the draw result after the window closes on the demo clock.
 
-### Milestone 2C: Coach and Teacher Decide (42 Steps)
+### Milestone 2C: Coach and Teacher Decide
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -467,7 +467,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 
 **Exit of 2C:** security review of decisions and on-behalf actions. **Owner can test:** as coach accept and reject pending enrolments with the child, send a plan back with a note, confirm it; as guardian see *Meine Woche* of the child.
 
-### Milestone 2D: Self Modules, Changes, Cancellations, Week Plans for Coaches and Teachers, Time Grids and Kinds, Levels by Hand and Unlocked Grids, Requests, Coach Deputies, Year Planning, Series and Workload Targets (105 Steps)
+### Milestone 2D: Self Modules, Changes, Cancellations, Week Plans for Coaches and Teachers, Time Grids and Kinds, Levels by Hand and Unlocked Grids, Requests, Coach Deputies, Year Planning, Series and Workload Targets
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -500,7 +500,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 
 **Exit of 2D:** **Owner can test:** move a released module to another time and see who is told; cancel an under-filled offering; ask for a removal after the window as a student whose plan is not confirmed yet and decide it as coach; see that a confirmed plan cannot be changed by the student; as coach look at a coachee's plan of an earlier epoch; as a teacher open the week plan of a student she does not coach; as admin set up a time grid for the middle level of one site and give the kinds of a grid their own labels and colours, then see them in a student's planner; as admin show the upper level's offerings to one grade of a site, and as secretary unlock them for a whole class; appoint a deputy for a coach and act as that deputy on a coachee's confirmed plan; as class teacher enrol the own class in another teacher's offering; as admin open the enrolment for the whole school year, plan a later epoch as a student, enrol in a series from a chosen epoch, as coach remove a student from a whole-year series with a reason, see one draw for a whole-year series with a maximum, and set the workload bands of a level and an individual target for one student.
 
-### Milestone 2E: Lists, Calendar, Notification Choice, Import, Printouts, Day Sheet, Catalog by Level and Site, Travel Time (51 Steps)
+### Milestone 2E: Lists, Calendar, Notification Choice, Import, Printouts, Day Sheet, Catalog by Level and Site, Travel Time
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -519,7 +519,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 
 **Exit of 2E:** **Owner can test:** print a participant list, subscribe to the family calendar on the phone, choose a daily summary, import a sample catalog.
 
-### Milestone 2F: Completions, Self-Reflection, Weekly Reflection, Time Log, Individual Goals, Trial and Removal by the Coach, Completion States and Reminders, Feedback per Level, Coaching Appointments, *Modulform* and Catalog, Extra Windows (131 Steps)
+### Milestone 2F: Completions, Self-Reflection, Weekly Reflection, Time Log, Individual Goals, Trial and Removal by the Coach, Completion States and Reminders, Feedback per Level, Coaching Appointments, *Modulform* and Catalog, Extra Windows
 
 Milestone issue: [#146](https://github.com/helios57/schulkern/issues/146) (its slices as sub-issues in the order of the board).
 
@@ -570,7 +570,7 @@ Milestone issue: [#146](https://github.com/helios57/schulkern/issues/146) (its s
 
 **Exit of 2F** ([#186](https://github.com/helios57/schulkern/issues/186), [#187](https://github.com/helios57/schulkern/issues/187)): security review of completions. **Owner can test:** as teacher fill a completion sheet with *LK oder Produkt fehlt* and then an upgrade, and report a wrong enrolment with *Bitte abmelden*; as student rate the learning goals, fill in a weekly reflection and the epoch reflection, and get the one notice when the epoch's completions are recorded; as the school admin set the evaluation per level and, as teacher, write a feedback and a year summary for a child on a feedback level (the *Mittelstufe* at the partner school).
 
-### Milestone 2G: Reports, School Statistics and Real-Size Seed (35 Steps)
+### Milestone 2G: Reports, School Statistics and Real-Size Seed
 
 Milestone issue: [#210](https://github.com/helios57/schulkern/issues/210) (its slices as sub-issues in the order of the board).
 
@@ -586,7 +586,7 @@ Milestone issue: [#210](https://github.com/helios57/schulkern/issues/210) (its s
 
 **Exit of 2G, which is the exit of Phase 2 (owner, 2026-12-12; [#194](https://github.com/helios57/schulkern/issues/194)):** the steps of Phase 2 green in `alone-epochs`, the steps of the finished Phase 1 slices still green in `core-only`; security review of the statistics and PDFs (coach, teacher's year list and admin scope); the code review and the security review on the phase diff, recorded in Status; roll-out; Phase 2 is offered to the users as the first test version. **Owner can test:** read the epoch report on screen, open the year report and the coach statistics, print the group overview, and a full epoch cycle on the test instance (teacher creates and releases, student plans and enrols, coach decides and confirms, draw, timetable, completion, self-reflection, epoch report as PDF). The owner accepts the build and approves it for the school's installation, which then sets the new image reference ([ADR-25](DECISIONS.md)); the school imports its real roster and its module catalog.
 
-### Milestone 2H: Surveys (18 Steps)
+### Milestone 2H: Surveys
 
 Milestone issue: [#212](https://github.com/helios57/schulkern/issues/212) (its slices as sub-issues in the order of the board).
 
@@ -598,13 +598,13 @@ Owner, 2026-12-08 (`MUST`, [AGENTS §9](../AGENTS.md)). Proto `epochs.v1` (`Surv
 | **2H.2** Coach survey | Story, acceptance criteria, tests and definition of done: [#208](https://github.com/helios57/schulkern/issues/208) | `UJ-19.S17`, `S18`, `E17`, `E18`, `E35`, `E43` | — | — | — | 2H.1 |
 | **2H.3** Survey form limits | Story, acceptance criteria, tests and definition of done: [#209](https://github.com/helios57/schulkern/issues/209) | `UJ-19.E31` | — | — | — | 2H.1 |
 
-**Exit of 2H:** its 18 steps green in `alone-epochs`; security review of the survey anonymity. **Owner can test:** open the survey, answer as a student, read the results as a teacher after closing.
+**Exit of 2H:** its steps green in `alone-epochs`; security review of the survey anonymity. **Owner can test:** open the survey, answer as a student, read the results as a teacher after closing.
 
-## 6a. Phase 3: Finance and Meals (76 Steps)
+## 6a. Phase 3: Finance and Meals
 
 What the phase delivers and its exit are in [§9](#9-later-phases). Two features, `meals` and `finance`, each alone and both together: Playwright projects `alone-meals`, `alone-finance` and `all` (`UJ-05.S1`, `S19`, `S41` and `E41` need both), each with its phone project. Protos `meals.v1` and `finance.v1`; the core gets `billable_lines` (3A.1) and the pairing of shared devices (3A.5). The boards are drawn ([design/README §6](../design/README.md)). A step without `(screens: …)` is a Go test.
 
-### Milestone 3A: Lunch (24 Steps)
+### Milestone 3A: Lunch
 
 Milestone issue: [#220](https://github.com/helios57/schulkern/issues/220) (its slices as sub-issues in the order of the board).
 
@@ -618,9 +618,9 @@ Milestone issue: [#220](https://github.com/helios57/schulkern/issues/220) (its s
 | **3A.6** Billable meals as CSV without `finance` | Story, acceptance criteria, tests and definition of done: [#324](https://github.com/helios57/schulkern/issues/324) | `UJ-03.E11` | — | — | — | 3A.3, 2E.1 |
 | **3A.7** One-time import of the subscriptions | Story, acceptance criteria, tests and definition of done: [#325](https://github.com/helios57/schulkern/issues/325) | `UJ-03.S14`, `E13` | — | — | — | 3A.3 |
 
-**Exit of 3A:** all 24 steps green, `meals` alone and without `finance`; security review of the paired tablet and of the frames the kitchen gets (no health details, address, reason or amount). **Owner can test:** subscribe a child for two weekdays, cancel a day and watch the kitchen's count fall, pair a tablet and revoke it.
+**Exit of 3A:** all steps green, `meals` alone and without `finance`; security review of the paired tablet and of the frames the kitchen gets (no health details, address, reason or amount). **Owner can test:** subscribe a child for two weekdays, cancel a day and watch the kitchen's count fall, pair a tablet and revoke it.
 
-### Milestone 3B: Invoices, QR-Bill, Payments and Dunning (32 Steps)
+### Milestone 3B: Invoices, QR-Bill, Payments and Dunning
 
 Milestone issue: [#221](https://github.com/helios57/schulkern/issues/221) (its slices as sub-issues in the order of the board).
 
@@ -640,9 +640,9 @@ Milestone issue: [#221](https://github.com/helios57/schulkern/issues/221) (its s
 | **3B.12** Statement, salutation, batch print and email | Story, acceptance criteria, tests and definition of done: [#337](https://github.com/helios57/schulkern/issues/337) | `UJ-05.S14`, `S20`, `E21` (`go`) | — | — | — | 3B.6, 3B.10 |
 | **3B.13** Accounting export (Banana CSV) | Story, acceptance criteria, tests and definition of done: [#338](https://github.com/helios57/schulkern/issues/338) | `UJ-05.S3`, `E10`, `E31` | — | — | — | 3B.6, 3B.7 |
 
-**Exit of 3B:** all 32 steps green, `finance` alone; the QR-bills validate against the SIX samples, a camt file reconciles idempotently and the `pain.001` file passes the schema of the Swiss Payment Standards; security review of the invoice PDFs and their URLs, the immutable documents, the refund with step-up and the emails without amounts. **Owner can test:** bill a month, open a split invoice as PDF, upload a camt file and assign a payment, print a dunning letter and a statement.
+**Exit of 3B:** all steps green, `finance` alone; the QR-bills validate against the SIX samples, a camt file reconciles idempotently and the `pain.001` file passes the schema of the Swiss Payment Standards; security review of the invoice PDFs and their URLs, the immutable documents, the refund with step-up and the emails without amounts. **Owner can test:** bill a month, open a split invoice as PDF, upload a camt file and assign a payment, print a dunning letter and a statement.
 
-### Milestone 3C: Reports, Year End, Opening Items and Certificates (20 Steps)
+### Milestone 3C: Reports, Year End, Opening Items and Certificates
 
 Milestone issue: [#222](https://github.com/helios57/schulkern/issues/222) (its slices as sub-issues in the order of the board).
 
@@ -655,13 +655,13 @@ Milestone issue: [#222](https://github.com/helios57/schulkern/issues/222) (its s
 | **3C.5** Income-based tuition | Story, acceptance criteria, tests and definition of done: [#343](https://github.com/helios57/schulkern/issues/343) | `UJ-05.S5`, `E22` (`go`) | — | — | — | 3B.2, 3C.2 |
 | **3C.6** Childcare cost certificate | Story, acceptance criteria, tests and definition of done: [#344](https://github.com/helios57/schulkern/issues/344) | `UJ-05.S7`, `E23` (`go`), `S39`, `E41`, `E42`, `E44` (the last two `go`) | — | — | — | 3B.7, 3A.1, 3C.2 |
 
-**Exit of 3C, which is the exit of Phase 3:** all 20 steps green and every step of Phase 3 green in its projects; security review of the income declaration, the tax assessment, the certificate and the import that tells nobody; the code review and the security review on the phase diff. **Owner can test:** import the open items as CSV, open the overview of December and the year-end report, download a childcare certificate.
+**Exit of 3C, which is the exit of Phase 3:** all steps green and every step of Phase 3 green in its projects; security review of the income declaration, the tax assessment, the certificate and the import that tells nobody; the code review and the security review on the phase diff. **Owner can test:** import the open items as CSV, open the overview of December and the year-end report, download a childcare certificate.
 
-## 6b. Phases 4–11 (609 Steps)
+## 6b. Phases 4–11
 
 The slices of the later phases, in the owner's order. What a phase delivers and its exit are in [§9](#9-later-phases); its features run alone (`alone-<feature>`) and together (`all`). The boards are drawn ([design/README §6](../design/README.md)). 5A, 5B, 5C, 6A, the slices 6B.2 to 6B.9, all of 8A but 8A.9, and 9B.5 to 9B.9, 9B.12 to 9B.19, 9B.24, 9B.25, 9B.30, 9B.40 and 9B.41 are built; none of the others is being built: the step gate reads their rows and asks for no test until a milestone stands under *Milestone* in Status or a slice under *Finished slices*.
 
-### Milestone 4A: Payroll: Rates, Profiles, Monthly Run, Payslips, Payment (23 Steps)
+### Milestone 4A: Payroll: Rates, Profiles, Monthly Run, Payslips, Payment
 
 Milestone issue: [#223](https://github.com/helios57/schulkern/issues/223) (its slices as sub-issues in the order of the board).
 
@@ -674,7 +674,7 @@ Milestone issue: [#223](https://github.com/helios57/schulkern/issues/223) (its s
 | **4A.5** Payment file, immutable runs, withholding tax list | Story, acceptance criteria, tests and definition of done: [#269](https://github.com/helios57/schulkern/issues/269) | `UJ-18.S7`, `E5`, `S8` | — | — | — | 4A.4, 3B.9 |
 | **4A.6** One-time import of the pay profiles | Story, acceptance criteria, tests and definition of done: [#273](https://github.com/helios57/schulkern/issues/273) | `UJ-18.S16`, `E13`, `E14` | — | — | — | 4A.1 |
 
-### Milestone 4B: Payroll: Corrections, Special Cases, Booking Export, Year End (26 Steps)
+### Milestone 4B: Payroll: Corrections, Special Cases, Booking Export, Year End
 
 Milestone issue: [#224](https://github.com/helios57/schulkern/issues/224) (its slices as sub-issues in the order of the board).
 
@@ -690,7 +690,7 @@ Milestone issue: [#224](https://github.com/helios57/schulkern/issues/224) (its s
 | **4B.8** Salary certificates with barcode | Story, acceptance criteria, tests and definition of done: [#307](https://github.com/helios57/schulkern/issues/307) | `UJ-18.S13`, `E10`, `S41` | — | — | — | 4B.3, 4B.2 |
 | **4B.9** AHV annual list and the insurers' list | Story, acceptance criteria, tests and definition of done: [#310](https://github.com/helios57/schulkern/issues/310) | `UJ-18.S14`, `S19`, `E16` | — | — | — | 4B.8, 4B.2, 4B.6 |
 
-### Milestone 5A: School Theme, Languages, Sign-In Methods, Calendars from the Office (11 Steps)
+### Milestone 5A: School Theme, Languages, Sign-In Methods, Calendars from the Office
 
 Milestone issue: [#225](https://github.com/helios57/schulkern/issues/225) (its slices as sub-issues in the order of the board). Follows Phase 4 in the owner's order; it needs only the core.
 
@@ -701,7 +701,7 @@ Milestone issue: [#225](https://github.com/helios57/schulkern/issues/225) (its s
 | **5A.3** Languages and sign-in methods switched off | Story, acceptance criteria, tests and definition of done: [#240](https://github.com/helios57/schulkern/issues/240) | `UJ-17.S21`, `E9`, `E22`, `UJ-01.E11` | — | — | — | K2, K5, 1A.9, 1B.1, 1C.2 |
 | **5A.4** A person's calendar links from the office | Story, acceptance criteria, tests and definition of done: [#241](https://github.com/helios57/schulkern/issues/241) | `UJ-17.S44` | — | — | — | 1A.3, 1A.9, 2E.1 |
 
-### Milestone 5B: Half-Day Schedules (`schedules`) (20 Steps)
+### Milestone 5B: Half-Day Schedules (`schedules`)
 
 Milestone issue: [#226](https://github.com/helios57/schulkern/issues/226) (its slices as sub-issues in the order of the board).
 
@@ -711,7 +711,7 @@ Milestone issue: [#226](https://github.com/helios57/schulkern/issues/226) (its s
 | **5B.2** Request declined, withdrawn, two decisions at once | Story, acceptance criteria, tests and definition of done: [#243](https://github.com/helios57/schulkern/issues/243) | `UJ-02.S4`, `S14`, `E5` (`go`), `E14`, `E32`, `E38`, `E39` | — | — | — | 5B.1, 2D.4 |
 | **5B.3** Both households see the schedule; the planner warns outside the half-days | Story, acceptance criteria, tests and definition of done: [#244](https://github.com/helios57/schulkern/issues/244) | `UJ-02.S13`, `E19`, `S38`, `E37` | — | — | — | 5B.2, 2C.1 |
 
-### Milestone 5C: Passkeys, Recovery, Exit of Staff, Several Roles (21 Steps)
+### Milestone 5C: Passkeys, Recovery, Exit of Staff, Several Roles
 
 Milestone issue: [#227](https://github.com/helios57/schulkern/issues/227) (its slices as sub-issues in the order of the board).
 
@@ -722,7 +722,7 @@ Milestone issue: [#227](https://github.com/helios57/schulkern/issues/227) (its s
 | **5C.3** Exit of a staff member with handover | Story, acceptance criteria, tests and definition of done: [#247](https://github.com/helios57/schulkern/issues/247) | `UJ-11.S4`, `E4`, `E1` (`go`), `S41`, `E40`, `S49`, `E49` | — | — | — | K2, 1A.1, 1A.9, 2C.4 |
 | **5C.4** Several roles: switching the view | Story, acceptance criteria, tests and definition of done: [#248](https://github.com/helios57/schulkern/issues/248) | `UJ-11.S5`, `E50` | — | — | — | K10, 2C.1, 2C.4 |
 
-### Milestone 6A: Health: Profile, Audit Schema, Key Rotation (23 Steps)
+### Milestone 6A: Health: Profile, Audit Schema, Key Rotation
 
 Milestone issue: [#228](https://github.com/helios57/schulkern/issues/228) (its slices as sub-issues in the order of the board).
 
@@ -733,7 +733,7 @@ Milestone issue: [#228](https://github.com/helios57/schulkern/issues/228) (its s
 | **6A.3** Key rotation without an interruption | Story, acceptance criteria, tests and definition of done: [#254](https://github.com/helios57/schulkern/issues/254) | `UJ-12.S5` (`go`), `UJ-06.E7`, `E62` | — | — | — | 6A.1 |
 | **6A.4** Pages without a network, the sign-out that waits | Story, acceptance criteria, tests and definition of done: [#399](https://github.com/helios57/schulkern/issues/399) | `UJ-06.E65`, `UJ-01.E12`, `UJ-11.E51`, `E52` | — | — | — | 6A.1, 3A.5 |
 
-### Milestone 6B: Learning Reports, Support Plans, Year Report (`learning`) (48 Steps)
+### Milestone 6B: Learning Reports, Support Plans, Year Report (`learning`)
 
 Milestone issue: [#229](https://github.com/helios57/schulkern/issues/229) (its slices as sub-issues in the order of the board).
 
@@ -749,7 +749,7 @@ Milestone issue: [#229](https://github.com/helios57/schulkern/issues/229) (its s
 | **6B.9** Next school year, template in use, exit, summer, languages | Story, acceptance criteria, tests and definition of done: [#382](https://github.com/helios57/schulkern/issues/382) | `UJ-02.E17`, `E89`, `E90`, `E91`, `E92`, `E93` | — | — | — | 6B.8 |
 | **6B.1** Learning report released, support plan | Story, acceptance criteria, tests and definition of done: [#255](https://github.com/helios57/schulkern/issues/255) | `UJ-02.S6`, `E8`, `S31`, `S32`, `E33`, `E34` | — | — | — | 6A.1, 6B.3, 1B.1, 2E.1 |
 
-### Milestone 6C: Absences, Bus, Care, Substitutes (49 Steps)
+### Milestone 6C: Absences, Bus, Care, Substitutes
 
 Milestone issue: [#230](https://github.com/helios57/schulkern/issues/230) (its slices as sub-issues in the order of the board). They are built in the order 6C.0 → 6C.1 → 6C.2 → 6C.3 → 6C.4 → 6C.12 → 6C.11 → 6C.5 → 6C.6 → 6C.13 → 6C.7 → 6C.8 → 6C.9.
 
@@ -769,7 +769,7 @@ Milestone issue: [#230](https://github.com/helios57/schulkern/issues/230) (its s
 | **6C.12** The trip home goes wrong | Story, acceptance criteria, tests and definition of done: [#368](https://github.com/helios57/schulkern/issues/368) | `UJ-03.S37`, `S38`, `E36`, `E37`, `E47`, `E48` | — | — | — | 6C.4 |
 | **6C.13** Allergy and *Notfall* in care, at school and at lunch | Story, acceptance criteria, tests and definition of done: [#369](https://github.com/helios57/schulkern/issues/369) | `UJ-06.S26`, `S30`, `E26`, `E28`, `E30` | — | — | — | 6A.1, 6C.6 |
 
-### Milestone 7A: Safety: Roll Call, Missing Children, Pickup, Emergencies (66 Steps)
+### Milestone 7A: Safety: Roll Call, Missing Children, Pickup, Emergencies
 
 Milestone issue: [#231](https://github.com/helios57/schulkern/issues/231) (its slices as sub-issues in the order of the board). They are built in the order 7A.1 → 7A.11 → 7A.2 → 7A.3 → 7A.4 → 7A.5 → 7A.6 → 7A.7 → 7A.8 → 7A.9 → 7A.10 → 7A.14 → 7A.13 → 7A.12. 7A.5 waits for milestone 1D (its step `UJ-19.E21` needs the serial letters).
 
@@ -790,7 +790,7 @@ Milestone issue: [#231](https://github.com/helios57/schulkern/issues/231) (its s
 | **7A.13** The parents call, a child not collected at noon, a stranger | Story, acceptance criteria, tests and definition of done: [#372](https://github.com/helios57/schulkern/issues/372) | `UJ-09.S45`, `S46`, `E48`, `E52`, `E54`, `E55` | — | — | — | 6C.12, 6C.13, 7A.1, 7A.2, 7A.7 |
 | **7A.14** The overdue dose | Story, acceptance criteria, tests and definition of done: [#373](https://github.com/helios57/schulkern/issues/373) | `UJ-09.S43`, `S48`, `S53`, `E44`, `E50` | — | — | — | 7A.10 |
 
-### Milestone 7B: Who Is There: Staff Plan, Attendance List, Visits, Assembly Point, Lunch Lists (38 Steps)
+### Milestone 7B: Who Is There: Staff Plan, Attendance List, Visits, Assembly Point, Lunch Lists
 
 Milestone issue: [#402](https://github.com/helios57/schulkern/issues/402) (its slices as sub-issues in the order of the board). `core/onsite` holds the one answer to who is where in which part of a day; the assembly point and the lunch lists read it.
 
@@ -807,7 +807,7 @@ Milestone issue: [#402](https://github.com/helios57/schulkern/issues/402) (its s
 | **7B.6** Lunch: the office enters the weekdays, the staff, the flat rate | Story, acceptance criteria, tests and definition of done: [#410](https://github.com/helios57/schulkern/issues/410) | `UJ-03.S87`, `S90`, `E88`, `E87` | — | — | — | 3A.4, 3A.7, 7B.2 |
 | **7B.7** The lunch list | Story, acceptance criteria, tests and definition of done: [#411](https://github.com/helios57/schulkern/issues/411) | `UJ-03.S88`, `S89` | — | — | — | 7B.3, 7B.6, 7B.8 |
 
-### Milestone 8A: Communication: Announcements, Messages, Conferences, Calendar, Consents (41 Steps)
+### Milestone 8A: Communication: Announcements, Messages, Conferences, Calendar, Consents
 
 Milestone issue: [#232](https://github.com/helios57/schulkern/issues/232) (its slices as sub-issues in the order of the board).
 
@@ -824,7 +824,7 @@ Milestone issue: [#232](https://github.com/helios57/schulkern/issues/232) (its s
 | **8A.9** Volunteer shifts and required hours | Story, acceptance criteria, tests and definition of done: [#291](https://github.com/helios57/schulkern/issues/291) | `UJ-04.S6`, `E40` | — | — | — | 8A.1, 2D.4, 3B.1 |
 | **8A.10** Phone list of a class with consent | Story, acceptance criteria, tests and definition of done: [#295](https://github.com/helios57/schulkern/issues/295) | `UJ-04.S12`, `E11`, `E53` | — | — | — | 1A.3, 1B.1 |
 
-### Milestone 9A: Admission: Inquiry, Trial Day, Offer, Contract (18 Steps)
+### Milestone 9A: Admission: Inquiry, Trial Day, Offer, Contract
 
 Milestone issue: [#233](https://github.com/helios57/schulkern/issues/233) (its slices as sub-issues in the order of the board).
 
@@ -837,7 +837,7 @@ Milestone issue: [#233](https://github.com/helios57/schulkern/issues/233) (its s
 | **9A.5** Application for a sibling | Story, acceptance criteria, tests and definition of done: [#314](https://github.com/helios57/schulkern/issues/314) | `UJ-08.S5` | — | — | — | 9A.4, 3B.1 |
 | **9A.6** Declined or withdrawn application, deleted after its period | Story, acceptance criteria, tests and definition of done: [#316](https://github.com/helios57/schulkern/issues/316) | `UJ-08.S7`, `E3` (`go`), `S31` | — | — | — | 9A.4 |
 
-### Milestone 9B: Family Changes and Withdrawal (65 Steps)
+### Milestone 9B: Family Changes and Withdrawal
 
 Milestone issue: [#234](https://github.com/helios57/schulkern/issues/234) (its slices as sub-issues in the order of the board). 9B.3 waits for milestone 1D (its step `UJ-19.E22` needs the check rounds).
 
@@ -868,7 +868,7 @@ Milestone issue: [#234](https://github.com/helios57/schulkern/issues/234) (its s
 | **9B.40** Rounds of conferences: templates, teams, invitation, assignment, list | Story, acceptance criteria, tests and definition of done: [#516](https://github.com/helios57/schulkern/issues/516), first step | `UJ-04.S90`, `S91`, `S92`, `S93`, `S94`, `E90` (`go`), `E91` (`go`), `E92`, `E93` | — | — | — | 8A.6, 9B.14 |
 | **9B.25** Week plans on paper, pictures and tables, the file for the family, the deletion (`weekplans`) | Second part of the wish [#518](https://github.com/helios57/schulkern/issues/518) | `UJ-16.S107`, `S108`, `S109`, `E104` (`go`), `E105` (`go`), `UJ-15.S92` | — | — | — | 9B.24 |
 
-### Milestone 10A: Privacy Rights, Retention, Microsoft 365 (14 Steps)
+### Milestone 10A: Privacy Rights, Retention, Microsoft 365
 
 Milestone issue: [#235](https://github.com/helios57/schulkern/issues/235) (its slices as sub-issues in the order of the board). Three legal questions are asked as `frage` issues before 10A.1 starts: the cantonal retention rule for a private school, a public mandate, and how an export leaves out a pickup restriction. Until then the defaults hold: the periods are settings, the federal act applies, and the export says in general that data protecting other persons is missing.
 
@@ -879,7 +879,7 @@ Milestone issue: [#235](https://github.com/helios57/schulkern/issues/235) (its s
 | **10A.3** Correction, deletion and retention after the exit | Story, acceptance criteria, tests and definition of done: [#276](https://github.com/helios57/schulkern/issues/276) | `UJ-06.S4`, `UJ-10.S5` (`go`), `UJ-06.S40`, `S41` | — | — | — | 10A.2, 9B.3 |
 | **10A.4** Processing register and privacy notice | Story, acceptance criteria, tests and definition of done: [#280](https://github.com/helios57/schulkern/issues/280) | `UJ-06.S5` | — | — | — | 10A.2, 1B.1 |
 
-### Milestone 11A: Release v1.0: Full Import, the Next School Year, Operations (50 Steps)
+### Milestone 11A: Release v1.0: Full Import, the Next School Year, Operations
 
 Milestone issue: [#236](https://github.com/helios57/schulkern/issues/236) (its slices as sub-issues in the order of the board).
 
@@ -1258,7 +1258,7 @@ Self-check (run after every change to this table or to the phase rows; must prin
 
 ## 9. Later Phases
 
-The slices of Phase 3 are in [§6a](#6a-phase-3-finance-and-meals-76-steps) (planning issue [#195](https://github.com/helios57/schulkern/issues/195)), those of phases 4–11 in [§6b](#6b-phases-411-609-steps).
+The slices of Phase 3 are in [§6a](#6a-phase-3-finance-and-meals) (planning issue [#195](https://github.com/helios57/schulkern/issues/195)), those of phases 4–11 in [§6b](#6b-phases-411).
 
 **Before a slice starts:** its boards are drawn ([design/README §6](../design/README.md)), and its journeys have a *Phone* line and `(screens: …)` on every step that shows a screen. That is done for phases 3–11; open are the boards of `UJ-19` in milestone 1D (*Boards to draw*).
 

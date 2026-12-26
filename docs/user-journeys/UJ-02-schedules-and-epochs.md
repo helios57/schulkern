@@ -20,7 +20,7 @@ The same plan is used by `UJ-13`, `UJ-15` and `UJ-16`. Kinds: *T* = *Treffpunkt*
 
 | Offering | Subject | Kind | Window | WS | Teacher | Places |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| *Lernzeit* | – | *Lernzeit* | Mon W1 | – | Lukas Meier | – |
+| *Lernzeit* | – | *Blockzeit* | Mon W1 | – | Lukas Meier | – |
 | *Geschichte: Entdeckungen* | Geschichte | TA | Mon W2 | 1.5 | Petra Lang | – |
 | *Englisch A2* | Englisch | TA | Mon W3 | 1.5 | Daniel Ryser | – |
 | *Mathematik: Prozentrechnen* | Mathematik | TA | Mon W4 | 1.5 | Lukas Meier | – |
