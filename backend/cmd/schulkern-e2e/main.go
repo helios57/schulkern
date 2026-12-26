@@ -379,6 +379,9 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	// session template is kept only when the server shut down cleanly.
 	saved := false
 	defer func() {
+		if err := testfx.ForgetMail(database); err != nil {
+			slog.Error("the mail of the test stays in Mailpit", "error", err.Error())
+		}
 		if saved {
 			return
 		}

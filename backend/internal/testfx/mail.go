@@ -32,7 +32,8 @@ const (
 // a mailer that sends through the real SMTP transport (notify.SMTP) with every
 // recipient tagged by a name unique to this test, and a reader for exactly
 // that mail. Mailpit is never cleared and never read as a whole, so parallel
-// tests do not see each other's mail. The journey harness does the same with
+// tests do not see each other's mail; each test takes its own away at its end
+// (ForgetMail). The journey harness does the same with
 // the database name (cmd/schulkern-e2e/mail.go).
 type Mailbox struct {
 	tag  string
@@ -59,14 +60,45 @@ func NewMailbox(t testing.TB, c clock.Clock) *Mailbox {
 	if _, err := rand.Read(b[:]); err != nil {
 		t.Fatalf("testfx: %v", err)
 	}
+	tag := "t" + hex.EncodeToString(b[:])
+	t.Cleanup(func() {
+		if err := ForgetMail(tag); err != nil {
+			t.Errorf("testfx: %v", err)
+		}
+	})
 	return &Mailbox{
-		tag: "t" + hex.EncodeToString(b[:]),
+		tag: tag,
 		api: api,
 		smtp: &notify.SMTP{
 			Addr: addr, From: Sender, Clock: c, DeliverReserved: true,
 			Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
 		},
 	}
+}
+
+// ForgetMail deletes the mail whose recipients carry a test's own tag, once the test is over; without a Mailpit in the environment there is
+// none. Mailpit answers every request by looking through all it holds, one request at a time: with the 80000 messages of a run left in it,
+// each took a tenth of a second or more, and all tests that send or read mail waited in that line.
+func ForgetMail(tag string) error {
+	api := os.Getenv(EnvMailpitURL)
+	if api == "" {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, api+"/api/v1/search?query="+url.QueryEscape(`to:"+`+tag+`@"`), nil)
+	if err != nil {
+		return err
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("deleting the mail of the test: %w", err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("deleting the mail of the test: %s", res.Status)
+	}
+	return nil
 }
 
 // Address is where Mailpit holds this test's mail to a seed address: "<local>+<tag>@<domain>".

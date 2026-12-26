@@ -52,12 +52,18 @@ func mailpit(t *testing.T) (host, port, api string) {
 }
 
 // tag is unique to one test: it goes into every address the test reads in Mailpit, which is
-// shared and never cleared.
+// shared and never cleared; the test takes its own mail away at its end.
 func tag(t *testing.T) string {
 	t.Helper()
 	var b [6]byte
 	_, _ = rand.Read(b[:])
-	return "t" + hex.EncodeToString(b[:])
+	own := "t" + hex.EncodeToString(b[:])
+	t.Cleanup(func() {
+		if err := testfx.ForgetMail(own); err != nil {
+			t.Error(err)
+		}
+	})
+	return own
 }
 
 // tagged is "<local>+<tag>@<domain>".
