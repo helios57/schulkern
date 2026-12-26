@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import type { GetWeekPlanSettingsResponse, WeekPlanOption } from '../../../gen/schulkern/weekplans/v1/weekplans';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { value } from '../../core/people/labels';
@@ -78,18 +78,20 @@ export class WeekCollection {
   protected readonly busy = signal(false);
   protected readonly problem = signal<I18nKey | undefined>(undefined);
 
-  /** The first list is on its way; one that was read after a change is newer. */
-  private first = true;
+  private latest = 0;
+  /** Only the newest answer counts. */
+  private async read(): Promise<void> {
+    const call = ++this.latest;
+    const list = await this.api.pictures();
+    if (call === this.latest) this.list.set(list);
+  }
 
   constructor() {
     // Not as an act: while the list loads, a picture can be added already.
-    this.api.pictures().then(
-      (list) => this.first && this.list.set(list),
-      (error: unknown) => {
-        console.warn('the collection did not load', error);
-        this.problem.set('weekplans.failed');
-      },
-    );
+    effect(() => {
+      this.api.changes();
+      untracked(() => void this.read().catch(() => this.problem.set('weekplans.failed')));
+    });
   }
 
   private async act(run: () => Promise<unknown>): Promise<void> {
@@ -98,9 +100,7 @@ export class WeekCollection {
     this.problem.set(undefined);
     try {
       await run();
-      const list = await this.api.pictures();
-      this.first = false;
-      this.list.set(list);
+      await this.read();
     } catch (error) {
       console.warn('the collection was not changed', error);
       this.problem.set(pictureProblem(error));

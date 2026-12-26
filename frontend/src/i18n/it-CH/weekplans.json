@@ -178,5 +178,9 @@
   "keep.many": "{n} anni",
   "error.heading": "Dai un titolo a ogni colonna della tabella.",
   "error.tableFilled": "In una tabella c’è già qualcosa che andrebbe perso. Svuota prima i campi o lascia la tabella così grande.",
-  "error.picture": "Un’immagine non esiste più. Toglila e scegline un’altra."
+  "error.picture": "Un’immagine non esiste più. Toglila e scegline un’altra.",
+  "picture.colours": "Questa immagine ha colori da stampa (CMYK). Salvala come normale JPG o PNG (RGB) e caricala di nuovo.",
+  "table.failed": "Non salvato. Le tue parole ci sono ancora. Schulkern riprova appena torna la connessione o quando lasci il campo.",
+  "table.homeless": "Queste parole non sono salvate, perché il loro campo qui non c’è più. Copia quello che ti serve ancora.",
+  "table.homeless.drop": "Non mostrare più"
 }

@@ -6,12 +6,26 @@ const SENT_AS_IS = ['image/png', 'image/jpeg', 'image/webp'];
 /** Thrown when a file cannot become an image the server takes. */
 export class UnusableImageError extends Error {}
 
+/** Whether a picture has at most so many pixels; false for one the browser cannot read. */
+async function within(file: Blob, pixels: number): Promise<boolean> {
+  if (pixels === Infinity) return true;
+  const bitmap = await createImageBitmap(file).catch(() => undefined);
+  const fits = !!bitmap && bitmap.width * bitmap.height <= pixels;
+  bitmap?.close();
+  return fits;
+}
+
 /**
  * The bytes to send for a picked file: a PNG, JPEG or WebP that fits is sent as it is; anything
- * larger (a phone photo), or of a type that is not in asIs, is drawn smaller and sent as JPEG, step by step until it fits.
+ * larger (a phone photo), with more pixels, or of a type that is not in asIs, is drawn smaller and sent as JPEG, step by step until it fits.
  */
-export async function imageBytes(file: Blob, asIs: readonly string[] = SENT_AS_IS): Promise<Uint8Array> {
-  if (asIs.includes(file.type) && file.size <= MAX_IMAGE_BYTES) return new Uint8Array(await file.arrayBuffer());
+export async function imageBytes(
+  file: Blob,
+  asIs: readonly string[] = SENT_AS_IS,
+  pixels = Infinity,
+): Promise<Uint8Array> {
+  if (asIs.includes(file.type) && file.size <= MAX_IMAGE_BYTES && (await within(file, pixels)))
+    return new Uint8Array(await file.arrayBuffer());
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);

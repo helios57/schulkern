@@ -1262,6 +1262,8 @@
   "audit.weekPlan.on": "attivato",
   "audit.weekPlan.off": "disattivato",
   "audit.weekPlanKeep": "Conservare i piani settimanali dopo la partenza: {after} anni, prima: {before}",
+  "audit.weekPlanPicture.added": "Immagine della scuola per i piani settimanali aggiunta: {name}",
+  "audit.weekPlanPicture.removed": "Immagine della scuola per i piani settimanali tolta: {name}",
   "audit.planOverview.on": "Panoramica dei piani d’epoca attivata per il livello {level}",
   "audit.planOverview.off": "Panoramica dei piani d’epoca disattivata per il livello {level}",
   "audit.priority.none": "Precedenza con posti limitati: nessuno",

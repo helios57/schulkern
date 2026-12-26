@@ -368,6 +368,8 @@ test.describe('UJ-16 the week plans', () => {
     await expect(office.getByTestId('weekplans.pictures.item')).toContainText('Buch');
     await expect(office.getByTestId('weekplan.picture')).toBeVisible();
     await shot('UJ-16.S108', 'WeekTaskLevels', office);
+    await office.goto('/audit');
+    await expect(office.getByText('Bild der Schule für die Wochenpläne hinzugefügt: Buch')).toBeVisible();
 
     await useSession(page, 'lukas');
     await page.goto('/week-plans');

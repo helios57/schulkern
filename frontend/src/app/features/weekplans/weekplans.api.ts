@@ -22,6 +22,7 @@ import { UnusableImageError, imageBytes } from '../../core/feedback/image';
 import type { I18nKey } from '../../core/i18n/i18n';
 import { pdfOf } from '../../core/lists/lists.api';
 import { Commands } from '../../core/rpc/attempt';
+import { injectConnects } from '../../core/rpc/connects';
 import { EventStream } from '../../core/rpc/events';
 
 const CHANGED = 'schulkern.weekplans.v1.WeekPlansChanged';
@@ -32,10 +33,14 @@ const view = Role.ROLE_UNSPECIFIED;
 /** What the server refused, by its word; '' for a lost connection. */
 export const reasonOf = (error: unknown): string => (error instanceof GrpcError ? error.message : '');
 
+/** A picture with more pixels is made smaller before it is sent, also where the file is small: the server opens none that takes too much of its memory. */
+const MAX_PIXELS = 2_000_000;
+
 /** Why a picture was not added. */
 export function pictureProblem(error: unknown): I18nKey {
   const reason = reasonOf(error);
   if (error instanceof UnusableImageError || reason === 'data') return 'weekplans.picture.unusable';
+  if (reason === 'colours') return 'weekplans.picture.colours';
   if (reason === 'too_many') return 'weekplans.picture.many';
   return reason === 'full' ? 'weekplans.picture.full' : 'weekplans.error.save';
 }
@@ -61,6 +66,8 @@ export class WeekPlansApi {
   /** Apart from the others: a choice is saved while a form waits for its answer. */
   private readonly choices = new Commands();
   readonly changes = signal(0);
+  /** Moves each time the connection is there again. */
+  readonly connects = injectConnects();
 
   constructor() {
     const events = inject(EventStream, { optional: true });
@@ -169,7 +176,7 @@ export class WeekPlansApi {
 
   /** A large photo is drawn smaller first; with a name the picture is for the collection of the school. */
   async addPicture(file: File, name = ''): Promise<string> {
-    const data = await imageBytes(file, ['image/png', 'image/jpeg']);
+    const data = await imageBytes(file, ['image/png', 'image/jpeg'], MAX_PIXELS);
     const answer = await this.commands.send('addWeekPlanPicture', { name, data, school: name !== '' }, (request) =>
       this.transport.request(this.rpc, this.rpc.methods.addWeekPlanPicture, request),
     );

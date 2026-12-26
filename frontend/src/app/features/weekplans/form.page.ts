@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import type {
   WeekPlanOption,
@@ -121,10 +121,17 @@ export class WeekPlanFormPage {
       dirty: () => !!this.draft() && saysOf(this.draft()!) !== this.before,
       discard: () => this.draft.set(undefined),
     });
-    this.api.pictures().then(
-      (list) => this.collection.set(list),
-      (error: unknown) => console.warn('the pictures of the school did not load', error),
-    );
+    let latest = 0;
+    effect(() => {
+      this.api.changes(); // the collection follows live; what she typed stays
+      const call = ++latest;
+      untracked(() =>
+        this.api.pictures().then(
+          (list) => call === latest && this.collection.set(list),
+          (error: unknown) => console.warn('the pictures of the school did not load', error),
+        ),
+      );
+    });
     void this.load().catch((error: unknown) => {
       console.warn('the form of the week plan did not load', error);
       this.failed.set(REFUSED[reasonOf(error)] ?? 'weekplans.failed');

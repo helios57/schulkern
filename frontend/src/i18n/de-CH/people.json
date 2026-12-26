@@ -1262,6 +1262,8 @@
   "audit.weekPlan.on": "eingeschaltet",
   "audit.weekPlan.off": "ausgeschaltet",
   "audit.weekPlanKeep": "Wochenpläne nach dem Austritt behalten: {after} Jahre, vorher: {before}",
+  "audit.weekPlanPicture.added": "Bild der Schule für die Wochenpläne hinzugefügt: {name}",
+  "audit.weekPlanPicture.removed": "Bild der Schule für die Wochenpläne entfernt: {name}",
   "audit.planOverview.on": "Übersicht der Epochenpläne für die Stufe {level} eingeschaltet",
   "audit.planOverview.off": "Übersicht der Epochenpläne für die Stufe {level} ausgeschaltet",
   "audit.priority.none": "Vortritt bei beschränkten Plätzen: niemand",

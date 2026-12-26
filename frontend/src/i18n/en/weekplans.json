@@ -178,5 +178,9 @@
   "keep.many": "{n} years",
   "error.heading": "Give every column of the table a title.",
   "error.tableFilled": "Something in a table would be lost. Empty its cells first, or keep the table as large as it is.",
-  "error.picture": "A picture is not there any more. Remove it and choose another one."
+  "error.picture": "A picture is not there any more. Remove it and choose another one.",
+  "picture.colours": "This picture has printing colours (CMYK). Save it as a normal JPG or PNG (RGB) and upload it again.",
+  "table.failed": "Not saved. Your words are still here. Schulkern tries again as soon as the connection is back or when you leave the field.",
+  "table.homeless": "These words are not saved, because their field is not here any more. Copy what you still need.",
+  "table.homeless.drop": "Do not show any more"
 }

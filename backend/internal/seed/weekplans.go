@@ -33,7 +33,7 @@ func WriteDemoWeekPlans(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, 
 		}
 		shown := map[string]string{}
 		for name, dark := range weekPlanPictures {
-			drawn, err := demoPicture(dark)
+			drawn, err := demoPicture(ctx, dark)
 			if err != nil {
 				return err
 			}
@@ -131,7 +131,7 @@ var weekPlanPictures = map[string][][4]int{
 }
 
 // demoPicture draws the frames of a picture.
-func demoPicture(dark [][4]int) (pictures.Drawn, error) {
+func demoPicture(ctx context.Context, dark [][4]int) (pictures.Drawn, error) {
 	img := image.NewRGBA(image.Rect(0, 0, 480, 360))
 	draw.Draw(img, img.Bounds(), image.NewUniform(color.White), image.Point{}, draw.Src)
 	for _, x := range dark {
@@ -145,5 +145,5 @@ func demoPicture(dark [][4]int) (pictures.Drawn, error) {
 	if err := png.Encode(&file, img); err != nil {
 		return pictures.Drawn{}, err
 	}
-	return pictures.Redraw(file.Bytes(), weekplans.PictureSide)
+	return pictures.Redraw(ctx, file.Bytes(), weekplans.PictureSide)
 }

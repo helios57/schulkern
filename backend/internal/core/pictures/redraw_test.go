@@ -2,12 +2,15 @@ package pictures_test
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"image"
 	"image/color"
 	"image/gif"
 	"image/jpeg"
 	"image/png"
+	"os"
+	"runtime"
 	"testing"
 
 	"github.com/helios57/schulkern/backend/internal/core/pictures"
@@ -39,7 +42,7 @@ func TestRedraw_uprightAndWithoutNotes(t *testing.T) {
 	// Where the red quarter stands once the picture is upright: left or right, top or bottom.
 	want := map[byte][2]bool{1: {true, true}, 2: {false, true}, 3: {false, false}, 4: {true, false}, 5: {true, true}, 6: {false, true}, 7: {false, false}, 8: {true, false}}
 	for turned, at := range want {
-		got, err := pictures.Redraw(corner(t, turned), 100)
+		got, err := pictures.Redraw(t.Context(), corner(t, turned), 100)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -80,7 +83,7 @@ func TestRedraw_smallerOnWhiteAndNothingElse(t *testing.T) {
 	if err := png.Encode(&clear, image.NewNRGBA(image.Rect(0, 0, 300, 100))); err != nil {
 		t.Fatal(err)
 	}
-	got, err := pictures.Redraw(clear.Bytes(), 60)
+	got, err := pictures.Redraw(t.Context(), clear.Bytes(), 60)
 	if err != nil || got.Width != 60 || got.Height != 20 {
 		t.Fatalf("%v: %d by %d", err, got.Width, got.Height)
 	}
@@ -99,8 +102,64 @@ func TestRedraw_smallerOnWhiteAndNothingElse(t *testing.T) {
 		t.Fatal(err)
 	}
 	for what, file := range map[string][]byte{"a GIF": moving.Bytes(), "nothing": nil, "half a picture": clear.Bytes()[:clear.Len()/2], "more than 12 million pixels": huge.Bytes()} {
-		if _, err := pictures.Redraw(file, 60); !errors.Is(err, pictures.ErrPicture) {
+		if _, err := pictures.Redraw(t.Context(), file, 60); !errors.Is(err, pictures.ErrPicture) {
 			t.Errorf("%s: %v", what, err)
 		}
+	}
+}
+
+func testFile(t *testing.T, name string) []byte {
+	t.Helper()
+	file, err := os.ReadFile("testdata/" + name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return file
+}
+
+// A progressive JPEG opens, one in CMYK is refused by name. What would take the memory of the server is refused before it is opened: a progressive
+// JPEG of 2000 by 2000 pixels, a few KB as a file, takes 77 MB (one that is not progressive 28 MB, which is allowed), a PNG of 3000 by 3000 with 16 bits a
+// colour 72 MB.
+func TestRedraw_whatWouldTakeTheMemoryIsNotOpened(t *testing.T) {
+	got, err := pictures.Redraw(t.Context(), testFile(t, "progressive.jpg"), 100)
+	if err != nil || got.Width != 64 || got.Height != 48 {
+		t.Errorf("a progressive one: %v, %d by %d", err, got.Width, got.Height)
+	}
+	for _, name := range []string{"cmyk.jpg", "cmyk-progressive.jpg"} {
+		if _, err := pictures.Redraw(t.Context(), testFile(t, name), 100); !errors.Is(err, pictures.ErrColours) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	var deep bytes.Buffer
+	if err := png.Encode(&deep, image.NewNRGBA64(image.Rect(0, 0, 3000, 3000))); err != nil {
+		t.Fatal(err)
+	}
+	for what, file := range map[string][]byte{"progressive": testFile(t, "progressive-large.jpg"), "16 bits": deep.Bytes()} {
+		var before, after runtime.MemStats
+		runtime.ReadMemStats(&before)
+		_, err := pictures.Redraw(t.Context(), file, 800)
+		runtime.ReadMemStats(&after)
+		if took := after.TotalAlloc - before.TotalAlloc; !errors.Is(err, pictures.ErrPicture) || took > 4<<20 {
+			t.Errorf("%s: %v, %d bytes taken", what, err, took)
+		}
+	}
+}
+
+// Whoever waits for another picture stops with her call.
+func TestRedraw_waitsNoLongerThanTheCall(t *testing.T) {
+	free := pictures.Hold()
+	ctx, stop := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() {
+		_, err := pictures.Redraw(ctx, testFile(t, "progressive.jpg"), 100)
+		done <- err
+	}()
+	stop()
+	if err := <-done; !errors.Is(err, context.Canceled) {
+		t.Errorf("a call that has ended: %v", err)
+	}
+	free()
+	if _, err := pictures.Redraw(t.Context(), testFile(t, "progressive.jpg"), 100); err != nil {
+		t.Errorf("the next one: %v", err)
 	}
 }

@@ -178,5 +178,9 @@
   "keep.many": "{n} Jahre",
   "error.heading": "Gib jeder Spalte der Tabelle einen Titel.",
   "error.tableFilled": "In einer Tabelle steht schon etwas, das so verloren ginge. Leere zuerst die Felder oder lass die Tabelle so gross.",
-  "error.picture": "Ein Bild gibt es nicht mehr. Entferne es und wähle ein anderes."
+  "error.picture": "Ein Bild gibt es nicht mehr. Entferne es und wähle ein anderes.",
+  "picture.colours": "Dieses Bild hat Druckfarben (CMYK). Speichere es als normales JPG oder PNG (RGB) und lade es nochmals hoch.",
+  "table.failed": "Nicht gespeichert. Deine Worte stehen noch da. Schulkern versucht es nochmals, sobald die Verbindung zurück ist oder wenn du das Feld verlässt.",
+  "table.homeless": "Diese Worte sind nicht gespeichert, denn ihr Feld gibt es hier nicht mehr. Kopiere, was du noch brauchst.",
+  "table.homeless.drop": "Nicht mehr zeigen"
 }

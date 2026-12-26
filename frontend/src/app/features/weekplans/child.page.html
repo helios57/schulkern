@@ -54,6 +54,19 @@
     (closed)="printing.set(false)"
   />
 }
+@if (drafts.homeless().length > 0) {
+  <section class="sk-card sk-vstack" role="alert" data-e2e="weekplan.homeless">
+    <p class="sk-m0">{{ i18n.t('weekplans.table.homeless') }}</p>
+    <ul class="sk-m0">
+      @for (t of drafts.homeless(); track $index) {
+        <li class="sk-wrap-anywhere" data-e2e="weekplan.homeless.text">{{ t.label }}: {{ t.text }}</li>
+      }
+    </ul>
+    <button skButton class="sk-self-start" (click)="drafts.forget(drafts.homeless())" data-e2e="weekplan.homeless.drop">
+      {{ i18n.t('weekplans.table.homeless.drop') }}
+    </button>
+  </section>
+}
 @if (data()?.deletedOn; as day) {
   <p class="sk-row sk-row--info sk-m0" data-e2e="weekplan.deletedOn">
     {{ i18n.t('weekplans.deletedOn', { date: date(day) }) }}
@@ -240,13 +253,7 @@
                     />
                   }
                   @if (t.table; as table) {
-                    <sk-week-table
-                      [task]="t.id"
-                      [label]="t.text"
-                      [table]="table"
-                      [canFill]="data()!.canTick"
-                      (saved)="load()"
-                    />
+                    <sk-week-table [task]="t.id" [label]="t.text" [table]="table" [canFill]="data()!.canTick" />
                   }
                   @if (t.goal || t.material || t.link) {
                     <dl class="sk-kv sk-wp-more" data-e2e="weekplan.more">

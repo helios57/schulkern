@@ -22,6 +22,7 @@ import { MAX_TEXT } from './draft';
 import { WeekPicture } from './picture';
 import { WeekPrint } from './print-card';
 import { ReflectionCard } from './reflection-card';
+import { TableDrafts } from './table-drafts';
 import { WeekTable } from './task-table';
 import { WeekPlansApi, reasonOf } from './weekplans.api';
 
@@ -53,7 +54,7 @@ function changed(plan: WeekPlan, taskId: string, change: (t: WeekPlanTask) => We
     WeekTable,
   ],
   templateUrl: './child.page.html',
-  providers: [Leave],
+  providers: [Leave, TableDrafts],
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -111,7 +112,20 @@ export class WeekPlanChildPage {
     return { done: tasks.filter((t) => t.done).length, n: tasks.length };
   });
 
+  protected readonly drafts = inject(TableDrafts);
+
   constructor() {
+    this.drafts.after = () => this.load();
+    this.leave.watch({ dirty: this.drafts.dirty, discard: () => this.drafts.forget() });
+    // Back again: the plan as it is now first, then what could not be saved meanwhile.
+    let seen = this.api.connects();
+    effect(() => {
+      const now = this.api.connects();
+      if (now === seen) return;
+      seen = now;
+      this.drafts.connected();
+      untracked(() => void this.load());
+    });
     effect(() => {
       this.api.changes();
       this.asked();
@@ -137,6 +151,7 @@ export class WeekPlanChildPage {
       const answer = await this.api.child(this.asked(), this.planId());
       if (call !== this.latest || this.ticking > 0) return;
       this.data.set(answer);
+      this.drafts.read(answer.plan, answer.canTick);
       this.failed.set(false);
       this.denied.set(false);
     } catch (error) {

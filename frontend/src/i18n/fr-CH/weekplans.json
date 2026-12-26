@@ -178,5 +178,9 @@
   "keep.many": "{n} ans",
   "error.heading": "Donne un titre à chaque colonne du tableau.",
   "error.tableFilled": "Un tableau contient déjà quelque chose qui serait perdu. Vide d’abord les champs ou garde la taille du tableau.",
-  "error.picture": "Une image n’existe plus. Retire-la et choisis-en une autre."
+  "error.picture": "Une image n’existe plus. Retire-la et choisis-en une autre.",
+  "picture.colours": "Cette image a des couleurs d’imprimerie (CMYK). Enregistre-la en JPG ou PNG normal (RVB) et ajoute-la de nouveau.",
+  "table.failed": "Pas enregistré. Tes mots sont encore là. Schulkern réessaie dès que la connexion est rétablie ou quand tu quittes le champ.",
+  "table.homeless": "Ces mots ne sont pas enregistrés, car leur champ n’existe plus ici. Copie ce dont tu as encore besoin.",
+  "table.homeless.drop": "Ne plus afficher"
 }

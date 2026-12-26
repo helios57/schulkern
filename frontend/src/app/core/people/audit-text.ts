@@ -970,6 +970,11 @@ export class AuditText {
       };
       return this.i18n.t('people.audit.weekPlan', { level, before: shown(entry.before), after: shown(entry.after) });
     }
+    // Issue 518: a picture added to the collection of the school (before is empty) or taken out of it.
+    if (entry.field === 'week_plan_picture')
+      return entry.after
+        ? this.i18n.t('people.audit.weekPlanPicture.added', { name: entry.after })
+        : this.i18n.t('people.audit.weekPlanPicture.removed', { name: entry.before });
     // Issue 518: how many years the week plans of a child who has left stay.
     if (entry.field === 'week_plan_keep_years')
       return this.i18n.t('people.audit.weekPlanKeep', { before: entry.before, after: entry.after });

@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"io"
 	"slices"
 	"strconv"
 	"strings"
@@ -97,7 +98,9 @@ func (t Table) Render() ([]byte, error) {
 	for i := range logos {
 		logos[i] = t.Letterhead.Logo
 	}
-	return assemble(pages, logos, make([][]*Picture, len(pages)), About{}), nil
+	var out bytes.Buffer
+	err = assemble(&out, pages, logos, make([][]*Picture, len(pages)), About{})
+	return out.Bytes(), err
 }
 
 // Pages returns the table's pages without the footer, to be put into a document with other pages (Compose).
@@ -277,16 +280,32 @@ func Width(s string, size float64) float64 {
 	return float64(units) * size / 1000
 }
 
+// counted knows how much was written, and keeps the first error: nothing is written after it.
+type counted struct {
+	w   io.Writer
+	n   int
+	err error
+}
+
+func (c *counted) Write(b []byte) (int, error) {
+	if c.err != nil {
+		return 0, c.err
+	}
+	n, err := c.w.Write(b)
+	c.n, c.err = c.n+n, err
+	return n, err
+}
+
 // assemble writes the document: catalog, pages, the two fonts, then each page and its content, and at the end the logo (nil
 // for none) and what else the pages show (shown, by page).
-func assemble(pages []*bytes.Buffer, logos []image.Image, shown [][]*Picture, about About) []byte {
-	var out bytes.Buffer
+func assemble(w io.Writer, pages []*bytes.Buffer, logos []image.Image, shown [][]*Picture, about About) error {
+	out := &counted{w: w}
 	var offsets []int
 	obj := func(body string) {
-		offsets = append(offsets, out.Len())
-		fmt.Fprintf(&out, "%d 0 obj\n%s\nendobj\n", len(offsets), body)
+		offsets = append(offsets, out.n)
+		fmt.Fprintf(out, "%d 0 obj\n%s\nendobj\n", len(offsets), body)
 	}
-	out.WriteString("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+	_, _ = io.WriteString(out, "%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
 	kids := make([]string, len(pages))
 	for i := range pages {
 		kids[i] = strconv.Itoa(5+2*i) + " 0 R"
@@ -356,20 +375,24 @@ func assemble(pages []*bytes.Buffer, logos []image.Image, shown [][]*Picture, ab
 		}
 	}
 	for _, x := range other {
-		obj(x.object())
+		file, err := x.object()
+		if err != nil {
+			return err
+		}
+		obj(file)
 	}
 	info := ""
 	if about.Title != "" {
 		obj("<< /Title " + utf16(compose(about.Title)) + " >>")
 		info = fmt.Sprintf(" /Info %d 0 R", len(offsets))
 	}
-	xref := out.Len()
-	fmt.Fprintf(&out, "xref\n0 %d\n0000000000 65535 f \n", len(offsets)+1)
+	xref := out.n
+	fmt.Fprintf(out, "xref\n0 %d\n0000000000 65535 f \n", len(offsets)+1)
 	for _, o := range offsets {
-		fmt.Fprintf(&out, "%010d 00000 n \n", o)
+		fmt.Fprintf(out, "%010d 00000 n \n", o)
 	}
-	fmt.Fprintf(&out, "trailer\n<< /Size %d /Root 1 0 R%s >>\nstartxref\n%d\n%%%%EOF\n", len(offsets)+1, info, xref)
-	return out.Bytes()
+	fmt.Fprintf(out, "trailer\n<< /Size %d /Root 1 0 R%s >>\nstartxref\n%d\n%%%%EOF\n", len(offsets)+1, info, xref)
+	return out.err
 }
 
 // escape protects the delimiters of a PDF string.

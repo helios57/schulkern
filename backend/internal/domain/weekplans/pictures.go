@@ -11,9 +11,11 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/command"
+	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/pictures"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	weekplansv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/weekplans/v1"
@@ -47,38 +49,73 @@ func (s *Service) AddWeekPlanPicture(ctx context.Context, req *weekplansv1.AddWe
 	if len(req.GetData()) > maxFile {
 		return nil, command.Invalid("data")
 	}
-	drawn, err := pictures.Redraw(req.GetData(), PictureSide)
-	if err != nil {
+	// Who may not add one makes the server open none.
+	if err := s.run.Read(ctx, "asking who adds a picture", func(tx pgx.Tx, now time.Time) error { return s.adds(ctx, tx, now, p, req.GetSchool()) }); err != nil {
+		return nil, err
+	}
+	drawn, err := pictures.Redraw(ctx, req.GetData(), PictureSide)
+	switch {
+	case errors.Is(err, pictures.ErrPicture):
 		return nil, command.Invalid("data")
+	case errors.Is(err, pictures.ErrColours):
+		return nil, command.Invalid("colours")
+	case err != nil:
+		return nil, s.run.Done("drawing a picture anew", err)
 	}
 	out := &weekplansv1.AddWeekPlanPictureResponse{}
 	if err := s.run.Change(ctx, p, req.GetIdempotencyKey(), "AddWeekPlanPicture", out, func(tx pgx.Tx, now time.Time) error {
-		if !p.Roles.Has(authz.RoleSchoolAdmin) {
-			mine, err := s.sights(ctx, tx, now, p)
-			if err != nil {
-				return err
-			}
-			if !slices.ContainsFunc(mine, makes) {
-				return errDenied
-			}
-		}
-		var waiting int
-		if err := tx.QueryRow(ctx, `
-			SELECT count(*) FROM week_plan_pictures p WHERE NOT p.school AND p.uploaded_by = $1::uuid
-			  AND NOT EXISTS (SELECT 1 FROM week_plan_tasks t WHERE t.picture_id = p.picture_id)`, p.UserID).Scan(&waiting); err != nil {
+		if err := s.adds(ctx, tx, now, p, req.GetSchool()); err != nil {
 			return err
-		}
-		if waiting >= maxWaiting && !req.GetSchool() {
-			return command.Refused("too_many")
 		}
 		if out.PictureId, err = StorePicture(ctx, tx, s.blobs, now, p.UserID, name, req.GetSchool(), drawn); errors.Is(err, blob.ErrFull) {
 			return status.Error(codes.ResourceExhausted, "full")
 		}
-		return err
+		if err != nil || !req.GetSchool() {
+			return err
+		}
+		return collectionChanged(ctx, tx, now, p, out.PictureId, "", name)
 	}); err != nil {
 		return nil, err
 	}
 	return out, nil
+}
+
+// adds refuses whoever makes the plans of nobody, and a person with many pictures that stand in no task.
+func (s *Service) adds(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, school bool) error {
+	if !p.Roles.Has(authz.RoleSchoolAdmin) {
+		mine, err := s.sights(ctx, tx, now, p)
+		if err != nil {
+			return err
+		}
+		if !slices.ContainsFunc(mine, makes) {
+			return errDenied
+		}
+	}
+	if school {
+		return nil
+	}
+	var waiting int
+	if err := tx.QueryRow(ctx, `
+		SELECT count(*) FROM week_plan_pictures p WHERE NOT p.school AND p.uploaded_by = $1::uuid
+		  AND NOT EXISTS (SELECT 1 FROM week_plan_tasks t WHERE t.picture_id = p.picture_id)`, p.UserID).Scan(&waiting); err != nil {
+		return err
+	}
+	if waiting >= maxWaiting {
+		return command.Refused("too_many")
+	}
+	return nil
+}
+
+// PictureField is the field of the audit row of a picture added to or taken out of the collection (action SETTINGS_CHANGED): its name after or before.
+const PictureField = "week_plan_picture"
+
+// collectionChanged writes the audit row of a change of the collection and tells the open pages, by ids alone.
+func collectionChanged(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, pictureID, before, after string) error {
+	if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged, SubjectKind: audit.KindSchool, SubjectID: audit.SchoolID,
+		Field: PictureField, Before: before, After: after}); err != nil {
+		return err
+	}
+	return tell(ctx, tx, now, &weekplansv1.WeekPlansChanged{}, pictureID, events.ScopeSchool)
 }
 
 // StorePicture stores a drawn picture with its row and returns its id; also for the demo (internal/seed).
@@ -187,12 +224,16 @@ func (s *Settings) RemoveWeekPlanPicture(ctx context.Context, req *weekplansv1.R
 		return nil, command.Invalid("picture_id")
 	}
 	out := &weekplansv1.RemoveWeekPlanPictureResponse{}
-	if err := s.run.Change(ctx, p, req.GetIdempotencyKey(), "RemoveWeekPlanPicture", out, func(tx pgx.Tx, _ time.Time) error {
-		tag, err := tx.Exec(ctx, `UPDATE week_plan_pictures SET school = false WHERE picture_id = $1::uuid AND school`, req.GetPictureId())
-		if err == nil && tag.RowsAffected() == 0 {
+	if err := s.run.Change(ctx, p, req.GetIdempotencyKey(), "RemoveWeekPlanPicture", out, func(tx pgx.Tx, now time.Time) error {
+		var name string
+		err := tx.QueryRow(ctx, `UPDATE week_plan_pictures SET school = false WHERE picture_id = $1::uuid AND school RETURNING name`, req.GetPictureId()).Scan(&name)
+		if errors.Is(err, pgx.ErrNoRows) {
 			return command.Missing("picture")
 		}
-		return err
+		if err != nil {
+			return err
+		}
+		return collectionChanged(ctx, tx, now, p, req.GetPictureId(), name, "")
 	}); err != nil {
 		return nil, err
 	}

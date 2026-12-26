@@ -1,28 +1,12 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  input,
-  output,
-  signal,
-  untracked,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import type { WeekPlanTable } from '../../../gen/schulkern/weekplans/v1/weekplans';
 import { I18n } from '../../core/i18n/i18n';
-import { Leave } from '../../core/leave';
 import { value } from '../../core/people/labels';
-import { WeekPlansApi } from './weekplans.api';
-
-interface Typed {
-  readonly text: string;
-  readonly state: 'typed' | 'saving' | 'saved' | 'failed';
-}
+import { TableDrafts, cellOf } from './table-drafts';
 
 /**
  * The small table of a task (board WeekTaskPlan; REQ-CUST-ACAD-097; UJ-15.S92): each cell is saved when it is left. What is typed stays until the answer of
- * the server has it, so a live change takes no word away, and a cell that was not saved says so and keeps its words.
+ * the server has it, so a live change takes no word away, and a cell that was not saved says so and is saved when it is left again (TableDrafts).
  */
 @Component({
   selector: 'sk-week-table',
@@ -39,7 +23,7 @@ interface Typed {
         <tbody>
           @for (line of lines(); track $index) {
             <tr>
-              @for (cell of line; track cell.at) {
+              @for (cell of line; track cell.position) {
                 <td>
                   @if (canFill()) {
                     <input
@@ -50,8 +34,8 @@ interface Typed {
                       [attr.aria-label]="i18n.t('weekplans.table.cell', { column: cell.column, n: cell.line })"
                       [attr.aria-invalid]="cell.failed ? 'true' : null"
                       [value]="cell.text"
-                      (input)="type(cell.at, value($event))"
-                      (change)="save(cell.at)"
+                      (input)="drafts.type(cell, label(), value($event))"
+                      (blur)="drafts.save(cell)"
                       data-e2e="weekplan.cell"
                     />
                   } @else {
@@ -64,8 +48,8 @@ interface Typed {
         </tbody>
       </table>
     </div>
-    @if (failed()) {
-      <p class="sk-error sk-m0" role="alert" data-e2e="weekplan.cell.failed">{{ i18n.t('weekplans.error.save') }}</p>
+    @if (drafts.failedIn(task())) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="weekplan.cell.failed">{{ i18n.t('weekplans.table.failed') }}</p>
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,62 +59,17 @@ export class WeekTable {
   readonly label = input.required<string>();
   readonly table = input.required<WeekPlanTable>();
   readonly canFill = input(false);
-  readonly saved = output<void>();
   protected readonly i18n = inject(I18n);
-  private readonly api = inject(WeekPlansApi);
+  protected readonly drafts = inject(TableDrafts);
   protected readonly value = value;
-  private readonly typed = signal<ReadonlyMap<number, Typed>>(new Map());
-  protected readonly failed = computed(() => [...this.typed().values()].some((t) => t.state === 'failed'));
-  protected readonly lines = computed(() => {
-    const { columns, rows, cells } = this.table();
-    return Array.from({ length: rows }, (_, line) =>
-      columns.map((column, i) => {
-        const at = line * columns.length + i;
-        const typed = this.typed().get(at);
-        return { at, column, line: line + 1, text: typed?.text ?? cells[at] ?? '', failed: typed?.state === 'failed' };
+  protected readonly lines = computed(() =>
+    Array.from({ length: this.table().rows }, (_, i) =>
+      this.table().columns.map((column, k) => {
+        const cell = { task: this.task(), line: i + 1, position: k + 1 };
+        const typed = this.canFill() ? this.drafts.at(cell) : undefined;
+        const text = typed?.text ?? cellOf(this.table(), cell.line, cell.position) ?? '';
+        return { ...cell, column, text, failed: typed?.state === 'failed' };
       }),
-    );
-  });
-
-  constructor() {
-    // The server's words take over where they are what was saved, or where nothing is under way.
-    effect(() => {
-      const { cells } = this.table();
-      untracked(() => {
-        const left = [...this.typed()].filter(
-          ([at, t]) => t.state !== 'saved' && !(t.state === 'saving' && cells[at] === t.text),
-        );
-        if (left.length < this.typed().size) this.typed.set(new Map(left));
-      });
-    });
-    inject(Leave).watch({
-      dirty: () => [...this.typed().values()].some((t) => t.state === 'typed' || t.state === 'failed'),
-      discard: () => this.typed.set(new Map()),
-    });
-  }
-
-  private put(at: number, text: string, state: Typed['state']): void {
-    this.typed.update((m) => new Map(m).set(at, { text, state }));
-  }
-
-  protected type(at: number, text: string): void {
-    this.put(at, text, 'typed');
-  }
-
-  protected async save(at: number): Promise<void> {
-    const text = this.typed().get(at)?.text;
-    if (text === undefined) return;
-    this.put(at, text, 'saving');
-    const n = this.table().columns.length;
-    // Only what is still the same: a word typed meanwhile waits for its own save.
-    const end = (state: Typed['state']) => this.typed().get(at)?.text === text && this.put(at, text, state);
-    try {
-      await this.api.fill(this.task(), Math.floor(at / n) + 1, (at % n) + 1, text);
-      end('saved');
-      this.saved.emit();
-    } catch (error) {
-      console.warn('the cell was not saved', error);
-      end('failed');
-    }
-  }
+    ),
+  );
 }

@@ -91979,7 +91979,7 @@
     },
     "/api/v1/schulkern.weekplans.v1.WeekPlanService/AddWeekPlanPicture": {
       "post": {
-        "description": "Adds a picture, drawn anew and without what a camera wrote into it: for the tasks of the caller, or for the collection of the school (the school admin alone, with a name). INVALID_ARGUMENT \"idempotency_key\", \"name\" or \"data\" (no JPEG or PNG, or too large); PERMISSION_DENIED \"school\" for the collection, or \"student\" for whoever makes the plans of nobody; FAILED_PRECONDITION \"too_many\" while many of hers belong to no task; RESOURCE_EXHAUSTED \"full\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Week plan\" of PROFILES §3); browser only: a key never calls it. Only while the feature weekplans is on; otherwise UNIMPLEMENTED.",
+        "description": "Adds a picture, drawn anew and without what a camera wrote into it: for the tasks of the caller, or for the collection of the school (the school admin alone, with a name). INVALID_ARGUMENT \"idempotency_key\", \"name\", \"data\" (no JPEG or PNG, or too large) or \"colours\" (a JPEG in CMYK); PERMISSION_DENIED \"school\" for the collection, or \"student\" for whoever makes the plans of nobody; FAILED_PRECONDITION \"too_many\" while many of hers belong to no task; RESOURCE_EXHAUSTED \"full\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Week plan\" of PROFILES §3); browser only: a key never calls it. Only while the feature weekplans is on; otherwise UNIMPLEMENTED.",
         "operationId": "WeekPlanService_AddWeekPlanPicture",
         "parameters": [
           {
@@ -92055,6 +92055,7 @@
           "idempotency_key",
           "name",
           "data",
+          "colours",
           "school",
           "student",
           "too_many",

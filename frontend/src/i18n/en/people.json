@@ -1262,6 +1262,8 @@
   "audit.weekPlan.on": "on",
   "audit.weekPlan.off": "off",
   "audit.weekPlanKeep": "Keep the week plans after a child has left: {after} years, before: {before}",
+  "audit.weekPlanPicture.added": "Picture of the school for the week plans added: {name}",
+  "audit.weekPlanPicture.removed": "Picture of the school for the week plans removed: {name}",
   "audit.planOverview.on": "Overview of the epoch plans switched on for the level {level}",
   "audit.planOverview.off": "Overview of the epoch plans switched off for the level {level}",
   "audit.priority.none": "Priority when places are limited: nobody",

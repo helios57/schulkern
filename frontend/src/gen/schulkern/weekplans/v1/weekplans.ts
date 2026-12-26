@@ -8478,7 +8478,7 @@ export const WeekPlanServiceDefinition = {
     },
     /**
      * Adds a picture, drawn anew and without what a camera wrote into it: for the tasks of the caller, or for the collection of the school (the school admin
-     * alone, with a name). INVALID_ARGUMENT "idempotency_key", "name" or "data" (no JPEG or PNG, or too large); PERMISSION_DENIED "school" for the collection, or
+     * alone, with a name). INVALID_ARGUMENT "idempotency_key", "name", "data" (no JPEG or PNG, or too large) or "colours" (a JPEG in CMYK); PERMISSION_DENIED "school" for the collection, or
      * "student" for whoever makes the plans of nobody; FAILED_PRECONDITION "too_many" while many of hers belong to no task; RESOURCE_EXHAUSTED "full".
      */
     addWeekPlanPicture: {
@@ -8513,7 +8513,8 @@ export const WeekPlanServiceDefinition = {
     /**
      * Prints plans as a PDF, one child after the other: large with one plan to a page and its pictures, compact with two weeks to a page. For everybody who reads
      * the plans; an empty form is for whoever makes them. A hidden look back is printed for nobody, and nothing says so. INVALID_ARGUMENT "plan_ids",
-     * "student_ids" (more than 100, one twice or none) or "paper"; PERMISSION_DENIED "student"; NOT_FOUND "plan".
+     * "student_ids" (more than 100, one twice or none) or "paper"; PERMISSION_DENIED "student"; NOT_FOUND "plan"; DEADLINE_EXCEEDED for a file that
+     * is not taken within two minutes.
      */
     printWeekPlans: {
       name: "PrintWeekPlans",

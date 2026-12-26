@@ -32,13 +32,14 @@ type Service struct {
 	keys   *crypto.Keys
 	people *people.Hooks
 	blobs  *blob.Store
-	// printing lets few files be made at a time: each holds its pictures in memory.
-	printing chan struct{}
+	// printing lets one file be made and sent at a time; sendWithin is how long its reader has.
+	printing   chan struct{}
+	sendWithin time.Duration
 }
 
 // NewService returns the service. hooks may be nil: no child has a goal then.
 func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, keys *crypto.Keys, hooks *people.Hooks, blobs *blob.Store) *Service {
-	return &Service{run: command.Runner{Feature: Name, Pool: pool, Clock: c, Log: log}, keys: keys, people: hooks, blobs: blobs, printing: make(chan struct{}, 2)}
+	return &Service{run: command.Runner{Feature: Name, Pool: pool, Clock: c, Log: log}, keys: keys, people: hooks, blobs: blobs, printing: make(chan struct{}, 1), sendWithin: sendWithin}
 }
 
 // aad binds a look back to its child and its plan.
@@ -240,7 +241,7 @@ func (s *Service) GetWeekPlans(ctx context.Context, req *weekplansv1.GetWeekPlan
 			}
 			out.DeletedOn = command.WireDay(goneOn(x.gone, years))
 		}
-		out.StudentId, out.Name = x.ID, people.ShortNames([]people.ListedStudent{x.ListedStudent})[x.ID]
+		out.StudentId, out.Name = x.ID, x.short
 		out.CanEdit, out.CanTick, out.CanAdd = x.makes && x.levelOn, x.ticks() && x.levelOn, x.own && x.levelOn
 		out.CanReflect, out.CanHide = x.reflects() && x.levelOn, x.coach && x.levelOn
 		at := -1
@@ -504,7 +505,7 @@ func (s *Service) GetWeekPlanStart(ctx context.Context, req *weekplansv1.GetWeek
 		if !x.makes {
 			return errDenied
 		}
-		out.Name, out.LevelOn = people.ShortNames([]people.ListedStudent{x.ListedStudent})[x.ID], x.levelOn
+		out.Name, out.LevelOn = x.short, x.levelOn
 		if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT areas FROM week_plan_levels WHERE level_id = NULLIF($1, '')::uuid), '{}')`, x.LevelID).Scan(&out.Areas); err != nil {
 			return err
 		}

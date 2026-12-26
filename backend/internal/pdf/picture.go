@@ -9,7 +9,9 @@ import (
 // Picture is a JPEG file with three colours, such as core/pictures.Redraw makes, that a page shows: it goes into the document as it is, once however often
 // the same pointer is drawn.
 type Picture struct {
-	JPEG          []byte
+	JPEG []byte
+	// Load reads the file when it is written into the document, which then keeps none of them; it stands in the place of JPEG.
+	Load          func() ([]byte, error)
 	Width, Height int
 }
 
@@ -23,9 +25,16 @@ func (p *Page) Picture(x *Picture, left, bottom, w, h float64) {
 }
 
 // object is the picture as an object of the document.
-func (x *Picture) object() string {
+func (x *Picture) object() (string, error) {
+	file := x.JPEG
+	if x.Load != nil {
+		var err error
+		if file, err = x.Load(); err != nil {
+			return "", err
+		}
+	}
 	return fmt.Sprintf("<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length %d >>\nstream\n%s\nendstream",
-		x.Width, x.Height, len(x.JPEG), x.JPEG)
+		x.Width, x.Height, len(file), file), nil
 }
 
 // Shrink returns a picture with its longer side at most side pixels.

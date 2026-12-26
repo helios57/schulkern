@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"image"
+	"io"
 	"strings"
 )
 
@@ -122,8 +123,15 @@ func (p *Page) Footer(lh Letterhead, n, m int) {
 // Compose returns the pages as a PDF document.
 func Compose(pages []*Page) []byte { return ComposeAbout(pages, About{}) }
 
-// ComposeAbout returns the pages as a document that says its title and its language.
+// ComposeAbout returns the pages as a document that says its title and its language. Its pictures are in memory (Picture.JPEG); Write takes others too.
 func ComposeAbout(pages []*Page, about About) []byte {
+	var out bytes.Buffer
+	_ = Write(&out, pages, about) // a bytes.Buffer never fails
+	return out.Bytes()
+}
+
+// Write writes the pages as a document, one part after the other, so a large one never stands in the memory as a whole.
+func Write(w io.Writer, pages []*Page, about About) error {
 	bufs, logos, pictures := make([]*bytes.Buffer, len(pages)), make([]image.Image, len(pages)), make([][]*Picture, len(pages))
 	// A page without a header has the logo of the one before it, the pages before the first header that of the header.
 	var logo image.Image
@@ -139,7 +147,7 @@ func ComposeAbout(pages []*Page, about About) []byte {
 		}
 		bufs[i], logos[i], pictures[i] = p.b, logo, p.pictures
 	}
-	return assemble(bufs, logos, pictures, about)
+	return assemble(w, bufs, logos, pictures, about)
 }
 
 func font(bold bool) string {

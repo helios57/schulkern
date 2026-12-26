@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/helios57/schulkern/backend/internal/core/attending"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/dates"
@@ -19,6 +20,8 @@ import (
 // sight is a child with what the caller may do with her week plans now.
 type sight struct {
 	people.ListedStudent
+	// short is her name as a list shows it, unique among the children of her class (people.ShortNames), also where she stands alone.
+	short string
 	// levelOn: her level works with week plans. While it does not, her plans are read and not changed.
 	levelOn bool
 	// read opens the released plans.
@@ -74,10 +77,15 @@ func (s *Service) sights(ctx context.Context, db people.Querier, now time.Time, 
 	if err != nil {
 		return nil, err
 	}
+	everybody := make([]people.ListedStudent, len(here))
+	for i, x := range here {
+		everybody[i] = x.ListedStudent
+	}
+	short := people.ShortNames(everybody)
 	list := make([]sight, 0, len(here))
 	for _, x := range here {
 		if len(ids) == 0 || slices.Contains(ids, x.ID) {
-			list = append(list, sight{ListedStudent: x.ListedStudent, levelOn: on[x.LevelID]})
+			list = append(list, sight{ListedStudent: x.ListedStudent, short: short[x.ID], levelOn: on[x.LevelID]})
 		}
 	}
 	var gone []string
@@ -86,7 +94,7 @@ func (s *Service) sights(ctx context.Context, db people.Querier, now time.Time, 
 			gone = append(gone, id)
 		}
 	}
-	former, err := names(ctx, db, gone)
+	former, err := names(ctx, db, gone, left)
 	if err != nil {
 		return nil, err
 	}
@@ -109,12 +117,12 @@ func (s *Service) sights(ctx context.Context, db people.Querier, now time.Time, 
 	return slices.DeleteFunc(list, func(x sight) bool { return !x.read }), nil
 }
 
-// names are the children who have left, by last name: nothing but their names is asked about them.
-func names(ctx context.Context, db people.Querier, ids []string) ([]sight, error) {
+// names are these children who have left, by last name: nothing but their names is asked about them. No two of all who have left read the same.
+func names(ctx context.Context, db people.Querier, ids []string, left map[string]attending.Left) ([]sight, error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}
-	rows, err := db.Query(ctx, `SELECT student_id::text, first_name, last_name FROM students WHERE student_id = ANY($1::uuid[]) ORDER BY lower(last_name), lower(first_name), student_id`, ids)
+	rows, err := db.Query(ctx, `SELECT student_id::text, first_name, last_name FROM students WHERE student_id = ANY($1::uuid[]) ORDER BY lower(last_name), lower(first_name), student_id`, slices.Collect(maps.Keys(left)))
 	if err != nil {
 		return nil, fmt.Errorf("weekplans: reading who has left: %w", err)
 	}
@@ -124,7 +132,15 @@ func names(ctx context.Context, db people.Querier, ids []string) ([]sight, error
 	if err != nil {
 		return nil, fmt.Errorf("weekplans: reading who has left: %w", err)
 	}
-	return out, nil
+	all := make([]people.ListedStudent, len(out))
+	for i, x := range out {
+		all[i] = x.ListedStudent
+	}
+	short := people.ShortNames(all)
+	for i := range out {
+		out[i].short = short[out[i].ID]
+	}
+	return slices.DeleteFunc(out, func(x sight) bool { return !slices.Contains(ids, x.ID) }), nil
 }
 
 // place is a site with a level.

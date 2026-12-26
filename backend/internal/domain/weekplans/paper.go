@@ -1,6 +1,7 @@
 package weekplans
 
 import (
+	"io"
 	"strconv"
 
 	weekplansv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/weekplans/v1"
@@ -305,7 +306,8 @@ func (q *paper) put(blocks []block) {
 	}
 }
 
-func (q *paper) done() []byte {
+// write writes the file.
+func (q *paper) write(w io.Writer) error {
 	lh := q.f.look.Letterhead()
 	for i, p := range q.pages {
 		p.Footer(lh, i+1, len(q.pages))
@@ -314,7 +316,7 @@ func (q *paper) done() []byte {
 	if len(q.f.sheets) > 1 {
 		title = q.f.name // several children
 	}
-	return pdf.ComposeAbout(q.pages, pdf.About{Title: title, Language: string(q.f.look.Locale)})
+	return pdf.Write(w, q.pages, pdf.About{Title: title, Language: string(q.f.look.Locale)})
 }
 
 // fitted sets a week as large as it fits into the height; where even the smallest letters do not fit, they are a little smaller and it goes on.
@@ -336,7 +338,7 @@ func (f *printed) fitted(w week, z sizes, reflection bool, height float64) []blo
 }
 
 // large gives each plan pages of its own.
-func (f *printed) large(reflection bool) []byte {
+func (f *printed) large(reflection bool) *paper {
 	q := &paper{f: f}
 	for _, x := range f.sheets {
 		for _, w := range x.weeks {
@@ -344,11 +346,11 @@ func (f *printed) large(reflection bool) []byte {
 			q.put(f.fitted(w, largeSizes, reflection, q.y-bottom))
 		}
 	}
-	return q.done()
+	return q
 }
 
 // compact gives each child a page with two weeks; what does not fit into its half goes on.
-func (f *printed) compact(reflection bool) []byte {
+func (f *printed) compact(reflection bool) *paper {
 	q := &paper{f: f}
 	for _, x := range f.sheets {
 		q.child(x.name)
@@ -366,11 +368,11 @@ func (f *printed) compact(reflection bool) []byte {
 			q.put(f.fitted(w, compactSizes, reflection, min(half, q.y-bottom)))
 		}
 	}
-	return q.done()
+	return q
 }
 
 // all gives a child her plans one after the other.
-func (f *printed) all() []byte {
+func (f *printed) all() *paper {
 	q := &paper{f: f}
 	for _, x := range f.sheets {
 		q.child(x.name)
@@ -388,5 +390,5 @@ func (f *printed) all() []byte {
 			q.put(c.blocks)
 		}
 	}
-	return q.done()
+	return q
 }

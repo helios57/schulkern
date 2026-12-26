@@ -33,6 +33,7 @@ async function render<T>(
   { student = '', query = {} as Record<string, string>, view = Role.ROLE_TEACHER } = {},
 ) {
   const changes = signal(0);
+  const connects = signal(1);
   const [params, queries] = [convertToParamMap(student ? { student } : {}), convertToParamMap(query)];
   TestBed.configureTestingModule({
     providers: [
@@ -41,6 +42,7 @@ async function render<T>(
         provide: WeekPlansApi,
         useValue: {
           changes,
+          connects,
           choose: () => Promise.resolve(),
           pictures: () => Promise.resolve([]),
           keep: () => Promise.resolve({ keepYears: 1, rowVersion: 1n }),
@@ -75,6 +77,10 @@ async function render<T>(
     settle,
     change: async () => {
       changes.update((n) => n + 1);
+      await settle();
+    },
+    reconnect: async () => {
+      connects.update((n) => n + 1);
       await settle();
     },
     text: (id: string) => (all(id)[0]?.textContent ?? '').replace(/\s+/g, ' ').trim(),
@@ -174,32 +180,138 @@ describe('the week plan of a child', () => {
       expect(page.all(id)).toHaveLength(0);
   });
 
-  it('what she types in a table stays over a live change and a refusal, and a later answer takes it over', async () => {
-    const table = (...cells: string[]) => ({ columns: ['gelesen', 'Titel'], rows: 1, cells });
-    const with_ = (...cells: string[]) =>
+  describe('the table of a task', () => {
+    const lost = () => new GrpcError(GrpcStatus.UNAVAILABLE, 'Connection lost');
+    const table = (columns: number, ...cells: string[]) => ({
+      columns: ['gelesen', 'Titel', 'Sterne'].slice(0, columns),
+      rows: cells.length / columns,
+      cells,
+    });
+    const plan = (t?: ReturnType<typeof table>) =>
       child({
-        plan: { ...child().plan!, areas: [{ id: 'l', name: 'Lesen', tasks: [{ id: 'a', table: table(...cells) }] }] },
+        plan: {
+          ...child().plan!,
+          areas: [{ id: 'l', name: 'Lesen', tasks: [{ id: 'a', text: 'Tagebuch', table: t }] }],
+        },
       });
-    const answers = [with_('', ''), with_('S. 5', ''), with_('S. 5', 'Momo')];
-    const results = [refused(GrpcStatus.UNAVAILABLE, 'lost'), Promise.resolve({})];
-    results[0]!.catch(() => undefined);
-    const fill = vi.fn(() => results.shift()!);
-    const page = await render(WeekPlanChildPage, { child: () => Promise.resolve(answers.shift() ?? with_()), fill });
-    const cells = () => page.all('weekplan.cell').map((c) => (c as HTMLInputElement).value);
-    const leave = async (nth: number) => {
-      page.all('weekplan.cell')[nth]!.dispatchEvent(new Event('change'));
-      await page.settle();
+    /** The page with a table that somebody else can change, and the saves it sends. */
+    const open = async (first: ReturnType<typeof table>) => {
+      const state = { now: plan(first), refusal: undefined as Error | undefined };
+      const fill = vi.fn(() => (state.refusal ? Promise.reject(state.refusal) : Promise.resolve({})));
+      const page = await render(WeekPlanChildPage, { child: () => Promise.resolve(state.now), fill });
+      const cell = (nth: number) => page.all('weekplan.cell')[nth] as HTMLInputElement;
+      return {
+        page,
+        state,
+        fill,
+        cells: () => page.all('weekplan.cell').map((c) => (c as HTMLInputElement).value),
+        /** Types as she does: into the cell, and on to another one. */
+        write: async (nth: number, text: string) => {
+          cell(nth).focus();
+          await page.type('weekplan.cell', text, nth);
+        },
+        leave: async (nth: number) => {
+          cell(nth).focus();
+          cell(nth).blur();
+          await page.settle();
+        },
+      };
     };
-    await page.type('weekplan.cell', 'Momo', 1);
-    await page.change(); // the coach filled in the other cell meanwhile
-    expect(cells()).toEqual(['S. 5', 'Momo']);
-    await leave(1);
-    expect(fill).toHaveBeenCalledWith('a', 1, 2, 'Momo');
-    expect(page.all('weekplan.cell.failed')).toHaveLength(1);
-    expect(cells()).toEqual(['S. 5', 'Momo']);
-    await leave(1);
-    expect(page.all('weekplan.cell.failed')).toHaveLength(0);
-    expect(cells()).toEqual(['S. 5', 'Momo']);
+
+    it('keeps what she types over a live change and a failed save, and saves it when she leaves the cell again', async () => {
+      const t = await open(table(2, '', ''));
+      await t.write(1, 'Momo');
+      t.state.now = plan(table(2, 'S. 5', ''));
+      await t.page.change(); // the coach filled in the other cell meanwhile
+      expect(t.cells()).toEqual(['S. 5', 'Momo']);
+      t.state.refusal = lost();
+      await t.leave(1);
+      expect(t.fill).toHaveBeenLastCalledWith('a', 1, 2, 'Momo');
+      expect(t.page.all('weekplan.cell.failed')).toHaveLength(1);
+      expect(t.cells()).toEqual(['S. 5', 'Momo']);
+      t.state.refusal = undefined;
+      t.state.now = plan(table(2, 'S. 5', 'Momo'));
+      await t.leave(1); // nothing is typed anew
+      expect(t.fill).toHaveBeenCalledTimes(2);
+      expect(t.page.all('weekplan.cell.failed')).toHaveLength(0);
+      expect(t.cells()).toEqual(['S. 5', 'Momo']);
+      await t.leave(1);
+      expect(t.fill).toHaveBeenCalledTimes(2); // the server has it
+    });
+
+    it('a cell stays the same cell when the coach adds a column', async () => {
+      const t = await open(table(2, '', '', '', ''));
+      t.state.refusal = lost();
+      await t.write(2, 'Seite 9'); // the second line
+      await t.leave(2);
+      t.state.refusal = undefined;
+      t.state.now = plan(table(3, '', '', 'vier', '', '', ''));
+      await t.page.change();
+      expect(t.cells()).toEqual(['', '', 'vier', 'Seite 9', '', '']);
+      await t.leave(3);
+      expect(t.fill).toHaveBeenLastCalledWith('a', 2, 1, 'Seite 9');
+    });
+
+    it('words whose column, table or task is gone stay in sight to be copied, and are never sent elsewhere', async () => {
+      const t = await open(table(2, '', '', '', ''));
+      t.state.refusal = lost();
+      await t.write(1, 'Momo');
+      await t.leave(1);
+      expect(t.fill).toHaveBeenCalledTimes(1);
+      t.state.refusal = undefined;
+      for (const [what, now] of [
+        ['the column', plan(table(1, '', ''))],
+        ['the table', plan()],
+        ['the task', child()],
+        ['the right', { ...plan(table(2, '', '', '', '')), canTick: false }],
+      ] as const) {
+        t.state.now = now;
+        await t.page.reconnect();
+        expect(t.page.text('weekplan.homeless.text'), what).toBe('Tagebuch: Momo');
+      }
+      expect(t.fill).toHaveBeenCalledTimes(1);
+      t.state.now = plan(table(2, '', '', '', ''));
+      await t.page.change(); // the coach gives the column back
+      expect(t.page.all('weekplan.homeless')).toHaveLength(0);
+      expect(t.cells()).toEqual(['', 'Momo', '', '']);
+      t.state.now = plan();
+      await t.page.change();
+      await t.page.click('weekplan.homeless.drop');
+      expect(t.page.all('weekplan.homeless')).toHaveLength(0);
+    });
+
+    it('sends what failed once the connection is back, but writes over nothing that came meanwhile', async () => {
+      const t = await open(table(2, '', ''));
+      t.state.refusal = lost();
+      await t.write(0, 'Seite 9');
+      await t.leave(0);
+      await t.write(1, 'Momo');
+      await t.leave(1);
+      expect(t.fill).toHaveBeenCalledTimes(2);
+      t.state.refusal = undefined;
+      t.state.now = plan(table(2, '', 'Das Dorf am See')); // of the coach
+      await t.page.change();
+      expect(t.fill).toHaveBeenCalledTimes(2); // a live change is no new connection
+      await t.page.reconnect();
+      expect(t.fill).toHaveBeenCalledTimes(3);
+      expect(t.fill).toHaveBeenLastCalledWith('a', 1, 1, 'Seite 9');
+      expect(t.cells()[1]).toBe('Momo');
+      expect(t.page.all('weekplan.cell.failed')).toHaveLength(1);
+      // Saved after all, only the answer was lost: the next reading says so.
+      t.state.now = plan(table(2, 'Seite 9', 'Momo'));
+      await t.page.change();
+      expect(t.page.all('weekplan.cell.failed')).toHaveLength(0);
+    });
+
+    it('does not repeat a refusal by itself', async () => {
+      const t = await open(table(1, ''));
+      t.state.refusal = new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'level_off');
+      await t.write(0, 'Momo');
+      await t.leave(0);
+      await t.page.reconnect();
+      expect(t.fill).toHaveBeenCalledTimes(1);
+      expect(t.page.all('weekplan.cell.failed')).toHaveLength(1);
+    });
   });
 
   it('prints her plan, and empty forms only for whoever makes her plans', async () => {
@@ -364,14 +476,15 @@ describe('the overview of the week plans', () => {
     expect((page.all('weekplans.many.text')[0] as HTMLInputElement).value).toBe('Gedicht');
   });
 
-  it('gives a task only to whom the search leaves, and keeps the ticks and the words of it', async () => {
+  it('gives a task and paper only to whom the search leaves, and keeps the ticks and the words of it', async () => {
     const rows = [
       { studentId: 'a', name: 'Leo K.', canEdit: true, plan: { id: 'pa' } },
       { studentId: 'b', name: 'Mael W.', className: '3./4. Klasse', canEdit: true, plan: { id: 'pb' } },
     ];
     const two = Promise.resolve(ListWeekPlansResponse.fromPartial({ ...list, rows }));
     const addToMany = vi.fn(() => Promise.resolve(1));
-    const page = await render(WeekPlansPage, { list: () => two, addToMany });
+    const print = vi.fn(() => refused(GrpcStatus.UNAVAILABLE, 'lost'));
+    const page = await render(WeekPlansPage, { list: () => two, addToMany, print });
     await page.click('weekplans.many.all');
     await page.click('weekplans.many.open');
     await page.type('weekplans.many.area', 'Lesen');
@@ -382,6 +495,9 @@ describe('the overview of the week plans', () => {
     expect((page.all('weekplans.many.save')[0] as HTMLButtonElement).disabled).toBe(true);
     await page.type('search', 'mael 3./4.');
     expect(page.text('search.found')).toBe('1 von 2');
+    await page.click('weekplans.many.print');
+    await page.click('weekprint.go');
+    expect(print).toHaveBeenLastCalledWith(['pb'], false, 1, false);
     await page.click('weekplans.many.save');
     expect(addToMany).toHaveBeenCalledWith(['pb'], 'Lesen', expect.objectContaining({ text: 'Gedicht' }));
   });
@@ -436,7 +552,11 @@ describe('the levels with week plans', () => {
 
   it('a picture added while the collection still loads is kept, and the older list does not take it away', async () => {
     let older!: (list: unknown[]) => void;
-    const lists = [new Promise((resolve) => (older = resolve)), Promise.resolve([{ id: 'new', name: 'Buch' }])];
+    const lists = [
+      new Promise((resolve) => (older = resolve)),
+      Promise.resolve([{ id: 'new', name: 'Buch' }]),
+      Promise.resolve([]),
+    ];
     const addPicture = vi.fn(() => Promise.resolve('new'));
     const page = await render(WeekPlanLevelsPage, {
       levels: () => Promise.resolve([]),
@@ -455,6 +575,8 @@ describe('the levels with week plans', () => {
     await page.settle();
     expect(addPicture).toHaveBeenCalledWith(expect.any(File), 'Buch');
     expect(page.all('weekplans.pictures.item')).toHaveLength(1);
+    await page.change(); // another school admin took it out
+    expect(page.all('weekplans.pictures.item')).toHaveLength(0);
   });
 
   it('a picture of the school needs a name, and the time the plans stay is kept over somebody else’s save', async () => {

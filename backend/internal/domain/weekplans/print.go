@@ -8,10 +8,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/lists"
-	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	weekplansv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/weekplans/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -84,7 +85,7 @@ func (s *Service) PrintWeekPlans(req *weekplansv1.PrintWeekPlansRequest, stream 
 		}
 		return s.forms(ctx, tx, now, p, req.GetStudentIds(), compact, f)
 	}
-	return s.make(ctx, p, "printing week plans", read, func(f *printed) []byte {
+	return s.make(ctx, p, "printing week plans", read, func(f *printed) *paper {
 		if compact {
 			return f.compact(req.GetReflection())
 		}
@@ -117,7 +118,7 @@ func (s *Service) ExportWeekPlans(req *weekplansv1.ExportWeekPlansRequest, strea
 			return command.Missing("plan")
 		}
 		slices.Reverse(plans)
-		one := sheet{name: nameOf(x)}
+		one := sheet{name: x.short}
 		for _, h := range plans {
 			w, err := s.week(ctx, tx, x, h)
 			if err != nil {
@@ -133,36 +134,103 @@ func (s *Service) ExportWeekPlans(req *weekplansv1.ExportWeekPlansRequest, strea
 	})
 }
 
-// make reads what a file needs, draws it and sends it in pieces.
-func (s *Service) make(ctx context.Context, p session.Principal, what string, read func(tx pgx.Tx, now time.Time, f *printed) error, draw func(*printed) []byte, send func(*weekplansv1.WeekPlanFile) error) error {
+// sendWithin is how long the reader of a file has to take it: one who takes none does not keep the others waiting.
+const sendWithin = 2 * time.Minute
+
+// make reads what a file needs, draws it and sends it in pieces as it is written, so it stands in the memory nowhere as a whole. One file is made at a time, and
+// the next one waits until it is sent.
+func (s *Service) make(ctx context.Context, p session.Principal, what string, read func(tx pgx.Tx, now time.Time, f *printed) error, draw func(*printed) *paper, send func(*weekplansv1.WeekPlanFile) error) error {
 	select {
 	case s.printing <- struct{}{}:
 	case <-ctx.Done():
 		return ctx.Err()
 	}
-	var data []byte
+	defer func() { <-s.printing }()
 	f := &printed{pictures: map[string]*pdf.Picture{}}
-	err := func() error {
-		defer func() { <-s.printing }()
-		if err := s.run.Read(ctx, what, func(tx pgx.Tx, now time.Time) (err error) {
-			if f.look, err = lists.ReadLook(ctx, tx, now, p.UserID); err != nil {
-				return err
-			}
-			return read(tx, now, f)
-		}); err != nil {
+	if err := s.run.Read(ctx, what, func(tx pgx.Tx, now time.Time) (err error) {
+		if f.look, err = lists.ReadLook(ctx, tx, now, p.UserID); err != nil {
 			return err
 		}
-		data = draw(f)
-		return nil
+		return read(tx, now, f)
+	}); err != nil {
+		return err
+	}
+	within, end := context.WithTimeout(ctx, s.sendWithin)
+	defer end()
+	w := newPieces(within, func(b []byte) error { return send(&weekplansv1.WeekPlanFile{FileName: f.name, Data: b}) })
+	return s.run.Done(what, w.close(draw(f).write(w)))
+}
+
+// pieceBytes is how large a piece of a file is.
+const pieceBytes = 128 << 10
+
+// pieces hands what is written on in pieces. They are sent beside the writer, so it can stop waiting for a reader who takes none.
+type pieces struct {
+	ctx  context.Context
+	next []byte
+	out  chan []byte
+	sent chan error
+}
+
+func newPieces(ctx context.Context, send func([]byte) error) *pieces {
+	w := &pieces{ctx: ctx, out: make(chan []byte), sent: make(chan error, 1)}
+	go func() {
+		var err error
+		for b := range w.out {
+			if err = send(b); err != nil {
+				break
+			}
+		}
+		w.sent <- err
 	}()
+	return w
+}
+
+// Write implements io.Writer.
+func (w *pieces) Write(b []byte) (int, error) {
+	for left := b; len(left) > 0; {
+		n := min(len(left), pieceBytes-len(w.next))
+		w.next, left = append(w.next, left[:n]...), left[n:]
+		if len(w.next) == pieceBytes {
+			if err := w.flush(); err != nil {
+				return 0, err
+			}
+		}
+	}
+	return len(b), nil
+}
+
+func (w *pieces) flush() error {
+	b := w.next
+	w.next = nil
+	select {
+	case w.out <- b:
+		return nil
+	case err := <-w.sent: // the sender has stopped
+		w.sent <- err
+		return err
+	case <-w.ctx.Done():
+		return errSlow
+	}
+}
+
+var errSlow = status.Error(codes.DeadlineExceeded, "the file was not taken in time")
+
+// close sends the rest, unless the writer failed, and waits until everything is taken.
+func (w *pieces) close(err error) error {
+	if err == nil && len(w.next) > 0 {
+		err = w.flush()
+	}
+	close(w.out)
 	if err != nil {
 		return err
 	}
-	return lists.Pieces(data, func(b []byte) error { return send(&weekplansv1.WeekPlanFile{FileName: f.name, Data: b}) })
-}
-
-func nameOf(x sight) string {
-	return people.ShortNames([]people.ListedStudent{x.ListedStudent})[x.ID]
+	select {
+	case err := <-w.sent:
+		return err
+	case <-w.ctx.Done():
+		return errSlow
+	}
 }
 
 func (f *printed) file(key i18n.Key) string {
@@ -222,7 +290,7 @@ func (s *Service) filled(ctx context.Context, tx pgx.Tx, now time.Time, p sessio
 			if err != nil {
 				return err
 			}
-			one := sheet{name: nameOf(x), weeks: []week{first}}
+			one := sheet{name: x.short, weeks: []week{first}}
 			if compact {
 				next := week{class: first.class, coach: first.coach, areas: areaNames(first.plan)}
 				for _, r := range released { // the newest first: the last one that is later is the next
@@ -272,7 +340,7 @@ func (s *Service) forms(ctx context.Context, tx pgx.Tx, now time.Time, p session
 			       (SELECT areas FROM week_plan_levels WHERE level_id = $2::uuid))`, x.ID, x.LevelID).Scan(&w.areas); err != nil {
 			return err
 		}
-		one := sheet{name: nameOf(x), weeks: []week{w}}
+		one := sheet{name: x.short, weeks: []week{w}}
 		if compact {
 			one.weeks = append(one.weeks, w)
 		}
@@ -282,7 +350,7 @@ func (s *Service) forms(ctx context.Context, tx pgx.Tx, now time.Time, p session
 	return nil
 }
 
-// load reads the pictures of the plans, each once.
+// load finds the pictures of the plans, each once. A file is read when it is written into the document, and not kept.
 func (s *Service) load(ctx context.Context, tx pgx.Tx, f *printed) error {
 	var wanted []string
 	for _, x := range f.sheets {
@@ -319,11 +387,7 @@ func (s *Service) load(ctx context.Context, tx pgx.Tx, f *printed) error {
 	files := map[string]*pdf.Picture{} // two rows may name one file
 	for _, x := range list {
 		if files[x.File] == nil {
-			data, err := s.blobs.Get(x.File)
-			if err != nil {
-				return err
-			}
-			files[x.File] = &pdf.Picture{JPEG: data, Width: x.Width, Height: x.Height}
+			files[x.File] = &pdf.Picture{Load: func() ([]byte, error) { return s.blobs.Get(x.File) }, Width: x.Width, Height: x.Height}
 		}
 		f.pictures[x.ID] = files[x.File]
 	}
