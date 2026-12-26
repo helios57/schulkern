@@ -15,8 +15,12 @@ import { seed } from '../fixtures/seed';
  * boot.js ask for is noted (beforeEach) when the document has been read: the browser runs the app's module only after that, so a file the app adds to the
  * page later, once it knows the session (core/start-files.ts), counts as found late. `shown` waits for what comes after the heading.
  */
-async function foundLate(page: Page, shown: () => Promise<void> = async () => undefined): Promise<string[]> {
-  await page.goto('/');
+async function foundLate(
+  page: Page,
+  shown: () => Promise<void> = async () => undefined,
+  address = '/',
+): Promise<string[]> {
+  await page.goto(address);
   await expect(page.locator('main h1').first()).toBeVisible();
   await shown();
   return page.evaluate(() => {
@@ -66,6 +70,14 @@ test.describe('the start pages load in one wave', () => {
     await expect.poll(() => page.evaluate(() => localStorage.getItem('sk.start'))).toBe('pickup');
     expect(await foundLate(page)).toEqual([]);
     await expect(page).toHaveURL('/pickup');
+  });
+
+  test('planner: a student who opens it by its address', async ({ page, server, mail }) => {
+    await page.goto(
+      await signInByLink(page, server, mail, seed.roster.students.find((s) => s.name === 'Olivia Nyffeler')!.email),
+    );
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('sk.start'))).toBe('week');
+    expect(await foundLate(page, () => expect(page.getByTestId('plan.grid')).toBeVisible(), '/plan')).toEqual([]);
   });
 
   test('week: a guardian, and nothing is left of it once she has signed out: the sign-in page loads in one wave too', async ({

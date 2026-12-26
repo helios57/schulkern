@@ -30,6 +30,8 @@
   window.skLoadStart = function (names, locale) {
     names.split(' ').forEach(function (name) {
       load(name, locale);
+      // Whoever is signed in and opens the planner by its address gets its files with the frame, not one after the other.
+      if (name === 'shell' && location.pathname === '/plan') load('planner', locale);
     });
   };
   function numbersOf(start, locale) {

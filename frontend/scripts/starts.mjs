@@ -43,6 +43,13 @@ export const STARTS = {
     texts: ['plan', 'modules', 'people', 'family', 'survey', 'account'],
     styles: ['calendars-and-colours', 'plan', 'family'],
   },
+  // The week planner of a family under /plan (board Planner): no start page, but emails and the menu lead there, so its address asks for it
+  // (public/boot.js).
+  planner: {
+    modules: ['features/epochs/plan/plan.routes', 'features/epochs/plan/planner.page'],
+    texts: ['plan', 'modules', 'people'],
+    styles: ['calendars-and-colours', 'epochs', 'plan', 'modules'],
+  },
   // What an enabled feature adds to a start page: loaded with the page in whose `on` it stands, only while the feature is on
   // (core/shell/start-page.ts).
   // What is open in the school year in preparation on *Übersicht* (core, the school admin's).
