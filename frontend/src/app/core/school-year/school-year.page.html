@@ -23,6 +23,11 @@
     <a skButton variant="ghost" routerLink="/school-year/children" data-e2e="schoolyear.tab.children">{{
       i18n.t('schoolyear.tab.children')
     }}</a>
+    @if (admin()) {
+      <a skButton variant="ghost" routerLink="/school-year/settings" data-e2e="schoolyear.tab.settings">{{
+        i18n.t('schoolyear.tab.settings')
+      }}</a>
+    }
   </nav>
 
   <div class="sk-row sk-row--info sk-sy-note" role="note" data-e2e="schoolyear.quiet">
@@ -51,6 +56,34 @@
       </li>
     }
   </ul>
+
+  <section class="sk-vstack" aria-labelledby="sy-open" data-e2e="schoolyear.open">
+    <h2 class="sk-h2 sk-m0" id="sy-open">{{ i18n.t('schoolyear.open.title') }}</h2>
+    @if (points().length === 0) {
+      <p class="sk-sm sk-m0" data-e2e="schoolyear.open.none">{{ i18n.t('schoolyear.open.none') }}</p>
+    } @else {
+      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('schoolyear.open.lead') }}</p>
+      <ul class="sk-sy-open">
+        @for (p of points(); track p.id) {
+          <li>
+            <a
+              class="sk-row"
+              routerLink="/school-year/children"
+              [queryParams]="{ point: p.id }"
+              data-e2e="schoolyear.open.point"
+            >
+              <sk-icon name="alert" />
+              <span class="sk-grow sk-min0">
+                <span class="sk-strong sk-block" data-e2e="schoolyear.open.point.title">{{ p.title }}</span>
+                <span class="sk-xs sk-muted sk-block" data-e2e="schoolyear.open.point.text">{{ p.text }}</span>
+              </span>
+              <sk-icon name="chevron" />
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  </section>
 
   <div class="sk-cols">
     <section class="sk-vstack sk-sy-groups" aria-labelledby="sy-groups">
@@ -246,6 +279,16 @@
       </ul>
     </section>
   </div>
+
+  <section class="sk-card sk-vstack" aria-labelledby="sy-then" data-e2e="schoolyear.release">
+    <h2 class="sk-h3 sk-m0" id="sy-then">{{ i18n.t('schoolyear.release.title') }}</h2>
+    <ul class="sk-sy-points">
+      <li>{{ i18n.t('schoolyear.release.holds', { day: first() }) }}</li>
+      <li>{{ i18n.t('schoolyear.release.tells') }}</li>
+      <li>{{ i18n.t('schoolyear.release.left') }}</li>
+      <li>{{ i18n.t('schoolyear.release.later') }}</li>
+    </ul>
+  </section>
 
   @if (admin()) {
     <ng-container *ngComponentOutlet="missing(); inputs: missingInputs()" />

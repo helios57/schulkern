@@ -205,6 +205,7 @@ var notCarriedOut = map[string]string{
 	"/schulkern.core.v1.PickupService/EndPickupRestriction":                         aboutOne,
 	"/schulkern.core.v1.SchoolDatesService/RemoveSchoolDate":                        aSetting,
 	"/schulkern.core.v1.YearPartService/SaveYearPart":                               aSetting,
+	"/schulkern.core.v1.SchoolYearService/SaveYearSettings":                         aSetting,
 	"/schulkern.core.v1.YearPartService/SendYearPartNews":                           aSetting,
 	"/schulkern.core.v1.YearPartService/WithdrawYearPart":                           aSetting,
 	"/schulkern.core.v1.SettingsService/DeleteTimeGrid":                             aSetting,

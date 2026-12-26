@@ -287,6 +287,8 @@ message PreviewStaffExitResponse {
   repeated Role ending_roles = 2;
   // The children she is a guardian of: that role stays.
   repeated string children = 3;
+  // The name of the school year in preparation when she leads a class or has a child in it: nothing of it is handed over, that is decided there.
+  string prepared_year = 4;
 }
 
 // Asks to plan or change an exit.

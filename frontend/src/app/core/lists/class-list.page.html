@@ -1,14 +1,17 @@
+<sk-leave />
 <header class="sk-pagehead">
   <h1 class="sk-h1">{{ list() ? title() : i18n.t('lists.tab.classList') }}</h1>
   <div class="sk-actions">
-    <label class="sk-check"
-      ><input
-        type="checkbox"
-        [checked]="withCoach()"
-        (change)="withCoach.set(checked($event))"
-        data-e2e="lists.classes.withCoach"
-      />{{ i18n.t('lists.classes.withCoach') }}</label
-    >
+    @if (!hidden()) {
+      <label class="sk-check"
+        ><input
+          type="checkbox"
+          [checked]="withCoach()"
+          (change)="withCoach.set(checked($event))"
+          data-e2e="lists.classes.withCoach"
+        />{{ i18n.t('lists.classes.withCoach') }}</label
+      >
+    }
     <button
       skButton
       [disabled]="printing() || shown() === 0"
@@ -22,6 +25,12 @@
 </header>
 
 <sk-people-tabs />
+
+@if (next.on()) {
+  <div class="sk-cluster">
+    <span skChip tone="warn" data-e2e="lists.prepared"><sk-icon name="clock" />{{ i18n.t('lists.prepared') }}</span>
+  </div>
+}
 
 @if (list()) {
   <p class="sk-lp-printed" data-e2e="lists.printed">{{ printed() }}</p>
@@ -47,9 +56,9 @@
     >
       <div class="sk-field sk-place-pick">
         <label class="sk-label" for="cy">{{ i18n.t('lists.classes.year') }}</label>
-        <select class="sk-input" id="cy" (change)="yearId.set(value($event))" data-e2e="lists.classes.year">
+        <select class="sk-input" id="cy" (change)="chooseYear($event)" data-e2e="lists.classes.year">
           @for (y of l.years; track y.id) {
-            <option [value]="y.id" [selected]="y.id === l.yearId">{{ y.name }}</option>
+            <option [value]="y.id" [selected]="y.id === l.yearId">{{ next.name(y) }}</option>
           }
         </select>
       </div>
@@ -65,7 +74,7 @@
       <label class="sk-label" for="cc">{{ i18n.t('lists.search.column') }}</label>
       <select class="sk-input" id="cc" (change)="chooseColumn(value($event))" data-e2e="lists.classes.column">
         <option value="" [selected]="column() === ''">{{ i18n.t('lists.search.everywhere') }}</option>
-        @for (c of searched; track c) {
+        @for (c of searched(); track c) {
           <option [value]="c" [selected]="column() === c">{{ i18n.t(labels[c]) }}</option>
         }
       </select>
@@ -73,7 +82,7 @@
     <div class="sk-field sk-lp-column">
       <label class="sk-label" for="cs">{{ i18n.t('lists.sort') }}</label>
       <select class="sk-input" id="cs" (change)="chooseSort(value($event))" data-e2e="lists.classes.sort">
-        @for (c of sortable; track c) {
+        @for (c of sortable(); track c) {
           <option [value]="c" [selected]="sort() === c">{{ i18n.t(labels[c]) }}</option>
         }
       </select>
@@ -82,6 +91,7 @@
   @if (kept.failed()) {
     <p class="sk-error" role="alert" data-e2e="lists.classes.notKept">{{ i18n.t('lists.notKept') }}</p>
   }
+  <ng-container *ngComponentOutlet="next.card(); inputs: next.inputs()" />
   @if (l.head.ownSiteOnly && l.children.length > 0) {
     <p class="sk-sm sk-muted sk-m0" data-e2e="lists.classes.ownSites">{{ i18n.t('lists.ownSites') }}</p>
   }
@@ -100,14 +110,14 @@
   } @else {
     <p class="sk-sm sk-muted sk-num sk-m0" role="status" data-e2e="lists.classes.count">{{ count() }}</p>
     @for (g of groups(); track g.id) {
-      <section class="sk-cg" [class.sk-cg--coach]="withCoach()" data-e2e="lists.level">
+      <section class="sk-cg" [class.sk-cg--coach]="withCoach() && !hidden()" data-e2e="lists.level">
         @if (byLevel()) {
           <h2 class="sk-h2 sk-m0" data-e2e="lists.level.name">{{ g.name || i18n.t('lists.classes.noLevel') }}</h2>
         }
         @for (c of g.classes; track c.key) {
           <table class="sk-cg-class" data-e2e="lists.class">
             <caption [class.sk-vh]="!byClass()">
-              <span class="sk-strong" data-e2e="lists.class.name">{{ c.name }}</span>
+              <span class="sk-strong" data-e2e="lists.class.name">{{ c.name || i18n.t('lists.classes.noClass') }}</span>
               @if (c.site) {
                 <span class="sk-muted" data-e2e="lists.class.site">{{ c.site }}</span>
               }
@@ -117,7 +127,9 @@
               <tr>
                 <th scope="col">{{ i18n.t('lists.col.lastName') }}</th>
                 <th scope="col">{{ i18n.t('lists.col.firstName') }}</th>
-                <th scope="col" class="sk-cg-coach">{{ i18n.t('lists.col.coach') }}</th>
+                @if (!hidden()) {
+                  <th scope="col" class="sk-cg-coach">{{ i18n.t('lists.col.coach') }}</th>
+                }
               </tr>
             </thead>
             <tbody>
@@ -125,7 +137,9 @@
                 <tr data-e2e="lists.pupil">
                   <td data-e2e="lists.pupil.lastName">{{ x.lastName }}</td>
                   <td data-e2e="lists.pupil.firstName">{{ x.firstName }}</td>
-                  <td class="sk-cg-coach" data-e2e="lists.pupil.coach">{{ x.coachName }}</td>
+                  @if (!hidden()) {
+                    <td class="sk-cg-coach" data-e2e="lists.pupil.coach">{{ x.coachName }}</td>
+                  }
                 </tr>
               }
             </tbody>

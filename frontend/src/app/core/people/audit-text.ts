@@ -14,7 +14,7 @@ import { emergencyListChange } from './emergency-list-audit';
 import { loginServiceChange } from './login-audit';
 import { familyChange, linkExtras } from './family-audit';
 import { mealChange } from './meal-audit';
-import { yearChange } from './year-audit';
+import { yearChange, yearSetting } from './year-audit';
 
 /** The fields of a student's statistics as the audit row names them (slice 1A.10). */
 const STAT_FIELDS: Readonly<Record<string, I18nKey>> = {
@@ -896,6 +896,8 @@ export class AuditText {
 
   /** A change of the school settings, without a person's name. */
   settings(entry: AuditEntry): string {
+    const year = yearSetting(this.i18n, entry);
+    if (year) return year;
     if (entry.field === 'api_access') {
       return this.i18n.t('people.audit.apiAccess', {
         before: this.apiAccess(entry.before),

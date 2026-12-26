@@ -107,3 +107,27 @@
   margin: 0;
   padding-left: 18px;
 }
+
+.sk-sy-open,
+.sk-sy-parts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sk-sy-open > li > a {
+  padding: 10px 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.sk-sy-open > li > a > .sk-i:first-child {
+  color: var(--sk-warn);
+}
+
+.sk-sy-parts {
+  gap: 16px;
+}

@@ -7,13 +7,13 @@
       variant="ghost"
       [type]="null"
       class="sk-btn--flush sk-self-start"
-      routerLink="/dates"
-      [queryParams]="{ year: yearId }"
+      [routerLink]="ofDates ? '/dates' : '/school-year'"
+      [queryParams]="ofDates ? { year: yearId } : {}"
       data-e2e="preview.back"
-      >{{ i18n.t('dates.title') }}</a
+      >{{ i18n.t(ofDates ? 'dates.title' : 'dates.children.back') }}</a
     >
-    <h1 class="sk-h1 sk-m0">{{ i18n.t('dates.preview.title', { year: year()?.name ?? '' }) }}</h1>
-    <p class="sk-sm sk-muted sk-m0 sk-dt-lead">{{ i18n.t('dates.preview.lead') }}</p>
+    <h1 class="sk-h1 sk-m0">{{ i18n.t(text('title'), { year: year()?.name ?? '' }) }}</h1>
+    <p class="sk-sm sk-muted sk-m0 sk-dt-lead">{{ i18n.t(text('lead')) }}</p>
   </div>
 </header>
 @if (failed()) {
@@ -79,7 +79,7 @@
         @if (personsMode()) {
           <sk-staff-picker
             [legend]="i18n.t('dates.preview.who')"
-            [staff]="state()!.staff"
+            [staff]="staff()"
             [chosen]="f.userIds"
             (picked)="set({ userIds: $event })"
           />
@@ -125,7 +125,7 @@
             }
           </div>
         }
-        <p class="sk-help sk-m0">{{ i18n.t('dates.preview.quiet') }}</p>
+        <p class="sk-help sk-m0">{{ i18n.t(text('quiet')) }}</p>
         <div class="sk-actions">
           @if (k.released) {
             <button skButton type="button" (click)="form.set(undefined)" data-e2e="preview.cancel">
@@ -139,7 +139,7 @@
       </form>
     } @else if (k.released) {
       <section class="sk-card sk-vstack sk-dt-narrow" aria-labelledby="dt-p-state" data-e2e="preview.state">
-        <h2 class="sk-h2 sk-m0" id="dt-p-state">{{ i18n.t('dates.preview.there') }}</h2>
+        <h2 class="sk-h2 sk-m0" id="dt-p-state">{{ i18n.t(text('there')) }}</h2>
         <p class="sk-m0">
           {{
             k.deadline
@@ -151,7 +151,7 @@
           <div class="sk-banner" role="alertdialog" aria-labelledby="dt-p-take" data-e2e="preview.taking">
             <sk-icon name="alert" />
             <div class="sk-grow sk-min0 sk-vstack sk-vstack--tight">
-              <p class="sk-m0" id="dt-p-take">{{ i18n.t('dates.preview.withdraw.ask') }}</p>
+              <p class="sk-m0" id="dt-p-take">{{ i18n.t(text('ask')) }}</p>
               <div class="sk-actions">
                 <button
                   skButton
@@ -215,7 +215,7 @@
                 data-e2e="preview.news.message"
               ></textarea>
             </sk-field>
-            <p class="sk-help sk-m0">{{ i18n.t('dates.news.help') }}</p>
+            <p class="sk-help sk-m0">{{ i18n.t(text('help')) }}</p>
             <button
               skButton
               variant="primary"
@@ -249,7 +249,7 @@
           <ul class="sk-dt-names">
             @for (r of open(); track r.userId) {
               <li data-e2e="preview.missing">
-                {{ r.open ? r.name : i18n.t('dates.preview.missing.one', { name: r.name, n: r.changed }) }}
+                {{ r.open ? r.name : i18n.t(text('missing'), { name: r.name, n: r.changed }) }}
               </li>
             }
           </ul>
@@ -275,7 +275,7 @@
                 <span class="sk-sm sk-muted sk-num">{{ at(f.writtenAt) }}</span>
               </div>
               <div class="sk-vstack sk-vstack--tight">
-                <span class="sk-sm sk-strong">{{ f.about || i18n.t('dates.early.whole') }}</span>
+                <span class="sk-sm sk-strong">{{ f.about || i18n.t(text('whole')) }}</span>
                 <span class="sk-pre">{{ f.text }}</span>
                 @if (f.settled) {
                   <span class="sk-cluster"

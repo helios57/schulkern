@@ -2,6 +2,12 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-26: the next school year: lists, what is open, settings, and two parts for the team (issue 415, issue 525 second step)
+
+The class list and the coach list show the school year in preparation, on the page and in the PDF, marked as such; a coach changed there stands in the preparation and nobody is told. The page of that year lists what is still open before the release, each point with its children, and the overview of the school admins says how many points there are. None of them prevents anything. The school sets its last grade, whether the coach stays at a change of the level, whether half-days and lunch are checked every year, and how long a release can be taken back. An exit hands over nothing of a year in preparation, and the page of the exit says so.
+
+The school admin can release two more parts of that year for the team (migration 0610): which coach has which child, and the classes with their children. Every coach reads all children of her level at her site, never her own child. She confirms, and writes back about a child or the whole; what changes afterwards is told in one notice. Families learn nothing of it.
+
 ## 2026-12-26: notes of the conferences and short talks (issue 516, second step)
 
 Whoever was at a conference writes internal notes for the team of the level and the head of school, and notes for the parents. The parents see theirs after *Mit den Eltern teilen*; from then on they are only added to. With separate conferences each household reads its own. Two people who write at once see both texts (migration 0590).

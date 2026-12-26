@@ -9,31 +9,37 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import type { SchoolDate } from '../../../gen/schulkern/core/v1/dates';
-import type { MyYearPart } from '../../../gen/schulkern/core/v1/year_parts';
+import { MyYearPart, YearPart } from '../../../gen/schulkern/core/v1/year_parts';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
-import { I18n } from '../i18n/i18n';
+import { I18n, I18nKey } from '../i18n/i18n';
 import { Leave } from '../leave';
 import { numericDate, value } from '../people/labels';
-import { EarlyDatesApi } from './parts.api';
-import { daysText } from './words';
+import { YearPartApi } from './parts.api';
+import { PartText, partText } from './part-texts';
+
+/** What stands in the part: a date or a child, in the choice of the feedback and among the changes. */
+export interface PartEntry {
+  readonly id: string;
+  readonly about: string;
+  readonly line: string;
+}
 
 /**
- * The dates of the next school year before its release, for whoever has them early (board Dates; REQ-CUST-GOV-079, -080; UJ-07.S37 to S40): by when to
- * confirm them, what changed since, and what she wants the school admin to know. The office without the part reads nothing here.
+ * A part of the next school year before its release, for whoever has it early (boards Dates, ClassList, CoachList; REQ-CUST-GOV-079, -080, -085; UJ-07.S37
+ * to S44): by when to confirm it, what changed since, and what she wants the school admin to know. The office without the part reads nothing here.
  */
 @Component({
-  selector: 'sk-early-dates',
+  selector: 'sk-early-part',
   imports: [Button, Chip, Field, Icon, Input],
-  providers: [EarlyDatesApi],
+  providers: [YearPartApi],
   template: `
     @if (mine(); as m) {
       <section class="sk-card sk-vstack sk-dt-narrow" aria-labelledby="dt-early" data-e2e="early">
         <div class="sk-vstack sk-vstack--tight">
-          <h2 class="sk-h3 sk-m0" id="dt-early">{{ i18n.t('dates.early.title', { year: yearName() }) }}</h2>
+          <h2 class="sk-h3 sk-m0" id="dt-early">{{ i18n.t(text('title'), { year: yearName() }) }}</h2>
           <p class="sk-sm sk-m0">{{ i18n.t('dates.early.lead') }}</p>
         </div>
         @if (owes()) {
@@ -41,8 +47,8 @@ import { daysText } from './words';
             <div class="sk-vstack sk-vstack--tight" data-e2e="early.changed">
               <p class="sk-m0 sk-strong">{{ i18n.t('dates.early.changed') }}</p>
               <ul class="sk-dt-names">
-                @for (d of changed(); track d.id) {
-                  <li>{{ d.title }}, {{ days(d) }}</li>
+                @for (e of changed(); track e.id) {
+                  <li>{{ e.line }}</li>
                 }
               </ul>
             </div>
@@ -52,7 +58,7 @@ import { daysText } from './words';
               {{ i18n.t('dates.early.deadline', { day: day(m.deadline) }) }}
             </p>
           }
-          <p class="sk-m0">{{ i18n.t('dates.early.sentence') }}</p>
+          <p class="sk-m0">{{ i18n.t(text('sentence')) }}</p>
           <button
             skButton
             variant="primary"
@@ -72,9 +78,9 @@ import { daysText } from './words';
           <form class="sk-sheet sk-vstack" novalidate (submit)="$event.preventDefault(); send()" data-e2e="early.form">
             <sk-field [label]="i18n.t('dates.early.about')">
               <select skInput (change)="set({ entryId: value($event) })" data-e2e="early.about">
-                <option value="" [selected]="!w.entryId">{{ i18n.t('dates.early.whole') }}</option>
-                @for (d of dates(); track d.id) {
-                  <option [value]="d.id" [selected]="d.id === w.entryId">{{ days(d) }}: {{ d.title }}</option>
+                <option value="" [selected]="!w.entryId">{{ i18n.t(text('whole')) }}</option>
+                @for (e of entries(); track e.id) {
+                  <option [value]="e.id" [selected]="e.id === w.entryId">{{ e.about }}</option>
                 }
               </select>
             </sk-field>
@@ -120,7 +126,7 @@ import { daysText } from './words';
             <ul class="sk-dt-lines">
               @for (f of m.feedback; track f.id) {
                 <li data-e2e="early.feedback">
-                  <span class="sk-sm sk-muted">{{ f.about || i18n.t('dates.early.whole') }}</span>
+                  <span class="sk-sm sk-muted">{{ f.about || i18n.t(text('whole')) }}</span>
                   <span class="sk-pre">{{ f.text }}</span>
                   @if (f.settled) {
                     <span skChip tone="ok"><sk-icon name="check" />{{ i18n.t('dates.preview.settled') }}</span>
@@ -135,15 +141,16 @@ import { daysText } from './words';
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class EarlyDates {
+export class EarlyPart {
   protected readonly i18n = inject(I18n);
-  private readonly api = inject(EarlyDatesApi);
+  private readonly api = inject(YearPartApi);
   protected readonly value = value;
   protected readonly day = numericDate;
   readonly yearId = input.required<string>();
   readonly yearName = input.required<string>();
-  /** The dates of the page. */
-  readonly dates = input.required<readonly SchoolDate[]>();
+  readonly part = input(YearPart.YEAR_PART_DATES);
+  /** What the page shows of it. */
+  readonly entries = input.required<readonly PartEntry[]>();
 
   protected readonly mine = signal<MyYearPart | undefined>(undefined);
   protected readonly writing = signal<{ entryId: string; text: string } | undefined>(undefined);
@@ -151,7 +158,7 @@ export class EarlyDates {
   protected readonly failed = signal(false);
   protected readonly sent = signal(false);
   protected readonly owes = computed(() => !!this.mine() && (this.mine()!.open || this.mine()!.changedIds.length > 0));
-  protected readonly changed = computed(() => this.dates().filter((d) => this.mine()?.changedIds.includes(d.id)));
+  protected readonly changed = computed(() => this.entries().filter((e) => this.mine()?.changedIds.includes(e.id)));
 
   constructor() {
     const forget = inject(Leave).watch({
@@ -162,6 +169,7 @@ export class EarlyDates {
     effect(() => {
       this.api.changes();
       this.yearId();
+      this.api.part = this.part();
       untracked(() => void this.load().catch((error: unknown) => console.warn('the part did not load', error)));
     });
   }
@@ -173,8 +181,8 @@ export class EarlyDates {
     if (call === this.latest) this.mine.set(answer.mine);
   }
 
-  protected days(d: SchoolDate): string {
-    return daysText(this.i18n, d);
+  protected text(text: PartText): I18nKey {
+    return partText(this.part(), text);
   }
 
   protected set(change: Partial<{ entryId: string; text: string }>): void {

@@ -21,6 +21,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/outbox"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/schoolyear"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
@@ -116,7 +117,7 @@ func keptOf(ctx context.Context, tx pgx.Tx, now time.Time, yearID string, part P
 		       ARRAY(SELECT concat(site_id, '/', level_id) FROM year_part_places x WHERE x.academic_year_id = p.academic_year_id AND x.part = p.part ORDER BY 1),
 		       ARRAY(SELECT u.user_id::text FROM year_part_people x JOIN users u USING (user_id) WHERE x.academic_year_id = p.academic_year_id AND x.part = p.part
 		       	AND u.status <> 'LOCKED' AND roles_at(u.user_id, u.roles, $3) & $4 <> 0 ORDER BY 1)
-		FROM year_parts p WHERE academic_year_id = $1::uuid AND part = $2`, yearID, string(part), now, int32(authz.StaffRoles))
+		FROM year_parts p WHERE academic_year_id = $1::uuid AND part = $2`, yearID, string(part), now, int32(ReadBy(part)))
 	if err != nil {
 		return nil, err
 	}
@@ -169,8 +170,8 @@ func (s *Service) changes(ctx context.Context, tx pgx.Tx, yearID string, part Pa
 		switch {
 		case !ok:
 			out = append(out, change1{id: e.ID, after: &e})
-		case !proto.Equal(t.state, e.State):
-			out = append(out, change1{id: e.ID, before: &Entry{ID: e.ID, State: t.state, Team: e.Team}, after: &e})
+		case !s.content[part].Same(t.state, e.State):
+			out = append(out, change1{id: e.ID, before: &Entry{ID: e.ID, Student: e.Student, State: t.state, Team: e.Team}, after: &e})
 		}
 	}
 	gone := make([]string, 0, len(old))
@@ -179,7 +180,7 @@ func (s *Service) changes(ctx context.Context, tx pgx.Tx, yearID string, part Pa
 	}
 	slices.Sort(gone)
 	for _, id := range gone {
-		out = append(out, change1{id: id, before: &Entry{ID: id, State: old[id].state, Team: old[id].team}})
+		out = append(out, change1{id: id, before: &Entry{ID: id, Student: old[id].student, State: old[id].state, Team: old[id].team}})
 	}
 	return out, nil
 }
@@ -262,6 +263,9 @@ func (s *Service) keep(ctx context.Context, tx pgx.Tx, now time.Time, y year, pa
 		return nil, err
 	}
 	out := &corev1.KeptYearPart{Drafts: int32(drafts), Finishable: int32(finishable)}
+	if out.EligibleUserIds, err = accounts(ctx, tx, now, ReadBy(part)); err != nil {
+		return nil, err
+	}
 	if k == nil {
 		return out, nil
 	}
@@ -474,7 +478,7 @@ func (s *Service) write(ctx context.Context, tx pgx.Tx, now time.Time, yearID st
 	rows, err := tx.Query(ctx, `
 		INSERT INTO year_part_people (academic_year_id, part, user_id)
 		SELECT $1::uuid, $2, user_id FROM users WHERE user_id = ANY($3::uuid[]) AND status <> 'LOCKED' AND roles_at(user_id, roles, $4) & $5 <> 0 RETURNING user_id::text`,
-		yearID, string(part), append([]string{}, k.people...), now, int32(authz.StaffRoles))
+		yearID, string(part), append([]string{}, k.people...), now, int32(ReadBy(part)))
 	if err != nil {
 		return err
 	}
@@ -503,17 +507,18 @@ func Release(ctx context.Context, tx pgx.Tx, now time.Time, yearID string, part 
 
 // keepTold stores the entries as the team is told of them now.
 func keepTold(ctx context.Context, tx pgx.Tx, yearID string, part Part, round int32, list []Entry) error {
-	entries, states := []string{}, [][]byte{}
+	entries, students, states := []string{}, []string{}, [][]byte{}
 	for _, e := range list {
 		b, err := proto.MarshalOptions{Deterministic: true}.Marshal(e.State)
 		if err != nil {
 			return err
 		}
-		entries, states = append(entries, e.ID), append(states, b)
+		entries, students, states = append(entries, e.ID), append(students, e.Student), append(states, b)
 	}
 	_, err := tx.Exec(ctx, `
-		INSERT INTO year_part_told (academic_year_id, part, entry_id, state, round) SELECT $1::uuid, $2, x.id, x.state, $3 FROM unnest($4::uuid[], $5::bytea[]) AS x (id, state)
-		ON CONFLICT (academic_year_id, part, entry_id) DO UPDATE SET state = excluded.state, round = excluded.round`, yearID, string(part), round, entries, states)
+		INSERT INTO year_part_told (academic_year_id, part, entry_id, student_id, state, round)
+		SELECT $1::uuid, $2, x.id, NULLIF(x.student, '')::uuid, x.state, $3 FROM unnest($4::uuid[], $5::text[], $6::bytea[]) AS x (id, student, state)
+		ON CONFLICT (academic_year_id, part, entry_id) DO UPDATE SET state = excluded.state, round = excluded.round`, yearID, string(part), round, entries, students, states)
 	return err
 }
 
@@ -630,6 +635,9 @@ func (s *Service) SendYearPartNews(ctx context.Context, req *corev1.SendYearPart
 		if err != nil {
 			return err
 		}
+		// What is kept from her is in no line of hers: it waits for a school admin who reads it.
+		kept := people.KeptBack(ctx)
+		changes = slices.DeleteFunc(changes, func(c change1) bool { return slices.Contains(kept, c.id) })
 		if len(changes) == 0 && len(texts) == 0 {
 			return command.Refused("nothing_changed")
 		}
@@ -769,7 +777,11 @@ func (s *Service) AddYearPartFeedback(ctx context.Context, req *corev1.AddYearPa
 		if mine == nil {
 			return command.Missing("year")
 		}
-		about := ""
+		admins, err := Admins(ctx, tx, now)
+		if err != nil {
+			return err
+		}
+		about, student := "", ""
 		if req.GetEntryId() != "" {
 			list, _, _, err := s.content[part].Entries(ctx, tx, y.ID)
 			if err != nil {
@@ -779,21 +791,18 @@ func (s *Service) AddYearPartFeedback(ctx context.Context, req *corev1.AddYearPa
 			if at < 0 {
 				return command.Missing("entry")
 			}
-			sees, err := s.content[part].Sees(ctx, tx, now, list[at:at+1], []string{p.UserID})
+			sees, err := s.content[part].Sees(ctx, tx, now, list[at:at+1], append([]string{p.UserID}, admins...))
 			if err != nil {
 				return err
 			}
 			if !sees[0][p.UserID] {
 				return command.Missing("entry")
 			}
-			about = s.content[part].About(list[at].State)
+			about, student = s.content[part].About(list[at].State), list[at].Student
+			admins = slices.DeleteFunc(admins, func(id string) bool { return !sees[0][id] })
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO year_part_feedback (academic_year_id, part, user_id, entry_id, about, text, written_at) VALUES ($1::uuid, $2, $3::uuid, NULLIF($4, '')::uuid, $5, $6, $7)`,
-			y.ID, string(part), p.UserID, req.GetEntryId(), about, text, now); err != nil {
-			return err
-		}
-		admins, err := Admins(ctx, tx, now)
-		if err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO year_part_feedback (academic_year_id, part, user_id, entry_id, about, text, written_at, student_id)
+			VALUES ($1::uuid, $2, $3::uuid, NULLIF($4, '')::uuid, $5, $6, $7, NULLIF($8, '')::uuid)`, y.ID, string(part), p.UserID, req.GetEntryId(), about, text, now, student); err != nil {
 			return err
 		}
 		t := s.teller(p.UserID, now, y, part)
@@ -845,19 +854,29 @@ func changed(ctx context.Context, tx pgx.Tx, now time.Time) error {
 
 // ToStaff sends an event without content to everybody who is of the staff today, each on her own scope: a family does not even learn that something changed.
 func ToStaff(ctx context.Context, tx pgx.Tx, now time.Time, event string) error {
-	list, err := people(ctx, tx, now, authz.StaffRoles)
+	list, err := accounts(ctx, tx, now, authz.StaffRoles)
 	if err != nil {
 		return err
 	}
 	return outbox.AppendToUsers(ctx, tx, now, event, list)
 }
 
-// Admins are the school admins of today.
-func Admins(ctx context.Context, tx pgx.Tx, now time.Time) ([]string, error) {
-	return people(ctx, tx, now, authz.RoleSchoolAdmin)
+// ChildrenChanged tells the open pages of the staff that the preparation changed, when a part that names children is released: the lists show it at once.
+func (s *Service) ChildrenChanged(ctx context.Context, tx pgx.Tx, now time.Time, yearID string) error {
+	var released bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM year_parts WHERE academic_year_id = $1::uuid AND part = ANY($2::text[]))`, yearID,
+		[]string{string(Coaches), string(Classes)}).Scan(&released); err != nil || !released {
+		return err
+	}
+	return changed(ctx, tx, now)
 }
 
-func people(ctx context.Context, tx pgx.Tx, now time.Time, roles authz.Role) ([]string, error) {
+// Admins are the school admins of today.
+func Admins(ctx context.Context, tx pgx.Tx, now time.Time) ([]string, error) {
+	return accounts(ctx, tx, now, authz.RoleSchoolAdmin)
+}
+
+func accounts(ctx context.Context, tx pgx.Tx, now time.Time, roles authz.Role) ([]string, error) {
 	rows, err := tx.Query(ctx, `SELECT user_id::text FROM users WHERE roles_at(user_id, roles, $1) & $2 <> 0 AND status <> 'LOCKED' ORDER BY user_id`, now, int32(roles))
 	if err != nil {
 		return nil, err

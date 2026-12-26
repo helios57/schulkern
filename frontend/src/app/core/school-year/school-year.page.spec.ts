@@ -2,10 +2,10 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import type { YearPreparation } from '../../../gen/schulkern/core/v1/school_year';
+import { YearOpenKind, YearOpenPoint, type YearPreparation } from '../../../gen/schulkern/core/v1/school_year';
 import { Role } from '../../../gen/schulkern/core/v1/session';
-import { DatesMissing } from '../dates/missing-card';
-import { EarlyDatesApi } from '../dates/parts.api';
+import { PartMissing } from '../dates/missing-card';
+import { YearPartApi } from '../dates/parts.api';
 import { I18n } from '../i18n/i18n';
 import { peopleDictionary } from '../people/people.i18n';
 import { SessionStore } from '../rpc/session.store';
@@ -27,6 +27,7 @@ const year = (patch: Partial<YearPreparation> = {}): YearPreparation => ({
   repeat: 0,
   teachers: [{ id: 't', name: 'Petra Lang' }],
   sites: [],
+  open: [],
   enter: 1,
   withoutClass: 1,
   groups: [
@@ -89,11 +90,11 @@ describe('SchoolYearPage', () => {
         provideRouter([]),
         { provide: SchoolYearApi, useValue: api },
         { provide: SessionStore, useValue: { view: () => view } },
-        { provide: EarlyDatesApi, useValue: { changes: signal(0), get: () => Promise.resolve({}) } },
+        { provide: YearPartApi, useValue: { changes: signal(0), get: () => Promise.resolve({}) } },
       ],
     });
     // The page brings this card on its own, at any moment of a test.
-    TestBed.overrideComponent(DatesMissing, { remove: { providers: [EarlyDatesApi] } });
+    TestBed.overrideComponent(PartMissing, { remove: { providers: [YearPartApi] } });
     const i18n = TestBed.inject(I18n);
     await i18n.use('de-CH');
     await i18n.register('schoolyear', schoolYearDictionary);
@@ -130,6 +131,36 @@ describe('SchoolYearPage', () => {
       'OS 8/9Simon Hunziker9 Kinder',
       'Basisstufeohne Klassenlehrpersonzu gross7 Kinder, 6 Plätze',
     ]);
+  });
+
+  it('names what is still open, each point with the way to its children (UJ-07.S24)', async () => {
+    const none = await render(() => Promise.resolve(year()));
+    expect(none.text('schoolyear.open.none')).toEqual(['Nichts ist offen.']);
+    TestBed.resetTestingModule();
+    const names = ['Mara Egli', 'Leo Keller', 'Mia Roth', 'Tim Aebi', 'Ben Kaufmann', 'Laura Dubach', 'Emma Vogel'];
+    const point = (id: string, kind: YearOpenKind, more: Partial<YearOpenPoint> = {}) =>
+      YearOpenPoint.fromPartial({ id, kind, studentIds: ['a'], names: ['Mara Egli'], ...more });
+    const open = [
+      point('CLASS_FULL:b', YearOpenKind.YEAR_OPEN_KIND_CLASS_FULL, { classNames: ['OS 7/8'], places: 12 }),
+      point('CHANGED', YearOpenKind.YEAR_OPEN_KIND_CHANGED, { studentIds: names, names }),
+      point('LEAVES:t', YearOpenKind.YEAR_OPEN_KIND_LEAVES, { personName: 'Simon Hunziker', classNames: ['OS 9'] }),
+      point('NEW_GROUP:a/3', YearOpenKind.YEAR_OPEN_KIND_NEW_GROUP, { classNames: ['Basisstufe'], grade: 3 }),
+      point('GROUP_DIFFERS:a/4', YearOpenKind.YEAR_OPEN_KIND_GROUP_DIFFERS, { classNames: ['OS 7/8'], grade: 10 }),
+    ];
+    const { el, text } = await render(() => Promise.resolve(year({ open })));
+    expect(text('schoolyear.open.point.title')).toEqual([
+      'Klasse zu gross: OS 7/8',
+      'Laufendes Jahr hat sich geändert',
+      'Coach oder Klassenlehrperson tritt aus: Simon Hunziker',
+      'Neue Gruppe: Basisstufe, 1. Klasse',
+      'Gruppe prüfen: OS 7/8, OS 8',
+    ]);
+    const says = text('schoolyear.open.point.text');
+    expect(says[1]).toBe('7 Kinder: Mara Egli, Leo Keller, Mia Roth, Tim Aebi, Ben Kaufmann und 2 weitere');
+    expect(says[2]).toBe('Klassenlehrperson von OS 9 · Coach von Mara Egli');
+    expect(says[4]).toBe('Vorschlag wäre jetzt offen');
+    const way = el.querySelectorAll('[data-e2e="schoolyear.open.point"]')[2]!.getAttribute('href')!;
+    expect(decodeURIComponent(way)).toBe('/school-year/children?point=LEAVES:t');
   });
 
   it('leads from each number to the children it counts', async () => {

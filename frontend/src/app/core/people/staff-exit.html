@@ -100,6 +100,13 @@
           <dd data-e2e="people.exit.items">
             {{ items().length > 0 ? items().join(' · ') : i18n.t('people.exit.nothing') }}
           </dd>
+          @if (will.preparedYear) {
+            <dt>{{ i18n.t('people.exit.next', { year: will.preparedYear }) }}</dt>
+            <dd data-e2e="people.exit.next">
+              {{ i18n.t('people.exit.next.text') }}
+              <a routerLink="/school-year">{{ i18n.t('people.dashboard.schoolYear') }}</a>
+            </dd>
+          }
           <dt>{{ i18n.t('people.exit.ends') }}</dt>
           <dd data-e2e="people.exit.ends">{{ i18n.t('people.exit.ends.text', { name: name(), roles: ending() }) }}</dd>
           <dt>{{ i18n.t('people.exit.stays') }}</dt>

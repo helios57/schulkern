@@ -12,6 +12,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/yearparts"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 	"github.com/helios57/schulkern/backend/internal/pdf"
@@ -59,7 +60,7 @@ func (r Reader) Coaches(ctx context.Context, db people.Querier, v Viewer, y Year
 	slices.SortStableFunc(children, func(a, b CoachChild) int {
 		return cmp.Or(people.Naturally(a.ClassName, b.ClassName), strings.Compare(strings.ToLower(a.FirstName), strings.ToLower(b.FirstName)))
 	})
-	places, err := people.CoachesOn(ctx, db, y.Day, r.today(), choice)
+	places, err := r.coachesOf(ctx, db, y, seen.List, choice)
 	if err != nil {
 		return nil, nil, seen, err
 	}
@@ -88,7 +89,7 @@ func (s *Service) GetCoachList(req *corev1.GetCoachListRequest, stream grpc.Serv
 	lastNames := map[string]string{}
 	first := &corev1.GetCoachListResponse{}
 	if err := s.read(ctx, func(tx pgx.Tx, r Reader) error {
-		years, err := r.Years(ctx, tx, viewer(p))
+		years, err := r.Years(ctx, tx, viewer(p), yearparts.Coaches)
 		if err != nil {
 			return err
 		}
@@ -98,10 +99,13 @@ func (s *Service) GetCoachList(req *corev1.GetCoachListRequest, stream grpc.Serv
 		}
 		for _, x := range years {
 			first.Years = append(first.Years, &corev1.ListPlace{Id: x.ID, Name: x.Name})
+			if x.Prepared {
+				first.PreparedYearId = x.ID
+			}
 		}
 		first.YearId = y.ID
-		// The office changes a coach, and only in the running year: a former one is over, a coming one is prepared elsewhere.
-		first.CanChange = y.Running && authz.Allow(authz.Subject{UserID: p.UserID, Roles: p.Roles}, authz.ActionPeople)
+		// The office changes a coach in the running year (people.MoveCoach) and in the one in preparation (schoolyear.SaveStudents); a former one is over.
+		first.CanChange = (y.Running || y.Prepared) && authz.Allow(authz.Subject{UserID: p.UserID, Roles: p.Roles}, authz.ActionPeople)
 		coaches, children, seen, err := r.Coaches(ctx, tx, viewer(p), y, first.CanChange)
 		if err != nil {
 			return err
@@ -167,7 +171,7 @@ func (s *Service) ExportCoachListPdf(req *corev1.ExportCoachListPdfRequest, stre
 		if what.Level, err = place(ctx, tx, "level", req.GetLevelId(), false); err != nil {
 			return nil, what, err
 		}
-		years, err := r.Years(ctx, tx, viewer(p))
+		years, err := r.Years(ctx, tx, viewer(p), yearparts.Coaches)
 		if err != nil {
 			return nil, what, err
 		}
@@ -175,7 +179,7 @@ func (s *Service) ExportCoachListPdf(req *corev1.ExportCoachListPdfRequest, stre
 		if err != nil {
 			return nil, what, err
 		}
-		what.Year = y.Name
+		what.Year, what.prepared = y.Name, y.Prepared
 		coaches, children, seen, err := r.Coaches(ctx, tx, viewer(p), y, false)
 		if err != nil {
 			return nil, what, err
@@ -216,7 +220,7 @@ func (l Look) coaches(coaches []Coach, of map[string][]CoachChild, what Export, 
 	const band, lead, size, gap = 26.0, 19.0, 13.0, 14.0
 	lh := l.Letterhead()
 	title := l.t(i18n.ListCoachesTitle, nil)
-	line := strings.Join(slices.DeleteFunc([]string{l.School.Name, what.Year, l.t(i18n.ListAsOf, map[string]string{"date": l.day()}), l.narrowed(what), what.search.Line(l.Locale)},
+	line := strings.Join(slices.DeleteFunc([]string{l.School.Name, what.Year, l.asOf(what), l.narrowed(what), what.search.Line(l.Locale)},
 		func(s string) bool { return s == "" }), " · ")
 	var pages []*pdf.Page
 	var page *pdf.Page

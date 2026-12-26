@@ -34,9 +34,13 @@ func (s *school) coachesPdf(ctx context.Context, req *corev1.ExportCoachListPdfR
 	if err := s.svc.ExportCoachListPdf(req, out); err != nil {
 		s.t.Fatal(err)
 	}
+	name := "mein-coach-ist-2026-27.pdf"
+	if req.GetYearId() != "" {
+		name = "mein-coach-ist-" + s.text(`SELECT replace(name, '/', '-') FROM academic_years WHERE academic_year_id = $1::uuid`, req.GetYearId()) + ".pdf"
+	}
 	var data []byte
 	for _, m := range out.got {
-		if m.File.FileName != "mein-coach-ist-2026-27.pdf" {
+		if m.File.FileName != name {
 			s.t.Errorf("the file is %q", m.File.FileName)
 		}
 		data = append(data, m.File.Data...)

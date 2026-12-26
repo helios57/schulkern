@@ -11,6 +11,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/schoolyear"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
@@ -112,6 +113,9 @@ func (s *Service) PreviewStaffExit(ctx context.Context, req *corev1.PreviewStaff
 		return fail(err)
 	}
 	out := &corev1.PreviewStaffExitResponse{Items: itemsProto(items)}
+	if out.PreparedYear, err = schoolyear.PreparedYearOf(ctx, s.pool, req.GetUserId()); err != nil {
+		return fail(err)
+	}
 	for _, r := range authz.Role(roles).Each() {
 		if r.Staff() {
 			out.EndingRoles = append(out.EndingRoles, corev1.Role(corev1.Role_value["ROLE_"+r.Names()[0]]))

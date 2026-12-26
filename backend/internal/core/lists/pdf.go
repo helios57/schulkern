@@ -51,6 +51,15 @@ func (l Look) t(text i18n.Key, params map[string]string) string {
 
 func (l Look) day() string { return l.Now.Format("02.01.2006") }
 
+// asOf is the day the file was made on, with the words that a year in preparation needs.
+func (l Look) asOf(e Export) string {
+	key := i18n.ListAsOf
+	if e.prepared {
+		key = i18n.ListPrepared
+	}
+	return l.t(key, map[string]string{"date": l.day()})
+}
+
 func (l Look) phonesName() string {
 	return l.t(i18n.ListPhonesFile, nil) + "-" + l.Now.Format(time.DateOnly) + ".pdf"
 }

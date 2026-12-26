@@ -41,7 +41,7 @@ type Querier interface {
 }
 
 // readers is the one rule about who has a part p: whoever is of the staff today and in its audience, while the year is not released. Somebody without a place
-// of work works everywhere, as for the dates. $1 is the instant, $2 the roles of the staff.
+// of work works everywhere, as for the dates. $1 is the instant, $2 the roles that can have it (ReadBy).
 const readers = `
 	SELECT p.academic_year_id, p.part, u.user_id, u.first_name || ' ' || u.last_name AS name, u.last_name, u.first_name, r.bits
 	FROM year_parts p CROSS JOIN users u CROSS JOIN LATERAL (SELECT roles_at(u.user_id, u.roles, $1) AS bits) r
@@ -53,6 +53,21 @@ const readers = `
 				AND (s.site_id IS NULL OR x.site_id IS NULL OR s.site_id = x.site_id) AND (s.level_id IS NULL OR x.level_id IS NULL OR s.level_id = x.level_id))))
 	END`
 
+// ReadBy are the roles that can have a part: for the dates everybody of the staff, for the parts that name children whoever reads the list of a year that runs.
+func ReadBy(part Part) authz.Role {
+	action := map[Part]authz.Action{Coaches: authz.ActionCoachList, Classes: authz.ActionContactLists}[part]
+	if action == "" {
+		return authz.StaffRoles
+	}
+	var out authz.Role
+	for role := authz.Role(1); role <= authz.StaffRoles; role <<= 1 {
+		if authz.StaffRoles.Has(role) && authz.Allow(authz.Subject{UserID: "-", Roles: role}, action) {
+			out |= role
+		}
+	}
+	return out
+}
+
 // Reader is somebody who has a part.
 type Reader struct {
 	UserID, Name string
@@ -63,7 +78,7 @@ type Reader struct {
 // Readers are who has a part of a school year now, by name.
 func Readers(ctx context.Context, db Querier, now time.Time, yearID string, part Part) ([]Reader, error) {
 	rows, err := db.Query(ctx, `SELECT user_id::text, name, bits & $5 <> 0 FROM (`+readers+`) r WHERE academic_year_id = $3::uuid AND part = $4
-		ORDER BY last_name COLLATE "und-x-icu", first_name COLLATE "und-x-icu", user_id`, now, int32(authz.StaffRoles), yearID, string(part), int32(authz.RoleSchoolAdmin))
+		ORDER BY last_name COLLATE "und-x-icu", first_name COLLATE "und-x-icu", user_id`, now, int32(ReadBy(part)), yearID, string(part), int32(authz.RoleSchoolAdmin))
 	if err != nil {
 		return nil, fmt.Errorf("yearparts: reading who has a part: %w", err)
 	}
@@ -72,17 +87,19 @@ func Readers(ctx context.Context, db Querier, now time.Time, yearID string, part
 
 // Years are the school years in preparation of which a person has a part now. The caller has seen that she asks as one of the staff.
 func Years(ctx context.Context, db Querier, now time.Time, part Part, userID string) ([]string, error) {
-	rows, err := db.Query(ctx, `SELECT academic_year_id::text FROM (`+readers+` AND u.user_id = $3::uuid) r WHERE part = $4`, now, int32(authz.StaffRoles), userID, string(part))
+	rows, err := db.Query(ctx, `SELECT academic_year_id::text FROM (`+readers+` AND u.user_id = $3::uuid) r WHERE part = $4`, now, int32(ReadBy(part)), userID, string(part))
 	if err != nil {
 		return nil, fmt.Errorf("yearparts: reading which years she has: %w", err)
 	}
 	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
-// Entry is one thing of a part that the team sees: a date.
+// Entry is one thing of a part that the team sees: a date or a child.
 type Entry struct {
 	ID string
-	// State is what it says; two that differ are a change.
+	// Student is the child the entry is, whose ID is the entry's then; "" for an entry that names no child.
+	Student string
+	// State is what it says; two that differ (Content.Same) are a change.
 	State proto.Message
 	// Team are accounts that see it wherever they work.
 	Team []string
@@ -96,6 +113,8 @@ type Content interface {
 	Entries(ctx context.Context, tx pgx.Tx, yearID string) (list []Entry, drafts, finishable int, err error)
 	// Sees returns who of the accounts sees which entry: for each entry the accounts.
 	Sees(ctx context.Context, tx pgx.Tx, now time.Time, list []Entry, users []string) ([]map[string]bool, error)
+	// Same reports whether two states of an entry say the same to the team.
+	Same(a, b proto.Message) bool
 	// About is an entry in a few words.
 	About(state proto.Message) string
 	// New is an empty state, and Put shows two of them as a change; nil for none.
@@ -179,21 +198,21 @@ func (s *Service) owes(ctx context.Context, tx pgx.Tx, now time.Time, yearID str
 
 // told is an entry as the team was told of it last.
 type told struct {
-	id    string
-	state proto.Message
-	round int32
-	team  []string
+	id, student string
+	state       proto.Message
+	round       int32
+	team        []string
 }
 
 func (s *Service) toldOf(ctx context.Context, tx pgx.Tx, yearID string, part Part) (map[string]told, error) {
-	rows, err := tx.Query(ctx, `SELECT entry_id::text, state, round, team::text[] FROM year_part_told WHERE academic_year_id = $1::uuid AND part = $2`, yearID, string(part))
+	rows, err := tx.Query(ctx, `SELECT entry_id::text, coalesce(student_id::text, ''), state, round, team::text[] FROM year_part_told WHERE academic_year_id = $1::uuid AND part = $2`, yearID, string(part))
 	if err != nil {
 		return nil, err
 	}
 	out := map[string]told{}
 	var t told
 	var state []byte
-	_, err = pgx.ForEachRow(rows, []any{&t.id, &state, &t.round, &t.team}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{&t.id, &t.student, &state, &t.round, &t.team}, func() error {
 		t.state = s.content[part].New()
 		out[t.id] = t
 		return proto.Unmarshal(state, t.state)

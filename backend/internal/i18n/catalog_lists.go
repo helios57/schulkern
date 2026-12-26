@@ -36,6 +36,9 @@ const (
 	// ListAsOf takes {date}.
 	ListAsOf     Key = "lists.as_of"
 	ListColCoach Key = "lists.col.coach"
+	// ListPrepared is ListAsOf of a school year in preparation, ListNoClass the heading of its children without a class.
+	ListPrepared Key = "lists.prepared"
+	ListNoClass  Key = "lists.no_class"
 	ListNoLevel  Key = "lists.no_level"
 	ListTotal    Key = "lists.total"
 	// ListEmergency* are the emergency list to hang up (slice 9B.16): the title takes {date}, ListEmergencySchool {phone}. ListEmergencyNumbers and
@@ -63,8 +66,9 @@ func listCatalogs() map[Locale]map[Key]string {
 			ListEmergencySentence: "Vertraulich: nur für das Team. Nicht dort aufhängen, wo Eltern, Kinder oder Besuch sie lesen können.",
 			ListCoachesTitle:      "Mein Coach ist:", ListCoachesFile: "mein-coach-ist",
 			ListNumbersTitle: "Telefonnummern zum Abmachen", ListNumbersFile: "telefonnummern-zum-abmachen", ListNumbersSite: "Standort {site}",
-			ListSearched:           "Suche: «{text}»",
-			ListAsOf:               "Stand: {date}",
+			ListSearched: "Suche: «{text}»",
+			ListAsOf:     "Stand: {date}",
+			ListPrepared: "In Vorbereitung, Stand {date}", ListNoClass: "ohne Klasse",
 			NoticeTopicContactRole: "Notfallkontakte", NoticeContactRole: "Bei einem Notfallkontakt von {student} steht keine Rolle mehr: Das Schulbüro hat «{role}» entfernt. Bitte wähle eine andere.",
 			ListClassesTitle: "{school} – Klassenliste {year}", ListClassesFile: "klassenliste", ListColCoach: "Coach", ListNoLevel: "ohne Stufe", ListTotal: "Total: {n}",
 			ListPhonesTitle: "Telefonnummern", ListPhonesFile: "telefonliste",
@@ -79,8 +83,9 @@ func listCatalogs() map[Locale]map[Key]string {
 			ListEmergencySentence: "Confidentiel : réservé à l'équipe. Ne pas afficher là où des parents, des enfants ou des visiteurs peuvent la lire.",
 			ListCoachesTitle:      "Mon coach est :", ListCoachesFile: "mon-coach-est",
 			ListNumbersTitle: "Numéros pour se donner rendez-vous", ListNumbersFile: "numeros-rendez-vous", ListNumbersSite: "site {site}",
-			ListSearched:           "Recherche : « {text} »",
-			ListAsOf:               "État au {date}",
+			ListSearched: "Recherche : « {text} »",
+			ListAsOf:     "État au {date}",
+			ListPrepared: "En préparation, état au {date}", ListNoClass: "sans classe",
 			NoticeTopicContactRole: "Contacts d'urgence", NoticeContactRole: "Un contact d'urgence de {student} n'a plus de rôle : le secrétariat a retiré « {role} ». Choisis-en un autre.",
 			ListClassesTitle: "{school} – Liste des classes {year}", ListClassesFile: "liste-des-classes", ListColCoach: "Coach", ListNoLevel: "sans niveau", ListTotal: "Total : {n}",
 			ListPhonesTitle: "Numéros de téléphone", ListPhonesFile: "liste-telephonique",
@@ -95,8 +100,9 @@ func listCatalogs() map[Locale]map[Key]string {
 			ListEmergencySentence: "Confidenziale: solo per il team. Non appendere dove genitori, bambini o visitatori possono leggerla.",
 			ListCoachesTitle:      "Il mio coach è:", ListCoachesFile: "il-mio-coach-e",
 			ListNumbersTitle: "Numeri per mettersi d'accordo", ListNumbersFile: "numeri-per-accordarsi", ListNumbersSite: "sede {site}",
-			ListSearched:           "Ricerca: «{text}»",
-			ListAsOf:               "Stato al {date}",
+			ListSearched: "Ricerca: «{text}»",
+			ListAsOf:     "Stato al {date}",
+			ListPrepared: "In preparazione, stato al {date}", ListNoClass: "senza classe",
 			NoticeTopicContactRole: "Contatti di emergenza", NoticeContactRole: "Un contatto di emergenza di {student} non ha più un ruolo: la segreteria ha tolto «{role}». Scegline un altro.",
 			ListClassesTitle: "{school} – Elenco delle classi {year}", ListClassesFile: "elenco-delle-classi", ListColCoach: "Coach", ListNoLevel: "senza livello", ListTotal: "Totale: {n}",
 			ListPhonesTitle: "Numeri di telefono", ListPhonesFile: "elenco-telefonico",
@@ -111,8 +117,9 @@ func listCatalogs() map[Locale]map[Key]string {
 			ListEmergencySentence: "Confidential: for the team only. Do not hang it where parents, children or visitors can read it.",
 			ListCoachesTitle:      "My coach is:", ListCoachesFile: "my-coach-is",
 			ListNumbersTitle: "Phone numbers to arrange to meet", ListNumbersFile: "phone-numbers-to-meet", ListNumbersSite: "site {site}",
-			ListSearched:           "Search: “{text}”",
-			ListAsOf:               "As of {date}",
+			ListSearched: "Search: “{text}”",
+			ListAsOf:     "As of {date}",
+			ListPrepared: "In preparation, as of {date}", ListNoClass: "no class",
 			NoticeTopicContactRole: "Emergency contacts", NoticeContactRole: "An emergency contact of {student} has no role any more: the school office removed “{role}”. Please choose another one.",
 			ListClassesTitle: "{school} – Class list {year}", ListClassesFile: "class-list", ListColCoach: "Coach", ListNoLevel: "no level", ListTotal: "Total: {n}",
 			ListPhonesTitle: "Telephone numbers", ListPhonesFile: "telephone-list",

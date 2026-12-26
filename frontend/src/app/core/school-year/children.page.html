@@ -37,6 +37,11 @@
       data-e2e="schoolyear.tab.children"
       >{{ i18n.t('schoolyear.tab.children') }}</a
     >
+    @if (admin()) {
+      <a skButton variant="ghost" routerLink="/school-year/settings" data-e2e="schoolyear.tab.settings">{{
+        i18n.t('schoolyear.tab.settings')
+      }}</a>
+    }
   </nav>
 
   <div role="status" aria-live="polite">
@@ -109,6 +114,15 @@
         </button>
       </div>
     </section>
+  }
+
+  @if (pointId()) {
+    <div class="sk-row sk-row--info sk-sy-done" data-e2e="schoolyear.point">
+      <sk-icon name="alert" /><span class="sk-grow">{{ pointTitle() || i18n.t('schoolyear.open.settled') }}</span>
+      <button skButton (click)="pointId.set('')" data-e2e="schoolyear.point.all">
+        {{ i18n.t('schoolyear.open.all') }}
+      </button>
+    </div>
   }
 
   <div role="search" class="sk-sy-filters" [attr.aria-label]="i18n.t('schoolyear.filter')">

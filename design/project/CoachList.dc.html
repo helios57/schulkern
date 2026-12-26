@@ -47,23 +47,31 @@ a{color:inherit}
       <a class="sk-btn sk-btn--ghost" href="#coaches" aria-current="page">Coaches</a>
     </nav>
 
+    <sc-if value="{{prepared}}" hint-placeholder-val="{{ false }}"><div class="sk-cluster"><span class="sk-chip" data-tone="warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>In Vorbereitung</span></div></sc-if>
     <div role="search" aria-label="Liste filtern" class="sk-cols" style="align-items: flex-end">
       <div class="sk-field" style="flex: 1 1 140px; min-width: 0"><label class="sk-label" for="co-site">Standort</label><select class="sk-input" id="co-site"><option>Alle Standorte</option><option>Lernwil</option><option>Spielhausen</option></select></div>
       <div class="sk-field" style="flex: 1 1 140px; min-width: 0"><label class="sk-label" for="co-level">Stufe</label><select class="sk-input" id="co-level"><option>Alle Stufen</option><option>Mittelstufe</option><option>Oberstufe</option></select></div>
-      <div class="sk-field" style="flex: 1 1 140px; min-width: 0"><label class="sk-label" for="co-year">Schuljahr</label><select class="sk-input" id="co-year"><option>2026/27</option></select></div>
+      <div class="sk-field" style="flex: 1 1 140px; min-width: 0"><label class="sk-label" for="co-year">Schuljahr</label><select class="sk-input" id="co-year"><option>{{year}}</option></select></div>
       <div class="sk-field" style="flex: 1 1 140px; min-width: 0"><label class="sk-label" for="co-coach">Coach</label><select class="sk-input" id="co-coach"><option>Alle Coaches</option><option>Lukas Meier</option><option>Miriam Hofer</option></select></div>
     </div>
     <div class="sk-field" role="search" style="max-width: 26rem"><label class="sk-label" for="co-search">Suchen</label><input class="sk-input" id="co-search" type="search" autocomplete="off" placeholder="Name, Vorname oder Klasse"></div>
 
     <!-- The office alone has the message, the choice in the rows and the way back. -->
     <sc-if value="{{office}}" hint-placeholder-val="{{ true }}">
+      <sc-if value="{{running}}" hint-placeholder-val="{{ true }}">
       <div class="sk-field" style="max-width: 640px"><label class="sk-label" for="co-msg">Nachricht zum nächsten Wechsel (freiwillig)</label><input class="sk-input" id="co-msg" type="text" autocomplete="off"><span class="sk-help">Die Eltern, das Kind mit eigenem Konto und beide Coaches lesen sie.</span></div>
       <p class="sk-notice-line" style="margin: 0">Wählst du bei einem Kind einen anderen Coach, erhalten die Eltern, das Kind mit eigenem Konto und beide Coaches nach einer Minute eine Mitteilung.</p>
+      </sc-if>
+      <sc-if value="{{prepared}}" hint-placeholder-val="{{ false }}"><p class="sk-notice-line" style="margin: 0">Dieses Schuljahr ist in Vorbereitung. Wählst du einen anderen Coach, gilt das erst im neuen Schuljahr, und niemand wird informiert.</p></sc-if>
       <sc-if value="{{changed}}" hint-placeholder-val="{{ false }}">
-        <div class="sk-cluster" style="padding: 10px 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r); background: var(--sk-surface)"><span role="status">{{changed}}</span><button type="button" class="sk-btn" onClick="{{undo}}">Rückgängig</button><span class="sk-xs sk-muted">Eine Minute lang. Erst danach werden alle informiert.</span></div>
+        <div class="sk-cluster" style="padding: 10px 12px; border: 1px solid var(--sk-border); border-radius: var(--sk-r); background: var(--sk-surface)"><span role="status">{{changed}}</span><button type="button" class="sk-btn" onClick="{{undo}}">Rückgängig</button><sc-if value="{{running}}" hint-placeholder-val="{{ true }}"><span class="sk-xs sk-muted">Eine Minute lang. Erst danach werden alle informiert.</span></sc-if></div>
       </sc-if>
     </sc-if>
 
+    <!-- Whoever has the part early of the year in preparation (UJ-07.S41 to S44); the office without the part has no card. -->
+    <sc-if value="{{early}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card sk-vstack" style="max-width: 640px" aria-labelledby="ea-title"><h2 class="sk-h3 sk-m0" id="ea-title">Coaches 2027/28 fürs Team</h2><p class="sk-sm sk-m0">Dieses Schuljahr ist noch in Vorbereitung. Eltern und Jugendliche sehen nichts davon.</p><p class="sk-m0">Bitte bestätige bis 28.05.2027.</p><p class="sk-m0">Ich habe die Einteilung angeschaut und gemeldet, was mir auffällt.</p><button type="button" class="sk-btn sk-btn--primary sk-self-start">Bestätigen</button><button type="button" class="sk-btn sk-self-start">Rückmeldung schreiben</button></section>
+    </sc-if>
     <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
       <section>
         <sc-if value="{{g.some}}" hint-placeholder-val="{{ true }}"><h2 class="sk-m0" style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--sk-r); background: var(--sk-primary); color: var(--sk-on-primary); font-size: var(--sk-fs-lg)">{{g.name}}<span class="sk-num" style="margin-left: auto; font-size: var(--sk-fs-sm); font-weight: 400">{{g.count}}</span></h2></sc-if>
@@ -82,7 +90,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"wer":{"editor":"enum","default":"Büro","options":["Büro","Lehrperson oder Betreuung"],"section":"Reader"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1500}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"wer":{"editor":"enum","default":"Büro","options":["Büro","Lehrperson oder Betreuung"],"section":"Reader"},"jahr":{"editor":"enum","default":"laufend","options":["laufend","in Vorbereitung"],"section":"Schuljahr"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1500}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { of: {}, last: null }; }
   renderVals() {
@@ -96,7 +104,8 @@ class Component extends DCLogic {
         pick: (e) => this.setState({ of: Object.assign({}, this.state.of, { [x[0]]: e.target.value }), last: { who: x[0], from: c, to: e.target.value } }) })) };
     }).filter((g) => g.n > 0);
     const last = this.state.last;
-    return Object.assign(this.look(), { office: (this.props.wer ?? 'Büro') === 'Büro', groups: groups,
+    const next = (this.props.jahr ?? 'laufend') !== 'laufend', office = (this.props.wer ?? 'Büro') === 'Büro';
+    return Object.assign(this.look(), { prepared: next, running: !next, year: next ? '2027/28 · In Vorbereitung' : '2026/27', early: next && !office, office: office, groups: groups,
       changed: last ? last.who + ': ' + (last.from || 'Noch ohne Coach') + ' → ' + last.to : '',
       undo: () => this.setState({ of: Object.assign({}, this.state.of, { [last.who]: last.from }), last: null }) });
   }

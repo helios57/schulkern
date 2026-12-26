@@ -8,6 +8,9 @@ import { I18n } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
 import { CoachListPage } from './coach-list.page';
 import { CoachList, ListsApi } from './lists.api';
+import { NextCoach } from './next-year';
+import { EarlyPart } from '../dates/early-part';
+import { YearPartApi } from '../dates/parts.api';
 import { listsDictionary } from './lists.i18n';
 
 const child = (name: string, className: string, siteId: string, coachUserId: string) =>
@@ -24,7 +27,7 @@ describe('the page of the coach list', () => {
     coach('ruth', 'Ruth Ammann', []),
   ];
 
-  async function render(o: { canChange?: boolean; role?: Role; coaches?: ListCoach[] } = {}) {
+  async function render(o: { canChange?: boolean; role?: Role; coaches?: ListCoach[]; prepared?: string } = {}) {
     const children = [
       child('Leo K.', '3./4. Klasse', 's2', 'lukas'),
       child('Mael W.', '3./4. Klasse', 's2', 'lukas'),
@@ -46,13 +49,32 @@ describe('the page of the coach list', () => {
       }),
       years: [{ id: 'y1', name: '2026/27' }],
       yearId: 'y1',
+      preparedYearId: o.prepared ?? '',
       canChange: o.canChange ?? true,
       coaches: o.coaches ?? coaches,
       children: children.map((c) => ({ ...c })),
     });
+    TestBed.overrideComponent(CoachListPage, { remove: { providers: [NextCoach] } });
+    TestBed.overrideComponent(EarlyPart, { remove: { providers: [YearPartApi] } });
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
+        { provide: YearPartApi, useValue: { changes: signal(0), get: () => Promise.resolve({}) } },
+        {
+          provide: NextCoach,
+          useValue: {
+            set: (year: string, id: string, to: string) => {
+              calls.push(['next', year, id, to]);
+              if (!refuse) children.find((c) => c.studentId === id)!.coachUserId = to;
+              return done({ studentId: id, version: 5n, choice: undefined });
+            },
+            save: (year: string, save: { studentId: string }) => {
+              calls.push(['back', year, save]);
+              if (!refuse) children.find((c) => c.studentId === save.studentId)!.coachUserId = 'lukas';
+              return done(6n);
+            },
+          },
+        },
         {
           provide: SessionStore,
           useValue: {
@@ -196,5 +218,25 @@ describe('the page of the coach list', () => {
     await p.act(p.all('coaches.pdf')[0]!);
     expect(p.calls).toEqual([['pdf', 'y1', { siteId: '', levelId: '' }, 'petra', true, undefined]]);
     expect(p.all('coaches.notPrinted')).toHaveLength(1);
+  });
+
+  it('changes a coach of the year in preparation there, tells nobody, and brings back what stood (UJ-07.S23, S43)', async () => {
+    const p = await render({ prepared: 'y1' });
+    expect(p.text('prepared')).toEqual(['In Vorbereitung']);
+    expect(p.all('coaches.year')[0]!.textContent).toContain('2026/27 · In Vorbereitung');
+    expect(p.all('coaches.message')).toHaveLength(0);
+    expect(p.all('coaches.told')).toHaveLength(0);
+    expect(p.text('coaches.quiet')[0]).toContain('niemand wird informiert');
+    await p.act(p.pick(0), 'miriam');
+    await p.act(p.all('coaches.undo')[0]!);
+    expect(p.calls).toEqual([
+      ['next', 'y1', 'Leo K.', 'miriam'],
+      ['back', 'y1', { studentId: 'Leo K.', version: 5n, choice: undefined }],
+    ]);
+    expect(p.groups()[0]).toEqual(['Lukas', '2 Kinder']);
+    p.refuse(new GrpcError(GrpcStatus.ABORTED, 'stale'));
+    await p.act(p.pick(0), 'miriam');
+    expect(p.text('coaches.failed')).toHaveLength(1);
+    expect(p.pick(0).value).toBe('lukas');
   });
 });

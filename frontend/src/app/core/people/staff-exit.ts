@@ -12,6 +12,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { PersonKind, PersonRow, PersonStatus } from '../../../gen/schulkern/core/v1/people';
 import { PreviewStaffExitResponse, StaffExit, StaffExitState } from '../../../gen/schulkern/core/v1/staff';
@@ -53,7 +54,7 @@ const REFUSALS: Readonly<Record<string, I18nKey>> = {
  */
 @Component({
   selector: 'sk-staff-exit',
-  imports: [Button, DateDots, EffectLine, Field, Icon, Input],
+  imports: [Button, DateDots, EffectLine, Field, Icon, Input, RouterLink],
   templateUrl: './staff-exit.html',
   host: { class: 'sk-staff-flow' },
   changeDetection: ChangeDetectionStrategy.OnPush,

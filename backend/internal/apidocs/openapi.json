@@ -12149,6 +12149,29 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.GetYearSettingsRequest": {
+        "description": "Asks for the settings of the preparation.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.GetYearSettingsResponse": {
+        "description": "The settings of the preparation.",
+        "properties": {
+          "finish": {
+            "description": "How many children of the current year would finish with each last grade, from grade 0 to 12; empty while no year is in preparation. A child whose going or staying stands by hand is not counted.",
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/schulkern.core.v1.YearSettings",
+            "description": "The settings."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.GradeCount": {
         "description": "The current students of a grade that no level holds.",
         "properties": {
@@ -12642,6 +12665,13 @@
             "description": "How many entries are drafts, which the team does not see.",
             "format": "int32",
             "type": "integer"
+          },
+          "eligibleUserIds": {
+            "description": "The accounts that can have the part at all, for the choice of the persons: whoever reads such a list of a year that runs.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "feedback": {
             "description": "What came back: the open first, then the newest first.",
@@ -14940,6 +14970,10 @@
               "$ref": "#/components/schemas/schulkern.core.v1.HandoverItem"
             },
             "type": "array"
+          },
+          "preparedYear": {
+            "description": "The name of the school year in preparation when she leads a class or has a child in it: nothing of it is handed over, that is decided there.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -16870,6 +16904,29 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveYearSettingsRequest": {
+        "description": "Asks to save the settings of the preparation.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          },
+          "opened": {
+            "$ref": "#/components/schemas/schulkern.core.v1.YearSettings",
+            "description": "The settings the form was opened with; ABORTED stale when somebody else changed one since."
+          },
+          "settings": {
+            "$ref": "#/components/schemas/schulkern.core.v1.YearSettings",
+            "description": "All settings."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveYearSettingsResponse": {
+        "description": "The settings hold.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.core.v1.SaveYearStudentsRequest": {
@@ -19552,9 +19609,83 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.YearOpenPoint": {
+        "description": "Something that is still open before the release.",
+        "properties": {
+          "classNames": {
+            "description": "The classes it is about: the full one, those the person leads, or the one of today a group comes from.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "grade": {
+            "description": "The group: the grade it reaches.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "description": "Names the point as long as it is open.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "What it is about.",
+            "enum": [
+              "YEAR_OPEN_KIND_UNSPECIFIED",
+              "YEAR_OPEN_KIND_NO_CLASS",
+              "YEAR_OPEN_KIND_NO_COACH",
+              "YEAR_OPEN_KIND_CLASS_FULL",
+              "YEAR_OPEN_KIND_NO_LEVEL",
+              "YEAR_OPEN_KIND_LEVEL_KEPT",
+              "YEAR_OPEN_KIND_CHANGED",
+              "YEAR_OPEN_KIND_INCOMPLETE",
+              "YEAR_OPEN_KIND_LEAVES",
+              "YEAR_OPEN_KIND_NEW_GROUP",
+              "YEAR_OPEN_KIND_GROUP_DIFFERS"
+            ],
+            "type": "string"
+          },
+          "names": {
+            "description": "The names of the children to say beside it: all of them, but of LEAVES only those who have the person as their coach.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "personName": {
+            "description": "LEAVES: who leaves.",
+            "type": "string"
+          },
+          "places": {
+            "description": "CLASS_FULL: how many places the class has.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "ruleClassName": {
+            "description": "GROUP_DIFFERS: where the rule would send it now; empty for open.",
+            "type": "string"
+          },
+          "studentIds": {
+            "description": "The children it is about (UUIDs).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.YearPartChange": {
         "description": "An entry that is another one than the team was told last.",
         "properties": {
+          "childAfter": {
+            "$ref": "#/components/schemas/schulkern.core.v1.YearPartChild",
+            "description": "For the coaches and the classes: the child as she is now; unset for one who is not in the year any more."
+          },
+          "childBefore": {
+            "$ref": "#/components/schemas/schulkern.core.v1.YearPartChild",
+            "description": "For the coaches and the classes: the child as the team was told last; unset for a new one."
+          },
           "dateAfter": {
             "$ref": "#/components/schemas/schulkern.core.v1.SchoolDate",
             "description": "For the dates: as it is now; unset for one that is gone."
@@ -19569,6 +19700,48 @@
           },
           "state": {
             "description": "Names this change; SendYearPartNews sends it back.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.YearPartChild": {
+        "description": "A child in a part that names children: what the team reads about her there and nothing else.",
+        "properties": {
+          "classId": {
+            "description": "For the classes: her class (UUID); empty while it is open.",
+            "type": "string"
+          },
+          "className": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "coachName": {
+            "description": "Her name.",
+            "type": "string"
+          },
+          "coachUserId": {
+            "description": "For the coaches: her coach (UUID); empty for none.",
+            "type": "string"
+          },
+          "levelId": {
+            "description": "Her level (UUID); empty when none holds her grade.",
+            "type": "string"
+          },
+          "levelName": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Her name: for the coaches the first name with the initial, as the coach list has it; for the classes the whole name.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site of her class (UUID); empty while the class is open.",
+            "type": "string"
+          },
+          "siteName": {
+            "description": "Its name.",
             "type": "string"
           }
         },
@@ -19753,6 +19926,13 @@
             "description": "The name, for example 2027/28.",
             "type": "string"
           },
+          "open": {
+            "description": "What is still open (Noch offen), in the order in which it matters. It prevents nothing.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.YearOpenPoint"
+            },
+            "type": "array"
+          },
           "repeat": {
             "description": "How many children stay in their grade.",
             "format": "int32",
@@ -19780,6 +19960,35 @@
           "yearId": {
             "description": "The ID of the school year (UUID).",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.YearSettings": {
+        "description": "The settings of the preparation. They hold for the proposal at once and change nothing that stands by hand.",
+        "properties": {
+          "checkWeeks": {
+            "description": "Half-days and lunch are checked child by child every year.",
+            "type": "boolean"
+          },
+          "coachOnLevelChange": {
+            "description": "The coach at a change of the level.",
+            "enum": [
+              "YEAR_COACH_RULE_UNSPECIFIED",
+              "YEAR_COACH_RULE_KEEP",
+              "YEAR_COACH_RULE_OPEN"
+            ],
+            "type": "string"
+          },
+          "lastGrade": {
+            "description": "The last grade of the school, 0 to 12: whoever is in it or above finishes.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "releaseWaitMinutes": {
+            "description": "How long a release can be taken back, in minutes, 0 to 1440.",
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -64231,6 +64440,69 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.core.v1.SchoolYearService/GetYearSettings": {
+      "post": {
+        "description": "Reads the settings of the preparation and what each last grade would mean, for the school admin (PERMISSION_DENIED for the secretary).\n\nRights: roles SCHOOL_ADMIN (row \"School year: create, reset or remove the preparation\" of PROFILES §3); a read-only key may call it.",
+        "operationId": "SchoolYearService_GetYearSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.GetYearSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.GetYearSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads the settings of the preparation and what each last grade would mean, for the school admin (PERMISSION_DENIED for the secretary).",
+        "tags": [
+          "SchoolYearService"
+        ],
+        "x-schulkern-action": "year.decide",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "School year: create, reset or remove the preparation",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.core.v1.SchoolYearService/ListYearStudents": {
       "post": {
         "description": "Lists the children of the year in preparation by name: where each is today, what the proposal says and what stands by hand; student_id for one of them. A child whom a pickup restriction keeps from the caller is left out. NOT_FOUND for a year that is not in preparation or a child who is not in it.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"School year in preparation: read\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it.",
@@ -64693,6 +64965,96 @@
         "x-schulkern-reasons": [],
         "x-schulkern-roles": [
           "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.SchoolYearService/SaveYearSettings": {
+      "post": {
+        "description": "Saves the settings of the preparation, for the school admin (PERMISSION_DENIED for the secretary); one audit row per setting that changes, and nobody is told. ABORTED stale; INVALID_ARGUMENT last_grade, coach_on_level_change, release_wait_minutes, idempotency_key.\n\nRights: roles SCHOOL_ADMIN (row \"School year: create, reset or remove the preparation\" of PROFILES §3).",
+        "operationId": "SchoolYearService_SaveYearSettings",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "settings": {
+                  "lastGrade": "\u003cnumber\u003e",
+                  "coachOnLevelChange": "\u003cone of: YEAR_COACH_RULE_KEEP, YEAR_COACH_RULE_OPEN\u003e",
+                  "checkWeeks": "\u003ctrue or false: ask the person\u003e",
+                  "releaseWaitMinutes": "\u003cnumber\u003e"
+                },
+                "opened": {
+                  "lastGrade": "\u003cnumber\u003e",
+                  "coachOnLevelChange": "\u003cone of: YEAR_COACH_RULE_KEEP, YEAR_COACH_RULE_OPEN\u003e",
+                  "checkWeeks": "\u003ctrue or false: ask the person\u003e",
+                  "releaseWaitMinutes": "\u003cnumber\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SaveYearSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SaveYearSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves the settings of the preparation, for the school admin (PERMISSION_DENIED for the secretary); one audit row per setting that changes, and nobody is told.",
+        "tags": [
+          "SchoolYearService"
+        ],
+        "x-schulkern-action": "year.decide",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "ABORTED",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "School year: create, reset or remove the preparation",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,

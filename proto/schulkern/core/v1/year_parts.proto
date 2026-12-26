@@ -44,9 +44,9 @@ enum YearPart {
   YEAR_PART_UNSPECIFIED = 0;
   // The dates of the school year.
   YEAR_PART_DATES = 1;
-  // Which coach has which children. Not offered yet.
+  // Which coach has which children.
   YEAR_PART_COACHES = 2;
-  // The classes with their children. Not offered yet.
+  // The classes with their children.
   YEAR_PART_CLASSES = 3;
   // The epochs with their offerings. Not offered yet.
   YEAR_PART_EPOCHS = 4;
@@ -96,6 +96,28 @@ message MyYearPart {
   repeated YearPartFeedback feedback = 5;
 }
 
+// A child in a part that names children: what the team reads about her there and nothing else.
+message YearPartChild {
+  // Her name: for the coaches the first name with the initial, as the coach list has it; for the classes the whole name.
+  string name = 1;
+  // For the classes: her class (UUID); empty while it is open.
+  string class_id = 2;
+  // Its name.
+  string class_name = 3;
+  // Her level (UUID); empty when none holds her grade.
+  string level_id = 4;
+  // Its name.
+  string level_name = 5;
+  // The site of her class (UUID); empty while the class is open.
+  string site_id = 6;
+  // Its name.
+  string site_name = 7;
+  // For the coaches: her coach (UUID); empty for none.
+  string coach_user_id = 8;
+  // Her name.
+  string coach_name = 9;
+}
+
 // An entry that is another one than the team was told last.
 message YearPartChange {
   // The ID of the entry.
@@ -106,6 +128,10 @@ message YearPartChange {
   SchoolDate date_before = 3;
   // For the dates: as it is now; unset for one that is gone.
   SchoolDate date_after = 4;
+  // For the coaches and the classes: the child as the team was told last; unset for a new one.
+  YearPartChild child_before = 5;
+  // For the coaches and the classes: the child as she is now; unset for one who is not in the year any more.
+  YearPartChild child_after = 6;
 }
 
 // Somebody who has the part.
@@ -144,6 +170,8 @@ message KeptYearPart {
   repeated YearPartReader readers = 10;
   // What came back: the open first, then the newest first.
   repeated YearPartFeedback feedback = 11;
+  // The accounts that can have the part at all, for the choice of the persons: whoever reads such a list of a year that runs.
+  repeated string eligible_user_ids = 12;
 }
 
 // Asks for a part of a school year.

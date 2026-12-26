@@ -15,9 +15,9 @@ import { DateTeam } from './date-team';
 import { DatesApi } from './dates.api';
 import { DatesPage } from './dates.page';
 import { datesDictionary } from './dates.i18n';
-import { EarlyDates } from './early-dates';
-import { EarlyDatesApi } from './parts.api';
-import { DatesPreviewPage } from './preview.page';
+import { EarlyPart } from './early-part';
+import { YearPartApi } from './parts.api';
+import { PartPage } from './part.page';
 import { MAX_LINE, changeText } from './words';
 
 // REQ-CUST-COMM-030, REQ-CUST-GOV-079, -080 (UJ-17.S183, S184; UJ-07.S37 to S40).
@@ -38,6 +38,7 @@ async function open<T>(
   api: object,
   own = false,
   view = signal(Role.ROLE_SCHOOL_ADMIN),
+  params: Record<string, string> = {},
 ) {
   const session = { me: () => ({ userId: 'me', today: day(1, 11) }), view };
   TestBed.configureTestingModule({
@@ -45,13 +46,16 @@ async function open<T>(
       provideRouter([]),
       { provide: SessionStore, useValue: session },
       { provide: DatesApi, useValue: api },
-      { provide: EarlyDatesApi, useValue: api },
+      { provide: YearPartApi, useValue: api },
       { provide: CalendarApi, useValue: { list: () => new Promise(() => undefined) } },
       Leave,
-      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: new Map([['year', 'y']]) } } },
+      {
+        provide: ActivatedRoute,
+        useValue: { snapshot: { paramMap: new Map(Object.entries(params)), queryParamMap: new Map([['year', 'y']]) } },
+      },
     ],
   });
-  if (own) TestBed.overrideComponent(type, { remove: { providers: [EarlyDatesApi] } });
+  if (own) TestBed.overrideComponent(type, { remove: { providers: [YearPartApi] } });
   const i18n = TestBed.inject(I18n);
   await i18n.use('de-CH');
   await i18n.register('dates', datesDictionary);
@@ -277,11 +281,12 @@ describe('the page of the dates', () => {
 });
 
 describe('the dates of the next school year, early', () => {
-  const inputs = { yearId: 'y', yearName: '2027/28', dates: [evening] };
+  const entry = { id: 'd', about: 'Di, 14.09.2027: Elternabend', line: 'Elternabend, Di, 14.09.2027' };
+  const inputs = { yearId: 'y', yearName: '2027/28', entries: [entry] };
 
   it('are nothing to confirm for the office without the part', async () => {
     const api = { changes: signal(0), get: async () => GetYearPartResponse.fromPartial({}) };
-    const p = await open(EarlyDates, inputs, api, true);
+    const p = await open(EarlyPart, inputs, api, true);
     expect(p.all('early')).toHaveLength(0);
   });
 
@@ -297,7 +302,7 @@ describe('the dates of the next school year, early', () => {
       },
       write: async (...args: unknown[]) => void calls.push(args),
     };
-    const p = await open(EarlyDates, inputs, api, true);
+    const p = await open(EarlyPart, inputs, api, true);
     expect(p.text('early.deadline')).toEqual(['Bitte bestätige bis 30.04.2027.']);
     expect(p.all('early.changed')).toHaveLength(0);
     await p.click('early.confirm');
@@ -352,7 +357,7 @@ describe('the page of the early dates', () => {
   it('names who has them before the release, asks for somebody and a day to come, and finishes the drafts by default', async () => {
     const calls: SaveYearPartRequest[] = [];
     const p = await open(
-      DatesPreviewPage,
+      PartPage,
       {},
       served(() => ({ drafts: 2, finishable: 1 }), calls),
       true,
@@ -393,7 +398,7 @@ describe('the page of the early dates', () => {
       { userId: 'c', name: 'Carla', changed: 1 },
     ];
     const kept = () => ({ released: true, rowVersion: 1n, drafts: 2, changes, readers });
-    const p = await open(DatesPreviewPage, {}, served(kept, calls), true);
+    const p = await open(PartPage, {}, served(kept, calls), true);
     expect(p.text('preview.drafts')[0]).toContain('2 Termine sind noch Entwürfe.');
     expect(p.text('preview.count')).toEqual(['1 von 3 haben bestätigt.']);
     expect(p.text('preview.missing')).toEqual(['Beat', 'Carla (geänderte Termine: 1)']);

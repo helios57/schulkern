@@ -26,6 +26,144 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// What an open point is about (docs/architecture/SCHOOL-YEAR.md §4).
+type YearOpenKind int32
+
+const (
+	// Never sent.
+	YearOpenKind_YEAR_OPEN_KIND_UNSPECIFIED YearOpenKind = 0
+	// Children without a class: they are left out of the release.
+	YearOpenKind_YEAR_OPEN_KIND_NO_CLASS YearOpenKind = 1
+	// Children without a coach.
+	YearOpenKind_YEAR_OPEN_KIND_NO_COACH YearOpenKind = 2
+	// A class with more children than places; one point for each class.
+	YearOpenKind_YEAR_OPEN_KIND_CLASS_FULL YearOpenKind = 3
+	// Children whose grade no level holds.
+	YearOpenKind_YEAR_OPEN_KIND_NO_LEVEL YearOpenKind = 4
+	// Children who keep a level by hand of the current year.
+	YearOpenKind_YEAR_OPEN_KIND_LEVEL_KEPT YearOpenKind = 5
+	// Children for whom something stands by hand and whose current year changed since.
+	YearOpenKind_YEAR_OPEN_KIND_CHANGED YearOpenKind = 6
+	// Children who enter without a guardian or a date of birth.
+	YearOpenKind_YEAR_OPEN_KIND_INCOMPLETE YearOpenKind = 7
+	// A class teacher or a coach who leaves before the first day; one point for each person.
+	YearOpenKind_YEAR_OPEN_KIND_LEAVES YearOpenKind = 8
+	// A group that came up after the year was created and that nobody confirmed; one point for each group.
+	YearOpenKind_YEAR_OPEN_KIND_NEW_GROUP YearOpenKind = 9
+	// A group that the rule would send elsewhere now; one point for each group.
+	YearOpenKind_YEAR_OPEN_KIND_GROUP_DIFFERS YearOpenKind = 10
+)
+
+// Enum value maps for YearOpenKind.
+var (
+	YearOpenKind_name = map[int32]string{
+		0:  "YEAR_OPEN_KIND_UNSPECIFIED",
+		1:  "YEAR_OPEN_KIND_NO_CLASS",
+		2:  "YEAR_OPEN_KIND_NO_COACH",
+		3:  "YEAR_OPEN_KIND_CLASS_FULL",
+		4:  "YEAR_OPEN_KIND_NO_LEVEL",
+		5:  "YEAR_OPEN_KIND_LEVEL_KEPT",
+		6:  "YEAR_OPEN_KIND_CHANGED",
+		7:  "YEAR_OPEN_KIND_INCOMPLETE",
+		8:  "YEAR_OPEN_KIND_LEAVES",
+		9:  "YEAR_OPEN_KIND_NEW_GROUP",
+		10: "YEAR_OPEN_KIND_GROUP_DIFFERS",
+	}
+	YearOpenKind_value = map[string]int32{
+		"YEAR_OPEN_KIND_UNSPECIFIED":   0,
+		"YEAR_OPEN_KIND_NO_CLASS":      1,
+		"YEAR_OPEN_KIND_NO_COACH":      2,
+		"YEAR_OPEN_KIND_CLASS_FULL":    3,
+		"YEAR_OPEN_KIND_NO_LEVEL":      4,
+		"YEAR_OPEN_KIND_LEVEL_KEPT":    5,
+		"YEAR_OPEN_KIND_CHANGED":       6,
+		"YEAR_OPEN_KIND_INCOMPLETE":    7,
+		"YEAR_OPEN_KIND_LEAVES":        8,
+		"YEAR_OPEN_KIND_NEW_GROUP":     9,
+		"YEAR_OPEN_KIND_GROUP_DIFFERS": 10,
+	}
+)
+
+func (x YearOpenKind) Enum() *YearOpenKind {
+	p := new(YearOpenKind)
+	*p = x
+	return p
+}
+
+func (x YearOpenKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (YearOpenKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_schulkern_core_v1_school_year_proto_enumTypes[0].Descriptor()
+}
+
+func (YearOpenKind) Type() protoreflect.EnumType {
+	return &file_schulkern_core_v1_school_year_proto_enumTypes[0]
+}
+
+func (x YearOpenKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use YearOpenKind.Descriptor instead.
+func (YearOpenKind) EnumDescriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{0}
+}
+
+// What happens to a coach of her own when a child changes the level.
+type YearCoachRule int32
+
+const (
+	// Never sent.
+	YearCoachRule_YEAR_COACH_RULE_UNSPECIFIED YearCoachRule = 0
+	// The coach stays.
+	YearCoachRule_YEAR_COACH_RULE_KEEP YearCoachRule = 1
+	// The class teacher of the new class, until somebody chooses.
+	YearCoachRule_YEAR_COACH_RULE_OPEN YearCoachRule = 2
+)
+
+// Enum value maps for YearCoachRule.
+var (
+	YearCoachRule_name = map[int32]string{
+		0: "YEAR_COACH_RULE_UNSPECIFIED",
+		1: "YEAR_COACH_RULE_KEEP",
+		2: "YEAR_COACH_RULE_OPEN",
+	}
+	YearCoachRule_value = map[string]int32{
+		"YEAR_COACH_RULE_UNSPECIFIED": 0,
+		"YEAR_COACH_RULE_KEEP":        1,
+		"YEAR_COACH_RULE_OPEN":        2,
+	}
+)
+
+func (x YearCoachRule) Enum() *YearCoachRule {
+	p := new(YearCoachRule)
+	*p = x
+	return p
+}
+
+func (x YearCoachRule) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (YearCoachRule) Descriptor() protoreflect.EnumDescriptor {
+	return file_schulkern_core_v1_school_year_proto_enumTypes[1].Descriptor()
+}
+
+func (YearCoachRule) Type() protoreflect.EnumType {
+	return &file_schulkern_core_v1_school_year_proto_enumTypes[1]
+}
+
+func (x YearCoachRule) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use YearCoachRule.Descriptor instead.
+func (YearCoachRule) EnumDescriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{1}
+}
+
 // Whether a child is in the new year.
 type YearStudentState int32
 
@@ -71,11 +209,11 @@ func (x YearStudentState) String() string {
 }
 
 func (YearStudentState) Descriptor() protoreflect.EnumDescriptor {
-	return file_schulkern_core_v1_school_year_proto_enumTypes[0].Descriptor()
+	return file_schulkern_core_v1_school_year_proto_enumTypes[2].Descriptor()
 }
 
 func (YearStudentState) Type() protoreflect.EnumType {
-	return &file_schulkern_core_v1_school_year_proto_enumTypes[0]
+	return &file_schulkern_core_v1_school_year_proto_enumTypes[2]
 }
 
 func (x YearStudentState) Number() protoreflect.EnumNumber {
@@ -84,7 +222,7 @@ func (x YearStudentState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use YearStudentState.Descriptor instead.
 func (YearStudentState) EnumDescriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{0}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{2}
 }
 
 // Why a coach of her own does not go on with a child.
@@ -128,11 +266,11 @@ func (x YearCoachLost) String() string {
 }
 
 func (YearCoachLost) Descriptor() protoreflect.EnumDescriptor {
-	return file_schulkern_core_v1_school_year_proto_enumTypes[1].Descriptor()
+	return file_schulkern_core_v1_school_year_proto_enumTypes[3].Descriptor()
 }
 
 func (YearCoachLost) Type() protoreflect.EnumType {
-	return &file_schulkern_core_v1_school_year_proto_enumTypes[1]
+	return &file_schulkern_core_v1_school_year_proto_enumTypes[3]
 }
 
 func (x YearCoachLost) Number() protoreflect.EnumNumber {
@@ -141,7 +279,7 @@ func (x YearCoachLost) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use YearCoachLost.Descriptor instead.
 func (YearCoachLost) EnumDescriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{1}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{3}
 }
 
 // Asks for the school year in preparation.
@@ -262,6 +400,8 @@ type YearPreparation struct {
 	Go int32 `protobuf:"varint,15,opt,name=go,proto3" json:"go,omitempty"`
 	// How many children stay in their grade.
 	Repeat        int32 `protobuf:"varint,16,opt,name=repeat,proto3" json:"repeat,omitempty"`
+	// What is still open (Noch offen), in the order in which it matters. It prevents nothing.
+	Open          []*YearOpenPoint `protobuf:"bytes,17,rep,name=open,proto3" json:"open,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -408,6 +548,398 @@ func (x *YearPreparation) GetRepeat() int32 {
 	return 0
 }
 
+func (x *YearPreparation) GetOpen() []*YearOpenPoint {
+	if x != nil {
+		return x.Open
+	}
+	return nil
+}
+
+// Something that is still open before the release.
+type YearOpenPoint struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Names the point as long as it is open.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// What it is about.
+	Kind YearOpenKind `protobuf:"varint,2,opt,name=kind,proto3,enum=schulkern.core.v1.YearOpenKind" json:"kind,omitempty"`
+	// The children it is about (UUIDs).
+	StudentIds []string `protobuf:"bytes,3,rep,name=student_ids,json=studentIds,proto3" json:"student_ids,omitempty"`
+	// The names of the children to say beside it: all of them, but of LEAVES only those who have the person as their coach.
+	Names []string `protobuf:"bytes,4,rep,name=names,proto3" json:"names,omitempty"`
+	// The classes it is about: the full one, those the person leads, or the one of today a group comes from.
+	ClassNames []string `protobuf:"bytes,5,rep,name=class_names,json=classNames,proto3" json:"class_names,omitempty"`
+	// CLASS_FULL: how many places the class has.
+	Places int32 `protobuf:"varint,6,opt,name=places,proto3" json:"places,omitempty"`
+	// LEAVES: who leaves.
+	PersonName string `protobuf:"bytes,7,opt,name=person_name,json=personName,proto3" json:"person_name,omitempty"`
+	// The group: the grade it reaches.
+	Grade int32 `protobuf:"varint,8,opt,name=grade,proto3" json:"grade,omitempty"`
+	// GROUP_DIFFERS: where the rule would send it now; empty for open.
+	RuleClassName string `protobuf:"bytes,9,opt,name=rule_class_name,json=ruleClassName,proto3" json:"rule_class_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *YearOpenPoint) Reset() {
+	*x = YearOpenPoint{}
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *YearOpenPoint) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*YearOpenPoint) ProtoMessage() {}
+
+func (x *YearOpenPoint) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use YearOpenPoint.ProtoReflect.Descriptor instead.
+func (*YearOpenPoint) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *YearOpenPoint) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *YearOpenPoint) GetKind() YearOpenKind {
+	if x != nil {
+		return x.Kind
+	}
+	return YearOpenKind_YEAR_OPEN_KIND_UNSPECIFIED
+}
+
+func (x *YearOpenPoint) GetStudentIds() []string {
+	if x != nil {
+		return x.StudentIds
+	}
+	return nil
+}
+
+func (x *YearOpenPoint) GetNames() []string {
+	if x != nil {
+		return x.Names
+	}
+	return nil
+}
+
+func (x *YearOpenPoint) GetClassNames() []string {
+	if x != nil {
+		return x.ClassNames
+	}
+	return nil
+}
+
+func (x *YearOpenPoint) GetPlaces() int32 {
+	if x != nil {
+		return x.Places
+	}
+	return 0
+}
+
+func (x *YearOpenPoint) GetPersonName() string {
+	if x != nil {
+		return x.PersonName
+	}
+	return ""
+}
+
+func (x *YearOpenPoint) GetGrade() int32 {
+	if x != nil {
+		return x.Grade
+	}
+	return 0
+}
+
+func (x *YearOpenPoint) GetRuleClassName() string {
+	if x != nil {
+		return x.RuleClassName
+	}
+	return ""
+}
+
+// The settings of the preparation (REQ-CUST-GOV-063). They hold for the proposal at once and change nothing that stands by hand.
+type YearSettings struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The last grade of the school, 0 to 12: whoever is in it or above finishes.
+	LastGrade int32 `protobuf:"varint,1,opt,name=last_grade,json=lastGrade,proto3" json:"last_grade,omitempty"`
+	// The coach at a change of the level.
+	CoachOnLevelChange YearCoachRule `protobuf:"varint,2,opt,name=coach_on_level_change,json=coachOnLevelChange,proto3,enum=schulkern.core.v1.YearCoachRule" json:"coach_on_level_change,omitempty"`
+	// Half-days and lunch are checked child by child every year.
+	CheckWeeks bool `protobuf:"varint,3,opt,name=check_weeks,json=checkWeeks,proto3" json:"check_weeks,omitempty"`
+	// How long a release can be taken back, in minutes, 0 to 1440.
+	ReleaseWaitMinutes int32 `protobuf:"varint,4,opt,name=release_wait_minutes,json=releaseWaitMinutes,proto3" json:"release_wait_minutes,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *YearSettings) Reset() {
+	*x = YearSettings{}
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *YearSettings) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*YearSettings) ProtoMessage() {}
+
+func (x *YearSettings) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use YearSettings.ProtoReflect.Descriptor instead.
+func (*YearSettings) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *YearSettings) GetLastGrade() int32 {
+	if x != nil {
+		return x.LastGrade
+	}
+	return 0
+}
+
+func (x *YearSettings) GetCoachOnLevelChange() YearCoachRule {
+	if x != nil {
+		return x.CoachOnLevelChange
+	}
+	return YearCoachRule_YEAR_COACH_RULE_UNSPECIFIED
+}
+
+func (x *YearSettings) GetCheckWeeks() bool {
+	if x != nil {
+		return x.CheckWeeks
+	}
+	return false
+}
+
+func (x *YearSettings) GetReleaseWaitMinutes() int32 {
+	if x != nil {
+		return x.ReleaseWaitMinutes
+	}
+	return 0
+}
+
+// Asks for the settings of the preparation.
+type GetYearSettingsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetYearSettingsRequest) Reset() {
+	*x = GetYearSettingsRequest{}
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetYearSettingsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetYearSettingsRequest) ProtoMessage() {}
+
+func (x *GetYearSettingsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetYearSettingsRequest.ProtoReflect.Descriptor instead.
+func (*GetYearSettingsRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{5}
+}
+
+// The settings of the preparation.
+type GetYearSettingsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The settings.
+	Settings *YearSettings `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
+	// How many children of the current year would finish with each last grade, from grade 0 to 12; empty while no year is in preparation. A child
+	// whose going or staying stands by hand is not counted.
+	Finish        []int32 `protobuf:"varint,2,rep,packed,name=finish,proto3" json:"finish,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetYearSettingsResponse) Reset() {
+	*x = GetYearSettingsResponse{}
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetYearSettingsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetYearSettingsResponse) ProtoMessage() {}
+
+func (x *GetYearSettingsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetYearSettingsResponse.ProtoReflect.Descriptor instead.
+func (*GetYearSettingsResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *GetYearSettingsResponse) GetSettings() *YearSettings {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+func (x *GetYearSettingsResponse) GetFinish() []int32 {
+	if x != nil {
+		return x.Finish
+	}
+	return nil
+}
+
+// Asks to save the settings of the preparation.
+type SaveYearSettingsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// All settings.
+	Settings *YearSettings `protobuf:"bytes,2,opt,name=settings,proto3" json:"settings,omitempty"`
+	// The settings the form was opened with; ABORTED stale when somebody else changed one since.
+	Opened        *YearSettings `protobuf:"bytes,3,opt,name=opened,proto3" json:"opened,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveYearSettingsRequest) Reset() {
+	*x = SaveYearSettingsRequest{}
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveYearSettingsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveYearSettingsRequest) ProtoMessage() {}
+
+func (x *SaveYearSettingsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveYearSettingsRequest.ProtoReflect.Descriptor instead.
+func (*SaveYearSettingsRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *SaveYearSettingsRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *SaveYearSettingsRequest) GetSettings() *YearSettings {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+func (x *SaveYearSettingsRequest) GetOpened() *YearSettings {
+	if x != nil {
+		return x.Opened
+	}
+	return nil
+}
+
+// The settings hold.
+type SaveYearSettingsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveYearSettingsResponse) Reset() {
+	*x = SaveYearSettingsResponse{}
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveYearSettingsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveYearSettingsResponse) ProtoMessage() {}
+
+func (x *SaveYearSettingsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveYearSettingsResponse.ProtoReflect.Descriptor instead.
+func (*SaveYearSettingsResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{8}
+}
+
 // Somebody who can be a class teacher or a coach.
 type YearPerson struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -421,7 +953,7 @@ type YearPerson struct {
 
 func (x *YearPerson) Reset() {
 	*x = YearPerson{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[3]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -433,7 +965,7 @@ func (x *YearPerson) String() string {
 func (*YearPerson) ProtoMessage() {}
 
 func (x *YearPerson) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[3]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -446,7 +978,7 @@ func (x *YearPerson) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearPerson.ProtoReflect.Descriptor instead.
 func (*YearPerson) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{3}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *YearPerson) GetId() string {
@@ -476,7 +1008,7 @@ type YearSite struct {
 
 func (x *YearSite) Reset() {
 	*x = YearSite{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[4]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -488,7 +1020,7 @@ func (x *YearSite) String() string {
 func (*YearSite) ProtoMessage() {}
 
 func (x *YearSite) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[4]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -501,7 +1033,7 @@ func (x *YearSite) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearSite.ProtoReflect.Descriptor instead.
 func (*YearSite) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{4}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *YearSite) GetId() string {
@@ -531,7 +1063,7 @@ type YearLevel struct {
 
 func (x *YearLevel) Reset() {
 	*x = YearLevel{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[5]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -543,7 +1075,7 @@ func (x *YearLevel) String() string {
 func (*YearLevel) ProtoMessage() {}
 
 func (x *YearLevel) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[5]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -556,7 +1088,7 @@ func (x *YearLevel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearLevel.ProtoReflect.Descriptor instead.
 func (*YearLevel) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{5}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *YearLevel) GetId() string {
@@ -602,7 +1134,7 @@ type YearGroup struct {
 
 func (x *YearGroup) Reset() {
 	*x = YearGroup{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[6]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -614,7 +1146,7 @@ func (x *YearGroup) String() string {
 func (*YearGroup) ProtoMessage() {}
 
 func (x *YearGroup) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[6]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -627,7 +1159,7 @@ func (x *YearGroup) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearGroup.ProtoReflect.Descriptor instead.
 func (*YearGroup) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{6}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *YearGroup) GetFromClassId() string {
@@ -723,7 +1255,7 @@ type YearClass struct {
 
 func (x *YearClass) Reset() {
 	*x = YearClass{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[7]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -735,7 +1267,7 @@ func (x *YearClass) String() string {
 func (*YearClass) ProtoMessage() {}
 
 func (x *YearClass) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[7]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -748,7 +1280,7 @@ func (x *YearClass) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearClass.ProtoReflect.Descriptor instead.
 func (*YearClass) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{7}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *YearClass) GetId() string {
@@ -811,7 +1343,7 @@ type ListYearStudentsRequest struct {
 
 func (x *ListYearStudentsRequest) Reset() {
 	*x = ListYearStudentsRequest{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[8]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -823,7 +1355,7 @@ func (x *ListYearStudentsRequest) String() string {
 func (*ListYearStudentsRequest) ProtoMessage() {}
 
 func (x *ListYearStudentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[8]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -836,7 +1368,7 @@ func (x *ListYearStudentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListYearStudentsRequest.ProtoReflect.Descriptor instead.
 func (*ListYearStudentsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{8}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ListYearStudentsRequest) GetStudentId() string {
@@ -871,7 +1403,7 @@ type ListYearStudentsResponse struct {
 
 func (x *ListYearStudentsResponse) Reset() {
 	*x = ListYearStudentsResponse{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[9]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -883,7 +1415,7 @@ func (x *ListYearStudentsResponse) String() string {
 func (*ListYearStudentsResponse) ProtoMessage() {}
 
 func (x *ListYearStudentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[9]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -896,7 +1428,7 @@ func (x *ListYearStudentsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListYearStudentsResponse.ProtoReflect.Descriptor instead.
 func (*ListYearStudentsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{9}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ListYearStudentsResponse) GetYearId() string {
@@ -978,7 +1510,7 @@ type YearPlace struct {
 
 func (x *YearPlace) Reset() {
 	*x = YearPlace{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[10]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -990,7 +1522,7 @@ func (x *YearPlace) String() string {
 func (*YearPlace) ProtoMessage() {}
 
 func (x *YearPlace) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[10]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1003,7 +1535,7 @@ func (x *YearPlace) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearPlace.ProtoReflect.Descriptor instead.
 func (*YearPlace) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{10}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *YearPlace) GetGrade() int32 {
@@ -1074,7 +1606,7 @@ type YearChoice struct {
 
 func (x *YearChoice) Reset() {
 	*x = YearChoice{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[11]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1086,7 +1618,7 @@ func (x *YearChoice) String() string {
 func (*YearChoice) ProtoMessage() {}
 
 func (x *YearChoice) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[11]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1099,7 +1631,7 @@ func (x *YearChoice) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearChoice.ProtoReflect.Descriptor instead.
 func (*YearChoice) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{11}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *YearChoice) GetGoes() bool {
@@ -1184,7 +1716,7 @@ type YearStudent struct {
 
 func (x *YearStudent) Reset() {
 	*x = YearStudent{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[12]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1196,7 +1728,7 @@ func (x *YearStudent) String() string {
 func (*YearStudent) ProtoMessage() {}
 
 func (x *YearStudent) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[12]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1209,7 +1741,7 @@ func (x *YearStudent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearStudent.ProtoReflect.Descriptor instead.
 func (*YearStudent) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{12}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *YearStudent) GetStudentId() string {
@@ -1360,7 +1892,7 @@ type YearStudentSave struct {
 
 func (x *YearStudentSave) Reset() {
 	*x = YearStudentSave{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[13]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1372,7 +1904,7 @@ func (x *YearStudentSave) String() string {
 func (*YearStudentSave) ProtoMessage() {}
 
 func (x *YearStudentSave) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[13]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1385,7 +1917,7 @@ func (x *YearStudentSave) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearStudentSave.ProtoReflect.Descriptor instead.
 func (*YearStudentSave) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{13}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *YearStudentSave) GetStudentId() string {
@@ -1424,7 +1956,7 @@ type SaveYearStudentsRequest struct {
 
 func (x *SaveYearStudentsRequest) Reset() {
 	*x = SaveYearStudentsRequest{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[14]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1436,7 +1968,7 @@ func (x *SaveYearStudentsRequest) String() string {
 func (*SaveYearStudentsRequest) ProtoMessage() {}
 
 func (x *SaveYearStudentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[14]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1449,7 +1981,7 @@ func (x *SaveYearStudentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveYearStudentsRequest.ProtoReflect.Descriptor instead.
 func (*SaveYearStudentsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{14}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SaveYearStudentsRequest) GetIdempotencyKey() string {
@@ -1486,7 +2018,7 @@ type YearStudentVersion struct {
 
 func (x *YearStudentVersion) Reset() {
 	*x = YearStudentVersion{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[15]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1498,7 +2030,7 @@ func (x *YearStudentVersion) String() string {
 func (*YearStudentVersion) ProtoMessage() {}
 
 func (x *YearStudentVersion) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[15]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1511,7 +2043,7 @@ func (x *YearStudentVersion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearStudentVersion.ProtoReflect.Descriptor instead.
 func (*YearStudentVersion) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{15}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *YearStudentVersion) GetStudentId() string {
@@ -1539,7 +2071,7 @@ type SaveYearStudentsResponse struct {
 
 func (x *SaveYearStudentsResponse) Reset() {
 	*x = SaveYearStudentsResponse{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[16]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1551,7 +2083,7 @@ func (x *SaveYearStudentsResponse) String() string {
 func (*SaveYearStudentsResponse) ProtoMessage() {}
 
 func (x *SaveYearStudentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[16]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1564,7 +2096,7 @@ func (x *SaveYearStudentsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveYearStudentsResponse.ProtoReflect.Descriptor instead.
 func (*SaveYearStudentsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{16}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *SaveYearStudentsResponse) GetVersions() []*YearStudentVersion {
@@ -1595,7 +2127,7 @@ type SetYearClassMoveRequest struct {
 
 func (x *SetYearClassMoveRequest) Reset() {
 	*x = SetYearClassMoveRequest{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[17]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1607,7 +2139,7 @@ func (x *SetYearClassMoveRequest) String() string {
 func (*SetYearClassMoveRequest) ProtoMessage() {}
 
 func (x *SetYearClassMoveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[17]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1620,7 +2152,7 @@ func (x *SetYearClassMoveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetYearClassMoveRequest.ProtoReflect.Descriptor instead.
 func (*SetYearClassMoveRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{17}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *SetYearClassMoveRequest) GetIdempotencyKey() string {
@@ -1676,7 +2208,7 @@ type SetYearClassMoveResponse struct {
 
 func (x *SetYearClassMoveResponse) Reset() {
 	*x = SetYearClassMoveResponse{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[18]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1688,7 +2220,7 @@ func (x *SetYearClassMoveResponse) String() string {
 func (*SetYearClassMoveResponse) ProtoMessage() {}
 
 func (x *SetYearClassMoveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[18]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1701,7 +2233,7 @@ func (x *SetYearClassMoveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetYearClassMoveResponse.ProtoReflect.Descriptor instead.
 func (*SetYearClassMoveResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{18}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *SetYearClassMoveResponse) GetVersion() int64 {
@@ -1746,7 +2278,7 @@ type AddYearStudentRequest struct {
 
 func (x *AddYearStudentRequest) Reset() {
 	*x = AddYearStudentRequest{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[19]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1758,7 +2290,7 @@ func (x *AddYearStudentRequest) String() string {
 func (*AddYearStudentRequest) ProtoMessage() {}
 
 func (x *AddYearStudentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[19]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1771,7 +2303,7 @@ func (x *AddYearStudentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddYearStudentRequest.ProtoReflect.Descriptor instead.
 func (*AddYearStudentRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{19}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *AddYearStudentRequest) GetIdempotencyKey() string {
@@ -1876,7 +2408,7 @@ type AddYearStudentResponse struct {
 
 func (x *AddYearStudentResponse) Reset() {
 	*x = AddYearStudentResponse{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[20]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1888,7 +2420,7 @@ func (x *AddYearStudentResponse) String() string {
 func (*AddYearStudentResponse) ProtoMessage() {}
 
 func (x *AddYearStudentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[20]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1901,7 +2433,7 @@ func (x *AddYearStudentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddYearStudentResponse.ProtoReflect.Descriptor instead.
 func (*AddYearStudentResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{20}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *AddYearStudentResponse) GetStudentId() string {
@@ -1928,7 +2460,7 @@ type YearClassFields struct {
 
 func (x *YearClassFields) Reset() {
 	*x = YearClassFields{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[21]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1940,7 +2472,7 @@ func (x *YearClassFields) String() string {
 func (*YearClassFields) ProtoMessage() {}
 
 func (x *YearClassFields) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[21]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1953,7 +2485,7 @@ func (x *YearClassFields) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearClassFields.ProtoReflect.Descriptor instead.
 func (*YearClassFields) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{21}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *YearClassFields) GetName() string {
@@ -2003,7 +2535,7 @@ type SaveYearClassRequest struct {
 
 func (x *SaveYearClassRequest) Reset() {
 	*x = SaveYearClassRequest{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[22]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2015,7 +2547,7 @@ func (x *SaveYearClassRequest) String() string {
 func (*SaveYearClassRequest) ProtoMessage() {}
 
 func (x *SaveYearClassRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[22]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2028,7 +2560,7 @@ func (x *SaveYearClassRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveYearClassRequest.ProtoReflect.Descriptor instead.
 func (*SaveYearClassRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{22}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *SaveYearClassRequest) GetIdempotencyKey() string {
@@ -2077,7 +2609,7 @@ type SaveYearClassResponse struct {
 
 func (x *SaveYearClassResponse) Reset() {
 	*x = SaveYearClassResponse{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[23]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2089,7 +2621,7 @@ func (x *SaveYearClassResponse) String() string {
 func (*SaveYearClassResponse) ProtoMessage() {}
 
 func (x *SaveYearClassResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[23]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2102,7 +2634,7 @@ func (x *SaveYearClassResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveYearClassResponse.ProtoReflect.Descriptor instead.
 func (*SaveYearClassResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{23}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *SaveYearClassResponse) GetClassId() string {
@@ -2127,7 +2659,7 @@ type RemoveYearClassRequest struct {
 
 func (x *RemoveYearClassRequest) Reset() {
 	*x = RemoveYearClassRequest{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[24]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2139,7 +2671,7 @@ func (x *RemoveYearClassRequest) String() string {
 func (*RemoveYearClassRequest) ProtoMessage() {}
 
 func (x *RemoveYearClassRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[24]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2152,7 +2684,7 @@ func (x *RemoveYearClassRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveYearClassRequest.ProtoReflect.Descriptor instead.
 func (*RemoveYearClassRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{24}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *RemoveYearClassRequest) GetIdempotencyKey() string {
@@ -2185,7 +2717,7 @@ type RemoveYearClassResponse struct {
 
 func (x *RemoveYearClassResponse) Reset() {
 	*x = RemoveYearClassResponse{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[25]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2197,7 +2729,7 @@ func (x *RemoveYearClassResponse) String() string {
 func (*RemoveYearClassResponse) ProtoMessage() {}
 
 func (x *RemoveYearClassResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[25]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2210,7 +2742,7 @@ func (x *RemoveYearClassResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveYearClassResponse.ProtoReflect.Descriptor instead.
 func (*RemoveYearClassResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{25}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{31}
 }
 
 // Asks what a reset would take back.
@@ -2224,7 +2756,7 @@ type PreviewYearResetRequest struct {
 
 func (x *PreviewYearResetRequest) Reset() {
 	*x = PreviewYearResetRequest{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[26]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2236,7 +2768,7 @@ func (x *PreviewYearResetRequest) String() string {
 func (*PreviewYearResetRequest) ProtoMessage() {}
 
 func (x *PreviewYearResetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[26]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2249,7 +2781,7 @@ func (x *PreviewYearResetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewYearResetRequest.ProtoReflect.Descriptor instead.
 func (*PreviewYearResetRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{26}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *PreviewYearResetRequest) GetYearId() string {
@@ -2284,7 +2816,7 @@ type PreviewYearResetResponse struct {
 
 func (x *PreviewYearResetResponse) Reset() {
 	*x = PreviewYearResetResponse{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[27]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2296,7 +2828,7 @@ func (x *PreviewYearResetResponse) String() string {
 func (*PreviewYearResetResponse) ProtoMessage() {}
 
 func (x *PreviewYearResetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[27]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2309,7 +2841,7 @@ func (x *PreviewYearResetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewYearResetResponse.ProtoReflect.Descriptor instead.
 func (*PreviewYearResetResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{27}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *PreviewYearResetResponse) GetChoices() int32 {
@@ -2383,7 +2915,7 @@ type ResetYearPreparationRequest struct {
 
 func (x *ResetYearPreparationRequest) Reset() {
 	*x = ResetYearPreparationRequest{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[28]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2395,7 +2927,7 @@ func (x *ResetYearPreparationRequest) String() string {
 func (*ResetYearPreparationRequest) ProtoMessage() {}
 
 func (x *ResetYearPreparationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[28]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2408,7 +2940,7 @@ func (x *ResetYearPreparationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResetYearPreparationRequest.ProtoReflect.Descriptor instead.
 func (*ResetYearPreparationRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{28}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ResetYearPreparationRequest) GetIdempotencyKey() string {
@@ -2441,7 +2973,7 @@ type ResetYearPreparationResponse struct {
 
 func (x *ResetYearPreparationResponse) Reset() {
 	*x = ResetYearPreparationResponse{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[29]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2453,7 +2985,7 @@ func (x *ResetYearPreparationResponse) String() string {
 func (*ResetYearPreparationResponse) ProtoMessage() {}
 
 func (x *ResetYearPreparationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[29]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2466,7 +2998,7 @@ func (x *ResetYearPreparationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResetYearPreparationResponse.ProtoReflect.Descriptor instead.
 func (*ResetYearPreparationResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{29}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{35}
 }
 
 // Removes an empty year in preparation.
@@ -2484,7 +3016,7 @@ type RemoveSchoolYearRequest struct {
 
 func (x *RemoveSchoolYearRequest) Reset() {
 	*x = RemoveSchoolYearRequest{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[30]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2496,7 +3028,7 @@ func (x *RemoveSchoolYearRequest) String() string {
 func (*RemoveSchoolYearRequest) ProtoMessage() {}
 
 func (x *RemoveSchoolYearRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[30]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2509,7 +3041,7 @@ func (x *RemoveSchoolYearRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveSchoolYearRequest.ProtoReflect.Descriptor instead.
 func (*RemoveSchoolYearRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{30}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *RemoveSchoolYearRequest) GetIdempotencyKey() string {
@@ -2542,7 +3074,7 @@ type RemoveSchoolYearResponse struct {
 
 func (x *RemoveSchoolYearResponse) Reset() {
 	*x = RemoveSchoolYearResponse{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[31]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2554,7 +3086,7 @@ func (x *RemoveSchoolYearResponse) String() string {
 func (*RemoveSchoolYearResponse) ProtoMessage() {}
 
 func (x *RemoveSchoolYearResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[31]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2567,7 +3099,7 @@ func (x *RemoveSchoolYearResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveSchoolYearResponse.ProtoReflect.Descriptor instead.
 func (*RemoveSchoolYearResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{31}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{37}
 }
 
 // The live event of a change in the year in preparation (scope "office"): its entity is the school year; it carries nothing else, the pages load
@@ -2580,7 +3112,7 @@ type YearPreparationChanged struct {
 
 func (x *YearPreparationChanged) Reset() {
 	*x = YearPreparationChanged{}
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[32]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2592,7 +3124,7 @@ func (x *YearPreparationChanged) String() string {
 func (*YearPreparationChanged) ProtoMessage() {}
 
 func (x *YearPreparationChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[32]
+	mi := &file_schulkern_core_v1_school_year_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2605,7 +3137,7 @@ func (x *YearPreparationChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearPreparationChanged.ProtoReflect.Descriptor instead.
 func (*YearPreparationChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{32}
+	return file_schulkern_core_v1_school_year_proto_rawDescGZIP(), []int{38}
 }
 
 var File_schulkern_core_v1_school_year_proto protoreflect.FileDescriptor
@@ -2615,7 +3147,7 @@ const file_schulkern_core_v1_school_year_proto_rawDesc = "" +
 	"#schulkern/core/v1/school_year.proto\x12\x11schulkern.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/common/v1/types.proto\"\x1b\n" +
 	"\x19GetYearPreparationRequest\"b\n" +
 	"\x1aGetYearPreparationResponse\x12D\n" +
-	"\vpreparation\x18\x01 \x01(\v2\".schulkern.core.v1.YearPreparationR\vpreparation\"\xe1\x04\n" +
+	"\vpreparation\x18\x01 \x01(\v2\".schulkern.core.v1.YearPreparationR\vpreparation\"\x97\x05\n" +
 	"\x0fYearPreparation\x12\x17\n" +
 	"\ayear_id\x18\x01 \x01(\tR\x06yearId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12;\n" +
@@ -2633,7 +3165,37 @@ const file_schulkern_core_v1_school_year_proto_rawDesc = "" +
 	"\bteachers\x18\r \x03(\v2\x1d.schulkern.core.v1.YearPersonR\bteachers\x121\n" +
 	"\x05sites\x18\x0e \x03(\v2\x1b.schulkern.core.v1.YearSiteR\x05sites\x12\x0e\n" +
 	"\x02go\x18\x0f \x01(\x05R\x02go\x12\x16\n" +
-	"\x06repeat\x18\x10 \x01(\x05R\x06repeat\"0\n" +
+	"\x06repeat\x18\x10 \x01(\x05R\x06repeat\x124\n" +
+	"\x04open\x18\x11 \x03(\v2 .schulkern.core.v1.YearOpenPointR\x04open\"\xa3\x02\n" +
+	"\rYearOpenPoint\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x123\n" +
+	"\x04kind\x18\x02 \x01(\x0e2\x1f.schulkern.core.v1.YearOpenKindR\x04kind\x12\x1f\n" +
+	"\vstudent_ids\x18\x03 \x03(\tR\n" +
+	"studentIds\x12\x14\n" +
+	"\x05names\x18\x04 \x03(\tR\x05names\x12\x1f\n" +
+	"\vclass_names\x18\x05 \x03(\tR\n" +
+	"classNames\x12\x16\n" +
+	"\x06places\x18\x06 \x01(\x05R\x06places\x12\x1f\n" +
+	"\vperson_name\x18\a \x01(\tR\n" +
+	"personName\x12\x14\n" +
+	"\x05grade\x18\b \x01(\x05R\x05grade\x12&\n" +
+	"\x0frule_class_name\x18\t \x01(\tR\rruleClassName\"\xd5\x01\n" +
+	"\fYearSettings\x12\x1d\n" +
+	"\n" +
+	"last_grade\x18\x01 \x01(\x05R\tlastGrade\x12S\n" +
+	"\x15coach_on_level_change\x18\x02 \x01(\x0e2 .schulkern.core.v1.YearCoachRuleR\x12coachOnLevelChange\x12\x1f\n" +
+	"\vcheck_weeks\x18\x03 \x01(\bR\n" +
+	"checkWeeks\x120\n" +
+	"\x14release_wait_minutes\x18\x04 \x01(\x05R\x12releaseWaitMinutes\"\x18\n" +
+	"\x16GetYearSettingsRequest\"n\n" +
+	"\x17GetYearSettingsResponse\x12;\n" +
+	"\bsettings\x18\x01 \x01(\v2\x1f.schulkern.core.v1.YearSettingsR\bsettings\x12\x16\n" +
+	"\x06finish\x18\x02 \x03(\x05R\x06finish\"\xb8\x01\n" +
+	"\x17SaveYearSettingsRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12;\n" +
+	"\bsettings\x18\x02 \x01(\v2\x1f.schulkern.core.v1.YearSettingsR\bsettings\x127\n" +
+	"\x06opened\x18\x03 \x01(\v2\x1f.schulkern.core.v1.YearSettingsR\x06opened\"\x1a\n" +
+	"\x18SaveYearSettingsResponse\"0\n" +
 	"\n" +
 	"YearPerson\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
@@ -2809,7 +3371,24 @@ const file_schulkern_core_v1_school_year_proto_rawDesc = "" +
 	"\ayear_id\x18\x02 \x01(\tR\x06yearId\x12\x14\n" +
 	"\x05state\x18\x03 \x01(\tR\x05state\"\x1a\n" +
 	"\x18RemoveSchoolYearResponse\"\x18\n" +
-	"\x16YearPreparationChanged*\xb1\x01\n" +
+	"\x16YearPreparationChanged*\xd9\x02\n" +
+	"\fYearOpenKind\x12\x1e\n" +
+	"\x1aYEAR_OPEN_KIND_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17YEAR_OPEN_KIND_NO_CLASS\x10\x01\x12\x1b\n" +
+	"\x17YEAR_OPEN_KIND_NO_COACH\x10\x02\x12\x1d\n" +
+	"\x19YEAR_OPEN_KIND_CLASS_FULL\x10\x03\x12\x1b\n" +
+	"\x17YEAR_OPEN_KIND_NO_LEVEL\x10\x04\x12\x1d\n" +
+	"\x19YEAR_OPEN_KIND_LEVEL_KEPT\x10\x05\x12\x1a\n" +
+	"\x16YEAR_OPEN_KIND_CHANGED\x10\x06\x12\x1d\n" +
+	"\x19YEAR_OPEN_KIND_INCOMPLETE\x10\a\x12\x19\n" +
+	"\x15YEAR_OPEN_KIND_LEAVES\x10\b\x12\x1c\n" +
+	"\x18YEAR_OPEN_KIND_NEW_GROUP\x10\t\x12 \n" +
+	"\x1cYEAR_OPEN_KIND_GROUP_DIFFERS\x10\n" +
+	"*d\n" +
+	"\rYearCoachRule\x12\x1f\n" +
+	"\x1bYEAR_COACH_RULE_UNSPECIFIED\x10\x00\x12\x18\n" +
+	"\x14YEAR_COACH_RULE_KEEP\x10\x01\x12\x18\n" +
+	"\x14YEAR_COACH_RULE_OPEN\x10\x02*\xb1\x01\n" +
 	"\x10YearStudentState\x12\"\n" +
 	"\x1eYEAR_STUDENT_STATE_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18YEAR_STUDENT_STATE_STAYS\x10\x01\x12\x1f\n" +
@@ -2820,7 +3399,8 @@ const file_schulkern_core_v1_school_year_proto_rawDesc = "" +
 	"\x1bYEAR_COACH_LOST_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14YEAR_COACH_LOST_EXIT\x10\x01\x12\x18\n" +
 	"\x14YEAR_COACH_LOST_ROLE\x10\x02\x12\x19\n" +
-	"\x15YEAR_COACH_LOST_LEVEL\x10\x032\xd5\b\n" +
+	"\x15YEAR_COACH_LOST_LEVEL\x10\x032\xac\n" +
+	"\n" +
 	"\x11SchoolYearService\x12q\n" +
 	"\x12GetYearPreparation\x12,.schulkern.core.v1.GetYearPreparationRequest\x1a-.schulkern.core.v1.GetYearPreparationResponse\x12k\n" +
 	"\x10ListYearStudents\x12*.schulkern.core.v1.ListYearStudentsRequest\x1a+.schulkern.core.v1.ListYearStudentsResponse\x12k\n" +
@@ -2828,7 +3408,9 @@ const file_schulkern_core_v1_school_year_proto_rawDesc = "" +
 	"\x10SetYearClassMove\x12*.schulkern.core.v1.SetYearClassMoveRequest\x1a+.schulkern.core.v1.SetYearClassMoveResponse\x12e\n" +
 	"\x0eAddYearStudent\x12(.schulkern.core.v1.AddYearStudentRequest\x1a).schulkern.core.v1.AddYearStudentResponse\x12b\n" +
 	"\rSaveYearClass\x12'.schulkern.core.v1.SaveYearClassRequest\x1a(.schulkern.core.v1.SaveYearClassResponse\x12h\n" +
-	"\x0fRemoveYearClass\x12).schulkern.core.v1.RemoveYearClassRequest\x1a*.schulkern.core.v1.RemoveYearClassResponse\x12k\n" +
+	"\x0fRemoveYearClass\x12).schulkern.core.v1.RemoveYearClassRequest\x1a*.schulkern.core.v1.RemoveYearClassResponse\x12h\n" +
+	"\x0fGetYearSettings\x12).schulkern.core.v1.GetYearSettingsRequest\x1a*.schulkern.core.v1.GetYearSettingsResponse\x12k\n" +
+	"\x10SaveYearSettings\x12*.schulkern.core.v1.SaveYearSettingsRequest\x1a+.schulkern.core.v1.SaveYearSettingsResponse\x12k\n" +
 	"\x10PreviewYearReset\x12*.schulkern.core.v1.PreviewYearResetRequest\x1a+.schulkern.core.v1.PreviewYearResetResponse\x12w\n" +
 	"\x14ResetYearPreparation\x12..schulkern.core.v1.ResetYearPreparationRequest\x1a/.schulkern.core.v1.ResetYearPreparationResponse\x12k\n" +
 	"\x10RemoveSchoolYear\x12*.schulkern.core.v1.RemoveSchoolYearRequest\x1a+.schulkern.core.v1.RemoveSchoolYearResponseBMZKgithub.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1b\x06proto3"
@@ -2845,101 +3427,119 @@ func file_schulkern_core_v1_school_year_proto_rawDescGZIP() []byte {
 	return file_schulkern_core_v1_school_year_proto_rawDescData
 }
 
-var file_schulkern_core_v1_school_year_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_schulkern_core_v1_school_year_proto_msgTypes = make([]protoimpl.MessageInfo, 33)
+var file_schulkern_core_v1_school_year_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
+var file_schulkern_core_v1_school_year_proto_msgTypes = make([]protoimpl.MessageInfo, 39)
 var file_schulkern_core_v1_school_year_proto_goTypes = []any{
-	(YearStudentState)(0),                // 0: schulkern.core.v1.YearStudentState
-	(YearCoachLost)(0),                   // 1: schulkern.core.v1.YearCoachLost
-	(*GetYearPreparationRequest)(nil),    // 2: schulkern.core.v1.GetYearPreparationRequest
-	(*GetYearPreparationResponse)(nil),   // 3: schulkern.core.v1.GetYearPreparationResponse
-	(*YearPreparation)(nil),              // 4: schulkern.core.v1.YearPreparation
-	(*YearPerson)(nil),                   // 5: schulkern.core.v1.YearPerson
-	(*YearSite)(nil),                     // 6: schulkern.core.v1.YearSite
-	(*YearLevel)(nil),                    // 7: schulkern.core.v1.YearLevel
-	(*YearGroup)(nil),                    // 8: schulkern.core.v1.YearGroup
-	(*YearClass)(nil),                    // 9: schulkern.core.v1.YearClass
-	(*ListYearStudentsRequest)(nil),      // 10: schulkern.core.v1.ListYearStudentsRequest
-	(*ListYearStudentsResponse)(nil),     // 11: schulkern.core.v1.ListYearStudentsResponse
-	(*YearPlace)(nil),                    // 12: schulkern.core.v1.YearPlace
-	(*YearChoice)(nil),                   // 13: schulkern.core.v1.YearChoice
-	(*YearStudent)(nil),                  // 14: schulkern.core.v1.YearStudent
-	(*YearStudentSave)(nil),              // 15: schulkern.core.v1.YearStudentSave
-	(*SaveYearStudentsRequest)(nil),      // 16: schulkern.core.v1.SaveYearStudentsRequest
-	(*YearStudentVersion)(nil),           // 17: schulkern.core.v1.YearStudentVersion
-	(*SaveYearStudentsResponse)(nil),     // 18: schulkern.core.v1.SaveYearStudentsResponse
-	(*SetYearClassMoveRequest)(nil),      // 19: schulkern.core.v1.SetYearClassMoveRequest
-	(*SetYearClassMoveResponse)(nil),     // 20: schulkern.core.v1.SetYearClassMoveResponse
-	(*AddYearStudentRequest)(nil),        // 21: schulkern.core.v1.AddYearStudentRequest
-	(*AddYearStudentResponse)(nil),       // 22: schulkern.core.v1.AddYearStudentResponse
-	(*YearClassFields)(nil),              // 23: schulkern.core.v1.YearClassFields
-	(*SaveYearClassRequest)(nil),         // 24: schulkern.core.v1.SaveYearClassRequest
-	(*SaveYearClassResponse)(nil),        // 25: schulkern.core.v1.SaveYearClassResponse
-	(*RemoveYearClassRequest)(nil),       // 26: schulkern.core.v1.RemoveYearClassRequest
-	(*RemoveYearClassResponse)(nil),      // 27: schulkern.core.v1.RemoveYearClassResponse
-	(*PreviewYearResetRequest)(nil),      // 28: schulkern.core.v1.PreviewYearResetRequest
-	(*PreviewYearResetResponse)(nil),     // 29: schulkern.core.v1.PreviewYearResetResponse
-	(*ResetYearPreparationRequest)(nil),  // 30: schulkern.core.v1.ResetYearPreparationRequest
-	(*ResetYearPreparationResponse)(nil), // 31: schulkern.core.v1.ResetYearPreparationResponse
-	(*RemoveSchoolYearRequest)(nil),      // 32: schulkern.core.v1.RemoveSchoolYearRequest
-	(*RemoveSchoolYearResponse)(nil),     // 33: schulkern.core.v1.RemoveSchoolYearResponse
-	(*YearPreparationChanged)(nil),       // 34: schulkern.core.v1.YearPreparationChanged
-	(*v1.LocalDate)(nil),                 // 35: schulkern.common.v1.LocalDate
-	(*timestamppb.Timestamp)(nil),        // 36: google.protobuf.Timestamp
+	(YearOpenKind)(0),                    // 0: schulkern.core.v1.YearOpenKind
+	(YearCoachRule)(0),                   // 1: schulkern.core.v1.YearCoachRule
+	(YearStudentState)(0),                // 2: schulkern.core.v1.YearStudentState
+	(YearCoachLost)(0),                   // 3: schulkern.core.v1.YearCoachLost
+	(*GetYearPreparationRequest)(nil),    // 4: schulkern.core.v1.GetYearPreparationRequest
+	(*GetYearPreparationResponse)(nil),   // 5: schulkern.core.v1.GetYearPreparationResponse
+	(*YearPreparation)(nil),              // 6: schulkern.core.v1.YearPreparation
+	(*YearOpenPoint)(nil),                // 7: schulkern.core.v1.YearOpenPoint
+	(*YearSettings)(nil),                 // 8: schulkern.core.v1.YearSettings
+	(*GetYearSettingsRequest)(nil),       // 9: schulkern.core.v1.GetYearSettingsRequest
+	(*GetYearSettingsResponse)(nil),      // 10: schulkern.core.v1.GetYearSettingsResponse
+	(*SaveYearSettingsRequest)(nil),      // 11: schulkern.core.v1.SaveYearSettingsRequest
+	(*SaveYearSettingsResponse)(nil),     // 12: schulkern.core.v1.SaveYearSettingsResponse
+	(*YearPerson)(nil),                   // 13: schulkern.core.v1.YearPerson
+	(*YearSite)(nil),                     // 14: schulkern.core.v1.YearSite
+	(*YearLevel)(nil),                    // 15: schulkern.core.v1.YearLevel
+	(*YearGroup)(nil),                    // 16: schulkern.core.v1.YearGroup
+	(*YearClass)(nil),                    // 17: schulkern.core.v1.YearClass
+	(*ListYearStudentsRequest)(nil),      // 18: schulkern.core.v1.ListYearStudentsRequest
+	(*ListYearStudentsResponse)(nil),     // 19: schulkern.core.v1.ListYearStudentsResponse
+	(*YearPlace)(nil),                    // 20: schulkern.core.v1.YearPlace
+	(*YearChoice)(nil),                   // 21: schulkern.core.v1.YearChoice
+	(*YearStudent)(nil),                  // 22: schulkern.core.v1.YearStudent
+	(*YearStudentSave)(nil),              // 23: schulkern.core.v1.YearStudentSave
+	(*SaveYearStudentsRequest)(nil),      // 24: schulkern.core.v1.SaveYearStudentsRequest
+	(*YearStudentVersion)(nil),           // 25: schulkern.core.v1.YearStudentVersion
+	(*SaveYearStudentsResponse)(nil),     // 26: schulkern.core.v1.SaveYearStudentsResponse
+	(*SetYearClassMoveRequest)(nil),      // 27: schulkern.core.v1.SetYearClassMoveRequest
+	(*SetYearClassMoveResponse)(nil),     // 28: schulkern.core.v1.SetYearClassMoveResponse
+	(*AddYearStudentRequest)(nil),        // 29: schulkern.core.v1.AddYearStudentRequest
+	(*AddYearStudentResponse)(nil),       // 30: schulkern.core.v1.AddYearStudentResponse
+	(*YearClassFields)(nil),              // 31: schulkern.core.v1.YearClassFields
+	(*SaveYearClassRequest)(nil),         // 32: schulkern.core.v1.SaveYearClassRequest
+	(*SaveYearClassResponse)(nil),        // 33: schulkern.core.v1.SaveYearClassResponse
+	(*RemoveYearClassRequest)(nil),       // 34: schulkern.core.v1.RemoveYearClassRequest
+	(*RemoveYearClassResponse)(nil),      // 35: schulkern.core.v1.RemoveYearClassResponse
+	(*PreviewYearResetRequest)(nil),      // 36: schulkern.core.v1.PreviewYearResetRequest
+	(*PreviewYearResetResponse)(nil),     // 37: schulkern.core.v1.PreviewYearResetResponse
+	(*ResetYearPreparationRequest)(nil),  // 38: schulkern.core.v1.ResetYearPreparationRequest
+	(*ResetYearPreparationResponse)(nil), // 39: schulkern.core.v1.ResetYearPreparationResponse
+	(*RemoveSchoolYearRequest)(nil),      // 40: schulkern.core.v1.RemoveSchoolYearRequest
+	(*RemoveSchoolYearResponse)(nil),     // 41: schulkern.core.v1.RemoveSchoolYearResponse
+	(*YearPreparationChanged)(nil),       // 42: schulkern.core.v1.YearPreparationChanged
+	(*v1.LocalDate)(nil),                 // 43: schulkern.common.v1.LocalDate
+	(*timestamppb.Timestamp)(nil),        // 44: google.protobuf.Timestamp
 }
 var file_schulkern_core_v1_school_year_proto_depIdxs = []int32{
-	4,  // 0: schulkern.core.v1.GetYearPreparationResponse.preparation:type_name -> schulkern.core.v1.YearPreparation
-	35, // 1: schulkern.core.v1.YearPreparation.first_day:type_name -> schulkern.common.v1.LocalDate
-	35, // 2: schulkern.core.v1.YearPreparation.last_day:type_name -> schulkern.common.v1.LocalDate
-	8,  // 3: schulkern.core.v1.YearPreparation.groups:type_name -> schulkern.core.v1.YearGroup
-	9,  // 4: schulkern.core.v1.YearPreparation.classes:type_name -> schulkern.core.v1.YearClass
-	5,  // 5: schulkern.core.v1.YearPreparation.teachers:type_name -> schulkern.core.v1.YearPerson
-	6,  // 6: schulkern.core.v1.YearPreparation.sites:type_name -> schulkern.core.v1.YearSite
-	35, // 7: schulkern.core.v1.ListYearStudentsResponse.first_day:type_name -> schulkern.common.v1.LocalDate
-	35, // 8: schulkern.core.v1.ListYearStudentsResponse.last_day:type_name -> schulkern.common.v1.LocalDate
-	14, // 9: schulkern.core.v1.ListYearStudentsResponse.students:type_name -> schulkern.core.v1.YearStudent
-	9,  // 10: schulkern.core.v1.ListYearStudentsResponse.classes:type_name -> schulkern.core.v1.YearClass
-	7,  // 11: schulkern.core.v1.ListYearStudentsResponse.levels:type_name -> schulkern.core.v1.YearLevel
-	5,  // 12: schulkern.core.v1.ListYearStudentsResponse.coaches:type_name -> schulkern.core.v1.YearPerson
-	0,  // 13: schulkern.core.v1.YearStudent.state:type_name -> schulkern.core.v1.YearStudentState
-	12, // 14: schulkern.core.v1.YearStudent.today:type_name -> schulkern.core.v1.YearPlace
-	12, // 15: schulkern.core.v1.YearStudent.next:type_name -> schulkern.core.v1.YearPlace
-	12, // 16: schulkern.core.v1.YearStudent.proposal:type_name -> schulkern.core.v1.YearPlace
-	13, // 17: schulkern.core.v1.YearStudent.choice:type_name -> schulkern.core.v1.YearChoice
-	1,  // 18: schulkern.core.v1.YearStudent.coach_lost:type_name -> schulkern.core.v1.YearCoachLost
-	35, // 19: schulkern.core.v1.YearStudent.first_day:type_name -> schulkern.common.v1.LocalDate
-	36, // 20: schulkern.core.v1.YearStudent.set_at:type_name -> google.protobuf.Timestamp
-	13, // 21: schulkern.core.v1.YearStudentSave.choice:type_name -> schulkern.core.v1.YearChoice
-	15, // 22: schulkern.core.v1.SaveYearStudentsRequest.students:type_name -> schulkern.core.v1.YearStudentSave
-	17, // 23: schulkern.core.v1.SaveYearStudentsResponse.versions:type_name -> schulkern.core.v1.YearStudentVersion
-	35, // 24: schulkern.core.v1.AddYearStudentRequest.birth_date:type_name -> schulkern.common.v1.LocalDate
-	35, // 25: schulkern.core.v1.AddYearStudentRequest.first_day:type_name -> schulkern.common.v1.LocalDate
-	23, // 26: schulkern.core.v1.SaveYearClassRequest.fields:type_name -> schulkern.core.v1.YearClassFields
-	23, // 27: schulkern.core.v1.SaveYearClassRequest.opened:type_name -> schulkern.core.v1.YearClassFields
-	2,  // 28: schulkern.core.v1.SchoolYearService.GetYearPreparation:input_type -> schulkern.core.v1.GetYearPreparationRequest
-	10, // 29: schulkern.core.v1.SchoolYearService.ListYearStudents:input_type -> schulkern.core.v1.ListYearStudentsRequest
-	16, // 30: schulkern.core.v1.SchoolYearService.SaveYearStudents:input_type -> schulkern.core.v1.SaveYearStudentsRequest
-	19, // 31: schulkern.core.v1.SchoolYearService.SetYearClassMove:input_type -> schulkern.core.v1.SetYearClassMoveRequest
-	21, // 32: schulkern.core.v1.SchoolYearService.AddYearStudent:input_type -> schulkern.core.v1.AddYearStudentRequest
-	24, // 33: schulkern.core.v1.SchoolYearService.SaveYearClass:input_type -> schulkern.core.v1.SaveYearClassRequest
-	26, // 34: schulkern.core.v1.SchoolYearService.RemoveYearClass:input_type -> schulkern.core.v1.RemoveYearClassRequest
-	28, // 35: schulkern.core.v1.SchoolYearService.PreviewYearReset:input_type -> schulkern.core.v1.PreviewYearResetRequest
-	30, // 36: schulkern.core.v1.SchoolYearService.ResetYearPreparation:input_type -> schulkern.core.v1.ResetYearPreparationRequest
-	32, // 37: schulkern.core.v1.SchoolYearService.RemoveSchoolYear:input_type -> schulkern.core.v1.RemoveSchoolYearRequest
-	3,  // 38: schulkern.core.v1.SchoolYearService.GetYearPreparation:output_type -> schulkern.core.v1.GetYearPreparationResponse
-	11, // 39: schulkern.core.v1.SchoolYearService.ListYearStudents:output_type -> schulkern.core.v1.ListYearStudentsResponse
-	18, // 40: schulkern.core.v1.SchoolYearService.SaveYearStudents:output_type -> schulkern.core.v1.SaveYearStudentsResponse
-	20, // 41: schulkern.core.v1.SchoolYearService.SetYearClassMove:output_type -> schulkern.core.v1.SetYearClassMoveResponse
-	22, // 42: schulkern.core.v1.SchoolYearService.AddYearStudent:output_type -> schulkern.core.v1.AddYearStudentResponse
-	25, // 43: schulkern.core.v1.SchoolYearService.SaveYearClass:output_type -> schulkern.core.v1.SaveYearClassResponse
-	27, // 44: schulkern.core.v1.SchoolYearService.RemoveYearClass:output_type -> schulkern.core.v1.RemoveYearClassResponse
-	29, // 45: schulkern.core.v1.SchoolYearService.PreviewYearReset:output_type -> schulkern.core.v1.PreviewYearResetResponse
-	31, // 46: schulkern.core.v1.SchoolYearService.ResetYearPreparation:output_type -> schulkern.core.v1.ResetYearPreparationResponse
-	33, // 47: schulkern.core.v1.SchoolYearService.RemoveSchoolYear:output_type -> schulkern.core.v1.RemoveSchoolYearResponse
-	38, // [38:48] is the sub-list for method output_type
-	28, // [28:38] is the sub-list for method input_type
-	28, // [28:28] is the sub-list for extension type_name
-	28, // [28:28] is the sub-list for extension extendee
-	0,  // [0:28] is the sub-list for field type_name
+	6,  // 0: schulkern.core.v1.GetYearPreparationResponse.preparation:type_name -> schulkern.core.v1.YearPreparation
+	43, // 1: schulkern.core.v1.YearPreparation.first_day:type_name -> schulkern.common.v1.LocalDate
+	43, // 2: schulkern.core.v1.YearPreparation.last_day:type_name -> schulkern.common.v1.LocalDate
+	16, // 3: schulkern.core.v1.YearPreparation.groups:type_name -> schulkern.core.v1.YearGroup
+	17, // 4: schulkern.core.v1.YearPreparation.classes:type_name -> schulkern.core.v1.YearClass
+	13, // 5: schulkern.core.v1.YearPreparation.teachers:type_name -> schulkern.core.v1.YearPerson
+	14, // 6: schulkern.core.v1.YearPreparation.sites:type_name -> schulkern.core.v1.YearSite
+	7,  // 7: schulkern.core.v1.YearPreparation.open:type_name -> schulkern.core.v1.YearOpenPoint
+	0,  // 8: schulkern.core.v1.YearOpenPoint.kind:type_name -> schulkern.core.v1.YearOpenKind
+	1,  // 9: schulkern.core.v1.YearSettings.coach_on_level_change:type_name -> schulkern.core.v1.YearCoachRule
+	8,  // 10: schulkern.core.v1.GetYearSettingsResponse.settings:type_name -> schulkern.core.v1.YearSettings
+	8,  // 11: schulkern.core.v1.SaveYearSettingsRequest.settings:type_name -> schulkern.core.v1.YearSettings
+	8,  // 12: schulkern.core.v1.SaveYearSettingsRequest.opened:type_name -> schulkern.core.v1.YearSettings
+	43, // 13: schulkern.core.v1.ListYearStudentsResponse.first_day:type_name -> schulkern.common.v1.LocalDate
+	43, // 14: schulkern.core.v1.ListYearStudentsResponse.last_day:type_name -> schulkern.common.v1.LocalDate
+	22, // 15: schulkern.core.v1.ListYearStudentsResponse.students:type_name -> schulkern.core.v1.YearStudent
+	17, // 16: schulkern.core.v1.ListYearStudentsResponse.classes:type_name -> schulkern.core.v1.YearClass
+	15, // 17: schulkern.core.v1.ListYearStudentsResponse.levels:type_name -> schulkern.core.v1.YearLevel
+	13, // 18: schulkern.core.v1.ListYearStudentsResponse.coaches:type_name -> schulkern.core.v1.YearPerson
+	2,  // 19: schulkern.core.v1.YearStudent.state:type_name -> schulkern.core.v1.YearStudentState
+	20, // 20: schulkern.core.v1.YearStudent.today:type_name -> schulkern.core.v1.YearPlace
+	20, // 21: schulkern.core.v1.YearStudent.next:type_name -> schulkern.core.v1.YearPlace
+	20, // 22: schulkern.core.v1.YearStudent.proposal:type_name -> schulkern.core.v1.YearPlace
+	21, // 23: schulkern.core.v1.YearStudent.choice:type_name -> schulkern.core.v1.YearChoice
+	3,  // 24: schulkern.core.v1.YearStudent.coach_lost:type_name -> schulkern.core.v1.YearCoachLost
+	43, // 25: schulkern.core.v1.YearStudent.first_day:type_name -> schulkern.common.v1.LocalDate
+	44, // 26: schulkern.core.v1.YearStudent.set_at:type_name -> google.protobuf.Timestamp
+	21, // 27: schulkern.core.v1.YearStudentSave.choice:type_name -> schulkern.core.v1.YearChoice
+	23, // 28: schulkern.core.v1.SaveYearStudentsRequest.students:type_name -> schulkern.core.v1.YearStudentSave
+	25, // 29: schulkern.core.v1.SaveYearStudentsResponse.versions:type_name -> schulkern.core.v1.YearStudentVersion
+	43, // 30: schulkern.core.v1.AddYearStudentRequest.birth_date:type_name -> schulkern.common.v1.LocalDate
+	43, // 31: schulkern.core.v1.AddYearStudentRequest.first_day:type_name -> schulkern.common.v1.LocalDate
+	31, // 32: schulkern.core.v1.SaveYearClassRequest.fields:type_name -> schulkern.core.v1.YearClassFields
+	31, // 33: schulkern.core.v1.SaveYearClassRequest.opened:type_name -> schulkern.core.v1.YearClassFields
+	4,  // 34: schulkern.core.v1.SchoolYearService.GetYearPreparation:input_type -> schulkern.core.v1.GetYearPreparationRequest
+	18, // 35: schulkern.core.v1.SchoolYearService.ListYearStudents:input_type -> schulkern.core.v1.ListYearStudentsRequest
+	24, // 36: schulkern.core.v1.SchoolYearService.SaveYearStudents:input_type -> schulkern.core.v1.SaveYearStudentsRequest
+	27, // 37: schulkern.core.v1.SchoolYearService.SetYearClassMove:input_type -> schulkern.core.v1.SetYearClassMoveRequest
+	29, // 38: schulkern.core.v1.SchoolYearService.AddYearStudent:input_type -> schulkern.core.v1.AddYearStudentRequest
+	32, // 39: schulkern.core.v1.SchoolYearService.SaveYearClass:input_type -> schulkern.core.v1.SaveYearClassRequest
+	34, // 40: schulkern.core.v1.SchoolYearService.RemoveYearClass:input_type -> schulkern.core.v1.RemoveYearClassRequest
+	9,  // 41: schulkern.core.v1.SchoolYearService.GetYearSettings:input_type -> schulkern.core.v1.GetYearSettingsRequest
+	11, // 42: schulkern.core.v1.SchoolYearService.SaveYearSettings:input_type -> schulkern.core.v1.SaveYearSettingsRequest
+	36, // 43: schulkern.core.v1.SchoolYearService.PreviewYearReset:input_type -> schulkern.core.v1.PreviewYearResetRequest
+	38, // 44: schulkern.core.v1.SchoolYearService.ResetYearPreparation:input_type -> schulkern.core.v1.ResetYearPreparationRequest
+	40, // 45: schulkern.core.v1.SchoolYearService.RemoveSchoolYear:input_type -> schulkern.core.v1.RemoveSchoolYearRequest
+	5,  // 46: schulkern.core.v1.SchoolYearService.GetYearPreparation:output_type -> schulkern.core.v1.GetYearPreparationResponse
+	19, // 47: schulkern.core.v1.SchoolYearService.ListYearStudents:output_type -> schulkern.core.v1.ListYearStudentsResponse
+	26, // 48: schulkern.core.v1.SchoolYearService.SaveYearStudents:output_type -> schulkern.core.v1.SaveYearStudentsResponse
+	28, // 49: schulkern.core.v1.SchoolYearService.SetYearClassMove:output_type -> schulkern.core.v1.SetYearClassMoveResponse
+	30, // 50: schulkern.core.v1.SchoolYearService.AddYearStudent:output_type -> schulkern.core.v1.AddYearStudentResponse
+	33, // 51: schulkern.core.v1.SchoolYearService.SaveYearClass:output_type -> schulkern.core.v1.SaveYearClassResponse
+	35, // 52: schulkern.core.v1.SchoolYearService.RemoveYearClass:output_type -> schulkern.core.v1.RemoveYearClassResponse
+	10, // 53: schulkern.core.v1.SchoolYearService.GetYearSettings:output_type -> schulkern.core.v1.GetYearSettingsResponse
+	12, // 54: schulkern.core.v1.SchoolYearService.SaveYearSettings:output_type -> schulkern.core.v1.SaveYearSettingsResponse
+	37, // 55: schulkern.core.v1.SchoolYearService.PreviewYearReset:output_type -> schulkern.core.v1.PreviewYearResetResponse
+	39, // 56: schulkern.core.v1.SchoolYearService.ResetYearPreparation:output_type -> schulkern.core.v1.ResetYearPreparationResponse
+	41, // 57: schulkern.core.v1.SchoolYearService.RemoveSchoolYear:output_type -> schulkern.core.v1.RemoveSchoolYearResponse
+	46, // [46:58] is the sub-list for method output_type
+	34, // [34:46] is the sub-list for method input_type
+	34, // [34:34] is the sub-list for extension type_name
+	34, // [34:34] is the sub-list for extension extendee
+	0,  // [0:34] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_core_v1_school_year_proto_init() }
@@ -2947,14 +3547,14 @@ func file_schulkern_core_v1_school_year_proto_init() {
 	if File_schulkern_core_v1_school_year_proto != nil {
 		return
 	}
-	file_schulkern_core_v1_school_year_proto_msgTypes[11].OneofWrappers = []any{}
+	file_schulkern_core_v1_school_year_proto_msgTypes[17].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_core_v1_school_year_proto_rawDesc), len(file_schulkern_core_v1_school_year_proto_rawDesc)),
-			NumEnums:      2,
-			NumMessages:   33,
+			NumEnums:      4,
+			NumMessages:   39,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

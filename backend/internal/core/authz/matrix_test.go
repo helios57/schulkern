@@ -374,6 +374,8 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.SchoolYearService/AddYearStudent":       office,
 	"/schulkern.core.v1.SchoolYearService/SaveYearClass":        office,
 	"/schulkern.core.v1.SchoolYearService/RemoveYearClass":      office,
+	"/schulkern.core.v1.SchoolYearService/GetYearSettings":      schoolAdmin,
+	"/schulkern.core.v1.SchoolYearService/SaveYearSettings":     schoolAdmin,
 	"/schulkern.core.v1.SchoolYearService/PreviewYearReset":     schoolAdmin,
 	"/schulkern.core.v1.SchoolYearService/ResetYearPreparation": schoolAdmin,
 	"/schulkern.core.v1.SchoolYearService/RemoveSchoolYear":     schoolAdmin,

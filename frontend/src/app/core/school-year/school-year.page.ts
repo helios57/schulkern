@@ -23,6 +23,7 @@ import { Leave, LeaveQuestion } from '../leave';
 import { gradeText, numericDate, value } from '../people/labels';
 import { SessionStore } from '../rpc/session.store';
 import { kids } from './children';
+import { openText, openTitle } from './open-points';
 import { SchoolYearApi } from './school-year.api';
 
 /** The form of a class: a new one (id '') or the one being changed, with what it was opened with. */
@@ -69,9 +70,9 @@ export class SchoolYearPage {
   protected readonly saving = signal(false);
   protected readonly problem = signal('');
 
-  /** Who of the team has not confirmed the dates of the year (UJ-07.S39). */
+  /** What the team has early of the year, and who has not confirmed it (UJ-07.S39, S41). */
   protected readonly missing = lazyCard(
-    () => import('../dates/missing-card').then((m) => m.DatesMissing),
+    () => import('../dates/missing-card').then((m) => m.PartsMissing),
     () => this.admin() && !!this.year(),
   );
   protected readonly missingInputs = computed(() => ({
@@ -92,6 +93,7 @@ export class SchoolYearPage {
     const y = this.year();
     return y ? this.i18n.t('schoolyear.days', { from: numericDate(y.firstDay), to: numericDate(y.lastDay) }) : '';
   });
+  protected readonly first = computed(() => numericDate(this.year()?.firstDay));
   protected readonly quiet = computed(() =>
     this.i18n.t('schoolyear.quiet', { day: numericDate(this.year()?.firstDay) }),
   );
@@ -140,6 +142,15 @@ export class SchoolYearPage {
       });
     return list.map((n) => ({ ...n, spoken: [n.label, n.value].join(': ') }));
   });
+
+  /** *Noch offen*: every point leads to exactly its children and holds nothing back (UJ-07.S24). */
+  protected readonly points = computed(() =>
+    (this.year()?.open ?? []).map((p) => ({
+      id: p.id,
+      title: openTitle(this.i18n, p),
+      text: openText(this.i18n, p),
+    })),
+  );
 
   /** Asks before something typed is lost. */
   mayLeave(): Promise<boolean> | boolean {

@@ -20,7 +20,13 @@ const AUDIENCES: Readonly<Record<string, I18nKey>> = {
   PERSONS: 'people.trail.change.yearPart.PERSONS',
 };
 
-/** "2027/28|PLACES|2|30.04.2027" in words: for whom the dates of the next school year are there early, and by when to confirm them (UJ-07.S37). */
+/** What was given to the team early, by the name of the part in the trail. */
+const PARTS: Readonly<Record<string, I18nKey>> = {
+  COACHES: 'people.trail.change.yearPart.coaches',
+  CLASSES: 'people.trail.change.yearPart.classes',
+};
+
+/** "2027/28|PLACES|2|30.04.2027" in words: for whom a part of the next school year is there early, and by when to confirm them (UJ-07.S37). */
 function partText(i18n: Pick<I18n, 't'>, stored: string): string {
   const [, audience = '', n = '', day = ''] = stored.split('|');
   const key = AUDIENCES[audience];
@@ -40,7 +46,7 @@ export function dateChange(
     return i18n.t('people.trail.change.staffPlaces', { before: before || all, after: after || all });
   }
   if (entry.action === 'YEAR_PART_CHANGED')
-    return i18n.t('people.trail.change.yearPart', {
+    return i18n.t(PARTS[entry.field] ?? 'people.trail.change.yearPart', {
       year: (after || before).split('|')[0]!,
       before: partText(i18n, before),
       after: partText(i18n, after),

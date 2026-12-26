@@ -3,9 +3,16 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import type { Type } from '@angular/core';
-import type { YearStudent, YearStudentSave } from '../../../gen/schulkern/core/v1/school_year';
+import {
+  YearOpenKind,
+  YearOpenPoint,
+  type YearStudent,
+  type YearStudentSave,
+} from '../../../gen/schulkern/core/v1/school_year';
 import { I18n } from '../i18n/i18n';
 import { peopleDictionary } from '../people/people.i18n';
+import { Role } from '../../../gen/schulkern/core/v1/session';
+import { SessionStore } from '../rpc/session.store';
 import { YearChildPage } from './child.page';
 import { YearChildrenPage } from './children.page';
 import { child } from './children.testing';
@@ -14,10 +21,15 @@ import { SchoolYearApi, Undo } from './school-year.api';
 import { schoolYearDictionary } from './school-year.i18n';
 
 /** The two pages of the children against a server that keeps versions, as SaveYearStudents does. */
-async function render<T>(page: Type<T>, students: YearStudent[], params: Record<string, string> = {}) {
+async function render<T>(
+  page: Type<T>,
+  students: YearStudent[],
+  params: Record<string, string> = {},
+  open: YearOpenPoint[] = [],
+) {
   const changes = signal(0);
   const saved: YearStudentSave[][] = [];
-  const server = { students };
+  const server: { students: YearStudent[]; open: YearOpenPoint[] } = { students, open };
   const preview = {
     choices: 1,
     moves: 0,
@@ -33,7 +45,7 @@ async function render<T>(page: Type<T>, students: YearStudent[], params: Record<
   const api = {
     changes,
     preview,
-    preparation: () => Promise.resolve({ yearId: 'y1', name: '2027/28' }),
+    preparation: () => Promise.resolve({ yearId: 'y1', name: '2027/28', open: server.open }),
     previewReset: () => Promise.resolve({ ...preview }),
     reset: vi.fn(seen),
     remove: vi.fn(seen),
@@ -67,6 +79,7 @@ async function render<T>(page: Type<T>, students: YearStudent[], params: Record<
     providers: [
       provideRouter([]),
       { provide: SchoolYearApi, useValue: api },
+      { provide: SessionStore, useValue: { view: () => Role.ROLE_SCHOOL_ADMIN } },
       {
         provide: ActivatedRoute,
         useValue: { snapshot: { paramMap: convertToParamMap(params), queryParamMap: convertToParamMap(params) } },
@@ -160,6 +173,26 @@ describe('the children of the year in preparation', () => {
     expect(all('schoolyear.child')).toHaveLength(1);
     await press('schoolyear.children.all');
     expect(texts('schoolyear.children.edit')).toEqual(['1 Kind ändern']);
+  });
+});
+
+describe('the children of an open point', () => {
+  it('shows exactly them, all on request, and says when it is settled (UJ-07.S24)', async () => {
+    const point = YearOpenPoint.fromPartial({
+      id: 'CHANGED',
+      kind: YearOpenKind.YEAR_OPEN_KIND_CHANGED,
+      studentIds: ['nils'],
+      names: ['Nils Jost'],
+    });
+    const p = await render(YearChildrenPage, three(), { point: 'CHANGED' }, [point]);
+    expect(p.texts('schoolyear.child.name')).toEqual(['Nils Jost']);
+    expect(p.texts('schoolyear.point')[0]).toContain('Laufendes Jahr hat sich geändert');
+    p.server.open = [];
+    p.changes.set(1);
+    await p.settle();
+    expect(p.texts('schoolyear.point')[0]).toContain('Dieser Punkt ist erledigt.');
+    await p.press('schoolyear.point.all');
+    expect(p.all('schoolyear.child')).toHaveLength(3);
   });
 });
 

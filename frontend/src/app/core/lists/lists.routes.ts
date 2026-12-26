@@ -21,7 +21,7 @@ const healthTexts = {
   healthStyles: () => loadStyles(healthCss),
 };
 
-/** What is typed about a call is asked for before the page goes. */
+/** What is typed is asked for before the page goes. */
 const mayLeave = afterLoading((page: { mayLeave(): Promise<boolean> | boolean } | null) => page?.mayLeave() ?? true);
 
 /** The lists of the children (REQ-CUST-GOV-049 to -051, -065; boards ContactList, ClassList, CoachList and
@@ -44,9 +44,14 @@ export const listsRoutes: Routes = [
       {
         path: 'classes',
         canMatch: [officeOrTeacher],
+        canDeactivate: [mayLeave],
         loadComponent: () => import('./class-list.page').then((m) => m.ClassListPage),
       },
-      { path: 'coaches', loadComponent: () => import('./coach-list.page').then((m) => m.CoachListPage) },
+      {
+        path: 'coaches',
+        canDeactivate: [mayLeave],
+        loadComponent: () => import('./coach-list.page').then((m) => m.CoachListPage),
+      },
       // The emergency list of the feature health (slice 9B.16), beside the lists it belongs to.
       {
         path: 'emergency',

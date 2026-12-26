@@ -288,6 +288,10 @@ export interface GetClassListResponse {
   yearId: string;
   /** The children of the piece. */
   children: ClassListChild[];
+  /** Only in the first piece: the one of the years that is in preparation, for whoever reads it (REQ-CUST-GOV-062, -079); empty for none. */
+  preparedYearId: string;
+  /** Only in the first piece: the coaches are no part of what she has of this year in preparation, so the list has none. */
+  coachesHidden: boolean;
 }
 
 /** A child of the class list, as she is on the day of the list. */
@@ -304,7 +308,7 @@ export interface ClassListChild {
   siteId: string;
   /** Her level, empty when none holds her grade. */
   levelId: string;
-  /** The name of her coach, empty for none. */
+  /** The name of her coach, empty for none, and in a year in preparation for whoever has only the classes of it. */
   coachName: string;
 }
 
@@ -472,12 +476,17 @@ export interface GetCoachListResponse {
   years: ListPlace[];
   /** Only in the first piece: the year of the list, empty while the school has none. */
   yearId: string;
-  /** Only in the first piece: the caller may change a coach here (the office, in the running year). */
+  /**
+   * Only in the first piece: the caller may change a coach here (the office, in the running year, and in the one in preparation through
+   * SchoolYearService.SaveYearStudents).
+   */
   canChange: boolean;
   /** Only in the first piece: the coaches by first name; for whoever may change one also those without children here. */
   coaches: ListCoach[];
   /** The children of the piece. */
   children: CoachListChild[];
+  /** Only in the first piece: the one of the years that is in preparation, for whoever reads it (REQ-CUST-GOV-062, -079); empty for none. */
+  preparedYearId: string;
 }
 
 /** A coach of the coach list. */
@@ -500,7 +509,7 @@ export interface CoachListChild {
   studentId: string;
   /** The first name with the initial of the last name; the whole last name where two children of a class would read the same. */
   name: string;
-  /** The name of her class. */
+  /** The name of her class; in a year in preparation empty for whoever has only the coaches of it. */
   className: string;
   /** The site of the class, empty while the school has none. */
   siteId: string;
@@ -2334,7 +2343,7 @@ export const GetClassListRequest: MessageFns<GetClassListRequest> = {
 };
 
 function createBaseGetClassListResponse(): GetClassListResponse {
-  return { head: undefined, years: [], yearId: "", children: [] };
+  return { head: undefined, years: [], yearId: "", children: [], preparedYearId: "", coachesHidden: false };
 }
 
 export const GetClassListResponse: MessageFns<GetClassListResponse> = {
@@ -2350,6 +2359,12 @@ export const GetClassListResponse: MessageFns<GetClassListResponse> = {
     }
     for (const v of message.children) {
       ClassListChild.encode(v!, writer.uint32(34).fork()).join();
+    }
+    if (message.preparedYearId !== "") {
+      writer.uint32(42).string(message.preparedYearId);
+    }
+    if (message.coachesHidden !== false) {
+      writer.uint32(48).bool(message.coachesHidden);
     }
     return writer;
   },
@@ -2399,6 +2414,22 @@ export const GetClassListResponse: MessageFns<GetClassListResponse> = {
             message.children.push(ClassListChild.decode(reader, reader.uint32()));
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.preparedYearId = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.coachesHidden = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2423,6 +2454,16 @@ export const GetClassListResponse: MessageFns<GetClassListResponse> = {
       children: globalThis.Array.isArray(object?.children)
         ? object.children.map((e: any) => ClassListChild.fromJSON(e))
         : [],
+      preparedYearId: isSet(object.preparedYearId)
+        ? globalThis.String(object.preparedYearId)
+        : isSet(object.prepared_year_id)
+        ? globalThis.String(object.prepared_year_id)
+        : "",
+      coachesHidden: isSet(object.coachesHidden)
+        ? globalThis.Boolean(object.coachesHidden)
+        : isSet(object.coaches_hidden)
+        ? globalThis.Boolean(object.coaches_hidden)
+        : false,
     };
   },
 
@@ -2440,6 +2481,12 @@ export const GetClassListResponse: MessageFns<GetClassListResponse> = {
     if (message.children?.length) {
       obj.children = message.children.map((e) => ClassListChild.toJSON(e));
     }
+    if (message.preparedYearId !== "") {
+      obj.preparedYearId = message.preparedYearId;
+    }
+    if (message.coachesHidden !== false) {
+      obj.coachesHidden = message.coachesHidden;
+    }
     return obj;
   },
 
@@ -2452,6 +2499,8 @@ export const GetClassListResponse: MessageFns<GetClassListResponse> = {
     message.years = object.years?.map((e) => ListPlace.fromPartial(e)) || [];
     message.yearId = object.yearId ?? "";
     message.children = object.children?.map((e) => ClassListChild.fromPartial(e)) || [];
+    message.preparedYearId = object.preparedYearId ?? "";
+    message.coachesHidden = object.coachesHidden ?? false;
     return message;
   },
 };
@@ -4395,7 +4444,7 @@ export const GetCoachListRequest: MessageFns<GetCoachListRequest> = {
 };
 
 function createBaseGetCoachListResponse(): GetCoachListResponse {
-  return { head: undefined, years: [], yearId: "", canChange: false, coaches: [], children: [] };
+  return { head: undefined, years: [], yearId: "", canChange: false, coaches: [], children: [], preparedYearId: "" };
 }
 
 export const GetCoachListResponse: MessageFns<GetCoachListResponse> = {
@@ -4417,6 +4466,9 @@ export const GetCoachListResponse: MessageFns<GetCoachListResponse> = {
     }
     for (const v of message.children) {
       CoachListChild.encode(v!, writer.uint32(50).fork()).join();
+    }
+    if (message.preparedYearId !== "") {
+      writer.uint32(58).string(message.preparedYearId);
     }
     return writer;
   },
@@ -4482,6 +4534,14 @@ export const GetCoachListResponse: MessageFns<GetCoachListResponse> = {
             message.children.push(CoachListChild.decode(reader, reader.uint32()));
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.preparedYearId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4512,6 +4572,11 @@ export const GetCoachListResponse: MessageFns<GetCoachListResponse> = {
       children: globalThis.Array.isArray(object?.children)
         ? object.children.map((e: any) => CoachListChild.fromJSON(e))
         : [],
+      preparedYearId: isSet(object.preparedYearId)
+        ? globalThis.String(object.preparedYearId)
+        : isSet(object.prepared_year_id)
+        ? globalThis.String(object.prepared_year_id)
+        : "",
     };
   },
 
@@ -4535,6 +4600,9 @@ export const GetCoachListResponse: MessageFns<GetCoachListResponse> = {
     if (message.children?.length) {
       obj.children = message.children.map((e) => CoachListChild.toJSON(e));
     }
+    if (message.preparedYearId !== "") {
+      obj.preparedYearId = message.preparedYearId;
+    }
     return obj;
   },
 
@@ -4549,6 +4617,7 @@ export const GetCoachListResponse: MessageFns<GetCoachListResponse> = {
     message.canChange = object.canChange ?? false;
     message.coaches = object.coaches?.map((e) => ListCoach.fromPartial(e)) || [];
     message.children = object.children?.map((e) => CoachListChild.fromPartial(e)) || [];
+    message.preparedYearId = object.preparedYearId ?? "";
     return message;
   },
 };

@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgComponentOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,17 +12,22 @@ import {
 } from '@angular/core';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { CoachListChild, ListKind } from '../../../gen/schulkern/core/v1/lists';
+import type { YearStudentSave } from '../../../gen/schulkern/core/v1/school_year';
 import { PeopleSearch } from './people-search';
 import { ListSearch } from './search';
+import { YearPart } from '../../../gen/schulkern/core/v1/year_parts';
 import { Button } from '../../ui/button';
+import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
+import { Leave, LeaveQuestion } from '../leave';
 import { checked, numericDate, value } from '../people/labels';
 import { SessionStore } from '../rpc/session.store';
 import { saveFile } from '../save-file';
 import { coachChoice, coachGroups } from './coach-list';
 import { KeptChoice, oneAtATime } from './kept-choice';
 import { CoachList, ListsApi } from './lists.api';
+import { NextCoach, nextYear, askedYear, yearIsGone } from './next-year';
 import { PeopleTabs } from './people-tabs';
 import { PlaceFilter, placeLine, shownChoice } from './place-filter';
 
@@ -35,6 +40,8 @@ interface Changed {
   readonly from: string;
   readonly to: string;
   readonly hadCoach: boolean;
+  /** In the year in preparation: the way back, which nobody hears of. */
+  readonly next?: { readonly yearId: string; readonly save: YearStudentSave };
 }
 
 const REFUSED: Readonly<Record<string, I18nKey>> = {
@@ -48,7 +55,8 @@ const REFUSED: Readonly<Record<string, I18nKey>> = {
  */
 @Component({
   selector: 'sk-coach-list-page',
-  imports: [Button, Icon, PeopleSearch, PeopleTabs, PlaceFilter],
+  imports: [Button, Chip, Icon, LeaveQuestion, NgComponentOutlet, PeopleSearch, PeopleTabs, PlaceFilter],
+  providers: [Leave, NextCoach],
   templateUrl: './coach-list.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,8 +64,10 @@ const REFUSED: Readonly<Record<string, I18nKey>> = {
 export class CoachListPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(ListsApi);
+  private readonly nextCoach = inject(NextCoach);
   private readonly session = inject(SessionStore);
   private readonly document = inject(DOCUMENT);
+  private readonly leave = inject(Leave);
   protected readonly value = value;
   protected readonly checked = checked;
   protected readonly search = new ListSearch();
@@ -65,7 +75,7 @@ export class CoachListPage {
 
   protected readonly list = signal<CoachList | null>(null);
   protected readonly failed = signal(false);
-  protected readonly yearId = signal('');
+  protected readonly yearId = signal(askedYear());
   protected readonly coachId = signal('');
   protected readonly kept = new KeptChoice((c) => this.api.choose(ListKind.LIST_KIND_COACHES, c));
   /** *Nachricht zum nächsten Wechsel*: it goes with the notices of the next change. */
@@ -114,9 +124,17 @@ export class CoachListPage {
     const l = this.list();
     return l?.years.find((y) => y.id === l.yearId)?.name ?? '';
   });
+  protected readonly next = nextYear(YearPart.YEAR_PART_COACHES, this.list, this.year, () =>
+    (this.list()?.children ?? []).map((c) => ({
+      id: c.studentId,
+      about: c.name,
+      line: `${c.name}, ${this.nameOf(c.coachUserId)}`,
+    })),
+  );
   protected readonly printed = computed(() =>
     [
       this.year(),
+      this.next.on() ? this.i18n.t('lists.prepared') : '',
       this.i18n.t('lists.asOf', { date: numericDate(this.session.me()?.today) }),
       placeLine(this.i18n, this.choice(), this.list()?.head),
     ]
@@ -133,6 +151,7 @@ export class CoachListPage {
       this.failed.set(false);
       this.kept.open(list.head.scope);
     } catch (error) {
+      if (year === this.yearId() && yearIsGone(error, this.yearId)) return;
       console.warn('the coach list did not load', error);
       this.failed.set(true);
     }
@@ -163,7 +182,18 @@ export class CoachListPage {
     return coach?.name ?? this.i18n.t('lists.coaches.none');
   }
 
-  protected chooseYear(id: string): void {
+  mayLeave(): Promise<boolean> | boolean {
+    return this.leave.mayLeave();
+  }
+
+  /** A feedback she types on the year in preparation asks first. */
+  protected async chooseYear(event: Event): Promise<void> {
+    const select = event.target as HTMLSelectElement;
+    const id = select.value;
+    if (!(await this.leave.mayLeave())) {
+      select.value = this.list()?.yearId ?? '';
+      return;
+    }
     this.changed.set(null);
     this.note.set('');
     this.yearId.set(id);
@@ -174,10 +204,12 @@ export class CoachListPage {
     const coachId = select.value;
     if (this.busy() || !coachId || coachId === child.coachUserId) return;
     const [from, to] = [this.nameOf(child.coachUserId), this.nameOf(coachId)];
+    const yearId = this.next.on() ? this.list()!.yearId : '';
     this.start();
     try {
-      const moveId = await this.api.moveCoach(child.studentId, coachId, this.message().trim());
-      this.message.set('');
+      const save = yearId ? await this.nextCoach.set(yearId, child.studentId, coachId) : undefined;
+      const moveId = save ? '' : await this.api.moveCoach(child.studentId, coachId, this.message().trim());
+      if (!save) this.message.set('');
       await this.load();
       this.changed.set({
         studentId: child.studentId,
@@ -187,6 +219,7 @@ export class CoachListPage {
         from,
         to,
         hadCoach: !!child.coachUserId,
+        next: save && { yearId, save },
       });
       this.note.set(this.i18n.t('lists.coaches.moved', { name: child.name, from, to }));
     } catch (error) {
@@ -205,7 +238,9 @@ export class CoachListPage {
     if (!c || this.busy()) return;
     this.start();
     try {
-      const pending = await this.api.undoCoach(c.studentId, c.moveId, c.coachId);
+      let pending = false;
+      if (c.next) await this.nextCoach.save(c.next.yearId, c.next.save);
+      else pending = await this.api.undoCoach(c.studentId, c.moveId, c.coachId);
       const key = pending ? 'undonePending' : c.hadCoach ? 'undone' : 'undoneNone';
       this.note.set(this.i18n.t(`lists.coaches.${key}`, { name: c.name, coach: c.from }));
     } catch (error) {
@@ -213,7 +248,9 @@ export class CoachListPage {
       const known =
         error instanceof GrpcError && error.code === GrpcStatus.FAILED_PRECONDITION
           ? REFUSED[error.message]
-          : undefined;
+          : error instanceof GrpcError && error.code === GrpcStatus.ABORTED
+            ? REFUSED['moved_again']
+            : undefined;
       this.problem.set(this.i18n.t(known ?? 'lists.coaches.failed'));
     } finally {
       await this.load();

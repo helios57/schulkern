@@ -1478,5 +1478,15 @@
   "palette.9": "Viola",
   "palette.10": "Porpora",
   "palette.11": "Rosa",
-  "palette.12": "Marrone"
+  "palette.12": "Marrone",
+  "exit.next": "Anno scolastico {year}",
+  "exit.next.text": "Nulla di questo passa. Classi e bambini del nuovo anno si assegnano nella preparazione:",
+  "trail.change.yearPart.coaches": "Coach {year} per il team: {before} → {after}",
+  "trail.change.yearPart.classes": "Classi {year} per il team: {before} → {after}",
+  "audit.yearLastGrade": "Ultimo grado della scuola: {before} → {after}",
+  "audit.yearCoach.keep": "Al cambio di livello il coach resta",
+  "audit.yearCoach.open": "Al cambio di livello il coach viene ridefinito",
+  "audit.yearWeeks.on": "Mezze giornate e pranzi si controllano ogni anno",
+  "audit.yearWeeks.off": "Mezze giornate e pranzi non si controllano ogni anno",
+  "audit.yearWait": "Annullare l’apertura dell’anno: {before} → {after} minuti"
 }

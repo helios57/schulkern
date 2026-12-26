@@ -459,8 +459,22 @@ func TestSchoolYear_aPreparationIsNoAnswerToAnybodyElse(t *testing.T) {
 	if given.GetFinished() != 2 {
 		t.Errorf("%d drafts finished", given.GetFinished())
 	}
+	// So are the coaches and the classes with their children, and a coach changes afterwards (UJ-07.S41 to S43).
+	for _, part := range []corev1.YearPart{corev1.YearPart_YEAR_PART_COACHES, corev1.YearPart_YEAR_PART_CLASSES} {
+		unary(t, karin, "/schulkern.core.v1.YearPartService/SaveYearPart", &corev1.SaveYearPartRequest{IdempotencyKey: uuid.New().String(), YearId: h.year, Part: part,
+			Audience: corev1.YearPartAudience_YEAR_PART_AUDIENCE_TEAM}, &corev1.SaveYearPartResponse{})
+	}
+	var children corev1.ListYearStudentsResponse
+	unary(t, karin, "/schulkern.core.v1.SchoolYearService/ListYearStudents", &corev1.ListYearStudentsRequest{StudentId: next["student_id"][0]}, &children)
+	choice, other := &corev1.YearChoice{}, one(`SELECT user_id::text FROM users WHERE email = 'petra.lang@example.ch'`)
+	if c := children.Students[0].Choice; c != nil {
+		choice = c
+	}
+	choice.CoachUserId = &other
+	unary(t, karin, "/schulkern.core.v1.SchoolYearService/SaveYearStudents", &corev1.SaveYearStudentsRequest{IdempotencyKey: uuid.New().String(), YearId: h.year,
+		Students: []*corev1.YearStudentSave{{StudentId: next["student_id"][0], Version: children.Students[0].Version, Choice: choice}}}, &corev1.SaveYearStudentsResponse{})
 	h.quiesce()
-	differ(t, "with the dates given to the team", before, h.all(families))
+	differ(t, "with the dates, the coaches and the classes given to the team", before, h.all(families))
 	if got := calendar(); got != feedBefore {
 		t.Errorf("the calendar of the family with the dates given to the team: %s, before %s", got, feedBefore)
 	}
@@ -470,7 +484,7 @@ func TestSchoolYear_aPreparationIsNoAnswerToAnybodyElse(t *testing.T) {
 	if got := reach(); got != eventsBefore {
 		t.Errorf("%d live events reach a family, before %d", got, eventsBefore)
 	}
-	unknown(families, "year_id")
+	unknown(families, "year_id", "student_id")
 	if n := h.count(`SELECT count(*) FROM domain_events e WHERE (entity_id::text = $1 OR position(convert_to($1, 'UTF8') IN payload) > 0) AND NOT scopes <@ (ARRAY['office', 'teachers']
 		|| ARRAY(SELECT 'user:' || user_id FROM users WHERE roles & $2 <> 0))`, h.year, int32(authz.StaffRoles)); n != 0 {
 		t.Errorf("%d live events name the year to a family", n)

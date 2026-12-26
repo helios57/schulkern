@@ -1192,7 +1192,9 @@ type PreviewStaffExitResponse struct {
 	// The staff roles that end.
 	EndingRoles []Role `protobuf:"varint,2,rep,packed,name=ending_roles,json=endingRoles,proto3,enum=schulkern.core.v1.Role" json:"ending_roles,omitempty"`
 	// The children she is a guardian of: that role stays.
-	Children      []string `protobuf:"bytes,3,rep,name=children,proto3" json:"children,omitempty"`
+	Children []string `protobuf:"bytes,3,rep,name=children,proto3" json:"children,omitempty"`
+	// The name of the school year in preparation when she leads a class or has a child in it: nothing of it is handed over, that is decided there.
+	PreparedYear  string `protobuf:"bytes,4,opt,name=prepared_year,json=preparedYear,proto3" json:"prepared_year,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1246,6 +1248,13 @@ func (x *PreviewStaffExitResponse) GetChildren() []string {
 		return x.Children
 	}
 	return nil
+}
+
+func (x *PreviewStaffExitResponse) GetPreparedYear() string {
+	if x != nil {
+		return x.PreparedYear
+	}
+	return ""
 }
 
 // Asks to plan or change an exit.
@@ -1738,11 +1747,12 @@ const file_schulkern_core_v1_staff_proto_rawDesc = "" +
 	"\x05names\x18\x03 \x03(\tR\x05names\"m\n" +
 	"\x17PreviewStaffExitRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x129\n" +
-	"\blast_day\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\"\xa9\x01\n" +
+	"\blast_day\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\"\xce\x01\n" +
 	"\x18PreviewStaffExitResponse\x125\n" +
 	"\x05items\x18\x01 \x03(\v2\x1f.schulkern.core.v1.HandoverItemR\x05items\x12:\n" +
 	"\fending_roles\x18\x02 \x03(\x0e2\x17.schulkern.core.v1.RoleR\vendingRoles\x12\x1a\n" +
-	"\bchildren\x18\x03 \x03(\tR\bchildren\"\xcc\x02\n" +
+	"\bchildren\x18\x03 \x03(\tR\bchildren\x12#\n" +
+	"\rprepared_year\x18\x04 \x01(\tR\fpreparedYear\"\xcc\x02\n" +
 	"\x14PlanStaffExitRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x129\n" +

@@ -1478,5 +1478,15 @@
   "palette.9": "Violet",
   "palette.10": "Purple",
   "palette.11": "Pink",
-  "palette.12": "Brown"
+  "palette.12": "Brown",
+  "exit.next": "School year {year}",
+  "exit.next.text": "Nothing of it is handed over. The classes and children of the new school year are assigned in its preparation:",
+  "trail.change.yearPart.coaches": "Coaches {year} for the team: {before} → {after}",
+  "trail.change.yearPart.classes": "Classes {year} for the team: {before} → {after}",
+  "audit.yearLastGrade": "Last grade of the school: {before} → {after}",
+  "audit.yearCoach.keep": "At a change of the level the coach stays",
+  "audit.yearCoach.open": "At a change of the level the coach is chosen anew",
+  "audit.yearWeeks.on": "Half-days and lunch are checked every year",
+  "audit.yearWeeks.off": "Half-days and lunch are not checked every year",
+  "audit.yearWait": "Take back the release of the school year: {before} → {after} minutes"
 }

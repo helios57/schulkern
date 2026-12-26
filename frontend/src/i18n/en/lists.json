@@ -115,5 +115,8 @@
   "persons.loadFailed": "The contact persons could not be loaded. Please reload the page.",
   "tab.emergencyList": "Emergency list",
   "tab.diagnoses": "Diagnoses",
-  "tab.forms": "Forms"
+  "tab.forms": "Forms",
+  "prepared": "In preparation",
+  "classes.noClass": "Without a class",
+  "coaches.quiet": "This school year is in preparation. If you choose another coach, it holds only in the new school year, and nobody is told."
 }

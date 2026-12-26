@@ -1478,5 +1478,15 @@
   "palette.9": "Violet",
   "palette.10": "Pourpre",
   "palette.11": "Rose",
-  "palette.12": "Brun"
+  "palette.12": "Brun",
+  "exit.next": "Année scolaire {year}",
+  "exit.next.text": "Rien n’en est transmis. Les classes et les enfants de la nouvelle année se répartissent dans la préparation :",
+  "trail.change.yearPart.coaches": "Coachs {year} pour l’équipe : {before} → {after}",
+  "trail.change.yearPart.classes": "Classes {year} pour l’équipe : {before} → {after}",
+  "audit.yearLastGrade": "Dernier degré de l’école : {before} → {after}",
+  "audit.yearCoach.keep": "Au changement de niveau, le coach reste",
+  "audit.yearCoach.open": "Au changement de niveau, le coach est redéfini",
+  "audit.yearWeeks.on": "Les demi-journées et les repas sont vérifiés chaque année",
+  "audit.yearWeeks.off": "Les demi-journées et les repas ne sont pas vérifiés chaque année",
+  "audit.yearWait": "Annuler l’ouverture de l’année : {before} → {after} minutes"
 }

@@ -4,7 +4,7 @@
       "path": "/dates/letters",
       "as": "andrea"
     },
-    "core/dates/preview.page": {
+    "core/dates/part.page": {
       "path": "/dates/preview"
     },
     "core/dates/staff-picker": {
@@ -272,6 +272,7 @@
       "core/family-form/form-settings.page",
       "core/school-year/reset.page",
       "core/school-year/school-year.page",
+      "core/school-year/settings.page",
       "features/weekplans/levels.page"
     ],
     "results of a survey never name who answered; a coach or an offering is no row to look for": [

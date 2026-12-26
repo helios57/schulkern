@@ -262,6 +262,10 @@ message GetClassListResponse {
   string year_id = 3;
   // The children of the piece.
   repeated ClassListChild children = 4;
+  // Only in the first piece: the one of the years that is in preparation, for whoever reads it (REQ-CUST-GOV-062, -079); empty for none.
+  string prepared_year_id = 5;
+  // Only in the first piece: the coaches are no part of what she has of this year in preparation, so the list has none.
+  bool coaches_hidden = 6;
 }
 
 // A child of the class list, as she is on the day of the list.
@@ -278,7 +282,7 @@ message ClassListChild {
   string site_id = 5;
   // Her level, empty when none holds her grade.
   string level_id = 6;
-  // The name of her coach, empty for none.
+  // The name of her coach, empty for none, and in a year in preparation for whoever has only the classes of it.
   string coach_name = 7;
 }
 
@@ -439,12 +443,15 @@ message GetCoachListResponse {
   repeated ListPlace years = 2;
   // Only in the first piece: the year of the list, empty while the school has none.
   string year_id = 3;
-  // Only in the first piece: the caller may change a coach here (the office, in the running year).
+  // Only in the first piece: the caller may change a coach here (the office, in the running year, and in the one in preparation through
+  // SchoolYearService.SaveYearStudents).
   bool can_change = 4;
   // Only in the first piece: the coaches by first name; for whoever may change one also those without children here.
   repeated ListCoach coaches = 5;
   // The children of the piece.
   repeated CoachListChild children = 6;
+  // Only in the first piece: the one of the years that is in preparation, for whoever reads it (REQ-CUST-GOV-062, -079); empty for none.
+  string prepared_year_id = 7;
 }
 
 // A coach of the coach list.
@@ -467,7 +474,7 @@ message CoachListChild {
   string student_id = 1;
   // The first name with the initial of the last name; the whole last name where two children of a class would read the same.
   string name = 2;
-  // The name of her class.
+  // The name of her class; in a year in preparation empty for whoever has only the coaches of it.
   string class_name = 3;
   // The site of the class, empty while the school has none.
   string site_id = 4;

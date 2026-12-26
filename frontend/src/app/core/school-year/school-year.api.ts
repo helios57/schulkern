@@ -3,12 +3,14 @@ import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import {
   AddYearStudentRequest,
+  GetYearSettingsResponse,
   ListYearStudentsResponse,
   PreviewYearResetResponse,
   SaveYearClassRequest,
   SchoolYearServiceDefinition,
   SetYearClassMoveRequest,
   YearPreparation,
+  YearSettings,
   YearStudentSave,
   YearStudentVersion,
 } from '../../../gen/schulkern/core/v1/school_year';
@@ -107,6 +109,20 @@ export class SchoolYearApi {
         idempotencyKey: crypto.randomUUID(),
         yearId,
         classId,
+      }),
+    );
+  }
+
+  settings(): Promise<GetYearSettingsResponse> {
+    return firstValueFrom(this.transport.request(this.service, this.service.methods.getYearSettings, {}));
+  }
+
+  async saveSettings(settings: YearSettings, opened: YearSettings): Promise<void> {
+    await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.saveYearSettings, {
+        idempotencyKey: crypto.randomUUID(),
+        settings,
+        opened,
       }),
     );
   }

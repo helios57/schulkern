@@ -18,6 +18,148 @@ export const protobufFileName = "schulkern/core/v1/school_year.proto";
  * docs/architecture/SCHOOL-YEAR.md; slices 11A.2a and 11A.2b, UJ-07.S3, S6, S20 to S22, S28, E27).
  */
 
+/** What an open point is about (docs/architecture/SCHOOL-YEAR.md §4). */
+export enum YearOpenKind {
+  /** YEAR_OPEN_KIND_UNSPECIFIED - Never sent. */
+  YEAR_OPEN_KIND_UNSPECIFIED = 0,
+  /** YEAR_OPEN_KIND_NO_CLASS - Children without a class: they are left out of the release. */
+  YEAR_OPEN_KIND_NO_CLASS = 1,
+  /** YEAR_OPEN_KIND_NO_COACH - Children without a coach. */
+  YEAR_OPEN_KIND_NO_COACH = 2,
+  /** YEAR_OPEN_KIND_CLASS_FULL - A class with more children than places; one point for each class. */
+  YEAR_OPEN_KIND_CLASS_FULL = 3,
+  /** YEAR_OPEN_KIND_NO_LEVEL - Children whose grade no level holds. */
+  YEAR_OPEN_KIND_NO_LEVEL = 4,
+  /** YEAR_OPEN_KIND_LEVEL_KEPT - Children who keep a level by hand of the current year. */
+  YEAR_OPEN_KIND_LEVEL_KEPT = 5,
+  /** YEAR_OPEN_KIND_CHANGED - Children for whom something stands by hand and whose current year changed since. */
+  YEAR_OPEN_KIND_CHANGED = 6,
+  /** YEAR_OPEN_KIND_INCOMPLETE - Children who enter without a guardian or a date of birth. */
+  YEAR_OPEN_KIND_INCOMPLETE = 7,
+  /** YEAR_OPEN_KIND_LEAVES - A class teacher or a coach who leaves before the first day; one point for each person. */
+  YEAR_OPEN_KIND_LEAVES = 8,
+  /** YEAR_OPEN_KIND_NEW_GROUP - A group that came up after the year was created and that nobody confirmed; one point for each group. */
+  YEAR_OPEN_KIND_NEW_GROUP = 9,
+  /** YEAR_OPEN_KIND_GROUP_DIFFERS - A group that the rule would send elsewhere now; one point for each group. */
+  YEAR_OPEN_KIND_GROUP_DIFFERS = 10,
+  UNRECOGNIZED = -1,
+}
+
+export function yearOpenKindFromJSON(object: any): YearOpenKind {
+  switch (object) {
+    case 0:
+    case "YEAR_OPEN_KIND_UNSPECIFIED":
+      return YearOpenKind.YEAR_OPEN_KIND_UNSPECIFIED;
+    case 1:
+    case "YEAR_OPEN_KIND_NO_CLASS":
+      return YearOpenKind.YEAR_OPEN_KIND_NO_CLASS;
+    case 2:
+    case "YEAR_OPEN_KIND_NO_COACH":
+      return YearOpenKind.YEAR_OPEN_KIND_NO_COACH;
+    case 3:
+    case "YEAR_OPEN_KIND_CLASS_FULL":
+      return YearOpenKind.YEAR_OPEN_KIND_CLASS_FULL;
+    case 4:
+    case "YEAR_OPEN_KIND_NO_LEVEL":
+      return YearOpenKind.YEAR_OPEN_KIND_NO_LEVEL;
+    case 5:
+    case "YEAR_OPEN_KIND_LEVEL_KEPT":
+      return YearOpenKind.YEAR_OPEN_KIND_LEVEL_KEPT;
+    case 6:
+    case "YEAR_OPEN_KIND_CHANGED":
+      return YearOpenKind.YEAR_OPEN_KIND_CHANGED;
+    case 7:
+    case "YEAR_OPEN_KIND_INCOMPLETE":
+      return YearOpenKind.YEAR_OPEN_KIND_INCOMPLETE;
+    case 8:
+    case "YEAR_OPEN_KIND_LEAVES":
+      return YearOpenKind.YEAR_OPEN_KIND_LEAVES;
+    case 9:
+    case "YEAR_OPEN_KIND_NEW_GROUP":
+      return YearOpenKind.YEAR_OPEN_KIND_NEW_GROUP;
+    case 10:
+    case "YEAR_OPEN_KIND_GROUP_DIFFERS":
+      return YearOpenKind.YEAR_OPEN_KIND_GROUP_DIFFERS;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return YearOpenKind.UNRECOGNIZED;
+  }
+}
+
+export function yearOpenKindToJSON(object: YearOpenKind): string {
+  switch (object) {
+    case YearOpenKind.YEAR_OPEN_KIND_UNSPECIFIED:
+      return "YEAR_OPEN_KIND_UNSPECIFIED";
+    case YearOpenKind.YEAR_OPEN_KIND_NO_CLASS:
+      return "YEAR_OPEN_KIND_NO_CLASS";
+    case YearOpenKind.YEAR_OPEN_KIND_NO_COACH:
+      return "YEAR_OPEN_KIND_NO_COACH";
+    case YearOpenKind.YEAR_OPEN_KIND_CLASS_FULL:
+      return "YEAR_OPEN_KIND_CLASS_FULL";
+    case YearOpenKind.YEAR_OPEN_KIND_NO_LEVEL:
+      return "YEAR_OPEN_KIND_NO_LEVEL";
+    case YearOpenKind.YEAR_OPEN_KIND_LEVEL_KEPT:
+      return "YEAR_OPEN_KIND_LEVEL_KEPT";
+    case YearOpenKind.YEAR_OPEN_KIND_CHANGED:
+      return "YEAR_OPEN_KIND_CHANGED";
+    case YearOpenKind.YEAR_OPEN_KIND_INCOMPLETE:
+      return "YEAR_OPEN_KIND_INCOMPLETE";
+    case YearOpenKind.YEAR_OPEN_KIND_LEAVES:
+      return "YEAR_OPEN_KIND_LEAVES";
+    case YearOpenKind.YEAR_OPEN_KIND_NEW_GROUP:
+      return "YEAR_OPEN_KIND_NEW_GROUP";
+    case YearOpenKind.YEAR_OPEN_KIND_GROUP_DIFFERS:
+      return "YEAR_OPEN_KIND_GROUP_DIFFERS";
+    case YearOpenKind.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/** What happens to a coach of her own when a child changes the level. */
+export enum YearCoachRule {
+  /** YEAR_COACH_RULE_UNSPECIFIED - Never sent. */
+  YEAR_COACH_RULE_UNSPECIFIED = 0,
+  /** YEAR_COACH_RULE_KEEP - The coach stays. */
+  YEAR_COACH_RULE_KEEP = 1,
+  /** YEAR_COACH_RULE_OPEN - The class teacher of the new class, until somebody chooses. */
+  YEAR_COACH_RULE_OPEN = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function yearCoachRuleFromJSON(object: any): YearCoachRule {
+  switch (object) {
+    case 0:
+    case "YEAR_COACH_RULE_UNSPECIFIED":
+      return YearCoachRule.YEAR_COACH_RULE_UNSPECIFIED;
+    case 1:
+    case "YEAR_COACH_RULE_KEEP":
+      return YearCoachRule.YEAR_COACH_RULE_KEEP;
+    case 2:
+    case "YEAR_COACH_RULE_OPEN":
+      return YearCoachRule.YEAR_COACH_RULE_OPEN;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return YearCoachRule.UNRECOGNIZED;
+  }
+}
+
+export function yearCoachRuleToJSON(object: YearCoachRule): string {
+  switch (object) {
+    case YearCoachRule.YEAR_COACH_RULE_UNSPECIFIED:
+      return "YEAR_COACH_RULE_UNSPECIFIED";
+    case YearCoachRule.YEAR_COACH_RULE_KEEP:
+      return "YEAR_COACH_RULE_KEEP";
+    case YearCoachRule.YEAR_COACH_RULE_OPEN:
+      return "YEAR_COACH_RULE_OPEN";
+    case YearCoachRule.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 /** Whether a child is in the new year. */
 export enum YearStudentState {
   /** YEAR_STUDENT_STATE_UNSPECIFIED - Not set. */
@@ -173,6 +315,75 @@ export interface YearPreparation {
   go: number;
   /** How many children stay in their grade. */
   repeat: number;
+  /** What is still open (Noch offen), in the order in which it matters. It prevents nothing. */
+  open: YearOpenPoint[];
+}
+
+/** Something that is still open before the release. */
+export interface YearOpenPoint {
+  /** Names the point as long as it is open. */
+  id: string;
+  /** What it is about. */
+  kind: YearOpenKind;
+  /** The children it is about (UUIDs). */
+  studentIds: string[];
+  /** The names of the children to say beside it: all of them, but of LEAVES only those who have the person as their coach. */
+  names: string[];
+  /** The classes it is about: the full one, those the person leads, or the one of today a group comes from. */
+  classNames: string[];
+  /** CLASS_FULL: how many places the class has. */
+  places: number;
+  /** LEAVES: who leaves. */
+  personName: string;
+  /** The group: the grade it reaches. */
+  grade: number;
+  /** GROUP_DIFFERS: where the rule would send it now; empty for open. */
+  ruleClassName: string;
+}
+
+/** The settings of the preparation (REQ-CUST-GOV-063). They hold for the proposal at once and change nothing that stands by hand. */
+export interface YearSettings {
+  /** The last grade of the school, 0 to 12: whoever is in it or above finishes. */
+  lastGrade: number;
+  /** The coach at a change of the level. */
+  coachOnLevelChange: YearCoachRule;
+  /** Half-days and lunch are checked child by child every year. */
+  checkWeeks: boolean;
+  /** How long a release can be taken back, in minutes, 0 to 1440. */
+  releaseWaitMinutes: number;
+}
+
+/** Asks for the settings of the preparation. */
+export interface GetYearSettingsRequest {
+}
+
+/** The settings of the preparation. */
+export interface GetYearSettingsResponse {
+  /** The settings. */
+  settings:
+    | YearSettings
+    | undefined;
+  /**
+   * How many children of the current year would finish with each last grade, from grade 0 to 12; empty while no year is in preparation. A child
+   * whose going or staying stands by hand is not counted.
+   */
+  finish: number[];
+}
+
+/** Asks to save the settings of the preparation. */
+export interface SaveYearSettingsRequest {
+  /** A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice. */
+  idempotencyKey: string;
+  /** All settings. */
+  settings:
+    | YearSettings
+    | undefined;
+  /** The settings the form was opened with; ABORTED stale when somebody else changed one since. */
+  opened: YearSettings | undefined;
+}
+
+/** The settings hold. */
+export interface SaveYearSettingsResponse {
 }
 
 /** Somebody who can be a class teacher or a coach. */
@@ -709,6 +920,7 @@ function createBaseYearPreparation(): YearPreparation {
     sites: [],
     go: 0,
     repeat: 0,
+    open: [],
   };
 }
 
@@ -761,6 +973,9 @@ export const YearPreparation: MessageFns<YearPreparation> = {
     }
     if (message.repeat !== 0) {
       writer.uint32(128).int32(message.repeat);
+    }
+    for (const v of message.open) {
+      YearOpenPoint.encode(v!, writer.uint32(138).fork()).join();
     }
     return writer;
   },
@@ -906,6 +1121,14 @@ export const YearPreparation: MessageFns<YearPreparation> = {
             message.repeat = reader.int32();
             continue;
           }
+          case 17: {
+            if (tag !== 138) {
+              break;
+            }
+
+            message.open.push(YearOpenPoint.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -968,6 +1191,9 @@ export const YearPreparation: MessageFns<YearPreparation> = {
         : [],
       go: isSet(object.go) ? globalThis.Number(object.go) : 0,
       repeat: isSet(object.repeat) ? globalThis.Number(object.repeat) : 0,
+      open: globalThis.Array.isArray(object?.open)
+        ? object.open.map((e: any) => YearOpenPoint.fromJSON(e))
+        : [],
     };
   },
 
@@ -1021,6 +1247,9 @@ export const YearPreparation: MessageFns<YearPreparation> = {
     if (message.repeat !== 0) {
       obj.repeat = Math.round(message.repeat);
     }
+    if (message.open?.length) {
+      obj.open = message.open.map((e) => YearOpenPoint.toJSON(e));
+    }
     return obj;
   },
 
@@ -1049,6 +1278,677 @@ export const YearPreparation: MessageFns<YearPreparation> = {
     message.sites = object.sites?.map((e) => YearSite.fromPartial(e)) || [];
     message.go = object.go ?? 0;
     message.repeat = object.repeat ?? 0;
+    message.open = object.open?.map((e) => YearOpenPoint.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseYearOpenPoint(): YearOpenPoint {
+  return {
+    id: "",
+    kind: 0,
+    studentIds: [],
+    names: [],
+    classNames: [],
+    places: 0,
+    personName: "",
+    grade: 0,
+    ruleClassName: "",
+  };
+}
+
+export const YearOpenPoint: MessageFns<YearOpenPoint> = {
+  encode(message: YearOpenPoint, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.kind !== 0) {
+      writer.uint32(16).int32(message.kind);
+    }
+    for (const v of message.studentIds) {
+      writer.uint32(26).string(v!);
+    }
+    for (const v of message.names) {
+      writer.uint32(34).string(v!);
+    }
+    for (const v of message.classNames) {
+      writer.uint32(42).string(v!);
+    }
+    if (message.places !== 0) {
+      writer.uint32(48).int32(message.places);
+    }
+    if (message.personName !== "") {
+      writer.uint32(58).string(message.personName);
+    }
+    if (message.grade !== 0) {
+      writer.uint32(64).int32(message.grade);
+    }
+    if (message.ruleClassName !== "") {
+      writer.uint32(74).string(message.ruleClassName);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): YearOpenPoint {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseYearOpenPoint();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.kind = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.studentIds.push(reader.string());
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.names.push(reader.string());
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.classNames.push(reader.string());
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.places = reader.int32();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.personName = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.grade = reader.int32();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.ruleClassName = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): YearOpenPoint {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      kind: isSet(object.kind) ? yearOpenKindFromJSON(object.kind) : 0,
+      studentIds: globalThis.Array.isArray(object?.studentIds)
+        ? object.studentIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.student_ids)
+        ? object.student_ids.map((e: any) => globalThis.String(e))
+        : [],
+      names: globalThis.Array.isArray(object?.names) ? object.names.map((e: any) => globalThis.String(e)) : [],
+      classNames: globalThis.Array.isArray(object?.classNames)
+        ? object.classNames.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.class_names)
+        ? object.class_names.map((e: any) => globalThis.String(e))
+        : [],
+      places: isSet(object.places) ? globalThis.Number(object.places) : 0,
+      personName: isSet(object.personName)
+        ? globalThis.String(object.personName)
+        : isSet(object.person_name)
+        ? globalThis.String(object.person_name)
+        : "",
+      grade: isSet(object.grade) ? globalThis.Number(object.grade) : 0,
+      ruleClassName: isSet(object.ruleClassName)
+        ? globalThis.String(object.ruleClassName)
+        : isSet(object.rule_class_name)
+        ? globalThis.String(object.rule_class_name)
+        : "",
+    };
+  },
+
+  toJSON(message: YearOpenPoint): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.kind !== 0) {
+      obj.kind = yearOpenKindToJSON(message.kind);
+    }
+    if (message.studentIds?.length) {
+      obj.studentIds = message.studentIds;
+    }
+    if (message.names?.length) {
+      obj.names = message.names;
+    }
+    if (message.classNames?.length) {
+      obj.classNames = message.classNames;
+    }
+    if (message.places !== 0) {
+      obj.places = Math.round(message.places);
+    }
+    if (message.personName !== "") {
+      obj.personName = message.personName;
+    }
+    if (message.grade !== 0) {
+      obj.grade = Math.round(message.grade);
+    }
+    if (message.ruleClassName !== "") {
+      obj.ruleClassName = message.ruleClassName;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<YearOpenPoint>): YearOpenPoint {
+    return YearOpenPoint.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<YearOpenPoint>): YearOpenPoint {
+    const message = createBaseYearOpenPoint();
+    message.id = object.id ?? "";
+    message.kind = object.kind ?? 0;
+    message.studentIds = object.studentIds?.map((e) => e) || [];
+    message.names = object.names?.map((e) => e) || [];
+    message.classNames = object.classNames?.map((e) => e) || [];
+    message.places = object.places ?? 0;
+    message.personName = object.personName ?? "";
+    message.grade = object.grade ?? 0;
+    message.ruleClassName = object.ruleClassName ?? "";
+    return message;
+  },
+};
+
+function createBaseYearSettings(): YearSettings {
+  return { lastGrade: 0, coachOnLevelChange: 0, checkWeeks: false, releaseWaitMinutes: 0 };
+}
+
+export const YearSettings: MessageFns<YearSettings> = {
+  encode(message: YearSettings, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.lastGrade !== 0) {
+      writer.uint32(8).int32(message.lastGrade);
+    }
+    if (message.coachOnLevelChange !== 0) {
+      writer.uint32(16).int32(message.coachOnLevelChange);
+    }
+    if (message.checkWeeks !== false) {
+      writer.uint32(24).bool(message.checkWeeks);
+    }
+    if (message.releaseWaitMinutes !== 0) {
+      writer.uint32(32).int32(message.releaseWaitMinutes);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): YearSettings {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseYearSettings();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.lastGrade = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.coachOnLevelChange = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.checkWeeks = reader.bool();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.releaseWaitMinutes = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): YearSettings {
+    return {
+      lastGrade: isSet(object.lastGrade)
+        ? globalThis.Number(object.lastGrade)
+        : isSet(object.last_grade)
+        ? globalThis.Number(object.last_grade)
+        : 0,
+      coachOnLevelChange: isSet(object.coachOnLevelChange)
+        ? yearCoachRuleFromJSON(object.coachOnLevelChange)
+        : isSet(object.coach_on_level_change)
+        ? yearCoachRuleFromJSON(object.coach_on_level_change)
+        : 0,
+      checkWeeks: isSet(object.checkWeeks)
+        ? globalThis.Boolean(object.checkWeeks)
+        : isSet(object.check_weeks)
+        ? globalThis.Boolean(object.check_weeks)
+        : false,
+      releaseWaitMinutes: isSet(object.releaseWaitMinutes)
+        ? globalThis.Number(object.releaseWaitMinutes)
+        : isSet(object.release_wait_minutes)
+        ? globalThis.Number(object.release_wait_minutes)
+        : 0,
+    };
+  },
+
+  toJSON(message: YearSettings): unknown {
+    const obj: any = {};
+    if (message.lastGrade !== 0) {
+      obj.lastGrade = Math.round(message.lastGrade);
+    }
+    if (message.coachOnLevelChange !== 0) {
+      obj.coachOnLevelChange = yearCoachRuleToJSON(message.coachOnLevelChange);
+    }
+    if (message.checkWeeks !== false) {
+      obj.checkWeeks = message.checkWeeks;
+    }
+    if (message.releaseWaitMinutes !== 0) {
+      obj.releaseWaitMinutes = Math.round(message.releaseWaitMinutes);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<YearSettings>): YearSettings {
+    return YearSettings.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<YearSettings>): YearSettings {
+    const message = createBaseYearSettings();
+    message.lastGrade = object.lastGrade ?? 0;
+    message.coachOnLevelChange = object.coachOnLevelChange ?? 0;
+    message.checkWeeks = object.checkWeeks ?? false;
+    message.releaseWaitMinutes = object.releaseWaitMinutes ?? 0;
+    return message;
+  },
+};
+
+function createBaseGetYearSettingsRequest(): GetYearSettingsRequest {
+  return {};
+}
+
+export const GetYearSettingsRequest: MessageFns<GetYearSettingsRequest> = {
+  encode(_: GetYearSettingsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetYearSettingsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetYearSettingsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): GetYearSettingsRequest {
+    return {};
+  },
+
+  toJSON(_: GetYearSettingsRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetYearSettingsRequest>): GetYearSettingsRequest {
+    return GetYearSettingsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<GetYearSettingsRequest>): GetYearSettingsRequest {
+    const message = createBaseGetYearSettingsRequest();
+    return message;
+  },
+};
+
+function createBaseGetYearSettingsResponse(): GetYearSettingsResponse {
+  return { settings: undefined, finish: [] };
+}
+
+export const GetYearSettingsResponse: MessageFns<GetYearSettingsResponse> = {
+  encode(message: GetYearSettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.settings !== undefined) {
+      YearSettings.encode(message.settings, writer.uint32(10).fork()).join();
+    }
+    if (message.finish.length !== 0) {
+      writer.uint32(18).fork();
+      for (const v of message.finish) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetYearSettingsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetYearSettingsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.settings = YearSettings.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag === 16) {
+              message.finish.push(reader.int32());
+
+              continue;
+            }
+
+            if (tag === 18) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.finish.push(reader.int32());
+              }
+
+              continue;
+            }
+
+            break;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetYearSettingsResponse {
+    return {
+      settings: isSet(object.settings) ? YearSettings.fromJSON(object.settings) : undefined,
+      finish: globalThis.Array.isArray(object?.finish) ? object.finish.map((e: any) => globalThis.Number(e)) : [],
+    };
+  },
+
+  toJSON(message: GetYearSettingsResponse): unknown {
+    const obj: any = {};
+    if (message.settings !== undefined) {
+      obj.settings = YearSettings.toJSON(message.settings);
+    }
+    if (message.finish?.length) {
+      obj.finish = message.finish.map((e) => Math.round(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetYearSettingsResponse>): GetYearSettingsResponse {
+    return GetYearSettingsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetYearSettingsResponse>): GetYearSettingsResponse {
+    const message = createBaseGetYearSettingsResponse();
+    message.settings = (object.settings !== undefined && object.settings !== null)
+      ? YearSettings.fromPartial(object.settings)
+      : undefined;
+    message.finish = object.finish?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseSaveYearSettingsRequest(): SaveYearSettingsRequest {
+  return { idempotencyKey: "", settings: undefined, opened: undefined };
+}
+
+export const SaveYearSettingsRequest: MessageFns<SaveYearSettingsRequest> = {
+  encode(message: SaveYearSettingsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.settings !== undefined) {
+      YearSettings.encode(message.settings, writer.uint32(18).fork()).join();
+    }
+    if (message.opened !== undefined) {
+      YearSettings.encode(message.opened, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveYearSettingsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveYearSettingsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.settings = YearSettings.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.opened = YearSettings.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveYearSettingsRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      settings: isSet(object.settings) ? YearSettings.fromJSON(object.settings) : undefined,
+      opened: isSet(object.opened) ? YearSettings.fromJSON(object.opened) : undefined,
+    };
+  },
+
+  toJSON(message: SaveYearSettingsRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.settings !== undefined) {
+      obj.settings = YearSettings.toJSON(message.settings);
+    }
+    if (message.opened !== undefined) {
+      obj.opened = YearSettings.toJSON(message.opened);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveYearSettingsRequest>): SaveYearSettingsRequest {
+    return SaveYearSettingsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveYearSettingsRequest>): SaveYearSettingsRequest {
+    const message = createBaseSaveYearSettingsRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.settings = (object.settings !== undefined && object.settings !== null)
+      ? YearSettings.fromPartial(object.settings)
+      : undefined;
+    message.opened = (object.opened !== undefined && object.opened !== null)
+      ? YearSettings.fromPartial(object.opened)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseSaveYearSettingsResponse(): SaveYearSettingsResponse {
+  return {};
+}
+
+export const SaveYearSettingsResponse: MessageFns<SaveYearSettingsResponse> = {
+  encode(_: SaveYearSettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveYearSettingsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveYearSettingsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): SaveYearSettingsResponse {
+    return {};
+  },
+
+  toJSON(_: SaveYearSettingsResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveYearSettingsResponse>): SaveYearSettingsResponse {
+    return SaveYearSettingsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<SaveYearSettingsResponse>): SaveYearSettingsResponse {
+    const message = createBaseSaveYearSettingsResponse();
     return message;
   },
 };
@@ -5060,6 +5960,27 @@ export const SchoolYearServiceDefinition = {
       requestType: RemoveYearClassRequest as typeof RemoveYearClassRequest,
       requestStream: false,
       responseType: RemoveYearClassResponse as typeof RemoveYearClassResponse,
+      responseStream: false,
+      options: {},
+    },
+    /** Reads the settings of the preparation and what each last grade would mean, for the school admin (PERMISSION_DENIED for the secretary). */
+    getYearSettings: {
+      name: "GetYearSettings",
+      requestType: GetYearSettingsRequest as typeof GetYearSettingsRequest,
+      requestStream: false,
+      responseType: GetYearSettingsResponse as typeof GetYearSettingsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Saves the settings of the preparation, for the school admin (PERMISSION_DENIED for the secretary); one audit row per setting that changes, and nobody
+     * is told. ABORTED stale; INVALID_ARGUMENT last_grade, coach_on_level_change, release_wait_minutes, idempotency_key.
+     */
+    saveYearSettings: {
+      name: "SaveYearSettings",
+      requestType: SaveYearSettingsRequest as typeof SaveYearSettingsRequest,
+      requestStream: false,
+      responseType: SaveYearSettingsResponse as typeof SaveYearSettingsResponse,
       responseStream: false,
       options: {},
     },

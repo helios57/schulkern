@@ -125,13 +125,18 @@ export class DatesPage {
   );
   /** Who of the staff reads a year in preparation: the dates of it are there early for her, or she is of the office. */
   protected readonly early = lazyCard(
-    () => import('./early-dates').then((m) => m.EarlyDates),
+    () => import('./early-part').then((m) => m.EarlyPart),
     () => this.year()?.inPreparation === true && !this.admin(),
   );
   protected readonly earlyInputs = computed(() => ({
     yearId: this.year()?.id ?? '',
     yearName: this.year()?.name ?? '',
-    dates: this.state()?.dates.filter((d) => !d.draft) ?? [],
+    entries: (this.state()?.dates ?? [])
+      .filter((d) => !d.draft)
+      .map((d) => {
+        const days = daysText(this.i18n, d);
+        return { id: d.id, about: `${days}: ${d.title}`, line: `${d.title}, ${days}` };
+      }),
   }));
   private readonly today = computed(() => order(this.session.me()?.today));
   /** Every level is at every site: the school says for each date where it holds. */

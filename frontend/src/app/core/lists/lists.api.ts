@@ -33,7 +33,11 @@ export interface ClassList {
   readonly head: ListHead;
   readonly years: readonly ListPlace[];
   readonly yearId: string;
+  /** The year in preparation when it is among the years; else empty. */
+  readonly preparedYearId: string;
   readonly children: readonly ClassListChild[];
+  /** She reads the classes of the year in preparation and not who is the coach. */
+  readonly coachesHidden: boolean;
 }
 
 /** The coach list of a school year: the coaches in its order, every child the reader may see, and whether she may change a coach. */
@@ -41,6 +45,8 @@ export interface CoachList {
   readonly head: ListHead;
   readonly years: readonly ListPlace[];
   readonly yearId: string;
+  /** The year in preparation when it is among the years; else empty. */
+  readonly preparedYearId: string;
   readonly canChange: boolean;
   readonly coaches: readonly ListCoach[];
   readonly children: readonly CoachListChild[];
@@ -59,6 +65,8 @@ export function pdfOf(pieces: readonly ListFile[]): { data: Uint8Array; contentT
 
 /** The live event of the lists for the teachers and the office: a child or a contact person changed. */
 export const LISTS_EVENT = 'schulkern.core.v1.ContactListsChanged';
+/** The live events of a year in preparation: for the office, and for whoever of the team has a part of it. */
+const NEXT_YEAR_EVENTS = ['schulkern.core.v1.YearPreparationChanged', 'schulkern.core.v1.YearPartChanged'];
 
 /** The lists of the school (ContactListService). `changes` moves when a child or a contact person changed and when the stream starts anew. */
 @Injectable()
@@ -73,6 +81,7 @@ export class ListsApi {
     const subscriptions = [
       events.of(PEOPLE_EVENT).subscribe(moved),
       events.of(LISTS_EVENT).subscribe(moved),
+      ...NEXT_YEAR_EVENTS.map((type) => events.of(type).subscribe(moved)),
       events.snapshots.subscribe(moved),
     ];
     inject(DestroyRef).onDestroy(() => subscriptions.forEach((s) => s.unsubscribe()));
@@ -105,6 +114,8 @@ export class ListsApi {
       head: ListHead.fromPartial(first?.head ?? {}),
       years: first?.years ?? [],
       yearId: first?.yearId ?? '',
+      preparedYearId: first?.preparedYearId ?? '',
+      coachesHidden: first?.coachesHidden ?? false,
       children: pieces.flatMap((p) => p.children),
     };
   }
@@ -128,6 +139,7 @@ export class ListsApi {
       head: ListHead.fromPartial(first?.head ?? {}),
       years: first?.years ?? [],
       yearId: first?.yearId ?? '',
+      preparedYearId: first?.preparedYearId ?? '',
       canChange: first?.canChange ?? false,
       coaches: first?.coaches ?? [],
       children: pieces.flatMap((p) => p.children),

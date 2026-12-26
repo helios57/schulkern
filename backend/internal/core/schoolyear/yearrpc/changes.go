@@ -15,7 +15,6 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/command"
-	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/schoolyear"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
@@ -67,9 +66,7 @@ func (s *Service) change(ctx context.Context, key, method, yearID string, out pr
 		if err := do(tx, now, schoolyear.Actor{UserID: p.UserID, Roles: p.Roles}); err != nil {
 			return answer(err)
 		}
-		// An empty message always marshals.
-		payload, _ := proto.Marshal(&corev1.YearPreparationChanged{})
-		return events.Append(ctx, tx, now, events.New{Scopes: []string{events.ScopeOffice}, Type: EventType, EntityID: yearID, RowVersion: now.UnixMicro(), Payload: payload})
+		return s.tell(ctx, tx, now, yearID)
 	})
 }
 
@@ -141,7 +138,7 @@ func studentProto(c schoolyear.Student) *corev1.YearStudent {
 		Proposal: &corev1.YearPlace{Grade: int32(c.RuleGrade), ClassId: c.RuleClassID, ClassName: c.RuleClassName, LevelId: c.RuleLevelID, LevelName: c.RuleLevelName,
 			CoachUserId: c.RuleCoachID, CoachName: c.RuleCoachName},
 		ProposalFinishes: c.RuleGoes, Choice: &corev1.YearChoice{}, Version: c.Version, Changed: c.Changed, LevelKept: c.LevelByHand, CoachLost: lost[c.CoachLost],
-		FirstDay: command.WireDay(c.FirstDay), Incomplete: c.FromClassID == "" && (c.Guardians == 0 && c.GuardianEmail == "" || c.BirthDate == nil), GuardianName: c.GuardianName, GuardianEmail: c.GuardianEmail, SetByName: c.SetByName,
+		FirstDay: command.WireDay(c.FirstDay), Incomplete: c.Incomplete(), GuardianName: c.GuardianName, GuardianEmail: c.GuardianEmail, SetByName: c.SetByName,
 	}
 	if c.FromClassID != "" {
 		out.Today = &corev1.YearPlace{Grade: int32(c.FromGrade), ClassId: c.FromClassID, ClassName: c.FromClassName, LevelId: c.FromLevelID, LevelName: c.FromLevelName, CoachName: c.FromCoachName}

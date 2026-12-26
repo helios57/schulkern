@@ -21,8 +21,8 @@ export const STARTS = {
   home: { modules: ['core/shell/start.page'], texts: ['family'], styles: ['family'] },
   // *Übersicht* of the office (board Dashboard).
   overview: {
-    modules: ['core/people/people.routes', 'core/people/dashboard.page'],
-    texts: ['people', 'lists'],
+    modules: ['core/people/people.routes', 'core/people/dashboard.page', 'core/school-year/todo.row'],
+    texts: ['people', 'lists', 'schoolyear'],
     styles: ['people'],
   },
   // *Abholen* of the care staff (board Guardians).

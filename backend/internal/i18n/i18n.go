@@ -94,6 +94,7 @@ var sources = []func() map[Locale]map[Key]string{
 	unlockCatalogs,
 	visitCatalogs,
 	weekPlanCatalogs,
+	yearPartsCatalogs,
 	yearReportCatalogs,
 }
 

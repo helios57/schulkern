@@ -34,9 +34,9 @@ const (
 	YearPart_YEAR_PART_UNSPECIFIED YearPart = 0
 	// The dates of the school year.
 	YearPart_YEAR_PART_DATES YearPart = 1
-	// Which coach has which children. Not offered yet.
+	// Which coach has which children.
 	YearPart_YEAR_PART_COACHES YearPart = 2
-	// The classes with their children. Not offered yet.
+	// The classes with their children.
 	YearPart_YEAR_PART_CLASSES YearPart = 3
 	// The epochs with their offerings. Not offered yet.
 	YearPart_YEAR_PART_EPOCHS YearPart = 4
@@ -326,6 +326,124 @@ func (x *MyYearPart) GetFeedback() []*YearPartFeedback {
 	return nil
 }
 
+// A child in a part that names children: what the team reads about her there and nothing else.
+type YearPartChild struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Her name: for the coaches the first name with the initial, as the coach list has it; for the classes the whole name.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// For the classes: her class (UUID); empty while it is open.
+	ClassId string `protobuf:"bytes,2,opt,name=class_id,json=classId,proto3" json:"class_id,omitempty"`
+	// Its name.
+	ClassName string `protobuf:"bytes,3,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
+	// Her level (UUID); empty when none holds her grade.
+	LevelId string `protobuf:"bytes,4,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
+	// Its name.
+	LevelName string `protobuf:"bytes,5,opt,name=level_name,json=levelName,proto3" json:"level_name,omitempty"`
+	// The site of her class (UUID); empty while the class is open.
+	SiteId string `protobuf:"bytes,6,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
+	// Its name.
+	SiteName string `protobuf:"bytes,7,opt,name=site_name,json=siteName,proto3" json:"site_name,omitempty"`
+	// For the coaches: her coach (UUID); empty for none.
+	CoachUserId string `protobuf:"bytes,8,opt,name=coach_user_id,json=coachUserId,proto3" json:"coach_user_id,omitempty"`
+	// Her name.
+	CoachName     string `protobuf:"bytes,9,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *YearPartChild) Reset() {
+	*x = YearPartChild{}
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *YearPartChild) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*YearPartChild) ProtoMessage() {}
+
+func (x *YearPartChild) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use YearPartChild.ProtoReflect.Descriptor instead.
+func (*YearPartChild) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *YearPartChild) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *YearPartChild) GetClassId() string {
+	if x != nil {
+		return x.ClassId
+	}
+	return ""
+}
+
+func (x *YearPartChild) GetClassName() string {
+	if x != nil {
+		return x.ClassName
+	}
+	return ""
+}
+
+func (x *YearPartChild) GetLevelId() string {
+	if x != nil {
+		return x.LevelId
+	}
+	return ""
+}
+
+func (x *YearPartChild) GetLevelName() string {
+	if x != nil {
+		return x.LevelName
+	}
+	return ""
+}
+
+func (x *YearPartChild) GetSiteId() string {
+	if x != nil {
+		return x.SiteId
+	}
+	return ""
+}
+
+func (x *YearPartChild) GetSiteName() string {
+	if x != nil {
+		return x.SiteName
+	}
+	return ""
+}
+
+func (x *YearPartChild) GetCoachUserId() string {
+	if x != nil {
+		return x.CoachUserId
+	}
+	return ""
+}
+
+func (x *YearPartChild) GetCoachName() string {
+	if x != nil {
+		return x.CoachName
+	}
+	return ""
+}
+
 // An entry that is another one than the team was told last.
 type YearPartChange struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -336,14 +454,18 @@ type YearPartChange struct {
 	// For the dates: as the team was told last; unset for a new one.
 	DateBefore *SchoolDate `protobuf:"bytes,3,opt,name=date_before,json=dateBefore,proto3" json:"date_before,omitempty"`
 	// For the dates: as it is now; unset for one that is gone.
-	DateAfter     *SchoolDate `protobuf:"bytes,4,opt,name=date_after,json=dateAfter,proto3" json:"date_after,omitempty"`
+	DateAfter *SchoolDate `protobuf:"bytes,4,opt,name=date_after,json=dateAfter,proto3" json:"date_after,omitempty"`
+	// For the coaches and the classes: the child as the team was told last; unset for a new one.
+	ChildBefore *YearPartChild `protobuf:"bytes,5,opt,name=child_before,json=childBefore,proto3" json:"child_before,omitempty"`
+	// For the coaches and the classes: the child as she is now; unset for one who is not in the year any more.
+	ChildAfter    *YearPartChild `protobuf:"bytes,6,opt,name=child_after,json=childAfter,proto3" json:"child_after,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *YearPartChange) Reset() {
 	*x = YearPartChange{}
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[2]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -355,7 +477,7 @@ func (x *YearPartChange) String() string {
 func (*YearPartChange) ProtoMessage() {}
 
 func (x *YearPartChange) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[2]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -368,7 +490,7 @@ func (x *YearPartChange) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearPartChange.ProtoReflect.Descriptor instead.
 func (*YearPartChange) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{2}
+	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *YearPartChange) GetEntryId() string {
@@ -399,6 +521,20 @@ func (x *YearPartChange) GetDateAfter() *SchoolDate {
 	return nil
 }
 
+func (x *YearPartChange) GetChildBefore() *YearPartChild {
+	if x != nil {
+		return x.ChildBefore
+	}
+	return nil
+}
+
+func (x *YearPartChange) GetChildAfter() *YearPartChild {
+	if x != nil {
+		return x.ChildAfter
+	}
+	return nil
+}
+
 // Somebody who has the part.
 type YearPartReader struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -416,7 +552,7 @@ type YearPartReader struct {
 
 func (x *YearPartReader) Reset() {
 	*x = YearPartReader{}
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[3]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -428,7 +564,7 @@ func (x *YearPartReader) String() string {
 func (*YearPartReader) ProtoMessage() {}
 
 func (x *YearPartReader) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[3]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -441,7 +577,7 @@ func (x *YearPartReader) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearPartReader.ProtoReflect.Descriptor instead.
 func (*YearPartReader) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{3}
+	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *YearPartReader) GetUserId() string {
@@ -496,14 +632,16 @@ type KeptYearPart struct {
 	// Whoever has the part and is to confirm it, by name. The school admins are not among them.
 	Readers []*YearPartReader `protobuf:"bytes,10,rep,name=readers,proto3" json:"readers,omitempty"`
 	// What came back: the open first, then the newest first.
-	Feedback      []*YearPartFeedback `protobuf:"bytes,11,rep,name=feedback,proto3" json:"feedback,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Feedback []*YearPartFeedback `protobuf:"bytes,11,rep,name=feedback,proto3" json:"feedback,omitempty"`
+	// The accounts that can have the part at all, for the choice of the persons: whoever reads such a list of a year that runs.
+	EligibleUserIds []string `protobuf:"bytes,12,rep,name=eligible_user_ids,json=eligibleUserIds,proto3" json:"eligible_user_ids,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *KeptYearPart) Reset() {
 	*x = KeptYearPart{}
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[4]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -515,7 +653,7 @@ func (x *KeptYearPart) String() string {
 func (*KeptYearPart) ProtoMessage() {}
 
 func (x *KeptYearPart) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[4]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -528,7 +666,7 @@ func (x *KeptYearPart) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KeptYearPart.ProtoReflect.Descriptor instead.
 func (*KeptYearPart) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{4}
+	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *KeptYearPart) GetReleased() bool {
@@ -608,6 +746,13 @@ func (x *KeptYearPart) GetFeedback() []*YearPartFeedback {
 	return nil
 }
 
+func (x *KeptYearPart) GetEligibleUserIds() []string {
+	if x != nil {
+		return x.EligibleUserIds
+	}
+	return nil
+}
+
 // Asks for a part of a school year.
 type GetYearPartRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -623,7 +768,7 @@ type GetYearPartRequest struct {
 
 func (x *GetYearPartRequest) Reset() {
 	*x = GetYearPartRequest{}
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[5]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -635,7 +780,7 @@ func (x *GetYearPartRequest) String() string {
 func (*GetYearPartRequest) ProtoMessage() {}
 
 func (x *GetYearPartRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[5]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -648,7 +793,7 @@ func (x *GetYearPartRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetYearPartRequest.ProtoReflect.Descriptor instead.
 func (*GetYearPartRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{5}
+	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *GetYearPartRequest) GetYearId() string {
@@ -685,7 +830,7 @@ type GetYearPartResponse struct {
 
 func (x *GetYearPartResponse) Reset() {
 	*x = GetYearPartResponse{}
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[6]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -697,7 +842,7 @@ func (x *GetYearPartResponse) String() string {
 func (*GetYearPartResponse) ProtoMessage() {}
 
 func (x *GetYearPartResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[6]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -710,7 +855,7 @@ func (x *GetYearPartResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetYearPartResponse.ProtoReflect.Descriptor instead.
 func (*GetYearPartResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{6}
+	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GetYearPartResponse) GetMine() *MyYearPart {
@@ -754,7 +899,7 @@ type SaveYearPartRequest struct {
 
 func (x *SaveYearPartRequest) Reset() {
 	*x = SaveYearPartRequest{}
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[7]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -766,7 +911,7 @@ func (x *SaveYearPartRequest) String() string {
 func (*SaveYearPartRequest) ProtoMessage() {}
 
 func (x *SaveYearPartRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[7]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -779,7 +924,7 @@ func (x *SaveYearPartRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveYearPartRequest.ProtoReflect.Descriptor instead.
 func (*SaveYearPartRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{7}
+	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *SaveYearPartRequest) GetIdempotencyKey() string {
@@ -858,7 +1003,7 @@ type SaveYearPartResponse struct {
 
 func (x *SaveYearPartResponse) Reset() {
 	*x = SaveYearPartResponse{}
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[8]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -870,7 +1015,7 @@ func (x *SaveYearPartResponse) String() string {
 func (*SaveYearPartResponse) ProtoMessage() {}
 
 func (x *SaveYearPartResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[8]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -883,7 +1028,7 @@ func (x *SaveYearPartResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveYearPartResponse.ProtoReflect.Descriptor instead.
 func (*SaveYearPartResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{8}
+	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *SaveYearPartResponse) GetTold() int32 {
@@ -917,7 +1062,7 @@ type WithdrawYearPartRequest struct {
 
 func (x *WithdrawYearPartRequest) Reset() {
 	*x = WithdrawYearPartRequest{}
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[9]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -929,7 +1074,7 @@ func (x *WithdrawYearPartRequest) String() string {
 func (*WithdrawYearPartRequest) ProtoMessage() {}
 
 func (x *WithdrawYearPartRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[9]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -942,7 +1087,7 @@ func (x *WithdrawYearPartRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WithdrawYearPartRequest.ProtoReflect.Descriptor instead.
 func (*WithdrawYearPartRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{9}
+	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *WithdrawYearPartRequest) GetIdempotencyKey() string {
@@ -984,7 +1129,7 @@ type WithdrawYearPartResponse struct {
 
 func (x *WithdrawYearPartResponse) Reset() {
 	*x = WithdrawYearPartResponse{}
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[10]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -996,7 +1141,7 @@ func (x *WithdrawYearPartResponse) String() string {
 func (*WithdrawYearPartResponse) ProtoMessage() {}
 
 func (x *WithdrawYearPartResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[10]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1009,7 +1154,7 @@ func (x *WithdrawYearPartResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WithdrawYearPartResponse.ProtoReflect.Descriptor instead.
 func (*WithdrawYearPartResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{10}
+	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *WithdrawYearPartResponse) GetTold() int32 {
@@ -1032,7 +1177,7 @@ type YearPartLine struct {
 
 func (x *YearPartLine) Reset() {
 	*x = YearPartLine{}
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[11]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1044,7 +1189,7 @@ func (x *YearPartLine) String() string {
 func (*YearPartLine) ProtoMessage() {}
 
 func (x *YearPartLine) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[11]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1057,7 +1202,7 @@ func (x *YearPartLine) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearPartLine.ProtoReflect.Descriptor instead.
 func (*YearPartLine) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{11}
+	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *YearPartLine) GetState() string {
@@ -1093,7 +1238,7 @@ type SendYearPartNewsRequest struct {
 
 func (x *SendYearPartNewsRequest) Reset() {
 	*x = SendYearPartNewsRequest{}
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[12]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1105,7 +1250,7 @@ func (x *SendYearPartNewsRequest) String() string {
 func (*SendYearPartNewsRequest) ProtoMessage() {}
 
 func (x *SendYearPartNewsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[12]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1118,7 +1263,7 @@ func (x *SendYearPartNewsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendYearPartNewsRequest.ProtoReflect.Descriptor instead.
 func (*SendYearPartNewsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{12}
+	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *SendYearPartNewsRequest) GetIdempotencyKey() string {
@@ -1167,7 +1312,7 @@ type SendYearPartNewsResponse struct {
 
 func (x *SendYearPartNewsResponse) Reset() {
 	*x = SendYearPartNewsResponse{}
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[13]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1179,7 +1324,7 @@ func (x *SendYearPartNewsResponse) String() string {
 func (*SendYearPartNewsResponse) ProtoMessage() {}
 
 func (x *SendYearPartNewsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[13]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1192,7 +1337,7 @@ func (x *SendYearPartNewsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendYearPartNewsResponse.ProtoReflect.Descriptor instead.
 func (*SendYearPartNewsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{13}
+	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *SendYearPartNewsResponse) GetTold() int32 {
@@ -1221,7 +1366,7 @@ type ConfirmYearPartRequest struct {
 
 func (x *ConfirmYearPartRequest) Reset() {
 	*x = ConfirmYearPartRequest{}
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[14]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1233,7 +1378,7 @@ func (x *ConfirmYearPartRequest) String() string {
 func (*ConfirmYearPartRequest) ProtoMessage() {}
 
 func (x *ConfirmYearPartRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[14]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1246,7 +1391,7 @@ func (x *ConfirmYearPartRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfirmYearPartRequest.ProtoReflect.Descriptor instead.
 func (*ConfirmYearPartRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{14}
+	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ConfirmYearPartRequest) GetIdempotencyKey() string {
@@ -1293,7 +1438,7 @@ type ConfirmYearPartResponse struct {
 
 func (x *ConfirmYearPartResponse) Reset() {
 	*x = ConfirmYearPartResponse{}
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[15]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1305,7 +1450,7 @@ func (x *ConfirmYearPartResponse) String() string {
 func (*ConfirmYearPartResponse) ProtoMessage() {}
 
 func (x *ConfirmYearPartResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[15]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1318,7 +1463,7 @@ func (x *ConfirmYearPartResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfirmYearPartResponse.ProtoReflect.Descriptor instead.
 func (*ConfirmYearPartResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{15}
+	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{16}
 }
 
 // Asks to write back about a part.
@@ -1342,7 +1487,7 @@ type AddYearPartFeedbackRequest struct {
 
 func (x *AddYearPartFeedbackRequest) Reset() {
 	*x = AddYearPartFeedbackRequest{}
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[16]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1354,7 +1499,7 @@ func (x *AddYearPartFeedbackRequest) String() string {
 func (*AddYearPartFeedbackRequest) ProtoMessage() {}
 
 func (x *AddYearPartFeedbackRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[16]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1367,7 +1512,7 @@ func (x *AddYearPartFeedbackRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddYearPartFeedbackRequest.ProtoReflect.Descriptor instead.
 func (*AddYearPartFeedbackRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{16}
+	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *AddYearPartFeedbackRequest) GetIdempotencyKey() string {
@@ -1421,7 +1566,7 @@ type AddYearPartFeedbackResponse struct {
 
 func (x *AddYearPartFeedbackResponse) Reset() {
 	*x = AddYearPartFeedbackResponse{}
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[17]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1433,7 +1578,7 @@ func (x *AddYearPartFeedbackResponse) String() string {
 func (*AddYearPartFeedbackResponse) ProtoMessage() {}
 
 func (x *AddYearPartFeedbackResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[17]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1446,7 +1591,7 @@ func (x *AddYearPartFeedbackResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddYearPartFeedbackResponse.ProtoReflect.Descriptor instead.
 func (*AddYearPartFeedbackResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{17}
+	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{18}
 }
 
 // Asks to settle what came back.
@@ -1464,7 +1609,7 @@ type SettleYearPartFeedbackRequest struct {
 
 func (x *SettleYearPartFeedbackRequest) Reset() {
 	*x = SettleYearPartFeedbackRequest{}
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[18]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1476,7 +1621,7 @@ func (x *SettleYearPartFeedbackRequest) String() string {
 func (*SettleYearPartFeedbackRequest) ProtoMessage() {}
 
 func (x *SettleYearPartFeedbackRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[18]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1489,7 +1634,7 @@ func (x *SettleYearPartFeedbackRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettleYearPartFeedbackRequest.ProtoReflect.Descriptor instead.
 func (*SettleYearPartFeedbackRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{18}
+	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SettleYearPartFeedbackRequest) GetIdempotencyKey() string {
@@ -1522,7 +1667,7 @@ type SettleYearPartFeedbackResponse struct {
 
 func (x *SettleYearPartFeedbackResponse) Reset() {
 	*x = SettleYearPartFeedbackResponse{}
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[19]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1534,7 +1679,7 @@ func (x *SettleYearPartFeedbackResponse) String() string {
 func (*SettleYearPartFeedbackResponse) ProtoMessage() {}
 
 func (x *SettleYearPartFeedbackResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[19]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1547,7 +1692,7 @@ func (x *SettleYearPartFeedbackResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettleYearPartFeedbackResponse.ProtoReflect.Descriptor instead.
 func (*SettleYearPartFeedbackResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{19}
+	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{20}
 }
 
 // Live event: something about a part of the next school year is another one. It says nothing else.
@@ -1559,7 +1704,7 @@ type YearPartChanged struct {
 
 func (x *YearPartChanged) Reset() {
 	*x = YearPartChanged{}
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[20]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1571,7 +1716,7 @@ func (x *YearPartChanged) String() string {
 func (*YearPartChanged) ProtoMessage() {}
 
 func (x *YearPartChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[20]
+	mi := &file_schulkern_core_v1_year_parts_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1584,7 +1729,7 @@ func (x *YearPartChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YearPartChanged.ProtoReflect.Descriptor instead.
 func (*YearPartChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{20}
+	return file_schulkern_core_v1_year_parts_proto_rawDescGZIP(), []int{21}
 }
 
 var File_schulkern_core_v1_year_parts_proto protoreflect.FileDescriptor
@@ -1608,19 +1753,35 @@ const file_schulkern_core_v1_year_parts_proto_rawDesc = "" +
 	"\x04open\x18\x03 \x01(\bR\x04open\x12\x1f\n" +
 	"\vchanged_ids\x18\x04 \x03(\tR\n" +
 	"changedIds\x12?\n" +
-	"\bfeedback\x18\x05 \x03(\v2#.schulkern.core.v1.YearPartFeedbackR\bfeedback\"\xbf\x01\n" +
+	"\bfeedback\x18\x05 \x03(\v2#.schulkern.core.v1.YearPartFeedbackR\bfeedback\"\x90\x02\n" +
+	"\rYearPartChild\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x19\n" +
+	"\bclass_id\x18\x02 \x01(\tR\aclassId\x12\x1d\n" +
+	"\n" +
+	"class_name\x18\x03 \x01(\tR\tclassName\x12\x19\n" +
+	"\blevel_id\x18\x04 \x01(\tR\alevelId\x12\x1d\n" +
+	"\n" +
+	"level_name\x18\x05 \x01(\tR\tlevelName\x12\x17\n" +
+	"\asite_id\x18\x06 \x01(\tR\x06siteId\x12\x1b\n" +
+	"\tsite_name\x18\a \x01(\tR\bsiteName\x12\"\n" +
+	"\rcoach_user_id\x18\b \x01(\tR\vcoachUserId\x12\x1d\n" +
+	"\n" +
+	"coach_name\x18\t \x01(\tR\tcoachName\"\xc7\x02\n" +
 	"\x0eYearPartChange\x12\x19\n" +
 	"\bentry_id\x18\x01 \x01(\tR\aentryId\x12\x14\n" +
 	"\x05state\x18\x02 \x01(\tR\x05state\x12>\n" +
 	"\vdate_before\x18\x03 \x01(\v2\x1d.schulkern.core.v1.SchoolDateR\n" +
 	"dateBefore\x12<\n" +
 	"\n" +
-	"date_after\x18\x04 \x01(\v2\x1d.schulkern.core.v1.SchoolDateR\tdateAfter\"k\n" +
+	"date_after\x18\x04 \x01(\v2\x1d.schulkern.core.v1.SchoolDateR\tdateAfter\x12C\n" +
+	"\fchild_before\x18\x05 \x01(\v2 .schulkern.core.v1.YearPartChildR\vchildBefore\x12A\n" +
+	"\vchild_after\x18\x06 \x01(\v2 .schulkern.core.v1.YearPartChildR\n" +
+	"childAfter\"k\n" +
 	"\x0eYearPartReader\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
 	"\x04open\x18\x03 \x01(\bR\x04open\x12\x18\n" +
-	"\achanged\x18\x04 \x01(\x05R\achanged\"\x8e\x04\n" +
+	"\achanged\x18\x04 \x01(\x05R\achanged\"\xba\x04\n" +
 	"\fKeptYearPart\x12\x1a\n" +
 	"\breleased\x18\x01 \x01(\bR\breleased\x12\x1f\n" +
 	"\vrow_version\x18\x02 \x01(\x03R\n" +
@@ -1636,7 +1797,8 @@ const file_schulkern_core_v1_year_parts_proto_rawDesc = "" +
 	"\achanges\x18\t \x03(\v2!.schulkern.core.v1.YearPartChangeR\achanges\x12;\n" +
 	"\areaders\x18\n" +
 	" \x03(\v2!.schulkern.core.v1.YearPartReaderR\areaders\x12?\n" +
-	"\bfeedback\x18\v \x03(\v2#.schulkern.core.v1.YearPartFeedbackR\bfeedback\"\x99\x01\n" +
+	"\bfeedback\x18\v \x03(\v2#.schulkern.core.v1.YearPartFeedbackR\bfeedback\x12*\n" +
+	"\x11eligible_user_ids\x18\f \x03(\tR\x0feligibleUserIds\"\x99\x01\n" +
 	"\x12GetYearPartRequest\x12\x17\n" +
 	"\ayear_id\x18\x01 \x01(\tR\x06yearId\x12/\n" +
 	"\x04part\x18\x02 \x01(\x0e2\x1b.schulkern.core.v1.YearPartR\x04part\x120\n" +
@@ -1734,83 +1896,86 @@ func file_schulkern_core_v1_year_parts_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_core_v1_year_parts_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_schulkern_core_v1_year_parts_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_schulkern_core_v1_year_parts_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_schulkern_core_v1_year_parts_proto_goTypes = []any{
 	(YearPart)(0),                          // 0: schulkern.core.v1.YearPart
 	(YearPartAudience)(0),                  // 1: schulkern.core.v1.YearPartAudience
 	(*YearPartFeedback)(nil),               // 2: schulkern.core.v1.YearPartFeedback
 	(*MyYearPart)(nil),                     // 3: schulkern.core.v1.MyYearPart
-	(*YearPartChange)(nil),                 // 4: schulkern.core.v1.YearPartChange
-	(*YearPartReader)(nil),                 // 5: schulkern.core.v1.YearPartReader
-	(*KeptYearPart)(nil),                   // 6: schulkern.core.v1.KeptYearPart
-	(*GetYearPartRequest)(nil),             // 7: schulkern.core.v1.GetYearPartRequest
-	(*GetYearPartResponse)(nil),            // 8: schulkern.core.v1.GetYearPartResponse
-	(*SaveYearPartRequest)(nil),            // 9: schulkern.core.v1.SaveYearPartRequest
-	(*SaveYearPartResponse)(nil),           // 10: schulkern.core.v1.SaveYearPartResponse
-	(*WithdrawYearPartRequest)(nil),        // 11: schulkern.core.v1.WithdrawYearPartRequest
-	(*WithdrawYearPartResponse)(nil),       // 12: schulkern.core.v1.WithdrawYearPartResponse
-	(*YearPartLine)(nil),                   // 13: schulkern.core.v1.YearPartLine
-	(*SendYearPartNewsRequest)(nil),        // 14: schulkern.core.v1.SendYearPartNewsRequest
-	(*SendYearPartNewsResponse)(nil),       // 15: schulkern.core.v1.SendYearPartNewsResponse
-	(*ConfirmYearPartRequest)(nil),         // 16: schulkern.core.v1.ConfirmYearPartRequest
-	(*ConfirmYearPartResponse)(nil),        // 17: schulkern.core.v1.ConfirmYearPartResponse
-	(*AddYearPartFeedbackRequest)(nil),     // 18: schulkern.core.v1.AddYearPartFeedbackRequest
-	(*AddYearPartFeedbackResponse)(nil),    // 19: schulkern.core.v1.AddYearPartFeedbackResponse
-	(*SettleYearPartFeedbackRequest)(nil),  // 20: schulkern.core.v1.SettleYearPartFeedbackRequest
-	(*SettleYearPartFeedbackResponse)(nil), // 21: schulkern.core.v1.SettleYearPartFeedbackResponse
-	(*YearPartChanged)(nil),                // 22: schulkern.core.v1.YearPartChanged
-	(*timestamppb.Timestamp)(nil),          // 23: google.protobuf.Timestamp
-	(*v1.LocalDate)(nil),                   // 24: schulkern.common.v1.LocalDate
-	(*SchoolDate)(nil),                     // 25: schulkern.core.v1.SchoolDate
-	(*SchoolPlace)(nil),                    // 26: schulkern.core.v1.SchoolPlace
-	(Role)(0),                              // 27: schulkern.core.v1.Role
+	(*YearPartChild)(nil),                  // 4: schulkern.core.v1.YearPartChild
+	(*YearPartChange)(nil),                 // 5: schulkern.core.v1.YearPartChange
+	(*YearPartReader)(nil),                 // 6: schulkern.core.v1.YearPartReader
+	(*KeptYearPart)(nil),                   // 7: schulkern.core.v1.KeptYearPart
+	(*GetYearPartRequest)(nil),             // 8: schulkern.core.v1.GetYearPartRequest
+	(*GetYearPartResponse)(nil),            // 9: schulkern.core.v1.GetYearPartResponse
+	(*SaveYearPartRequest)(nil),            // 10: schulkern.core.v1.SaveYearPartRequest
+	(*SaveYearPartResponse)(nil),           // 11: schulkern.core.v1.SaveYearPartResponse
+	(*WithdrawYearPartRequest)(nil),        // 12: schulkern.core.v1.WithdrawYearPartRequest
+	(*WithdrawYearPartResponse)(nil),       // 13: schulkern.core.v1.WithdrawYearPartResponse
+	(*YearPartLine)(nil),                   // 14: schulkern.core.v1.YearPartLine
+	(*SendYearPartNewsRequest)(nil),        // 15: schulkern.core.v1.SendYearPartNewsRequest
+	(*SendYearPartNewsResponse)(nil),       // 16: schulkern.core.v1.SendYearPartNewsResponse
+	(*ConfirmYearPartRequest)(nil),         // 17: schulkern.core.v1.ConfirmYearPartRequest
+	(*ConfirmYearPartResponse)(nil),        // 18: schulkern.core.v1.ConfirmYearPartResponse
+	(*AddYearPartFeedbackRequest)(nil),     // 19: schulkern.core.v1.AddYearPartFeedbackRequest
+	(*AddYearPartFeedbackResponse)(nil),    // 20: schulkern.core.v1.AddYearPartFeedbackResponse
+	(*SettleYearPartFeedbackRequest)(nil),  // 21: schulkern.core.v1.SettleYearPartFeedbackRequest
+	(*SettleYearPartFeedbackResponse)(nil), // 22: schulkern.core.v1.SettleYearPartFeedbackResponse
+	(*YearPartChanged)(nil),                // 23: schulkern.core.v1.YearPartChanged
+	(*timestamppb.Timestamp)(nil),          // 24: google.protobuf.Timestamp
+	(*v1.LocalDate)(nil),                   // 25: schulkern.common.v1.LocalDate
+	(*SchoolDate)(nil),                     // 26: schulkern.core.v1.SchoolDate
+	(*SchoolPlace)(nil),                    // 27: schulkern.core.v1.SchoolPlace
+	(Role)(0),                              // 28: schulkern.core.v1.Role
 }
 var file_schulkern_core_v1_year_parts_proto_depIdxs = []int32{
-	23, // 0: schulkern.core.v1.YearPartFeedback.written_at:type_name -> google.protobuf.Timestamp
-	24, // 1: schulkern.core.v1.MyYearPart.deadline:type_name -> schulkern.common.v1.LocalDate
+	24, // 0: schulkern.core.v1.YearPartFeedback.written_at:type_name -> google.protobuf.Timestamp
+	25, // 1: schulkern.core.v1.MyYearPart.deadline:type_name -> schulkern.common.v1.LocalDate
 	2,  // 2: schulkern.core.v1.MyYearPart.feedback:type_name -> schulkern.core.v1.YearPartFeedback
-	25, // 3: schulkern.core.v1.YearPartChange.date_before:type_name -> schulkern.core.v1.SchoolDate
-	25, // 4: schulkern.core.v1.YearPartChange.date_after:type_name -> schulkern.core.v1.SchoolDate
-	1,  // 5: schulkern.core.v1.KeptYearPart.audience:type_name -> schulkern.core.v1.YearPartAudience
-	26, // 6: schulkern.core.v1.KeptYearPart.places:type_name -> schulkern.core.v1.SchoolPlace
-	24, // 7: schulkern.core.v1.KeptYearPart.deadline:type_name -> schulkern.common.v1.LocalDate
-	4,  // 8: schulkern.core.v1.KeptYearPart.changes:type_name -> schulkern.core.v1.YearPartChange
-	5,  // 9: schulkern.core.v1.KeptYearPart.readers:type_name -> schulkern.core.v1.YearPartReader
-	2,  // 10: schulkern.core.v1.KeptYearPart.feedback:type_name -> schulkern.core.v1.YearPartFeedback
-	0,  // 11: schulkern.core.v1.GetYearPartRequest.part:type_name -> schulkern.core.v1.YearPart
-	27, // 12: schulkern.core.v1.GetYearPartRequest.view:type_name -> schulkern.core.v1.Role
-	3,  // 13: schulkern.core.v1.GetYearPartResponse.mine:type_name -> schulkern.core.v1.MyYearPart
-	6,  // 14: schulkern.core.v1.GetYearPartResponse.kept:type_name -> schulkern.core.v1.KeptYearPart
-	0,  // 15: schulkern.core.v1.SaveYearPartRequest.part:type_name -> schulkern.core.v1.YearPart
-	1,  // 16: schulkern.core.v1.SaveYearPartRequest.audience:type_name -> schulkern.core.v1.YearPartAudience
-	26, // 17: schulkern.core.v1.SaveYearPartRequest.places:type_name -> schulkern.core.v1.SchoolPlace
-	24, // 18: schulkern.core.v1.SaveYearPartRequest.deadline:type_name -> schulkern.common.v1.LocalDate
-	0,  // 19: schulkern.core.v1.WithdrawYearPartRequest.part:type_name -> schulkern.core.v1.YearPart
-	0,  // 20: schulkern.core.v1.SendYearPartNewsRequest.part:type_name -> schulkern.core.v1.YearPart
-	13, // 21: schulkern.core.v1.SendYearPartNewsRequest.lines:type_name -> schulkern.core.v1.YearPartLine
-	0,  // 22: schulkern.core.v1.ConfirmYearPartRequest.part:type_name -> schulkern.core.v1.YearPart
-	27, // 23: schulkern.core.v1.ConfirmYearPartRequest.view:type_name -> schulkern.core.v1.Role
-	0,  // 24: schulkern.core.v1.AddYearPartFeedbackRequest.part:type_name -> schulkern.core.v1.YearPart
-	27, // 25: schulkern.core.v1.AddYearPartFeedbackRequest.view:type_name -> schulkern.core.v1.Role
-	7,  // 26: schulkern.core.v1.YearPartService.GetYearPart:input_type -> schulkern.core.v1.GetYearPartRequest
-	9,  // 27: schulkern.core.v1.YearPartService.SaveYearPart:input_type -> schulkern.core.v1.SaveYearPartRequest
-	11, // 28: schulkern.core.v1.YearPartService.WithdrawYearPart:input_type -> schulkern.core.v1.WithdrawYearPartRequest
-	14, // 29: schulkern.core.v1.YearPartService.SendYearPartNews:input_type -> schulkern.core.v1.SendYearPartNewsRequest
-	16, // 30: schulkern.core.v1.YearPartService.ConfirmYearPart:input_type -> schulkern.core.v1.ConfirmYearPartRequest
-	18, // 31: schulkern.core.v1.YearPartService.AddYearPartFeedback:input_type -> schulkern.core.v1.AddYearPartFeedbackRequest
-	20, // 32: schulkern.core.v1.YearPartService.SettleYearPartFeedback:input_type -> schulkern.core.v1.SettleYearPartFeedbackRequest
-	8,  // 33: schulkern.core.v1.YearPartService.GetYearPart:output_type -> schulkern.core.v1.GetYearPartResponse
-	10, // 34: schulkern.core.v1.YearPartService.SaveYearPart:output_type -> schulkern.core.v1.SaveYearPartResponse
-	12, // 35: schulkern.core.v1.YearPartService.WithdrawYearPart:output_type -> schulkern.core.v1.WithdrawYearPartResponse
-	15, // 36: schulkern.core.v1.YearPartService.SendYearPartNews:output_type -> schulkern.core.v1.SendYearPartNewsResponse
-	17, // 37: schulkern.core.v1.YearPartService.ConfirmYearPart:output_type -> schulkern.core.v1.ConfirmYearPartResponse
-	19, // 38: schulkern.core.v1.YearPartService.AddYearPartFeedback:output_type -> schulkern.core.v1.AddYearPartFeedbackResponse
-	21, // 39: schulkern.core.v1.YearPartService.SettleYearPartFeedback:output_type -> schulkern.core.v1.SettleYearPartFeedbackResponse
-	33, // [33:40] is the sub-list for method output_type
-	26, // [26:33] is the sub-list for method input_type
-	26, // [26:26] is the sub-list for extension type_name
-	26, // [26:26] is the sub-list for extension extendee
-	0,  // [0:26] is the sub-list for field type_name
+	26, // 3: schulkern.core.v1.YearPartChange.date_before:type_name -> schulkern.core.v1.SchoolDate
+	26, // 4: schulkern.core.v1.YearPartChange.date_after:type_name -> schulkern.core.v1.SchoolDate
+	4,  // 5: schulkern.core.v1.YearPartChange.child_before:type_name -> schulkern.core.v1.YearPartChild
+	4,  // 6: schulkern.core.v1.YearPartChange.child_after:type_name -> schulkern.core.v1.YearPartChild
+	1,  // 7: schulkern.core.v1.KeptYearPart.audience:type_name -> schulkern.core.v1.YearPartAudience
+	27, // 8: schulkern.core.v1.KeptYearPart.places:type_name -> schulkern.core.v1.SchoolPlace
+	25, // 9: schulkern.core.v1.KeptYearPart.deadline:type_name -> schulkern.common.v1.LocalDate
+	5,  // 10: schulkern.core.v1.KeptYearPart.changes:type_name -> schulkern.core.v1.YearPartChange
+	6,  // 11: schulkern.core.v1.KeptYearPart.readers:type_name -> schulkern.core.v1.YearPartReader
+	2,  // 12: schulkern.core.v1.KeptYearPart.feedback:type_name -> schulkern.core.v1.YearPartFeedback
+	0,  // 13: schulkern.core.v1.GetYearPartRequest.part:type_name -> schulkern.core.v1.YearPart
+	28, // 14: schulkern.core.v1.GetYearPartRequest.view:type_name -> schulkern.core.v1.Role
+	3,  // 15: schulkern.core.v1.GetYearPartResponse.mine:type_name -> schulkern.core.v1.MyYearPart
+	7,  // 16: schulkern.core.v1.GetYearPartResponse.kept:type_name -> schulkern.core.v1.KeptYearPart
+	0,  // 17: schulkern.core.v1.SaveYearPartRequest.part:type_name -> schulkern.core.v1.YearPart
+	1,  // 18: schulkern.core.v1.SaveYearPartRequest.audience:type_name -> schulkern.core.v1.YearPartAudience
+	27, // 19: schulkern.core.v1.SaveYearPartRequest.places:type_name -> schulkern.core.v1.SchoolPlace
+	25, // 20: schulkern.core.v1.SaveYearPartRequest.deadline:type_name -> schulkern.common.v1.LocalDate
+	0,  // 21: schulkern.core.v1.WithdrawYearPartRequest.part:type_name -> schulkern.core.v1.YearPart
+	0,  // 22: schulkern.core.v1.SendYearPartNewsRequest.part:type_name -> schulkern.core.v1.YearPart
+	14, // 23: schulkern.core.v1.SendYearPartNewsRequest.lines:type_name -> schulkern.core.v1.YearPartLine
+	0,  // 24: schulkern.core.v1.ConfirmYearPartRequest.part:type_name -> schulkern.core.v1.YearPart
+	28, // 25: schulkern.core.v1.ConfirmYearPartRequest.view:type_name -> schulkern.core.v1.Role
+	0,  // 26: schulkern.core.v1.AddYearPartFeedbackRequest.part:type_name -> schulkern.core.v1.YearPart
+	28, // 27: schulkern.core.v1.AddYearPartFeedbackRequest.view:type_name -> schulkern.core.v1.Role
+	8,  // 28: schulkern.core.v1.YearPartService.GetYearPart:input_type -> schulkern.core.v1.GetYearPartRequest
+	10, // 29: schulkern.core.v1.YearPartService.SaveYearPart:input_type -> schulkern.core.v1.SaveYearPartRequest
+	12, // 30: schulkern.core.v1.YearPartService.WithdrawYearPart:input_type -> schulkern.core.v1.WithdrawYearPartRequest
+	15, // 31: schulkern.core.v1.YearPartService.SendYearPartNews:input_type -> schulkern.core.v1.SendYearPartNewsRequest
+	17, // 32: schulkern.core.v1.YearPartService.ConfirmYearPart:input_type -> schulkern.core.v1.ConfirmYearPartRequest
+	19, // 33: schulkern.core.v1.YearPartService.AddYearPartFeedback:input_type -> schulkern.core.v1.AddYearPartFeedbackRequest
+	21, // 34: schulkern.core.v1.YearPartService.SettleYearPartFeedback:input_type -> schulkern.core.v1.SettleYearPartFeedbackRequest
+	9,  // 35: schulkern.core.v1.YearPartService.GetYearPart:output_type -> schulkern.core.v1.GetYearPartResponse
+	11, // 36: schulkern.core.v1.YearPartService.SaveYearPart:output_type -> schulkern.core.v1.SaveYearPartResponse
+	13, // 37: schulkern.core.v1.YearPartService.WithdrawYearPart:output_type -> schulkern.core.v1.WithdrawYearPartResponse
+	16, // 38: schulkern.core.v1.YearPartService.SendYearPartNews:output_type -> schulkern.core.v1.SendYearPartNewsResponse
+	18, // 39: schulkern.core.v1.YearPartService.ConfirmYearPart:output_type -> schulkern.core.v1.ConfirmYearPartResponse
+	20, // 40: schulkern.core.v1.YearPartService.AddYearPartFeedback:output_type -> schulkern.core.v1.AddYearPartFeedbackResponse
+	22, // 41: schulkern.core.v1.YearPartService.SettleYearPartFeedback:output_type -> schulkern.core.v1.SettleYearPartFeedbackResponse
+	35, // [35:42] is the sub-list for method output_type
+	28, // [28:35] is the sub-list for method input_type
+	28, // [28:28] is the sub-list for extension type_name
+	28, // [28:28] is the sub-list for extension extendee
+	0,  // [0:28] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_core_v1_year_parts_proto_init() }
@@ -1820,16 +1985,16 @@ func file_schulkern_core_v1_year_parts_proto_init() {
 	}
 	file_schulkern_core_v1_dates_proto_init()
 	file_schulkern_core_v1_session_proto_init()
-	file_schulkern_core_v1_year_parts_proto_msgTypes[5].OneofWrappers = []any{}
-	file_schulkern_core_v1_year_parts_proto_msgTypes[14].OneofWrappers = []any{}
-	file_schulkern_core_v1_year_parts_proto_msgTypes[16].OneofWrappers = []any{}
+	file_schulkern_core_v1_year_parts_proto_msgTypes[6].OneofWrappers = []any{}
+	file_schulkern_core_v1_year_parts_proto_msgTypes[15].OneofWrappers = []any{}
+	file_schulkern_core_v1_year_parts_proto_msgTypes[17].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_core_v1_year_parts_proto_rawDesc), len(file_schulkern_core_v1_year_parts_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   21,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

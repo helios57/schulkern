@@ -166,6 +166,8 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.SchoolYearService/AddYearStudent":       ActionYearPrepare,
 	"/schulkern.core.v1.SchoolYearService/SaveYearClass":        ActionYearPrepare,
 	"/schulkern.core.v1.SchoolYearService/RemoveYearClass":      ActionYearPrepare,
+	"/schulkern.core.v1.SchoolYearService/GetYearSettings":      ActionYearDecide,
+	"/schulkern.core.v1.SchoolYearService/SaveYearSettings":     ActionYearDecide,
 	"/schulkern.core.v1.SchoolYearService/PreviewYearReset":     ActionYearDecide,
 	"/schulkern.core.v1.SchoolYearService/ResetYearPreparation": ActionYearDecide,
 	"/schulkern.core.v1.SchoolYearService/RemoveSchoolYear":     ActionYearDecide,

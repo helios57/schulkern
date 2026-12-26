@@ -29,6 +29,8 @@ const (
 	SchoolYearService_AddYearStudent_FullMethodName       = "/schulkern.core.v1.SchoolYearService/AddYearStudent"
 	SchoolYearService_SaveYearClass_FullMethodName        = "/schulkern.core.v1.SchoolYearService/SaveYearClass"
 	SchoolYearService_RemoveYearClass_FullMethodName      = "/schulkern.core.v1.SchoolYearService/RemoveYearClass"
+	SchoolYearService_GetYearSettings_FullMethodName      = "/schulkern.core.v1.SchoolYearService/GetYearSettings"
+	SchoolYearService_SaveYearSettings_FullMethodName     = "/schulkern.core.v1.SchoolYearService/SaveYearSettings"
 	SchoolYearService_PreviewYearReset_FullMethodName     = "/schulkern.core.v1.SchoolYearService/PreviewYearReset"
 	SchoolYearService_ResetYearPreparation_FullMethodName = "/schulkern.core.v1.SchoolYearService/ResetYearPreparation"
 	SchoolYearService_RemoveSchoolYear_FullMethodName     = "/schulkern.core.v1.SchoolYearService/RemoveSchoolYear"
@@ -70,6 +72,11 @@ type SchoolYearServiceClient interface {
 	// Takes a class out of the new year once nobody is in it. NOT_FOUND for a year or a class that is none; FAILED_PRECONDITION class_used:<children>,
 	// year_released; INVALID_ARGUMENT idempotency_key.
 	RemoveYearClass(ctx context.Context, in *RemoveYearClassRequest, opts ...grpc.CallOption) (*RemoveYearClassResponse, error)
+	// Reads the settings of the preparation and what each last grade would mean, for the school admin (PERMISSION_DENIED for the secretary).
+	GetYearSettings(ctx context.Context, in *GetYearSettingsRequest, opts ...grpc.CallOption) (*GetYearSettingsResponse, error)
+	// Saves the settings of the preparation, for the school admin (PERMISSION_DENIED for the secretary); one audit row per setting that changes, and nobody
+	// is told. ABORTED stale; INVALID_ARGUMENT last_grade, coach_on_level_change, release_wait_minutes, idempotency_key.
+	SaveYearSettings(ctx context.Context, in *SaveYearSettingsRequest, opts ...grpc.CallOption) (*SaveYearSettingsResponse, error)
 	// Counts what a reset would take back and what stays, for the school admin (PERMISSION_DENIED for the secretary). NOT_FOUND for a year that is not
 	// in preparation.
 	PreviewYearReset(ctx context.Context, in *PreviewYearResetRequest, opts ...grpc.CallOption) (*PreviewYearResetResponse, error)
@@ -160,6 +167,26 @@ func (c *schoolYearServiceClient) RemoveYearClass(ctx context.Context, in *Remov
 	return out, nil
 }
 
+func (c *schoolYearServiceClient) GetYearSettings(ctx context.Context, in *GetYearSettingsRequest, opts ...grpc.CallOption) (*GetYearSettingsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetYearSettingsResponse)
+	err := c.cc.Invoke(ctx, SchoolYearService_GetYearSettings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *schoolYearServiceClient) SaveYearSettings(ctx context.Context, in *SaveYearSettingsRequest, opts ...grpc.CallOption) (*SaveYearSettingsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveYearSettingsResponse)
+	err := c.cc.Invoke(ctx, SchoolYearService_SaveYearSettings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *schoolYearServiceClient) PreviewYearReset(ctx context.Context, in *PreviewYearResetRequest, opts ...grpc.CallOption) (*PreviewYearResetResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(PreviewYearResetResponse)
@@ -226,6 +253,11 @@ type SchoolYearServiceServer interface {
 	// Takes a class out of the new year once nobody is in it. NOT_FOUND for a year or a class that is none; FAILED_PRECONDITION class_used:<children>,
 	// year_released; INVALID_ARGUMENT idempotency_key.
 	RemoveYearClass(context.Context, *RemoveYearClassRequest) (*RemoveYearClassResponse, error)
+	// Reads the settings of the preparation and what each last grade would mean, for the school admin (PERMISSION_DENIED for the secretary).
+	GetYearSettings(context.Context, *GetYearSettingsRequest) (*GetYearSettingsResponse, error)
+	// Saves the settings of the preparation, for the school admin (PERMISSION_DENIED for the secretary); one audit row per setting that changes, and nobody
+	// is told. ABORTED stale; INVALID_ARGUMENT last_grade, coach_on_level_change, release_wait_minutes, idempotency_key.
+	SaveYearSettings(context.Context, *SaveYearSettingsRequest) (*SaveYearSettingsResponse, error)
 	// Counts what a reset would take back and what stays, for the school admin (PERMISSION_DENIED for the secretary). NOT_FOUND for a year that is not
 	// in preparation.
 	PreviewYearReset(context.Context, *PreviewYearResetRequest) (*PreviewYearResetResponse, error)
@@ -266,6 +298,12 @@ func (UnimplementedSchoolYearServiceServer) SaveYearClass(context.Context, *Save
 }
 func (UnimplementedSchoolYearServiceServer) RemoveYearClass(context.Context, *RemoveYearClassRequest) (*RemoveYearClassResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RemoveYearClass not implemented")
+}
+func (UnimplementedSchoolYearServiceServer) GetYearSettings(context.Context, *GetYearSettingsRequest) (*GetYearSettingsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetYearSettings not implemented")
+}
+func (UnimplementedSchoolYearServiceServer) SaveYearSettings(context.Context, *SaveYearSettingsRequest) (*SaveYearSettingsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveYearSettings not implemented")
 }
 func (UnimplementedSchoolYearServiceServer) PreviewYearReset(context.Context, *PreviewYearResetRequest) (*PreviewYearResetResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method PreviewYearReset not implemented")
@@ -423,6 +461,42 @@ func _SchoolYearService_RemoveYearClass_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SchoolYearService_GetYearSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetYearSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SchoolYearServiceServer).GetYearSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SchoolYearService_GetYearSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SchoolYearServiceServer).GetYearSettings(ctx, req.(*GetYearSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SchoolYearService_SaveYearSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveYearSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SchoolYearServiceServer).SaveYearSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SchoolYearService_SaveYearSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SchoolYearServiceServer).SaveYearSettings(ctx, req.(*SaveYearSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _SchoolYearService_PreviewYearReset_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(PreviewYearResetRequest)
 	if err := dec(in); err != nil {
@@ -511,6 +585,14 @@ var SchoolYearService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RemoveYearClass",
 			Handler:    _SchoolYearService_RemoveYearClass_Handler,
+		},
+		{
+			MethodName: "GetYearSettings",
+			Handler:    _SchoolYearService_GetYearSettings_Handler,
+		},
+		{
+			MethodName: "SaveYearSettings",
+			Handler:    _SchoolYearService_SaveYearSettings_Handler,
 		},
 		{
 			MethodName: "PreviewYearReset",

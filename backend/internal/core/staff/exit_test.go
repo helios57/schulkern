@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
@@ -14,6 +15,8 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/schoolyear"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/core/staff"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
@@ -52,6 +55,88 @@ func (f *fixture) text(t *testing.T, sql string, args ...any) string {
 		t.Fatalf("%s: %v", sql, err)
 	}
 	return s
+}
+
+// Simon Hunziker leads *OS 9* of 2027/28 and is the coach of Mael there by hand; his exit on 25.06.2027 is carried out before that year is released. Ruth
+// Ammann gets what he holds in the running year and nothing of the next one: the page of the exit says where that is decided, and there it stays open.
+//
+// @UJ-07.E36
+func TestExit_nothingOfTheYearInPreparation(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	date := func(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 0, 0, 0, 0, time.UTC) }
+	if err := settings.SaveCalendar(ctx, f.pool, date(2027, 5, 10), settings.Calendar{First: date(2027, 8, 16), Last: date(2028, 7, 7)}); err != nil {
+		t.Fatal(err)
+	}
+	f.clock.Set(time.Date(2027, 6, 14, 9, 0, 0, 0, clock.Zurich))
+	karin, karinID, _ := f.signIn(t, seed.Karin.Email)
+	simon, ruth := f.text(t, `SELECT user_id::text FROM users WHERE last_name = 'Hunziker'`), f.text(t, `SELECT user_id::text FROM users WHERE last_name = 'Ammann'`)
+	y, ok, err := schoolyear.InPreparation(ctx, f.pool)
+	if err != nil || !ok {
+		t.Fatal(ok, err)
+	}
+	f.exec(t, `UPDATE classes SET name = 'OS 9' WHERE academic_year_id = $1::uuid AND class_teacher_user_id = $2::uuid`, y.ID, simon)
+	mael := f.text(t, `SELECT student_id::text FROM students WHERE first_name = 'Mael'`)
+	if err := pgx.BeginFunc(ctx, f.pool, func(tx pgx.Tx) error {
+		_, err := schoolyear.SaveStudents(ctx, tx, f.clock.Now(), schoolyear.Actor{UserID: karinID.UserID, Roles: karinID.Roles}, y.ID, []schoolyear.Save{{StudentID: mael, Choice: schoolyear.Choice{CoachID: &simon}}})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	const led = `SELECT coalesce(string_agg(a.name || ' ' || c.name, ', ' ORDER BY a.name, c.name), '') FROM classes c JOIN academic_years a USING (academic_year_id) WHERE class_teacher_user_id = $1::uuid`
+	if got := f.text(t, led, simon); got != "2026/27 OS 8/9, 2027/28 OS 9" {
+		t.Fatalf("he leads %s", got)
+	}
+	andrea := f.text(t, `SELECT user_id::text FROM users WHERE last_name = 'Brunner'`) // she leads no class and coaches nobody
+	last := day(2027, 6, 25)
+	for id, year := range map[string]string{simon: "2027/28", andrea: ""} {
+		preview, err := f.svc.PreviewStaffExit(karin, &corev1.PreviewStaffExitRequest{UserId: id, LastDay: last})
+		if err != nil || preview.GetPreparedYear() != year {
+			t.Errorf("the page of the exit names %q, want %q (%v)", preview.GetPreparedYear(), year, err)
+		}
+	}
+	if _, _, err := f.plan(karin, 1, &corev1.PlanStaffExitRequest{UserId: simon, SuccessorUserId: ruth, LastDay: last}); err != nil {
+		t.Fatal(err)
+	}
+	open := func() (out []string) {
+		t.Helper()
+		students, err := schoolyear.Students(ctx, f.pool, y.ID, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		classes, err := schoolyear.Classes(ctx, f.pool, y.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		points, err := schoolyear.Open(ctx, f.pool, y, students, nil, classes)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range points {
+			if p.Kind == schoolyear.OpenLeaves {
+				out = append(out, p.Person+" "+strings.Join(p.Classes, ",")+" "+strings.Join(p.Names, ","))
+			}
+		}
+		return out
+	}
+	want := []string{"Simon Hunziker OS 9 Mael Wyss"}
+	if got := open(); !slices.Equal(got, want) {
+		t.Errorf("before the last day: %q", got)
+	}
+	f.clock.Set(time.Date(2027, 6, 25, 23, 59, 0, 0, clock.Zurich))
+	f.run(t)
+	if got := f.account(t, simon); got != "LOCKED:0" {
+		t.Fatalf("his account: %s", got)
+	}
+	if got := f.text(t, led, ruth) + " | " + f.text(t, led, simon); got != "2026/27 OS 8/9 | 2027/28 OS 9" {
+		t.Errorf("who leads what after the handover: %s", got)
+	}
+	if got := f.text(t, `SELECT coach_user_id::text FROM year_student_choices WHERE student_id = $1::uuid`, mael); got != simon {
+		t.Errorf("the coach by hand is %s", got)
+	}
+	if got := open(); !slices.Equal(got, want) {
+		t.Errorf("after the last day: %q", got)
+	}
 }
 
 // svcExit plans and lifts the exit of a staff member.

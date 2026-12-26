@@ -26,9 +26,9 @@ export enum YearPart {
   YEAR_PART_UNSPECIFIED = 0,
   /** YEAR_PART_DATES - The dates of the school year. */
   YEAR_PART_DATES = 1,
-  /** YEAR_PART_COACHES - Which coach has which children. Not offered yet. */
+  /** YEAR_PART_COACHES - Which coach has which children. */
   YEAR_PART_COACHES = 2,
-  /** YEAR_PART_CLASSES - The classes with their children. Not offered yet. */
+  /** YEAR_PART_CLASSES - The classes with their children. */
   YEAR_PART_CLASSES = 3,
   /** YEAR_PART_EPOCHS - The epochs with their offerings. Not offered yet. */
   YEAR_PART_EPOCHS = 4,
@@ -163,6 +163,28 @@ export interface MyYearPart {
   feedback: YearPartFeedback[];
 }
 
+/** A child in a part that names children: what the team reads about her there and nothing else. */
+export interface YearPartChild {
+  /** Her name: for the coaches the first name with the initial, as the coach list has it; for the classes the whole name. */
+  name: string;
+  /** For the classes: her class (UUID); empty while it is open. */
+  classId: string;
+  /** Its name. */
+  className: string;
+  /** Her level (UUID); empty when none holds her grade. */
+  levelId: string;
+  /** Its name. */
+  levelName: string;
+  /** The site of her class (UUID); empty while the class is open. */
+  siteId: string;
+  /** Its name. */
+  siteName: string;
+  /** For the coaches: her coach (UUID); empty for none. */
+  coachUserId: string;
+  /** Her name. */
+  coachName: string;
+}
+
 /** An entry that is another one than the team was told last. */
 export interface YearPartChange {
   /** The ID of the entry. */
@@ -174,7 +196,15 @@ export interface YearPartChange {
     | SchoolDate
     | undefined;
   /** For the dates: as it is now; unset for one that is gone. */
-  dateAfter: SchoolDate | undefined;
+  dateAfter:
+    | SchoolDate
+    | undefined;
+  /** For the coaches and the classes: the child as the team was told last; unset for a new one. */
+  childBefore:
+    | YearPartChild
+    | undefined;
+  /** For the coaches and the classes: the child as she is now; unset for one who is not in the year any more. */
+  childAfter: YearPartChild | undefined;
 }
 
 /** Somebody who has the part. */
@@ -215,6 +245,8 @@ export interface KeptYearPart {
   readers: YearPartReader[];
   /** What came back: the open first, then the newest first. */
   feedback: YearPartFeedback[];
+  /** The accounts that can have the part at all, for the choice of the persons: whoever reads such a list of a year that runs. */
+  eligibleUserIds: string[];
 }
 
 /** Asks for a part of a school year. */
@@ -685,8 +717,254 @@ export const MyYearPart: MessageFns<MyYearPart> = {
   },
 };
 
+function createBaseYearPartChild(): YearPartChild {
+  return {
+    name: "",
+    classId: "",
+    className: "",
+    levelId: "",
+    levelName: "",
+    siteId: "",
+    siteName: "",
+    coachUserId: "",
+    coachName: "",
+  };
+}
+
+export const YearPartChild: MessageFns<YearPartChild> = {
+  encode(message: YearPartChild, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.name !== "") {
+      writer.uint32(10).string(message.name);
+    }
+    if (message.classId !== "") {
+      writer.uint32(18).string(message.classId);
+    }
+    if (message.className !== "") {
+      writer.uint32(26).string(message.className);
+    }
+    if (message.levelId !== "") {
+      writer.uint32(34).string(message.levelId);
+    }
+    if (message.levelName !== "") {
+      writer.uint32(42).string(message.levelName);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(50).string(message.siteId);
+    }
+    if (message.siteName !== "") {
+      writer.uint32(58).string(message.siteName);
+    }
+    if (message.coachUserId !== "") {
+      writer.uint32(66).string(message.coachUserId);
+    }
+    if (message.coachName !== "") {
+      writer.uint32(74).string(message.coachName);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): YearPartChild {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseYearPartChild();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.classId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.className = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.levelName = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.siteName = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.coachUserId = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.coachName = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): YearPartChild {
+    return {
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      classId: isSet(object.classId)
+        ? globalThis.String(object.classId)
+        : isSet(object.class_id)
+        ? globalThis.String(object.class_id)
+        : "",
+      className: isSet(object.className)
+        ? globalThis.String(object.className)
+        : isSet(object.class_name)
+        ? globalThis.String(object.class_name)
+        : "",
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
+      levelName: isSet(object.levelName)
+        ? globalThis.String(object.levelName)
+        : isSet(object.level_name)
+        ? globalThis.String(object.level_name)
+        : "",
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+      siteName: isSet(object.siteName)
+        ? globalThis.String(object.siteName)
+        : isSet(object.site_name)
+        ? globalThis.String(object.site_name)
+        : "",
+      coachUserId: isSet(object.coachUserId)
+        ? globalThis.String(object.coachUserId)
+        : isSet(object.coach_user_id)
+        ? globalThis.String(object.coach_user_id)
+        : "",
+      coachName: isSet(object.coachName)
+        ? globalThis.String(object.coachName)
+        : isSet(object.coach_name)
+        ? globalThis.String(object.coach_name)
+        : "",
+    };
+  },
+
+  toJSON(message: YearPartChild): unknown {
+    const obj: any = {};
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.classId !== "") {
+      obj.classId = message.classId;
+    }
+    if (message.className !== "") {
+      obj.className = message.className;
+    }
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
+    }
+    if (message.levelName !== "") {
+      obj.levelName = message.levelName;
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    if (message.siteName !== "") {
+      obj.siteName = message.siteName;
+    }
+    if (message.coachUserId !== "") {
+      obj.coachUserId = message.coachUserId;
+    }
+    if (message.coachName !== "") {
+      obj.coachName = message.coachName;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<YearPartChild>): YearPartChild {
+    return YearPartChild.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<YearPartChild>): YearPartChild {
+    const message = createBaseYearPartChild();
+    message.name = object.name ?? "";
+    message.classId = object.classId ?? "";
+    message.className = object.className ?? "";
+    message.levelId = object.levelId ?? "";
+    message.levelName = object.levelName ?? "";
+    message.siteId = object.siteId ?? "";
+    message.siteName = object.siteName ?? "";
+    message.coachUserId = object.coachUserId ?? "";
+    message.coachName = object.coachName ?? "";
+    return message;
+  },
+};
+
 function createBaseYearPartChange(): YearPartChange {
-  return { entryId: "", state: "", dateBefore: undefined, dateAfter: undefined };
+  return {
+    entryId: "",
+    state: "",
+    dateBefore: undefined,
+    dateAfter: undefined,
+    childBefore: undefined,
+    childAfter: undefined,
+  };
 }
 
 export const YearPartChange: MessageFns<YearPartChange> = {
@@ -702,6 +980,12 @@ export const YearPartChange: MessageFns<YearPartChange> = {
     }
     if (message.dateAfter !== undefined) {
       SchoolDate.encode(message.dateAfter, writer.uint32(34).fork()).join();
+    }
+    if (message.childBefore !== undefined) {
+      YearPartChild.encode(message.childBefore, writer.uint32(42).fork()).join();
+    }
+    if (message.childAfter !== undefined) {
+      YearPartChild.encode(message.childAfter, writer.uint32(50).fork()).join();
     }
     return writer;
   },
@@ -751,6 +1035,22 @@ export const YearPartChange: MessageFns<YearPartChange> = {
             message.dateAfter = SchoolDate.decode(reader, reader.uint32());
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.childBefore = YearPartChild.decode(reader, reader.uint32());
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.childAfter = YearPartChild.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -781,6 +1081,16 @@ export const YearPartChange: MessageFns<YearPartChange> = {
         : isSet(object.date_after)
         ? SchoolDate.fromJSON(object.date_after)
         : undefined,
+      childBefore: isSet(object.childBefore)
+        ? YearPartChild.fromJSON(object.childBefore)
+        : isSet(object.child_before)
+        ? YearPartChild.fromJSON(object.child_before)
+        : undefined,
+      childAfter: isSet(object.childAfter)
+        ? YearPartChild.fromJSON(object.childAfter)
+        : isSet(object.child_after)
+        ? YearPartChild.fromJSON(object.child_after)
+        : undefined,
     };
   },
 
@@ -798,6 +1108,12 @@ export const YearPartChange: MessageFns<YearPartChange> = {
     if (message.dateAfter !== undefined) {
       obj.dateAfter = SchoolDate.toJSON(message.dateAfter);
     }
+    if (message.childBefore !== undefined) {
+      obj.childBefore = YearPartChild.toJSON(message.childBefore);
+    }
+    if (message.childAfter !== undefined) {
+      obj.childAfter = YearPartChild.toJSON(message.childAfter);
+    }
     return obj;
   },
 
@@ -813,6 +1129,12 @@ export const YearPartChange: MessageFns<YearPartChange> = {
       : undefined;
     message.dateAfter = (object.dateAfter !== undefined && object.dateAfter !== null)
       ? SchoolDate.fromPartial(object.dateAfter)
+      : undefined;
+    message.childBefore = (object.childBefore !== undefined && object.childBefore !== null)
+      ? YearPartChild.fromPartial(object.childBefore)
+      : undefined;
+    message.childAfter = (object.childAfter !== undefined && object.childAfter !== null)
+      ? YearPartChild.fromPartial(object.childAfter)
       : undefined;
     return message;
   },
@@ -952,6 +1274,7 @@ function createBaseKeptYearPart(): KeptYearPart {
     changes: [],
     readers: [],
     feedback: [],
+    eligibleUserIds: [],
   };
 }
 
@@ -992,6 +1315,9 @@ export const KeptYearPart: MessageFns<KeptYearPart> = {
     }
     for (const v of message.feedback) {
       YearPartFeedback.encode(v!, writer.uint32(90).fork()).join();
+    }
+    for (const v of message.eligibleUserIds) {
+      writer.uint32(98).string(v!);
     }
     return writer;
   },
@@ -1097,6 +1423,14 @@ export const KeptYearPart: MessageFns<KeptYearPart> = {
             message.feedback.push(YearPartFeedback.decode(reader, reader.uint32()));
             continue;
           }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.eligibleUserIds.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1136,6 +1470,11 @@ export const KeptYearPart: MessageFns<KeptYearPart> = {
       feedback: globalThis.Array.isArray(object?.feedback)
         ? object.feedback.map((e: any) => YearPartFeedback.fromJSON(e))
         : [],
+      eligibleUserIds: globalThis.Array.isArray(object?.eligibleUserIds)
+        ? object.eligibleUserIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.eligible_user_ids)
+        ? object.eligible_user_ids.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -1174,6 +1513,9 @@ export const KeptYearPart: MessageFns<KeptYearPart> = {
     if (message.feedback?.length) {
       obj.feedback = message.feedback.map((e) => YearPartFeedback.toJSON(e));
     }
+    if (message.eligibleUserIds?.length) {
+      obj.eligibleUserIds = message.eligibleUserIds;
+    }
     return obj;
   },
 
@@ -1197,6 +1539,7 @@ export const KeptYearPart: MessageFns<KeptYearPart> = {
     message.changes = object.changes?.map((e) => YearPartChange.fromPartial(e)) || [];
     message.readers = object.readers?.map((e) => YearPartReader.fromPartial(e)) || [];
     message.feedback = object.feedback?.map((e) => YearPartFeedback.fromPartial(e)) || [];
+    message.eligibleUserIds = object.eligibleUserIds?.map((e) => e) || [];
     return message;
   },
 };

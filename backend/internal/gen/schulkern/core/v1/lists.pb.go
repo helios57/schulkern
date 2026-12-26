@@ -1142,7 +1142,11 @@ type GetClassListResponse struct {
 	// Only in the first piece: the year of the list, empty while the school has none.
 	YearId string `protobuf:"bytes,3,opt,name=year_id,json=yearId,proto3" json:"year_id,omitempty"`
 	// The children of the piece.
-	Children      []*ClassListChild `protobuf:"bytes,4,rep,name=children,proto3" json:"children,omitempty"`
+	Children []*ClassListChild `protobuf:"bytes,4,rep,name=children,proto3" json:"children,omitempty"`
+	// Only in the first piece: the one of the years that is in preparation, for whoever reads it (REQ-CUST-GOV-062, -079); empty for none.
+	PreparedYearId string `protobuf:"bytes,5,opt,name=prepared_year_id,json=preparedYearId,proto3" json:"prepared_year_id,omitempty"`
+	// Only in the first piece: the coaches are no part of what she has of this year in preparation, so the list has none.
+	CoachesHidden bool `protobuf:"varint,6,opt,name=coaches_hidden,json=coachesHidden,proto3" json:"coaches_hidden,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1205,6 +1209,20 @@ func (x *GetClassListResponse) GetChildren() []*ClassListChild {
 	return nil
 }
 
+func (x *GetClassListResponse) GetPreparedYearId() string {
+	if x != nil {
+		return x.PreparedYearId
+	}
+	return ""
+}
+
+func (x *GetClassListResponse) GetCoachesHidden() bool {
+	if x != nil {
+		return x.CoachesHidden
+	}
+	return false
+}
+
 // A child of the class list, as she is on the day of the list.
 type ClassListChild struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1220,7 +1238,7 @@ type ClassListChild struct {
 	SiteId string `protobuf:"bytes,5,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
 	// Her level, empty when none holds her grade.
 	LevelId string `protobuf:"bytes,6,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
-	// The name of her coach, empty for none.
+	// The name of her coach, empty for none, and in a year in preparation for whoever has only the classes of it.
 	CoachName     string `protobuf:"bytes,7,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2368,14 +2386,17 @@ type GetCoachListResponse struct {
 	Years []*ListPlace `protobuf:"bytes,2,rep,name=years,proto3" json:"years,omitempty"`
 	// Only in the first piece: the year of the list, empty while the school has none.
 	YearId string `protobuf:"bytes,3,opt,name=year_id,json=yearId,proto3" json:"year_id,omitempty"`
-	// Only in the first piece: the caller may change a coach here (the office, in the running year).
+	// Only in the first piece: the caller may change a coach here (the office, in the running year, and in the one in preparation through
+	// SchoolYearService.SaveYearStudents).
 	CanChange bool `protobuf:"varint,4,opt,name=can_change,json=canChange,proto3" json:"can_change,omitempty"`
 	// Only in the first piece: the coaches by first name; for whoever may change one also those without children here.
 	Coaches []*ListCoach `protobuf:"bytes,5,rep,name=coaches,proto3" json:"coaches,omitempty"`
 	// The children of the piece.
-	Children      []*CoachListChild `protobuf:"bytes,6,rep,name=children,proto3" json:"children,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Children []*CoachListChild `protobuf:"bytes,6,rep,name=children,proto3" json:"children,omitempty"`
+	// Only in the first piece: the one of the years that is in preparation, for whoever reads it (REQ-CUST-GOV-062, -079); empty for none.
+	PreparedYearId string `protobuf:"bytes,7,opt,name=prepared_year_id,json=preparedYearId,proto3" json:"prepared_year_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *GetCoachListResponse) Reset() {
@@ -2448,6 +2469,13 @@ func (x *GetCoachListResponse) GetChildren() []*CoachListChild {
 		return x.Children
 	}
 	return nil
+}
+
+func (x *GetCoachListResponse) GetPreparedYearId() string {
+	if x != nil {
+		return x.PreparedYearId
+	}
+	return ""
 }
 
 // A coach of the coach list.
@@ -2539,7 +2567,7 @@ type CoachListChild struct {
 	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// The first name with the initial of the last name; the whole last name where two children of a class would read the same.
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// The name of her class.
+	// The name of her class; in a year in preparation empty for whoever has only the coaches of it.
 	ClassName string `protobuf:"bytes,3,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
 	// The site of the class, empty while the school has none.
 	SiteId string `protobuf:"bytes,4,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
@@ -2852,12 +2880,14 @@ const file_schulkern_core_v1_lists_proto_rawDesc = "" +
 	"\tfile_name\x18\x01 \x01(\tR\bfileName\x12\x12\n" +
 	"\x04data\x18\x02 \x01(\fR\x04data\".\n" +
 	"\x13GetClassListRequest\x12\x17\n" +
-	"\ayear_id\x18\x01 \x01(\tR\x06yearId\"\xd3\x01\n" +
+	"\ayear_id\x18\x01 \x01(\tR\x06yearId\"\xa4\x02\n" +
 	"\x14GetClassListResponse\x12/\n" +
 	"\x04head\x18\x01 \x01(\v2\x1b.schulkern.core.v1.ListHeadR\x04head\x122\n" +
 	"\x05years\x18\x02 \x03(\v2\x1c.schulkern.core.v1.ListPlaceR\x05years\x12\x17\n" +
 	"\ayear_id\x18\x03 \x01(\tR\x06yearId\x12=\n" +
-	"\bchildren\x18\x04 \x03(\v2!.schulkern.core.v1.ClassListChildR\bchildren\"\xdd\x01\n" +
+	"\bchildren\x18\x04 \x03(\v2!.schulkern.core.v1.ClassListChildR\bchildren\x12(\n" +
+	"\x10prepared_year_id\x18\x05 \x01(\tR\x0epreparedYearId\x12%\n" +
+	"\x0ecoaches_hidden\x18\x06 \x01(\bR\rcoachesHidden\"\xdd\x01\n" +
 	"\x0eClassListChild\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1d\n" +
@@ -2937,7 +2967,7 @@ const file_schulkern_core_v1_lists_proto_rawDesc = "" +
 	"contact_id\x18\x03 \x01(\tR\tcontactId\"\x1a\n" +
 	"\x18ClearContactRoleResponse\".\n" +
 	"\x13GetCoachListRequest\x12\x17\n" +
-	"\ayear_id\x18\x01 \x01(\tR\x06yearId\"\xaa\x02\n" +
+	"\ayear_id\x18\x01 \x01(\tR\x06yearId\"\xd4\x02\n" +
 	"\x14GetCoachListResponse\x12/\n" +
 	"\x04head\x18\x01 \x01(\v2\x1b.schulkern.core.v1.ListHeadR\x04head\x122\n" +
 	"\x05years\x18\x02 \x03(\v2\x1c.schulkern.core.v1.ListPlaceR\x05years\x12\x17\n" +
@@ -2945,7 +2975,8 @@ const file_schulkern_core_v1_lists_proto_rawDesc = "" +
 	"\n" +
 	"can_change\x18\x04 \x01(\bR\tcanChange\x126\n" +
 	"\acoaches\x18\x05 \x03(\v2\x1c.schulkern.core.v1.ListCoachR\acoaches\x12=\n" +
-	"\bchildren\x18\x06 \x03(\v2!.schulkern.core.v1.CoachListChildR\bchildren\"\x8a\x01\n" +
+	"\bchildren\x18\x06 \x03(\v2!.schulkern.core.v1.CoachListChildR\bchildren\x12(\n" +
+	"\x10prepared_year_id\x18\a \x01(\tR\x0epreparedYearId\"\x8a\x01\n" +
 	"\tListCoach\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x18\n" +
 	"\aheading\x18\x02 \x01(\tR\aheading\x12\x12\n" +

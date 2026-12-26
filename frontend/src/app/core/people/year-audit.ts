@@ -24,6 +24,28 @@ export function yearChange(
   return undefined;
 }
 
+/** A setting of the preparation (slice 11A.2c); undefined for any other setting. */
+export function yearSetting(
+  i18n: Pick<I18n, 't'>,
+  entry: Pick<AuditEntry, 'field' | 'before' | 'after'>,
+): string | undefined {
+  const { before, after } = entry;
+  switch (entry.field) {
+    case 'year_last_grade':
+      return i18n.t('people.audit.yearLastGrade', {
+        before: gradeLabel(i18n, Number(before)),
+        after: gradeLabel(i18n, Number(after)),
+      });
+    case 'year_coach_rule':
+      return i18n.t(after === 'KEEP' ? 'people.audit.yearCoach.keep' : 'people.audit.yearCoach.open');
+    case 'year_check_weeks':
+      return i18n.t(after === 'true' ? 'people.audit.yearWeeks.on' : 'people.audit.yearWeeks.off');
+    case 'year_release_wait':
+      return i18n.t('people.audit.yearWait', { before, after });
+  }
+  return undefined;
+}
+
 const FIELDS: Readonly<Record<string, I18nKey>> = {
   class: 'people.trail.year.class',
   level: 'people.trail.year.level',

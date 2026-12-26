@@ -292,6 +292,8 @@ type Export struct {
 	Coach bool `json:"coach,omitempty"`
 	// bySite and byLevel: the reader's children are at several sites and of several levels, so the line under the title says which.
 	bySite, byLevel bool
+	// prepared: the list is of the school year in preparation, and the file says so.
+	prepared bool
 	// search is what the page was searched for; it goes into the head of the file and never into the audit row.
 	search Search
 }

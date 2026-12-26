@@ -22,6 +22,7 @@ type Service struct {
 	run     command.Runner
 	keeps   []schoolyear.Keeps
 	leaving schoolyear.Leaving
+	changed func(ctx context.Context, tx pgx.Tx, now time.Time, yearID string) error
 }
 
 // NewService returns the service.
@@ -39,6 +40,12 @@ func (s *Service) KeptBy(keeps ...schoolyear.Keeps) *Service {
 // emails of its notices.
 func (s *Service) BeforeRemoval(leaving schoolyear.Leaving, wake func()) *Service {
 	s.leaving, s.run.Wake = leaving, wake
+	return s
+}
+
+// Tells names who else learns, in the transaction of every change, that the preparation is another one: the pages of the team that has a part of it.
+func (s *Service) Tells(changed func(ctx context.Context, tx pgx.Tx, now time.Time, yearID string) error) *Service {
+	s.changed = changed
 	return s
 }
 
@@ -62,9 +69,13 @@ func read(ctx context.Context, db schoolyear.Querier) (*corev1.YearPreparation, 
 	if err != nil || !ok {
 		return nil, err
 	}
-	children, err := schoolyear.Children(ctx, db, y.ID, y.First)
+	students, err := schoolyear.Students(ctx, db, y.ID, "")
 	if err != nil {
 		return nil, err
+	}
+	children := make([]schoolyear.Child, len(students))
+	for i, c := range students {
+		children[i] = c.Child
 	}
 	groups, err := schoolyear.Groups(ctx, db, y.ID, children)
 	if err != nil {
@@ -119,6 +130,14 @@ func read(ctx context.Context, db schoolyear.Querier) (*corev1.YearPreparation, 
 	}
 	for _, c := range classes {
 		out.Classes = append(out.Classes, classProto(c, inClass[c.ID]))
+	}
+	points, err := schoolyear.Open(ctx, db, y, students, groups, classes)
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range points {
+		out.Open = append(out.Open, &corev1.YearOpenPoint{Id: p.ID(), Kind: corev1.YearOpenKind(corev1.YearOpenKind_value["YEAR_OPEN_KIND_"+p.Kind]), StudentIds: p.Students,
+			Names: p.Names, ClassNames: p.Classes, Places: int32(p.Places), PersonName: p.Person, Grade: int32(p.Grade), RuleClassName: p.RuleClass})
 	}
 	if out.Teachers, err = persons(ctx, db, `roles & 4 <> 0 AND status <> 'LOCKED'`); err != nil {
 		return nil, err

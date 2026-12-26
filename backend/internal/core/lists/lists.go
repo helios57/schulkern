@@ -108,6 +108,9 @@ func (r Reader) ofYear(ctx context.Context, db people.Querier, y Year, v Viewer,
 	if !authz.Allow(authz.Subject{UserID: v.UserID, Roles: v.Roles}, action) {
 		return Seen{}, nil
 	}
+	if y.Prepared {
+		return r.prepared(ctx, db, y, v, action)
+	}
 	list, err := people.EnrolledStudents(ctx, db, y.Day)
 	if err != nil {
 		return Seen{}, err

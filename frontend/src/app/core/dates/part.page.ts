@@ -4,6 +4,7 @@ import { GrpcError, GrpcStatus } from 'nggorpc';
 import type { ListSchoolDatesResponse, SchoolPlace } from '../../../gen/schulkern/core/v1/dates';
 import {
   KeptYearPart,
+  YearPart,
   YearPartAudience,
   YearPartChange,
   YearPartFeedback,
@@ -23,10 +24,11 @@ import { SessionStore } from '../rpc/session.store';
 import { SaveNote } from '../settings/save-note';
 import { StaleSave } from '../settings/stale';
 import { DatesApi } from './dates.api';
-import { EarlyDatesApi } from './parts.api';
+import { YearPartApi } from './parts.api';
 import { PlacePicker } from './place-picker';
 import { StaffPicker } from './staff-picker';
-import { MAX_LINE, changeText, holdsFor, order } from './words';
+import { CHILD_PARTS, PartText, partLine, partText } from './part-texts';
+import { MAX_LINE, holdsFor, order } from './words';
 
 /** The form of the release. */
 interface Form {
@@ -38,11 +40,12 @@ interface Form {
 }
 
 /**
- * *Termine fürs Team* (board DatesPreview; REQ-CUST-GOV-079, -080; UJ-07.S37 to S40): the school admin gives the dates of the next school year to the team
- * before the year is released, tells it the collected changes when it suits her, and reads who has confirmed and what came back.
+ * *Termine fürs Team*, *Coaches fürs Team* and *Klassen fürs Team* (board DatesPreview; REQ-CUST-GOV-079, -080, -085; UJ-07.S37 to S44): the school admin
+ * gives a part of the next school year to the team before the year is released, tells it the collected changes when it suits her, and reads who has
+ * confirmed and what came back. The address says which part; without one it is the dates.
  */
 @Component({
-  selector: 'sk-dates-preview-page',
+  selector: 'sk-part-page',
   imports: [
     BackLink,
     Button,
@@ -58,18 +61,22 @@ interface Form {
     SaveNote,
     StaffPicker,
   ],
-  providers: [Leave, EarlyDatesApi],
-  templateUrl: './preview.page.html',
+  providers: [Leave, YearPartApi],
+  templateUrl: './part.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DatesPreviewPage {
+export class PartPage {
   protected readonly i18n = inject(I18n);
-  private readonly api = inject(EarlyDatesApi);
+  private readonly api = inject(YearPartApi);
   private readonly dates = inject(DatesApi);
   private readonly session = inject(SessionStore);
   private readonly leave = inject(Leave);
-  protected readonly yearId = inject(ActivatedRoute).snapshot.queryParamMap.get('year') ?? '';
+  private readonly address = inject(ActivatedRoute).snapshot;
+  protected readonly yearId = this.address.queryParamMap.get('year') ?? '';
+  protected readonly part: YearPart =
+    CHILD_PARTS[this.address.paramMap.get('part') as keyof typeof CHILD_PARTS] ?? YearPart.YEAR_PART_DATES;
+  protected readonly ofDates = this.part === YearPart.YEAR_PART_DATES;
   protected readonly value = value;
   protected readonly checked = checked;
   protected readonly day = numericDate;
@@ -102,6 +109,11 @@ export class DatesPreviewPage {
     return stale ? this.i18n.t(stale) : this.problem();
   });
 
+  /** Who can have the part: whoever reads such a list of a year that runs. */
+  protected readonly staff = computed(() => {
+    const may = this.kept()?.eligibleUserIds ?? [];
+    return (this.state()?.staff ?? []).filter((p) => may.length === 0 || may.includes(p.userId));
+  });
   protected readonly year = computed(() => this.state()?.years.find((y) => y.id === this.yearId));
   protected readonly placesMode = computed(() => this.form()?.audience === YearPartAudience.YEAR_PART_AUDIENCE_PLACES);
   protected readonly personsMode = computed(
@@ -109,7 +121,7 @@ export class DatesPreviewPage {
   );
   /** Who has the dates with what the form says, by name. */
   protected readonly names = computed(() => {
-    const [f, staff] = [this.form(), this.state()?.staff ?? []];
+    const [f, staff] = [this.form(), this.staff()];
     if (!f) return [];
     const has = (p: (typeof staff)[number]) =>
       this.personsMode()
@@ -138,6 +150,7 @@ export class DatesPreviewPage {
   );
 
   constructor() {
+    this.api.part = this.part;
     this.leave.watch({
       dirty: () => JSON.stringify(this.form()) !== this.opened && this.form() !== undefined,
       discard: () => this.form.set(undefined),
@@ -231,8 +244,12 @@ export class DatesPreviewPage {
     });
   }
 
+  protected text(text: PartText): I18nKey {
+    return partText(this.part, text);
+  }
+
   protected line(c: YearPartChange): string {
-    return this.lines()[c.state] ?? changeText(this.i18n, c.dateBefore, c.dateAfter, this.state()!);
+    return this.lines()[c.state] ?? partLine(this.i18n, this.part, c, this.state()!);
   }
 
   /** A line stays one line of the notice. */

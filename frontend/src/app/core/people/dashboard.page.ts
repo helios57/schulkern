@@ -171,6 +171,12 @@ export class DashboardPage {
     () => this.session.features().includes('health'),
   );
 
+  /** What is still open in the school year in preparation (slice 11A.2c; UJ-07.S24): the school admin's only. */
+  protected readonly yearRow = lazyCard(
+    async () => (await import('../school-year/todo.row')).YearTodo,
+    () => this.session.view() === Role.ROLE_SCHOOL_ADMIN,
+  );
+
   /** The undeliverable addresses (UJ-17.S16); 0 hides the row. */
   protected readonly undeliverable = computed(() => this.data()?.undeliverable ?? 0);
 

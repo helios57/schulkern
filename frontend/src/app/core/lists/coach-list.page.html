@@ -1,3 +1,4 @@
+<sk-leave />
 <header class="sk-pagehead">
   <h1 class="sk-h1">{{ i18n.t('lists.coaches.title') }}</h1>
   <div class="sk-actions">
@@ -23,6 +24,12 @@
 
 <sk-people-tabs />
 
+@if (next.on()) {
+  <div class="sk-cluster">
+    <span skChip tone="warn" data-e2e="lists.prepared"><sk-icon name="clock" />{{ i18n.t('lists.prepared') }}</span>
+  </div>
+}
+
 @if (list()) {
   <p class="sk-lp-printed" data-e2e="lists.printed">{{ printed() }}</p>
 }
@@ -47,9 +54,9 @@
     >
       <div class="sk-field sk-place-pick">
         <label class="sk-label" for="co-year">{{ i18n.t('lists.classes.year') }}</label>
-        <select class="sk-input" id="co-year" (change)="chooseYear(value($event))" data-e2e="lists.coaches.year">
+        <select class="sk-input" id="co-year" (change)="chooseYear($event)" data-e2e="lists.coaches.year">
           @for (y of l.years; track y.id) {
-            <option [value]="y.id" [selected]="y.id === l.yearId">{{ y.name }}</option>
+            <option [value]="y.id" [selected]="y.id === l.yearId">{{ next.name(y) }}</option>
           }
         </select>
       </div>
@@ -66,7 +73,11 @@
     @if (l.children.length > 0) {
       <sk-people-search class="sk-lp-search" [search]="search" [shown]="shown()" [of]="of()" />
     }
-    @if (l.canChange) {
+    @if (l.canChange && next.on()) {
+      <p class="sk-notice-line sk-m0" data-e2e="lists.coaches.quiet">
+        <sk-icon name="lock" /><span>{{ i18n.t('lists.coaches.quiet') }}</span>
+      </p>
+    } @else if (l.canChange) {
       <div class="sk-field sk-mc-message">
         <label class="sk-label" for="co-message">{{ i18n.t('lists.coaches.message') }}</label>
         <input
@@ -89,6 +100,7 @@
   @if (kept.failed()) {
     <p class="sk-error" role="alert" data-e2e="lists.coaches.notKept">{{ i18n.t('lists.notKept') }}</p>
   }
+  <ng-container *ngComponentOutlet="next.card(); inputs: next.inputs()" />
   @if (l.head.ownSiteOnly && l.children.length > 0) {
     <p class="sk-sm sk-muted sk-m0" data-e2e="lists.coaches.ownSites">{{ i18n.t('lists.ownSites') }}</p>
   }
@@ -102,7 +114,9 @@
       <button skButton #undoButton [disabled]="busy()" (click)="undo()" data-e2e="lists.coaches.undo">
         {{ i18n.t('lists.coaches.undo') }}
       </button>
-      <span class="sk-xs sk-muted">{{ i18n.t('lists.coaches.undoHelp') }}</span>
+      @if (!changed()!.next) {
+        <span class="sk-xs sk-muted">{{ i18n.t('lists.coaches.undoHelp') }}</span>
+      }
     }
   </div>
 

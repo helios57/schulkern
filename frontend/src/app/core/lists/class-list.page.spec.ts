@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { GrpcError, GrpcStatus } from 'nggorpc';
 import { ClassListChild, ListHead, ListKind } from '../../../gen/schulkern/core/v1/lists';
 import { Role, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
 import { I18n } from '../i18n/i18n';
@@ -9,6 +10,8 @@ import { School } from '../school';
 import { ClassListPage } from './class-list.page';
 import { ClassList, ListsApi } from './lists.api';
 import { listsDictionary } from './lists.i18n';
+import { EarlyPart } from '../dates/early-part';
+import { YearPartApi } from '../dates/parts.api';
 import { PlaceChoice } from './place-filter';
 
 const child = (name: string, className: string, siteId: string, levelId: string, coachName: string) =>
@@ -46,7 +49,9 @@ describe('the page of the class list', () => {
     child('Lara Wenger', 'OS 7/8', 's1', 'o', 'Petra Lang'),
   ];
 
-  async function render(o: { head?: object; children?: ClassListChild[] } = {}) {
+  async function render(
+    o: { head?: object; children?: ClassListChild[]; prepared?: string; coachesHidden?: boolean; gone?: boolean } = {},
+  ) {
     const asked: string[] = [];
     const chosen: [ListKind, PlaceChoice][] = [];
     const printed: unknown[] = [];
@@ -54,11 +59,15 @@ describe('the page of the class list', () => {
       head: ListHead.fromPartial({ ...head, ...o.head }),
       years,
       yearId: yearId || 'y1',
+      preparedYearId: o.prepared ?? '',
+      coachesHidden: o.coachesHidden ?? false,
       children: yearId === 'y2' ? [] : (o.children ?? children),
     });
+    TestBed.overrideComponent(EarlyPart, { remove: { providers: [YearPartApi] } });
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
+        { provide: YearPartApi, useValue: { changes: signal(0), get: () => Promise.resolve({}) } },
         {
           provide: SessionStore,
           useValue: {
@@ -74,6 +83,7 @@ describe('the page of the class list', () => {
             changes: signal(0),
             classes: (year: string) => {
               asked.push(year);
+              if (o.gone && year) return Promise.reject(new GrpcError(GrpcStatus.NOT_FOUND, 'year'));
               return Promise.resolve(answer(year));
             },
             choose: (list: ListKind, c: PlaceChoice) => {
@@ -182,5 +192,23 @@ describe('the page of the class list', () => {
     await p.act('search.clear');
     expect(document.activeElement).toBe(p.all('lists.classes.search')[0]);
     expect(p.text('lists.pupil.lastName')).toEqual(['Keller', 'Wenger']);
+  });
+
+  it('shows the year in preparation without the coaches to whoever has the classes alone (UJ-07.S44)', async () => {
+    const p = await render({ prepared: 'y1', coachesHidden: true });
+    expect(p.text('lists.prepared')).toEqual(['In Vorbereitung']);
+    expect(p.all('lists.pupil.coach')).toHaveLength(0);
+    expect(p.all('lists.classes.withCoach')).toHaveLength(0);
+    expect(p.text('lists.classes.column')[0]).not.toContain('Coach');
+    await p.act('lists.classes.pdf');
+    expect((p.printed[0] as unknown[])[3]).toBe(false);
+  });
+
+  it('goes back to the running year when the one it asked for is not there any more', async () => {
+    const p = await render({ gone: true });
+    await p.act('lists.classes.year', 'y2');
+    expect(p.asked).toEqual(['', 'y2', '']);
+    expect(p.all('lists.classes.failed')).toHaveLength(0);
+    expect(p.text('lists.pupil.lastName').length).toBeGreaterThan(0);
   });
 });

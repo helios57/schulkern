@@ -318,6 +318,8 @@ export interface PreviewStaffExitResponse {
   endingRoles: Role[];
   /** The children she is a guardian of: that role stays. */
   children: string[];
+  /** The name of the school year in preparation when she leads a class or has a child in it: nothing of it is handed over, that is decided there. */
+  preparedYear: string;
 }
 
 /** Asks to plan or change an exit. */
@@ -2164,7 +2166,7 @@ export const PreviewStaffExitRequest: MessageFns<PreviewStaffExitRequest> = {
 };
 
 function createBasePreviewStaffExitResponse(): PreviewStaffExitResponse {
-  return { items: [], endingRoles: [], children: [] };
+  return { items: [], endingRoles: [], children: [], preparedYear: "" };
 }
 
 export const PreviewStaffExitResponse: MessageFns<PreviewStaffExitResponse> = {
@@ -2181,6 +2183,9 @@ export const PreviewStaffExitResponse: MessageFns<PreviewStaffExitResponse> = {
     }
     for (const v of message.children) {
       writer.uint32(26).string(v!);
+    }
+    if (message.preparedYear !== "") {
+      writer.uint32(34).string(message.preparedYear);
     }
     return writer;
   },
@@ -2232,6 +2237,14 @@ export const PreviewStaffExitResponse: MessageFns<PreviewStaffExitResponse> = {
             message.children.push(reader.string());
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.preparedYear = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2253,6 +2266,11 @@ export const PreviewStaffExitResponse: MessageFns<PreviewStaffExitResponse> = {
         ? object.ending_roles.map((e: any) => roleFromJSON(e))
         : [],
       children: globalThis.Array.isArray(object?.children) ? object.children.map((e: any) => globalThis.String(e)) : [],
+      preparedYear: isSet(object.preparedYear)
+        ? globalThis.String(object.preparedYear)
+        : isSet(object.prepared_year)
+        ? globalThis.String(object.prepared_year)
+        : "",
     };
   },
 
@@ -2267,6 +2285,9 @@ export const PreviewStaffExitResponse: MessageFns<PreviewStaffExitResponse> = {
     if (message.children?.length) {
       obj.children = message.children;
     }
+    if (message.preparedYear !== "") {
+      obj.preparedYear = message.preparedYear;
+    }
     return obj;
   },
 
@@ -2278,6 +2299,7 @@ export const PreviewStaffExitResponse: MessageFns<PreviewStaffExitResponse> = {
     message.items = object.items?.map((e) => HandoverItem.fromPartial(e)) || [];
     message.endingRoles = object.endingRoles?.map((e) => e) || [];
     message.children = object.children?.map((e) => e) || [];
+    message.preparedYear = object.preparedYear ?? "";
     return message;
   },
 };

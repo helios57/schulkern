@@ -46,6 +46,7 @@ a{color:inherit}
       <a class="sk-btn sk-btn--ghost" href="#klassenliste" aria-current="page">Klassenliste</a>
     </nav>
 
+    <sc-if value="{{prepared}}" hint-placeholder-val="{{ false }}"><div class="sk-cluster"><span class="sk-chip" data-tone="warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>In Vorbereitung</span></div></sc-if>
     <!-- The filter of the telephone list, with the school year beside it. Site and level are kept per person, the year is not. -->
     <div role="search" aria-label="Liste filtern und durchsuchen" class="sk-cols" style="align-items: flex-end">
       <sc-if value="{{hasSites}}" hint-placeholder-val="{{ true }}">
@@ -55,7 +56,7 @@ a{color:inherit}
       <div class="sk-field" style="flex: 1 1 140px; min-width: 0"><label class="sk-label" for="cs-level">Stufe</label>
         <select class="sk-input" id="cs-level" value="{{level}}" onChange="{{setLevel}}"><option value="">Alle Stufen</option><sc-for list="{{levels}}" as="l" hint-placeholder-count="2"><option value="{{l}}">{{l}}</option></sc-for></select></div>
       <div class="sk-field" style="flex: 1 1 140px; min-width: 0"><label class="sk-label" for="cs-year">Schuljahr</label>
-        <select class="sk-input" id="cs-year" value="{{year}}" onChange="{{setYear}}"><option value="2027/28">2027/28</option><option value="2026/27">2026/27</option><option value="2025/26">2025/26</option></select></div>
+        <select class="sk-input" id="cs-year" value="{{year}}" onChange="{{setYear}}"><option value="2027/28">2027/28 · In Vorbereitung</option><option value="2026/27">2026/27</option><option value="2025/26">2025/26</option></select></div>
       <div class="sk-field" style="flex: 2 1 200px; min-width: 0"><label class="sk-label" for="cs-q">Suchen</label>
         <input class="sk-input" id="cs-q" type="search" autocomplete="off" placeholder="Klasse, Name oder Coach" value="{{q}}" onChange="{{setQ}}"></div>
       <div class="sk-field" style="flex: 1 1 150px; min-width: 0"><label class="sk-label" for="cs-c">Suchen in einer Spalte</label>
@@ -64,6 +65,10 @@ a{color:inherit}
         <select class="sk-input" id="cs-s"><option>Name</option><option>Vorname</option><option>Coach</option></select></div>
     </div>
 
+    <!-- Whoever has the part early of the year in preparation (UJ-07.S41 to S44); the office without the part has no card. -->
+    <sc-if value="{{early}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card sk-vstack" style="max-width: 640px" aria-labelledby="ea-title"><h2 class="sk-h3 sk-m0" id="ea-title">Klassen 2027/28 fürs Team</h2><p class="sk-sm sk-m0">Dieses Schuljahr ist noch in Vorbereitung. Eltern und Jugendliche sehen nichts davon.</p><p class="sk-m0">Bitte bestätige bis 28.05.2027.</p><p class="sk-m0">Ich habe die Einteilung angeschaut und gemeldet, was mir auffällt.</p><button type="button" class="sk-btn sk-btn--primary sk-self-start">Bestätigen</button><button type="button" class="sk-btn sk-self-start">Rückmeldung schreiben</button></section>
+    </sc-if>
     <sc-if value="{{noClasses}}" hint-placeholder-val="{{ false }}">
       <div class="sk-empty"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg><div>Für {{year}} sind noch keine Klassen erfasst.</div></div>
     </sc-if>
@@ -80,9 +85,9 @@ a{color:inherit}
           <sc-for list="{{g.classes}}" as="c" hint-placeholder-count="1">
             <table style="width: 100%; table-layout: fixed; border: 1px solid var(--sk-border); border-radius: var(--sk-r); border-spacing: 0; background: var(--sk-surface)">
               <caption style="padding: 6px 0; text-align: left"><strong>{{c.name}}</strong> <span class="sk-muted">{{c.site}}</span> <span class="sk-muted sk-num">{{c.count}}</span></caption>
-              <thead><tr><th scope="col" style="padding: 8px 12px; text-align: left" class="sk-xs sk-muted">Name</th><th scope="col" style="padding: 8px 12px; text-align: left" class="sk-xs sk-muted">Vorname</th><th scope="col" style="padding: 8px 12px; text-align: left" class="sk-xs sk-muted">Coach</th></tr></thead>
+              <thead><tr><th scope="col" style="padding: 8px 12px; text-align: left" class="sk-xs sk-muted">Name</th><th scope="col" style="padding: 8px 12px; text-align: left" class="sk-xs sk-muted">Vorname</th><sc-if value="{{withCoach}}" hint-placeholder-val="{{ true }}"><th scope="col" style="padding: 8px 12px; text-align: left" class="sk-xs sk-muted">Coach</th></sc-if></tr></thead>
               <tbody><sc-for list="{{c.children}}" as="x" hint-placeholder-count="3"><tr>
-                <td style="padding: 8px 12px; border-top: 1px solid var(--sk-border)">{{x.last}}</td><td style="padding: 8px 12px; border-top: 1px solid var(--sk-border)">{{x.first}}</td><td style="padding: 8px 12px; border-top: 1px solid var(--sk-border)">{{x.coach}}</td></tr></sc-for></tbody>
+                <td style="padding: 8px 12px; border-top: 1px solid var(--sk-border)">{{x.last}}</td><td style="padding: 8px 12px; border-top: 1px solid var(--sk-border)">{{x.first}}</td><sc-if value="{{withCoach}}" hint-placeholder-val="{{ true }}"><td style="padding: 8px 12px; border-top: 1px solid var(--sk-border)">{{x.coach}}</td></sc-if></tr></sc-for></tbody>
             </table>
           </sc-for>
           <p class="sk-muted sk-num sk-m0">{{g.name}}: {{g.count}}</p>
@@ -94,15 +99,16 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"Liste","options":["Liste","niemand gefunden","Schuljahr ohne Klassen"],"section":"Seite"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1500}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"Liste","options":["Liste","niemand gefunden","Schuljahr ohne Klassen","in Vorbereitung","in Vorbereitung, ohne Coaches"],"section":"Seite"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1500}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { site: '', level: '', q: '', year: '2026/27', coach: false }; }
   renderVals() {
     const z = this.props.zustand ?? 'Liste';
     const st = this.state;
-    const year = z === 'Schuljahr ohne Klassen' ? '2027/28' : st.year;
+    const next = z.indexOf('in Vorbereitung') === 0;
+    const year = z === 'Schuljahr ohne Klassen' || next ? '2027/28' : st.year;
     const c = (level, name, site, coach, children) => children.map((n) => ({ level: level, name: name, site: site, first: n[0], last: n[1], coach: n[2] ?? coach }));
-    const all = year === '2027/28' ? [] : [].concat(
+    const all = year === '2027/28' && !next ? [] : [].concat(
       c('Kindergarten', 'Basisstufe', 'Spielhausen', 'Miriam Hofer', [['Ben', 'Aeschlimann'], ['Mia', 'Frei']]),
       c('Unterstufe', 'Basisstufe', 'Spielhausen', 'Miriam Hofer', [['Noel', 'Christen'], ['Max', 'Lauber']]),
       c('Mittelstufe', '3./4. Klasse', 'Spielhausen', 'Lukas Meier', [['Leo', 'Keller'], ['Mael', 'Wyss']]),
@@ -119,6 +125,7 @@ class Component extends DCLogic {
     }).filter((g) => g.n > 0);
     return Object.assign(this.look(), {
       hasSites: true, site: st.site, level: st.level, levels: levels, q: st.q, year: year, coach: st.coach, groups: groups,
+      prepared: next, early: next, withCoach: z !== 'in Vorbereitung, ohne Coaches',
       noClasses: all.length === 0, hasClasses: all.length > 0, isEmpty: found.length === 0, hasAny: found.length > 0, total: kids(found.length),
       count: q ? found.length + ' von ' + there.length + ' Kindern' : kids(there.length),
       setSite: (e) => { const s = e.target.value; this.setState({ site: s, level: !s || all.some((x) => x.site === s && x.level === st.level) ? st.level : '' }); },

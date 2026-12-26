@@ -115,5 +115,8 @@
   "persons.loadFailed": "Les personnes de référence n'ont pas pu être chargées. Merci de recharger la page.",
   "tab.emergencyList": "Liste d'urgence",
   "tab.diagnoses": "Diagnostics",
-  "tab.forms": "Formulaires"
+  "tab.forms": "Formulaires",
+  "prepared": "En préparation",
+  "classes.noClass": "Sans classe",
+  "coaches.quiet": "Cette année scolaire est en préparation. Si tu choisis un autre coach, cela ne vaut que pour la nouvelle année, et personne n’est informé."
 }

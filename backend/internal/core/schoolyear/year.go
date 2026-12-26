@@ -120,10 +120,10 @@ type Student struct {
 	FirstName, LastName string
 	BirthDate           *time.Time
 	// Today, at the end of the year before.
-	FromClassName, FromLevelName, FromCoachName string
-	ClassName, LevelName, CoachName             string
-	RuleClassName, RuleLevelName, RuleCoachName string
-	Guardians                                   int
+	FromClassName, FromLevelName, FromCoachID, FromCoachName string
+	ClassName, LevelName, CoachName                          string
+	RuleClassName, RuleLevelName, RuleCoachName              string
+	Guardians                                                int
 	// Who will be her guardian once she is enrolled (Entry.Guardian), "" for nobody named yet.
 	GuardianName, GuardianEmail string
 	// Hand is what stands by hand, also while she goes.
@@ -140,8 +140,7 @@ func Students(ctx context.Context, db Querier, yearID, studentID string) ([]Stud
 		       coalesce(y.coach_lost, ''), y.first_day, y.new_group, y.by_hand, y.rule_goes, y.rule_grade, coalesce(y.rule_class_id::text, ''),
 		       coalesce(y.rule_level_id::text, ''), coalesce(y.rule_coach::text, ''), y.version, y.changed,
 		       s.first_name, s.last_name, s.birth_date, coalesce(fc.name, ''), coalesce(fl.name, ''),
-		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM student_enrollments e JOIN users u ON u.user_id = coalesce(e.coach_user_id, fc.class_teacher_user_id)
-		                 WHERE e.student_id = y.student_id AND e.active_period @> year_base_day($1::uuid)), ''),
+		       coalesce(fo.user_id::text, ''), coalesce(fo.first_name || ' ' || fo.last_name, ''),
 		       coalesce(c.name, ''), coalesce(l.name, ''), coalesce(co.first_name || ' ' || co.last_name, ''),
 		       coalesce(rc.name, ''), coalesce(rl.name, ''), coalesce(ru.first_name || ' ' || ru.last_name, ''),
 		       (SELECT count(*) FROM student_guardians g WHERE g.student_id = y.student_id AND g.valid_period @> y.first_day)::int,
@@ -150,6 +149,8 @@ func Students(ctx context.Context, db Querier, yearID, studentID string) ([]Stud
 		       h.grade::integer, CASE WHEN h.class_set THEN coalesce(h.class_id::text, '') END, h.level_id::text, CASE WHEN h.coach_set THEN coalesce(h.coach_user_id::text, '') END
 		FROM year_enrolments($1::uuid, year_base_day($1::uuid)) y JOIN students s USING (student_id)
 		LEFT JOIN classes fc ON fc.class_id = y.from_class_id LEFT JOIN school_levels fl ON fl.level_id = y.from_level_id
+		LEFT JOIN users fo ON fo.user_id = (SELECT coalesce(e.coach_user_id, fc.class_teacher_user_id) FROM student_enrollments e
+		                                    WHERE e.student_id = y.student_id AND e.active_period @> year_base_day($1::uuid))
 		LEFT JOIN classes c ON c.class_id = y.class_id LEFT JOIN school_levels l ON l.level_id = y.level_id LEFT JOIN users co ON co.user_id = y.coach
 		LEFT JOIN classes rc ON rc.class_id = y.rule_class_id LEFT JOIN school_levels rl ON rl.level_id = y.rule_level_id LEFT JOIN users ru ON ru.user_id = y.rule_coach
 		LEFT JOIN year_student_choices h ON h.academic_year_id = $1::uuid AND h.student_id = y.student_id LEFT JOIN users sb ON sb.user_id = h.set_by
@@ -163,7 +164,7 @@ func Students(ctx context.Context, db Querier, yearID, studentID string) ([]Stud
 		c := &s.Child
 		err = r.Scan(&c.StudentID, &c.State, &c.FromClassID, &c.FromLevelID, &c.FromGrade, &c.Grade, &c.ClassID, &c.LevelID, &c.LevelByHand, &c.OwnCoachID, &c.CoachID,
 			&c.CoachLost, &c.FirstDay, &c.NewGroup, &c.ByHand, &c.RuleGoes, &c.RuleGrade, &c.RuleClassID, &c.RuleLevelID, &c.RuleCoachID, &c.Version, &c.Changed,
-			&s.FirstName, &s.LastName, &s.BirthDate, &s.FromClassName, &s.FromLevelName, &s.FromCoachName, &s.ClassName, &s.LevelName, &s.CoachName,
+			&s.FirstName, &s.LastName, &s.BirthDate, &s.FromClassName, &s.FromLevelName, &s.FromCoachID, &s.FromCoachName, &s.ClassName, &s.LevelName, &s.CoachName,
 			&s.RuleClassName, &s.RuleLevelName, &s.RuleCoachName, &s.Guardians, &s.GuardianName, &s.GuardianEmail, &s.SetByName, &s.SetAt,
 			&s.Hand.Grade, &s.Hand.ClassID, &s.Hand.LevelID, &s.Hand.CoachID)
 		return s, err

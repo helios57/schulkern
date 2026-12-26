@@ -2,14 +2,17 @@ package yearrpc_test
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/schoolyear/yearrpc"
@@ -81,6 +84,68 @@ func TestGetYearPreparation(t *testing.T) {
 	}
 	pool.Close()
 	if _, err := s.GetYearPreparation(ctx, &corev1.GetYearPreparationRequest{}); status.Code(err) != codes.Internal {
+		t.Errorf("without a database: %v", err)
+	}
+}
+
+// UJ-07.S34 (Go): the page reads the settings with what each last grade means, saves them over nobody else's, and the proposal follows at once.
+func TestYearSettings(t *testing.T) {
+	s := newSite(t)
+	admin := as(t, s.pool, seed.Karin)
+	read := func() *corev1.GetYearSettingsResponse {
+		t.Helper()
+		out, err := s.svc.GetYearSettings(admin, &corev1.GetYearSettingsRequest{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	first := read()
+	if len(first.Finish) != 13 || first.Finish[11] != 9 || first.Settings.LastGrade != 11 || first.Settings.CoachOnLevelChange != corev1.YearCoachRule_YEAR_COACH_RULE_KEEP {
+		t.Fatalf("%v", first)
+	}
+	told := 0
+	s.svc.Tells(func(context.Context, pgx.Tx, time.Time, string) error { told++; return nil })
+	next := &corev1.YearSettings{LastGrade: 8, CoachOnLevelChange: corev1.YearCoachRule_YEAR_COACH_RULE_OPEN, ReleaseWaitMinutes: 10}
+	save := func(now, opened *corev1.YearSettings) error {
+		_, err := s.svc.SaveYearSettings(admin, &corev1.SaveYearSettingsRequest{IdempotencyKey: key(), Settings: now, Opened: opened})
+		return err
+	}
+	if err := save(next, first.Settings); err != nil || told != 1 {
+		t.Fatalf("%v, told %d times", err, told)
+	}
+	out, err := s.svc.GetYearPreparation(admin, &corev1.GetYearPreparationRequest{})
+	if err != nil || out.Preparation.Finish != first.Finish[8] || !proto.Equal(read().Settings, next) {
+		t.Errorf("%d finish, want %d (%v)", out.GetPreparation().GetFinish(), first.Finish[8], err)
+	}
+	if err := save(first.Settings, first.Settings); !refused(err, codes.Aborted, "stale") {
+		t.Errorf("over another save: %v", err)
+	}
+	for field, bad := range map[string]*corev1.YearSettings{"last_grade": {LastGrade: 13, CoachOnLevelChange: 1}, "coach_on_level_change": {LastGrade: 8}, "release_wait_minutes": {LastGrade: 8, CoachOnLevelChange: 1, ReleaseWaitMinutes: 1441}} {
+		if err := save(bad, next); !refused(err, codes.InvalidArgument, field) {
+			t.Errorf("%s: %v", field, err)
+		}
+	}
+	if _, err := s.svc.SaveYearSettings(context.Background(), &corev1.SaveYearSettingsRequest{IdempotencyKey: key()}); err == nil {
+		t.Error("without a session")
+	}
+	// The pages of the team are told in the same transaction: when that fails, nothing is saved.
+	s.svc.Tells(func(context.Context, pgx.Tx, time.Time, string) error { return errors.New("down") })
+	if err := save(first.Settings, next); status.Code(err) != codes.Internal || !proto.Equal(read().Settings, next) {
+		t.Errorf("a save that tells nobody: %v", err)
+	}
+	s.svc.Tells(nil)
+	if _, err := s.pool.Exec(context.Background(), `DELETE FROM classes WHERE academic_year_id = (SELECT academic_year_id FROM academic_years WHERE name = '2027/28')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(context.Background(), `DELETE FROM academic_years WHERE name = '2027/28'`); err != nil {
+		t.Fatal(err)
+	}
+	if err := save(first.Settings, next); err != nil || len(read().Finish) != 0 {
+		t.Errorf("without a year in preparation: %v", err)
+	}
+	s.pool.Close()
+	if _, err := s.svc.GetYearSettings(admin, &corev1.GetYearSettingsRequest{}); status.Code(err) != codes.Internal {
 		t.Errorf("without a database: %v", err)
 	}
 }

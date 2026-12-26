@@ -41,6 +41,11 @@ service SchoolYearService {
   // Takes a class out of the new year once nobody is in it. NOT_FOUND for a year or a class that is none; FAILED_PRECONDITION class_used:<children>,
   // year_released; INVALID_ARGUMENT idempotency_key.
   rpc RemoveYearClass(RemoveYearClassRequest) returns (RemoveYearClassResponse);
+  // Reads the settings of the preparation and what each last grade would mean, for the school admin (PERMISSION_DENIED for the secretary).
+  rpc GetYearSettings(GetYearSettingsRequest) returns (GetYearSettingsResponse);
+  // Saves the settings of the preparation, for the school admin (PERMISSION_DENIED for the secretary); one audit row per setting that changes, and nobody
+  // is told. ABORTED stale; INVALID_ARGUMENT last_grade, coach_on_level_change, release_wait_minutes, idempotency_key.
+  rpc SaveYearSettings(SaveYearSettingsRequest) returns (SaveYearSettingsResponse);
   // Counts what a reset would take back and what stays, for the school admin (PERMISSION_DENIED for the secretary). NOT_FOUND for a year that is not
   // in preparation.
   rpc PreviewYearReset(PreviewYearResetRequest) returns (PreviewYearResetResponse);
@@ -96,7 +101,104 @@ message YearPreparation {
   int32 go = 15;
   // How many children stay in their grade.
   int32 repeat = 16;
+  // What is still open (Noch offen), in the order in which it matters. It prevents nothing.
+  repeated YearOpenPoint open = 17;
 }
+
+// What an open point is about (docs/architecture/SCHOOL-YEAR.md §4).
+enum YearOpenKind {
+  // Never sent.
+  YEAR_OPEN_KIND_UNSPECIFIED = 0;
+  // Children without a class: they are left out of the release.
+  YEAR_OPEN_KIND_NO_CLASS = 1;
+  // Children without a coach.
+  YEAR_OPEN_KIND_NO_COACH = 2;
+  // A class with more children than places; one point for each class.
+  YEAR_OPEN_KIND_CLASS_FULL = 3;
+  // Children whose grade no level holds.
+  YEAR_OPEN_KIND_NO_LEVEL = 4;
+  // Children who keep a level by hand of the current year.
+  YEAR_OPEN_KIND_LEVEL_KEPT = 5;
+  // Children for whom something stands by hand and whose current year changed since.
+  YEAR_OPEN_KIND_CHANGED = 6;
+  // Children who enter without a guardian or a date of birth.
+  YEAR_OPEN_KIND_INCOMPLETE = 7;
+  // A class teacher or a coach who leaves before the first day; one point for each person.
+  YEAR_OPEN_KIND_LEAVES = 8;
+  // A group that came up after the year was created and that nobody confirmed; one point for each group.
+  YEAR_OPEN_KIND_NEW_GROUP = 9;
+  // A group that the rule would send elsewhere now; one point for each group.
+  YEAR_OPEN_KIND_GROUP_DIFFERS = 10;
+}
+
+// Something that is still open before the release.
+message YearOpenPoint {
+  // Names the point as long as it is open.
+  string id = 1;
+  // What it is about.
+  YearOpenKind kind = 2;
+  // The children it is about (UUIDs).
+  repeated string student_ids = 3;
+  // The names of the children to say beside it: all of them, but of LEAVES only those who have the person as their coach.
+  repeated string names = 4;
+  // The classes it is about: the full one, those the person leads, or the one of today a group comes from.
+  repeated string class_names = 5;
+  // CLASS_FULL: how many places the class has.
+  int32 places = 6;
+  // LEAVES: who leaves.
+  string person_name = 7;
+  // The group: the grade it reaches.
+  int32 grade = 8;
+  // GROUP_DIFFERS: where the rule would send it now; empty for open.
+  string rule_class_name = 9;
+}
+
+// What happens to a coach of her own when a child changes the level.
+enum YearCoachRule {
+  // Never sent.
+  YEAR_COACH_RULE_UNSPECIFIED = 0;
+  // The coach stays.
+  YEAR_COACH_RULE_KEEP = 1;
+  // The class teacher of the new class, until somebody chooses.
+  YEAR_COACH_RULE_OPEN = 2;
+}
+
+// The settings of the preparation (REQ-CUST-GOV-063). They hold for the proposal at once and change nothing that stands by hand.
+message YearSettings {
+  // The last grade of the school, 0 to 12: whoever is in it or above finishes.
+  int32 last_grade = 1;
+  // The coach at a change of the level.
+  YearCoachRule coach_on_level_change = 2;
+  // Half-days and lunch are checked child by child every year.
+  bool check_weeks = 3;
+  // How long a release can be taken back, in minutes, 0 to 1440.
+  int32 release_wait_minutes = 4;
+}
+
+// Asks for the settings of the preparation.
+message GetYearSettingsRequest {}
+
+// The settings of the preparation.
+message GetYearSettingsResponse {
+  // The settings.
+  YearSettings settings = 1;
+  // How many children of the current year would finish with each last grade, from grade 0 to 12; empty while no year is in preparation. A child
+  // whose going or staying stands by hand is not counted.
+  repeated int32 finish = 2;
+}
+
+// Asks to save the settings of the preparation.
+message SaveYearSettingsRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // All settings.
+  YearSettings settings = 2;
+  // The settings the form was opened with; ABORTED stale when somebody else changed one since.
+  YearSettings opened = 3;
+}
+
+// The settings hold.
+message SaveYearSettingsResponse {}
 
 // Somebody who can be a class teacher or a coach.
 message YearPerson {

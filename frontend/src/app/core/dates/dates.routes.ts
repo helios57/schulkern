@@ -44,7 +44,7 @@ export const datesRoutes: Routes = [
         path: 'preview',
         canMatch: [adminOnly],
         canDeactivate: [mayLeave],
-        loadComponent: () => import('./preview.page').then((m) => m.DatesPreviewPage),
+        loadComponent: () => import('./part.page').then((m) => m.PartPage),
       },
       {
         path: 'letters',

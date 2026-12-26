@@ -82,6 +82,8 @@ func placesOfProto(list []*corev1.SchoolPlace) (out []Place) {
 	return out
 }
 
+func (early) Same(a, b proto.Message) bool { return proto.Equal(a, b) }
+
 func (early) About(state proto.Message) string {
 	x := state.(*corev1.SchoolDate)
 	first, _ := command.Day(x.GetFirstDay())

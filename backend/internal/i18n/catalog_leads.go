@@ -19,6 +19,10 @@ const (
 	NoticeToVisits             Key = "notice.to.visits"
 	NoticeToDates              Key = "notice.to.dates"
 	NoticeToDatesPreview       Key = "notice.to.dates_preview"
+	NoticeToClassList          Key = "notice.to.class_list"
+	NoticeToCoachList          Key = "notice.to.coach_list"
+	NoticeToEarlyClasses       Key = "notice.to.early_classes"
+	NoticeToEarlyCoaches       Key = "notice.to.early_coaches"
 	NoticeToFormChanges        Key = "notice.to.form_changes"
 	NoticeToFormChangesOf      Key = "notice.to.form_changes_of"
 	NoticeToForm               Key = "notice.to.form"
@@ -86,6 +90,10 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToVisits:             "Zu den Besuchen",
 			NoticeToDates:              "Zu den Terminen",
 			NoticeToDatesPreview:       "Zu den Terminen fürs Team",
+			NoticeToClassList:          "Zur Klassenliste",
+			NoticeToCoachList:          "Zur Liste der Coaches",
+			NoticeToEarlyClasses:       "Zu den Klassen fürs Team",
+			NoticeToEarlyCoaches:       "Zu den Coaches fürs Team",
 			NoticeToFormChanges:        "Zu den Änderungen der Familie",
 			NoticeToFormChangesOf:      "Zu den Änderungen für {student}",
 			NoticeToForm:               "Zum Formular",
@@ -149,6 +157,10 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToVisits:             "Vers les visites",
 			NoticeToDates:              "Vers les dates",
 			NoticeToDatesPreview:       "Vers les dates pour l'équipe",
+			NoticeToClassList:          "Vers la liste des classes",
+			NoticeToCoachList:          "Vers la liste des coachs",
+			NoticeToEarlyClasses:       "Vers les classes pour l'équipe",
+			NoticeToEarlyCoaches:       "Vers les coachs pour l'équipe",
 			NoticeToFormChanges:        "Vers les changements de la famille",
 			NoticeToFormChangesOf:      "Vers les changements pour {student}",
 			NoticeToForm:               "Vers le formulaire",
@@ -212,6 +224,10 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToVisits:             "Vai alle visite",
 			NoticeToDates:              "Vai alle date",
 			NoticeToDatesPreview:       "Alle date per il team",
+			NoticeToClassList:          "All'elenco delle classi",
+			NoticeToCoachList:          "All'elenco dei coach",
+			NoticeToEarlyClasses:       "Alle classi per il team",
+			NoticeToEarlyCoaches:       "Ai coach per il team",
 			NoticeToFormChanges:        "Vai alle modifiche della famiglia",
 			NoticeToFormChangesOf:      "Vai alle modifiche per {student}",
 			NoticeToForm:               "Vai al modulo",
@@ -275,6 +291,10 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToVisits:             "Go to the visits",
 			NoticeToDates:              "Go to the dates",
 			NoticeToDatesPreview:       "To the dates for the team",
+			NoticeToClassList:          "To the class list",
+			NoticeToCoachList:          "To the list of the coaches",
+			NoticeToEarlyClasses:       "To the classes for the team",
+			NoticeToEarlyCoaches:       "To the coaches for the team",
 			NoticeToFormChanges:        "Go to the changes of the family",
 			NoticeToFormChangesOf:      "Go to the changes for {student}",
 			NoticeToForm:               "Go to the form",

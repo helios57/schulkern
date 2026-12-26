@@ -16,6 +16,8 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/schoolyear"
+	"github.com/helios57/schulkern/backend/internal/core/yearparts"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 	"github.com/helios57/schulkern/backend/internal/pdf"
@@ -31,11 +33,14 @@ type Year struct {
 	Day      time.Time
 	// Running is the year that holds today, in the summer the one that ended last.
 	Running bool
+	// Prepared is the year in preparation, whose list is the proposal with what stands by hand.
+	Prepared bool `db:"-"`
 }
 
 // Years returns the school years the viewer may see, the newest first: the one answer for every list with a choice of the year. Every year the
-// school has entered counts, for whoever may read one of the lists at all (the coach list is open to all of them).
-func (r Reader) Years(ctx context.Context, db people.Querier, v Viewer) ([]Year, error) {
+// school has entered counts, for whoever may read one of the lists at all (the coach list is open to all of them). The year in preparation is one of them for
+// whoever has the part of it that the list is (REQ-CUST-GOV-062, -079).
+func (r Reader) Years(ctx context.Context, db people.Querier, v Viewer, part yearparts.Part) ([]Year, error) {
 	if !authz.Allow(authz.Subject{UserID: v.UserID, Roles: v.Roles}, authz.ActionCoachList) {
 		return nil, nil
 	}
@@ -59,7 +64,14 @@ func (r Reader) Years(ctx context.Context, db people.Querier, v Viewer) ([]Year,
 	if err != nil {
 		return nil, fmt.Errorf("lists: reading the school years: %w", err)
 	}
-	return out, nil
+	y, ok, err := schoolyear.InPreparation(ctx, db)
+	if err != nil || !ok {
+		return out, err
+	}
+	if has, err := r.has(ctx, db, v, part, y.ID); err != nil || !has {
+		return out, err
+	}
+	return slices.Insert(out, 0, Year{ID: y.ID, Name: y.Name, Day: y.First, Prepared: true}), nil
 }
 
 // yearDay is the day by which the running year is chosen and shown: today, or in the summer the last day of the school year that ended last. A year whose
@@ -109,8 +121,14 @@ func (r Reader) Classes(ctx context.Context, db people.Querier, v Viewer, y Year
 	for i, l := range levels {
 		place[l.ID] = i
 	}
+	open := func(s people.ListedStudent) int { // a child without a class, as only a year in preparation has one, comes last in her level
+		if s.ClassID == "" {
+			return 1
+		}
+		return 0
+	}
 	slices.SortStableFunc(seen.List, func(a, b people.ListedStudent) int {
-		return cmp.Or(cmp.Compare(place[a.LevelID], place[b.LevelID]), people.Naturally(a.ClassName, b.ClassName))
+		return cmp.Or(cmp.Compare(place[a.LevelID], place[b.LevelID]), cmp.Compare(open(a), open(b)), people.Naturally(a.ClassName, b.ClassName))
 	})
 	return seen, nil
 }
@@ -125,7 +143,7 @@ func (s *Service) GetClassList(req *corev1.GetClassListRequest, stream grpc.Serv
 	var list []people.ListedStudent
 	first := &corev1.GetClassListResponse{}
 	if err := s.read(ctx, func(tx pgx.Tx, r Reader) error {
-		years, err := r.Years(ctx, tx, viewer(p))
+		years, err := r.Years(ctx, tx, viewer(p), yearparts.Classes)
 		if err != nil {
 			return err
 		}
@@ -135,8 +153,14 @@ func (s *Service) GetClassList(req *corev1.GetClassListRequest, stream grpc.Serv
 		}
 		for _, x := range years {
 			first.Years = append(first.Years, &corev1.ListPlace{Id: x.ID, Name: x.Name})
+			if x.Prepared {
+				first.PreparedYearId = x.ID
+			}
 		}
 		first.YearId = y.ID
+		if first.CoachesHidden, err = r.hides(ctx, tx, viewer(p), y, yearparts.Coaches); err != nil {
+			return err
+		}
 		seen, err := r.Classes(ctx, tx, viewer(p), y)
 		if err != nil {
 			return err
@@ -188,7 +212,7 @@ func (s *Service) ExportClassListPdf(req *corev1.ExportClassListPdfRequest, stre
 		if what.Level, err = place(ctx, tx, "level", req.GetLevelId(), false); err != nil {
 			return nil, what, err
 		}
-		years, err := r.Years(ctx, tx, viewer(p))
+		years, err := r.Years(ctx, tx, viewer(p), yearparts.Classes)
 		if err != nil {
 			return nil, what, err
 		}
@@ -196,7 +220,12 @@ func (s *Service) ExportClassListPdf(req *corev1.ExportClassListPdfRequest, stre
 		if err != nil {
 			return nil, what, err
 		}
-		what.Year = y.Name
+		what.Year, what.prepared = y.Name, y.Prepared
+		hidden, err := r.hides(ctx, tx, viewer(p), y, yearparts.Coaches)
+		if err != nil {
+			return nil, what, err
+		}
+		what.Coach = what.Coach && !hidden
 		seen, err := r.Classes(ctx, tx, viewer(p), y)
 		if err != nil {
 			return nil, what, err
@@ -321,7 +350,7 @@ func (l Look) classes(groups []group, names map[string]string, byClass bool, wha
 		pages = append(pages, page)
 		y = pdf.PageHeight - pdf.Margin
 		if len(pages) == 1 {
-			line := []string{l.t(i18n.ListAsOf, map[string]string{"date": l.day()}), l.narrowed(what), l.count(what), what.search.Line(l.Locale)}
+			line := []string{l.asOf(what), l.narrowed(what), l.count(what), what.search.Line(l.Locale)}
 			y = l.titled(page, l.t(i18n.ListClassesTitle, map[string]string{"school": l.School.Name, "year": what.Year}),
 				strings.Join(slices.DeleteFunc(line, func(s string) bool { return s == "" }), " · "), lh)
 		}
@@ -333,6 +362,9 @@ func (l Look) classes(groups []group, names map[string]string, byClass bool, wha
 	inLevel := 0
 	for i, g := range groups {
 		head := g.class
+		if head == "" {
+			head = l.t(i18n.ListNoClass, nil)
+		}
 		if site := names[g.siteID]; site != "" {
 			head += " · " + site
 		}

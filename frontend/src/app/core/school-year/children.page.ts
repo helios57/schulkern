@@ -1,7 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import { ListYearStudentsResponse, YearStudent, YearStudentSave } from '../../../gen/schulkern/core/v1/school_year';
+import {
+  ListYearStudentsResponse,
+  YearOpenPoint,
+  YearStudent,
+  YearStudentSave,
+} from '../../../gen/schulkern/core/v1/school_year';
+import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
@@ -10,6 +16,7 @@ import { I18n, I18nKey } from '../i18n/i18n';
 import { PeopleSearch } from '../lists/people-search';
 import { ListSearch } from '../lists/search';
 import { checked, gradeLabel, value } from '../people/labels';
+import { SessionStore } from '../rpc/session.store';
 import {
   KEEP,
   NONE,
@@ -25,6 +32,7 @@ import {
   searched,
   stepped,
 } from './children';
+import { openTitle } from './open-points';
 import { SchoolYearApi } from './school-year.api';
 
 const SHOW_KEYS: Record<Show, I18nKey> = {
@@ -56,6 +64,8 @@ const untouched = (): Step => ({ classId: KEEP, coach: KEEP, stays: 'keep' });
 export class YearChildrenPage {
   protected readonly i18n = inject(I18n);
   protected readonly api = inject(SchoolYearApi);
+  private readonly session = inject(SessionStore);
+  protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
   protected readonly value = value;
   protected readonly checked = checked;
   protected readonly marks = marks;
@@ -77,8 +87,19 @@ export class YearChildrenPage {
   protected readonly saving = signal(false);
   protected readonly problem = signal('');
 
+  /** The open point that led here (UJ-07.S24): only its children are shown until she wants them all; null once it is settled. */
+  protected readonly pointId = signal('');
+  private readonly point = signal<YearOpenPoint | null>(null);
+  protected readonly pointTitle = computed(() => {
+    const p = this.point();
+    return p ? openTitle(this.i18n, p) : '';
+  });
+  private readonly here = computed(() => {
+    const all = this.data()?.students ?? [];
+    return this.pointId() ? all.filter((s) => this.point()?.studentIds.includes(s.studentId)) : all;
+  });
   /** Whom the two choices leave, and of them whom the search finds. */
-  protected readonly filtered = computed(() => filtered(this.data()?.students ?? [], this.className(), this.show()));
+  protected readonly filtered = computed(() => filtered(this.here(), this.className(), this.show()));
   protected readonly list = computed(() => this.search.find(this.filtered(), searched));
   /** Only what the list shows can be ticked, so a step never changes a child nobody sees. */
   protected readonly chosen = computed(() => this.list().filter((s) => this.picked().has(s.studentId)));
@@ -109,7 +130,9 @@ export class YearChildrenPage {
 
   constructor() {
     // The overview leads here with a filter of its own.
-    const asked = inject(ActivatedRoute).snapshot.queryParamMap.get('show');
+    const address = inject(ActivatedRoute).snapshot.queryParamMap;
+    const asked = address.get('show');
+    this.pointId.set(address.get('point') ?? '');
     if (SHOWS.includes(asked as Show)) this.show.set(asked as Show);
     effect(() => {
       this.api.changes();
@@ -215,8 +238,10 @@ export class YearChildrenPage {
   private async load(): Promise<void> {
     const mine = ++this.last;
     try {
-      const data = await this.api.students();
+      const id = this.pointId();
+      const [data, year] = await Promise.all([this.api.students(), id ? this.api.preparation() : undefined]);
       if (mine !== this.last) return; // a newer answer is on its way
+      this.point.set(year?.open.find((p) => p.id === id) ?? null);
       this.data.set(data);
       this.gone.set(false);
       this.failed.set(false);
