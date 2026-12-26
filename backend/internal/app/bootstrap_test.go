@@ -3,6 +3,11 @@ package app
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
+	"crypto/pbkdf2"
+	"crypto/sha256"
+	"encoding/base64"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -116,4 +121,87 @@ func TestBootstrapCommand_refusesAWrongSecret(t *testing.T) {
 	if err := pool.QueryRow(context.Background(), `SELECT to_regclass('bootstrap.versions') IS NOT NULL`).Scan(&exists); err != nil || exists {
 		t.Fatalf("a refused run wrote the record: %v, %v", exists, err)
 	}
+}
+
+// Two schools on one server: the Job of the second waits until the first has set the roles, which belong to the server.
+func TestBootstrapCommand_waitsForTheJobOfAnotherDatabase(t *testing.T) {
+	// Serial: it sets the server-wide role schulkern_app (roles belong to the PostgreSQL server, not to a clone).
+	ctx := context.Background()
+	first, second := testfx.NewEmpty(t), testfx.NewEmpty(t)
+	c := second.Config().ConnConfig
+	env := map[string]string{"SCHULKERN_BOOTSTRAP_DB_URL": superDSN(second), "SCHULKERN_DB_URL": dsnFor(c, AppRole, testAppPassword)}
+
+	tx, err := first.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := bootstrapRoles(ctx, tx, bootstrapTarget{database: first.Config().ConnConfig.Database, appPassword: testAppPassword}); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := bootstrapRun(t, env)
+		done <- err
+	}()
+	testfx.Eventually(t, "the second Job waits for the first", func() bool {
+		var waits bool
+		err := first.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname = $1 AND wait_event_type = 'Lock')`, c.Database).Scan(&waits)
+		return err == nil && waits
+	})
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Fatalf("the Job of the second database: %v", err)
+	}
+}
+
+// The password of the Secret changed: the next run applies it. Rolled back, because the other tests of this server sign in with the usual one.
+func TestBootstrapRoles_aChangedPasswordApplies(t *testing.T) {
+	// Serial: it locks the server-wide role schulkern_app (roles belong to the PostgreSQL server, not to a clone).
+	ctx := context.Background()
+	pool := testfx.NewEmpty(t)
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	for _, password := range []string{testAppPassword, testAppPassword + "-neu"} {
+		if err := bootstrapRoles(ctx, tx, bootstrapTarget{database: pool.Config().ConnConfig.Database, appPassword: password}); err != nil {
+			t.Fatal(err)
+		}
+		var verifier string
+		if err := tx.QueryRow(ctx, `SELECT rolpassword FROM pg_authid WHERE rolname = $1`, AppRole).Scan(&verifier); err != nil {
+			t.Fatal(err)
+		}
+		if !scramMatches(t, verifier, password) {
+			t.Errorf("the role does not have the password %q", password)
+		}
+	}
+}
+
+// scramMatches checks a password against what PostgreSQL stores: SCRAM-SHA-256$<rounds>:<salt>$<StoredKey>:<ServerKey>.
+func scramMatches(t *testing.T, verifier, password string) bool {
+	t.Helper()
+	parts := strings.FieldsFunc(verifier, func(r rune) bool { return r == '$' || r == ':' })
+	if len(parts) != 5 || parts[0] != "SCRAM-SHA-256" {
+		t.Fatalf("no SCRAM verifier of five parts: %d", len(parts))
+	}
+	rounds, err := strconv.Atoi(parts[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	salt, err := base64.StdEncoding.DecodeString(parts[2])
+	if err != nil {
+		t.Fatal(err)
+	}
+	salted, err := pbkdf2.Key(sha256.New, password, salt, rounds, sha256.Size)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mac := hmac.New(sha256.New, salted)
+	mac.Write([]byte("Client Key"))
+	stored := sha256.Sum256(mac.Sum(nil))
+	return base64.StdEncoding.EncodeToString(stored[:]) == parts[3]
 }

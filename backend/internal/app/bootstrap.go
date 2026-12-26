@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/accesslog"
@@ -163,6 +164,11 @@ func bootstrapRoles(ctx context.Context, tx pgx.Tx, target bootstrapTarget) erro
 		}
 		password = "'" + escaped + "'"
 	}
+	// Roles belong to the server and an advisory lock to one database, so the Jobs of two databases of one server wait for each other here,
+	// before the role is looked for: without it the second one fails ("already exists", "tuple concurrently updated").
+	if _, err := tx.Exec(ctx, `LOCK TABLE pg_catalog.pg_authid IN SHARE ROW EXCLUSIVE MODE`); err != nil {
+		return err
+	}
 	app := pgx.Identifier{AppRole}.Sanitize()
 	var exists bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = $1)`, AppRole).Scan(&exists); err != nil {
@@ -174,7 +180,12 @@ func bootstrapRoles(ctx context.Context, tx pgx.Tx, target bootstrapTarget) erro
 		verb = "ALTER"
 	}
 	if _, err := tx.Exec(ctx, verb+" ROLE "+app+" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD "+password); err != nil {
-		return errors.New("creating the role " + AppRole + " failed")
+		// Only the code of the error: the statement holds the password.
+		code := "no answer"
+		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
+			code = "SQLSTATE " + pgErr.Code
+		}
+		return errors.New("creating the role " + AppRole + " failed (" + code + ")")
 	}
 	if _, err := tx.Exec(ctx, `
 		DO $$BEGIN

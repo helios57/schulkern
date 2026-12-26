@@ -961,19 +961,19 @@ func TestBackupAndRestore_asTheAppRoleIntoANewDatabase(t *testing.T) {
 	if again := schulkern(t, bin, restored, "restore", "--by", "Reto Keller"); again.code != 1 || !strings.Contains(again.stderr, "the database is not new") {
 		t.Fatalf("restore into a used database: %d\n%s", again.code, again.output())
 	}
-	// Bootstrap again (before the start): the owner stays the app's; a changed password applies.
+	// Bootstrap again (before the start): the owner stays the app's, and the password of the Secret is set anew (a new salt). That a changed
+	// one applies is TestBootstrapRoles_aChangedPasswordApplies: here it would lock out the tests that run beside this one.
 	before := verifier(to)
-	if out := bootstrap(to, appPassword+"-neu"); !strings.Contains(out.stdout, "version 2 is current; the roles are in place.") {
+	if out := bootstrap(to, appPassword); !strings.Contains(out.stdout, "version 2 is current; the roles are in place.") {
 		t.Fatalf("bootstrap on the restored database: %q", out.stdout)
 	}
 	if after := verifier(to); after == before || after == "" {
-		t.Fatal("the changed app password was not applied")
+		t.Fatal("the app password was not set again")
 	}
 	var owner string
 	if err := to.QueryRow(ctx, `SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname = current_database()`).Scan(&owner); err != nil || owner != app.AppRole {
 		t.Fatalf("owner of the restored database: %q, %v", owner, err)
 	}
-	bootstrap(to, appPassword) // the other tests of this server use this password
 
 	s := runServer(t, bin, restored)
 	if n := count(t, to, `SELECT count(*) FROM users WHERE email = $1`, admin); n != 1 {
