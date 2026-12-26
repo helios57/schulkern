@@ -235,6 +235,7 @@ func TestTickets_databaseErrorsAreNotRefusals(t *testing.T) {
 // activation race over 20 rounds; afterwards no session that is not full holds or opens
 // a socket.
 func TestTickets_noTicketSurvivesTheActivationOfASecondFactor(t *testing.T) {
+	t.Parallel() // the two long races of this package, beside each other
 	f := setup(t)
 	ctx := context.Background()
 	p := seed.Mirjam
@@ -352,6 +353,7 @@ func TestTickets_redeemRefusesASessionThatNeedsItsSecondFactor(t *testing.T) {
 // waits on the other's session or ticket rows in the opposite order (40P01). Either order is fine for
 // the outcome: the sign-out commits, or it asks for the code the activation just made necessary.
 func TestTickets_endAllSessionsAndTheActivationDoNotDeadlock(t *testing.T) {
+	t.Parallel() // the two long races of this package, beside each other
 	f := setup(t)
 	ctx := context.Background()
 	p := seed.Mirjam
