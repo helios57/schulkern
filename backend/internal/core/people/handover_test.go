@@ -2,6 +2,7 @@ package people_test
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"slices"
@@ -146,6 +147,10 @@ func TestHandOver(t *testing.T) {
 	x.deputy(x.petra, x.lukas, "[2027-02-01,2027-02-10)")  // she cannot stand in for herself
 	x.deputy(x.lukas, simon, "[2027-01-12,2027-02-10)")    // his own
 	x.deputy(andrea, x.lukas, "[2027-01-12,2027-02-10)")   // stale: Andrea is no teacher
+	// Miriam's families know of him since the 13th.
+	x.exec(`INSERT INTO coach_deputy_told (deputy_id, student_id, told_user_id, first_day, last_day)
+		SELECT d.deputy_id, e.student_id, d.deputy_user_id, lower(d.period), upper(d.period) - 1 FROM coach_deputies d JOIN student_enrollments e ON e.active_period && d.period JOIN classes c USING (class_id)
+		WHERE d.coach_user_id = $1::uuid AND coalesce(e.coach_user_id, c.class_teacher_user_id) = $1::uuid`, x.miriam)
 	want := x.holds()
 	if !strings.HasPrefix(want, "classes=1 coachees=10 deputies=3") {
 		t.Fatalf("he holds %s", want)
@@ -178,6 +183,19 @@ func TestHandOver(t *testing.T) {
 		if got := x.count(`SELECT count(*) FROM notifications WHERE user_id = $1::uuid AND kind = $2`, who, notify.KindCoachDeputy); got != n {
 			t.Errorf("%s read of %d deputies, want %d", who, got, n)
 		}
+	}
+	// Each of these families reads once that Petra stands in now, and never that nobody does any more.
+	for _, id := range x.ids(`SELECT DISTINCT student_id::text FROM coach_deputy_told t JOIN coach_deputies d USING (deputy_id) WHERE d.coach_user_id = $1::uuid`, x.miriam) {
+		for _, raw := range x.ids(`SELECT encode(payload, 'hex') FROM notifications WHERE kind = $1 AND subject_id = $2::uuid`, notify.KindCoachDeputyFamily, id) {
+			b, _ := hex.DecodeString(raw)
+			if p, err := notify.ParseParams(b); err != nil || p.Subject != "Petra Lang" || p.After != "2027-01-16|2027-01-29" || p.Before != "" {
+				t.Errorf("a family of Miriam's reads %+v, %v", p, err)
+			}
+		}
+	}
+	if n, of := x.count(`SELECT count(DISTINCT subject_id) FROM notifications n WHERE kind = $1 AND EXISTS (SELECT 1 FROM coach_deputy_told t WHERE t.student_id = n.subject_id)`, notify.KindCoachDeputyFamily),
+		x.count(`SELECT count(DISTINCT student_id) FROM coach_deputy_told`); n == 0 || n != of {
+		t.Errorf("%d of %d families of Miriam's read of Petra", n, of)
 	}
 	if n := x.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'COACH_DEPUTY_SET'`); n != 4 {
 		t.Errorf("%d deputies in the trail", n)

@@ -545,7 +545,7 @@ func toldOf(ctx context.Context, db Querier, today time.Time, coach string) ([]t
 
 // tellDeputyFamilies tells the family of a coachee (herself with a login and her guardians with custody or academic view) what she does not know yet after an
 // appointment was entered, changed or ended: who stands in, when changed is told to families (tell) and covers the child; else what no longer is as she
-// was told. That is the end only when nobody stands in for the child any more, and the new days when the one she knows of stands in for a shorter time and
+// was told. That is the end only when nobody stands in for the child any more (or that the deputy does not come, before her first day), and the new days when the one she knows of stands in for a shorter time and
 // nobody goes on after her. While somebody else goes on, the family hears nothing. known is toldOf from before the change.
 func tellDeputyFamilies(ctx context.Context, db TxDB, today time.Time, batch *notify.Batch, coachName string, known []told, changed Deputy, tell bool) error {
 	if !tell && len(known) == 0 {
@@ -585,20 +585,24 @@ func tellDeputyFamilies(ctx context.Context, db TxDB, today time.Time, batch *no
 				say = append(say, p)
 			}
 			keep = append(keep, told{DeputyID: changed.ID, StudentID: id, UserID: changed.UserID, Name: changed.Name, First: changed.First, Last: changed.Last})
-			// What she knew before holds until the day before.
-			of[id] = slices.DeleteFunc(of[id], func(k told) bool {
-				return k.DeputyID == changed.ID || !k.First.Before(changed.First) && !k.Last.After(changed.Last)
-			})
+			// The new word takes the place of what she knew of these days: what is left is the time before, and nothing when that is over.
 			for i := range of[id] {
 				if k := &of[id][i]; k.First.Before(changed.First) && !k.Last.Before(changed.First) {
 					k.Last = changed.First.AddDate(0, 0, -1)
 				}
 			}
+			of[id] = slices.DeleteFunc(of[id], func(k told) bool {
+				return k.DeputyID == changed.ID || k.Last.Before(today) || !k.First.Before(changed.First) && !k.First.After(changed.Last)
+			})
 		}
 		for _, k := range of[id] {
 			left, still, over := k.left(now, today)
 			if over {
-				say = append(say, notify.Params{Subject: k.Name, Message: coachName})
+				p := notify.Params{Subject: k.Name, Message: coachName}
+				if k.First.After(today) { // she never began, and who is responsible today stays
+					p.Before = periodText(k.First, k.Last)
+				}
+				say = append(say, p)
 				continue
 			}
 			if !still {
@@ -672,7 +676,7 @@ func keepTold(ctx context.Context, db TxDB, today time.Time, coach, student stri
 	for _, k := range keep {
 		if _, err := db.Exec(ctx, `
 			INSERT INTO coach_deputy_told (deputy_id, student_id, told_user_id, first_day, last_day) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::date, $5::date)
-			ON CONFLICT (deputy_id, student_id) DO UPDATE SET told_user_id = excluded.told_user_id, first_day = excluded.first_day, last_day = excluded.last_day`,
+			ON CONFLICT (deputy_id, student_id, first_day) DO UPDATE SET told_user_id = excluded.told_user_id, last_day = excluded.last_day`,
 			k.DeputyID, student, k.UserID, k.First.Format(time.DateOnly), k.Last.Format(time.DateOnly)); err != nil {
 			return fmt.Errorf("people: writing who knows of the deputy: %w", err)
 		}

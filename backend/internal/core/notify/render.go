@@ -179,6 +179,9 @@ func renderDeputy(l i18n.Locale, v View) Text {
 		}
 	}
 	switch {
+	case p.After == "" && p.Before != "":
+		args["from"], args["to"] = DeputyDays(p.Before)
+		t.What = i18n.T(l, i18n.NoticeDeputyOff, args)
 	case p.After == "":
 		t.What = i18n.T(l, i18n.NoticeDeputyRemoved, args)
 	case p.Before == "":

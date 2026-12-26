@@ -22,7 +22,7 @@ CREATE TABLE coach_deputy_told (
     told_user_id uuid NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
     first_day    date NOT NULL,
     last_day     date NOT NULL CHECK (last_day >= first_day),
-    PRIMARY KEY (deputy_id, student_id)
+    PRIMARY KEY (deputy_id, student_id, first_day)
 );
 CREATE INDEX coach_deputy_told_student_idx ON coach_deputy_told (student_id);
 COMMENT ON TABLE coach_deputy_told IS 'retention: OPERATIONAL';

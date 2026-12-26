@@ -34,6 +34,7 @@ func TestRenderDeputy(t *testing.T) {
 			"Die Stellvertretung von Petra Lang für Lukas Meier gilt neu vom 30.12.2026 bis 06.01.2027 (bisher 28.12.2026 bis 08.01.2027)."},
 		{text(KindCoachDeputyFamily, nora, Params{Subject: "Petra Lang", Message: "Lukas Meier"}),
 			"Die Stellvertretung von Petra Lang für Lukas Meier ist beendet. Coach ist wieder Lukas Meier."},
+		{text(KindCoachDeputyFamily, nora, changed("2026-11-02|2026-11-13", "")), "Die Stellvertretung von Petra Lang für Lukas Meier vom 02.11. bis 13.11.2026 findet nicht statt."},
 	} {
 		if c.got != c.want {
 			t.Fatalf("%d: got %q, want %q", i, c.got, c.want)

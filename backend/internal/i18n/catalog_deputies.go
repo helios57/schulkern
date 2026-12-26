@@ -17,6 +17,8 @@ const (
 	NoticeDeputyChangedOwn    Key = "notice.deputy_changed_own"
 	// NoticeDeputyRemoved: the deputy was removed; the coach is the only one again.
 	NoticeDeputyRemoved Key = "notice.deputy_removed"
+	// NoticeDeputyOff: a family reads that the deputy it was told of does not come.
+	NoticeDeputyOff Key = "notice.deputy_off"
 	// NoticeDeputySome and NoticeDeputyOne follow a text for the staff: it holds for {n} coachees, not for all.
 	NoticeDeputySome Key = "notice.deputy_some"
 	NoticeDeputyOne  Key = "notice.deputy_one"
@@ -45,6 +47,7 @@ var deputyCatalogs = map[Locale]map[Key]string{
 		NoticeDeputyChangedFamily: "Die Stellvertretung von {deputy} für {coach} als Coach von {student} gilt neu vom {from} bis {to} ({before}).",
 		NoticeDeputyChangedOwn:    "Die Stellvertretung von {deputy} für {coach} als deinen Coach gilt neu vom {from} bis {to} ({before}).",
 		NoticeDeputyRemoved:       "Die Stellvertretung von {deputy} für {coach} ist beendet. Coach ist wieder {coach}.",
+		NoticeDeputyOff:           "Die Stellvertretung von {deputy} für {coach} vom {from} bis {to} findet nicht statt.",
 		NoticeDeputySome:          "Sie gilt für {n} Coachees.",
 		NoticeDeputyOne:           "Sie gilt für einen Coachee.",
 		NoticeDeputyWasUntil:      "bisher bis {to}",
@@ -60,6 +63,7 @@ var deputyCatalogs = map[Locale]map[Key]string{
 		NoticeDeputyChangedFamily: "Le remplacement de {coach}, coach de {student}, par {deputy} vaut désormais du {from} au {to} ({before}).",
 		NoticeDeputyChangedOwn:    "Le remplacement de {coach}, ton coach, par {deputy} vaut désormais du {from} au {to} ({before}).",
 		NoticeDeputyRemoved:       "Le remplacement de {coach} par {deputy} est terminé. Le coach est de nouveau {coach}.",
+		NoticeDeputyOff:           "Le remplacement de {coach} par {deputy} du {from} au {to} n'aura pas lieu.",
 		NoticeDeputySome:          "Il vaut pour {n} coachees.",
 		NoticeDeputyOne:           "Il vaut pour un seul coachee.",
 		NoticeDeputyWasUntil:      "jusqu'ici jusqu'au {to}",
@@ -75,6 +79,7 @@ var deputyCatalogs = map[Locale]map[Key]string{
 		NoticeDeputyChangedFamily: "La supplenza di {deputy} per {coach}, coach di {student}, vale ora dal {from} al {to} ({before}).",
 		NoticeDeputyChangedOwn:    "La supplenza di {deputy} per {coach}, il tuo coach, vale ora dal {from} al {to} ({before}).",
 		NoticeDeputyRemoved:       "La supplenza di {deputy} per {coach} è terminata. Il coach è di nuovo {coach}.",
+		NoticeDeputyOff:           "La supplenza di {deputy} per {coach} dal {from} al {to} non avrà luogo.",
 		NoticeDeputySome:          "Vale per {n} coachee.",
 		NoticeDeputyOne:           "Vale per un solo coachee.",
 		NoticeDeputyWasUntil:      "finora fino al {to}",
@@ -90,6 +95,7 @@ var deputyCatalogs = map[Locale]map[Key]string{
 		NoticeDeputyChangedFamily: "{deputy} now stands in for {coach} as coach of {student} from {from} to {to} ({before}).",
 		NoticeDeputyChangedOwn:    "{deputy} now stands in for {coach}, your coach, from {from} to {to} ({before}).",
 		NoticeDeputyRemoved:       "{deputy} no longer stands in for {coach}. {coach} is the coach again.",
+		NoticeDeputyOff:           "{deputy} will not stand in for {coach} from {from} to {to}.",
 		NoticeDeputySome:          "This holds for {n} coachees.",
 		NoticeDeputyOne:           "This holds for one coachee.",
 		NoticeDeputyWasUntil:      "until now to {to}",

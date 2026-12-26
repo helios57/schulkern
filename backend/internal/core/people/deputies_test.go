@@ -744,35 +744,7 @@ func TestCoachDeputy_familiesHearOfTheEndOnce(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	// heard is what the family of a child reads since the last look: "Petra Lang from" or "Petra Lang ends".
-	seen := map[string]int{}
-	heard := func(child string) string {
-		t.Helper()
-		var out []string
-		all := s.ids(`SELECT encode(payload, 'hex') FROM notifications n JOIN guardians g USING (user_id) JOIN student_guardians sg USING (guardian_id)
-			WHERE n.kind = $1 AND n.subject_id = $2::uuid AND sg.student_id = $2::uuid AND g.guardian_id = (SELECT guardian_id FROM student_guardians WHERE student_id = $2::uuid AND custody ORDER BY guardian_id LIMIT 1)
-			ORDER BY n.created_at, n.notification_id`, notify.KindCoachDeputyFamily, child)
-		for _, x := range all[seen[child]:] {
-			b, err := hex.DecodeString(x)
-			if err != nil {
-				t.Fatal(err)
-			}
-			p, err := notify.ParseParams(b)
-			if err != nil {
-				t.Fatal(err)
-			}
-			switch _, last, _ := strings.Cut(p.After, "|"); {
-			case p.After == "":
-				out = append(out, p.Subject+" ends")
-			case p.Before != "":
-				out = append(out, p.Subject+" until "+last)
-			default:
-				out = append(out, p.Subject+" from")
-			}
-		}
-		seen[child] = len(all)
-		return strings.Join(out, ", ")
-	}
+	heard := s.familyReads()
 	want := func(what, ofLeo, ofMael string) {
 		t.Helper()
 		if l, m := heard(leo), heard(mael); l != ofLeo || m != ofMael {
@@ -799,9 +771,9 @@ func TestCoachDeputy_familiesHearOfTheEndOnce(t *testing.T) {
 	id = set("", petra, true, leo, mael)
 	want("two of them", "Petra Lang from", "Petra Lang from")
 	id = set(id, petra, false, mael)
-	want("Leo goes out of it, Mael stays without the tick", "Petra Lang ends", "")
+	want("Leo goes out of it, Mael stays without the tick", "Petra Lang does not come", "")
 	end(id)
-	want("the end for Mael", "", "Petra Lang ends")
+	want("the end for Mael", "", "Petra Lang does not come")
 
 	end(set("", petra, false))
 	want("never told", "", "")
@@ -843,4 +815,145 @@ func TestCoachDeputy_familiesHearOfTheEndOnce(t *testing.T) {
 	s.clock.Set(time.Date(2027, 2, 11, 9, 0, 0, 0, clock.Zurich))
 	end(simons)
 	want("his end, when hers is over", "", "Petra Lang ends")
+}
+
+// familyReads answers, for a child, what her family read about deputies since the last look: "Petra Lang from", "Petra Lang until 2026-11-10", "Petra Lang ends"
+// (she stood in, and the coach is the coach again) or "Petra Lang does not come" (she never began).
+func (s *site) familyReads() func(child string) string {
+	seen := map[string]int{}
+	return func(child string) string {
+		s.t.Helper()
+		var out []string
+		all := s.ids(`SELECT encode(payload, 'hex') FROM notifications n JOIN guardians g USING (user_id) JOIN student_guardians sg USING (guardian_id)
+			WHERE n.kind = $1 AND n.subject_id = $2::uuid AND sg.student_id = $2::uuid AND g.guardian_id = (SELECT guardian_id FROM student_guardians WHERE student_id = $2::uuid AND custody ORDER BY guardian_id LIMIT 1)
+			ORDER BY n.created_at, n.notification_id`, notify.KindCoachDeputyFamily, child)
+		for _, x := range all[seen[child]:] {
+			b, err := hex.DecodeString(x)
+			if err != nil {
+				s.t.Fatal(err)
+			}
+			p, err := notify.ParseParams(b)
+			if err != nil {
+				s.t.Fatal(err)
+			}
+			switch _, last, _ := strings.Cut(p.After, "|"); {
+			case p.After == "" && p.Before != "":
+				out = append(out, p.Subject+" does not come")
+			case p.After == "":
+				out = append(out, p.Subject+" ends")
+			case p.Before != "":
+				out = append(out, p.Subject+" until "+last)
+			default:
+				out = append(out, p.Subject+" from")
+			}
+		}
+		seen[child] = len(all)
+		return strings.Join(out, ", ")
+	}
+}
+
+// What each family reads after every way to change a deputy: hand over today, later or for a shorter time, shorten, lengthen or end; with the tick, without it or
+// with the tick set later; for all coachees or for single ones. Petra stands in from the 3rd to the 20th; it is the 5th. She reads "ends" only when the coach is
+// the coach again today, and nothing about whoever she was not told of.
+func TestCoachDeputy_whatEachFamilyReads(t *testing.T) {
+	s := newSite(t)
+	lukas, petra, simon := s.user("Lukas", "Meier"), s.user("Petra", "Lang"), s.user("Simon", "Hunziker")
+	leo := s.ids(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)[0]
+	mael := s.ids(`SELECT student_id::text FROM students WHERE first_name = 'Mael' AND last_name = 'Wyss'`)[0]
+	own, n := s.asTeacher(lukas), 0
+	const (
+		tick, quiet = true, false
+		P, S        = "Petra Lang", "Simon Hunziker"
+		from, ends  = " from", " ends"
+		until9      = " until 2026-11-09"
+		until10     = " until 2026-11-10"
+		off         = " does not come"
+	)
+	all, onlyLeo, onlyMael := []string(nil), []string{leo}, []string{mael}
+	// A step on a day of November: deputy "" ends the appointment. It changes the last one; a day below 0 ends the first one.
+	type step struct {
+		on          int
+		deputy      string
+		first, last int
+		tell        bool
+		who         []string
+		leo, mael   string
+	}
+	begin := step{3, petra, 3, 20, tick, all, P + from, P + from}
+	beginQuiet := step{3, petra, 3, 20, quiet, all, "", ""}
+	beginLeo := step{3, petra, 3, 20, tick, onlyLeo, P + from, ""}
+	later := step{3, petra, 10, 20, tick, all, P + from, P + from}
+	for name, steps := range map[string][]step{
+		"today, tick":                           {begin, {5, simon, 5, 20, tick, all, S + from, S + from}, {on: 9, leo: S + ends, mael: S + ends}},
+		"today, no tick":                        {begin, {5, simon, 5, 20, quiet, all, "", ""}, {on: 9, leo: P + ends, mael: P + ends}},
+		"today, tick two days later":            {begin, {5, simon, 5, 20, quiet, all, "", ""}, {7, simon, 5, 20, tick, all, S + from, S + from}, {on: 9, leo: S + ends, mael: S + ends}},
+		"today, tick, Mael alone":               {begin, {5, simon, 5, 20, tick, onlyMael, P + ends, S + from}, {on: 9, mael: S + ends}},
+		"today, no tick, Mael alone":            {begin, {5, simon, 5, 20, quiet, onlyMael, P + ends, ""}, {7, simon, 5, 20, tick, onlyMael, "", S + from}},
+		"today, tick, from Leo to all":          {beginLeo, {5, simon, 5, 20, tick, all, S + from, S + from}},
+		"today, no tick, from Leo to all":       {beginLeo, {5, simon, 5, 20, quiet, all, "", ""}, {on: 9, leo: P + ends}},
+		"today, tick, from Leo to Mael":         {beginLeo, {5, simon, 5, 20, tick, onlyMael, P + ends, S + from}},
+		"today and shorter, tick":               {begin, {5, simon, 5, 10, tick, all, S + from, S + from}, {on: 9, leo: S + ends, mael: S + ends}},
+		"today and shorter, no tick":            {begin, {5, simon, 5, 10, quiet, all, "", ""}, {7, simon, 5, 10, tick, all, S + from, S + from}},
+		"today, nobody was told, tick":          {beginQuiet, {5, simon, 5, 20, tick, all, S + from, S + from}},
+		"today, nobody was told, no tick":       {beginQuiet, {5, simon, 5, 20, quiet, all, "", ""}, {on: 9}},
+		"later, tick, and he does not come":     {begin, {5, simon, 10, 20, tick, all, S + from, S + from}, {on: 6, leo: S + off, mael: S + off}},
+		"later, tick, and he ends":              {begin, {5, simon, 10, 20, tick, all, S + from, S + from}, {on: 12, leo: S + ends, mael: S + ends}},
+		"later, no tick, and he does not come":  {begin, {5, simon, 10, 20, quiet, all, "", ""}, {on: 6, leo: P + until9, mael: P + until9}},
+		"later, no tick, and he ends":           {begin, {5, simon, 10, 20, quiet, all, "", ""}, {on: 12, leo: P + ends, mael: P + ends}},
+		"later, tick before his first day":      {begin, {5, simon, 10, 20, quiet, all, "", ""}, {6, simon, 10, 20, tick, all, S + from, S + from}},
+		"later, tick after his first day":       {begin, {5, simon, 10, 20, quiet, all, "", ""}, {12, simon, 10, 20, tick, all, S + from, S + from}},
+		"later, tick, Mael alone":               {begin, {5, simon, 10, 20, tick, onlyMael, P + until9, S + from}},
+		"later, no tick, Mael alone":            {begin, {5, simon, 10, 20, quiet, onlyMael, P + until9, ""}, {12, simon, 10, 20, tick, onlyMael, "", S + from}},
+		"later, tick, from Leo to all":          {beginLeo, {5, simon, 10, 20, tick, all, S + from, S + from}},
+		"after her last day, tick":              {begin, {5, simon, 25, 28, tick, all, S + from, S + from}, {on: 6, leo: S + off, mael: S + off}},
+		"after her last day, no tick":           {begin, {5, simon, 25, 28, quiet, all, "", ""}, {on: 6}},
+		"not begun, on the same days, tick":     {later, {5, simon, 10, 20, tick, all, S + from, S + from}},
+		"not begun, on the same days, no tick":  {later, {5, simon, 10, 20, quiet, all, "", ""}, {on: 6, leo: P + off, mael: P + off}},
+		"not begun, for Mael alone, tick":       {later, {5, simon, 12, 20, tick, onlyMael, P + off, S + from}},
+		"shorter, tick":                         {begin, {5, petra, 3, 10, tick, all, P + until10, P + until10}},
+		"shorter, no tick":                      {begin, {5, petra, 3, 10, quiet, all, P + until10, P + until10}, {6, petra, 3, 10, tick, all, "", ""}},
+		"shorter, tick, Mael alone":             {begin, {5, petra, 3, 10, tick, onlyMael, P + ends, P + until10}},
+		"shorter, no tick, Mael alone":          {begin, {5, petra, 3, 10, quiet, onlyMael, P + ends, P + until10}},
+		"shorter, nobody was told, no tick":     {beginQuiet, {5, petra, 3, 10, quiet, all, "", ""}},
+		"longer, no tick, then tick":            {begin, {5, petra, 3, 25, quiet, all, "", ""}, {6, petra, 3, 25, tick, all, P + " until 2026-11-25", P + " until 2026-11-25"}},
+		"the same days, tick later":             {beginQuiet, {5, petra, 3, 20, tick, all, P + from, P + from}},
+		"ended":                                 {begin, {on: 5, leo: P + ends, mael: P + ends}},
+		"ended, Leo alone":                      {beginLeo, {on: 5, leo: P + ends}},
+		"ended, nobody was told":                {beginQuiet, {on: 5}},
+		"ended before the first day":            {later, {on: 5, leo: P + off, mael: P + off}},
+		"twice today, tick and tick":            {begin, {5, simon, 5, 20, tick, all, S + from, S + from}, {7, petra, 7, 20, tick, all, P + from, P + from}, {on: 9, leo: P + ends, mael: P + ends}},
+		"twice, back to her without the tick":   {begin, {5, simon, 5, 20, tick, all, S + from, S + from}, {7, petra, 7, 20, quiet, all, "", ""}, {on: 9, leo: S + ends, mael: S + ends}},
+		"both told, and the first one is ended": {begin, {5, simon, 10, 20, tick, all, S + from, S + from}, {on: -6, leo: P + ends, mael: P + ends}},
+	} {
+		s.exec(`DELETE FROM coach_deputies`)
+		s.exec(`DELETE FROM notifications`)
+		heard := s.familyReads()
+		first, id := "", ""
+		for i, x := range steps {
+			day1 := x.on
+			if day1 < 0 { // ends the first appointment, not the last one
+				day1, id = -day1, first
+			}
+			s.clock.Set(time.Date(2026, 11, day1, 9, 0, 0, 0, clock.Zurich))
+			n++
+			var err error
+			if x.deputy == "" {
+				_, err = s.svc.RemoveCoachDeputy(own, &corev1.RemoveCoachDeputyRequest{IdempotencyKey: key(n), DeputyId: id})
+			} else {
+				var out *corev1.SetCoachDeputyResponse
+				if out, err = s.svc.SetCoachDeputy(own, &corev1.SetCoachDeputyRequest{IdempotencyKey: key(n), DeputyId: id, CoachUserId: lukas, DeputyUserId: x.deputy,
+					FirstDay: day(2026, 11, x.first), LastDay: day(2026, 11, x.last), StudentIds: x.who, TellFamilies: x.tell}); err == nil {
+					if id = out.Deputy.Id; i == 0 {
+						first = id
+					}
+				}
+			}
+			if err != nil {
+				t.Fatalf("%s, step %d: %v", name, i, err)
+			}
+			if l, m := heard(leo), heard(mael); l != x.leo || m != x.mael {
+				t.Errorf("%s, step %d: Leo %q, Mael %q; want %q, %q", name, i, l, m, x.leo, x.mael)
+			}
+		}
+	}
 }
