@@ -18,7 +18,7 @@ const app = join(root, 'src', 'app');
 const problems = [];
 
 /** The sheet that styles what carries an attribute, also of the primitives (.sk-slot[data-colour]): the attribute is its own. */
-const BY_ATTRIBUTE = new Map([['subject-colours.css', 'data-colour']]);
+const BY_ATTRIBUTE = new Map([['calendars-and-colours.css', 'data-colour']]);
 
 const comments = /\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g;
 const classesOf = (css) => new Set([...css.replace(comments, '').matchAll(/(?<![\w-])sk-[\w-]+/g)].map((m) => m[0]));

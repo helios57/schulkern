@@ -13,8 +13,7 @@ import {
 import { I18n } from '../../../core/i18n/i18n';
 import { PeopleApi } from '../../../core/people/people.api';
 import { SessionStore } from '../../../core/rpc/session.store';
-import { modulesDictionary } from '../teacher/modules.i18n';
-import { planDictionary } from '../plan/plan.i18n';
+import { modulesDictionary, planDictionary } from '../plan/plan.i18n';
 import { ReportPage } from './report.page';
 import { ReportsApi } from './reports.api';
 import { reportsDictionary } from './reports.i18n';

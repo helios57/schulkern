@@ -7,7 +7,7 @@ import { I18n } from '../../../core/i18n/i18n';
 import { KindsApi } from '../office/kinds.api';
 import { ModuleEditPage } from './module-edit.page';
 import { ModulesApi } from './modules.api';
-import { modulesDictionary } from './modules.i18n';
+import { modulesDictionary } from '../plan/plan.i18n';
 
 const stored = Module.fromPartial({
   id: 'm',

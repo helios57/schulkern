@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Offering, OfferingStatus } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { I18n } from '../../../core/i18n/i18n';
 import { byModule, byline, elsewhere, firstEpoch, teachersOf } from './module-catalog';
-import { modulesDictionary } from './modules.i18n';
+import { modulesDictionary } from '../plan/plan.i18n';
 
 const { EPOCH_STATE_DONE: done, EPOCH_STATE_RUNNING: running, EPOCH_STATE_PLANNED: planned } = EpochState;
 const epochs = (...states: EpochState[]) =>

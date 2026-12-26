@@ -6,7 +6,7 @@ import { CompletionStatus } from '../../../../gen/schulkern/epochs/v1/completion
 import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
 import { GetEpochReportResponse, ReportState, YearReport } from '../../../../gen/schulkern/epochs/v1/reports';
 import { I18n } from '../../../core/i18n/i18n';
-import { chosenChild } from '../../../core/people/chosen-child';
+import { chosenChild } from '../../../core/shell/children-event';
 import { PeopleApi } from '../../../core/people/people.api';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { BackLink } from '../../../core/back-link';

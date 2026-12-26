@@ -7,7 +7,7 @@ import planCss from '../../../styles/plan.css' with { loader: 'file' };
 import reportsCss from '../../../styles/reports.css' with { loader: 'file' };
 import requestsCss from '../../../styles/requests.css' with { loader: 'file' };
 import rosterImportCss from '../../../styles/roster-import.css' with { loader: 'file' };
-import subjectColoursCss from '../../../styles/subject-colours.css' with { loader: 'file' };
+import calendarsCss from '../../../styles/calendars-and-colours.css' with { loader: 'file' };
 import teacherCss from '../../../styles/teacher.css' with { loader: 'file' };
 import { I18n } from '../../core/i18n/i18n';
 import { officeOnly, officeOrTeacher, officeView, teacherOrAdmin } from '../../core/people/office';
@@ -23,11 +23,10 @@ import { EnrolmentsApi } from './office/enrolments.api';
 import { CatalogImportApi } from './office/catalog-import.api';
 import { DaySheetApi } from './office/day-sheet.api';
 import { KindsApi } from './office/kinds.api';
-import { planDictionary } from './plan/plan.i18n';
+import { modulesDictionary, planDictionary } from './plan/plan.i18n';
 import { ModulesApi } from './teacher/modules.api';
 import { TeacherApi } from './teacher/teacher.api';
 import { reportsDictionary } from './reports/reports.i18n';
-import { modulesDictionary } from './teacher/modules.i18n';
 
 /**
  * The office's /modules leads to the offerings of an epoch (slice 2A.7); /modules?view=all stays on
@@ -72,7 +71,7 @@ export const epochsRoutes: Routes = [
       modules: () => inject(I18n).register('modules', modulesDictionary),
       people: () => inject(I18n).register('people', peopleDictionary),
       plan: () => inject(I18n).register('plan', planDictionary),
-      styles: () => loadStyles(subjectColoursCss, epochsCss, planCss, modulesCss),
+      styles: () => loadStyles(calendarsCss, epochsCss, planCss, modulesCss),
     },
     children: [
       {

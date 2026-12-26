@@ -15,10 +15,9 @@ import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { I18n } from '../../../core/i18n/i18n';
 import { listsDictionary } from '../../../core/lists/lists.i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
-import { planDictionary } from '../plan/plan.i18n';
+import { modulesDictionary, planDictionary } from '../plan/plan.i18n';
 import { epochsDictionary } from '../epochs.i18n';
 import { PlanOverviewSetting } from '../office/plan-overview-setting';
-import { modulesDictionary } from '../teacher/modules.i18n';
 import { PlanOverviewApi } from './plan-overview.api';
 import { PlanOverviewPage } from './plan-overview.page';
 

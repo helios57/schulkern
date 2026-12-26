@@ -4,14 +4,13 @@ import epochsCss from '../../../../styles/epochs.css' with { loader: 'file' };
 import modulesCss from '../../../../styles/modules.css' with { loader: 'file' };
 import planCss from '../../../../styles/plan.css' with { loader: 'file' };
 import reportsCss from '../../../../styles/reports.css' with { loader: 'file' };
-import subjectColoursCss from '../../../../styles/subject-colours.css' with { loader: 'file' };
+import calendarsCss from '../../../../styles/calendars-and-colours.css' with { loader: 'file' };
 import { I18n } from '../../../core/i18n/i18n';
 import { inject } from '@angular/core';
 import { reportsDictionary } from '../reports/reports.i18n';
 import { peopleDictionary } from '../../../core/people/people.i18n';
 import { loadStyles } from '../../../core/styles';
-import { modulesDictionary } from '../teacher/modules.i18n';
-import { planDictionary } from './plan.i18n';
+import { modulesDictionary, planDictionary } from './plan.i18n';
 import { MyCompletionsApi } from './my-completions.api';
 import { PlanApi } from './plan.api';
 import { reflectionDictionary } from './reflection.i18n';
@@ -33,7 +32,7 @@ export const planRoutes: Routes = [
       texts: () => inject(I18n).register('plan', planDictionary),
       modules: () => inject(I18n).register('modules', modulesDictionary),
       people: () => inject(I18n).register('people', peopleDictionary),
-      styles: () => loadStyles(subjectColoursCss, epochsCss, planCss, modulesCss),
+      styles: () => loadStyles(calendarsCss, epochsCss, planCss, modulesCss),
     },
     children: [
       { path: '', loadComponent: () => import('./planner.page').then((m) => m.PlannerPage) },

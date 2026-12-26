@@ -35,13 +35,13 @@ export const STARTS = {
   teacher: {
     modules: ['features/epochs/teacher/start.routes', 'features/epochs/teacher/week.page'],
     texts: ['epochs', 'plan', 'modules', 'people', 'account'],
-    styles: ['person-calendars', 'subject-colours', 'plan', 'teacher'],
+    styles: ['calendars-and-colours', 'plan', 'teacher'],
   },
   // *Meine Woche* of a student or a guardian (board MyWeek).
   week: {
     modules: ['features/epochs/plan/week.routes', 'features/epochs/plan/week.page'],
     texts: ['plan', 'modules', 'people', 'family', 'survey', 'account'],
-    styles: ['person-calendars', 'subject-colours', 'plan', 'family'],
+    styles: ['calendars-and-colours', 'plan', 'family'],
   },
   // What an enabled feature adds to a start page: loaded with the page in whose `on` it stands, only while the feature is on
   // (core/shell/start-page.ts).

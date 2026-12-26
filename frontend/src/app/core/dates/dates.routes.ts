@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import datesCss from '../../../styles/dates.css' with { loader: 'file' };
-import personCalendarsCss from '../../../styles/person-calendars.css' with { loader: 'file' };
+import calendarsCss from '../../../styles/calendars-and-colours.css' with { loader: 'file' };
 import listsCss from '../../../styles/lists.css' with { loader: 'file' };
 import { afterLoading } from '../after-loading';
 import { I18n } from '../i18n/i18n';
@@ -26,7 +26,7 @@ export const datesRoutes: Routes = [
       // The filter by site and level, and the words of a refused save.
       lists: () => inject(I18n).register('lists', listsDictionary),
       settings: () => inject(I18n).register('settings', settingsDictionary),
-      styles: () => loadStyles(datesCss, listsCss, personCalendarsCss),
+      styles: () => loadStyles(datesCss, listsCss, calendarsCss),
     },
     children: [
       {

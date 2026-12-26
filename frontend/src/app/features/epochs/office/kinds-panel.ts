@@ -27,7 +27,7 @@ import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { epochsDictionary } from '../epochs.i18n';
 import { KINDS, kindName } from '../teacher/labels';
-import { modulesDictionary } from '../teacher/modules.i18n';
+import { modulesDictionary } from '../plan/plan.i18n';
 import { KindsApi } from './kinds.api';
 import {
   GridDrafts,

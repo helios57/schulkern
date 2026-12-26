@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import accountCss from '../../../styles/account.css' with { loader: 'file' };
 import authCss from '../../../styles/auth.css' with { loader: 'file' };
-import personCalendarsCss from '../../../styles/person-calendars.css' with { loader: 'file' };
+import calendarsCss from '../../../styles/calendars-and-colours.css' with { loader: 'file' };
 import { authDictionary } from '../auth/auth.i18n';
 import { I18n } from '../i18n/i18n';
 import { loadStyles } from '../styles';
@@ -10,7 +10,7 @@ import { accountDictionary } from './account.i18n';
 
 const texts = {
   texts: () => inject(I18n).register('account', accountDictionary),
-  styles: () => loadStyles(accountCss, personCalendarsCss),
+  styles: () => loadStyles(accountCss, calendarsCss),
 };
 
 /**

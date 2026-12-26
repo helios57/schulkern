@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import commCss from '../../../styles/comm.css' with { loader: 'file' };
 import listsCss from '../../../styles/lists.css' with { loader: 'file' };
-import personCalendarsCss from '../../../styles/person-calendars.css' with { loader: 'file' };
+import calendarsCss from '../../../styles/calendars-and-colours.css' with { loader: 'file' };
 import { afterLoading } from '../../core/after-loading';
 import { I18n } from '../../core/i18n/i18n';
 import {
@@ -169,7 +169,7 @@ export const commRoutes: Routes = [
       {
         path: 'calendar',
         canMatch: [viewIs((role) => tabsOf(role).some((t) => t.path === 'calendar'))],
-        resolve: { styles: () => loadStyles(personCalendarsCss) },
+        resolve: { styles: () => loadStyles(calendarsCss) },
         loadComponent: () => import('./child-calendar.page').then((m) => m.ChildCalendarPage),
       },
       // The phone numbers of the parents are two pages: every list for the staff, those of her children for a guardian.

@@ -8,7 +8,7 @@ import overviewCss from '../../../../styles/plan-overview.css' with { loader: 'f
 import planCss from '../../../../styles/plan.css' with { loader: 'file' };
 import reportsCss from '../../../../styles/reports.css' with { loader: 'file' };
 import requestsCss from '../../../../styles/requests.css' with { loader: 'file' };
-import subjectColoursCss from '../../../../styles/subject-colours.css' with { loader: 'file' };
+import calendarsCss from '../../../../styles/calendars-and-colours.css' with { loader: 'file' };
 import teacherCss from '../../../../styles/teacher.css' with { loader: 'file' };
 import { afterLoading } from '../../../core/after-loading';
 import { I18n } from '../../../core/i18n/i18n';
@@ -19,8 +19,7 @@ import { loadStyles } from '../../../core/styles';
 import { adminOnly } from '../../../core/settings/admin';
 import { DecideApi } from '../decide/decide.api';
 import { epochsDictionary } from '../epochs.i18n';
-import { planDictionary } from '../plan/plan.i18n';
-import { modulesDictionary } from '../teacher/modules.i18n';
+import { modulesDictionary, planDictionary } from '../plan/plan.i18n';
 import { SelfModuleApi } from '../plan/self-module.api';
 import { SchoolGrids } from '../plan/school-grids';
 import type { CoachReportsPage } from '../reports/coach-reports.page';
@@ -92,7 +91,7 @@ export const coachRoutes: Routes = [
       plan: () => inject(I18n).register('plan', planDictionary),
       modules: () => inject(I18n).register('modules', modulesDictionary),
       people: () => inject(I18n).register('people', peopleDictionary),
-      styles: () => loadStyles(subjectColoursCss, planCss, coachCss, teacherCss, requestsCss, classesCss),
+      styles: () => loadStyles(calendarsCss, planCss, coachCss, teacherCss, requestsCss, classesCss),
     },
     children: [
       { path: '', pathMatch: 'full', loadComponent: () => import('./coach.page').then((m) => m.CoachPage) },

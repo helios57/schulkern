@@ -12,7 +12,7 @@ import { longDate } from '../../../core/format/local-date';
 import { ChildStanding } from '../../../core/family/child-standing';
 import { numericDate } from '../../../core/people/labels';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
-import { chosenChild } from '../../../core/people/chosen-child';
+import { chosenChild } from '../../../core/shell/children-event';
 import { WayBack } from '../../../core/way-back';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { CalendarKind } from '../../../../gen/schulkern/account/v1/calendar';

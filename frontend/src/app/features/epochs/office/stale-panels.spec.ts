@@ -14,7 +14,7 @@ import { peopleDictionary } from '../../../core/people/people.i18n';
 import { EventStream } from '../../../core/rpc/events';
 import { settingsDictionary } from '../../../core/settings/settings.i18n';
 import { epochsDictionary } from '../epochs.i18n';
-import { modulesDictionary } from '../teacher/modules.i18n';
+import { modulesDictionary } from '../plan/plan.i18n';
 import { CoachingPanel } from './coaching-panel';
 import { GridRulesPanel } from './grid-rules-panel';
 import { KindsPanel } from './kinds-panel';

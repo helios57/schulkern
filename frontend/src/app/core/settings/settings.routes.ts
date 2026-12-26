@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import accountCss from '../../../styles/account.css' with { loader: 'file' };
 import settingsCss from '../../../styles/settings.css' with { loader: 'file' };
-import subjectColoursCss from '../../../styles/subject-colours.css' with { loader: 'file' };
+import calendarsCss from '../../../styles/calendars-and-colours.css' with { loader: 'file' };
 import themeStudioCss from '../../../styles/theme-studio.css' with { loader: 'file' };
 import weekGridCss from '../../../styles/week-grid.css' with { loader: 'file' };
 import { accountDictionary } from '../account/account.i18n';
@@ -28,7 +28,7 @@ export const settingsRoutes: Routes = [
       people: () => inject(I18n).register('people', peopleDictionary),
       // The texts of a personal API key (slice 1D.20) name the keys of the school in the card API-Zugang.
       account: () => inject(I18n).register('account', accountDictionary),
-      styles: () => loadStyles(accountCss, settingsCss, themeStudioCss, subjectColoursCss, weekGridCss),
+      styles: () => loadStyles(accountCss, settingsCss, themeStudioCss, calendarsCss, weekGridCss),
     },
     children: [
       { path: '', loadComponent: () => import('./settings.page').then((m) => m.SettingsPage) },

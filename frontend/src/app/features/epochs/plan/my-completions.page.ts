@@ -16,7 +16,7 @@ import {
   MyEpochCompletions,
 } from '../../../../gen/schulkern/epochs/v1/completions';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
-import { chosenChild } from '../../../core/people/chosen-child';
+import { chosenChild } from '../../../core/shell/children-event';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { date } from '../teacher/offering-labels';
