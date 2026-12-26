@@ -137,6 +137,18 @@
         <label class="sk-switch">
           <input
             type="checkbox"
+            [checked]="d.careNotes"
+            (change)="set({ careNotes: checked($event) })"
+            data-e2e="settings.comm.care"
+          /><span></span
+          ><span class="sk-grow sk-cm-lines"
+            ><span class="sk-strong sk-sm">{{ i18n.t('comm.set.care') }}</span
+            ><span class="sk-xs sk-muted">{{ i18n.t('comm.set.care.help') }}</span></span
+          >
+        </label>
+        <label class="sk-switch">
+          <input
+            type="checkbox"
             [checked]="d.phoneList"
             (change)="set({ phoneList: checked($event) })"
             data-e2e="settings.comm.phones"
@@ -255,6 +267,10 @@
         </dd>
         <dt>{{ i18n.t('comm.conferences.separate') }}</dt>
         <dd data-e2e="settings.comm.separate.value">{{ i18n.t(s.separateConferences ? 'comm.yes' : 'comm.no') }}</dd>
+        <dt>{{ i18n.t('comm.set.care.short') }}</dt>
+        <dd data-e2e="settings.comm.care.value">
+          {{ i18n.t(s.careNotes ? 'comm.set.care.level' : 'comm.set.care.own') }}
+        </dd>
         <dt>{{ i18n.t('comm.phones.offer') }}</dt>
         <dd data-e2e="settings.comm.phones.value">{{ phoneRules() }}</dd>
         <dt>{{ i18n.t('comm.set.audiences') }}</dt>

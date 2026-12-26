@@ -125,7 +125,7 @@
 - /api/v1/schulkern.comm.v1.ConferenceNoteService/ListSharedConferenceNotes  [browser only]: What was shared with the caller about her children, the newest conference or talk first.
 - /api/v1/schulkern.comm.v1.ConferenceNoteService/RemoveShortTalk  [browser only]: Removes a short talk that is not shared.
 - /api/v1/schulkern.comm.v1.ConferenceNoteService/SaveConferenceNote  [browser only]: Saves a note of a conference that has begun, or what is added to something shared; an empty text removes one that is not shared.
-- /api/v1/schulkern.comm.v1.ConferenceNoteService/SaveShortTalk  [browser only]: Saves a short talk, a new one without an ID; its writer, the coach and the school admin change it until it is shared.
+- /api/v1/schulkern.comm.v1.ConferenceNoteService/SaveShortTalk  [browser only]: Saves a short talk; its writer, the coach and the school admin change it until it is shared.
 - /api/v1/schulkern.comm.v1.ConferenceNoteService/ShareConferenceNote  [browser only]: Shares a note with the parents and tells them; from then on it can only be added to.
 
 ### ConferenceRoundService

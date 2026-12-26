@@ -5129,11 +5129,12 @@
       }
      ],
      "phoneListPer": "\u003cone of: PHONE_LIST_PER_LEVEL, PHONE_LIST_PER_CLASS\u003e",
-     "phoneListEntries": "\u003cnumber\u003e"
+     "phoneListEntries": "\u003cnumber\u003e",
+     "careNotes": "\u003ctrue or false: ask the person\u003e"
     },
     "endConsents": "\u003ctrue or false: ask the person\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"settings\":{\"version\":\"\u003cnumber\u003e\",\"attachmentTypes\":[\"\u003cattachment types\u003e\"],\"attachmentMaxMb\":\"\u003cnumber\u003e\",\"separateConferences\":\"\u003ctrue or false: ask the person\u003e\",\"phoneList\":\"\u003ctrue or false: ask the person\u003e\",\"photoAudiences\":[{\"reach\":\"\u003cone of: PHOTO_REACH_CLASS, PHOTO_REACH_SCHOOL, PHOTO_REACH_PUBLIC\u003e\",\"name\":\"\u003cname\u003e\",\"description\":\"\u003cdescription\u003e\",\"offered\":\"\u003ctrue or false: ask the person\u003e\",\"textVersion\":\"\u003cnumber\u003e\"}],\"quietHours\":{\"from\":\"\u003cfrom\u003e\",\"until\":\"\u003cuntil\u003e\",\"weekend\":\"\u003ctrue or false: ask the person\u003e\"},\"autoReplies\":[{\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\",\"text\":\"\u003ctext\u003e\"}],\"phoneListPer\":\"\u003cone of: PHONE_LIST_PER_LEVEL, PHONE_LIST_PER_CLASS\u003e\",\"phoneListEntries\":\"\u003cnumber\u003e\"},\"endConsents\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.CommSettingsService/SaveCommSettings"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"settings\":{\"version\":\"\u003cnumber\u003e\",\"attachmentTypes\":[\"\u003cattachment types\u003e\"],\"attachmentMaxMb\":\"\u003cnumber\u003e\",\"separateConferences\":\"\u003ctrue or false: ask the person\u003e\",\"phoneList\":\"\u003ctrue or false: ask the person\u003e\",\"photoAudiences\":[{\"reach\":\"\u003cone of: PHOTO_REACH_CLASS, PHOTO_REACH_SCHOOL, PHOTO_REACH_PUBLIC\u003e\",\"name\":\"\u003cname\u003e\",\"description\":\"\u003cdescription\u003e\",\"offered\":\"\u003ctrue or false: ask the person\u003e\",\"textVersion\":\"\u003cnumber\u003e\"}],\"quietHours\":{\"from\":\"\u003cfrom\u003e\",\"until\":\"\u003cuntil\u003e\",\"weekend\":\"\u003ctrue or false: ask the person\u003e\"},\"autoReplies\":[{\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\",\"text\":\"\u003ctext\u003e\"}],\"phoneListPer\":\"\u003cone of: PHONE_LIST_PER_LEVEL, PHONE_LIST_PER_CLASS\u003e\",\"phoneListEntries\":\"\u003cnumber\u003e\",\"careNotes\":\"\u003ctrue or false: ask the person\u003e\"},\"endConsents\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.CommSettingsService/SaveCommSettings"
   },
   {
    "service": "ConferenceNoteService",
@@ -5224,7 +5225,7 @@
    "path": "/api/v1/schulkern.comm.v1.ConferenceNoteService/ListConferenceNotes",
    "feature": "comm",
    "summary": "The conferences about a child and the short talks, the newest first, with the notes.",
-   "description": "The conferences about a child and the short talks, the newest first, with the notes. The secretary, and whoever is in the team of a conference without being in the team of the level, reads that the conferences took place, and notes only of those she is in the team of. PERMISSION_DENIED \"student\".",
+   "description": "The conferences about a child and the short talks, the newest first, with the notes. The secretary, and whoever is in the team of a conference without being in the team of the level, reads that the conferences took place, and notes only of those she is in the team of. Whoever only wrote talks reads those. PERMISSION_DENIED \"student\".",
    "command": false,
    "template": false,
    "notes": [],
@@ -5535,8 +5536,8 @@
    "name": "SaveShortTalk",
    "path": "/api/v1/schulkern.comm.v1.ConferenceNoteService/SaveShortTalk",
    "feature": "comm",
-   "summary": "Saves a short talk, a new one without an ID; its writer, the coach and the school admin change it until it is shared.",
-   "description": "Saves a short talk, a new one without an ID; its writer, the coach and the school admin change it until it is shared. PERMISSION_DENIED \"student\", \"entry\"; INVALID_ARGUMENT names the field (\"text\", \"kind\", \"day\", \"starts_at\", \"guardian_id\"); FAILED_PRECONDITION \"unreadable\"; ABORTED \"stale\".",
+   "summary": "Saves a short talk; its writer, the coach and the school admin change it until it is shared.",
+   "description": "Saves a short talk; its writer, the coach and the school admin change it until it is shared. A new one carries an ID that the client made and the version 0: when its writer sends it again, because the answer was lost, the second text takes the place of the first. PERMISSION_DENIED \"student\", \"entry\"; INVALID_ARGUMENT names the field (\"talk_id\", \"text\", \"kind\", \"day\", \"starts_at\", \"guardian_id\"); FAILED_PRECONDITION \"unreadable\"; ABORTED \"stale\" when somebody else changed or shared it since.",
    "command": true,
    "template": true,
    "notes": [],
@@ -5564,6 +5565,7 @@
    "reasons": [
     "student",
     "entry",
+    "talk_id",
     "text",
     "kind",
     "day",
@@ -5594,7 +5596,7 @@
       "name": "talk_id",
       "json": "talkId",
       "type": "string",
-      "description": "The talk; empty for a new one."
+      "description": "The talk; for a new one a UUID made by the client."
      },
      {
       "name": "row_version",

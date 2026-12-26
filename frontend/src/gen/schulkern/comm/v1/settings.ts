@@ -46,6 +46,11 @@ export interface CommSettings {
   phoneListPer: PhoneListPer;
   /** How many entries a child can have, 1 to 5; a child with more keeps them. */
   phoneListEntries: number;
+  /**
+   * Betreuungspersonen einer Stufe lesen die Gesprächsnotizen ihrer Stufe*: the care who works at a level reads the notes and short talks of its children like
+   * a teacher there. Off, she reads those of the conferences she was at and the talks she wrote herself. Unset leaves it as it is.
+   */
+  careNotes?: boolean | undefined;
 }
 
 /** The text a family reads at once when the teacher is away. */
@@ -118,6 +123,7 @@ function createBaseCommSettings(): CommSettings {
     autoReplies: [],
     phoneListPer: 0,
     phoneListEntries: 0,
+    careNotes: undefined,
   };
 }
 
@@ -155,6 +161,9 @@ export const CommSettings: MessageFns<CommSettings> = {
     }
     if (message.phoneListEntries !== 0) {
       writer.uint32(80).int32(message.phoneListEntries);
+    }
+    if (message.careNotes !== undefined) {
+      writer.uint32(88).bool(message.careNotes);
     }
     return writer;
   },
@@ -252,6 +261,14 @@ export const CommSettings: MessageFns<CommSettings> = {
             message.phoneListEntries = reader.int32();
             continue;
           }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.careNotes = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -312,6 +329,11 @@ export const CommSettings: MessageFns<CommSettings> = {
         : isSet(object.phone_list_entries)
         ? globalThis.Number(object.phone_list_entries)
         : 0,
+      careNotes: isSet(object.careNotes)
+        ? globalThis.Boolean(object.careNotes)
+        : isSet(object.care_notes)
+        ? globalThis.Boolean(object.care_notes)
+        : undefined,
     };
   },
 
@@ -347,6 +369,9 @@ export const CommSettings: MessageFns<CommSettings> = {
     if (message.phoneListEntries !== 0) {
       obj.phoneListEntries = Math.round(message.phoneListEntries);
     }
+    if (message.careNotes !== undefined) {
+      obj.careNotes = message.careNotes;
+    }
     return obj;
   },
 
@@ -367,6 +392,7 @@ export const CommSettings: MessageFns<CommSettings> = {
     message.autoReplies = object.autoReplies?.map((e) => AutoReply.fromPartial(e)) || [];
     message.phoneListPer = object.phoneListPer ?? 0;
     message.phoneListEntries = object.phoneListEntries ?? 0;
+    message.careNotes = object.careNotes ?? undefined;
     return message;
   },
 };

@@ -41,6 +41,7 @@ export class RoundsApi {
     const bump = () => this.changes.update((n) => n + 1);
     const subs = [
       events?.of('schulkern.comm.v1.ConferenceRoundChanged').subscribe(bump),
+      events?.of('schulkern.comm.v1.CommSettingsChanged').subscribe(bump),
       events?.snapshots.subscribe(bump),
     ];
     inject(DestroyRef).onDestroy(() => subs.forEach((s) => s?.unsubscribe()));

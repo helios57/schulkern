@@ -12,6 +12,9 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/dates"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/comm"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
@@ -124,6 +127,9 @@ func (s *site) talk(email, student string, change func(*commv1.SaveShortTalkRequ
 	if change != nil {
 		change(req)
 	}
+	if req.TalkId == "" {
+		req.TalkId = key()
+	}
 	return s.notes.SaveShortTalk(s.as(email), req)
 }
 
@@ -222,12 +228,11 @@ func TestNotes_whoReads(t *testing.T) {
 	s.eq("the secretary", s.may(andrea, leo), "lists")
 	s.eq("a teacher of another level", s.may(simon, leo), "-")
 	s.eq("the care staff of nowhere", s.may(claudia, leo), "-")
-	for _, x := range []struct{ email, level string }{{simon, primar}, {claudia, primar}, {kitchen, primar}} {
-		s.exec(`INSERT INTO staff_places (user_id, level_id) VALUES ($1::uuid, $2::uuid)`, s.user(x.email), s.level(x.level))
+	for _, email := range []string{simon, kitchen} {
+		s.exec(`INSERT INTO staff_places (user_id, level_id) VALUES ($1::uuid, $2::uuid)`, s.user(email), s.level(primar))
 	}
 	team := "lists INTERN ENTWURF talk Anruf talks"
 	s.eq("a teacher of the level", s.may(simon, leo), team)
-	s.eq("the care staff of the level", s.may(claudia, leo), team)
 	for _, email := range []string{kitchen, mirjam, thomas, nora} {
 		s.eq(email, s.may(email, leo), "-")
 	}
@@ -255,6 +260,157 @@ func TestNotes_whoReads(t *testing.T) {
 	s.eq("a teacher of another level who was there", s.may(simon, leo), "lists writes INTERN ENTWURF")
 	_, err = s.talk(simon, leo, nil)
 	s.want("he notes a talk", err, codes.PermissionDenied, "student")
+}
+
+// careNotes sets *Betreuungspersonen einer Stufe lesen die Gesprächsnotizen ihrer Stufe*.
+func (s *site) careNotes(on bool) {
+	s.t.Helper()
+	got, err := s.settings.GetCommSettings(s.as(karin), &commv1.GetCommSettingsRequest{})
+	if err == nil {
+		got.Settings.CareNotes = &on
+		_, err = s.settings.SaveCommSettings(s.as(karin), &commv1.SaveCommSettingsRequest{IdempotencyKey: key(), Settings: got.Settings})
+	}
+	if err != nil {
+		s.t.Fatal(err)
+	}
+}
+
+// UJ-04.E96: the care of a level reads what she wrote herself and the conferences she was at, and with the school's setting everything about her level, from the
+// list of the conferences on.
+func TestNotes_theCare(t *testing.T) {
+	s := newSite(t)
+	round, leo := s.held()
+	e := s.entries(lukas, leo).Entries[0]
+	s.mustWrite(lukas, e, internalNote, "INTERN", 0)
+	s.mustWrite(lukas, e, parentsNote, "ENTWURF", 0)
+	if _, err := s.talk(lukas, leo, func(r *commv1.SaveShortTalkRequest) { r.StartsAt = "07:00" }); err != nil {
+		t.Fatal(err)
+	}
+	s.exec(`INSERT INTO staff_places (user_id, level_id) VALUES ($1::uuid, $2::uuid)`, s.user(claudia), s.level(primar))
+	// listed is what the list of the conferences says about Leo.
+	listed := func() string {
+		out, err := s.rounds.GetConferenceRound(s.as(claudia), &commv1.GetConferenceRoundRequest{RoundId: round})
+		if status.Code(err) == codes.NotFound {
+			return "-"
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		i := slices.IndexFunc(out.Rows, func(r *commv1.ConferenceRow) bool { return r.StudentId == leo })
+		if i < 0 {
+			return "without him"
+		}
+		if r := out.Rows[i]; r.Notes {
+			return strings.TrimSpace("notes " + r.Remark)
+		}
+		return "no notes"
+	}
+	if _, err := s.rounds.SaveConferenceRemark(s.as(lukas), &commv1.SaveConferenceRemarkRequest{IdempotencyKey: key(), RoundId: round, StudentId: leo, Version: s.row(lukas, round, "Keller Leo").Version,
+		Remark: "Bemerkung"}); err != nil {
+		t.Fatal(err)
+	}
+	s.eq("as delivered", s.may(claudia, leo), "lists talks")
+	s.eq("as delivered, the list", listed(), "-")
+	own, err := s.talk(claudia, leo, func(r *commv1.SaveShortTalkRequest) { r.StartsAt, r.Text = "08:50", "IHRES" })
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.eq("her own talk", s.may(claudia, leo), "lists talk writes IHRES talks")
+
+	s.careNotes(true)
+	s.eq("switched on", s.may(claudia, leo), "lists talk writes IHRES INTERN ENTWURF talk Anruf talks")
+	s.eq("switched on, the list, without the remark of the team", listed(), "notes")
+	_, err = s.write(claudia, e, internalNote, "x", 0)
+	s.want("she was not there", err, codes.PermissionDenied, "entry")
+	s.eq("of another level", s.may(claudia, s.norah()), "-")
+	// A page from before the setting leaves it as it is, and the audit trail has the change.
+	got, err := s.settings.GetCommSettings(s.as(karin), &commv1.GetCommSettingsRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got.Settings.CareNotes, got.Settings.AttachmentMaxMb = nil, 7
+	saved, err := s.settings.SaveCommSettings(s.as(karin), &commv1.SaveCommSettingsRequest{IdempotencyKey: key(), Settings: got.Settings})
+	if err != nil || !saved.Settings.GetCareNotes() {
+		t.Errorf("a page from before the setting: %v %v", saved, err)
+	}
+	if n := get[int](s, `SELECT count(*)::int FROM admin_audit_log WHERE before_value LIKE '%care_notes=false%' AND after_value LIKE '%care_notes=true%'`); n != 1 {
+		t.Errorf("%d entries of the audit trail", n)
+	}
+
+	s.careNotes(false)
+	s.eq("switched off", s.may(claudia, leo), "lists talk writes IHRES talks")
+	s.eq("switched off, the list", listed(), "-")
+	s.exec(`DELETE FROM staff_places WHERE user_id = $1::uuid`, s.user(claudia))
+	s.eq("she works elsewhere now", s.may(claudia, leo), "lists talk writes IHRES")
+	if _, err := s.notes.RemoveShortTalk(s.as(claudia), &commv1.RemoveShortTalkRequest{IdempotencyKey: key(), TalkId: own.TalkId, RowVersion: own.RowVersion}); err != nil {
+		t.Fatal(err)
+	}
+	s.eq("without one", s.may(claudia, leo), "-")
+	s.exec(`UPDATE conference_round_team SET user_id = $1::uuid WHERE student_id = $2::uuid`, s.user(claudia), leo)
+	s.eq("she was at the conference", s.may(claudia, leo), "lists writes INTERN ENTWURF")
+	s.eq("the list of her own conferences", listed(), "notes Bemerkung")
+}
+
+// REQ-CUST-COMM-028: the class teacher of a class of the level reads the notes without a place entered, and no week plans by that (REQ-CUST-ACAD-098).
+func TestNotes_theClassTeacher(t *testing.T) {
+	const simon = "simon.hunziker@example.ch" // he coaches in the Orientierungsschule
+	s := newSite(t)
+	_, leo := s.held()
+	s.mustWrite(lukas, s.entries(lukas, leo).Entries[0], internalNote, "INTERN", 0)
+	s.eq("a teacher without a class there", s.may(simon, leo), "-")
+	class := get[string](s, `SELECT class_id::text FROM student_enrollments WHERE student_id = $1::uuid`, leo)
+	s.exec(`UPDATE student_enrollments SET coach_user_id = $1::uuid WHERE class_id = $2::uuid`, s.user(lukas), class)
+	s.exec(`UPDATE classes SET class_teacher_user_id = $1::uuid WHERE class_id = $2::uuid`, s.user(simon), class)
+	s.eq("the class teacher", s.may(simon, leo), "lists INTERN talks")
+	ctx, today := context.Background(), s.clock.Now()
+	here, _, err := people.WhoIsHere(ctx, s.pool, today)
+	if err != nil {
+		t.Fatal(err)
+	}
+	team, err := dates.TeamOf(ctx, s.pool, today, s.user(simon), authz.RoleTeacher, here)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if x := here[slices.IndexFunc(here, func(c people.Pupil) bool { return c.ID == leo })].ListedStudent; team.Has(x) || !team.HasClass(x) {
+		t.Errorf("the team of the week plans has her %v, the class %v", team.Has(x), team.HasClass(x))
+	}
+}
+
+// UJ-04.S97: the answer to the first save was lost, and the changed text takes the place of the first, also when both arrive at once. Nobody else's talk is
+// reached with an ID, and what somebody else wrote since is not written over.
+func TestNotes_theAnswerWasLost(t *testing.T) {
+	s := newSite(t)
+	leo, id := s.student("Leo", "Keller"), key()
+	send := func(email, student, text string) error {
+		_, err := s.talk(email, student, func(r *commv1.SaveShortTalkRequest) { r.TalkId, r.Text = id, text })
+		return err
+	}
+	errs := make([]error, 6)
+	var wg sync.WaitGroup
+	for i := range errs {
+		ctx := s.as(lukas)
+		wg.Go(func() {
+			_, errs[i] = s.notes.SaveShortTalk(ctx, &commv1.SaveShortTalkRequest{IdempotencyKey: key(), TalkId: id, StudentId: leo, Kind: byPhone, Day: day(2026, 9, 21), StartsAt: "07:30", Text: "Erster"})
+		})
+	}
+	wg.Wait()
+	for _, err := range errs {
+		if err != nil {
+			t.Error(err)
+		}
+	}
+	if err := send(lukas, leo, "Zweiter"); err != nil {
+		t.Fatal(err)
+	}
+	s.eq("one talk", s.may(lukas, leo), "lists talk writes Zweiter talks")
+	s.want("somebody else with the ID", send(karin, leo, "x"), codes.PermissionDenied, "entry")
+	s.want("about another child", send(lukas, s.student("Mael", "Wyss"), "x"), codes.PermissionDenied, "entry")
+	v := s.entries(karin, leo).Entries[0].Draft.RowVersion
+	if _, err := s.talk(karin, "", func(r *commv1.SaveShortTalkRequest) { r.TalkId, r.RowVersion, r.Text = id, v, "Ergänzt" }); err != nil {
+		t.Fatal(err)
+	}
+	s.want("after the school admin", send(lukas, leo, "Dritter"), codes.Aborted, "stale")
+	s.eq("hers stays", s.may(lukas, leo), "lists talk writes Ergänzt talks")
 }
 
 // shareAs shares what somebody else sees.
@@ -353,6 +509,7 @@ func TestNotes_shortTalk(t *testing.T) {
 		t.Fatalf("the form: %v %v", form, err)
 	}
 	for field, change := range map[string]func(*commv1.SaveShortTalkRequest){
+		"talk_id":     func(r *commv1.SaveShortTalkRequest) { r.TalkId = "neu" },
 		"text":        func(r *commv1.SaveShortTalkRequest) { r.Text = " \n " },
 		"kind":        func(r *commv1.SaveShortTalkRequest) { r.Kind = 0 },
 		"day":         func(r *commv1.SaveShortTalkRequest) { r.Day = day(2026, 9, 22) },

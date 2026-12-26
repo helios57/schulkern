@@ -468,7 +468,7 @@ func freshRound(w *walkWorld, who *testfx.RPC) string {
 
 // walkTalk is a short talk about Leo with a guardian of his.
 func walkTalk(w *walkWorld) *commv1.SaveShortTalkRequest {
-	return &commv1.SaveShortTalkRequest{IdempotencyKey: uuid.New().String(), StudentId: w.neutral["student_id"], Kind: commv1.ShortTalkKind_SHORT_TALK_KIND_PHONE, Day: &commonv1.LocalDate{Year: 2026, Month: 11, Day: 2},
+	return &commv1.SaveShortTalkRequest{IdempotencyKey: uuid.New().String(), TalkId: uuid.New().String(), StudentId: w.neutral["student_id"], Kind: commv1.ShortTalkKind_SHORT_TALK_KIND_PHONE, Day: &commonv1.LocalDate{Year: 2026, Month: 11, Day: 2},
 		StartsAt: "10:00", GuardianId: w.neutral["guardian_id"], Text: "Rundgang"}
 }
 

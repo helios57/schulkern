@@ -3,6 +3,7 @@ import {
   HELD,
   NOTICE,
   afterwards,
+  careReads,
   claudia,
   entriesOf,
   lukas,
@@ -10,8 +11,10 @@ import {
   notes,
   offerNear,
   takes,
+  worksAt,
   writes,
 } from '../../fixtures/conference-notes';
+import { LOWER, listed, makeRound, rowIn } from '../../fixtures/conference-rounds';
 import { expect, test } from '../../fixtures';
 import { block, openPhones } from '../../fixtures/lists';
 import { signIn, signInByLink, useSession } from '../../fixtures/login';
@@ -20,7 +23,7 @@ import { noticeList } from '../../fixtures/unlock';
 import { guardianAccepts } from '../../fixtures/week';
 import { PersonKind } from '../../../frontend/src/gen/schulkern/core/v1/people';
 
-// UJ-04.S95 to S97, E94, E95 (slice 9B.45; wish #516): the notes of the conferences and the short talks. Boards ConferenceNotes, Conferences, ContactList.
+// UJ-04.S95 to S97, E94 to E97 (slice 9B.45; wish #516): the notes of the conferences and the short talks. Boards ConferenceNotes, Conferences, ContactList.
 
 const STUDENT = PersonKind.PERSON_KIND_STUDENT;
 
@@ -170,6 +173,7 @@ test.describe('UJ-04 notes of conferences', () => {
     const leo = await personId(admin, server, STUDENT, LEO.name);
     expect(await entriesOf(page, server, leo)).toEqual([]);
     await number.click();
+    await expect(asked.getByTestId('call.notes')).toHaveAttribute('href', `/post/conferences/about/${leo}`);
     await asked.getByTestId('talk.text').fill('Leo holt morgen seine Brille ab.');
     await asked.getByTestId('talk.save').click();
     await expect(asked).toHaveCount(0);
@@ -292,5 +296,115 @@ test.describe('UJ-04 notes of conferences', () => {
     await sandra.goto('/post/conferences');
     await expect(sandra.getByTestId('conferences.booking')).toBeVisible();
     await expect(sandra.getByTestId('conferences.notes')).toHaveCount(0);
+  });
+
+  test('the care of a level reads its notes only with the setting of the school @UJ-04.E96', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    newTab,
+    shot,
+  }) => {
+    const admin = await newPage();
+    await useSession(admin, 'karin');
+    await makeRound(admin, server);
+    await worksAt(admin, server, claudia.name, LOWER);
+    const coach = await newPage();
+    await useSession(coach, 'lukas');
+    await offerNear(coach, server);
+    const family = await newPage();
+    await signInByLink(family, server, mail, mirjam.email);
+    await takes(family, server, LEO.firstName, '16:00');
+    await afterwards(server, admin, coach, family);
+    const leo = await personId(admin, server, STUDENT, LEO.name);
+    await writes(coach, server, leo, 'internal', 'Nur für das Team gedacht.');
+
+    // As delivered: no conferences in her list, and of the notes about Leo only what she writes herself.
+    await signIn(page, server, mail, claudia.email);
+    await page.goto('/post/conferences');
+    await expect(page.getByTestId('rounds.none')).toBeVisible();
+    const care = await newTab();
+    await care.goto(`/post/conferences/about/${leo}`);
+    await care.getByTestId('notes.talk').click();
+    await care.getByTestId('talk.text').fill('Leo hat seine Jacke vergessen.');
+    await care.getByTestId('talk.save').click();
+    const entries = care.getByTestId('person.conference');
+    await expect(entries.getByTestId('notes.parents.text')).toHaveText('Leo hat seine Jacke vergessen.');
+    await expect(entries).toHaveCount(1);
+
+    // The school admin switches it on: the list is there, live, and leads to every note; she changes none that is not hers.
+    await careReads(admin, true);
+    await shot('UJ-04.E96', 'SettingsSchool', admin);
+    await shot('UJ-04.E96', 'ConferenceRounds');
+    await rowIn(page, listed(LEO)).getByTestId('rounds.row.notes').click();
+    await expect(page.getByTestId('notes.child')).toHaveText(LEO.name);
+    await expect(page.getByTestId('notes.internal.text')).toHaveText('Nur für das Team gedacht.');
+    await expect(page.getByTestId('notes.internal.edit')).toHaveCount(0);
+    await shot('UJ-04.E96', 'ConferenceNotes');
+
+    // Off again: the open page has her own talk alone, live.
+    await careReads(admin, false);
+    await expect(page.getByTestId('notes.internal.text')).toHaveCount(0);
+    await expect(page.getByTestId('person.conference')).toHaveCount(1);
+    await page.getByTestId('notes.back').click();
+    await expect(page.getByTestId('rounds.none')).toBeVisible();
+  });
+
+  test('a question about a text that changes meanwhile is closed @UJ-04.E97', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    await useSession(page, 'lukas');
+    await offerNear(page, server);
+    const family = await newPage();
+    await signInByLink(family, server, mail, mirjam.email);
+    await takes(family, server, LEO.firstName, '16:00');
+    const admin = await newPage();
+    await useSession(admin, 'karin');
+    await afterwards(server, page, family, admin);
+    const leo = await personId(admin, server, STUDENT, LEO.name);
+    await writes(page, server, leo, 'parents', 'Leo übt das Einmaleins.');
+    await page.goto(`/student/${leo}`);
+    const entry = page.getByTestId('person.conference');
+    await entry.getByTestId('notes.share').click();
+    await expect(entry.getByTestId('notes.share.who')).toBeVisible();
+
+    await writes(admin, server, leo, 'parents', 'Leo übt das Einmaleins und liest.');
+    const changed = 'Hier hat sich inzwischen etwas geändert. Bitte schau es noch einmal an.';
+    await expect(entry.getByTestId('notes.problem')).toHaveText(changed);
+    await expect(entry.getByTestId('notes.share.ask')).toHaveCount(0);
+    await expect(entry.getByTestId('notes.parents.text')).toHaveText('Leo übt das Einmaleins und liest.');
+    await shot('UJ-04.E97', 'ConferenceNotes');
+    expect((await call(family, server, notes, 'listSharedConferenceNotes', {})).conferences).toEqual([]);
+    await entry.getByTestId('notes.share').click();
+    await entry.getByTestId('notes.share.go').click();
+    await expect(entry.getByTestId('notes.shared.text')).toHaveText('Leo übt das Einmaleins und liest.');
+    await family.goto('/post/conferences');
+    await expect(family.getByTestId('conferences.notes.text')).toHaveText('Leo übt das Einmaleins und liest.');
+
+    // The same before a talk is removed.
+    await page.getByTestId('notes.talk').click();
+    await page.getByTestId('talk.text').fill('Frage zum Skilager.');
+    await page.getByTestId('talk.save').click();
+    const talk = entry.filter({ hasText: 'Telefon' });
+    await talk.getByTestId('notes.remove').click();
+    await expect(talk.getByTestId('notes.remove.ask')).toBeVisible();
+    const stored = (await entriesOf(admin, server, leo)).find((e) => e.talkId)!;
+    await call(admin, server, notes, 'saveShortTalk', {
+      idempotencyKey: key(),
+      talkId: stored.talkId,
+      rowVersion: stored.draft!.rowVersion,
+      kind: stored.kind,
+      day: stored.day,
+      startsAt: stored.startsAt,
+      text: 'Frage zum Skilager, noch offen.',
+    });
+    await expect(talk.getByTestId('notes.problem')).toHaveText(changed);
+    await expect(talk.getByTestId('notes.remove.ask')).toHaveCount(0);
+    await expect(talk.getByTestId('notes.parents.text')).toHaveText('Frage zum Skilager, noch offen.');
   });
 });

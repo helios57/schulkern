@@ -143,7 +143,7 @@ func (s *Service) rowsOf(ctx context.Context, tx pgx.Tx, now time.Time, r round,
 			continue
 		}
 		row := func(p party) roundRow {
-			w := &commv1.ConferenceRow{StudentId: c.student, StudentName: c.name, GroupId: c.group, LevelId: c.level, SiteId: c.site, GuardianNames: p.names, Separate: c.separate && !own, Manage: x.manages(c.student), Inside: x.inside(c)}
+			w := &commv1.ConferenceRow{StudentId: c.student, StudentName: c.name, GroupId: c.group, LevelId: c.level, SiteId: c.site, GuardianNames: p.names, Separate: c.separate && !own, Manage: x.manages(c.student), Inside: x.inside(c), Notes: x.inside(c) || x.care(c)}
 			for _, m := range c.team {
 				w.Team = append(w.Team, &commv1.ConferencePerson{UserId: m.user, Name: m.name})
 			}

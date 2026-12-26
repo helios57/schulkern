@@ -46,6 +46,7 @@ type rules struct {
 	phoneMost int    // how many entries a child can have
 	quiet     quiet
 	replies   []autoText // the automatic answers of teachers who are away
+	careNotes bool       // the care of a level reads the notes of its children (noteSight)
 	version   int64
 }
 
@@ -80,8 +81,8 @@ func readPhotoAudiences(ctx context.Context, db querier, lock string) ([]photoAu
 // readRules reads the settings and the audiences; with lock (" FOR UPDATE") nobody consents to an audience meanwhile, so whoever is asked again
 // is everybody who had agreed.
 func readRules(ctx context.Context, db querier, lock string) (r rules, err error) {
-	err = db.QueryRow(ctx, `SELECT attachment_types, attachment_max_mb, separate_conferences, phone_list, phone_list_per, phone_list_entries, row_version FROM comm_settings`+lock).
-		Scan(&r.types, &r.maxMB, &r.separate, &r.phoneList, &r.phonePer, &r.phoneMost, &r.version)
+	err = db.QueryRow(ctx, `SELECT attachment_types, attachment_max_mb, separate_conferences, phone_list, phone_list_per, phone_list_entries, care_notes, row_version FROM comm_settings`+lock).
+		Scan(&r.types, &r.maxMB, &r.separate, &r.phoneList, &r.phonePer, &r.phoneMost, &r.careNotes, &r.version)
 	slices.SortFunc(r.types, func(a, b string) int { return slices.Index(fileTypes, a) - slices.Index(fileTypes, b) })
 	if err == nil {
 		r.photos, err = readPhotoAudiences(ctx, db, lock)
@@ -97,7 +98,7 @@ func readRules(ctx context.Context, db querier, lock string) (r rules, err error
 
 func (r rules) wire() *commv1.CommSettings {
 	out := &commv1.CommSettings{Version: r.version, AttachmentTypes: r.types, AttachmentMaxMb: int32(r.maxMB), SeparateConferences: r.separate, PhoneList: r.phoneList,
-		PhoneListPer: phonePers[r.phonePer], PhoneListEntries: int32(r.phoneMost), QuietHours: r.quiet.wire()}
+		PhoneListPer: phonePers[r.phonePer], PhoneListEntries: int32(r.phoneMost), QuietHours: r.quiet.wire(), CareNotes: &r.careNotes}
 	for _, a := range r.replies {
 		out.AutoReplies = append(out.AutoReplies, &commv1.AutoReply{Locale: a.locale, Text: a.body})
 	}
@@ -117,7 +118,7 @@ func (r rules) text() string {
 	for i, a := range r.photos {
 		audiences[i] = a.name + " (" + a.description + ") " + strconv.FormatBool(a.offered)
 	}
-	return "files=" + strings.Join(short, ",") + "; mb=" + strconv.Itoa(r.maxMB) + "; separate=" + strconv.FormatBool(r.separate) + "; phones=" + strconv.FormatBool(r.phoneList) + "; phones_per=" + strings.ToLower(r.phonePer) + "; phones_most=" + strconv.Itoa(r.phoneMost) + "; photos=" + strings.Join(audiences, ", ") + "; quiet=" + r.quiet.text()
+	return "files=" + strings.Join(short, ",") + "; mb=" + strconv.Itoa(r.maxMB) + "; separate=" + strconv.FormatBool(r.separate) + "; phones=" + strconv.FormatBool(r.phoneList) + "; phones_per=" + strings.ToLower(r.phonePer) + "; phones_most=" + strconv.Itoa(r.phoneMost) + "; photos=" + strings.Join(audiences, ", ") + "; care_notes=" + strconv.FormatBool(r.careNotes) + "; quiet=" + r.quiet.text()
 }
 
 // GetCommSettings reads the settings.
@@ -154,6 +155,9 @@ func (s SettingsService) SaveCommSettings(ctx context.Context, req *commv1.SaveC
 		if next.phonePer == "" {
 			next.phonePer, next.phoneMost = old.phonePer, old.phoneMost // a page from before the two settings
 		}
+		if req.GetSettings().CareNotes == nil {
+			next.careNotes = old.careNotes
+		}
 		words := func(r rules) string {
 			var list []string
 			for _, a := range r.replies {
@@ -181,8 +185,8 @@ func (s SettingsService) SaveCommSettings(ctx context.Context, req *commv1.SaveC
 		}
 		out.Ending = 0
 		next.version = old.version + 1
-		if _, err := tx.Exec(ctx, `UPDATE comm_settings SET attachment_types = $1, attachment_max_mb = $2, separate_conferences = $3, phone_list = $4, phone_list_per = $5, phone_list_entries = $6, row_version = $7`,
-			next.types, next.maxMB, next.separate, next.phoneList, next.phonePer, next.phoneMost, next.version); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE comm_settings SET attachment_types = $1, attachment_max_mb = $2, separate_conferences = $3, phone_list = $4, phone_list_per = $5, phone_list_entries = $6, care_notes = $7, row_version = $8`,
+			next.types, next.maxMB, next.separate, next.phoneList, next.phonePer, next.phoneMost, next.careNotes, next.version); err != nil {
 			return err
 		}
 		for _, a := range next.photos {
@@ -251,7 +255,7 @@ func consentsTo(ctx context.Context, tx pgx.Tx, now time.Time, audiences []strin
 }
 
 func parseRules(in *commv1.CommSettings) (rules, error) {
-	r := rules{maxMB: int(in.GetAttachmentMaxMb()), separate: in.GetSeparateConferences(), phoneList: in.GetPhoneList()}
+	r := rules{maxMB: int(in.GetAttachmentMaxMb()), separate: in.GetSeparateConferences(), phoneList: in.GetPhoneList(), careNotes: in.GetCareNotes()}
 	for _, t := range fileTypes {
 		if slices.Contains(in.GetAttachmentTypes(), t) {
 			r.types = append(r.types, t)

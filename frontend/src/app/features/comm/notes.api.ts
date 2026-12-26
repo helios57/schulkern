@@ -34,6 +34,8 @@ export class NotesApi {
     const subs = [
       events?.of('schulkern.comm.v1.ConferenceNotesChanged').subscribe(bump),
       events?.of('schulkern.comm.v1.ConferenceRoundChanged').subscribe(bump),
+      // Whether the care of a level reads its notes.
+      events?.of('schulkern.comm.v1.CommSettingsChanged').subscribe(bump),
       events?.snapshots.subscribe(bump),
     ];
     inject(DestroyRef).onDestroy(() => subs.forEach((s) => s?.unsubscribe()));
@@ -72,7 +74,7 @@ export class NotesApi {
   }
 
   async saveTalk(request: Omit<SaveShortTalkRequest, 'idempotencyKey'>): Promise<bigint> {
-    const answer = await this.of(request.talkId || request.studentId).send('saveShortTalk', request, (r) =>
+    const answer = await this.of(request.talkId).send('saveShortTalk', request, (r) =>
       this.transport.request(this.service, this.service.methods.saveShortTalk, r),
     );
     return answer.rowVersion;

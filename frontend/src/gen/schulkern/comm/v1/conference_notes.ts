@@ -14,7 +14,7 @@ export const protobufFileName = "schulkern/comm/v1/conference_notes.proto";
 
 /**
  * ConferenceNoteService: what was said in a conference with parents, and the short talks nobody planned (feature comm, slice 9B.45; REQ-CUST-COMM-028, -029;
- * UJ-04.S95 to S97, E94, E95; board ConferenceNotes). No live event, notice, stored answer or address holds anything of a note.
+ * UJ-04.S95 to S97, E94 to E97; board ConferenceNotes). No live event, notice, stored answer or address holds anything of a note.
  */
 
 /** For whom a note is. */
@@ -265,7 +265,7 @@ export interface SaveShortTalkRequest {
   idempotencyKey: string;
   /** The child, for a new one. */
   studentId: string;
-  /** The talk; empty for a new one. */
+  /** The talk; for a new one a UUID made by the client. */
   talkId: string;
   /** The version of its text that was opened; 0 for a new one. */
   rowVersion: bigint;
@@ -2635,8 +2635,9 @@ export const ConferenceNotesChanged: MessageFns<ConferenceNotesChanged> = {
 
 /**
  * Authorization (PROFILES §3, row "Notes of a conference and short talks"): the team of the child's level, her coach or the coach's deputy and the school admin
- * read every note; the team of a conference writes its notes, all of the readers a short talk. A guardian reads what was shared with her. Staff read about
- * their own child only what a guardian reads. An API key reaches none of it.
+ * read every note; the team of a conference writes its notes, all of the readers a short talk. The care of the level writes short talks too, and reads what
+ * others wrote only while the school has switched that on (CommSettings.care_notes). A guardian reads what was shared with her. Staff read about their own child
+ * only what a guardian reads. An API key reaches none of it.
  */
 export type ConferenceNoteServiceDefinition = typeof ConferenceNoteServiceDefinition;
 export const ConferenceNoteServiceDefinition = {
@@ -2645,7 +2646,8 @@ export const ConferenceNoteServiceDefinition = {
   methods: {
     /**
      * The conferences about a child and the short talks, the newest first, with the notes. The secretary, and whoever is in the team of a conference without being
-     * in the team of the level, reads that the conferences took place, and notes only of those she is in the team of. PERMISSION_DENIED "student".
+     * in the team of the level, reads that the conferences took place, and notes only of those she is in the team of. Whoever only wrote talks reads those.
+     * PERMISSION_DENIED "student".
      */
     listConferenceNotes: {
       name: "ListConferenceNotes",
@@ -2690,8 +2692,10 @@ export const ConferenceNoteServiceDefinition = {
       options: {},
     },
     /**
-     * Saves a short talk, a new one without an ID; its writer, the coach and the school admin change it until it is shared. PERMISSION_DENIED "student", "entry";
-     * INVALID_ARGUMENT names the field ("text", "kind", "day", "starts_at", "guardian_id"); FAILED_PRECONDITION "unreadable"; ABORTED "stale".
+     * Saves a short talk; its writer, the coach and the school admin change it until it is shared. A new one carries an ID that the client made and the version 0:
+     * when its writer sends it again, because the answer was lost, the second text takes the place of the first. PERMISSION_DENIED "student", "entry";
+     * INVALID_ARGUMENT names the field ("talk_id", "text", "kind", "day", "starts_at", "guardian_id"); FAILED_PRECONDITION "unreadable"; ABORTED "stale" when
+     * somebody else changed or shared it since.
      */
     saveShortTalk: {
       name: "SaveShortTalk",

@@ -398,6 +398,8 @@ export interface ConferenceRow {
   siteId: string;
   /** The team of the child in the round, which SaveConferenceChild sets; as the remark. */
   roundTeam: ConferencePerson[];
+  /** The caller reads notes about the child (ConferenceNoteService). */
+  notes: boolean;
 }
 
 /** A time somebody of a team is not there. */
@@ -3237,6 +3239,7 @@ function createBaseConferenceRow(): ConferenceRow {
     levelId: "",
     siteId: "",
     roundTeam: [],
+    notes: false,
   };
 }
 
@@ -3313,6 +3316,9 @@ export const ConferenceRow: MessageFns<ConferenceRow> = {
     }
     for (const v of message.roundTeam) {
       ConferencePerson.encode(v!, writer.uint32(186).fork()).join();
+    }
+    if (message.notes !== false) {
+      writer.uint32(192).bool(message.notes);
     }
     return writer;
   },
@@ -3514,6 +3520,14 @@ export const ConferenceRow: MessageFns<ConferenceRow> = {
             message.roundTeam.push(ConferencePerson.decode(reader, reader.uint32()));
             continue;
           }
+          case 24: {
+            if (tag !== 192) {
+              break;
+            }
+
+            message.notes = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3601,6 +3615,7 @@ export const ConferenceRow: MessageFns<ConferenceRow> = {
         : globalThis.Array.isArray(object?.round_team)
         ? object.round_team.map((e: any) => ConferencePerson.fromJSON(e))
         : [],
+      notes: isSet(object.notes) ? globalThis.Boolean(object.notes) : false,
     };
   },
 
@@ -3675,6 +3690,9 @@ export const ConferenceRow: MessageFns<ConferenceRow> = {
     if (message.roundTeam?.length) {
       obj.roundTeam = message.roundTeam.map((e) => ConferencePerson.toJSON(e));
     }
+    if (message.notes !== false) {
+      obj.notes = message.notes;
+    }
     return obj;
   },
 
@@ -3706,6 +3724,7 @@ export const ConferenceRow: MessageFns<ConferenceRow> = {
     message.levelId = object.levelId ?? "";
     message.siteId = object.siteId ?? "";
     message.roundTeam = object.roundTeam?.map((e) => ConferencePerson.fromPartial(e)) || [];
+    message.notes = object.notes ?? false;
     return message;
   },
 };

@@ -3416,6 +3416,10 @@
             },
             "type": "array"
           },
+          "careNotes": {
+            "description": "*Betreuungspersonen einer Stufe lesen die Gesprächsnotizen ihrer Stufe*: the care who works at a level reads the notes and short talks of its children like a teacher there. Off, she reads those of the conferences she was at and the talks she wrote herself. Unset leaves it as it is.",
+            "type": "boolean"
+          },
           "phoneList": {
             "description": "*Telefonnummern zum Abmachen* are offered. Switching it off ends every entry, and the parents are told.",
             "type": "boolean"
@@ -3835,6 +3839,10 @@
           "note": {
             "description": "What the family wrote.",
             "type": "string"
+          },
+          "notes": {
+            "description": "The caller reads notes about the child (ConferenceNoteService).",
+            "type": "boolean"
           },
           "reason": {
             "description": "Why she is not invited; as the remark.",
@@ -7599,7 +7607,7 @@
             "type": "string"
           },
           "talkId": {
-            "description": "The talk; empty for a new one.",
+            "description": "The talk; for a new one a UUID made by the client.",
             "type": "string"
           },
           "text": {
@@ -50451,7 +50459,8 @@
                     }
                   ],
                   "phoneListPer": "\u003cone of: PHONE_LIST_PER_LEVEL, PHONE_LIST_PER_CLASS\u003e",
-                  "phoneListEntries": "\u003cnumber\u003e"
+                  "phoneListEntries": "\u003cnumber\u003e",
+                  "careNotes": "\u003ctrue or false: ask the person\u003e"
                 },
                 "endConsents": "\u003ctrue or false: ask the person\u003e"
               },
@@ -50592,7 +50601,7 @@
     },
     "/api/v1/schulkern.comm.v1.ConferenceNoteService/ListConferenceNotes": {
       "post": {
-        "description": "The conferences about a child and the short talks, the newest first, with the notes. The secretary, and whoever is in the team of a conference without being in the team of the level, reads that the conferences took place, and notes only of those she is in the team of. PERMISSION_DENIED \"student\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Notes of a conference and short talks\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "The conferences about a child and the short talks, the newest first, with the notes. The secretary, and whoever is in the team of a conference without being in the team of the level, reads that the conferences took place, and notes only of those she is in the team of. Whoever only wrote talks reads those. PERMISSION_DENIED \"student\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Notes of a conference and short talks\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "ConferenceNoteService_ListConferenceNotes",
         "requestBody": {
           "content": {
@@ -50909,7 +50918,7 @@
     },
     "/api/v1/schulkern.comm.v1.ConferenceNoteService/SaveShortTalk": {
       "post": {
-        "description": "Saves a short talk, a new one without an ID; its writer, the coach and the school admin change it until it is shared. PERMISSION_DENIED \"student\", \"entry\"; INVALID_ARGUMENT names the field (\"text\", \"kind\", \"day\", \"starts_at\", \"guardian_id\"); FAILED_PRECONDITION \"unreadable\"; ABORTED \"stale\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Notes of a conference and short talks\" of PROFILES §3); browser only: a key never calls it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "Saves a short talk; its writer, the coach and the school admin change it until it is shared. A new one carries an ID that the client made and the version 0: when its writer sends it again, because the answer was lost, the second text takes the place of the first. PERMISSION_DENIED \"student\", \"entry\"; INVALID_ARGUMENT names the field (\"talk_id\", \"text\", \"kind\", \"day\", \"starts_at\", \"guardian_id\"); FAILED_PRECONDITION \"unreadable\"; ABORTED \"stale\" when somebody else changed or shared it since.\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Notes of a conference and short talks\" of PROFILES §3); browser only: a key never calls it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "ConferenceNoteService_SaveShortTalk",
         "parameters": [
           {
@@ -50974,7 +50983,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Saves a short talk, a new one without an ID; its writer, the coach and the school admin change it until it is shared.",
+        "summary": "Saves a short talk; its writer, the coach and the school admin change it until it is shared.",
         "tags": [
           "ConferenceNoteService"
         ],
@@ -50993,6 +51002,7 @@
         "x-schulkern-reasons": [
           "student",
           "entry",
+          "talk_id",
           "text",
           "kind",
           "day",

@@ -10,6 +10,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/dates"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
@@ -319,6 +320,7 @@ type insight struct {
 	office   bool
 	coachees map[string]bool // as their coach or her deputy of today
 	own      map[string]bool // the children about whom she reads as a guardian alone
+	cares    []dates.Place   // where she works as the care, while the school lets the care of a level read its notes (REQ-CUST-COMM-028)
 }
 
 func (s *Service) insightOf(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, students ...string) (insight, error) {
@@ -333,6 +335,17 @@ func (s *Service) insightOf(ctx context.Context, tx pgx.Tx, p session.Principal,
 			return x, err
 		}
 		x.coachees = rel.Coachees
+	}
+	if onlyCare(p) {
+		on, err := careReads(ctx, tx)
+		if err != nil {
+			return x, err
+		}
+		if on {
+			if x.cares, err = dates.WorksAt(ctx, tx, p.UserID); err != nil {
+				return x, err
+			}
+		}
 	}
 	x.own, err = people.OwnChildren(ctx, tx, dayOf(now), p.UserID)
 	return x, err
@@ -351,11 +364,16 @@ func (x insight) inside(c roundChild) bool {
 // place is a level at a site.
 func (c roundChild) place() string { return c.level + "/" + c.site }
 
-// places are the levels at a site whose whole list she reads: she is in a team there or coaches a child in it.
+// care reports whether she reads the notes about a child as the care of the level.
+func (x insight) care(c roundChild) bool {
+	return !x.own[c.student] && slices.ContainsFunc(x.cares, func(p dates.Place) bool { return p.At(c.site, c.level) })
+}
+
+// places are the levels at a site whose whole list she reads: she is in a team there, coaches a child in it, or reads the notes of the level as its care.
 func (x insight) places(children []roundChild) map[string]bool {
 	out := map[string]bool{}
 	for _, c := range children {
-		if x.inside(c) {
+		if x.inside(c) || x.care(c) {
 			out[c.place()] = true
 		}
 	}

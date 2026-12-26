@@ -31,6 +31,7 @@ var errNoKeys = errors.New("SCHULKERN_FIELD_KEYS is missing: the notes of a conf
 // note is a stored note; text is empty with unreadable, when the stored value does not open.
 type note struct {
 	id, kind, text, by string
+	writer             string // the account of by
 	unreadable, shared bool
 	at                 time.Time // written, or shared
 	version            int64
@@ -109,7 +110,7 @@ func (s *Service) entries(ctx context.Context, tx pgx.Tx, students []string, id 
 		return nil, err
 	}
 	rows, err = tx.Query(ctx, `
-		SELECT n.note_id::text, coalesce(n.booking_id, n.talk_id)::text, n.student_id::text, n.kind, n.place, n.text_sealed, coalesce(u.first_name || ' ' || u.last_name, ''),
+		SELECT n.note_id::text, coalesce(n.booking_id, n.talk_id)::text, n.student_id::text, n.kind, n.place, n.text_sealed, coalesce(u.first_name || ' ' || u.last_name, ''), coalesce(n.written_by::text, ''),
 		       n.shared_at IS NOT NULL, coalesce(n.shared_at, n.written_at), n.row_version
 		FROM conference_notes n LEFT JOIN users u ON u.user_id = n.written_by
 		WHERE n.booking_id = ANY($1::uuid[]) OR n.talk_id = ANY($1::uuid[]) ORDER BY n.shared_at NULLS LAST, n.note_id`, keys(at))
@@ -119,7 +120,7 @@ func (s *Service) entries(ctx context.Context, tx pgx.Tx, students []string, id 
 	var n note
 	var of, student, place string
 	var sealed []byte
-	_, err = pgx.ForEachRow(rows, []any{&n.id, &of, &student, &n.kind, &place, &sealed, &n.by, &n.shared, &n.at, &n.version}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{&n.id, &of, &student, &n.kind, &place, &sealed, &n.by, &n.writer, &n.shared, &n.at, &n.version}, func() error {
 		plain, err := s.FieldKeys.Open(sealed, crypto.AAD(student, place))
 		n.text, n.unreadable = string(plain), err != nil
 		e := &list[at[of]]
@@ -177,27 +178,34 @@ func noteReaders(ctx context.Context, db querier, today time.Time, list []entry)
 
 // noteSight is what somebody of the school may do with the notes about a child. It is asked at every call.
 //
-//   - The team of the child's level (dates.Team), her coach or the deputy of today and the school admin read every note and write down short talks.
+//   - The team of the child's level (dates.Team, and the class teacher of a class there), her coach or the deputy of today and the school admin read every note
+//     and write down short talks. The care of the level writes them down too, and reads those of others only with the school's setting (care_notes).
 //   - Whoever was in a conference from the school reads and writes its notes, the school admin those of every one.
-//   - A short talk is changed, shared and removed by its writer, the coach or her deputy and the school admin.
+//   - A short talk is read, changed, shared and removed by its writer, and changed, shared and removed by the coach or her deputy and the school admin.
 //   - The secretary, and whoever is in the team of a conference alone, know which conferences took place.
 //   - About her own child, and one a pickup restriction keeps from her, nobody reads anything here (people.OwnChildren).
 type noteSight struct {
 	user, student, name string
 	reads, admin, coach bool
-	// lists: she knows which conferences took place.
-	lists bool
+	// talks: she may write down a talk; lists: she knows which conferences took place.
+	talks, lists bool
 }
 
-func (x noteSight) there(e entry) bool { return !e.talk() && slices.Contains(e.people, x.user) }
+// there: she was at the conference, or wrote the talk down.
+func (x noteSight) there(e entry) bool { return slices.Contains(e.people, x.user) }
 
 func (x noteSight) opens(e entry) bool { return x.reads || x.there(e) }
 
-func (x noteSight) writes(e entry) bool {
-	if e.talk() {
-		return x.admin || x.coach || x.reads && slices.Contains(e.people, x.user)
-	}
-	return x.admin || x.there(e)
+func (x noteSight) writes(e entry) bool { return x.admin || x.there(e) || e.talk() && x.coach }
+
+// onlyCare: of a level she belongs to its care, not to its teachers.
+func onlyCare(p session.Principal) bool {
+	return p.Roles.Has(authz.RoleCareStaff) && !p.Roles.Has(authz.RoleTeacher)
+}
+
+// careReads is the school's setting: the care of a level reads the notes about its children.
+func careReads(ctx context.Context, db querier) (on bool, err error) {
+	return on, db.QueryRow(ctx, `SELECT care_notes FROM comm_settings`).Scan(&on)
 }
 
 func (s *Service) noteSight(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student string) (noteSight, error) {
@@ -227,13 +235,20 @@ func (s *Service) noteSight(ctx context.Context, tx pgx.Tx, p session.Principal,
 	}
 	x.name = here[i].FirstName + " " + here[i].LastName
 	x.admin, x.coach = isAdmin(p), team.ActsAsCoach(student)
-	x.reads = x.admin || x.coach || team.Has(here[i].ListedStudent)
+	x.talks = x.admin || x.coach || team.Has(here[i].ListedStudent) || team.HasClass(here[i].ListedStudent)
+	if x.reads = x.talks; x.reads && onlyCare(p) && !x.admin {
+		if x.reads, err = careReads(ctx, tx); err != nil {
+			return x, err
+		}
+	}
 	if x.lists = x.reads || isOffice(p); !x.lists {
+		var wrote bool
 		err = tx.QueryRow(ctx, `
 			SELECT EXISTS (SELECT 1 FROM conference_round_team WHERE student_id = $1::uuid AND user_id = $2::uuid)
-			    OR EXISTS (SELECT 1 FROM conference_bookings b JOIN conference_slots s USING (slot_id), conference_people(s.series_id) w WHERE b.student_id = $1::uuid AND b.status = 'CONFIRMED' AND w.user_id = $2::uuid)`,
-			student, p.UserID).Scan(&x.lists)
-		if err == nil && !x.lists {
+			    OR EXISTS (SELECT 1 FROM conference_bookings b JOIN conference_slots s USING (slot_id), conference_people(s.series_id) w WHERE b.student_id = $1::uuid AND b.status = 'CONFIRMED' AND w.user_id = $2::uuid),
+			       EXISTS (SELECT 1 FROM conference_talks WHERE student_id = $1::uuid AND created_by = $2::uuid)`,
+			student, p.UserID).Scan(&x.lists, &wrote)
+		if err == nil && !x.lists && !x.talks && !wrote {
 			err = denied("student")
 		}
 	}
@@ -278,9 +293,9 @@ func (s NoteService) ListConferenceNotes(ctx context.Context, req *commv1.ListCo
 		if err != nil {
 			return err
 		}
-		out.StudentName, out.MayTalk = x.name, x.reads
+		out.StudentName, out.MayTalk = x.name, x.talks
 		for _, e := range list {
-			if e.talk() && !x.reads {
+			if !x.opens(e) && (e.talk() || !x.lists) {
 				continue
 			}
 			day := dayOf(e.at)
@@ -357,7 +372,7 @@ func (s NoteService) GetShortTalkForm(ctx context.Context, req *commv1.GetShortT
 	out := &commv1.GetShortTalkFormResponse{}
 	return out, s.read(ctx, "reading the form of a talk", func(tx pgx.Tx, p session.Principal, now time.Time) error {
 		x, err := s.noteSight(ctx, tx, p, now, req.GetStudentId())
-		if err == nil && !x.reads {
+		if err == nil && !x.talks {
 			err = denied("student")
 		}
 		if err != nil {

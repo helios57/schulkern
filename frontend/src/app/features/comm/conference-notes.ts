@@ -30,6 +30,25 @@ import { TalkForm } from './talk-form';
 /** What is open at an entry: one of its notes, or the question before it is shared or removed. */
 type Part = 'internal' | 'parents' | 'share' | 'remove';
 
+/** What she reads while a question is open: the answer is about this text and these readers, whatever changes meanwhile. */
+interface Asked {
+  noteId: string;
+  rowVersion: bigint;
+  readerIds: string[];
+}
+
+interface Open {
+  part: Part;
+  asked?: Asked;
+}
+
+const askedOf = (e: ConferenceEntry): Asked | undefined =>
+  e.draft && {
+    noteId: e.draft.noteId,
+    rowVersion: e.draft.rowVersion,
+    readerIds: e.readers.map((r) => r.id).sort(),
+  };
+
 const idOf = (e: ConferenceEntry) => e.bookingId || e.talkId;
 
 /**
@@ -54,7 +73,7 @@ export class ConferenceNotes {
   protected readonly idOf = idOf;
   protected readonly by = writtenBy;
   protected readonly KIND = ConferenceNoteKind;
-  protected readonly open = signal<ReadonlyMap<string, Part>>(new Map());
+  protected readonly open = signal<ReadonlyMap<string, Open>>(new Map());
   protected readonly busy = signal(false);
   /** Why something was not done, at its entry; the key '' is the card. */
   protected readonly problem = signal<{ id: string; key: I18nKey } | undefined>(undefined);
@@ -83,6 +102,7 @@ export class ConferenceNotes {
       const data = await this.api.list(id);
       if (call !== this.loads) return;
       this.data.set(data);
+      if (!this.busy()) this.overtaken();
       this.child.emit(data.studentName);
     } catch (error) {
       if (call !== this.loads) return;
@@ -107,20 +127,33 @@ export class ConferenceNotes {
     return e.shared.length > 0 ? 'rounds.notes.add' : 'rounds.notes.parents.write';
   }
 
-  /** What is open at an entry; a question about a text that is gone meanwhile is over. */
   protected part(e: ConferenceEntry): Part | undefined {
-    const part = this.open().get(idOf(e));
-    return (part === 'share' || part === 'remove') && !e.draft ? undefined : part;
+    return this.open().get(idOf(e))?.part;
+  }
+
+  /** A question is over when the text or its readers are not those any more that she was asked about: it closes and says so. */
+  private overtaken(): void {
+    for (const [id, { part, asked }] of this.open()) {
+      if (!asked) continue;
+      const e = this.data()?.entries.find((x) => idOf(x) === id);
+      const now = e?.mayWrite ? askedOf(e) : undefined;
+      const same = now?.noteId === asked.noteId && now.rowVersion === asked.rowVersion;
+      if (same && (part === 'remove' || now.readerIds.join() === asked.readerIds.join())) continue;
+      this.close(id);
+      this.problem.set({ id: e ? id : '', key: 'rounds.notes.look' });
+    }
+  }
+
+  private close(id: string): void {
+    this.open.update((all) => new Map([...all].filter(([x]) => x !== id)));
   }
 
   protected show(e: ConferenceEntry, part: Part | ''): void {
     this.problem.set(undefined);
-    this.open.update((all) => {
-      const next = new Map(all);
-      if (part) next.set(idOf(e), part);
-      else next.delete(idOf(e));
-      return next;
-    });
+    this.close(idOf(e));
+    if (!part) return;
+    const asked = part === 'share' || part === 'remove' ? askedOf(e) : undefined;
+    this.open.update((all) => new Map(all).set(idOf(e), { part, asked }));
   }
 
   /** Opens the form of a talk with the time of now, or on a stored one. */
@@ -131,18 +164,20 @@ export class ConferenceNotes {
   }
 
   protected async share(e: ConferenceEntry): Promise<void> {
-    const { draft, readers } = e;
-    if (!draft) return;
+    const asked = this.open().get(idOf(e))?.asked;
+    if (!asked) return;
     await this.act(idOf(e), 'rounds.notes.share.failed', async () => {
-      await this.api.share({ noteId: draft.noteId, rowVersion: draft.rowVersion, readerIds: readers.map((r) => r.id) });
-      this.show(e, '');
+      await this.api.share(asked);
+      this.close(idOf(e));
     });
   }
 
   protected async remove(e: ConferenceEntry): Promise<void> {
+    const asked = this.open().get(idOf(e))?.asked;
+    if (!asked) return;
     await this.act(idOf(e), 'rounds.notes.remove.failed', async () => {
-      await this.api.removeTalk(e.talkId, e.draft!.rowVersion);
-      this.show(e, '');
+      await this.api.removeTalk(e.talkId, asked.rowVersion);
+      this.close(idOf(e));
     });
   }
 
@@ -156,9 +191,11 @@ export class ConferenceNotes {
     } catch (error) {
       console.warn('it was not done', error instanceof GrpcError ? error.message : error);
       const stale = error instanceof GrpcError && error.code === GrpcStatus.ABORTED;
+      if (stale) this.close(id);
       this.problem.set({ id, key: stale ? 'rounds.notes.look' : failed });
     }
     await this.load();
     this.busy.set(false);
+    this.overtaken();
   }
 }

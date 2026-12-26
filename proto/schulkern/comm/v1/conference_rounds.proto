@@ -362,6 +362,8 @@ message ConferenceRow {
   string site_id = 22;
   // The team of the child in the round, which SaveConferenceChild sets; as the remark.
   repeated ConferencePerson round_team = 23;
+  // The caller reads notes about the child (ConferenceNoteService).
+  bool notes = 24;
 }
 
 // A time somebody of a team is not there.

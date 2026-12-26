@@ -5,6 +5,7 @@ import {
   GetShortTalkFormResponse,
   ShortTalkKind,
 } from '../../../gen/schulkern/comm/v1/conference_notes';
+import { GrpcError, GrpcStatus } from 'nggorpc';
 import { I18n } from '../../core/i18n/i18n';
 import { numericDate, parseDate, value } from '../../core/people/labels';
 import { Button } from '../../ui/button';
@@ -115,15 +116,20 @@ export class TalkForm implements OnInit {
   readonly talk = input<ConferenceEntry>();
   readonly reload = input<() => Promise<void>>(async () => undefined);
   readonly closed = output<void>();
+  /** The ID of a new talk: when the answer to the first save is lost, the next one changes that talk instead of storing a second. */
+  private readonly fresh = crypto.randomUUID();
+  /** That talk, once somebody else has changed it meanwhile. */
+  private readonly changed = signal<ConferenceEntry | undefined>(undefined);
+  private readonly now = computed(() => this.talk() ?? this.changed());
 
   protected readonly facts = signal<Facts | undefined>(undefined);
   private readonly before = signal<Facts | undefined>(undefined);
   protected readonly wrong = signal(false);
   protected readonly day = computed(() => parseDate(this.facts()?.day ?? ''));
   /** It was shared meanwhile: only the text counts, as an addition. */
-  private readonly shared = computed(() => (this.talk()?.shared.length ?? 0) > 0);
+  private readonly shared = computed(() => (this.now()?.shared.length ?? 0) > 0);
   readonly note = new TypedNote(
-    () => this.talk()?.draft,
+    () => this.now()?.draft,
     () => this.reload()(),
     () => this.facts() !== this.before(),
   );
@@ -145,6 +151,12 @@ export class TalkForm implements OnInit {
     this.before.set(facts);
     this.facts.set(facts);
     this.note.start();
+  }
+
+  /** What somebody else made of the new talk since it was stored. */
+  private async look(): Promise<void> {
+    const { entries } = await this.api.list(this.studentId());
+    this.changed.set(entries.find((e) => e.talkId === this.fresh));
   }
 
   private called(): string {
@@ -171,11 +183,17 @@ export class TalkForm implements OnInit {
     if (!f || !day) return;
     const saved = await this.note.save(async (text, rowVersion) => {
       const parents = ConferenceNoteKind.CONFERENCE_NOTE_KIND_PARENTS;
-      if (this.shared()) return this.api.save({ bookingId: '', talkId: this.talkId() }, parents, text, rowVersion);
+      const known = this.now()?.talkId ?? '';
+      if (this.shared()) return this.api.save({ bookingId: '', talkId: known }, parents, text, rowVersion);
       const { kind, time: startsAt, guardianId } = f;
-      const talkId = rowVersion > 0n ? this.talkId() : '';
+      const talkId = rowVersion > 0n ? known : this.fresh;
       const studentId = this.studentId();
-      return this.api.saveTalk({ studentId, talkId, rowVersion, kind, day, startsAt, guardianId, text });
+      try {
+        return await this.api.saveTalk({ studentId, talkId, rowVersion, kind, day, startsAt, guardianId, text });
+      } catch (error) {
+        if (talkId === this.fresh && error instanceof GrpcError && error.code === GrpcStatus.ABORTED) await this.look();
+        throw error;
+      }
     });
     if (saved) this.closed.emit();
   }

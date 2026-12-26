@@ -217,18 +217,47 @@ func accountsOf(ctx context.Context, tx pgx.Tx, students []string) ([]string, er
 	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
+// ownTalk is the talk with the ID that the page of the caller made, when it is stored already: the answer to its first save was lost, and what she sends now
+// takes the place of that one. ABORTED "stale" when somebody else wrote since. Two saves of one ID run one after the other.
+func (s *Service) ownTalk(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, id, student string) (e entry, old *note, err error) {
+	e = entry{id: id, student: student}
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, id); err != nil {
+		return e, nil, err
+	}
+	var known bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM conference_talks WHERE talk_id = $1::uuid)`, id).Scan(&known); err != nil || !known {
+		return e, nil, err
+	}
+	if e, err = s.written(ctx, tx, p, now, "", id); err != nil {
+		return e, nil, err
+	}
+	if e.student != student || !slices.Contains(e.people, p.UserID) {
+		return e, nil, denied("entry")
+	}
+	if old = e.open(noteParents); old == nil || old.writer != p.UserID {
+		return e, nil, errStale()
+	}
+	return e, old, old.is(old.version)
+}
+
 // SaveShortTalk saves a short talk.
 func (s NoteService) SaveShortTalk(ctx context.Context, req *commv1.SaveShortTalkRequest) (*commv1.SaveShortTalkResponse, error) {
 	out := &commv1.SaveShortTalkResponse{}
 	return out, s.command(ctx, req.GetIdempotencyKey(), "SaveShortTalk", out, func(tx pgx.Tx, p session.Principal, now time.Time) error {
-		e := entry{id: uuid.NewV7().String(), student: req.GetStudentId()}
+		var e entry
 		var old *note
-		if req.GetTalkId() == "" {
-			x, err := s.noteSight(ctx, tx, p, now, e.student)
-			if err == nil && !x.reads {
+		if req.GetRowVersion() == 0 {
+			x, err := s.noteSight(ctx, tx, p, now, req.GetStudentId())
+			if err == nil && !x.talks {
 				err = denied("student")
 			}
 			if err != nil {
+				return err
+			}
+			if !isUUID(req.GetTalkId()) {
+				return invalid("talk_id")
+			}
+			if e, old, err = s.ownTalk(ctx, tx, p, now, req.GetTalkId(), req.GetStudentId()); err != nil {
 				return err
 			}
 		} else {
@@ -240,9 +269,9 @@ func (s NoteService) SaveShortTalk(ctx context.Context, req *commv1.SaveShortTal
 				return errStale() // from then on it is only added to
 			}
 			old = e.open(noteParents)
-		}
-		if err := old.is(req.GetRowVersion()); err != nil {
-			return err
+			if err := old.is(req.GetRowVersion()); err != nil {
+				return err
+			}
 		}
 		text := paragraphs(req.GetText())
 		if text == "" || tooLong(text, maxText) {
@@ -274,11 +303,15 @@ func (s NoteService) SaveShortTalk(ctx context.Context, req *commv1.SaveShortTal
 				return invalid("guardian_id")
 			}
 		}
-		_, err := tx.Exec(ctx, `
+		stored, err := tx.Exec(ctx, `
 			INSERT INTO conference_talks (talk_id, student_id, kind, held_at, guardian_id, created_by, created_at) VALUES ($1::uuid, $2::uuid, $3, $4, NULLIF($5, '')::uuid, $6::uuid, $7)
-			ON CONFLICT (talk_id) DO UPDATE SET kind = excluded.kind, held_at = excluded.held_at, guardian_id = excluded.guardian_id`, e.id, e.student, e.kind, e.at, req.GetGuardianId(), p.UserID, now)
+			ON CONFLICT (talk_id) DO UPDATE SET kind = excluded.kind, held_at = excluded.held_at, guardian_id = excluded.guardian_id
+			WHERE conference_talks.student_id = excluded.student_id`, e.id, e.student, e.kind, e.at, req.GetGuardianId(), p.UserID, now)
 		if err != nil {
 			return err
+		}
+		if stored.RowsAffected() == 0 {
+			return denied("entry") // the ID of a talk about a child who is kept from the caller
 		}
 		out.TalkId = e.id
 		if out.RowVersion, err = s.put(ctx, tx, p, now, e, noteParents, text, old); err != nil {

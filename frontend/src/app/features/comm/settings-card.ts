@@ -38,11 +38,12 @@ interface Draft {
   quietWeekend: boolean;
   audiences: readonly PhotoAudience[];
   replies: readonly AutoReply[];
+  careNotes: boolean;
 }
 
 /**
- * *Kommunikation* in the school settings (board SettingsSchool; REQ-CUST-COMM-004, -007, -013, -014, -017): the quiet hours of the teachers and what a family reads when one is away, the files
- * the school allows, the conferences of separated parents, the phone lists and the audiences of the photos. The settings page loads this card
+ * *Kommunikation* in the school settings (board SettingsSchool; REQ-CUST-COMM-004, -007, -013, -014, -017, -028): the quiet hours of the teachers and what a family reads when one is away, the files
+ * the school allows, the conferences of separated parents, whether the care of a level reads its notes, the phone lists and the audiences of the photos. The settings page loads this card
  * only while the feature is on.
  */
 @Component({
@@ -168,6 +169,7 @@ export class CommSettingsCard {
       quietWeekend: s.quietHours!.weekend,
       audiences: s.photoAudiences,
       replies: s.autoReplies,
+      careNotes: s.careNotes ?? false,
     });
   }
 
@@ -227,6 +229,7 @@ export class CommSettingsCard {
         photoAudiences: [...d.audiences],
         quietHours,
         autoReplies: [...d.replies],
+        careNotes: d.careNotes,
       };
       const { settings, ending } = await this.api.saveSettings(next, endConsents);
       this.ending.set(ending);

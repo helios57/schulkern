@@ -174,7 +174,7 @@ func (d *daily) conferenceNotes() error {
 		{commv1.ShortTalkKind_SHORT_TALK_KIND_IN_PERSON, 1, "12:05", "Kurz beim Abholen: Leo hat das Lesebuch wieder gefunden."},
 	} {
 		z := d.now.In(clock.Zurich)
-		if _, err := svc.SaveShortTalk(who, &commv1.SaveShortTalkRequest{IdempotencyKey: d.key(), StudentId: student, Kind: x.kind, Day: localDate(time.Date(z.Year(), z.Month(), z.Day()-x.days, 0, 0, 0, 0, time.UTC)),
+		if _, err := svc.SaveShortTalk(who, &commv1.SaveShortTalkRequest{IdempotencyKey: d.key(), TalkId: d.key(), StudentId: student, Kind: x.kind, Day: localDate(time.Date(z.Year(), z.Month(), z.Day()-x.days, 0, 0, 0, 0, time.UTC)),
 			StartsAt: x.time, GuardianId: guardian, Text: x.text}); err != nil {
 			return err
 		}

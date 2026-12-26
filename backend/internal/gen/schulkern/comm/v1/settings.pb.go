@@ -48,8 +48,11 @@ type CommSettings struct {
 	PhoneListPer PhoneListPer `protobuf:"varint,9,opt,name=phone_list_per,json=phoneListPer,proto3,enum=schulkern.comm.v1.PhoneListPer" json:"phone_list_per,omitempty"`
 	// How many entries a child can have, 1 to 5; a child with more keeps them.
 	PhoneListEntries int32 `protobuf:"varint,10,opt,name=phone_list_entries,json=phoneListEntries,proto3" json:"phone_list_entries,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// *Betreuungspersonen einer Stufe lesen die Gesprächsnotizen ihrer Stufe*: the care who works at a level reads the notes and short talks of its children like
+	// a teacher there. Off, she reads those of the conferences she was at and the talks she wrote herself. Unset leaves it as it is.
+	CareNotes     *bool `protobuf:"varint,11,opt,name=care_notes,json=careNotes,proto3,oneof" json:"care_notes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CommSettings) Reset() {
@@ -150,6 +153,13 @@ func (x *CommSettings) GetPhoneListEntries() int32 {
 		return x.PhoneListEntries
 	}
 	return 0
+}
+
+func (x *CommSettings) GetCareNotes() bool {
+	if x != nil && x.CareNotes != nil {
+		return *x.CareNotes
+	}
+	return false
 }
 
 // The text a family reads at once when the teacher is away.
@@ -532,7 +542,7 @@ var File_schulkern_comm_v1_settings_proto protoreflect.FileDescriptor
 
 const file_schulkern_comm_v1_settings_proto_rawDesc = "" +
 	"\n" +
-	" schulkern/comm/v1/settings.proto\x12\x11schulkern.comm.v1\x1a schulkern/comm/v1/consents.proto\x1a schulkern/comm/v1/messages.proto\x1a\"schulkern/comm/v1/phone_list.proto\"\x92\x04\n" +
+	" schulkern/comm/v1/settings.proto\x12\x11schulkern.comm.v1\x1a schulkern/comm/v1/consents.proto\x1a schulkern/comm/v1/messages.proto\x1a\"schulkern/comm/v1/phone_list.proto\"\xc5\x04\n" +
 	"\fCommSettings\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\x03R\aversion\x12)\n" +
 	"\x10attachment_types\x18\x02 \x03(\tR\x0fattachmentTypes\x12*\n" +
@@ -546,7 +556,10 @@ const file_schulkern_comm_v1_settings_proto_rawDesc = "" +
 	"\fauto_replies\x18\b \x03(\v2\x1c.schulkern.comm.v1.AutoReplyR\vautoReplies\x12E\n" +
 	"\x0ephone_list_per\x18\t \x01(\x0e2\x1f.schulkern.comm.v1.PhoneListPerR\fphoneListPer\x12,\n" +
 	"\x12phone_list_entries\x18\n" +
-	" \x01(\x05R\x10phoneListEntries\"7\n" +
+	" \x01(\x05R\x10phoneListEntries\x12\"\n" +
+	"\n" +
+	"care_notes\x18\v \x01(\bH\x00R\tcareNotes\x88\x01\x01B\r\n" +
+	"\v_care_notes\"7\n" +
 	"\tAutoReply\x12\x16\n" +
 	"\x06locale\x18\x01 \x01(\tR\x06locale\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\"\xb7\x01\n" +
@@ -625,6 +638,7 @@ func file_schulkern_comm_v1_settings_proto_init() {
 	file_schulkern_comm_v1_consents_proto_init()
 	file_schulkern_comm_v1_messages_proto_init()
 	file_schulkern_comm_v1_phone_list_proto_init()
+	file_schulkern_comm_v1_settings_proto_msgTypes[0].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

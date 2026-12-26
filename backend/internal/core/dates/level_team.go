@@ -17,6 +17,7 @@ type Team struct {
 	user     string
 	works    []Place
 	coaches  []Place
+	classes  []Place
 	relation authz.Relations
 }
 
@@ -32,8 +33,12 @@ func TeamOf(ctx context.Context, db command.Querier, today time.Time, userID str
 			return t, err
 		}
 		for _, x := range here {
-			if at := (Place{Site: x.SiteID, Level: x.LevelID}); t.IsCoach(x.ListedStudent) && !slices.Contains(t.coaches, at) {
+			at := Place{Site: x.SiteID, Level: x.LevelID}
+			if t.IsCoach(x.ListedStudent) && !slices.Contains(t.coaches, at) {
 				t.coaches = append(t.coaches, at)
+			}
+			if t.relation.ClassMembers[x.ID] && !slices.Contains(t.classes, at) {
+				t.classes = append(t.classes, at)
 			}
 		}
 	}
@@ -51,4 +56,10 @@ func (t Team) IsCoach(x people.ListedStudent) bool { return t.ActsAsCoach(x.ID) 
 func (t Team) Has(x people.ListedStudent) bool {
 	at := func(p Place) bool { return p.At(x.SiteID, x.LevelID) }
 	return slices.ContainsFunc(t.works, at) || slices.Contains(t.coaches, Place{Site: x.SiteID, Level: x.LevelID})
+}
+
+// HasClass reports whether she is the class teacher of a class with children of the child's level at her site. That alone is no place in the team (Has): the week
+// plans are read by whoever works or coaches there (REQ-CUST-ACAD-098), the notes of a conference by her too (REQ-CUST-COMM-028).
+func (t Team) HasClass(x people.ListedStudent) bool {
+	return slices.Contains(t.classes, Place{Site: x.SiteID, Level: x.LevelID})
 }

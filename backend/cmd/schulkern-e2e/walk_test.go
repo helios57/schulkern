@@ -634,7 +634,7 @@ func (w *walkWorld) sharedTalk(karin *testfx.RPC) {
 	const service = "/schulkern.comm.v1.ConferenceNoteService/"
 	w.exec(`UPDATE comm_settings SET separate_conferences = false`)
 	var talk commv1.SaveShortTalkResponse
-	unary(w.t, karin, service+"SaveShortTalk", &commv1.SaveShortTalkRequest{IdempotencyKey: uuid.New().String(), StudentId: w.mael, Kind: commv1.ShortTalkKind_SHORT_TALK_KIND_PHONE,
+	unary(w.t, karin, service+"SaveShortTalk", &commv1.SaveShortTalkRequest{IdempotencyKey: uuid.New().String(), TalkId: uuid.New().String(), StudentId: w.mael, Kind: commv1.ShortTalkKind_SHORT_TALK_KIND_PHONE,
 		Day: &commonv1.LocalDate{Year: 2026, Month: 10, Day: 1}, StartsAt: "10:00", GuardianId: w.sandra, Text: "ZMARKSHARED"}, &talk)
 	var list commv1.ListConferenceNotesResponse
 	unary(w.t, karin, service+"ListConferenceNotes", &commv1.ListConferenceNotesRequest{StudentId: w.mael}, &list)

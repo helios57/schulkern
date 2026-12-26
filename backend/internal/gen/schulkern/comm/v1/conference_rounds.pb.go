@@ -1704,7 +1704,9 @@ type ConferenceRow struct {
 	// The site of her class; empty while the school has none.
 	SiteId string `protobuf:"bytes,22,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
 	// The team of the child in the round, which SaveConferenceChild sets; as the remark.
-	RoundTeam     []*ConferencePerson `protobuf:"bytes,23,rep,name=round_team,json=roundTeam,proto3" json:"round_team,omitempty"`
+	RoundTeam []*ConferencePerson `protobuf:"bytes,23,rep,name=round_team,json=roundTeam,proto3" json:"round_team,omitempty"`
+	// The caller reads notes about the child (ConferenceNoteService).
+	Notes         bool `protobuf:"varint,24,opt,name=notes,proto3" json:"notes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1898,6 +1900,13 @@ func (x *ConferenceRow) GetRoundTeam() []*ConferencePerson {
 		return x.RoundTeam
 	}
 	return nil
+}
+
+func (x *ConferenceRow) GetNotes() bool {
+	if x != nil {
+		return x.Notes
+	}
+	return false
 }
 
 // A time somebody of a team is not there.
@@ -3207,7 +3216,7 @@ const file_schulkern_comm_v1_conference_rounds_proto_rawDesc = "" +
 	"\x04view\x18\x02 \x01(\x0e2\x17.schulkern.core.v1.RoleR\x04view\"?\n" +
 	"\x10ConferencePerson\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"\x8a\x06\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"\xa0\x06\n" +
 	"\rConferenceRow\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12!\n" +
@@ -3235,7 +3244,8 @@ const file_schulkern_comm_v1_conference_rounds_proto_rawDesc = "" +
 	"\blevel_id\x18\x15 \x01(\tR\alevelId\x12\x17\n" +
 	"\asite_id\x18\x16 \x01(\tR\x06siteId\x12B\n" +
 	"\n" +
-	"round_team\x18\x17 \x03(\v2#.schulkern.comm.v1.ConferencePersonR\troundTeam\"\xad\x01\n" +
+	"round_team\x18\x17 \x03(\v2#.schulkern.comm.v1.ConferencePersonR\troundTeam\x12\x14\n" +
+	"\x05notes\x18\x18 \x01(\bR\x05notes\"\xad\x01\n" +
 	"\x0fConferenceBlock\x12\x19\n" +
 	"\bblock_id\x18\x01 \x01(\tR\ablockId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x120\n" +

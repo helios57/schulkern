@@ -8,12 +8,14 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import type { GetShortTalkFormResponse } from '../../../gen/schulkern/comm/v1/conference_notes';
 import { I18n } from '../../core/i18n/i18n';
 import { cardTexts, onConnection } from '../../core/lazy-card';
 import { Leave } from '../../core/leave';
 import { Call, Calls } from '../../core/people/calls';
+import { Button } from '../../ui/button';
 import { roundsDictionary } from './comm.i18n';
 import { NotesApi } from './notes.api';
 import { TalkForm } from './talk-form';
@@ -24,7 +26,7 @@ import { TalkForm } from './talk-form';
  */
 @Component({
   selector: 'sk-call-note',
-  imports: [TalkForm],
+  imports: [Button, RouterLink, TalkForm],
   providers: [NotesApi],
   template: `
     @if (ready() && asked(); as a) {
@@ -32,6 +34,16 @@ import { TalkForm } from './talk-form';
         <h2 class="sk-h3 sk-m0" id="cn-title" tabindex="-1" #title>
           {{ i18n.t('rounds.talk.ask', { name: a.start.studentName }) }}
         </h2>
+        <a
+          skButton
+          [type]="null"
+          variant="ghost"
+          class="sk-btn--flush sk-self-start"
+          [routerLink]="['/post/conferences/about', a.call.studentId]"
+          [attr.aria-label]="i18n.t('rounds.notes.of', { student: a.start.studentName })"
+          data-e2e="call.notes"
+          >{{ i18n.t('rounds.notes') }}</a
+        >
         @for (x of [a]; track x) {
           <sk-talk-form
             [studentId]="a.call.studentId"

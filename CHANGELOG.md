@@ -8,6 +8,8 @@ Whoever was at a conference writes internal notes for the team of the level and 
 
 A call, a word at the gate or an email becomes a short talk: after a tap on a number in the telephone list the page asks *Gespräch notieren?* with everything but the text filled in. The page of the child has the conferences and the talks in one list, as long as the child is at the school.
 
+Care staff read the notes of the conferences they were at and the talks they wrote themselves; a setting under *Kommunikation*, off by default, lets them read those of their level (migration 0591).
+
 The demo has a conference with both kinds of notes, one of them shared, and two short talks.
 
 ## 2026-12-26: the dates of the school year for the team (issue 526, issue 525 first step)

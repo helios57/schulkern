@@ -5,12 +5,14 @@ import {
   type ConferenceEntry,
 } from '../../frontend/src/gen/schulkern/comm/v1/conference_notes';
 import { ConferenceServiceDefinition } from '../../frontend/src/gen/schulkern/comm/v1/conferences';
+import { PersonKind } from '../../frontend/src/gen/schulkern/core/v1/people';
 import { expect } from '../fixtures';
-import { at, call, day, key, offerSlots } from './comm';
+import { at, call, day, key, offerSlots, personId } from './comm';
+import { dates } from './dates';
 import type { Server } from './harness';
 import { seed } from './seed';
 
-// The notes of the conferences and the short talks (UJ-04.S95 to S97, E94, E95): the conferences of Lukas on Tuesday 12 January 2027 from 16:00.
+// The notes of the conferences and the short talks (UJ-04.S95 to S97, E94 to E97): the conferences of Lukas on Tuesday 12 January 2027 from 16:00.
 
 export const notes = ConferenceNoteServiceDefinition;
 export const HELD = '12.01.2027';
@@ -59,6 +61,25 @@ export async function writes(
     text,
     rowVersion: (kind === 'internal' ? e!.internal : e!.draft)?.rowVersion ?? 0n,
   });
+}
+
+/** The school admin enters at which level somebody works. */
+export async function worksAt(admin: Page, server: Server, name: string, level: string): Promise<void> {
+  const userId = await personId(admin, server, PersonKind.PERSON_KIND_STAFF, name);
+  const { places: opened, levels } = await call(admin, server, dates, 'getStaffPlaces', { userId });
+  const places = [{ siteId: '', levelId: levels.find((l) => l.name === level)!.id }];
+  await call(admin, server, dates, 'saveStaffPlaces', { idempotencyKey: key(), userId, places, opened });
+}
+
+/** The school admin switches in the settings whether the care of a level reads its notes. */
+export async function careReads(admin: Page, on: boolean): Promise<void> {
+  await admin.goto('/settings');
+  await admin.getByTestId('settings.comm.edit').click();
+  const box = admin.getByTestId('settings.comm.care');
+  await expect(box).toBeChecked({ checked: !on });
+  await admin.locator('label', { has: box }).click();
+  await admin.getByTestId('settings.comm.save').click();
+  await expect(admin.getByTestId('settings.comm.care.value')).toHaveText(on ? 'Ihre Stufe' : 'Nur eigene');
 }
 
 export const NOTICE = (child: string) =>

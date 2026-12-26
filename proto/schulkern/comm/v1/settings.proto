@@ -44,6 +44,9 @@ message CommSettings {
   PhoneListPer phone_list_per = 9;
   // How many entries a child can have, 1 to 5; a child with more keeps them.
   int32 phone_list_entries = 10;
+  // *Betreuungspersonen einer Stufe lesen die Gesprächsnotizen ihrer Stufe*: the care who works at a level reads the notes and short talks of its children like
+  // a teacher there. Off, she reads those of the conferences she was at and the talks she wrote herself. Unset leaves it as it is.
+  optional bool care_notes = 11;
 }
 
 // The text a family reads at once when the teacher is away.
