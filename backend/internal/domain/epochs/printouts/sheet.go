@@ -124,14 +124,6 @@ func plain(texts ...string) []cell {
 	return out
 }
 
-func strong(texts ...string) []cell {
-	out := plain(texts...)
-	for i := range out {
-		out[i].bold = true
-	}
-	return out
-}
-
 // table draws a table over the full width; its head is repeated on every page, and a cell is wrapped to at most two lines.
 func (s *sheet) table(cols []col, rows [][]cell) {
 	const pad = 3.0

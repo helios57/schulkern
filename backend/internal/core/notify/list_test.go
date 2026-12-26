@@ -263,12 +263,6 @@ func TestRegistry_aFeatureRegistersItsKind(t *testing.T) {
 	}
 }
 
-func canceled() context.Context {
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	return ctx
-}
-
 // In the summer and until the new school year is settled: staff still find a notice about a student who was there at the end of the school year, but not one about a
 // student who left in spring.
 func TestTheListInTheSummer(t *testing.T) {

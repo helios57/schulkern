@@ -70,11 +70,7 @@ export const reportRow = (page: Page, title: string) =>
 /** The value of a tile with its unit: "20,5 WS". */
 export const tileOf = (page: Page, key: string) => page.getByTestId(`rp.tile.${key}`);
 
-/** GetYearReport, GetEpochReportPdf and GetYearReportPdf as the person of the page (slice 2G.2), answered as readReport. */
-export const readYear = (page: Page, server: Server, studentId: string) =>
-  answerOf(page, server, (rpc) =>
-    firstValueFrom(rpc.transport.request(reports, reports.methods.getYearReport, { studentId, yearId: '' })),
-  );
+/** GetEpochReportPdf as the person of the page (slice 2G.2), answered as readReport. */
 export const readPdf = (page: Page, server: Server, studentId: string, epochId: string) =>
   answerOf(page, server, (rpc) =>
     firstValueFrom(rpc.transport.request(reports, reports.methods.getEpochReportPdf, { studentId, epochId })),

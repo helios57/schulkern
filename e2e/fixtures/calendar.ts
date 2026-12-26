@@ -4,7 +4,7 @@ import { CalendarKind, CalendarServiceDefinition } from '../../frontend/src/gen/
 import { CatalogServiceDefinition } from '../../frontend/src/gen/schulkern/epochs/v1/catalog';
 import { type PlannedOffering, withRpc, writeOfferings } from './catalog';
 import type { Server } from './harness';
-import { signInByLink, useSession } from './login';
+import { useSession } from './login';
 import type { Mail } from './mail';
 import { JOURNEY_DAY, enrolAll, noraAccepts } from './planner';
 import { proposeSelf } from './self';
@@ -207,9 +207,4 @@ export async function createLink(page: Page, server: Server, kind: CalendarKind,
     );
     return `${server.url}${answer.path}`;
   });
-}
-
-/** Signs a guardian in by her sign-in link. */
-export async function guardianSignsIn(page: Page, server: Server, mail: Mail, email: string): Promise<void> {
-  await signInByLink(page, server, mail, email);
 }

@@ -4,7 +4,6 @@ import { DaySheetServiceDefinition } from '../../frontend/src/gen/schulkern/epoc
 import type { Server } from './harness';
 import { useSession } from './login';
 import { type RawRpc, rawRpc } from './rpc';
-import { seed } from './seed';
 import { JOURNEY_DAY, plannerWorld, type PlannerWorld } from './planner';
 import { pdfLines, pdfText } from './exports';
 import { epochOf, moduleId, offer } from './warnings';
@@ -122,9 +121,6 @@ export async function setMarks(
 
 /** A staff member of the roster by name: a teacher's last name for ordering. */
 export const lastName = (name: string) => name.split(' ').slice(1).join(' ');
-
-/** The classes of the roster in the order of the sheet, and the roster's students of one class. */
-export const studentsOf = (className: string) => seed.roster.students.filter((s) => s.class === className);
 
 // What a page of the PDF sets, read from its content stream as a reader of the printed page would see it.
 

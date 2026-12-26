@@ -275,9 +275,3 @@ func SendFeedback(t testing.TB, rpc *RPC, note string) (int, string, *corev1.Fee
 		&corev1.FeedbackServiceSendRequest{Note: note, Route: "/", Locale: "de-CH", Viewport: "1280 × 800"}, &res)
 	return code, msg, res.Item
 }
-
-// WaitReady waits until /readyz answers 200.
-func (c *Client) WaitReady() {
-	c.T.Helper()
-	Eventually(c.T, "/readyz answers 200", func() bool { return c.Status("/readyz") == http.StatusOK })
-}

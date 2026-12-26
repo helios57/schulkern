@@ -73,16 +73,6 @@ export const FLAGS: readonly { flag: keyof GuardianFlags; key: I18nKey }[] = [
   { flag: 'infoOnly', key: 'people.flag.infoOnly' },
 ];
 
-/** The rights of a guardian added by the roster or by hand: custody and academic view (DATA-MODEL §2). */
-export const DefaultFlags: GuardianFlags = {
-  custody: true,
-  academicView: true,
-  billing: false,
-  pickup: false,
-  consentAuthority: false,
-  infoOnly: false,
-};
-
 /** No right: how the form for a person added by hand starts (REQ-CUST-GOV-010). */
 export const NoFlags: GuardianFlags = {
   custody: false,

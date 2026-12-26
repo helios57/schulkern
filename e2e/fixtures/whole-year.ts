@@ -245,7 +245,3 @@ export async function enrolSeriesFor(
       ).epochNumbers,
   );
 }
-
-/** The first guardian with an account of Mia Roth. */
-export const miasGuardian = () =>
-  seed.roster.guardians.find((g) => g.status === 'ACTIVE' && g.children.split(', ').includes('Mia Roth'))!;

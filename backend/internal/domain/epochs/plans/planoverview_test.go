@@ -472,7 +472,6 @@ func TestPlanOverview_rights(t *testing.T) {
 }
 
 func third[A, B any](_ A, _ B, err error) error { return err }
-func second2[A any](_ A, err error) error       { return err }
 
 // The number of queries does not grow with the children, and a gone table is INTERNAL, never half an answer.
 func TestPlanOverview_queriesAndFailures(t *testing.T) {

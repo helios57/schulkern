@@ -83,14 +83,6 @@ type timetable struct {
 	Calls         []call
 }
 
-func (t timetable) call(stopID string) (call, bool) {
-	i := slices.IndexFunc(t.Calls, func(c call) bool { return c.StopID == stopID })
-	if i < 0 {
-		return call{}, false
-	}
-	return t.Calls[i], true
-}
-
 // same reports whether the bus runs in the same way in both.
 func (t timetable) same(o timetable) bool {
 	return t.Days == o.Days && t.School == o.School && slices.Equal(t.Calls, o.Calls)
