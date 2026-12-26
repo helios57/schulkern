@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Button } from '../ui/button';
 import { Icon } from '../ui/icon';
 import { I18n, I18nKey } from './i18n/i18n';
@@ -23,7 +23,7 @@ const PART_TEXTS: Readonly<Record<NotOpenedPage['why'], I18nKey>> = {
   selector: 'sk-not-opened',
   imports: [Button, Icon],
   template: `
-    @if (navigation.note(); as page) {
+    @for (page of pages(); track page) {
       <div [class]="'sk-banner ' + look()" role="alert" data-e2e="shell.notOpened">
         <sk-icon name="alert" /><span data-e2e="shell.notOpened.why">{{
           i18n.t((page.part ? partTexts : texts)[page.why])
@@ -45,6 +45,11 @@ export class NotOpened {
   protected readonly navigation = inject(NavigationNote);
   protected readonly texts = TEXTS;
   protected readonly partTexts = PART_TEXTS;
+  /** The note, as a list of one: a new note is a new element, so a screen reader says it although the words are the same as before. */
+  protected readonly pages = computed(() => {
+    const page = this.navigation.note();
+    return page ? [page] : [];
+  });
   /** The page behind the note leads nowhere by itself: the way on stands here also without a connection. */
   readonly onward = input(false);
   /** A class of the frame it stands in. */

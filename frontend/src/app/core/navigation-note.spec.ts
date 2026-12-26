@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { NavigationError, Router, provideRouter, withNavigationErrorHandler, withRouterConfig } from '@angular/router';
 import { NoAnswer } from './auth/auth.service';
 import { I18n } from './i18n/i18n';
-import { NavigationNote } from './navigation-note';
+import { KEEPS_PART, NavigationNote } from './navigation-note';
 import { NotOpened } from './not-opened';
 import { TooLate } from './page-owner';
 import { SessionEnd } from './session-end';
@@ -39,6 +39,7 @@ describe('NavigationNote', () => {
         provideRouter(
           [
             { path: 'here', children: [] },
+            { path: 'there', children: [] },
             { path: 'gone', loadComponent: () => Promise.reject(GONE) },
           ],
           withNavigationErrorHandler((event) => inject(NavigationNote).failed(event)),
@@ -137,12 +138,46 @@ describe('NavigationNote', () => {
     expect([opened, why.note()]).toEqual([[], { why: 'version', to: '/here', part: true }]);
     await why.again(why.note()!);
     expect(opened).toEqual(['/here']);
-    why.partCame();
+    why.partAsked();
     expect(why.note()).toBeNull();
     // What is said of a page stays.
     await why.goTo('/gone');
-    why.partCame();
+    why.partAsked();
     expect(why.note()?.to).toBe('/gone');
+  });
+
+  it('takes what is said of a part along when the ended action itself leaves the page, and only then', async () => {
+    const { why } = setUp('main-1.js', null);
+    await why.goTo('/here');
+    why.partFailed(new TooLate());
+    const note = why.note();
+    await expect(why.goTo('/there', { info: KEEPS_PART })).resolves.toBe(true);
+    expect([TestBed.inject(Router).url, why.note()]).toEqual(['/there', note]);
+    await why.goTo('/here');
+    expect(why.note()).toBeNull();
+    // What is said of a page goes with every navigation.
+    await why.goTo('/gone');
+    await why.goTo('/there', { info: KEEPS_PART });
+    expect(why.note()).toBeNull();
+  });
+
+  it('says the same failure once more as news: the note is a new element', async () => {
+    const { why } = setUp('main-1.js', null);
+    const i18n = TestBed.inject(I18n);
+    await i18n.use('de-CH');
+    await i18n.register('shell', shellDictionary);
+    const fixture = TestBed.createComponent(NotOpened);
+    const alert = async () => {
+      await fixture.whenStable();
+      return (fixture.nativeElement as HTMLElement).querySelector('[role="alert"]');
+    };
+    why.partFailed(new TooLate());
+    const first = await alert();
+    why.partAsked();
+    why.partFailed(new TooLate());
+    const second = await alert();
+    expect(second!.textContent).toBe(first!.textContent);
+    expect(second).not.toBe(first);
   });
 
   it('tells for a part, too, whether the file is gone, the network is away or slow, or it is a defect', async () => {

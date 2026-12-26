@@ -139,10 +139,9 @@ export class Shell {
   protected readonly stepUp = inject(StepUp);
   /** Its sheet, loaded ahead (stepUpAhead). When it does not come, the action ends as if she had cancelled it, and the page says why. */
   protected readonly stepUpSheet = lazyCard(
-    async () => {
-      const sheet = await loadStepUp(this.i18n);
-      this.navigation.partCame();
-      return sheet;
+    () => {
+      this.navigation.partAsked();
+      return loadStepUp(this.i18n);
     },
     () => this.stepUp.prompt() !== null,
     (error) => {

@@ -1,4 +1,4 @@
-import { DOCUMENT, ErrorHandler, Injectable, inject, signal } from '@angular/core';
+import { DOCUMENT, ErrorHandler, Injectable, inject, signal, untracked } from '@angular/core';
 import { NavigationBehaviorOptions, NavigationError, NavigationStart, Router } from '@angular/router';
 import { AuthError, NoAnswer, SESSION_WAIT_MS } from './auth/auth.service';
 import { PageOwner, TooLate } from './page-owner';
@@ -7,6 +7,9 @@ import { Unsaved } from './unsaved';
 
 /** What a browser says of a part of the app that it could not load: Chromium, Firefox, Safari, and loadStyles. */
 const NOT_LOADED = /dynamically imported module|Importing a module script failed|^The stylesheet .* did not load$/i;
+
+/** The `info` of a navigation that follows from an action that ended: what is said of the part it waited for goes along (partFailed). */
+export const KEEPS_PART = 'keepsPart';
 
 /** A page that did not open: it needs a connection, it failed, or it belongs to a new version of the app. */
 export interface NotOpenedPage {
@@ -35,7 +38,9 @@ export class NavigationNote {
   constructor() {
     // It lives as long as the router does.
     this.router.events.subscribe((event) => {
-      if (event instanceof NavigationStart) this.note.set(null);
+      if (!(event instanceof NavigationStart)) return;
+      if (this.note()?.part && this.router.currentNavigation()?.extras.info === KEEPS_PART) return;
+      this.note.set(null);
     });
   }
 
@@ -64,9 +69,9 @@ export class NavigationNote {
     this.tell(error, { to: this.router.url, part: true });
   }
 
-  /** The part is there after all: what was said of it goes. */
-  partCame(): void {
-    if (this.note()?.part) this.note.set(null);
+  /** An action asks for a part again: what was said of the last try goes, so that a second failure is news too. */
+  partAsked(): void {
+    if (untracked(this.note)?.part) this.note.set(null);
   }
 
   private tell(error: unknown, about: Omit<NotOpenedPage, 'why'>): void {

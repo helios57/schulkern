@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { ActivatedRoute } from '@angular/router';
 import { zurichTime } from '../format/zurich-time';
 import { I18n } from '../i18n/i18n';
-import { NavigationNote } from '../navigation-note';
+import { KEEPS_PART, NavigationNote } from '../navigation-note';
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
@@ -72,8 +72,11 @@ export class SecondFactorSetupPage implements OnInit {
         this.refused(answer);
       }
     } catch (error) {
-      // She closed the step-up prompt: nothing was set up, back to where she came from.
-      if (error instanceof StepUpCancelled) return this.continue();
+      // She closed the step-up prompt, or it did not come: nothing was set up, back to where she came from, with the message why.
+      if (error instanceof StepUpCancelled) {
+        await this.navigation.goTo(this.done, { replaceUrl: true, info: KEEPS_PART });
+        return;
+      }
       this.state.set('failed');
     }
   }
