@@ -923,7 +923,7 @@ func TestDocuments_settings(t *testing.T) {
 	if k := all.Kinds[0]; k.Name != "Vertrag" || !k.Archive || k.Bin || k.Frequency != corev1.DocumentFrequency_DOCUMENT_FREQUENCY_ONCE {
 		t.Errorf("the contract: %+v", k)
 	}
-	// Contracts as long as a claim out of them can live, everything else one year; the school changes both.
+	// Contracts ten years, as long as a claim out of them lives as a rule, everything else one year; the school changes both.
 	years := map[string]int32{}
 	for _, k := range all.Kinds {
 		years[k.Name] = k.GetKeptYears()
