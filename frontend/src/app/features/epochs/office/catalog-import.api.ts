@@ -130,7 +130,7 @@ export class CatalogImportApi {
             offeringsCsv,
           }),
         ),
-      'shell.stepUp.action.roster',
+      'stepUp.action.roster',
     );
     return answer.run!;
   }

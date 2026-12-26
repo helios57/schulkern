@@ -16,11 +16,13 @@ import { Passkeys } from '../auth/passkeys';
 import { StepUpPrompt } from '../auth/step-up';
 import { zurichTime } from '../format/zurich-time';
 import { I18n } from '../i18n/i18n';
+import { cardTexts } from '../lazy-card';
 import { SessionStore } from '../rpc/session.store';
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { SignIn } from '../auth/sign-in';
+import { stepUpDictionary } from './step-up.i18n';
 
 type Problem =
   | { kind: 'wrong' }
@@ -40,10 +42,12 @@ type Problem =
   selector: 'sk-step-up-sheet',
   imports: [Button, Field, Icon, Input],
   templateUrl: './step-up.sheet.html',
-  host: { class: 'sk-fb-layer' },
+  host: { '[class.sk-fb-layer]': 'texts()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StepUpSheet {
+  /** The prompt stands there with its texts, never without. */
+  protected readonly texts = cardTexts(['stepUp', stepUpDictionary]);
   protected readonly i18n = inject(I18n);
   protected readonly session = inject(SessionStore);
   private readonly auth = inject(AuthService);
@@ -67,11 +71,11 @@ export class StepUpSheet {
   protected readonly error = computed(() => {
     const problem = this.problem();
     if (!problem) return undefined;
-    if (problem.kind === 'wrong') return this.i18n.t('shell.stepUp.wrong');
-    if (problem.kind === 'passkey') return this.i18n.t('shell.stepUp.passkey.wrong');
-    if (problem.kind === 'expired') return this.i18n.t('shell.stepUp.passkey.expired');
-    if (problem.kind === 'limited') return this.i18n.t('shell.stepUp.tooMany', { time: problem.time });
-    return this.i18n.t('shell.stepUp.failed');
+    if (problem.kind === 'wrong') return this.i18n.t('stepUp.wrong');
+    if (problem.kind === 'passkey') return this.i18n.t('stepUp.passkey.wrong');
+    if (problem.kind === 'expired') return this.i18n.t('stepUp.passkey.expired');
+    if (problem.kind === 'limited') return this.i18n.t('stepUp.tooMany', { time: problem.time });
+    return this.i18n.t('stepUp.failed');
   });
 
   /** Another way: the focus goes to what it asks for, the field or the button of the device's prompt. */

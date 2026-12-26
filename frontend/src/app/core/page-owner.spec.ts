@@ -4,6 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { KeptForOwner, PageOwner, SERVER_WAIT_MS } from './page-owner';
 import { fakeDocument } from './page-owner.testing';
 import { SessionEnd } from './session-end';
+import { LossSheet } from './shell/loss.sheet';
 
 describe('PageOwner', () => {
   const setUp = (page: { opened: string[]; at?: string; stored?: Map<string, string> }) => {
@@ -110,7 +111,7 @@ describe('PageOwner', () => {
     owner.claim('mirjam');
     const end = TestBed.inject(SessionEnd);
     const kept: string[] = [];
-    end.keep({ waiting: () => 0, end: async (reason) => void kept.push(reason) });
+    end.keep({ waiting: () => 0, end: async (reason) => void kept.push(reason) }, LossSheet);
     const hear = (newValue: string | null) =>
       window.dispatchEvent(new StorageEvent('storage', { key: 'schulkern.sign-out', newValue }));
     hear('sandra');
@@ -270,13 +271,11 @@ describe('PageOwner', () => {
       const session = TestBed.inject(SessionEnd);
       const ends: string[] = [];
       let entries = 3;
-      session.keep({
-        waiting: () => entries,
-        end: async (reason) => {
-          ends.push(reason);
-          if (reason === 'left') entries = 0;
-        },
-      });
+      const end = async (reason: string) => {
+        ends.push(reason);
+        if (reason === 'left') entries = 0;
+      };
+      session.keep({ waiting: () => entries, end }, LossSheet);
       owner.claim('beat', 'Beat Zimmermann');
       const went = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
       return { owner, session, ends, went };

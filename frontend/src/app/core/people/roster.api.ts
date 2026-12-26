@@ -66,7 +66,7 @@ export class RosterApi {
         if (!(error instanceof GrpcError) || error.code !== GrpcStatus.ABORTED) throw error;
         return send();
       }
-    }, 'shell.stepUp.action.roster');
+    }, 'stepUp.action.roster');
     return answer.run!;
   }
 

@@ -110,5 +110,19 @@
   "restriction.ended.mistaken": "Levée et notée comme saisie par erreur.",
   "restriction.error.match": "Choisis s’il s’agit de l’une de ces personnes.",
   "restriction.error.why": "Indique brièvement ce qui était faux.",
-  "form.open": "Organisation: vérifier et confirmer"
+  "form.open": "Organisation: vérifier et confirmer",
+  "start.title": "Bonjour {name}",
+  "start.lead": "Tu es connecté·e à {school}.",
+  "start.children": "Tes enfants",
+  "start.classTeacher": "Titulaire de classe",
+  "start.coach": "Coach",
+  "start.deputy": "Remplacement jusqu'au {day} : {name}",
+  "start.infoOnly": "Information seulement",
+  "start.childrenHint": "Quelque chose ne va pas ? Le secrétariat corrige les données.",
+  "start.noClass": "sans classe",
+  "start.nobody": "personne pour l'instant",
+  "start.health": "Santé et urgence",
+  "start.noChildren": "Aucun enfant n'est lié à ton compte pour le moment.",
+  "start.halfDays": "Demi-journées réservées",
+  "start.documents": "Documents"
 }

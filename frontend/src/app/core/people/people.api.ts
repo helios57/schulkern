@@ -131,7 +131,7 @@ export class PeopleApi {
   async createStaff(request: CreateStaffRequest): Promise<string> {
     const answer = await this.stepUp.run(
       () => firstValueFrom(this.transport.request(this.service, this.service.methods.createStaff, request)),
-      'shell.stepUp.action.roles',
+      'stepUp.action.roles',
     );
     return answer.id;
   }
@@ -220,7 +220,7 @@ export class PeopleApi {
   async setRoles(request: SetRolesRequest): Promise<void> {
     await this.stepUp.run(
       () => firstValueFrom(this.transport.request(this.service, this.service.methods.setRoles, request)),
-      'shell.stepUp.action.roles',
+      'stepUp.action.roles',
     );
   }
 
@@ -229,7 +229,7 @@ export class PeopleApi {
     const request = { idempotencyKey: crypto.randomUUID(), roleRequired, expectedVersion };
     await this.stepUp.run(
       () => firstValueFrom(this.transport.request(this.service, this.service.methods.saveCoachSettings, request)),
-      'shell.stepUp.action.roles',
+      'stepUp.action.roles',
     );
   }
 

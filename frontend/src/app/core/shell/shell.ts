@@ -51,13 +51,11 @@ import { OfflineReady } from './offline-ready';
 import { dailyEntry, dailyTabs } from './daily';
 import { StepUp } from '../auth/step-up';
 import { NavigationNote } from '../navigation-note';
-import { NotOpened } from '../not-opened';
+import { NotOpened, OtherAccount } from '../not-opened';
 import { SessionEnd } from '../session-end';
 import { Unsaved } from '../unsaved';
 import { BackLink } from '../back-link';
 import { WayBack } from '../way-back';
-import { OtherAccount } from './other-account';
-import { StepUpSheet } from './step-up.sheet';
 
 /** The label of each role (role switcher, account menu). */
 export const ROLE_KEYS: Readonly<Record<Role, I18nKey | undefined>> = {
@@ -124,7 +122,6 @@ const BAR_PLACES = 5;
     Button,
     Chip,
     OtherAccount,
-    StepUpSheet,
   ],
   providers: [PushDevice],
   templateUrl: './shell.html',
@@ -139,6 +136,11 @@ export class Shell {
   protected readonly notices = inject(NotificationStore);
   /** The step-up prompt of a sensitive action (slice 1C.3, board Totp "Step-up"). */
   protected readonly stepUp = inject(StepUp);
+  /** Its sheet comes with the first action that asks for it; until then the page stays usable. */
+  protected readonly stepUpSheet = lazyCard(
+    async () => (await import('./step-up.sheet')).StepUpSheet,
+    () => this.stepUp.prompt() !== null,
+  );
   /** A push that was tapped while the portal is open (slice 8A.5). */
   protected readonly pushed = inject(PushNotice);
   private readonly push = inject(PushDevice);

@@ -59,3 +59,21 @@
   align-items: flex-start;
   padding: 10px 12px;
 }
+
+/* The start page of the core (board Home): a column of sections under the page head. */
+.sk-home {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 720px;
+}
+
+/* Home: the children of a guardian. */
+.sk-kids {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+}

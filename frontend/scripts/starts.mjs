@@ -16,7 +16,7 @@ export const STARTS = {
     styles: ['menu'],
   },
   // The pages before the sign-in.
-  login: { modules: ['core/auth/auth.routes'], texts: ['shell', 'auth'], styles: ['auth'] },
+  login: { modules: ['core/shell/bare', 'core/auth/auth.routes'], texts: ['shell', 'auth'], styles: ['auth'] },
   // The start page without a feature (board Home).
   home: { modules: ['core/shell/start.page'], texts: ['family'], styles: ['family'] },
   // *Übersicht* of the office (board Dashboard).
@@ -68,7 +68,7 @@ export const STARTS = {
   // (features/safety/alarm-store.ts).
   standby: {
     on: [],
-    modules: ['features/safety/standby.routes', 'features/safety/standby.page'],
+    modules: ['core/shell/bare', 'features/safety/standby.routes', 'features/safety/standby.page'],
     texts: ['shell', 'alarm', 'attendance'],
     styles: ['daily', 'lists', 'attendance', 'assembly'],
   },

@@ -6,6 +6,7 @@ import { I18n } from './i18n/i18n';
 import { NavigationNote } from './navigation-note';
 import { NotOpened } from './not-opened';
 import { SessionEnd } from './session-end';
+import { LossSheet } from './shell/loss.sheet';
 import { shellDictionary } from './shell/shell.i18n';
 import { Unsaved } from './unsaved';
 
@@ -112,7 +113,7 @@ describe('NavigationNote', () => {
     const { why, failed, opened } = setUp();
     const end = TestBed.inject(SessionEnd);
     const ended: string[] = [];
-    end.keep({ waiting: () => 2, end: async (reason) => void ended.push(reason) });
+    end.keep({ waiting: () => 2, end: async (reason) => void ended.push(reason) }, LossSheet);
     failed(GONE);
     await settle();
     for (const lose of [false, true]) {

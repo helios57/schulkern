@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, Type, inject, signal } from '@angular/core';
 import { keepStart } from './start-files';
 import { Unsaved } from './unsaved';
 
@@ -34,6 +34,8 @@ export class SessionEnd {
   private readonly over = signal(false);
   /** The question that stands open (LossSheet, over every page). */
   readonly question = signal<LossQuestion | undefined>(undefined);
+  /** What asks it. It comes with whoever keeps entries, so it is there without a network too. */
+  readonly sheet = signal<Type<unknown> | null>(null);
 
   /** No session of this page is open: she signed out, or the server ended it. What she saw goes from the screen with it (Shell). */
   get ended(): boolean {
@@ -49,9 +51,10 @@ export class SessionEnd {
     this.over.set(false);
   }
 
-  /** Ends with the session from now on. */
-  keep(kept: Kept): void {
+  /** Ends with the session from now on. `sheet` asks before its entries are lost (LossSheet). */
+  keep(kept: Kept, sheet: Type<unknown>): void {
     this.kept.add(kept);
+    this.sheet.set(sheet);
   }
 
   /** How many entries would be lost if she signed out now. */

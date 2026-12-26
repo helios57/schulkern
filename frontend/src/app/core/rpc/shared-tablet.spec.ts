@@ -6,6 +6,7 @@ import { AuthenticationError, NG_GO_RPC_CLIENT, NgGoRpcClient } from 'nggorpc';
 import { AuthService, Person } from '../auth/auth.service';
 import { PageOwner } from '../page-owner';
 import { SessionEnd } from '../session-end';
+import { LossSheet } from '../shell/loss.sheet';
 import { ticketSubprotocols } from './rpc';
 import { SessionStore } from './session.store';
 import { USED_EVERY_MS, watchSharedTablet } from './shared-tablet';
@@ -114,7 +115,7 @@ describe('a person on a shared tablet', () => {
       TestBed.inject(EnvironmentInjector),
     );
     const ends: string[] = [];
-    TestBed.inject(SessionEnd).keep({ waiting: () => 2, end: async (reason) => void ends.push(reason) });
+    TestBed.inject(SessionEnd).keep({ waiting: () => 2, end: async (reason) => void ends.push(reason) }, LossSheet);
     const opened = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     TestBed.inject(AuthService).person.set({ ...thomas, idle_minutes: 15 });
     runInInjectionContext(injector, watchSharedTablet)!();

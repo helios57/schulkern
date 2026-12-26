@@ -156,7 +156,7 @@ describe('I18n', () => {
   it('ships a shell dictionary for every locale', async () => {
     for (const locale of LOCALES) {
       const dictionary = await shellDictionary(locale);
-      expect(dictionary['start.title']).toContain('{name}');
+      expect(dictionary['account.label']).toContain('{name}');
       expect(dictionary['account.signout']).toBeTruthy();
     }
   });

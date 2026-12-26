@@ -85,8 +85,16 @@ test.describe('the start pages load in one wave', () => {
     expect(await foundLate(page), 'the files of the sign-in page').toEqual([]);
     await expect(page).toHaveURL('/login');
     await expect(page.getByTestId('auth.login.send')).toBeVisible();
-    const ahead = await page.evaluate(() => document.querySelectorAll('link[rel="modulepreload"]').length);
-    expect(ahead, 'and not those of the signed-in area').toBeLessThan(15);
+    const [ahead, own] = await page.evaluate(() => {
+      const list = (window as unknown as { skFilesOf: (start: string, locale: string) => string[] }).skFilesOf;
+      return [
+        [...document.querySelectorAll('link[rel="modulepreload"]')].map((link) => link.getAttribute('href')!).sort(),
+        list('login', document.documentElement.lang)
+          .filter((file) => file.endsWith('.js'))
+          .sort(),
+      ];
+    });
+    expect(ahead, 'and not those of the signed-in area').toEqual(own);
   });
 });
 

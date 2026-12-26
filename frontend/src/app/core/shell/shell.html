@@ -12,7 +12,7 @@
     </main>
   </div>
 } @else {
-  <div class="sk-app" data-e2e="shell.app" [attr.inert]="sheetOpen() || stepUp.prompt() !== null ? '' : null">
+  <div class="sk-app" data-e2e="shell.app" [attr.inert]="sheetOpen() || stepUpSheet() !== null ? '' : null">
     <header class="sk-brand">
       <sk-school-logo />
       <span class="sk-brand-name" [class.sk-brand-name--view]="session.roles().length > 1"
@@ -220,6 +220,6 @@
     </button>
   }
   @if (stepUp.prompt(); as prompt) {
-    <sk-step-up-sheet [prompt]="prompt" />
+    <ng-container [ngComponentOutlet]="stepUpSheet()" [ngComponentOutletInputs]="{ prompt }" />
   }
 }

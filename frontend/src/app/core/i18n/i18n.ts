@@ -36,7 +36,7 @@ const STUDY_TIME = 'modules.kind.studyTime';
 /**
  * The translation service: signal-based, with one dictionary per feature and locale that is loaded
  * with the feature (no @angular/localize; the locale can change at runtime). A key is
- * "<feature>.<key>", e.g. "shell.start.title", and is typed: only keys of the de-CH dictionaries
+ * "<feature>.<key>", e.g. "shell.nav.start", and is typed: only keys of the de-CH dictionaries
  * compile (keys.ts). "{name}" placeholders are filled from params.
  */
 @Injectable({ providedIn: 'root' })

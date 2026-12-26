@@ -1451,5 +1451,18 @@
   "trail.change.mealMonthWaived": "Lunch {month}, flat rate not billed ({amount})",
   "trail.action.LUNCH_WEEK_PRINTED": "Week of the lunch printed",
   "trail.action.FAMILY_FORM_CHANGED": "Form of the families",
-  "trail.action.FAMILY_FORM_ANSWER_TAKEN": "Answer from the form taken over"
+  "trail.action.FAMILY_FORM_ANSWER_TAKEN": "Answer from the form taken over",
+  "palette.0": "No colour",
+  "palette.1": "Red",
+  "palette.2": "Orange",
+  "palette.3": "Yellow",
+  "palette.4": "Lime",
+  "palette.5": "Green",
+  "palette.6": "Teal",
+  "palette.7": "Light blue",
+  "palette.8": "Blue",
+  "palette.9": "Violet",
+  "palette.10": "Purple",
+  "palette.11": "Pink",
+  "palette.12": "Brown"
 }

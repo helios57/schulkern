@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
-import { NotOpened } from '../not-opened';
-import { OtherAccount } from './other-account';
+import { NotOpened, OtherAccount } from '../not-opened';
 
 /** The bare shell of the pages before sign-in (Login, LoginSent, Invite, Totp): one main region. */
 @Component({

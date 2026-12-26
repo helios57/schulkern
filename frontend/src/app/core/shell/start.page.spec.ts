@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { provideNgGoRpc } from 'nggorpc';
 import { Role, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
 import { I18n } from '../i18n/i18n';
+import { familyDictionary } from '../family/family.i18n';
 import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
 import { shellDictionary } from './shell.i18n';
@@ -37,6 +38,7 @@ describe('StartPage', () => {
     const i18n = TestBed.inject(I18n);
     await i18n.use('de-CH');
     await i18n.register('shell', shellDictionary);
+    await i18n.register('family', familyDictionary);
     TestBed.inject(School).name.set('Spiel-Schule');
     TestBed.inject(SessionStore).me.set(mirjam);
 

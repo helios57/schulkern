@@ -63,10 +63,7 @@ export class SecondFactorSetupPage implements OnInit {
   protected async load(): Promise<void> {
     this.problem.set(null);
     try {
-      const answer = await this.stepUp.run(
-        () => this.signIn.startTotpSetup(this.current()),
-        'shell.stepUp.action.factor',
-      );
+      const answer = await this.stepUp.run(() => this.signIn.startTotpSetup(this.current()), 'stepUp.action.factor');
       if (answer.ok) {
         this.setup.set(answer.setup);
         this.showQr.set(this.current() === '');
@@ -137,7 +134,7 @@ export class SecondFactorSetupPage implements OnInit {
     try {
       const answer = await this.stepUp.run(
         () => this.signIn.activateTotp(this.code().trim(), this.current()),
-        'shell.stepUp.action.factor',
+        'stepUp.action.factor',
       );
       if (answer.ok) {
         this.recoveryCodes.set(answer.value);

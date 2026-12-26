@@ -1,8 +1,8 @@
+import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { PushNotice } from './core/account/push-notice';
 import { SessionEnd } from './core/session-end';
-import { LossSheet } from './core/shell/loss.sheet';
 
 /**
  * The root: the bare shell before sign-in (core/shell/bare.ts), the signed-in shell after (core/shell/shell.ts), and over both the question before
@@ -10,11 +10,11 @@ import { LossSheet } from './core/shell/loss.sheet';
  */
 @Component({
   selector: 'sk-root',
-  imports: [LossSheet, RouterOutlet],
+  imports: [NgComponentOutlet, RouterOutlet],
   template: `
     <router-outlet />
     @if (sessionEnd.question(); as q) {
-      <sk-loss-sheet [question]="q" />
+      <ng-container [ngComponentOutlet]="sessionEnd.sheet()" [ngComponentOutletInputs]="{ question: q }" />
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

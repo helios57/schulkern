@@ -2,6 +2,7 @@ import { DOCUMENT, DestroyRef, Injectable, Signal, WritableSignal, computed, inj
 import { deviceNow } from '../browser-clock';
 import { PageOwner } from '../page-owner';
 import { EndReason, SessionEnd } from '../session-end';
+import { LossSheet } from '../shell/loss.sheet';
 
 /** Something a person entered that the school does not have yet: a tick. The same id counts once. */
 export interface Entry {
@@ -78,7 +79,10 @@ export class OfflineVault {
   );
 
   constructor() {
-    this.sessionEnd.keep({ waiting: () => this.counted(), end: async (reason) => this.sessionEnded(reason) });
+    this.sessionEnd.keep(
+      { waiting: () => this.counted(), end: async (reason) => this.sessionEnded(reason) },
+      LossSheet,
+    );
     const document = inject(DOCUMENT);
     // iOS never asks: there the words of the page are all there is.
     const closing = (event: Event) => {

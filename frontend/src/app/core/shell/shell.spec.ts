@@ -5,7 +5,8 @@ import { provideNgGoRpc } from 'nggorpc';
 import { Role, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
 import { PushBrowser } from '../account/push-device';
 import { knownPush, rememberPush } from '../account/push-known';
-import { AuthService } from '../auth/auth.service';
+import { AuthError, AuthService } from '../auth/auth.service';
+import { StepUp } from '../auth/step-up';
 import { I18n } from '../i18n/i18n';
 import { NavigationNote } from '../navigation-note';
 import { NotificationStore } from '../notifications/notifications.store';
@@ -13,6 +14,7 @@ import { PageOwner } from '../page-owner';
 import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
 import { SessionEnd } from '../session-end';
+import { LossSheet } from './loss.sheet';
 import { Unsaved } from '../unsaved';
 import { featureCatalog } from './features';
 import { OfflineReady } from './offline-ready';
@@ -457,11 +459,31 @@ describe('Shell', () => {
     expect(asked).toBe(1);
   });
 
+  it('brings the sheet for the second factor with its texts, and keeps the page usable until it is there', async () => {
+    const { at, fixture } = await render([Role.ROLE_SCHOOL_ADMIN]);
+    const inert = () => at('shell.app')!.hasAttribute('inert');
+    const action = TestBed.inject(StepUp).run(
+      () => Promise.reject(new AuthError('STEP_UP_REQUIRED', 'asked again')),
+      'stepUp.action.roles',
+    );
+    const ended = action.catch((error: Error) => error.name);
+    await vi.waitUntil(() => TestBed.inject(StepUp).prompt() !== null);
+    expect([at('shell.stepUp'), inert()]).toEqual([null, false]);
+    await vi.waitUntil(() => at('shell.stepUp.title') !== null);
+    expect(at('shell.stepUp.title')!.textContent).toBe('Bestätige, dass du es bist');
+    expect(at('shell.stepUp.action')!.textContent).toContain('Rollen ändern');
+    expect(inert()).toBe(true);
+    at('shell.stepUp.cancel')!.click();
+    expect(await ended).toBe('StepUpCancelled');
+    await fixture.whenStable();
+    expect([at('shell.stepUp'), inert()]).toEqual([null, false]);
+  });
+
   it('asks before a sign-out loses entries that nobody else has, and wipes them before the request', async () => {
     const { at, fixture } = await render([Role.ROLE_BUS_DRIVER]);
     const session = TestBed.inject(SessionEnd);
     const ends: string[] = [];
-    session.keep({ waiting: () => (ends.length ? 0 : 3), end: async (reason) => void ends.push(reason) });
+    session.keep({ waiting: () => (ends.length ? 0 : 3), end: async (reason) => void ends.push(reason) }, LossSheet);
     let endedBefore = 0;
     // No network: what is hers goes all the same.
     const sent = vi.spyOn(TestBed.inject(AuthService), 'signOut').mockImplementation(async () => {

@@ -110,5 +110,19 @@
   "restriction.ended.mistaken": "Ended and marked as recorded by mistake.",
   "restriction.error.match": "Please choose whether it is one of these people.",
   "restriction.error.why": "Please say briefly what was wrong.",
-  "form.open": "Organisation: check and confirm"
+  "form.open": "Organisation: check and confirm",
+  "start.title": "Hello {name}",
+  "start.lead": "You are signed in to {school}.",
+  "start.children": "Your children",
+  "start.classTeacher": "Class teacher",
+  "start.coach": "Coach",
+  "start.deputy": "Deputy until {day}: {name}",
+  "start.infoOnly": "Information only",
+  "start.childrenHint": "Something wrong? The school office corrects the details.",
+  "start.noClass": "no class",
+  "start.nobody": "nobody yet",
+  "start.health": "Health and emergency",
+  "start.noChildren": "No child is linked to your account at the moment.",
+  "start.halfDays": "Booked half-days",
+  "start.documents": "Documents"
 }

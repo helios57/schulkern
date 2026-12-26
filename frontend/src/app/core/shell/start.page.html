@@ -2,7 +2,7 @@
   <header class="sk-pagehead">
     <div>
       <div class="sk-over" data-e2e="shell.start.today">{{ today() }}</div>
-      <h1 class="sk-h1" data-e2e="shell.start.title">{{ i18n.t('shell.start.title', { name: session.name() }) }}</h1>
+      <h1 class="sk-h1" data-e2e="shell.start.title">{{ i18n.t('family.start.title', { name: session.name() }) }}</h1>
     </div>
   </header>
   @if (guardian()) {
@@ -13,12 +13,12 @@
   }
   @if (health()) {
     <a class="sk-row" routerLink="/health" data-e2e="shell.start.health"
-      ><span class="sk-grow sk-strong">{{ i18n.t('shell.start.health') }}</span
+      ><span class="sk-grow sk-strong">{{ i18n.t('family.start.health') }}</span
       ><sk-icon name="chevron"
     /></a>
   }
   <section skCard class="sk-vstack" data-e2e="shell.start.card">
-    <p class="sk-m0" data-e2e="shell.start.lead">{{ i18n.t('shell.start.lead', { school: school.name() }) }}</p>
+    <p class="sk-m0" data-e2e="shell.start.lead">{{ i18n.t('family.start.lead', { school: school.name() }) }}</p>
     <p class="sk-sm sk-muted sk-m0 sk-wrap-anywhere" data-e2e="shell.start.email">{{ session.me()?.email }}</p>
     <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/account/appearance">{{
       i18n.t('shell.account.appearance')
