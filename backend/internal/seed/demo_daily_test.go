@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
@@ -15,6 +16,10 @@ import (
 // REQ-TECH-QA-012: the pages of the absences, the bus, the care, the messages and the pickup restriction have examples on the demo, on a school day, on a
 // Sunday, in the Christmas holidays and in the summer, and nobody is told of them.
 func TestWriteDemoDaily(t *testing.T) {
+	keys, err := crypto.ParseKeys(crypto.NewKeySpec())
+	if err != nil {
+		t.Fatal(err)
+	}
 	for name, c := range map[string]struct {
 		at     time.Time
 		school bool // there is a school day ahead
@@ -39,7 +44,7 @@ func TestWriteDemoDaily(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer conn.Release()
-			if err := seed.WriteDemoDaily(ctx, conn.Conn(), c.at); err != nil {
+			if err := seed.WriteDemoDaily(ctx, conn.Conn(), keys, c.at); err != nil {
 				t.Fatal(err)
 			}
 			n := func(sql string) (out int) {
@@ -66,8 +71,13 @@ func TestWriteDemoDaily(t *testing.T) {
 			if rules := n(`SELECT count(*) FROM safety_settings WHERE evacuation_tells_coach AND evacuation_parents_wait AND NOT evacuation_tells_office`); rules != 1 || c.school && (drills != 1 || found != 1) {
 				t.Errorf("%d settings, %d drills, %d cases", rules, drills, found)
 			}
-			if k := n(`SELECT (SELECT count(*) FROM notifications WHERE kind ~ '^(absences|bus|meals|safety)\.|^core\.(staff_|visit)') + (SELECT count(*) FROM background_jobs WHERE encode(payload, 'escape') ~ '(absences|bus|safety)\.|core\.(staff_|visit)')
-				+ (SELECT count(*) FROM domain_events WHERE type ~ '\.(absences|bus|care|safety)\.')`); k != 0 {
+			// One conference with both kinds of notes, one of them shared, and two short talks (slice 9B.45).
+			notes, shared, talks := n(`SELECT count(DISTINCT kind) FROM conference_notes WHERE booking_id IS NOT NULL`), n(`SELECT count(*) FROM conference_notes WHERE shared_at IS NOT NULL`), n(`SELECT count(*) FROM conference_talks`)
+			if c.school && (notes != 2 || shared != 1 || talks != 2) {
+				t.Errorf("%d kinds of notes, %d shared, %d talks", notes, shared, talks)
+			}
+			if k := n(`SELECT (SELECT count(*) FROM notifications WHERE kind ~ '^(absences|bus|comm|meals|safety)\.|^core\.(staff_|visit)') + (SELECT count(*) FROM background_jobs WHERE encode(payload, 'escape') ~ '(absences|bus|comm|safety)\.|core\.(staff_|visit)')
+				+ (SELECT count(*) FROM domain_events WHERE type ~ '\.(absences|bus|care|comm|safety)\.')`); k != 0 {
 				t.Errorf("%d notices, emails and events", k)
 			}
 		})
@@ -78,7 +88,7 @@ func TestWriteDemoDaily(t *testing.T) {
 		if _, err := conn.Exec(ctx, `ALTER TABLE care_offers RENAME TO gone`); err != nil {
 			return err
 		}
-		if err := seed.WriteDemoDaily(ctx, conn.Conn(), time.Date(2026, 11, 16, 3, 0, 0, 0, clock.Zurich)); err == nil {
+		if err := seed.WriteDemoDaily(ctx, conn.Conn(), nil, time.Date(2026, 11, 16, 3, 0, 0, 0, clock.Zurich)); err == nil {
 			t.Error("written without the care")
 		}
 		var phone *string

@@ -138,6 +138,15 @@
                   <span class="sk-sm sk-wrap-anywhere">«{{ s.note }}»</span>
                 }
               </span>
+              <a
+                skButton
+                [type]="null"
+                variant="ghost"
+                [routerLink]="['/post/conferences/about', s.studentId]"
+                [attr.aria-label]="i18n.t('rounds.notes.of', { student: s.studentName })"
+                data-e2e="conferences.row.notes"
+                >{{ i18n.t('rounds.notes') }}</a
+              >
               @if (!s.begun) {
                 <button
                   skButton

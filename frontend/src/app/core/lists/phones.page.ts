@@ -19,6 +19,8 @@ import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { WayBack } from '../way-back';
+import { Leave, LeaveQuestion } from '../leave';
+import { CallLinks, CallSlot, Calls } from '../people/calls';
 import { countryName } from '../people/contact';
 import { numericDate, value } from '../people/labels';
 import { officeView } from '../people/office';
@@ -52,7 +54,8 @@ const FIRST_CHILDREN = 40;
  */
 @Component({
   selector: 'sk-phones-page',
-  imports: [Button, Chip, Icon, PeopleSearch, PeopleTabs, PlaceFilter, RouterLink],
+  imports: [Button, CallLinks, CallSlot, Chip, Icon, LeaveQuestion, PeopleSearch, PeopleTabs, PlaceFilter, RouterLink],
+  providers: [Calls, Leave],
   templateUrl: './phones.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -61,6 +64,7 @@ export class PhonesPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(ListsApi);
   private readonly session = inject(SessionStore);
+  private readonly leave = inject(Leave);
   private readonly document = inject(DOCUMENT);
   protected readonly value = value;
   protected readonly search = new ListSearch();
@@ -126,6 +130,10 @@ export class PhonesPage {
     if (this.search.on()) return this.i18n.t(n === 1 ? 'lists.count.foundOne' : 'lists.count.found', { n, of });
     return this.i18n.t(of === 1 ? 'lists.count.one' : 'lists.count.other', { n: of });
   });
+
+  mayLeave(): Promise<boolean> | boolean {
+    return this.leave.mayLeave();
+  }
 
   constructor() {
     const wayBack = inject(WayBack);

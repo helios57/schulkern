@@ -38,7 +38,7 @@ service ConferenceRoundService {
   rpc GetConferenceRound(GetConferenceRoundRequest) returns (GetConferenceRoundResponse);
   // Sets the team of a child, whether her parents come apart and whether she is invited. A child who is included in an open round is invited now.
   // INVALID_ARGUMENT "team", "reason"; PERMISSION_DENIED "student"; NOT_FOUND "student"; FAILED_PRECONDITION "opened" to exclude a child who is invited,
-  // "booked" to change separate conferences while one is booked, "busy" when somebody of the new team has something else at that time; ABORTED "stale".
+  // "booked" to change separate conferences while one is booked, "apart" to bring them together after one was held, "busy" when somebody of the new team has something else at that time; ABORTED "stale".
   rpc SaveConferenceChild(SaveConferenceChildRequest) returns (SaveConferenceChildResponse);
   // Saves the internal remark about a child, for her team. INVALID_ARGUMENT "remark"; PERMISSION_DENIED "student"; NOT_FOUND "student"; ABORTED "stale".
   rpc SaveConferenceRemark(SaveConferenceRemarkRequest) returns (SaveConferenceRemarkResponse);
@@ -53,9 +53,6 @@ service ConferenceRoundService {
   rpc DeclineOtherDate(DeclineOtherDateRequest) returns (DeclineOtherDateResponse);
   // The times at which the whole team of a child is free, to enter her family or to move the conference. PERMISSION_DENIED "student"; NOT_FOUND "student".
   rpc ListConferenceTimes(ListConferenceTimesRequest) returns (ListConferenceTimesResponse);
-  // The conferences that have taken place about a child, with the date and the team, the newest first. For her team, her coach and the office.
-  // PERMISSION_DENIED "student".
-  rpc ListChildConferences(ListChildConferencesRequest) returns (ListChildConferencesResponse);
   // The list as a PDF, by team or by person, as the caller has narrowed it, without internal remarks and reasons. NOT_FOUND "round".
   rpc ExportConferenceRoundPdf(ExportConferenceRoundPdfRequest) returns (ExportConferenceRoundPdfResponse);
 }
@@ -519,32 +516,6 @@ message ConferenceTime {
 message ListConferenceTimesResponse {
   // The times, in order.
   repeated ConferenceTime times = 1;
-}
-
-// Asks for the conferences about a child.
-message ListChildConferencesRequest {
-  // The child.
-  string student_id = 1;
-}
-
-// A conference that has taken place.
-message PastConference {
-  // The day.
-  schulkern.common.v1.LocalDate day = 1;
-  // Its beginning.
-  string starts_at = 2;
-  // The name of the round; empty for a conference outside of one.
-  string round_name = 3;
-  // The names of the team.
-  repeated string team = 4;
-  // The guardians who came, by first name.
-  repeated string guardian_names = 5;
-}
-
-// The conferences.
-message ListChildConferencesResponse {
-  // The conferences.
-  repeated PastConference conferences = 1;
 }
 
 // Asks for the PDF.

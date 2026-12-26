@@ -86,6 +86,7 @@ var ownNotices = map[string]string{
 	"comm.conference_without":   "a conference of a member of the team",
 	"comm.conference_again":     "the conference he booked",
 	"comm.conference_declined":  "the conference he asked for",
+	"comm.conference_notes":     "the notes of the conference he came to",
 }
 
 // noChild are the notices to an account that name no child and are about none: about the work of a teacher, or the school.
@@ -561,6 +562,7 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		"document_id": one(`SELECT document_id::text FROM student_documents`),
 		"level_ids":   one(`SELECT student_level_id($1::uuid, '2026-11-16', '2026-11-16')::text`, w.mael),
 	}
+	w.sharedTalk(karin)
 	w.ids["round_id"], w.ids["plan_id"] = rounds, one(`SELECT plan_id::text FROM conference_plans`)
 	w.ids["series_id"] = one(`SELECT c.series_id::text FROM conference_series c JOIN conference_series_students x USING (series_id) WHERE c.group_id IS NOT NULL AND x.student_id = $1::uuid`, w.mael)
 	w.ids["visit_id"] = one(`INSERT INTO visits (day, parts, first_name, last_name, eats, updated_at) VALUES ('2026-11-20', B'100', 'Karl', 'Rundgang', false, '2026-11-01') RETURNING visit_id::text`)
@@ -586,7 +588,7 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 	w.ids["before_id"], w.ids["missing_ids"], w.ids["unsettled_ids"] = []string{""}, student, student
 	// Nothing of these exists about the child here; the walk names nobody with them.
 	for _, name := range []string{"survey_id", "template_id", "self_module_id", "run_id", "recovery_id", "block_id", "sentence_id", "section_id", "key_id", "entry_id",
-		"deputy_id", "chore_id", "catalog_id", "wave_id", "takedown_id", "staff_meal_id", "session_id", "removal_id", "passkey_id", "check_id", "assignment_id", "flag_id", "contact_id", "attachment_ids", "extra_id", "message_id", "move_id", "note_id", "offer_id", "other_user_ids",
+		"deputy_id", "chore_id", "catalog_id", "wave_id", "takedown_id", "staff_meal_id", "session_id", "removal_id", "passkey_id", "check_id", "assignment_id", "flag_id", "contact_id", "attachment_ids", "extra_id", "message_id", "move_id", "offer_id", "other_user_ids",
 		"suggestion_id"} {
 		w.ids[name] = []string{nobody}
 	}
@@ -624,6 +626,32 @@ func (w *walkWorld) conferenceRounds(karin, sandra *testfx.RPC) []string {
 		SlotId: w.text(`SELECT s.slot_id::text FROM conference_slots s JOIN conference_series c USING (series_id) JOIN conference_series_students x USING (series_id)
 			WHERE c.group_id IS NOT NULL AND x.student_id = $1::uuid ORDER BY lower(s.period) LIMIT 1`, w.mael)}, &commv1.BookConferenceResponse{})
 	return out
+}
+
+// sharedTalk is a short talk about the child that both parents read, with an addition that is not shared yet.
+func (w *walkWorld) sharedTalk(karin *testfx.RPC) {
+	w.t.Helper()
+	const service = "/schulkern.comm.v1.ConferenceNoteService/"
+	w.exec(`UPDATE comm_settings SET separate_conferences = false`)
+	var talk commv1.SaveShortTalkResponse
+	unary(w.t, karin, service+"SaveShortTalk", &commv1.SaveShortTalkRequest{IdempotencyKey: uuid.New().String(), StudentId: w.mael, Kind: commv1.ShortTalkKind_SHORT_TALK_KIND_PHONE,
+		Day: &commonv1.LocalDate{Year: 2026, Month: 10, Day: 1}, StartsAt: "10:00", GuardianId: w.sandra, Text: "ZMARKSHARED"}, &talk)
+	var list commv1.ListConferenceNotesResponse
+	unary(w.t, karin, service+"ListConferenceNotes", &commv1.ListConferenceNotesRequest{StudentId: w.mael}, &list)
+	e := list.Entries[slices.IndexFunc(list.Entries, func(e *commv1.ConferenceEntry) bool { return e.TalkId == talk.TalkId })]
+	share := &commv1.ShareConferenceNoteRequest{IdempotencyKey: uuid.New().String(), NoteId: e.Draft.NoteId, RowVersion: e.Draft.RowVersion}
+	for _, r := range e.Readers {
+		share.ReaderIds = append(share.ReaderIds, r.Id)
+	}
+	if !slices.Contains(share.ReaderIds, w.reto) {
+		w.t.Fatal("he does not read the talk before the restriction")
+	}
+	unary(w.t, karin, service+"ShareConferenceNote", share, &commv1.ShareConferenceNoteResponse{})
+	unary(w.t, karin, service+"SaveConferenceNote", &commv1.SaveConferenceNoteRequest{IdempotencyKey: uuid.New().String(), TalkId: talk.TalkId, Kind: commv1.ConferenceNoteKind_CONFERENCE_NOTE_KIND_PARENTS, Text: "ZMARKADDED"},
+		&commv1.SaveConferenceNoteResponse{})
+	w.exec(`UPDATE comm_settings SET separate_conferences = true`)
+	w.ids["talk_id"], w.ids["reader_ids"] = []string{talk.TalkId}, []string{w.sandraUser}
+	w.ids["note_id"] = []string{w.text(`SELECT note_id::text FROM conference_notes WHERE talk_id = $1::uuid AND shared_at IS NULL`, talk.TalkId)}
 }
 
 // markNotices writes a notice of every kind to Reto, as a change before the restriction left it: about the child, and about his own account with the
@@ -847,7 +875,7 @@ func (w *walkWorld) requests(input protoreflect.MessageType, roles authz.Role) (
 // hers are the IDs that are about the child or the other parent alone.
 func (w *walkWorld) hers() []string {
 	out := []string{w.mael, w.sandra, w.sandraUser}
-	for _, name := range []string{"enrolment_id", "appointment_id", "booking_id", "subscription_id", "request_id", "absence_id", "thread_id", "case_id"} {
+	for _, name := range []string{"enrolment_id", "appointment_id", "booking_id", "subscription_id", "request_id", "absence_id", "thread_id", "case_id", "talk_id", "note_id"} {
 		out = append(out, w.ids[name]...)
 	}
 	return append(out, w.ids["restriction_id"][0], w.ids["announcement_id"][0], w.ids["offering_id"][1], w.ids["plan_id"][0], w.ids["task_id"][0])

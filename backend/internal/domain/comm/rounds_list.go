@@ -317,48 +317,6 @@ func (s RoundService) GetConferenceRound(ctx context.Context, req *commv1.GetCon
 	})
 }
 
-// ListChildConferences lists the conferences about a child that have taken place, as long as she is at the school (the retention deletes them afterwards).
-func (s RoundService) ListChildConferences(ctx context.Context, req *commv1.ListChildConferencesRequest) (*commv1.ListChildConferencesResponse, error) {
-	out := &commv1.ListChildConferencesResponse{}
-	return out, s.read(ctx, "listing the conferences about a child", func(tx pgx.Tx, p session.Principal, now time.Time) error {
-		student := req.GetStudentId()
-		if !isUUID(student) {
-			return denied("student")
-		}
-		x, err := s.insightOf(ctx, tx, p, now, student)
-		if err != nil {
-			return err
-		}
-		if !x.manages(student) {
-			var member bool
-			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM conference_round_team WHERE student_id = $1::uuid AND user_id = $2::uuid)`, student, p.UserID).Scan(&member); err != nil {
-				return err
-			}
-			if !member || x.own[student] {
-				return denied("student")
-			}
-		}
-		rows, err := tx.Query(ctx, `
-			SELECT lower(s.period), coalesce(r.name, ''),
-			       ARRAY(SELECT u.first_name || ' ' || u.last_name FROM conference_people(c.series_id) w JOIN users u ON u.user_id = w.user_id ORDER BY w.place, u.user_id),
-			       ARRAY(SELECT u.first_name FROM conference_booking_attendees a JOIN users u USING (user_id) WHERE a.booking_id = b.booking_id ORDER BY u.last_name, u.first_name)
-			FROM conference_bookings b JOIN conference_slots s USING (slot_id) JOIN conference_series c USING (series_id) LEFT JOIN conference_rounds r ON r.round_id = c.round_id
-			WHERE b.student_id = $1::uuid AND b.status = 'CONFIRMED' AND upper(s.period) <= $2 ORDER BY lower(s.period) DESC`, student, now)
-		if err != nil {
-			return err
-		}
-		out.Conferences, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*commv1.PastConference, error) {
-			w := &commv1.PastConference{}
-			var from time.Time
-			err := r.Scan(&from, &w.RoundName, &w.Team, &w.GuardianNames)
-			day := dayOf(from)
-			w.Day, w.StartsAt = wireDay(&day), hourOf(from)
-			return w, err
-		})
-		return err
-	})
-}
-
 // ExportConferenceRoundPdf prints the list as the caller has narrowed it.
 func (s RoundService) ExportConferenceRoundPdf(ctx context.Context, req *commv1.ExportConferenceRoundPdfRequest) (*commv1.ExportConferenceRoundPdfResponse, error) {
 	out := &commv1.ExportConferenceRoundPdfResponse{}

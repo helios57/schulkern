@@ -26,6 +26,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/domain/absences"
 	"github.com/helios57/schulkern/backend/internal/domain/bus"
 	"github.com/helios57/schulkern/backend/internal/domain/care"
@@ -52,14 +53,16 @@ type daily struct {
 	tx    pgx.Tx
 	now   time.Time
 	today string
+	keys  *crypto.Keys // nil: nothing that is sealed
 	run   func(feature string) command.Runner
 	users map[string]string // persona → account
 }
 
 // WriteDemoDaily gives a demo that Reset has just restored the examples of the daily features, in one transaction. Nobody is told of them.
-func WriteDemoDaily(ctx context.Context, conn *pgx.Conn, now time.Time) error {
+// Without keys the conferences have no notes.
+func WriteDemoDaily(ctx context.Context, conn *pgx.Conn, keys *crypto.Keys, now time.Time) error {
 	return pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
-		d := &daily{ctx: ctx, tx: tx, now: now, today: now.In(clock.Zurich).Format(time.DateOnly), users: map[string]string{}, run: func(name string) command.Runner {
+		d := &daily{ctx: ctx, tx: tx, now: now, keys: keys, today: now.In(clock.Zurich).Format(time.DateOnly), users: map[string]string{}, run: func(name string) command.Runner {
 			return command.Runner{Feature: name, Pool: command.InTx(tx), Clock: instant{now}, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
 		}}
 		rows, err := tx.Query(ctx, `SELECT persona, user_id::text FROM demo_personas`)
@@ -76,7 +79,7 @@ func WriteDemoDaily(ctx context.Context, conn *pgx.Conn, now time.Time) error {
 		for _, x := range []struct {
 			what  string
 			write func() error
-		}{{"the messages", d.messages}, {"the care", d.care}, {"the bus", d.bus}, {"the absences", d.absences}, {"who is there", d.onsite}, {"the assembly point", d.alarm}, {"the conferences", d.conferences}} {
+		}{{"the messages", d.messages}, {"the care", d.care}, {"the bus", d.bus}, {"the absences", d.absences}, {"who is there", d.onsite}, {"the assembly point", d.alarm}, {"the conferences", d.conferences}, {"the notes", d.conferenceNotes}} {
 			if err := x.write(); err != nil {
 				return fmt.Errorf("%s: %w", x.what, err)
 			}

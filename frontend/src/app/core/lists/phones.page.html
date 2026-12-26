@@ -22,6 +22,8 @@
 </header>
 
 <sk-people-tabs />
+<sk-leave />
+<sk-call-slot />
 
 @if (list()) {
   <p class="sk-lp-printed" data-e2e="lists.printed">{{ printed() }}</p>
@@ -132,7 +134,7 @@
         </thead>
         @for (r of drawn(); track r.id) {
           <tbody data-e2e="lists.child" [attr.data-id]="r.id">
-            <tr class="sk-lp-child">
+            <tr class="sk-lp-child" [skCalls]="r.id">
               <th scope="rowgroup" colspan="2">
                 @if (r.own) {
                   <span class="sk-lp-name" data-e2e="lists.child.name">{{ r.name }}</span>
@@ -191,7 +193,7 @@
               </tr>
             }
             @for (p of r.persons; track p.id) {
-              <tr data-e2e="lists.person">
+              <tr [skCalls]="r.id" [callsGuardian]="p.id" data-e2e="lists.person">
                 <td class="sk-lp-who" data-e2e="lists.person.name">{{ p.name }}</td>
                 <td class="sk-lp-role">
                   <span data-e2e="lists.person.role">{{ p.role }}</span>

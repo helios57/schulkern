@@ -1,0 +1,217 @@
+@if (data(); as d) {
+  @if (ready() && (d.entries.length > 0 || d.mayTalk)) {
+    <section class="sk-card sk-vstack" aria-labelledby="pd-t-cf" data-e2e="person.conferences">
+      <div class="sk-cluster">
+        <h2 class="sk-h3 sk-m0" id="pd-t-cf">{{ i18n.t('rounds.past') }}</h2>
+        @if (d.mayTalk && !talking()) {
+          <button skButton [disabled]="busy()" (click)="note('')" data-e2e="notes.talk">
+            <sk-icon name="plus" />{{ i18n.t('rounds.talk.new') }}
+          </button>
+        }
+      </div>
+      @if (talking(); as t) {
+        <div class="sk-vstack" data-e2e="notes.talking">
+          <h3 class="sk-h3 sk-m0">{{ i18n.t(t.id ? 'rounds.talk.edit' : 'rounds.talk.new') }}</h3>
+          <sk-talk-form
+            [studentId]="studentId()"
+            [start]="t.start"
+            [talkId]="t.id"
+            [talk]="talk()"
+            [reload]="load"
+            (closed)="talking.set(undefined)"
+          />
+        </div>
+      }
+      @if (problem(); as p) {
+        @if (!p.id) {
+          <p class="sk-error sk-m0" role="alert" data-e2e="notes.problem">
+            <sk-icon name="alert" />{{ i18n.t(p.key) }}
+          </p>
+        }
+      }
+      @for (e of d.entries; track idOf(e)) {
+        <article class="sk-row sk-min0" [attr.aria-label]="title(e)" data-e2e="person.conference">
+          <div class="sk-grow sk-min0 sk-vstack">
+            <div>
+              <span class="sk-strong sk-block sk-num" data-e2e="notes.title">{{ title(e) }}</span>
+              <span class="sk-sm sk-block">{{
+                i18n.t(e.talkId ? 'rounds.talk.by' : 'rounds.past.team', { names: e.team.join(', ') })
+              }}</span>
+              @if (e.guardianNames.length > 0) {
+                <span class="sk-sm sk-muted">{{
+                  i18n.t('rounds.past.with', { names: e.guardianNames.join(', ') })
+                }}</span>
+              }
+            </div>
+            @if (e.planned) {
+              <span skChip class="sk-self-start" data-e2e="notes.planned">{{ i18n.t('rounds.notes.planned') }}</span>
+            }
+
+            @if (e.internal || (e.mayWrite && e.bookingId)) {
+              <div class="sk-vstack sk-vstack--tight" data-e2e="notes.internal">
+                <span class="sk-sm sk-strong"><sk-icon name="lock" /> {{ i18n.t('rounds.notes.internal') }}</span>
+                @if (part(e) === 'internal') {
+                  <sk-note-form
+                    [label]="i18n.t('rounds.notes.internal.help')"
+                    [entry]="e"
+                    [kind]="KIND.CONFERENCE_NOTE_KIND_INTERNAL"
+                    [stored]="e.internal"
+                    [reload]="load"
+                    (closed)="show(e, '')"
+                  />
+                } @else {
+                  @if (e.internal; as n) {
+                    @if (n.unreadable) {
+                      <span class="sk-error" data-e2e="notes.unreadable">{{ i18n.t('rounds.notes.unreadable') }}</span>
+                    } @else {
+                      <span class="sk-pre" data-e2e="notes.internal.text">{{ n.text }}</span>
+                      <span class="sk-xs sk-muted sk-num">{{ by(n) }}</span>
+                    }
+                  }
+                  @if (e.mayWrite && !e.internal?.unreadable && !part(e)) {
+                    <button skButton class="sk-self-start" (click)="show(e, 'internal')" data-e2e="notes.internal.edit">
+                      <sk-icon name="edit" />{{
+                        i18n.t(e.internal ? 'rounds.notes.change' : 'rounds.notes.internal.write')
+                      }}
+                    </button>
+                  }
+                }
+              </div>
+            }
+
+            @for (n of e.shared; track n.noteId) {
+              <div class="sk-vstack sk-vstack--tight" data-e2e="notes.shared">
+                <span class="sk-sm sk-strong"
+                  ><sk-icon name="check" />
+                  {{ i18n.t($first ? 'rounds.notes.shared' : 'rounds.notes.shared.more') }}</span
+                >
+                @if (n.unreadable) {
+                  <span class="sk-error">{{ i18n.t('rounds.notes.unreadable') }}</span>
+                } @else {
+                  <span class="sk-pre" data-e2e="notes.shared.text">{{ n.text }}</span>
+                }
+                <span class="sk-xs sk-muted sk-num">{{ by(n) }}</span>
+              </div>
+            }
+
+            @if (e.draft || e.mayWrite) {
+              <div class="sk-vstack sk-vstack--tight" data-e2e="notes.parents">
+                @if (e.bookingId || e.shared.length > 0) {
+                  <span class="sk-sm sk-strong">{{
+                    i18n.t(e.shared.length > 0 ? 'rounds.notes.addition' : 'rounds.notes.parents')
+                  }}</span>
+                }
+                @if (part(e) === 'parents') {
+                  <sk-note-form
+                    [label]="i18n.t('rounds.notes.parents.help')"
+                    [entry]="e"
+                    [kind]="KIND.CONFERENCE_NOTE_KIND_PARENTS"
+                    [stored]="e.draft"
+                    [reload]="load"
+                    (closed)="show(e, '')"
+                  />
+                } @else {
+                  @if (e.draft; as n) {
+                    @if (n.unreadable) {
+                      <span class="sk-error">{{ i18n.t('rounds.notes.unreadable') }}</span>
+                    } @else {
+                      <span class="sk-pre" data-e2e="notes.parents.text">{{ n.text }}</span>
+                      <span class="sk-xs sk-muted sk-num">{{ by(n) }} · {{ i18n.t('rounds.notes.unshared') }}</span>
+                    }
+                  }
+                  @if (part(e) === 'share') {
+                    <div class="sk-banner" role="group" data-e2e="notes.share.ask">
+                      <sk-icon name="alert" />
+                      <div class="sk-grow sk-min0 sk-vstack sk-vstack--tight">
+                        @if (e.readers.length > 0) {
+                          <span data-e2e="notes.share.who">{{
+                            i18n.t('rounds.notes.share.who', { names: names(e) })
+                          }}</span>
+                        } @else {
+                          <span data-e2e="notes.share.nobody">{{ i18n.t('rounds.notes.share.nobody') }}</span>
+                        }
+                        <div class="sk-actions">
+                          @if (e.readers.length > 0) {
+                            <button
+                              skButton
+                              variant="primary"
+                              [disabled]="busy()"
+                              (click)="share(e)"
+                              data-e2e="notes.share.go"
+                            >
+                              {{ i18n.t('rounds.notes.share.go') }}
+                            </button>
+                          }
+                          <button skButton [disabled]="busy()" (click)="show(e, '')">
+                            {{ i18n.t('rounds.notes.cancel') }}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  } @else if (part(e) === 'remove') {
+                    <div class="sk-banner" role="group" data-e2e="notes.remove.ask">
+                      <sk-icon name="alert" />
+                      <div class="sk-grow sk-min0 sk-vstack sk-vstack--tight">
+                        <span>{{ i18n.t('rounds.notes.remove.ask') }}</span>
+                        <div class="sk-actions">
+                          <button
+                            skButton
+                            variant="danger"
+                            [disabled]="busy()"
+                            (click)="remove(e)"
+                            data-e2e="notes.remove.go"
+                          >
+                            {{ i18n.t('rounds.notes.remove') }}
+                          </button>
+                          <button skButton [disabled]="busy()" (click)="show(e, '')">
+                            {{ i18n.t('rounds.notes.cancel') }}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  } @else if (e.mayWrite && !e.draft?.unreadable && !part(e)) {
+                    <div class="sk-actions">
+                      @if (e.talkId && e.shared.length === 0) {
+                        <button
+                          skButton
+                          [disabled]="busy() || !!talking()"
+                          (click)="note(e.talkId)"
+                          data-e2e="notes.talk.edit"
+                        >
+                          <sk-icon name="edit" />{{ i18n.t('rounds.notes.change') }}
+                        </button>
+                      } @else {
+                        <button skButton (click)="show(e, 'parents')" data-e2e="notes.parents.edit">
+                          <sk-icon name="edit" />{{ i18n.t(writeKey(e)) }}
+                        </button>
+                      }
+                      @if (e.draft) {
+                        <button skButton (click)="show(e, 'share')" data-e2e="notes.share">
+                          <sk-icon name="mail" />{{ i18n.t('rounds.notes.share') }}
+                        </button>
+                        @if (e.talkId && e.shared.length === 0) {
+                          <button skButton variant="ghost" (click)="show(e, 'remove')" data-e2e="notes.remove">
+                            <sk-icon name="trash" />{{ i18n.t('rounds.notes.remove') }}
+                          </button>
+                        }
+                      }
+                    </div>
+                  }
+                }
+              </div>
+            }
+            @if (problem(); as p) {
+              @if (p.id === idOf(e)) {
+                <p class="sk-error sk-m0" role="alert" data-e2e="notes.problem">
+                  <sk-icon name="alert" />{{ i18n.t(p.key) }}
+                </p>
+              }
+            }
+          </div>
+        </article>
+      } @empty {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="notes.none">{{ i18n.t('rounds.notes.none') }}</p>
+      }
+    </section>
+  }
+}

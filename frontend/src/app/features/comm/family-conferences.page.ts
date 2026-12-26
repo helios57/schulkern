@@ -12,6 +12,7 @@ import { Booked, ConferenceCard } from './conference-card';
 import { ConferencesApi } from './conferences.api';
 import { conferenceRefusal, dayAndTime } from './conference-labels';
 import { PostTabs } from './post-tabs';
+import { SharedNotes } from './shared-notes';
 
 /**
  * *Elterngespräche* of a guardian (board Conferences, states *Elternteil*; UJ-04.S3, S10, S42, E1, E9): her conferences, and per child and
@@ -19,7 +20,7 @@ import { PostTabs } from './post-tabs';
  */
 @Component({
   selector: 'sk-family-conferences-page',
-  imports: [Button, ConferenceCard, Icon, PostTabs],
+  imports: [Button, ConferenceCard, Icon, PostTabs, SharedNotes],
   templateUrl: './family-conferences.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

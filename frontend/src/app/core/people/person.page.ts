@@ -31,6 +31,7 @@ import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
+import { Leave, LeaveQuestion } from '../leave';
 import { SessionStore } from '../rpc/session.store';
 import { YearCard } from '../school-year/year-card';
 import {
@@ -96,8 +97,9 @@ import { StudentLevelPanel } from './student-level';
     StudentClassPanel,
     StudentLevelPanel,
     BackLink,
+    LeaveQuestion,
   ],
-  providers: [StaffApi],
+  providers: [Leave, StaffApi],
   templateUrl: './person.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -107,6 +109,7 @@ export class PersonPage {
   private readonly api = inject(PeopleApi);
   private readonly session = inject(SessionStore);
   protected readonly staffApi = inject(StaffApi);
+  private readonly leave = inject(Leave);
   private readonly pickup = inject(PickupApi);
   /** The pickup restrictions of the child that hold or begin later (slice 9B.2): in red on top of her page. */
   protected readonly restrictions = signal<readonly PickupRestriction[]>([]);
@@ -178,6 +181,10 @@ export class PersonPage {
     source: this.id,
     computation: (_, before) => (before ? 0 : this.handedOver),
   });
+  mayLeave(): Promise<boolean> | boolean {
+    return this.leave.mayLeave();
+  }
+
   /** A level or a class changed or reset: the page loads again at once (the live event follows). */
   protected levelSaved(): void {
     this.api.changes.update((n) => n + 1);

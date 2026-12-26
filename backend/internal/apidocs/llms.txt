@@ -118,13 +118,22 @@
 - /api/v1/schulkern.comm.v1.CommSettingsService/GetCommSettings  [read only; roles SCHOOL_ADMIN]: Reads the settings.
 - /api/v1/schulkern.comm.v1.CommSettingsService/SaveCommSettings  [roles SCHOOL_ADMIN]: Saves the settings; they hold for what is written from now on.
 
+### ConferenceNoteService
+
+- /api/v1/schulkern.comm.v1.ConferenceNoteService/GetShortTalkForm  [browser only]: What a new short talk begins with: the time of now and the guardians of the child.
+- /api/v1/schulkern.comm.v1.ConferenceNoteService/ListConferenceNotes  [browser only]: The conferences about a child and the short talks, the newest first, with the notes.
+- /api/v1/schulkern.comm.v1.ConferenceNoteService/ListSharedConferenceNotes  [browser only]: What was shared with the caller about her children, the newest conference or talk first.
+- /api/v1/schulkern.comm.v1.ConferenceNoteService/RemoveShortTalk  [browser only]: Removes a short talk that is not shared.
+- /api/v1/schulkern.comm.v1.ConferenceNoteService/SaveConferenceNote  [browser only]: Saves a note of a conference that has begun, or what is added to something shared; an empty text removes one that is not shared.
+- /api/v1/schulkern.comm.v1.ConferenceNoteService/SaveShortTalk  [browser only]: Saves a short talk, a new one without an ID; its writer, the coach and the school admin change it until it is shared.
+- /api/v1/schulkern.comm.v1.ConferenceNoteService/ShareConferenceNote  [browser only]: Shares a note with the parents and tells them; from then on it can only be added to.
+
 ### ConferenceRoundService
 
 - /api/v1/schulkern.comm.v1.ConferenceRoundService/BlockConferenceTime  [roles TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: Blocks a time in which somebody of a team is not there.
 - /api/v1/schulkern.comm.v1.ConferenceRoundService/DeclineOtherDate  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Tells a family that asked for another date that there is none: she can choose a free slot until the deadline, or for two more days when it is over.
 - /api/v1/schulkern.comm.v1.ConferenceRoundService/ExportConferenceRoundPdf  [browser only]: The list as a PDF, by team or by person, as the caller has narrowed it, without internal remarks and reasons.
 - /api/v1/schulkern.comm.v1.ConferenceRoundService/GetConferenceRound  [browser only]: A round with the children the caller may see and the times that are blocked: her own, for the office everybody's.
-- /api/v1/schulkern.comm.v1.ConferenceRoundService/ListChildConferences  [read only; roles TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: The conferences that have taken place about a child, with the date and the team, the newest first.
 - /api/v1/schulkern.comm.v1.ConferenceRoundService/ListConferencePlans  [read only; roles SECRETARY,SCHOOL_ADMIN]: The templates of the school with the sites and levels, and the dates a round can take.
 - /api/v1/schulkern.comm.v1.ConferenceRoundService/ListConferenceRounds  [read only; roles TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: The rounds the caller has something to do with, the next one first.
 - /api/v1/schulkern.comm.v1.ConferenceRoundService/ListConferenceTimes  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The times at which the whole team of a child is free, to enter her family or to move the conference.

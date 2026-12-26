@@ -52,6 +52,7 @@ const REFUSED: Readonly<Record<string, I18nKey>> = {
   team: 'rounds.error.team',
   opened: 'rounds.error.opened',
   held: 'rounds.error.held',
+  apart: 'rounds.error.apart',
   booked: 'rounds.error.booked',
   answer: 'rounds.error.answer',
   times: 'rounds.error.times',

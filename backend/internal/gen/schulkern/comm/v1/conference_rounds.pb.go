@@ -2896,180 +2896,6 @@ func (x *ListConferenceTimesResponse) GetTimes() []*ConferenceTime {
 	return nil
 }
 
-// Asks for the conferences about a child.
-type ListChildConferencesRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The child.
-	StudentId     string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListChildConferencesRequest) Reset() {
-	*x = ListChildConferencesRequest{}
-	mi := &file_schulkern_comm_v1_conference_rounds_proto_msgTypes[41]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListChildConferencesRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListChildConferencesRequest) ProtoMessage() {}
-
-func (x *ListChildConferencesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conference_rounds_proto_msgTypes[41]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListChildConferencesRequest.ProtoReflect.Descriptor instead.
-func (*ListChildConferencesRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conference_rounds_proto_rawDescGZIP(), []int{41}
-}
-
-func (x *ListChildConferencesRequest) GetStudentId() string {
-	if x != nil {
-		return x.StudentId
-	}
-	return ""
-}
-
-// A conference that has taken place.
-type PastConference struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The day.
-	Day *v1.LocalDate `protobuf:"bytes,1,opt,name=day,proto3" json:"day,omitempty"`
-	// Its beginning.
-	StartsAt string `protobuf:"bytes,2,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
-	// The name of the round; empty for a conference outside of one.
-	RoundName string `protobuf:"bytes,3,opt,name=round_name,json=roundName,proto3" json:"round_name,omitempty"`
-	// The names of the team.
-	Team []string `protobuf:"bytes,4,rep,name=team,proto3" json:"team,omitempty"`
-	// The guardians who came, by first name.
-	GuardianNames []string `protobuf:"bytes,5,rep,name=guardian_names,json=guardianNames,proto3" json:"guardian_names,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PastConference) Reset() {
-	*x = PastConference{}
-	mi := &file_schulkern_comm_v1_conference_rounds_proto_msgTypes[42]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PastConference) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PastConference) ProtoMessage() {}
-
-func (x *PastConference) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conference_rounds_proto_msgTypes[42]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PastConference.ProtoReflect.Descriptor instead.
-func (*PastConference) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conference_rounds_proto_rawDescGZIP(), []int{42}
-}
-
-func (x *PastConference) GetDay() *v1.LocalDate {
-	if x != nil {
-		return x.Day
-	}
-	return nil
-}
-
-func (x *PastConference) GetStartsAt() string {
-	if x != nil {
-		return x.StartsAt
-	}
-	return ""
-}
-
-func (x *PastConference) GetRoundName() string {
-	if x != nil {
-		return x.RoundName
-	}
-	return ""
-}
-
-func (x *PastConference) GetTeam() []string {
-	if x != nil {
-		return x.Team
-	}
-	return nil
-}
-
-func (x *PastConference) GetGuardianNames() []string {
-	if x != nil {
-		return x.GuardianNames
-	}
-	return nil
-}
-
-// The conferences.
-type ListChildConferencesResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The conferences.
-	Conferences   []*PastConference `protobuf:"bytes,1,rep,name=conferences,proto3" json:"conferences,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListChildConferencesResponse) Reset() {
-	*x = ListChildConferencesResponse{}
-	mi := &file_schulkern_comm_v1_conference_rounds_proto_msgTypes[43]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListChildConferencesResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListChildConferencesResponse) ProtoMessage() {}
-
-func (x *ListChildConferencesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conference_rounds_proto_msgTypes[43]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListChildConferencesResponse.ProtoReflect.Descriptor instead.
-func (*ListChildConferencesResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conference_rounds_proto_rawDescGZIP(), []int{43}
-}
-
-func (x *ListChildConferencesResponse) GetConferences() []*PastConference {
-	if x != nil {
-		return x.Conferences
-	}
-	return nil
-}
-
 // Asks for the PDF.
 type ExportConferenceRoundPdfRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -3095,7 +2921,7 @@ type ExportConferenceRoundPdfRequest struct {
 
 func (x *ExportConferenceRoundPdfRequest) Reset() {
 	*x = ExportConferenceRoundPdfRequest{}
-	mi := &file_schulkern_comm_v1_conference_rounds_proto_msgTypes[44]
+	mi := &file_schulkern_comm_v1_conference_rounds_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3107,7 +2933,7 @@ func (x *ExportConferenceRoundPdfRequest) String() string {
 func (*ExportConferenceRoundPdfRequest) ProtoMessage() {}
 
 func (x *ExportConferenceRoundPdfRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conference_rounds_proto_msgTypes[44]
+	mi := &file_schulkern_comm_v1_conference_rounds_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3120,7 +2946,7 @@ func (x *ExportConferenceRoundPdfRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExportConferenceRoundPdfRequest.ProtoReflect.Descriptor instead.
 func (*ExportConferenceRoundPdfRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conference_rounds_proto_rawDescGZIP(), []int{44}
+	return file_schulkern_comm_v1_conference_rounds_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ExportConferenceRoundPdfRequest) GetRoundId() string {
@@ -3192,7 +3018,7 @@ type ExportConferenceRoundPdfResponse struct {
 
 func (x *ExportConferenceRoundPdfResponse) Reset() {
 	*x = ExportConferenceRoundPdfResponse{}
-	mi := &file_schulkern_comm_v1_conference_rounds_proto_msgTypes[45]
+	mi := &file_schulkern_comm_v1_conference_rounds_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3204,7 +3030,7 @@ func (x *ExportConferenceRoundPdfResponse) String() string {
 func (*ExportConferenceRoundPdfResponse) ProtoMessage() {}
 
 func (x *ExportConferenceRoundPdfResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conference_rounds_proto_msgTypes[45]
+	mi := &file_schulkern_comm_v1_conference_rounds_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3217,7 +3043,7 @@ func (x *ExportConferenceRoundPdfResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExportConferenceRoundPdfResponse.ProtoReflect.Descriptor instead.
 func (*ExportConferenceRoundPdfResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conference_rounds_proto_rawDescGZIP(), []int{45}
+	return file_schulkern_comm_v1_conference_rounds_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *ExportConferenceRoundPdfResponse) GetFileName() string {
@@ -3245,7 +3071,7 @@ type ConferenceRoundChanged struct {
 
 func (x *ConferenceRoundChanged) Reset() {
 	*x = ConferenceRoundChanged{}
-	mi := &file_schulkern_comm_v1_conference_rounds_proto_msgTypes[46]
+	mi := &file_schulkern_comm_v1_conference_rounds_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3257,7 +3083,7 @@ func (x *ConferenceRoundChanged) String() string {
 func (*ConferenceRoundChanged) ProtoMessage() {}
 
 func (x *ConferenceRoundChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_conference_rounds_proto_msgTypes[46]
+	mi := &file_schulkern_comm_v1_conference_rounds_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3270,7 +3096,7 @@ func (x *ConferenceRoundChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConferenceRoundChanged.ProtoReflect.Descriptor instead.
 func (*ConferenceRoundChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_conference_rounds_proto_rawDescGZIP(), []int{46}
+	return file_schulkern_comm_v1_conference_rounds_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *ConferenceRoundChanged) GetRoundId() string {
@@ -3477,19 +3303,7 @@ const file_schulkern_comm_v1_conference_rounds_proto_rawDesc = "" +
 	"\tstarts_at\x18\x03 \x01(\tR\bstartsAt\x12\x17\n" +
 	"\aends_at\x18\x04 \x01(\tR\x06endsAt\"V\n" +
 	"\x1bListConferenceTimesResponse\x127\n" +
-	"\x05times\x18\x01 \x03(\v2!.schulkern.comm.v1.ConferenceTimeR\x05times\"<\n" +
-	"\x1bListChildConferencesRequest\x12\x1d\n" +
-	"\n" +
-	"student_id\x18\x01 \x01(\tR\tstudentId\"\xb9\x01\n" +
-	"\x0ePastConference\x120\n" +
-	"\x03day\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03day\x12\x1b\n" +
-	"\tstarts_at\x18\x02 \x01(\tR\bstartsAt\x12\x1d\n" +
-	"\n" +
-	"round_name\x18\x03 \x01(\tR\troundName\x12\x12\n" +
-	"\x04team\x18\x04 \x03(\tR\x04team\x12%\n" +
-	"\x0eguardian_names\x18\x05 \x03(\tR\rguardianNames\"c\n" +
-	"\x1cListChildConferencesResponse\x12C\n" +
-	"\vconferences\x18\x01 \x03(\v2!.schulkern.comm.v1.PastConferenceR\vconferences\"\xc9\x02\n" +
+	"\x05times\x18\x01 \x03(\v2!.schulkern.comm.v1.ConferenceTimeR\x05times\"\xc9\x02\n" +
 	"\x1fExportConferenceRoundPdfRequest\x12\x19\n" +
 	"\bround_id\x18\x01 \x01(\tR\aroundId\x12+\n" +
 	"\x04view\x18\x02 \x01(\x0e2\x17.schulkern.core.v1.RoleR\x04view\x12\x1b\n" +
@@ -3512,7 +3326,7 @@ const file_schulkern_comm_v1_conference_rounds_proto_rawDesc = "" +
 	"\x16CONFERENCE_STATUS_NONE\x10\x04\x12\x1a\n" +
 	"\x16CONFERENCE_STATUS_OPEN\x10\x05\x12$\n" +
 	" CONFERENCE_STATUS_NOT_REGISTERED\x10\x06\x12!\n" +
-	"\x1dCONFERENCE_STATUS_NOT_INVITED\x10\a2\x84\x10\n" +
+	"\x1dCONFERENCE_STATUS_NOT_INVITED\x10\a2\x8b\x0f\n" +
 	"\x16ConferenceRoundService\x12t\n" +
 	"\x13ListConferencePlans\x12-.schulkern.comm.v1.ListConferencePlansRequest\x1a..schulkern.comm.v1.ListConferencePlansResponse\x12q\n" +
 	"\x12SaveConferencePlan\x12,.schulkern.comm.v1.SaveConferencePlanRequest\x1a-.schulkern.comm.v1.SaveConferencePlanResponse\x12w\n" +
@@ -3528,8 +3342,7 @@ const file_schulkern_comm_v1_conference_rounds_proto_rawDesc = "" +
 	"\x13BlockConferenceTime\x12-.schulkern.comm.v1.BlockConferenceTimeRequest\x1a..schulkern.comm.v1.BlockConferenceTimeResponse\x12z\n" +
 	"\x15UnblockConferenceTime\x12/.schulkern.comm.v1.UnblockConferenceTimeRequest\x1a0.schulkern.comm.v1.UnblockConferenceTimeResponse\x12k\n" +
 	"\x10DeclineOtherDate\x12*.schulkern.comm.v1.DeclineOtherDateRequest\x1a+.schulkern.comm.v1.DeclineOtherDateResponse\x12t\n" +
-	"\x13ListConferenceTimes\x12-.schulkern.comm.v1.ListConferenceTimesRequest\x1a..schulkern.comm.v1.ListConferenceTimesResponse\x12w\n" +
-	"\x14ListChildConferences\x12..schulkern.comm.v1.ListChildConferencesRequest\x1a/.schulkern.comm.v1.ListChildConferencesResponse\x12\x83\x01\n" +
+	"\x13ListConferenceTimes\x12-.schulkern.comm.v1.ListConferenceTimesRequest\x1a..schulkern.comm.v1.ListConferenceTimesResponse\x12\x83\x01\n" +
 	"\x18ExportConferenceRoundPdf\x122.schulkern.comm.v1.ExportConferenceRoundPdfRequest\x1a3.schulkern.comm.v1.ExportConferenceRoundPdfResponseBMZKgithub.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1;commv1b\x06proto3"
 
 var (
@@ -3545,7 +3358,7 @@ func file_schulkern_comm_v1_conference_rounds_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_comm_v1_conference_rounds_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_schulkern_comm_v1_conference_rounds_proto_msgTypes = make([]protoimpl.MessageInfo, 47)
+var file_schulkern_comm_v1_conference_rounds_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
 var file_schulkern_comm_v1_conference_rounds_proto_goTypes = []any{
 	(ConferenceStatus)(0),                    // 0: schulkern.comm.v1.ConferenceStatus
 	(*ConferenceSettings)(nil),               // 1: schulkern.comm.v1.ConferenceSettings
@@ -3589,19 +3402,16 @@ var file_schulkern_comm_v1_conference_rounds_proto_goTypes = []any{
 	(*ListConferenceTimesRequest)(nil),       // 39: schulkern.comm.v1.ListConferenceTimesRequest
 	(*ConferenceTime)(nil),                   // 40: schulkern.comm.v1.ConferenceTime
 	(*ListConferenceTimesResponse)(nil),      // 41: schulkern.comm.v1.ListConferenceTimesResponse
-	(*ListChildConferencesRequest)(nil),      // 42: schulkern.comm.v1.ListChildConferencesRequest
-	(*PastConference)(nil),                   // 43: schulkern.comm.v1.PastConference
-	(*ListChildConferencesResponse)(nil),     // 44: schulkern.comm.v1.ListChildConferencesResponse
-	(*ExportConferenceRoundPdfRequest)(nil),  // 45: schulkern.comm.v1.ExportConferenceRoundPdfRequest
-	(*ExportConferenceRoundPdfResponse)(nil), // 46: schulkern.comm.v1.ExportConferenceRoundPdfResponse
-	(*ConferenceRoundChanged)(nil),           // 47: schulkern.comm.v1.ConferenceRoundChanged
-	(*v1.LocalDate)(nil),                     // 48: schulkern.common.v1.LocalDate
-	(v11.Role)(0),                            // 49: schulkern.core.v1.Role
-	(*v1.ListSearch)(nil),                    // 50: schulkern.common.v1.ListSearch
+	(*ExportConferenceRoundPdfRequest)(nil),  // 42: schulkern.comm.v1.ExportConferenceRoundPdfRequest
+	(*ExportConferenceRoundPdfResponse)(nil), // 43: schulkern.comm.v1.ExportConferenceRoundPdfResponse
+	(*ConferenceRoundChanged)(nil),           // 44: schulkern.comm.v1.ConferenceRoundChanged
+	(*v1.LocalDate)(nil),                     // 45: schulkern.common.v1.LocalDate
+	(v11.Role)(0),                            // 46: schulkern.core.v1.Role
+	(*v1.ListSearch)(nil),                    // 47: schulkern.common.v1.ListSearch
 }
 var file_schulkern_comm_v1_conference_rounds_proto_depIdxs = []int32{
 	1,  // 0: schulkern.comm.v1.ConferencePlan.groups:type_name -> schulkern.comm.v1.ConferenceSettings
-	48, // 1: schulkern.comm.v1.ConferenceDate.day:type_name -> schulkern.common.v1.LocalDate
+	45, // 1: schulkern.comm.v1.ConferenceDate.day:type_name -> schulkern.common.v1.LocalDate
 	2,  // 2: schulkern.comm.v1.ListConferencePlansResponse.plans:type_name -> schulkern.comm.v1.ConferencePlan
 	3,  // 3: schulkern.comm.v1.ListConferencePlansResponse.levels:type_name -> schulkern.comm.v1.ConferencePlace
 	3,  // 4: schulkern.comm.v1.ListConferencePlansResponse.sites:type_name -> schulkern.comm.v1.ConferencePlace
@@ -3609,75 +3419,71 @@ var file_schulkern_comm_v1_conference_rounds_proto_depIdxs = []int32{
 	2,  // 6: schulkern.comm.v1.SaveConferencePlanRequest.plan:type_name -> schulkern.comm.v1.ConferencePlan
 	2,  // 7: schulkern.comm.v1.SaveConferencePlanResponse.plan:type_name -> schulkern.comm.v1.ConferencePlan
 	1,  // 8: schulkern.comm.v1.ConferenceGroup.settings:type_name -> schulkern.comm.v1.ConferenceSettings
-	48, // 9: schulkern.comm.v1.ConferenceGroup.day:type_name -> schulkern.common.v1.LocalDate
-	48, // 10: schulkern.comm.v1.ConferenceGroup.deadline:type_name -> schulkern.common.v1.LocalDate
-	48, // 11: schulkern.comm.v1.ConferenceGroup.moved_to:type_name -> schulkern.common.v1.LocalDate
+	45, // 9: schulkern.comm.v1.ConferenceGroup.day:type_name -> schulkern.common.v1.LocalDate
+	45, // 10: schulkern.comm.v1.ConferenceGroup.deadline:type_name -> schulkern.common.v1.LocalDate
+	45, // 11: schulkern.comm.v1.ConferenceGroup.moved_to:type_name -> schulkern.common.v1.LocalDate
 	11, // 12: schulkern.comm.v1.ConferenceRound.groups:type_name -> schulkern.comm.v1.ConferenceGroup
 	12, // 13: schulkern.comm.v1.SaveConferenceRoundRequest.round:type_name -> schulkern.comm.v1.ConferenceRound
-	49, // 14: schulkern.comm.v1.ListConferenceRoundsRequest.view:type_name -> schulkern.core.v1.Role
+	46, // 14: schulkern.comm.v1.ListConferenceRoundsRequest.view:type_name -> schulkern.core.v1.Role
 	12, // 15: schulkern.comm.v1.ListConferenceRoundsResponse.rounds:type_name -> schulkern.comm.v1.ConferenceRound
 	21, // 16: schulkern.comm.v1.ListConferenceRoundsResponse.kept:type_name -> schulkern.comm.v1.ConferenceView
 	0,  // 17: schulkern.comm.v1.ConferenceView.status:type_name -> schulkern.comm.v1.ConferenceStatus
 	21, // 18: schulkern.comm.v1.SaveConferenceViewRequest.choice:type_name -> schulkern.comm.v1.ConferenceView
-	49, // 19: schulkern.comm.v1.GetConferenceRoundRequest.view:type_name -> schulkern.core.v1.Role
+	46, // 19: schulkern.comm.v1.GetConferenceRoundRequest.view:type_name -> schulkern.core.v1.Role
 	0,  // 20: schulkern.comm.v1.ConferenceRow.status:type_name -> schulkern.comm.v1.ConferenceStatus
-	48, // 21: schulkern.comm.v1.ConferenceRow.day:type_name -> schulkern.common.v1.LocalDate
+	45, // 21: schulkern.comm.v1.ConferenceRow.day:type_name -> schulkern.common.v1.LocalDate
 	25, // 22: schulkern.comm.v1.ConferenceRow.team:type_name -> schulkern.comm.v1.ConferencePerson
 	25, // 23: schulkern.comm.v1.ConferenceRow.round_team:type_name -> schulkern.comm.v1.ConferencePerson
-	48, // 24: schulkern.comm.v1.ConferenceBlock.day:type_name -> schulkern.common.v1.LocalDate
+	45, // 24: schulkern.comm.v1.ConferenceBlock.day:type_name -> schulkern.common.v1.LocalDate
 	12, // 25: schulkern.comm.v1.GetConferenceRoundResponse.round:type_name -> schulkern.comm.v1.ConferenceRound
 	26, // 26: schulkern.comm.v1.GetConferenceRoundResponse.rows:type_name -> schulkern.comm.v1.ConferenceRow
 	27, // 27: schulkern.comm.v1.GetConferenceRoundResponse.blocks:type_name -> schulkern.comm.v1.ConferenceBlock
 	25, // 28: schulkern.comm.v1.GetConferenceRoundResponse.staff:type_name -> schulkern.comm.v1.ConferencePerson
 	3,  // 29: schulkern.comm.v1.GetConferenceRoundResponse.levels:type_name -> schulkern.comm.v1.ConferencePlace
 	3,  // 30: schulkern.comm.v1.GetConferenceRoundResponse.sites:type_name -> schulkern.comm.v1.ConferencePlace
-	48, // 31: schulkern.comm.v1.BlockConferenceTimeRequest.day:type_name -> schulkern.common.v1.LocalDate
-	48, // 32: schulkern.comm.v1.ConferenceTime.day:type_name -> schulkern.common.v1.LocalDate
+	45, // 31: schulkern.comm.v1.BlockConferenceTimeRequest.day:type_name -> schulkern.common.v1.LocalDate
+	45, // 32: schulkern.comm.v1.ConferenceTime.day:type_name -> schulkern.common.v1.LocalDate
 	40, // 33: schulkern.comm.v1.ListConferenceTimesResponse.times:type_name -> schulkern.comm.v1.ConferenceTime
-	48, // 34: schulkern.comm.v1.PastConference.day:type_name -> schulkern.common.v1.LocalDate
-	43, // 35: schulkern.comm.v1.ListChildConferencesResponse.conferences:type_name -> schulkern.comm.v1.PastConference
-	49, // 36: schulkern.comm.v1.ExportConferenceRoundPdfRequest.view:type_name -> schulkern.core.v1.Role
-	0,  // 37: schulkern.comm.v1.ExportConferenceRoundPdfRequest.status:type_name -> schulkern.comm.v1.ConferenceStatus
-	50, // 38: schulkern.comm.v1.ExportConferenceRoundPdfRequest.search:type_name -> schulkern.common.v1.ListSearch
-	5,  // 39: schulkern.comm.v1.ConferenceRoundService.ListConferencePlans:input_type -> schulkern.comm.v1.ListConferencePlansRequest
-	7,  // 40: schulkern.comm.v1.ConferenceRoundService.SaveConferencePlan:input_type -> schulkern.comm.v1.SaveConferencePlanRequest
-	9,  // 41: schulkern.comm.v1.ConferenceRoundService.RemoveConferencePlan:input_type -> schulkern.comm.v1.RemoveConferencePlanRequest
-	13, // 42: schulkern.comm.v1.ConferenceRoundService.SaveConferenceRound:input_type -> schulkern.comm.v1.SaveConferenceRoundRequest
-	15, // 43: schulkern.comm.v1.ConferenceRoundService.RemoveConferenceRound:input_type -> schulkern.comm.v1.RemoveConferenceRoundRequest
-	17, // 44: schulkern.comm.v1.ConferenceRoundService.OpenConferenceRound:input_type -> schulkern.comm.v1.OpenConferenceRoundRequest
-	19, // 45: schulkern.comm.v1.ConferenceRoundService.ListConferenceRounds:input_type -> schulkern.comm.v1.ListConferenceRoundsRequest
-	22, // 46: schulkern.comm.v1.ConferenceRoundService.SaveConferenceView:input_type -> schulkern.comm.v1.SaveConferenceViewRequest
-	24, // 47: schulkern.comm.v1.ConferenceRoundService.GetConferenceRound:input_type -> schulkern.comm.v1.GetConferenceRoundRequest
-	29, // 48: schulkern.comm.v1.ConferenceRoundService.SaveConferenceChild:input_type -> schulkern.comm.v1.SaveConferenceChildRequest
-	31, // 49: schulkern.comm.v1.ConferenceRoundService.SaveConferenceRemark:input_type -> schulkern.comm.v1.SaveConferenceRemarkRequest
-	33, // 50: schulkern.comm.v1.ConferenceRoundService.BlockConferenceTime:input_type -> schulkern.comm.v1.BlockConferenceTimeRequest
-	35, // 51: schulkern.comm.v1.ConferenceRoundService.UnblockConferenceTime:input_type -> schulkern.comm.v1.UnblockConferenceTimeRequest
-	37, // 52: schulkern.comm.v1.ConferenceRoundService.DeclineOtherDate:input_type -> schulkern.comm.v1.DeclineOtherDateRequest
-	39, // 53: schulkern.comm.v1.ConferenceRoundService.ListConferenceTimes:input_type -> schulkern.comm.v1.ListConferenceTimesRequest
-	42, // 54: schulkern.comm.v1.ConferenceRoundService.ListChildConferences:input_type -> schulkern.comm.v1.ListChildConferencesRequest
-	45, // 55: schulkern.comm.v1.ConferenceRoundService.ExportConferenceRoundPdf:input_type -> schulkern.comm.v1.ExportConferenceRoundPdfRequest
-	6,  // 56: schulkern.comm.v1.ConferenceRoundService.ListConferencePlans:output_type -> schulkern.comm.v1.ListConferencePlansResponse
-	8,  // 57: schulkern.comm.v1.ConferenceRoundService.SaveConferencePlan:output_type -> schulkern.comm.v1.SaveConferencePlanResponse
-	10, // 58: schulkern.comm.v1.ConferenceRoundService.RemoveConferencePlan:output_type -> schulkern.comm.v1.RemoveConferencePlanResponse
-	14, // 59: schulkern.comm.v1.ConferenceRoundService.SaveConferenceRound:output_type -> schulkern.comm.v1.SaveConferenceRoundResponse
-	16, // 60: schulkern.comm.v1.ConferenceRoundService.RemoveConferenceRound:output_type -> schulkern.comm.v1.RemoveConferenceRoundResponse
-	18, // 61: schulkern.comm.v1.ConferenceRoundService.OpenConferenceRound:output_type -> schulkern.comm.v1.OpenConferenceRoundResponse
-	20, // 62: schulkern.comm.v1.ConferenceRoundService.ListConferenceRounds:output_type -> schulkern.comm.v1.ListConferenceRoundsResponse
-	23, // 63: schulkern.comm.v1.ConferenceRoundService.SaveConferenceView:output_type -> schulkern.comm.v1.SaveConferenceViewResponse
-	28, // 64: schulkern.comm.v1.ConferenceRoundService.GetConferenceRound:output_type -> schulkern.comm.v1.GetConferenceRoundResponse
-	30, // 65: schulkern.comm.v1.ConferenceRoundService.SaveConferenceChild:output_type -> schulkern.comm.v1.SaveConferenceChildResponse
-	32, // 66: schulkern.comm.v1.ConferenceRoundService.SaveConferenceRemark:output_type -> schulkern.comm.v1.SaveConferenceRemarkResponse
-	34, // 67: schulkern.comm.v1.ConferenceRoundService.BlockConferenceTime:output_type -> schulkern.comm.v1.BlockConferenceTimeResponse
-	36, // 68: schulkern.comm.v1.ConferenceRoundService.UnblockConferenceTime:output_type -> schulkern.comm.v1.UnblockConferenceTimeResponse
-	38, // 69: schulkern.comm.v1.ConferenceRoundService.DeclineOtherDate:output_type -> schulkern.comm.v1.DeclineOtherDateResponse
-	41, // 70: schulkern.comm.v1.ConferenceRoundService.ListConferenceTimes:output_type -> schulkern.comm.v1.ListConferenceTimesResponse
-	44, // 71: schulkern.comm.v1.ConferenceRoundService.ListChildConferences:output_type -> schulkern.comm.v1.ListChildConferencesResponse
-	46, // 72: schulkern.comm.v1.ConferenceRoundService.ExportConferenceRoundPdf:output_type -> schulkern.comm.v1.ExportConferenceRoundPdfResponse
-	56, // [56:73] is the sub-list for method output_type
-	39, // [39:56] is the sub-list for method input_type
-	39, // [39:39] is the sub-list for extension type_name
-	39, // [39:39] is the sub-list for extension extendee
-	0,  // [0:39] is the sub-list for field type_name
+	46, // 34: schulkern.comm.v1.ExportConferenceRoundPdfRequest.view:type_name -> schulkern.core.v1.Role
+	0,  // 35: schulkern.comm.v1.ExportConferenceRoundPdfRequest.status:type_name -> schulkern.comm.v1.ConferenceStatus
+	47, // 36: schulkern.comm.v1.ExportConferenceRoundPdfRequest.search:type_name -> schulkern.common.v1.ListSearch
+	5,  // 37: schulkern.comm.v1.ConferenceRoundService.ListConferencePlans:input_type -> schulkern.comm.v1.ListConferencePlansRequest
+	7,  // 38: schulkern.comm.v1.ConferenceRoundService.SaveConferencePlan:input_type -> schulkern.comm.v1.SaveConferencePlanRequest
+	9,  // 39: schulkern.comm.v1.ConferenceRoundService.RemoveConferencePlan:input_type -> schulkern.comm.v1.RemoveConferencePlanRequest
+	13, // 40: schulkern.comm.v1.ConferenceRoundService.SaveConferenceRound:input_type -> schulkern.comm.v1.SaveConferenceRoundRequest
+	15, // 41: schulkern.comm.v1.ConferenceRoundService.RemoveConferenceRound:input_type -> schulkern.comm.v1.RemoveConferenceRoundRequest
+	17, // 42: schulkern.comm.v1.ConferenceRoundService.OpenConferenceRound:input_type -> schulkern.comm.v1.OpenConferenceRoundRequest
+	19, // 43: schulkern.comm.v1.ConferenceRoundService.ListConferenceRounds:input_type -> schulkern.comm.v1.ListConferenceRoundsRequest
+	22, // 44: schulkern.comm.v1.ConferenceRoundService.SaveConferenceView:input_type -> schulkern.comm.v1.SaveConferenceViewRequest
+	24, // 45: schulkern.comm.v1.ConferenceRoundService.GetConferenceRound:input_type -> schulkern.comm.v1.GetConferenceRoundRequest
+	29, // 46: schulkern.comm.v1.ConferenceRoundService.SaveConferenceChild:input_type -> schulkern.comm.v1.SaveConferenceChildRequest
+	31, // 47: schulkern.comm.v1.ConferenceRoundService.SaveConferenceRemark:input_type -> schulkern.comm.v1.SaveConferenceRemarkRequest
+	33, // 48: schulkern.comm.v1.ConferenceRoundService.BlockConferenceTime:input_type -> schulkern.comm.v1.BlockConferenceTimeRequest
+	35, // 49: schulkern.comm.v1.ConferenceRoundService.UnblockConferenceTime:input_type -> schulkern.comm.v1.UnblockConferenceTimeRequest
+	37, // 50: schulkern.comm.v1.ConferenceRoundService.DeclineOtherDate:input_type -> schulkern.comm.v1.DeclineOtherDateRequest
+	39, // 51: schulkern.comm.v1.ConferenceRoundService.ListConferenceTimes:input_type -> schulkern.comm.v1.ListConferenceTimesRequest
+	42, // 52: schulkern.comm.v1.ConferenceRoundService.ExportConferenceRoundPdf:input_type -> schulkern.comm.v1.ExportConferenceRoundPdfRequest
+	6,  // 53: schulkern.comm.v1.ConferenceRoundService.ListConferencePlans:output_type -> schulkern.comm.v1.ListConferencePlansResponse
+	8,  // 54: schulkern.comm.v1.ConferenceRoundService.SaveConferencePlan:output_type -> schulkern.comm.v1.SaveConferencePlanResponse
+	10, // 55: schulkern.comm.v1.ConferenceRoundService.RemoveConferencePlan:output_type -> schulkern.comm.v1.RemoveConferencePlanResponse
+	14, // 56: schulkern.comm.v1.ConferenceRoundService.SaveConferenceRound:output_type -> schulkern.comm.v1.SaveConferenceRoundResponse
+	16, // 57: schulkern.comm.v1.ConferenceRoundService.RemoveConferenceRound:output_type -> schulkern.comm.v1.RemoveConferenceRoundResponse
+	18, // 58: schulkern.comm.v1.ConferenceRoundService.OpenConferenceRound:output_type -> schulkern.comm.v1.OpenConferenceRoundResponse
+	20, // 59: schulkern.comm.v1.ConferenceRoundService.ListConferenceRounds:output_type -> schulkern.comm.v1.ListConferenceRoundsResponse
+	23, // 60: schulkern.comm.v1.ConferenceRoundService.SaveConferenceView:output_type -> schulkern.comm.v1.SaveConferenceViewResponse
+	28, // 61: schulkern.comm.v1.ConferenceRoundService.GetConferenceRound:output_type -> schulkern.comm.v1.GetConferenceRoundResponse
+	30, // 62: schulkern.comm.v1.ConferenceRoundService.SaveConferenceChild:output_type -> schulkern.comm.v1.SaveConferenceChildResponse
+	32, // 63: schulkern.comm.v1.ConferenceRoundService.SaveConferenceRemark:output_type -> schulkern.comm.v1.SaveConferenceRemarkResponse
+	34, // 64: schulkern.comm.v1.ConferenceRoundService.BlockConferenceTime:output_type -> schulkern.comm.v1.BlockConferenceTimeResponse
+	36, // 65: schulkern.comm.v1.ConferenceRoundService.UnblockConferenceTime:output_type -> schulkern.comm.v1.UnblockConferenceTimeResponse
+	38, // 66: schulkern.comm.v1.ConferenceRoundService.DeclineOtherDate:output_type -> schulkern.comm.v1.DeclineOtherDateResponse
+	41, // 67: schulkern.comm.v1.ConferenceRoundService.ListConferenceTimes:output_type -> schulkern.comm.v1.ListConferenceTimesResponse
+	43, // 68: schulkern.comm.v1.ConferenceRoundService.ExportConferenceRoundPdf:output_type -> schulkern.comm.v1.ExportConferenceRoundPdfResponse
+	53, // [53:69] is the sub-list for method output_type
+	37, // [37:53] is the sub-list for method input_type
+	37, // [37:37] is the sub-list for extension type_name
+	37, // [37:37] is the sub-list for extension extendee
+	0,  // [0:37] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_comm_v1_conference_rounds_proto_init() }
@@ -3691,7 +3497,7 @@ func file_schulkern_comm_v1_conference_rounds_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_comm_v1_conference_rounds_proto_rawDesc), len(file_schulkern_comm_v1_conference_rounds_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   47,
+			NumMessages:   44,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

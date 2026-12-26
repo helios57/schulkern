@@ -20,7 +20,7 @@ func yearOver(day string) string {
 const slotDay = `(lower(s.period) AT TIME ZONE 'Europe/Zurich')::date`
 
 // Retention is the nightly maintenance of the conferences (REQ-CUST-COMM-027, DATA-MODEL §7): with the end of the school year goes what was written about them, the
-// remarks of the parents, the internal ones and why a child was not invited. That a conference took place, when and with whom, stays while the child is at the
+// remarks of the parents, the internal ones and why a child was not invited. That a conference took place, when and with whom, its notes and the short talks stay while the child is at the
 // school. A time somebody blocked goes when it is over.
 func Retention(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 	today := iso(dayOf(now))
@@ -45,7 +45,8 @@ func Retention(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 		}
 		// A conference that is still to come waits for the look of the morning (followBooked), which ends it and tells everybody; the next night it goes.
 		about, err := column(ctx, tx, `
-			(SELECT student_id::text FROM conference_bookings UNION SELECT student_id::text FROM conference_round_students UNION SELECT student_id::text FROM conference_series_students)
+			(SELECT student_id::text FROM conference_bookings UNION SELECT student_id::text FROM conference_round_students UNION SELECT student_id::text FROM conference_series_students
+			 UNION SELECT student_id::text FROM conference_talks)
 			EXCEPT SELECT b.student_id::text FROM conference_bookings b JOIN conference_slots s USING (slot_id) WHERE b.status = 'CONFIRMED' AND upper(s.period) > $1`, now)
 		if err != nil || len(about) == 0 {
 			return err
@@ -56,7 +57,8 @@ func Retention(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 		}
 		gone := slices.DeleteFunc(about, func(id string) bool { _, ok := left[id]; return !ok })
 		for _, sql := range []string{
-			`DELETE FROM conference_bookings WHERE student_id = ANY($1::uuid[])`,
+			`DELETE FROM conference_bookings WHERE student_id = ANY($1::uuid[])`, // with their notes
+			`DELETE FROM conference_talks WHERE student_id = ANY($1::uuid[])`,
 			`DELETE FROM conference_series c WHERE c.group_id IS NOT NULL AND EXISTS (SELECT 1 FROM conference_series_students x WHERE x.series_id = c.series_id AND x.student_id = ANY($1::uuid[]))`,
 			`DELETE FROM conference_series_students WHERE student_id = ANY($1::uuid[])`,
 			`DELETE FROM conference_round_students WHERE student_id = ANY($1::uuid[])`,

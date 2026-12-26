@@ -101,3 +101,83 @@ func (d *daily) conferenceDate(title string, ahead int) (id string, day time.Tim
 		title, day.Format(time.DateOnly)).Scan(&id)
 	return id, day, err
 }
+
+// conferenceNotes are the examples of the notes (slice 9B.45; REQ-CUST-COMM-028, -029): a conference about Leo that took place with an internal note and one that
+// is shared with his mother, and two short talks, one of them not shared.
+func (d *daily) conferenceNotes() error {
+	if d.keys == nil {
+		return nil
+	}
+	var student, guardian, booking string
+	err := d.tx.QueryRow(d.ctx, `
+		SELECT s.student_id::text, g.guardian_id::text FROM students s JOIN student_guardians sg USING (student_id) JOIN guardians g USING (guardian_id)
+		WHERE s.external_id = 'S-1011' AND g.user_id = $1::uuid AND sg.valid_period @> $2::date AND EXISTS (SELECT 1 FROM attending_stays($2::date) a WHERE a.student_id = s.student_id)`, d.users["UP-01"], d.today).Scan(&student, &guardian)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var day time.Time
+	err = d.tx.QueryRow(d.ctx, `SELECT s FROM school_days($1::date - 30, $1::date - 7) s ORDER BY s DESC LIMIT 1`, d.today).Scan(&day)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	at := time.Date(day.Year(), day.Month(), day.Day(), 16, 0, 0, 0, clock.Zurich)
+	lukas := d.users[Lukas.Persona]
+	if err := d.tx.QueryRow(d.ctx, `
+		WITH c AS (INSERT INTO conference_series (teacher_user_id, audience_kind, day, minutes, separate_parents, created_by, created_at) VALUES ($1::uuid, 'COACHEES', $2::date, 30, false, $1::uuid, $3::timestamptz - interval '20 days') RETURNING series_id),
+		     k AS (INSERT INTO conference_series_students (series_id, student_id) SELECT series_id, $4::uuid FROM c),
+		     s AS (INSERT INTO conference_slots (series_id, teacher_user_id, period) SELECT series_id, $1::uuid, tstzrange($3, $3::timestamptz + interval '30 minutes') FROM c RETURNING slot_id)
+		INSERT INTO conference_bookings (slot_id, student_id, booked_by, booked_at) SELECT slot_id, $4::uuid, $5::uuid, $3::timestamptz - interval '10 days' FROM s RETURNING booking_id::text`,
+		lukas, day.Format(time.DateOnly), at, student, d.users["UP-01"]).Scan(&booking); err != nil {
+		return err
+	}
+	if _, err := d.tx.Exec(d.ctx, `INSERT INTO conference_booking_attendees (booking_id, user_id) VALUES ($1::uuid, $2::uuid)`, booking, d.users["UP-01"]); err != nil {
+		return err
+	}
+	svc := comm.NoteService{Service: comm.NewRoundsIn(d.tx, feature.Deps{Clock: instant{d.now}, Log: d.run(comm.Name).Log, FieldKeys: d.keys}).Service}
+	who := d.as(Lukas)
+	for kind, text := range map[commv1.ConferenceNoteKind]string{
+		commv1.ConferenceNoteKind_CONFERENCE_NOTE_KIND_INTERNAL: "Leo wirkt zufrieden. Beim Rechnen braucht er mehr Zeit, wir schauen es im Team an.",
+		commv1.ConferenceNoteKind_CONFERENCE_NOTE_KIND_PARENTS:  "Leo hat sich gut eingelebt und liest viel.\n\nAbgemacht: Er übt zweimal pro Woche das Einmaleins. Wir schauen im Frühling zusammen, wie es läuft.",
+	} {
+		if _, err := svc.SaveConferenceNote(who, &commv1.SaveConferenceNoteRequest{IdempotencyKey: d.key(), BookingId: booking, Kind: kind, Text: text}); err != nil {
+			return err
+		}
+	}
+	list, err := svc.ListConferenceNotes(who, &commv1.ListConferenceNotesRequest{StudentId: student})
+	if err != nil {
+		return err
+	}
+	for _, e := range list.GetEntries() {
+		if e.GetBookingId() != booking {
+			continue
+		}
+		req := &commv1.ShareConferenceNoteRequest{IdempotencyKey: d.key(), NoteId: e.GetDraft().GetNoteId(), RowVersion: e.GetDraft().GetRowVersion()}
+		for _, r := range e.GetReaders() {
+			req.ReaderIds = append(req.ReaderIds, r.GetId())
+		}
+		if _, err := svc.ShareConferenceNote(who, req); err != nil {
+			return err
+		}
+	}
+	for _, x := range []struct {
+		kind       commv1.ShortTalkKind
+		days       int
+		time, text string
+	}{
+		{commv1.ShortTalkKind_SHORT_TALK_KIND_PHONE, 3, "16:40", "Leo hat zu Hause vom neuen Werkraum erzählt. Die Mutter fragt nach dem Material, ich schicke ihr die Liste."},
+		{commv1.ShortTalkKind_SHORT_TALK_KIND_IN_PERSON, 1, "12:05", "Kurz beim Abholen: Leo hat das Lesebuch wieder gefunden."},
+	} {
+		z := d.now.In(clock.Zurich)
+		if _, err := svc.SaveShortTalk(who, &commv1.SaveShortTalkRequest{IdempotencyKey: d.key(), StudentId: student, Kind: x.kind, Day: localDate(time.Date(z.Year(), z.Month(), z.Day()-x.days, 0, 0, 0, 0, time.UTC)),
+			StartsAt: x.time, GuardianId: guardian, Text: x.text}); err != nil {
+			return err
+		}
+	}
+	return nil
+}

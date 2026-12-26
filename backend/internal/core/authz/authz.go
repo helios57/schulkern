@@ -535,6 +535,14 @@ const (
 	ActionConferenceManage Action = "comm.conferences.manage"
 )
 
+// The notes of the conferences and the short talks (ConferenceNoteService, slice 9B.45; REQ-CUST-COMM-028, -029): the PROFILES §3 row "Notes of a conference and
+// short talks". ActionConferenceNotes is reading and writing them, ◐ teachers and the care in the team of the child's level or in the conference, ✓ school admin,
+// ◐ the secretary, who sees that a conference took place; ActionConferenceNotesShared reading what was shared, ◐ guardians. The service decides which child.
+const (
+	ActionConferenceNotes       Action = "comm.conferences.notes"
+	ActionConferenceNotesShared Action = "comm.conferences.notes.shared"
+)
+
 // ActionConsentsRead and ActionConsentsAnswer are the photo consent and the consent forms (feature comm, ConsentService, slice 8A.8): the
 // PROFILES §3 row "Photo consent and consent forms", ◐ guardians for their own children (the service asks for consent authority), and the
 // office, which reads them and enters what a guardian signed on paper. ActionTakedowns is the list of the photos the office takes down
@@ -934,7 +942,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleGuardian|RoleTeacher|Office) != 0
 	case ActionConferenceRounds:
 		return s.Roles&Office != 0
-	case ActionConferenceTeam:
+	case ActionConferenceTeam, ActionConferenceNotes:
 		return s.Roles&(RoleTeacher|RoleCareStaff|Office) != 0
 	case ActionAnnouncementsWrite, ActionConferenceKeep, ActionConferenceManage:
 		return s.Roles&(RoleTeacher|Office) != 0
@@ -948,7 +956,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles.Has(RoleTeacher)
 	case ActionTakedowns:
 		return s.Roles&Office != 0
-	case ActionEventRegister, ActionConferenceBook, ActionPhoneList, ActionScheduleRequest:
+	case ActionEventRegister, ActionConferenceBook, ActionConferenceNotesShared, ActionPhoneList, ActionScheduleRequest:
 		return s.Roles.Has(RoleGuardian)
 	case ActionPhoneSchool:
 		return s.Roles&(RoleTeacher|Office) != 0

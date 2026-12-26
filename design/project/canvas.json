@@ -3324,6 +3324,21 @@
       "h": 1123,
       "title": "PDF: statement and dunning letter (A4)",
       "paper": "a4"
+    },
+    "ConferenceNotes.dc.html": {
+      "x": 0,
+      "y": 123011,
+      "w": 1280,
+      "h": 900,
+      "title": "Notes of the conferences",
+      "expand": "fill"
+    },
+    "ConferenceNotesPhone.dc.html": {
+      "x": 1360,
+      "y": 123011,
+      "w": 390,
+      "h": 844,
+      "title": "Notes of the conferences (phone)"
     }
   },
   "order": [
@@ -3386,6 +3401,8 @@
     "ConferencesPhone.dc.html",
     "ConferenceRounds.dc.html",
     "ConferenceRoundsPhone.dc.html",
+    "ConferenceNotes.dc.html",
+    "ConferenceNotesPhone.dc.html",
     "ChildCalendar.dc.html",
     "ChildCalendarPhone.dc.html",
     "Consents.dc.html",

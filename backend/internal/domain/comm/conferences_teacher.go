@@ -59,12 +59,12 @@ func kept(ctx context.Context, tx pgx.Tx, now time.Time, where string, args ...a
 		return nil, err
 	}
 	type entry struct {
-		name, note string
-		guardians  []string
+		student, name, note string
+		guardians           []string
 	}
 	booked := map[string]entry{}
 	if rows, err = tx.Query(ctx, `
-		SELECT b.booking_id::text, st.first_name || ' ' || st.last_name, coalesce(b.note, ''),
+		SELECT b.booking_id::text, b.student_id::text, st.first_name || ' ' || st.last_name, coalesce(b.note, ''),
 		       ARRAY(SELECT u.first_name || ' ' || u.last_name FROM conference_booking_attendees a JOIN users u USING (user_id)
 		             WHERE a.booking_id = b.booking_id AND may_confer(a.user_id, b.student_id, $2::date) ORDER BY u.last_name, u.first_name)
 		FROM conference_bookings b JOIN conference_slots s USING (slot_id) JOIN students st USING (student_id)
@@ -73,8 +73,8 @@ func kept(ctx context.Context, tx pgx.Tx, now time.Time, where string, args ...a
 	}
 	var id string
 	var e entry
-	if _, err := pgx.ForEachRow(rows, []any{&id, &e.name, &e.note, &e.guardians}, func() error {
-		booked[id] = entry{name: e.name, note: e.note, guardians: slices.Clone(e.guardians)}
+	if _, err := pgx.ForEachRow(rows, []any{&id, &e.student, &e.name, &e.note, &e.guardians}, func() error {
+		booked[id] = entry{student: e.student, name: e.name, note: e.note, guardians: slices.Clone(e.guardians)}
 		return nil
 	}); err != nil {
 		return nil, err
@@ -89,7 +89,7 @@ func kept(ctx context.Context, tx pgx.Tx, now time.Time, where string, args ...a
 			if x.series == c.SeriesId {
 				b := booked[x.booking]
 				c.Slots = append(c.Slots, &commv1.TeacherSlot{SlotId: x.id, StartsAt: hourOf(x.from), EndsAt: hourOf(x.to), Begun: x.begun(now), BookingId: x.booking,
-					StudentName: b.name, GuardianNames: b.guardians, Note: b.note})
+					StudentId: b.student, StudentName: b.name, GuardianNames: b.guardians, Note: b.note})
 			}
 		}
 	}

@@ -23,6 +23,8 @@
     }
   </div>
 </header>
+<sk-leave />
+<sk-call-slot />
 
 @if (missing()) {
   <div class="sk-empty" data-e2e="people.read.missing">
@@ -65,7 +67,7 @@
         }
         @if (p.mobile) {
           <dt>{{ i18n.t('people.field.mobile') }}</dt>
-          <dd>
+          <dd [skCalls]="p.id">
             <a class="sk-pd-contact sk-num" [href]="`tel:${p.mobile}`" data-e2e="people.read.mobile">{{
               formatPhone(p.mobile)
             }}</a>
@@ -94,7 +96,7 @@
       }
       <ul class="sk-pd-list">
         @for (g of p.guardians; track $index) {
-          <li class="sk-pd-box" data-e2e="people.read.guardian">
+          <li class="sk-pd-box" [skCalls]="p.id" [callsGuardian]="g.name" data-e2e="people.read.guardian">
             <span class="sk-strong sk-block" data-e2e="people.read.guardian.name">{{ g.name }}</span>
             @if (addressText(g.address); as line) {
               <div class="sk-sm" data-e2e="people.read.guardian.address">{{ line }}</div>

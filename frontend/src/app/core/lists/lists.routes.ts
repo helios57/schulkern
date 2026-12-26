@@ -21,6 +21,9 @@ const healthTexts = {
   healthStyles: () => loadStyles(healthCss),
 };
 
+/** What is typed about a call is asked for before the page goes. */
+const mayLeave = afterLoading((page: { mayLeave(): Promise<boolean> | boolean } | null) => page?.mayLeave() ?? true);
+
 /** The lists of the children (REQ-CUST-GOV-049 to -051, -065; boards ContactList, ClassList, CoachList and
  * ContactRoles): every teacher's and the office's, the coach list also the care staff's; the roles: the office's. */
 export const listsRoutes: Routes = [
@@ -35,6 +38,7 @@ export const listsRoutes: Routes = [
       {
         path: 'phones',
         canMatch: [officeOrTeacher],
+        canDeactivate: [mayLeave],
         loadComponent: () => import('./phones.page').then((m) => m.PhonesPage),
       },
       {

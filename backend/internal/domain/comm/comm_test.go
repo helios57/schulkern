@@ -29,6 +29,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/domain/comm"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
@@ -50,6 +51,7 @@ type services struct {
 	messages      commv1.MessageServiceServer
 	settings      commv1.CommSettingsServiceServer
 	rounds        commv1.ConferenceRoundServiceServer
+	notes         commv1.ConferenceNoteServiceServer
 	childCalendar commv1.ChildCalendarServiceServer
 }
 
@@ -63,6 +65,9 @@ func (s *services) RegisterService(_ *grpc.ServiceDesc, impl any) {
 	}
 	if x, ok := impl.(commv1.ConferenceRoundServiceServer); ok {
 		s.rounds = x
+	}
+	if x, ok := impl.(commv1.ConferenceNoteServiceServer); ok {
+		s.notes = x
 	}
 	if x, ok := impl.(commv1.PhoneListServiceServer); ok {
 		s.phones = x
@@ -129,7 +134,11 @@ func wire(t *testing.T, pool *pgxpool.Pool, c *clocktest.FakeClock) *site {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := reg.Start(feature.Deps{Pool: s.pool, Clock: s.clock, Log: log, Notices: s.notices, Overrides: registry, Calendar: s.calendars, Topics: notify.NewTopics(),
+	fields, err := crypto.ParseKeys(crypto.NewKeySpec())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := reg.Start(feature.Deps{FieldKeys: fields, Pool: s.pool, Clock: s.clock, Log: log, Notices: s.notices, Overrides: registry, Calendar: s.calendars, Topics: notify.NewTopics(),
 		People: hooks, Blobs: s.blobs, Wake: func() { s.woken.Add(1) },
 		Person: func(*http.Request) (session.Principal, bool) { return s.person, s.person.UserID != "" }}, &s.services, s.runner); err != nil {
 		t.Fatal(err)

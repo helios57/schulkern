@@ -526,16 +526,10 @@ func TestRounds_retention(t *testing.T) {
 		return get[int](s, `SELECT ((SELECT count(*) FROM conference_bookings WHERE note IS NOT NULL) + (SELECT count(*) FROM conference_answers WHERE note IS NOT NULL)
 			+ (SELECT count(*) FROM conference_round_students WHERE remark IS NOT NULL) + (SELECT count(*) FROM conference_round_students WHERE exclude_reason IS NOT NULL))::int`)
 	}
-	past := func(email string) (*commv1.ListChildConferencesResponse, error) {
-		return s.rounds.ListChildConferences(s.as(email), &commv1.ListChildConferencesRequest{StudentId: leo})
-	}
 	clean := func(day time.Time) {
 		if err := comm.Retention(context.Background(), s.pool, day); err != nil {
 			t.Fatal(err)
 		}
-	}
-	if list, err := past(lukas); err != nil || len(list.Conferences) != 0 {
-		t.Errorf("before it took place: %v %v", list, err)
 	}
 	last := time.Date(2027, 7, 2, 12, 0, 0, 0, clock.Zurich)
 	clean(last)
@@ -547,12 +541,9 @@ func TestRounds_retention(t *testing.T) {
 		t.Errorf("%d remarks stay after the year", n)
 	}
 	s.clock.Set(last)
-	list, err := past(lukas)
-	if err != nil || len(list.Conferences) != 1 || list.Conferences[0].RoundName != "1. Elterngespräch" || !slices.Equal(list.Conferences[0].Team, []string{"Lukas Meier"}) {
-		t.Errorf("that it took place: %v %v", list, err)
+	if list := s.entries(lukas, leo).Entries; len(list) != 1 || list[0].Planned || list[0].RoundName != "1. Elterngespräch" || !slices.Equal(list[0].Team, []string{"Lukas Meier"}) {
+		t.Errorf("that it took place: %v", list)
 	}
-	_, err = past(ryser)
-	s.want("a teacher of another class", err, codes.PermissionDenied, "student")
 	// She leaves: nothing of it stays.
 	s.exec(`UPDATE student_enrollments SET active_period = daterange('2026-08-17', '2027-06-01') WHERE student_id = $1::uuid`, leo)
 	clean(last)

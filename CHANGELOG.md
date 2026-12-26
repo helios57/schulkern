@@ -2,6 +2,14 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-26: notes of the conferences and short talks (issue 516, second step)
+
+Whoever was at a conference writes internal notes for the team of the level and the head of school, and notes for the parents. The parents see theirs after *Mit den Eltern teilen*; from then on they are only added to. With separate conferences each household reads its own. Two people who write at once see both texts (migration 0590).
+
+A call, a word at the gate or an email becomes a short talk: after a tap on a number in the telephone list the page asks *Gespräch notieren?* with everything but the text filled in. The page of the child has the conferences and the talks in one list, as long as the child is at the school.
+
+The demo has a conference with both kinds of notes, one of them shared, and two short talks.
+
 ## 2026-12-26: the dates of the school year for the team (issue 526, issue 525 first step)
 
 Every date can say who of the team is there (migration 0580). The office enters anybody, everybody of the team herself with *Ich bin dabei*, and *Nur wo ich dabei bin* shows one's own dates. Whoever is entered or taken off by somebody else gets a notice, the school admins a hint when somebody does it herself. Families do not read it anywhere.

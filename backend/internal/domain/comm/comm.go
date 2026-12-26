@@ -9,6 +9,7 @@ import (
 	"google.golang.org/grpc"
 
 	"github.com/helios57/schulkern/backend/internal/core/feature"
+	"github.com/helios57/schulkern/backend/internal/core/sealed"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -21,9 +22,13 @@ func Feature() feature.Feature {
 	return feature.Feature{
 		Name:       Name,
 		SchoolYear: feature.SchoolYear{Nothing: "announcements, conferences and consents belong to a day or to a child, not to a school year"},
-		Services:   []*grpc.ServiceDesc{&commv1.AnnouncementService_ServiceDesc, &commv1.ConferenceService_ServiceDesc, &commv1.ConferenceRoundService_ServiceDesc, &commv1.ConsentService_ServiceDesc, &commv1.MessageService_ServiceDesc, &commv1.ChildCalendarService_ServiceDesc, &commv1.PhoneListService_ServiceDesc, &commv1.CommSettingsService_ServiceDesc},
+		Services:   []*grpc.ServiceDesc{&commv1.AnnouncementService_ServiceDesc, &commv1.ConferenceService_ServiceDesc, &commv1.ConferenceRoundService_ServiceDesc, &commv1.ConferenceNoteService_ServiceDesc, &commv1.ConsentService_ServiceDesc, &commv1.MessageService_ServiceDesc, &commv1.ChildCalendarService_ServiceDesc, &commv1.PhoneListService_ServiceDesc, &commv1.CommSettingsService_ServiceDesc},
 		Maintain:   Retention,
+		Sealed:     []sealed.Column{{Table: "conference_notes", ID: "student_id", Column: "text_sealed", FieldColumn: "place", Label: "conference_note"}},
 		Register: func(r *feature.Registrar) error {
+			if r.FieldKeys == nil {
+				return errNoKeys // the installation does not start
+			}
 			s := NewService(r.Deps)
 			r.Service(&commv1.AnnouncementService_ServiceDesc, AnnouncementService{Service: s})
 			// The conferences with parents (slice 8A.6).
@@ -31,6 +36,8 @@ func Feature() feature.Feature {
 			// The rounds of conferences (slice 9B.40).
 			r.Service(&commv1.ConferenceRoundService_ServiceDesc, RoundService{Service: s})
 			r.Job(JobFollowRound, s.followRoundJob)
+			// The notes of the conferences and the short talks (slice 9B.45).
+			r.Service(&commv1.ConferenceNoteService_ServiceDesc, NoteService{Service: s})
 			// The photo consent and the consent forms (slice 8A.8).
 			r.Service(&commv1.ConsentService_ServiceDesc, ConsentService{Service: s})
 			// The messages between a family and the school (slice 8A.3).

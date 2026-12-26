@@ -7,12 +7,14 @@ import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
+import { Leave, LeaveQuestion } from '../leave';
 import { BackLink } from '../back-link';
 import { SessionStore } from '../rpc/session.store';
 import { CURRICULA, SEXES, addressLine, countryName, formatPhone, phoneKey } from './contact';
 import { gradeInCount, numericDate } from './labels';
 import { ChildDataSlot } from '../family-form/data-slot';
 import { HealthSlot } from './health-slot';
+import { CallLinks, CallSlot, Calls } from './calls';
 import { ConferenceSlot } from './conference-slot';
 import { ReportSlot } from './report-slot';
 import { isGone } from './gone';
@@ -27,7 +29,21 @@ import { levelLine, nextLine } from './student-level';
  */
 @Component({
   selector: 'sk-person-read-page',
-  imports: [BackLink, Button, Chip, ChildDataSlot, HealthSlot, ReportSlot, ConferenceSlot, Icon, RouterLink],
+  imports: [
+    BackLink,
+    Button,
+    CallLinks,
+    CallSlot,
+    Chip,
+    ChildDataSlot,
+    HealthSlot,
+    ReportSlot,
+    ConferenceSlot,
+    Icon,
+    LeaveQuestion,
+    RouterLink,
+  ],
+  providers: [Calls, Leave],
   templateUrl: './person-read.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,6 +53,7 @@ export class PersonReadPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(PeopleApi);
   private readonly session = inject(SessionStore);
+  private readonly leave = inject(Leave);
   /** The school has the epochs feature: the page leads to the student's report (slice 2G.2). */
   protected readonly epochs = computed(() => this.session.features().includes('epochs'));
   private readonly id = toSignal(inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id') ?? '')), {
@@ -82,6 +99,10 @@ export class PersonReadPage {
         ),
       );
     });
+  }
+
+  mayLeave(): Promise<boolean> | boolean {
+    return this.leave.mayLeave();
   }
 
   /** Her level and how she has it (slice 2D.15). */

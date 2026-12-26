@@ -1647,7 +1647,9 @@ type TeacherSlot struct {
 	// The guardians who come.
 	GuardianNames []string `protobuf:"bytes,7,rep,name=guardian_names,json=guardianNames,proto3" json:"guardian_names,omitempty"`
 	// What the family would like to talk about.
-	Note          string `protobuf:"bytes,8,opt,name=note,proto3" json:"note,omitempty"`
+	Note string `protobuf:"bytes,8,opt,name=note,proto3" json:"note,omitempty"`
+	// The child who is booked.
+	StudentId     string `protobuf:"bytes,9,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1734,6 +1736,13 @@ func (x *TeacherSlot) GetGuardianNames() []string {
 func (x *TeacherSlot) GetNote() string {
 	if x != nil {
 		return x.Note
+	}
+	return ""
+}
+
+func (x *TeacherSlot) GetStudentId() string {
+	if x != nil {
+		return x.StudentId
 	}
 	return ""
 }
@@ -2980,7 +2989,7 @@ const file_schulkern_comm_v1_conferences_proto_rawDesc = "" +
 	"\aslot_id\x18\x05 \x01(\tR\x06slotId\x120\n" +
 	"\x04view\x18\x06 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
 	"\x05_view\"\x1a\n" +
-	"\x18CancelConferenceResponse\"\xef\x01\n" +
+	"\x18CancelConferenceResponse\"\x8e\x02\n" +
 	"\vTeacherSlot\x12\x17\n" +
 	"\aslot_id\x18\x01 \x01(\tR\x06slotId\x12\x1b\n" +
 	"\tstarts_at\x18\x02 \x01(\tR\bstartsAt\x12\x17\n" +
@@ -2990,7 +2999,9 @@ const file_schulkern_comm_v1_conferences_proto_rawDesc = "" +
 	"booking_id\x18\x05 \x01(\tR\tbookingId\x12!\n" +
 	"\fstudent_name\x18\x06 \x01(\tR\vstudentName\x12%\n" +
 	"\x0eguardian_names\x18\a \x03(\tR\rguardianNames\x12\x12\n" +
-	"\x04note\x18\b \x01(\tR\x04note\"A\n" +
+	"\x04note\x18\b \x01(\tR\x04note\x12\x1d\n" +
+	"\n" +
+	"student_id\x18\t \x01(\tR\tstudentId\"A\n" +
 	"\x12ConferenceGuardian\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"\xa7\x01\n" +

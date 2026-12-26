@@ -144,6 +144,7 @@ func Renderers() map[string]notify.Renderer {
 		KindConferenceReminder: {AboutStudent: true, Own: true, MessageInText: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConference, nil), Link: conferencesPath(v), What: reminderText(l, v, first(v))}
 		}},
+		KindConferenceNotes:     conference(i18n.NoticeConferenceNotes),
 		KindConferenceAssigned:  conference(i18n.NoticeConferenceAssigned),
 		KindConferenceConfirmed: conference(i18n.NoticeConferenceConfirmed),
 		KindConferenceWithout:   conference(i18n.NoticeConferenceWithout),
@@ -264,7 +265,7 @@ func RegisterTopics() {
 	}
 	for _, kind := range []string{KindConferencesOpen, KindConferenceBooked, KindConferenceJoined, KindConferenceLeft, KindConferenceMoved, KindConferenceOff, KindConferenceDayOff, KindConferenceEntered,
 		KindConferenceInvited, KindConferenceReminder, KindConferenceAssigned, KindConferenceConfirmed, KindConferenceWithout, KindConferenceAgain, KindConferenceDeclined,
-		KindConferenceOther, KindConferenceNone, KindConferenceUnplaced, KindConferenceUnstaffed, KindConferenceGone, KindConferenceRound} {
+		KindConferenceOther, KindConferenceNone, KindConferenceUnplaced, KindConferenceUnstaffed, KindConferenceGone, KindConferenceRound, KindConferenceNotes} {
 		notify.RegisterTopic(kind, i18n.NoticeTopicConference)
 	}
 	notify.RegisterTopic(KindPhoneEntry, i18n.NoticeTopicPhones)

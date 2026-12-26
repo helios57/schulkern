@@ -46,6 +46,9 @@ a{color:inherit}
       <a class="sk-btn sk-btn--ghost" href="ClassList.dc.html">Klassenliste</a>
     </nav>
 
+    <!-- After a tap on a number, for whoever may write about the child (board ConferenceNotes): the question; the call waits for nothing. -->
+    <sc-if value="{{called}}" hint-placeholder-val="{{ false }}"><section class="sk-card" style="display: flex; flex-direction: column; gap: 12px" aria-labelledby="cl-call"><h2 class="sk-h3" id="cl-call">Gespräch notieren? (Leo Keller)</h2><form style="display: flex; flex-direction: column; gap: 12px"><div class="sk-field"><label class="sk-label" for="cn-w">Was wurde besprochen? Das Team der Stufe und die Schulleitung lesen es.</label><textarea class="sk-input" id="cn-w" rows="4"></textarea></div><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px 14px"><div class="sk-field"><label class="sk-label" for="cn-k">Art</label><select class="sk-input" id="cn-k"><option>Telefon</option><option>Persönlich</option><option>E-Mail</option><option>Anderes</option></select></div><div class="sk-field"><label class="sk-label" for="cn-m">Mit</label><select class="sk-input" id="cn-m"><option>Mirjam Keller</option><option>Jemand anderes</option></select></div><div class="sk-field"><label class="sk-label" for="cn-d">Datum</label><input class="sk-input" id="cn-d" type="text" inputmode="numeric" autocomplete="off" value="13.01.2027"></div><div class="sk-field"><label class="sk-label" for="cn-z">Zeit</label><input class="sk-input" id="cn-z" type="time" value="08:00"></div></div><div class="sk-actions"><button type="button" class="sk-btn sk-btcn--primary">Speichern</button><button type="button" class="sk-btn">Nicht notieren</button></div></form></section></sc-if>
+
     <!-- The filter by site and level: one part for this list and the class list. Only the levels of the chosen site are offered. -->
     <div role="search" aria-label="Liste filtern und durchsuchen" class="sk-cols" style="align-items: flex-end">
       <sc-if value="{{hasSites}}" hint-placeholder-val="{{ true }}">
@@ -98,7 +101,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"Liste","options":["Liste","niemand gefunden","eigenes Kind","nur eigene Standorte","ohne Klasse"],"section":"Zustand"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1500}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"Liste","options":["Liste","niemand gefunden","eigenes Kind","nur eigene Standorte","ohne Klasse","nach einem Anruf"],"section":"Zustand"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1500}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { site: '', level: '', q: '' }; }
   renderVals() {
@@ -136,7 +139,7 @@ class Component extends DCLogic {
   look() {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
-    return { hue: this.props.hue ?? 220, scheme: mode === 'dark' ? 'dark' : 'light', contrast: mode === 'high contrast' ? 'high' : 'normal',
+    return { called: z === 'nach einem Anruf', hue: this.props.hue ?? 220, scheme: mode === 'dark' ? 'dark' : 'light', contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1500px' };
   }
 }

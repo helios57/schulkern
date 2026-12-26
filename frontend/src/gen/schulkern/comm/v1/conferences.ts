@@ -410,6 +410,8 @@ export interface TeacherSlot {
   guardianNames: string[];
   /** What the family would like to talk about. */
   note: string;
+  /** The child who is booked. */
+  studentId: string;
 }
 
 /** A guardian who may be entered. */
@@ -3255,6 +3257,7 @@ function createBaseTeacherSlot(): TeacherSlot {
     studentName: "",
     guardianNames: [],
     note: "",
+    studentId: "",
   };
 }
 
@@ -3283,6 +3286,9 @@ export const TeacherSlot: MessageFns<TeacherSlot> = {
     }
     if (message.note !== "") {
       writer.uint32(66).string(message.note);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(74).string(message.studentId);
     }
     return writer;
   },
@@ -3364,6 +3370,14 @@ export const TeacherSlot: MessageFns<TeacherSlot> = {
             message.note = reader.string();
             continue;
           }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3410,6 +3424,11 @@ export const TeacherSlot: MessageFns<TeacherSlot> = {
         ? object.guardian_names.map((e: any) => globalThis.String(e))
         : [],
       note: isSet(object.note) ? globalThis.String(object.note) : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
     };
   },
 
@@ -3439,6 +3458,9 @@ export const TeacherSlot: MessageFns<TeacherSlot> = {
     if (message.note !== "") {
       obj.note = message.note;
     }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
     return obj;
   },
 
@@ -3455,6 +3477,7 @@ export const TeacherSlot: MessageFns<TeacherSlot> = {
     message.studentName = object.studentName ?? "";
     message.guardianNames = object.guardianNames?.map((e) => e) || [];
     message.note = object.note ?? "";
+    message.studentId = object.studentId ?? "";
     return message;
   },
 };

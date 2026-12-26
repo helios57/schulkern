@@ -288,6 +288,15 @@
                   i18n.t(statusKey(r.status))
                 }}</span>
                 @if (r.manage || r.inside) {
+                  <a
+                    skButton
+                    [type]="null"
+                    variant="ghost"
+                    [routerLink]="['/post/conferences/about', r.studentId]"
+                    [attr.aria-label]="i18n.t('rounds.notes.of', { student: r.studentName })"
+                    data-e2e="rounds.row.notes"
+                    >{{ i18n.t('rounds.notes') }}</a
+                  >
                   <button
                     skButton
                     [attr.aria-label]="i18n.t('rounds.edit.label', { student: r.studentName })"

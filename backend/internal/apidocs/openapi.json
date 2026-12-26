@@ -3508,6 +3508,91 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.ConferenceEntry": {
+        "description": "A conference or a short talk about a child.",
+        "properties": {
+          "bookingId": {
+            "description": "The booking of a planned conference; empty for a talk.",
+            "type": "string"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "draft": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.ConferenceNote",
+            "description": "What is written for the parents and not shared yet, of a talk its text; unset without one or for whoever may not read it."
+          },
+          "guardianId": {
+            "description": "The guardian of a talk, for its form; empty for none.",
+            "type": "string"
+          },
+          "guardianNames": {
+            "description": "With whom, by name.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "internal": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.ConferenceNote",
+            "description": "The internal note of a conference; unset without one or for whoever may not read it."
+          },
+          "kind": {
+            "description": "How the talk was held; unspecified for a conference.",
+            "enum": [
+              "SHORT_TALK_KIND_UNSPECIFIED",
+              "SHORT_TALK_KIND_PHONE",
+              "SHORT_TALK_KIND_IN_PERSON",
+              "SHORT_TALK_KIND_EMAIL",
+              "SHORT_TALK_KIND_OTHER"
+            ],
+            "type": "string"
+          },
+          "mayWrite": {
+            "description": "The caller writes and shares here.",
+            "type": "boolean"
+          },
+          "planned": {
+            "description": "It is still to come.",
+            "type": "boolean"
+          },
+          "readers": {
+            "description": "Who would read what she shares now; only with may_write.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConferenceNotePerson"
+            },
+            "type": "array"
+          },
+          "roundName": {
+            "description": "The name of the round; empty outside of one.",
+            "type": "string"
+          },
+          "shared": {
+            "description": "What was shared, the first one first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConferenceNote"
+            },
+            "type": "array"
+          },
+          "startsAt": {
+            "description": "The time.",
+            "type": "string"
+          },
+          "talkId": {
+            "description": "The short talk; empty for a conference.",
+            "type": "string"
+          },
+          "team": {
+            "description": "Who was there from the school; of a talk who wrote it down.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.comm.v1.ConferenceGroup": {
         "description": "A level at a site in a round.",
         "properties": {
@@ -3555,6 +3640,58 @@
           },
           "userId": {
             "description": "The account.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ConferenceNote": {
+        "description": "A note.",
+        "properties": {
+          "at": {
+            "description": "The time of that.",
+            "type": "string"
+          },
+          "byName": {
+            "description": "Who wrote it last; for a shared one who wrote it.",
+            "type": "string"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day on which it was written, for a shared one that of the sharing."
+          },
+          "noteId": {
+            "description": "The note.",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version, for the next change.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "text": {
+            "description": "What stands in it.",
+            "type": "string"
+          },
+          "unreadable": {
+            "description": "The stored value does not open: it is shown as such and can be neither changed nor shared.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ConferenceNotePerson": {
+        "description": "A person to choose or to name.",
+        "properties": {
+          "id": {
+            "description": "The guardian, or for a reader the account.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Her name.",
             "type": "string"
           }
         },
@@ -5278,6 +5415,41 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.GetShortTalkFormRequest": {
+        "description": "Asks what a new talk begins with.",
+        "properties": {
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetShortTalkFormResponse": {
+        "description": "What a new talk begins with.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Today."
+          },
+          "guardians": {
+            "description": "Her guardians.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConferenceNotePerson"
+            },
+            "type": "array"
+          },
+          "startsAt": {
+            "description": "The time of now.",
+            "type": "string"
+          },
+          "studentName": {
+            "description": "The child's first and last name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.comm.v1.GetThreadFormRequest": {
         "description": "Asks whom the caller can write to.",
         "properties": {
@@ -5614,8 +5786,8 @@
         },
         "type": "object"
       },
-      "schulkern.comm.v1.ListChildConferencesRequest": {
-        "description": "Asks for the conferences about a child.",
+      "schulkern.comm.v1.ListConferenceNotesRequest": {
+        "description": "Asks for the conferences and talks about a child.",
         "properties": {
           "studentId": {
             "description": "The child.",
@@ -5624,15 +5796,23 @@
         },
         "type": "object"
       },
-      "schulkern.comm.v1.ListChildConferencesResponse": {
-        "description": "The conferences.",
+      "schulkern.comm.v1.ListConferenceNotesResponse": {
+        "description": "The conferences and talks.",
         "properties": {
-          "conferences": {
-            "description": "The conferences.",
+          "entries": {
+            "description": "The entries, the newest first.",
             "items": {
-              "$ref": "#/components/schemas/schulkern.comm.v1.PastConference"
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConferenceEntry"
             },
             "type": "array"
+          },
+          "mayTalk": {
+            "description": "The caller may write down a short talk.",
+            "type": "boolean"
+          },
+          "studentName": {
+            "description": "The child's first and last name.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -5856,6 +6036,24 @@
             "description": "One row per child concerned, by name.",
             "items": {
               "$ref": "#/components/schemas/schulkern.comm.v1.RegistrationRow"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ListSharedConferenceNotesRequest": {
+        "description": "Asks for what was shared with the caller.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.comm.v1.ListSharedConferenceNotesResponse": {
+        "description": "What was shared.",
+        "properties": {
+          "conferences": {
+            "description": "The conferences and talks, the newest first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.SharedConference"
             },
             "type": "array"
           }
@@ -6200,38 +6398,6 @@
             "description": "How many children's families are invited.",
             "format": "int32",
             "type": "integer"
-          }
-        },
-        "type": "object"
-      },
-      "schulkern.comm.v1.PastConference": {
-        "description": "A conference that has taken place.",
-        "properties": {
-          "day": {
-            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
-            "description": "The day."
-          },
-          "guardianNames": {
-            "description": "The guardians who came, by first name.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "roundName": {
-            "description": "The name of the round; empty for a conference outside of one.",
-            "type": "string"
-          },
-          "startsAt": {
-            "description": "Its beginning.",
-            "type": "string"
-          },
-          "team": {
-            "description": "The names of the team.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
           }
         },
         "type": "object"
@@ -6990,6 +7156,33 @@
         "properties": {},
         "type": "object"
       },
+      "schulkern.comm.v1.RemoveShortTalkRequest": {
+        "description": "Asks to remove a short talk.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version of its text that she saw.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "talkId": {
+            "description": "The talk.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.RemoveShortTalkResponse": {
+        "description": "The talk is removed.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.comm.v1.SaveAnnouncementRequest": {
         "description": "Saves an announcement.",
         "properties": {
@@ -7131,6 +7324,59 @@
       "schulkern.comm.v1.SaveConferenceChildResponse": {
         "description": "It is saved.",
         "properties": {},
+        "type": "object"
+      },
+      "schulkern.comm.v1.SaveConferenceNoteRequest": {
+        "description": "Asks to save a note.",
+        "properties": {
+          "bookingId": {
+            "description": "The conference; empty for a talk.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "For whom it is; a talk has none that is internal.",
+            "enum": [
+              "CONFERENCE_NOTE_KIND_UNSPECIFIED",
+              "CONFERENCE_NOTE_KIND_INTERNAL",
+              "CONFERENCE_NOTE_KIND_PARENTS"
+            ],
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version that was opened; 0 while there was none.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "talkId": {
+            "description": "The short talk; empty for a conference.",
+            "type": "string"
+          },
+          "text": {
+            "description": "The text, up to 5000 characters.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SaveConferenceNoteResponse": {
+        "description": "The note is saved.",
+        "properties": {
+          "rowVersion": {
+            "description": "Its version, 0 once it is removed.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
         "type": "object"
       },
       "schulkern.comm.v1.SaveConferencePlanRequest": {
@@ -7308,6 +7554,77 @@
       "schulkern.comm.v1.SavePhoneEntryResponse": {
         "description": "Done. A number is never part of the answer, which is kept for a retry.",
         "properties": {},
+        "type": "object"
+      },
+      "schulkern.comm.v1.SaveShortTalkRequest": {
+        "description": "Asks to save a short talk.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day, not in the future."
+          },
+          "guardianId": {
+            "description": "The guardian it was held with; empty for somebody else.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "How it was held.",
+            "enum": [
+              "SHORT_TALK_KIND_UNSPECIFIED",
+              "SHORT_TALK_KIND_PHONE",
+              "SHORT_TALK_KIND_IN_PERSON",
+              "SHORT_TALK_KIND_EMAIL",
+              "SHORT_TALK_KIND_OTHER"
+            ],
+            "type": "string"
+          },
+          "rowVersion": {
+            "description": "The version of its text that was opened; 0 for a new one.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "startsAt": {
+            "description": "The time, \"16:05\".",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child, for a new one.",
+            "type": "string"
+          },
+          "talkId": {
+            "description": "The talk; empty for a new one.",
+            "type": "string"
+          },
+          "text": {
+            "description": "What it was about, up to 5000 characters.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SaveShortTalkResponse": {
+        "description": "The talk is saved.",
+        "properties": {
+          "rowVersion": {
+            "description": "The version of its text.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "talkId": {
+            "description": "The talk.",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "schulkern.comm.v1.SendMessageRequest": {
@@ -7517,6 +7834,87 @@
         "properties": {},
         "type": "object"
       },
+      "schulkern.comm.v1.ShareConferenceNoteRequest": {
+        "description": "Asks to share a note.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          },
+          "noteId": {
+            "description": "The note.",
+            "type": "string"
+          },
+          "readerIds": {
+            "description": "The accounts of the readers she saw.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "rowVersion": {
+            "description": "The version she read.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ShareConferenceNoteResponse": {
+        "description": "The note is shared.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.comm.v1.SharedConference": {
+        "description": "A conference or talk with what was shared of it.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "kind": {
+            "description": "How the talk was held; unspecified for a conference.",
+            "enum": [
+              "SHORT_TALK_KIND_UNSPECIFIED",
+              "SHORT_TALK_KIND_PHONE",
+              "SHORT_TALK_KIND_IN_PERSON",
+              "SHORT_TALK_KIND_EMAIL",
+              "SHORT_TALK_KIND_OTHER"
+            ],
+            "type": "string"
+          },
+          "notes": {
+            "description": "The notes, the first one first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConferenceNote"
+            },
+            "type": "array"
+          },
+          "roundName": {
+            "description": "The name of the round; empty outside of one.",
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "The time.",
+            "type": "string"
+          },
+          "studentName": {
+            "description": "The child's first name.",
+            "type": "string"
+          },
+          "team": {
+            "description": "Who was there from the school.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.comm.v1.SiblingSlot": {
         "description": "The slot of one child in a suggestion.",
         "properties": {
@@ -7713,6 +8111,10 @@
           },
           "startsAt": {
             "description": "Its beginning.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child who is booked.",
             "type": "string"
           },
           "studentName": {
@@ -50117,6 +50519,592 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.comm.v1.ConferenceNoteService/GetShortTalkForm": {
+      "post": {
+        "description": "What a new short talk begins with: the time of now and the guardians of the child. PERMISSION_DENIED \"student\" for whoever may not write one.\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Notes of a conference and short talks\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceNoteService_GetShortTalkForm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.GetShortTalkFormRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.GetShortTalkFormResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "What a new short talk begins with: the time of now and the guardians of the child.",
+        "tags": [
+          "ConferenceNoteService"
+        ],
+        "x-schulkern-action": "comm.conferences.notes",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Notes of a conference and short talks",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceNoteService/ListConferenceNotes": {
+      "post": {
+        "description": "The conferences about a child and the short talks, the newest first, with the notes. The secretary, and whoever is in the team of a conference without being in the team of the level, reads that the conferences took place, and notes only of those she is in the team of. PERMISSION_DENIED \"student\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Notes of a conference and short talks\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceNoteService_ListConferenceNotes",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.ListConferenceNotesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.ListConferenceNotesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The conferences about a child and the short talks, the newest first, with the notes.",
+        "tags": [
+          "ConferenceNoteService"
+        ],
+        "x-schulkern-action": "comm.conferences.notes",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Notes of a conference and short talks",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceNoteService/ListSharedConferenceNotes": {
+      "post": {
+        "description": "What was shared with the caller about her children, the newest conference or talk first. PERMISSION_DENIED for everyone but guardians.\n\nRights: roles GUARDIAN (row \"Notes of a conference and short talks\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceNoteService_ListSharedConferenceNotes",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.ListSharedConferenceNotesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.ListSharedConferenceNotesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "What was shared with the caller about her children, the newest conference or talk first.",
+        "tags": [
+          "ConferenceNoteService"
+        ],
+        "x-schulkern-action": "comm.conferences.notes.shared",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Notes of a conference and short talks",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceNoteService/RemoveShortTalk": {
+      "post": {
+        "description": "Removes a short talk that is not shared. PERMISSION_DENIED \"entry\"; ABORTED \"stale\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Notes of a conference and short talks\" of PROFILES §3); browser only: a key never calls it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceNoteService_RemoveShortTalk",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "talkId": "\u003cid from a List... answer\u003e",
+                "rowVersion": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.RemoveShortTalkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.RemoveShortTalkResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Removes a short talk that is not shared.",
+        "tags": [
+          "ConferenceNoteService"
+        ],
+        "x-schulkern-action": "comm.conferences.notes",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Notes of a conference and short talks",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "entry",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceNoteService/SaveConferenceNote": {
+      "post": {
+        "description": "Saves a note of a conference that has begun, or what is added to something shared; an empty text removes one that is not shared. PERMISSION_DENIED \"entry\"; INVALID_ARGUMENT \"text\", \"kind\"; FAILED_PRECONDITION \"not_begun\", \"not_shared\" for an addition to a talk that is not shared, \"unreadable\"; ABORTED \"stale\" when somebody saved or shared it since.\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Notes of a conference and short talks\" of PROFILES §3); browser only: a key never calls it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceNoteService_SaveConferenceNote",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "bookingId": "\u003cid from a List... answer\u003e",
+                "talkId": "\u003cid from a List... answer\u003e",
+                "kind": "\u003cone of: CONFERENCE_NOTE_KIND_INTERNAL, CONFERENCE_NOTE_KIND_PARENTS\u003e",
+                "text": "\u003ctext\u003e",
+                "rowVersion": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.SaveConferenceNoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.SaveConferenceNoteResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves a note of a conference that has begun, or what is added to something shared; an empty text removes one that is not shared.",
+        "tags": [
+          "ConferenceNoteService"
+        ],
+        "x-schulkern-action": "comm.conferences.notes",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Notes of a conference and short talks",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "entry",
+          "text",
+          "kind",
+          "not_begun",
+          "not_shared",
+          "unreadable",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceNoteService/SaveShortTalk": {
+      "post": {
+        "description": "Saves a short talk, a new one without an ID; its writer, the coach and the school admin change it until it is shared. PERMISSION_DENIED \"student\", \"entry\"; INVALID_ARGUMENT names the field (\"text\", \"kind\", \"day\", \"starts_at\", \"guardian_id\"); FAILED_PRECONDITION \"unreadable\"; ABORTED \"stale\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Notes of a conference and short talks\" of PROFILES §3); browser only: a key never calls it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceNoteService_SaveShortTalk",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "talkId": "\u003cid from a List... answer\u003e",
+                "rowVersion": "\u003cnumber\u003e",
+                "kind": "\u003cone of: SHORT_TALK_KIND_PHONE, SHORT_TALK_KIND_IN_PERSON, SHORT_TALK_KIND_EMAIL, SHORT_TALK_KIND_OTHER\u003e",
+                "day": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "startsAt": "\u003cstarts at\u003e",
+                "guardianId": "\u003cid from a List... answer\u003e",
+                "text": "\u003ctext\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.SaveShortTalkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.SaveShortTalkResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves a short talk, a new one without an ID; its writer, the coach and the school admin change it until it is shared.",
+        "tags": [
+          "ConferenceNoteService"
+        ],
+        "x-schulkern-action": "comm.conferences.notes",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Notes of a conference and short talks",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student",
+          "entry",
+          "text",
+          "kind",
+          "day",
+          "starts_at",
+          "guardian_id",
+          "unreadable",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceNoteService/ShareConferenceNote": {
+      "post": {
+        "description": "Shares a note with the parents and tells them; from then on it can only be added to. PERMISSION_DENIED \"entry\"; FAILED_PRECONDITION \"nobody\" when no guardian may read it, \"unreadable\"; ABORTED \"stale\" when it was changed or shared since, \"readers\" when others would read it than she saw.\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Notes of a conference and short talks\" of PROFILES §3); browser only: a key never calls it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceNoteService_ShareConferenceNote",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "noteId": "\u003cid from a List... answer\u003e",
+                "rowVersion": "\u003cnumber\u003e",
+                "readerIds": [
+                  "\u003cid from a List... answer\u003e"
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.ShareConferenceNoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.ShareConferenceNoteResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Shares a note with the parents and tells them; from then on it can only be added to.",
+        "tags": [
+          "ConferenceNoteService"
+        ],
+        "x-schulkern-action": "comm.conferences.notes",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Notes of a conference and short talks",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "entry",
+          "nobody",
+          "unreadable",
+          "stale",
+          "readers"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.comm.v1.ConferenceRoundService/BlockConferenceTime": {
       "post": {
         "description": "Blocks a time in which somebody of a team is not there. Everybody does it for herself until the slots are open, afterwards only the office, also for others: whoever has booked such a slot is told and chooses again. INVALID_ARGUMENT \"user_id\", \"day\", \"times\"; PERMISSION_DENIED \"user_id\"; FAILED_PRECONDITION \"opened\", \"busy\" when she offers slots of her own at that time.\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Rounds of conferences\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
@@ -50450,77 +51438,6 @@
         "x-schulkern-read-only": true,
         "x-schulkern-reasons": [
           "round"
-        ],
-        "x-schulkern-roles": [
-          "TEACHER",
-          "SECRETARY",
-          "CARE_STAFF",
-          "SCHOOL_ADMIN"
-        ],
-        "x-schulkern-step-up": false,
-        "x-schulkern-step-up-when": "",
-        "x-schulkern-warnings": []
-      }
-    },
-    "/api/v1/schulkern.comm.v1.ConferenceRoundService/ListChildConferences": {
-      "post": {
-        "description": "The conferences that have taken place about a child, with the date and the team, the newest first. For her team, her coach and the office. PERMISSION_DENIED \"student\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Rounds of conferences\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
-        "operationId": "ConferenceRoundService_ListChildConferences",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "example": {
-                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
-              },
-              "schema": {
-                "$ref": "#/components/schemas/schulkern.comm.v1.ListChildConferencesRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/schulkern.comm.v1.ListChildConferencesResponse"
-                }
-              }
-            },
-            "description": "The response."
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "An error; the HTTP status follows the gRPC code."
-          }
-        },
-        "security": [
-          {
-            "bearerKey": []
-          }
-        ],
-        "summary": "The conferences that have taken place about a child, with the date and the team, the newest first.",
-        "tags": [
-          "ConferenceRoundService"
-        ],
-        "x-schulkern-action": "comm.conferences.team",
-        "x-schulkern-browser-only": false,
-        "x-schulkern-codes": [
-          "PERMISSION_DENIED"
-        ],
-        "x-schulkern-command": false,
-        "x-schulkern-feature": "comm",
-        "x-schulkern-profiles-row": "Rounds of conferences",
-        "x-schulkern-read-only": true,
-        "x-schulkern-reasons": [
-          "student"
         ],
         "x-schulkern-roles": [
           "TEACHER",
@@ -50998,7 +51915,7 @@
     },
     "/api/v1/schulkern.comm.v1.ConferenceRoundService/SaveConferenceChild": {
       "post": {
-        "description": "Sets the team of a child, whether her parents come apart and whether she is invited. A child who is included in an open round is invited now. INVALID_ARGUMENT \"team\", \"reason\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"student\"; FAILED_PRECONDITION \"opened\" to exclude a child who is invited, \"booked\" to change separate conferences while one is booked, \"busy\" when somebody of the new team has something else at that time; ABORTED \"stale\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Rounds of conferences\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "Sets the team of a child, whether her parents come apart and whether she is invited. A child who is included in an open round is invited now. INVALID_ARGUMENT \"team\", \"reason\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"student\"; FAILED_PRECONDITION \"opened\" to exclude a child who is invited, \"booked\" to change separate conferences while one is booked, \"apart\" to bring them together after one was held, \"busy\" when somebody of the new team has something else at that time; ABORTED \"stale\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Rounds of conferences\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "ConferenceRoundService_SaveConferenceChild",
         "parameters": [
           {
@@ -51083,6 +52000,7 @@
           "student",
           "opened",
           "booked",
+          "apart",
           "busy",
           "stale"
         ],
@@ -95305,6 +96223,10 @@
     {
       "description": "The RPCs of schulkern.epochs.v1.CompletionService.",
       "name": "CompletionService"
+    },
+    {
+      "description": "The RPCs of schulkern.comm.v1.ConferenceNoteService.",
+      "name": "ConferenceNoteService"
     },
     {
       "description": "The RPCs of schulkern.comm.v1.ConferenceRoundService.",

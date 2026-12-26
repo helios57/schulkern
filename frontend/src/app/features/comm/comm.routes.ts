@@ -119,6 +119,14 @@ export const commRoutes: Routes = [
         resolve: roundTexts,
         loadComponent: () => import('./round-setup.page').then((m) => m.RoundSetupPage),
       },
+      // The notes about one child (slice 9B.45).
+      {
+        path: 'conferences/about/:id',
+        canMatch: [roundReaders],
+        resolve: roundTexts,
+        canDeactivate: [mayLeave],
+        loadComponent: () => import('./conference-notes.page').then((m) => m.ConferenceNotesPage),
+      },
       {
         path: 'conferences/rounds',
         canMatch: [roundReaders],

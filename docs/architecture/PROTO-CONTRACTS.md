@@ -195,6 +195,7 @@ Every RPC belongs to one row of [PROFILES §3](../user-profiles/PROFILES.md). Th
 | `AnnouncementService.RegisterChild`, `WithdrawRequest` (a guardian with custody) | Register a child for an event, answer its options |
 | `ConferenceService` (a guardian books, moves and joins for her children; the teacher her own slots, the office every one; both sides cancel) | Conference booking |
 | `ConferenceRoundService` (the office makes and opens rounds; a coach sets the team, the exclusion and the slot of her coachees; whoever is in a team reads the list of its level at its site and blocks times; `GetConferenceRound` and `ExportConferenceRoundPdf` for the browser only: no API key) | Rounds of conferences |
+| `ConferenceNoteService` (the notes of a conference and the short talks: list, write, share, remove; the parents read what is shared with `ListSharedConferenceNotes`; all of it for the browser only: no API key) | Notes of a conference and short talks |
 | `PhoneListService.GetPhoneList`, `ConfirmPhoneEntries` (guardians), `GetSchoolPhoneList` (teachers and office), `ExportPhoneListPdf` (both; the last two for the browser only: no API key) | Phone numbers of the parents: read |
 | `PhoneListService.GetPhoneEntries`, `SavePhoneEntry`, `RemovePhoneEntry` (guardians with `custody` and the office) | Phone numbers of the parents: enter and withdraw |
 | `ParticipantService.MyWeek`, the own calendar file; `ChildCalendarService` (guardians and the student) | View child schedule & calendar |

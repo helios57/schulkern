@@ -338,6 +338,19 @@ var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Messag
 		}
 		return []proto.Message{&commv1.SaveConferenceChildRequest{IdempotencyKey: uuid.New().String(), RoundId: w.neutral["round_id"], StudentId: w.neutral["student_id"], Version: version, Team: []string{w.neutral["user_id"]}}}
 	},
+	"/schulkern.comm.v1.ConferenceNoteService/SaveShortTalk": func(w *walkWorld, _ *testfx.RPC) []proto.Message { return []proto.Message{walkTalk(w)} },
+	"/schulkern.comm.v1.ConferenceNoteService/RemoveShortTalk": func(w *walkWorld, who *testfx.RPC) []proto.Message {
+		talk, _ := freshTalk(w, who, false)
+		return []proto.Message{&commv1.RemoveShortTalkRequest{IdempotencyKey: uuid.New().String(), TalkId: talk.GetTalkId(), RowVersion: talk.GetDraft().GetRowVersion()}}
+	},
+	"/schulkern.comm.v1.ConferenceNoteService/ShareConferenceNote": func(w *walkWorld, who *testfx.RPC) []proto.Message {
+		_, share := freshTalk(w, who, false)
+		return []proto.Message{share}
+	},
+	"/schulkern.comm.v1.ConferenceNoteService/SaveConferenceNote": func(w *walkWorld, who *testfx.RPC) []proto.Message {
+		talk, _ := freshTalk(w, who, true)
+		return []proto.Message{&commv1.SaveConferenceNoteRequest{IdempotencyKey: uuid.New().String(), TalkId: talk.GetTalkId(), Kind: commv1.ConferenceNoteKind_CONFERENCE_NOTE_KIND_PARENTS, Text: "Rundgang"}}
+	},
 	// The windows as they are, one of them at another time: whom it touches is asked before it is saved.
 	"/schulkern.core.v1.SettingsService/SaveTimeWindows": func(w *walkWorld, who *testfx.RPC) []proto.Message {
 		var out []proto.Message
@@ -451,4 +464,35 @@ func freshRound(w *walkWorld, who *testfx.RPC) string {
 		return ""
 	}
 	return saved.RoundId
+}
+
+// walkTalk is a short talk about Leo with a guardian of his.
+func walkTalk(w *walkWorld) *commv1.SaveShortTalkRequest {
+	return &commv1.SaveShortTalkRequest{IdempotencyKey: uuid.New().String(), StudentId: w.neutral["student_id"], Kind: commv1.ShortTalkKind_SHORT_TALK_KIND_PHONE, Day: &commonv1.LocalDate{Year: 2026, Month: 11, Day: 2},
+		StartsAt: "10:00", GuardianId: w.neutral["guardian_id"], Text: "Rundgang"}
+}
+
+// freshTalk writes one down as the caller and shares it when asked; empty when she may not.
+func freshTalk(w *walkWorld, who *testfx.RPC, shared bool) (*commv1.ConferenceEntry, *commv1.ShareConferenceNoteRequest) {
+	const service = "/schulkern.comm.v1.ConferenceNoteService/"
+	share := &commv1.ShareConferenceNoteRequest{IdempotencyKey: uuid.New().String()}
+	var saved commv1.SaveShortTalkResponse
+	if code, _ := who.Unary(service+"SaveShortTalk", walkTalk(w), &saved); code != 0 {
+		return nil, share
+	}
+	var list commv1.ListConferenceNotesResponse
+	if code, msg := who.Unary(service+"ListConferenceNotes", &commv1.ListConferenceNotesRequest{StudentId: w.neutral["student_id"]}, &list); code != 0 {
+		w.t.Fatal(msg)
+	}
+	e := list.Entries[slices.IndexFunc(list.Entries, func(e *commv1.ConferenceEntry) bool { return e.TalkId == saved.TalkId })]
+	share.NoteId, share.RowVersion = e.Draft.NoteId, e.Draft.RowVersion
+	for _, r := range e.Readers {
+		share.ReaderIds = append(share.ReaderIds, r.Id)
+	}
+	if shared {
+		if code, msg := who.Unary(service+"ShareConferenceNote", share, &commv1.ShareConferenceNoteResponse{}); code != 0 {
+			w.t.Fatal(msg)
+		}
+	}
+	return e, share
 }

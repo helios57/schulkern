@@ -101,6 +101,10 @@ func (s RoundService) SaveConferenceChild(ctx context.Context, req *commv1.SaveC
 		if !slices.Equal(team, c.team) && slices.ContainsFunc(all, func(b booking) bool { return b.slot.grouped && b.slot.begun(now) }) {
 			return refused("held") // who was there stays as it was
 		}
+		// What was shared about a conference of one household is not for the other: once one was held apart, the parents of the round stay apart.
+		if c.separate && !req.GetSeparate() && slices.ContainsFunc(all, func(b booking) bool { return b.slot.grouped && b.slot.begun(now) }) {
+			return refused("apart")
+		}
 		booked := slices.DeleteFunc(all, func(b booking) bool { return b.slot.begun(now) })
 		if req.GetSeparate() != c.separate && len(booked) > 0 {
 			return refused("booked")

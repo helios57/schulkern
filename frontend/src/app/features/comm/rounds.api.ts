@@ -13,7 +13,6 @@ import {
   GetConferenceRoundResponse,
   ListConferencePlansResponse,
   ListConferenceRoundsResponse,
-  PastConference,
   SaveConferenceChildRequest,
   SaveConferenceRoundResponse,
 } from '../../../gen/schulkern/comm/v1/conference_rounds';
@@ -127,11 +126,6 @@ export class RoundsApi {
     const request = { roundId, studentId };
     const list = this.service.methods.listConferenceTimes;
     return (await firstValueFrom(this.transport.request(this.service, list, request))).times;
-  }
-
-  async past(studentId: string): Promise<PastConference[]> {
-    const list = this.service.methods.listChildConferences;
-    return (await firstValueFrom(this.transport.request(this.service, list, { studentId }))).conferences;
   }
 
   enter(

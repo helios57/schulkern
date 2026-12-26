@@ -350,6 +350,8 @@ message TeacherSlot {
   repeated string guardian_names = 7;
   // What the family would like to talk about.
   string note = 8;
+  // The child who is booked.
+  string student_id = 9;
 }
 
 // A guardian who may be entered.

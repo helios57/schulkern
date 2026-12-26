@@ -6,6 +6,7 @@ import invitationsCss from '../../../styles/invitations.css' with { loader: 'fil
 import peopleCss from '../../../styles/people.css' with { loader: 'file' };
 import rosterImportCss from '../../../styles/roster-import.css' with { loader: 'file' };
 import familyCss from '../../../styles/family.css' with { loader: 'file' };
+import { afterLoading } from '../after-loading';
 import { familyDictionary } from '../family/family.i18n';
 import { PickupApi } from '../family/pickup.api';
 import { I18n } from '../i18n/i18n';
@@ -16,6 +17,9 @@ import { peopleDictionary } from './people.i18n';
 import { AuditApi } from './audit.api';
 import { PeopleApi } from './people.api';
 import { RosterApi } from './roster.api';
+
+/** What is typed about a conference or a call is asked for before the page goes (slice 9B.45). */
+const mayLeave = afterLoading((page: { mayLeave(): Promise<boolean> | boolean } | null) => page?.mayLeave() ?? true);
 
 // The texts and styles are there before the first page renders.
 const texts = {
@@ -81,6 +85,7 @@ export const peopleRoutes: Routes = [
         path: ':id',
         // Where a member of the staff works (sk-staff-places).
         resolve: { ...familyTexts, styles: () => loadStyles(datesCss, familyCss) },
+        canDeactivate: [mayLeave],
         loadComponent: () => import('./person.page').then((m) => m.PersonPage),
       },
       { path: ':id/edit', loadComponent: () => import('./person-edit.page').then((m) => m.PersonEditPage) },
@@ -99,6 +104,7 @@ export const studentReadRoutes: Routes = [
     path: ':id',
     providers: [PeopleApi],
     resolve: texts,
+    canDeactivate: [mayLeave],
     loadComponent: () => import('./person-read.page').then((m) => m.PersonReadPage),
   },
 ];

@@ -38,7 +38,6 @@ const (
 	ConferenceRoundService_UnblockConferenceTime_FullMethodName    = "/schulkern.comm.v1.ConferenceRoundService/UnblockConferenceTime"
 	ConferenceRoundService_DeclineOtherDate_FullMethodName         = "/schulkern.comm.v1.ConferenceRoundService/DeclineOtherDate"
 	ConferenceRoundService_ListConferenceTimes_FullMethodName      = "/schulkern.comm.v1.ConferenceRoundService/ListConferenceTimes"
-	ConferenceRoundService_ListChildConferences_FullMethodName     = "/schulkern.comm.v1.ConferenceRoundService/ListChildConferences"
 	ConferenceRoundService_ExportConferenceRoundPdf_FullMethodName = "/schulkern.comm.v1.ConferenceRoundService/ExportConferenceRoundPdf"
 )
 
@@ -74,7 +73,7 @@ type ConferenceRoundServiceClient interface {
 	GetConferenceRound(ctx context.Context, in *GetConferenceRoundRequest, opts ...grpc.CallOption) (*GetConferenceRoundResponse, error)
 	// Sets the team of a child, whether her parents come apart and whether she is invited. A child who is included in an open round is invited now.
 	// INVALID_ARGUMENT "team", "reason"; PERMISSION_DENIED "student"; NOT_FOUND "student"; FAILED_PRECONDITION "opened" to exclude a child who is invited,
-	// "booked" to change separate conferences while one is booked, "busy" when somebody of the new team has something else at that time; ABORTED "stale".
+	// "booked" to change separate conferences while one is booked, "apart" to bring them together after one was held, "busy" when somebody of the new team has something else at that time; ABORTED "stale".
 	SaveConferenceChild(ctx context.Context, in *SaveConferenceChildRequest, opts ...grpc.CallOption) (*SaveConferenceChildResponse, error)
 	// Saves the internal remark about a child, for her team. INVALID_ARGUMENT "remark"; PERMISSION_DENIED "student"; NOT_FOUND "student"; ABORTED "stale".
 	SaveConferenceRemark(ctx context.Context, in *SaveConferenceRemarkRequest, opts ...grpc.CallOption) (*SaveConferenceRemarkResponse, error)
@@ -89,9 +88,6 @@ type ConferenceRoundServiceClient interface {
 	DeclineOtherDate(ctx context.Context, in *DeclineOtherDateRequest, opts ...grpc.CallOption) (*DeclineOtherDateResponse, error)
 	// The times at which the whole team of a child is free, to enter her family or to move the conference. PERMISSION_DENIED "student"; NOT_FOUND "student".
 	ListConferenceTimes(ctx context.Context, in *ListConferenceTimesRequest, opts ...grpc.CallOption) (*ListConferenceTimesResponse, error)
-	// The conferences that have taken place about a child, with the date and the team, the newest first. For her team, her coach and the office.
-	// PERMISSION_DENIED "student".
-	ListChildConferences(ctx context.Context, in *ListChildConferencesRequest, opts ...grpc.CallOption) (*ListChildConferencesResponse, error)
 	// The list as a PDF, by team or by person, as the caller has narrowed it, without internal remarks and reasons. NOT_FOUND "round".
 	ExportConferenceRoundPdf(ctx context.Context, in *ExportConferenceRoundPdfRequest, opts ...grpc.CallOption) (*ExportConferenceRoundPdfResponse, error)
 }
@@ -254,16 +250,6 @@ func (c *conferenceRoundServiceClient) ListConferenceTimes(ctx context.Context, 
 	return out, nil
 }
 
-func (c *conferenceRoundServiceClient) ListChildConferences(ctx context.Context, in *ListChildConferencesRequest, opts ...grpc.CallOption) (*ListChildConferencesResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListChildConferencesResponse)
-	err := c.cc.Invoke(ctx, ConferenceRoundService_ListChildConferences_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *conferenceRoundServiceClient) ExportConferenceRoundPdf(ctx context.Context, in *ExportConferenceRoundPdfRequest, opts ...grpc.CallOption) (*ExportConferenceRoundPdfResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ExportConferenceRoundPdfResponse)
@@ -306,7 +292,7 @@ type ConferenceRoundServiceServer interface {
 	GetConferenceRound(context.Context, *GetConferenceRoundRequest) (*GetConferenceRoundResponse, error)
 	// Sets the team of a child, whether her parents come apart and whether she is invited. A child who is included in an open round is invited now.
 	// INVALID_ARGUMENT "team", "reason"; PERMISSION_DENIED "student"; NOT_FOUND "student"; FAILED_PRECONDITION "opened" to exclude a child who is invited,
-	// "booked" to change separate conferences while one is booked, "busy" when somebody of the new team has something else at that time; ABORTED "stale".
+	// "booked" to change separate conferences while one is booked, "apart" to bring them together after one was held, "busy" when somebody of the new team has something else at that time; ABORTED "stale".
 	SaveConferenceChild(context.Context, *SaveConferenceChildRequest) (*SaveConferenceChildResponse, error)
 	// Saves the internal remark about a child, for her team. INVALID_ARGUMENT "remark"; PERMISSION_DENIED "student"; NOT_FOUND "student"; ABORTED "stale".
 	SaveConferenceRemark(context.Context, *SaveConferenceRemarkRequest) (*SaveConferenceRemarkResponse, error)
@@ -321,9 +307,6 @@ type ConferenceRoundServiceServer interface {
 	DeclineOtherDate(context.Context, *DeclineOtherDateRequest) (*DeclineOtherDateResponse, error)
 	// The times at which the whole team of a child is free, to enter her family or to move the conference. PERMISSION_DENIED "student"; NOT_FOUND "student".
 	ListConferenceTimes(context.Context, *ListConferenceTimesRequest) (*ListConferenceTimesResponse, error)
-	// The conferences that have taken place about a child, with the date and the team, the newest first. For her team, her coach and the office.
-	// PERMISSION_DENIED "student".
-	ListChildConferences(context.Context, *ListChildConferencesRequest) (*ListChildConferencesResponse, error)
 	// The list as a PDF, by team or by person, as the caller has narrowed it, without internal remarks and reasons. NOT_FOUND "round".
 	ExportConferenceRoundPdf(context.Context, *ExportConferenceRoundPdfRequest) (*ExportConferenceRoundPdfResponse, error)
 	mustEmbedUnimplementedConferenceRoundServiceServer()
@@ -380,9 +363,6 @@ func (UnimplementedConferenceRoundServiceServer) DeclineOtherDate(context.Contex
 }
 func (UnimplementedConferenceRoundServiceServer) ListConferenceTimes(context.Context, *ListConferenceTimesRequest) (*ListConferenceTimesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListConferenceTimes not implemented")
-}
-func (UnimplementedConferenceRoundServiceServer) ListChildConferences(context.Context, *ListChildConferencesRequest) (*ListChildConferencesResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListChildConferences not implemented")
 }
 func (UnimplementedConferenceRoundServiceServer) ExportConferenceRoundPdf(context.Context, *ExportConferenceRoundPdfRequest) (*ExportConferenceRoundPdfResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ExportConferenceRoundPdf not implemented")
@@ -679,24 +659,6 @@ func _ConferenceRoundService_ListConferenceTimes_Handler(srv interface{}, ctx co
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ConferenceRoundService_ListChildConferences_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListChildConferencesRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(ConferenceRoundServiceServer).ListChildConferences(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: ConferenceRoundService_ListChildConferences_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ConferenceRoundServiceServer).ListChildConferences(ctx, req.(*ListChildConferencesRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _ConferenceRoundService_ExportConferenceRoundPdf_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ExportConferenceRoundPdfRequest)
 	if err := dec(in); err != nil {
@@ -781,10 +743,6 @@ var ConferenceRoundService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListConferenceTimes",
 			Handler:    _ConferenceRoundService_ListConferenceTimes_Handler,
-		},
-		{
-			MethodName: "ListChildConferences",
-			Handler:    _ConferenceRoundService_ListChildConferences_Handler,
 		},
 		{
 			MethodName: "ExportConferenceRoundPdf",

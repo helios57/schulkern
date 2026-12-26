@@ -21,6 +21,7 @@ const (
 	NoticeConferenceRoundNew     Key = "notice.conference.round_new"
 	NoticeConferenceRoundOpen    Key = "notice.conference.round_open"
 	NoticeConferenceRoundSettled Key = "notice.conference.round_settled"
+	NoticeConferenceNotes        Key = "notice.conference.notes"
 	ConferencePDFFile            Key = "conference.pdf.file"
 	ConferencePDFTime            Key = "conference.pdf.time"
 	ConferencePDFChild           Key = "conference.pdf.child"
@@ -61,6 +62,7 @@ func conferenceCatalog() map[Locale]map[Key]string {
 			NoticeConferenceRoundNew:     "{round} am {day}: Bitte Gesprächsteams prüfen und Zeiten sperren, in denen du nicht da bist.",
 			NoticeConferenceRoundOpen:    "{round} am {day}: Die Zeitslots sind offen, die Eltern sind eingeladen.",
 			NoticeConferenceRoundSettled: "{round} am {day}: Die Frist ist vorbei, die Termine stehen fest.",
+			NoticeConferenceNotes:        "Gespräch zu {student} vom {when}: Die Schule hat Notizen mit Ihnen geteilt.",
 			ConferencePDFFile:            "elterngespraeche",
 			ConferencePDFTime:            "Zeit",
 			ConferencePDFChild:           "Kind",
@@ -98,6 +100,7 @@ func conferenceCatalog() map[Locale]map[Key]string {
 			NoticeConferenceRoundNew:     "{round} le {day} : merci de vérifier les équipes et de bloquer les heures où tu n'es pas là.",
 			NoticeConferenceRoundOpen:    "{round} le {day} : les horaires sont ouverts, les parents sont invités.",
 			NoticeConferenceRoundSettled: "{round} le {day} : le délai est passé, les rendez-vous sont fixés.",
+			NoticeConferenceNotes:        "Entretien au sujet de {student} du {when} : l'école a partagé des notes avec vous.",
 			ConferencePDFFile:            "entretiens",
 			ConferencePDFTime:            "Heure",
 			ConferencePDFChild:           "Enfant",
@@ -135,6 +138,7 @@ func conferenceCatalog() map[Locale]map[Key]string {
 			NoticeConferenceRoundNew:     "{round} il {day}: controlla i team e blocca gli orari in cui non ci sei.",
 			NoticeConferenceRoundOpen:    "{round} il {day}: gli orari sono aperti, i genitori sono invitati.",
 			NoticeConferenceRoundSettled: "{round} il {day}: il termine è scaduto, gli appuntamenti sono fissati.",
+			NoticeConferenceNotes:        "Colloquio su {student} del {when}: la scuola ha condiviso degli appunti con Lei.",
 			ConferencePDFFile:            "colloqui",
 			ConferencePDFTime:            "Ora",
 			ConferencePDFChild:           "Bambino",
@@ -172,6 +176,7 @@ func conferenceCatalog() map[Locale]map[Key]string {
 			NoticeConferenceRoundNew:     "{round} on {day}: please check the teams and block the times you are not there.",
 			NoticeConferenceRoundOpen:    "{round} on {day}: the slots are open, the parents are invited.",
 			NoticeConferenceRoundSettled: "{round} on {day}: the deadline is over, the times are settled.",
+			NoticeConferenceNotes:        "Conference about {student} on {when}: the school has shared notes with you.",
 			ConferencePDFFile:            "conferences",
 			ConferencePDFTime:            "Time",
 			ConferencePDFChild:           "Child",

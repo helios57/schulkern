@@ -68,7 +68,7 @@ func levelsOn(ctx context.Context, db people.Querier) (map[string]bool, error) {
 //   - Whoever is linked to the child as a guardian reads as one, whatever she is at the school (people.OwnChildren), and nobody whom a pickup restriction
 //     of the child names reads anything, also when it begins later (REQ-CUST-SAFE-012).
 //   - The school admin: every child, also one who has left. The coach of today and the coach's deputy of today make the plans of their coachees.
-//   - The team: a teacher or the care staff who works at the child's site and level (dates.WorksAt), or coaches somebody there herself. Without either she reads none.
+//   - The team: a teacher or the care staff who works at the child's site and level (dates.Team), or coaches somebody there herself. Without either she reads none.
 //   - The child herself, and her guardians with custody or the academic view, never one who is only informed; also after she has left.
 func (s *Service) sights(ctx context.Context, db people.Querier, now time.Time, p session.Principal, ids ...string) ([]sight, error) {
 	today := command.Today(now)
@@ -160,46 +160,22 @@ func names(ctx context.Context, db people.Querier, ids []string, left map[string
 	return out, nil
 }
 
-// place is a site with a level.
-type place struct{ site, level string }
-
 // staff sets what a member of the staff may do with each child who is at the school. here are all of them: a coach reads the others of the places where she
-// coaches somebody herself.
+// coaches somebody herself (dates.Team).
 func (s *Service) staff(ctx context.Context, db people.Querier, today time.Time, p session.Principal, here []people.Pupil, list []sight, own map[string]bool) error {
 	admin := p.Roles.Has(authz.RoleSchoolAdmin)
-	team := p.Roles&(authz.RoleTeacher|authz.RoleCareStaff) != 0
-	if !admin && !team {
-		return nil
-	}
-	rel := authz.Relations{}
-	coaches := map[place]bool{}
-	var works []dates.Place
-	if p.Roles.Has(authz.RoleTeacher) {
-		var err error
-		if rel, err = people.RelationsHere(ctx, db, here, today, p.UserID); err != nil {
-			return err
-		}
-		for _, x := range here {
-			// Who stands in for a coach reads those she stands in for, not the others of their level.
-			if rel.CoachOf(x.ID) && x.CoachID == p.UserID {
-				coaches[place{x.SiteID, x.LevelID}] = true
-			}
-		}
-	}
-	if team {
-		var err error
-		if works, err = dates.WorksAt(ctx, db, p.UserID); err != nil {
-			return err
-		}
+	team, err := dates.TeamOf(ctx, db, today, p.UserID, p.Roles, here)
+	if err != nil {
+		return err
 	}
 	for i := range list {
 		x := &list[i]
 		if own[x.ID] {
 			continue
 		}
-		x.makes = admin || rel.CoachOf(x.ID)
-		x.coach = admin || x.makes && x.CoachID == p.UserID
-		x.read = x.makes || coaches[place{x.SiteID, x.LevelID}] || slices.ContainsFunc(works, func(w dates.Place) bool { return w.At(x.SiteID, x.LevelID) })
+		x.makes = admin || team.ActsAsCoach(x.ID)
+		x.coach = admin || team.IsCoach(x.ListedStudent)
+		x.read = x.makes || team.Has(x.ListedStudent)
 	}
 	return nil
 }

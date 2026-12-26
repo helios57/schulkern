@@ -257,9 +257,8 @@ func TestRounds_theTeamAfterTheConference(t *testing.T) {
 	}
 	s.clock.Set(time.Date(2026, 11, 5, 9, 0, 0, 0, clock.Zurich))
 	s.want("a colleague afterwards", s.child(lukas, id, "Keller Leo", func(r *commv1.SaveConferenceChildRequest) { r.Team = append(r.Team, s.user(claudia)) }), codes.FailedPrecondition, "held")
-	list, err := s.rounds.ListChildConferences(s.as(lukas), &commv1.ListChildConferencesRequest{StudentId: leo})
-	if err != nil || len(list.Conferences) != 1 || !slices.Equal(list.Conferences[0].Team, []string{"Lukas Meier"}) {
-		t.Errorf("who was there: %v %v", list, err)
+	if list := s.entries(lukas, leo).Entries; len(list) != 1 || !slices.Equal(list[0].Team, []string{"Lukas Meier"}) {
+		t.Errorf("who was there: %v", list)
 	}
 }
 

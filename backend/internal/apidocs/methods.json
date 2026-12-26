@@ -5136,6 +5136,634 @@
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"settings\":{\"version\":\"\u003cnumber\u003e\",\"attachmentTypes\":[\"\u003cattachment types\u003e\"],\"attachmentMaxMb\":\"\u003cnumber\u003e\",\"separateConferences\":\"\u003ctrue or false: ask the person\u003e\",\"phoneList\":\"\u003ctrue or false: ask the person\u003e\",\"photoAudiences\":[{\"reach\":\"\u003cone of: PHOTO_REACH_CLASS, PHOTO_REACH_SCHOOL, PHOTO_REACH_PUBLIC\u003e\",\"name\":\"\u003cname\u003e\",\"description\":\"\u003cdescription\u003e\",\"offered\":\"\u003ctrue or false: ask the person\u003e\",\"textVersion\":\"\u003cnumber\u003e\"}],\"quietHours\":{\"from\":\"\u003cfrom\u003e\",\"until\":\"\u003cuntil\u003e\",\"weekend\":\"\u003ctrue or false: ask the person\u003e\"},\"autoReplies\":[{\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\",\"text\":\"\u003ctext\u003e\"}],\"phoneListPer\":\"\u003cone of: PHONE_LIST_PER_LEVEL, PHONE_LIST_PER_CLASS\u003e\",\"phoneListEntries\":\"\u003cnumber\u003e\"},\"endConsents\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.CommSettingsService/SaveCommSettings"
   },
   {
+   "service": "ConferenceNoteService",
+   "package": "schulkern.comm.v1",
+   "name": "GetShortTalkForm",
+   "path": "/api/v1/schulkern.comm.v1.ConferenceNoteService/GetShortTalkForm",
+   "feature": "comm",
+   "summary": "What a new short talk begins with: the time of now and the guardians of the child.",
+   "description": "What a new short talk begins with: the time of now and the guardians of the child. PERMISSION_DENIED \"student\" for whoever may not write one.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.conferences.notes",
+    "row": "Notes of a conference and short talks",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "student"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetShortTalkFormRequest",
+    "fullName": "schulkern.comm.v1.GetShortTalkFormRequest",
+    "description": "Asks what a new talk begins with.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetShortTalkFormResponse",
+    "fullName": "schulkern.comm.v1.GetShortTalkFormResponse",
+    "description": "What a new talk begins with.",
+    "fields": [
+     {
+      "name": "student_name",
+      "json": "studentName",
+      "type": "string",
+      "description": "The child's first and last name."
+     },
+     {
+      "name": "day",
+      "json": "day",
+      "type": "LocalDate",
+      "description": "Today."
+     },
+     {
+      "name": "starts_at",
+      "json": "startsAt",
+      "type": "string",
+      "description": "The time of now."
+     },
+     {
+      "name": "guardians",
+      "json": "guardians",
+      "type": "ConferenceNotePerson[]",
+      "description": "Her guardians."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConferenceNoteService/GetShortTalkForm"
+  },
+  {
+   "service": "ConferenceNoteService",
+   "package": "schulkern.comm.v1",
+   "name": "ListConferenceNotes",
+   "path": "/api/v1/schulkern.comm.v1.ConferenceNoteService/ListConferenceNotes",
+   "feature": "comm",
+   "summary": "The conferences about a child and the short talks, the newest first, with the notes.",
+   "description": "The conferences about a child and the short talks, the newest first, with the notes. The secretary, and whoever is in the team of a conference without being in the team of the level, reads that the conferences took place, and notes only of those she is in the team of. PERMISSION_DENIED \"student\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.conferences.notes",
+    "row": "Notes of a conference and short talks",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "student"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ListConferenceNotesRequest",
+    "fullName": "schulkern.comm.v1.ListConferenceNotesRequest",
+    "description": "Asks for the conferences and talks about a child.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child."
+     }
+    ]
+   },
+   "response": {
+    "name": "ListConferenceNotesResponse",
+    "fullName": "schulkern.comm.v1.ListConferenceNotesResponse",
+    "description": "The conferences and talks.",
+    "fields": [
+     {
+      "name": "student_name",
+      "json": "studentName",
+      "type": "string",
+      "description": "The child's first and last name."
+     },
+     {
+      "name": "entries",
+      "json": "entries",
+      "type": "ConferenceEntry[]",
+      "description": "The entries, the newest first."
+     },
+     {
+      "name": "may_talk",
+      "json": "mayTalk",
+      "type": "bool",
+      "description": "The caller may write down a short talk."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConferenceNoteService/ListConferenceNotes"
+  },
+  {
+   "service": "ConferenceNoteService",
+   "package": "schulkern.comm.v1",
+   "name": "ListSharedConferenceNotes",
+   "path": "/api/v1/schulkern.comm.v1.ConferenceNoteService/ListSharedConferenceNotes",
+   "feature": "comm",
+   "summary": "What was shared with the caller about her children, the newest conference or talk first.",
+   "description": "What was shared with the caller about her children, the newest conference or talk first. PERMISSION_DENIED for everyone but guardians.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.conferences.notes.shared",
+    "row": "Notes of a conference and short talks",
+    "roles": [
+     "GUARDIAN"
+    ],
+    "readOnly": true,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListSharedConferenceNotesRequest",
+    "fullName": "schulkern.comm.v1.ListSharedConferenceNotesRequest",
+    "description": "Asks for what was shared with the caller.",
+    "fields": []
+   },
+   "response": {
+    "name": "ListSharedConferenceNotesResponse",
+    "fullName": "schulkern.comm.v1.ListSharedConferenceNotesResponse",
+    "description": "What was shared.",
+    "fields": [
+     {
+      "name": "conferences",
+      "json": "conferences",
+      "type": "SharedConference[]",
+      "description": "The conferences and talks, the newest first."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConferenceNoteService/ListSharedConferenceNotes"
+  },
+  {
+   "service": "ConferenceNoteService",
+   "package": "schulkern.comm.v1",
+   "name": "RemoveShortTalk",
+   "path": "/api/v1/schulkern.comm.v1.ConferenceNoteService/RemoveShortTalk",
+   "feature": "comm",
+   "summary": "Removes a short talk that is not shared.",
+   "description": "Removes a short talk that is not shared. PERMISSION_DENIED \"entry\"; ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.conferences.notes",
+    "row": "Notes of a conference and short talks",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "ABORTED"
+   ],
+   "reasons": [
+    "entry",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "RemoveShortTalkRequest",
+    "fullName": "schulkern.comm.v1.RemoveShortTalkRequest",
+    "description": "Asks to remove a short talk.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "talk_id",
+      "json": "talkId",
+      "type": "string",
+      "description": "The talk."
+     },
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "The version of its text that she saw."
+     }
+    ]
+   },
+   "response": {
+    "name": "RemoveShortTalkResponse",
+    "fullName": "schulkern.comm.v1.RemoveShortTalkResponse",
+    "description": "The talk is removed.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "talkId": "\u003cid from a List... answer\u003e",
+    "rowVersion": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"talkId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConferenceNoteService/RemoveShortTalk"
+  },
+  {
+   "service": "ConferenceNoteService",
+   "package": "schulkern.comm.v1",
+   "name": "SaveConferenceNote",
+   "path": "/api/v1/schulkern.comm.v1.ConferenceNoteService/SaveConferenceNote",
+   "feature": "comm",
+   "summary": "Saves a note of a conference that has begun, or what is added to something shared; an empty text removes one that is not shared.",
+   "description": "Saves a note of a conference that has begun, or what is added to something shared; an empty text removes one that is not shared. PERMISSION_DENIED \"entry\"; INVALID_ARGUMENT \"text\", \"kind\"; FAILED_PRECONDITION \"not_begun\", \"not_shared\" for an addition to a talk that is not shared, \"unreadable\"; ABORTED \"stale\" when somebody saved or shared it since.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.conferences.notes",
+    "row": "Notes of a conference and short talks",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION",
+    "ABORTED"
+   ],
+   "reasons": [
+    "entry",
+    "text",
+    "kind",
+    "not_begun",
+    "not_shared",
+    "unreadable",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveConferenceNoteRequest",
+    "fullName": "schulkern.comm.v1.SaveConferenceNoteRequest",
+    "description": "Asks to save a note.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "booking_id",
+      "json": "bookingId",
+      "type": "string",
+      "description": "The conference; empty for a talk."
+     },
+     {
+      "name": "talk_id",
+      "json": "talkId",
+      "type": "string",
+      "description": "The short talk; empty for a conference."
+     },
+     {
+      "name": "kind",
+      "json": "kind",
+      "type": "ConferenceNoteKind",
+      "description": "For whom it is; a talk has none that is internal.",
+      "values": [
+       "CONFERENCE_NOTE_KIND_UNSPECIFIED",
+       "CONFERENCE_NOTE_KIND_INTERNAL",
+       "CONFERENCE_NOTE_KIND_PARENTS"
+      ]
+     },
+     {
+      "name": "text",
+      "json": "text",
+      "type": "string",
+      "description": "The text, up to 5000 characters."
+     },
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "The version that was opened; 0 while there was none."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveConferenceNoteResponse",
+    "fullName": "schulkern.comm.v1.SaveConferenceNoteResponse",
+    "description": "The note is saved.",
+    "fields": [
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "Its version, 0 once it is removed."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "bookingId": "\u003cid from a List... answer\u003e",
+    "talkId": "\u003cid from a List... answer\u003e",
+    "kind": "\u003cone of: CONFERENCE_NOTE_KIND_INTERNAL, CONFERENCE_NOTE_KIND_PARENTS\u003e",
+    "text": "\u003ctext\u003e",
+    "rowVersion": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"bookingId\":\"\u003cid from a List... answer\u003e\",\"talkId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: CONFERENCE_NOTE_KIND_INTERNAL, CONFERENCE_NOTE_KIND_PARENTS\u003e\",\"text\":\"\u003ctext\u003e\",\"rowVersion\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConferenceNoteService/SaveConferenceNote"
+  },
+  {
+   "service": "ConferenceNoteService",
+   "package": "schulkern.comm.v1",
+   "name": "SaveShortTalk",
+   "path": "/api/v1/schulkern.comm.v1.ConferenceNoteService/SaveShortTalk",
+   "feature": "comm",
+   "summary": "Saves a short talk, a new one without an ID; its writer, the coach and the school admin change it until it is shared.",
+   "description": "Saves a short talk, a new one without an ID; its writer, the coach and the school admin change it until it is shared. PERMISSION_DENIED \"student\", \"entry\"; INVALID_ARGUMENT names the field (\"text\", \"kind\", \"day\", \"starts_at\", \"guardian_id\"); FAILED_PRECONDITION \"unreadable\"; ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.conferences.notes",
+    "row": "Notes of a conference and short talks",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION",
+    "ABORTED"
+   ],
+   "reasons": [
+    "student",
+    "entry",
+    "text",
+    "kind",
+    "day",
+    "starts_at",
+    "guardian_id",
+    "unreadable",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveShortTalkRequest",
+    "fullName": "schulkern.comm.v1.SaveShortTalkRequest",
+    "description": "Asks to save a short talk.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child, for a new one."
+     },
+     {
+      "name": "talk_id",
+      "json": "talkId",
+      "type": "string",
+      "description": "The talk; empty for a new one."
+     },
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "The version of its text that was opened; 0 for a new one."
+     },
+     {
+      "name": "kind",
+      "json": "kind",
+      "type": "ShortTalkKind",
+      "description": "How it was held.",
+      "values": [
+       "SHORT_TALK_KIND_UNSPECIFIED",
+       "SHORT_TALK_KIND_PHONE",
+       "SHORT_TALK_KIND_IN_PERSON",
+       "SHORT_TALK_KIND_EMAIL",
+       "SHORT_TALK_KIND_OTHER"
+      ]
+     },
+     {
+      "name": "day",
+      "json": "day",
+      "type": "LocalDate",
+      "description": "The day, not in the future."
+     },
+     {
+      "name": "starts_at",
+      "json": "startsAt",
+      "type": "string",
+      "description": "The time, \"16:05\"."
+     },
+     {
+      "name": "guardian_id",
+      "json": "guardianId",
+      "type": "string",
+      "description": "The guardian it was held with; empty for somebody else."
+     },
+     {
+      "name": "text",
+      "json": "text",
+      "type": "string",
+      "description": "What it was about, up to 5000 characters."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveShortTalkResponse",
+    "fullName": "schulkern.comm.v1.SaveShortTalkResponse",
+    "description": "The talk is saved.",
+    "fields": [
+     {
+      "name": "talk_id",
+      "json": "talkId",
+      "type": "string",
+      "description": "The talk."
+     },
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "The version of its text."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "talkId": "\u003cid from a List... answer\u003e",
+    "rowVersion": "\u003cnumber\u003e",
+    "kind": "\u003cone of: SHORT_TALK_KIND_PHONE, SHORT_TALK_KIND_IN_PERSON, SHORT_TALK_KIND_EMAIL, SHORT_TALK_KIND_OTHER\u003e",
+    "day": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "startsAt": "\u003cstarts at\u003e",
+    "guardianId": "\u003cid from a List... answer\u003e",
+    "text": "\u003ctext\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"talkId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"kind\":\"\u003cone of: SHORT_TALK_KIND_PHONE, SHORT_TALK_KIND_IN_PERSON, SHORT_TALK_KIND_EMAIL, SHORT_TALK_KIND_OTHER\u003e\",\"day\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"startsAt\":\"\u003cstarts at\u003e\",\"guardianId\":\"\u003cid from a List... answer\u003e\",\"text\":\"\u003ctext\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConferenceNoteService/SaveShortTalk"
+  },
+  {
+   "service": "ConferenceNoteService",
+   "package": "schulkern.comm.v1",
+   "name": "ShareConferenceNote",
+   "path": "/api/v1/schulkern.comm.v1.ConferenceNoteService/ShareConferenceNote",
+   "feature": "comm",
+   "summary": "Shares a note with the parents and tells them; from then on it can only be added to.",
+   "description": "Shares a note with the parents and tells them; from then on it can only be added to. PERMISSION_DENIED \"entry\"; FAILED_PRECONDITION \"nobody\" when no guardian may read it, \"unreadable\"; ABORTED \"stale\" when it was changed or shared since, \"readers\" when others would read it than she saw.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.conferences.notes",
+    "row": "Notes of a conference and short talks",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION",
+    "ABORTED"
+   ],
+   "reasons": [
+    "entry",
+    "nobody",
+    "unreadable",
+    "stale",
+    "readers"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ShareConferenceNoteRequest",
+    "fullName": "schulkern.comm.v1.ShareConferenceNoteRequest",
+    "description": "Asks to share a note.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "note_id",
+      "json": "noteId",
+      "type": "string",
+      "description": "The note."
+     },
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "The version she read."
+     },
+     {
+      "name": "reader_ids",
+      "json": "readerIds",
+      "type": "string[]",
+      "description": "The accounts of the readers she saw."
+     }
+    ]
+   },
+   "response": {
+    "name": "ShareConferenceNoteResponse",
+    "fullName": "schulkern.comm.v1.ShareConferenceNoteResponse",
+    "description": "The note is shared.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "noteId": "\u003cid from a List... answer\u003e",
+    "rowVersion": "\u003cnumber\u003e",
+    "readerIds": [
+     "\u003cid from a List... answer\u003e"
+    ]
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"noteId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"readerIds\":[\"\u003cid from a List... answer\u003e\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConferenceNoteService/ShareConferenceNote"
+  },
+  {
    "service": "ConferenceRoundService",
    "package": "schulkern.comm.v1",
    "name": "BlockConferenceTime",
@@ -5624,70 +6252,6 @@
   {
    "service": "ConferenceRoundService",
    "package": "schulkern.comm.v1",
-   "name": "ListChildConferences",
-   "path": "/api/v1/schulkern.comm.v1.ConferenceRoundService/ListChildConferences",
-   "feature": "comm",
-   "summary": "The conferences that have taken place about a child, with the date and the team, the newest first.",
-   "description": "The conferences that have taken place about a child, with the date and the team, the newest first. For her team, her coach and the office. PERMISSION_DENIED \"student\".",
-   "command": false,
-   "template": false,
-   "notes": [],
-   "overridable": false,
-   "warnings": false,
-   "rights": {
-    "action": "comm.conferences.team",
-    "row": "Rounds of conferences",
-    "roles": [
-     "TEACHER",
-     "SECRETARY",
-     "CARE_STAFF",
-     "SCHOOL_ADMIN"
-    ],
-    "readOnly": true,
-    "browserOnly": false,
-    "stepUp": false
-   },
-   "codes": [
-    "PERMISSION_DENIED"
-   ],
-   "reasons": [
-    "student"
-   ],
-   "warningCodes": [],
-   "request": {
-    "name": "ListChildConferencesRequest",
-    "fullName": "schulkern.comm.v1.ListChildConferencesRequest",
-    "description": "Asks for the conferences about a child.",
-    "fields": [
-     {
-      "name": "student_id",
-      "json": "studentId",
-      "type": "string",
-      "description": "The child."
-     }
-    ]
-   },
-   "response": {
-    "name": "ListChildConferencesResponse",
-    "fullName": "schulkern.comm.v1.ListChildConferencesResponse",
-    "description": "The conferences.",
-    "fields": [
-     {
-      "name": "conferences",
-      "json": "conferences",
-      "type": "PastConference[]",
-      "description": "The conferences."
-     }
-    ]
-   },
-   "example": {
-    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
-   },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConferenceRoundService/ListChildConferences"
-  },
-  {
-   "service": "ConferenceRoundService",
-   "package": "schulkern.comm.v1",
    "name": "ListConferencePlans",
    "path": "/api/v1/schulkern.comm.v1.ConferenceRoundService/ListConferencePlans",
    "feature": "comm",
@@ -6144,7 +6708,7 @@
    "path": "/api/v1/schulkern.comm.v1.ConferenceRoundService/SaveConferenceChild",
    "feature": "comm",
    "summary": "Sets the team of a child, whether her parents come apart and whether she is invited.",
-   "description": "Sets the team of a child, whether her parents come apart and whether she is invited. A child who is included in an open round is invited now. INVALID_ARGUMENT \"team\", \"reason\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"student\"; FAILED_PRECONDITION \"opened\" to exclude a child who is invited, \"booked\" to change separate conferences while one is booked, \"busy\" when somebody of the new team has something else at that time; ABORTED \"stale\".",
+   "description": "Sets the team of a child, whether her parents come apart and whether she is invited. A child who is included in an open round is invited now. INVALID_ARGUMENT \"team\", \"reason\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"student\"; FAILED_PRECONDITION \"opened\" to exclude a child who is invited, \"booked\" to change separate conferences while one is booked, \"apart\" to bring them together after one was held, \"busy\" when somebody of the new team has something else at that time; ABORTED \"stale\".",
    "command": true,
    "template": true,
    "notes": [],
@@ -6175,6 +6739,7 @@
     "student",
     "opened",
     "booked",
+    "apart",
     "busy",
     "stale"
    ],

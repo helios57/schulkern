@@ -732,8 +732,15 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.comm.v1.ConferenceRoundService/UnblockConferenceTime":    yearReportListers,
 	"/schulkern.comm.v1.ConferenceRoundService/DeclineOtherDate":         moduleReaders,
 	"/schulkern.comm.v1.ConferenceRoundService/ListConferenceTimes":      moduleReaders,
-	"/schulkern.comm.v1.ConferenceRoundService/ListChildConferences":     yearReportListers,
 	"/schulkern.comm.v1.ConferenceRoundService/ExportConferenceRoundPdf": yearReportListers,
+	// The notes and the short talks (slice 9B.45): ◐ the team, the secretary that they took place; ◐ guardians what was shared.
+	"/schulkern.comm.v1.ConferenceNoteService/ListConferenceNotes":       yearReportListers,
+	"/schulkern.comm.v1.ConferenceNoteService/SaveConferenceNote":        yearReportListers,
+	"/schulkern.comm.v1.ConferenceNoteService/ShareConferenceNote":       yearReportListers,
+	"/schulkern.comm.v1.ConferenceNoteService/GetShortTalkForm":          yearReportListers,
+	"/schulkern.comm.v1.ConferenceNoteService/SaveShortTalk":             yearReportListers,
+	"/schulkern.comm.v1.ConferenceNoteService/RemoveShortTalk":           yearReportListers,
+	"/schulkern.comm.v1.ConferenceNoteService/ListSharedConferenceNotes": guardians,
 	// The consents (slice 8A.8): ◐ guardians answer, the office reads and enters a paper; the list of the public photos is the office's.
 	"/schulkern.comm.v1.ConsentService/ListConsents":    consentReaders,
 	"/schulkern.comm.v1.ConsentService/SetPhotoConsent": consentReaders,
