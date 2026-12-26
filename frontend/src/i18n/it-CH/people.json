@@ -1491,5 +1491,6 @@
   "audit.yearCoach.open": "Al cambio di livello il coach viene ridefinito",
   "audit.yearWeeks.on": "Mezze giornate e pranzi si controllano ogni anno",
   "audit.yearWeeks.off": "Mezze giornate e pranzi non si controllano ogni anno",
-  "audit.yearWait": "Annullare l’apertura dell’anno: {before} → {after} minuti"
+  "audit.yearWait": "Annullare l’apertura dell’anno: {before} → {after} minuti",
+  "trail.action.FAMILY_FORM_ENTERED": "Modulo di una famiglia inserito dalla carta"
 }

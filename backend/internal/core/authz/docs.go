@@ -134,6 +134,7 @@ var actionRows = map[Action]string{
 	ActionImportantInfoReport:   "Important information of a child",
 	ActionImportantInfoDecide:   "Important information of a child",
 	ActionEmergencyList:         "Emergency list",
+	ActionFamilyFormOwn:       "Form of the families",
 	ActionFamilyForm:            "Form of the families",
 	ActionFamilyFormDecide:      "Form of the families",
 	ActionChildData:             "Data of a child from the form",

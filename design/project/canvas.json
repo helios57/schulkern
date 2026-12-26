@@ -3040,6 +3040,21 @@
       "h": 844,
       "title": "Office: old beside new (phone)"
     },
+    "FormCheck.dc.html": {
+      "x": 1950,
+      "y": 110987,
+      "w": 1280,
+      "h": 1200,
+      "title": "Office: yearly check and who is open",
+      "expand": "fill"
+    },
+    "FormCheckPhone.dc.html": {
+      "x": 3310,
+      "y": 110987,
+      "w": 390,
+      "h": 844,
+      "title": "Office: yearly check and who is open (phone)"
+    },
     "MealSubscription.dc.html": {
       "x": 0,
       "y": 113107,
@@ -3712,6 +3727,8 @@
     "FormChangesPhone.dc.html",
     "FormReview.dc.html",
     "FormReviewPhone.dc.html",
+    "FormCheck.dc.html",
+    "FormCheckPhone.dc.html",
     "MealSubscription.dc.html",
     "MealSubscriptionPhone.dc.html",
     "Kitchen.dc.html",

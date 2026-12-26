@@ -509,6 +509,9 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 	answer("health.important", markInfo+", Inhalator")
 	answer("form.skills", markPlace+"SKILLS")
 	unary(t, sandra, formService+"ConfirmFamilyForm", &corev1.ConfirmFamilyFormRequest{IdempotencyKey: key(), StudentId: w.mael, Seen: form().Seen}, &corev1.ConfirmFamilyFormResponse{})
+	// The yearly check runs, and her family has not confirmed: she stands in the list of the open ones.
+	unary(t, karin, formService+"SaveFamilyFormCheck", &corev1.SaveFamilyFormCheckRequest{IdempotencyKey: key(), Check: &corev1.FamilyFormCheck{
+		Deadline: &commonv1.LocalDate{Year: 2026, Month: 12, Day: 11}, RemindDays: []int32{7, 0}, EntryDays: 14}}, &corev1.SaveFamilyFormCheckResponse{})
 	answer("form.skills", markPlace+"LATER")
 	// The overview of the week plans is on for every level, and a date of the school is for hers.
 	w.exec(`INSERT INTO plan_overview_levels (level_id, enabled, updated_at) SELECT level_id, true, '2026-10-01' FROM school_levels ON CONFLICT (level_id) DO UPDATE SET enabled = true`)
@@ -548,6 +551,7 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		"student_id": student, "student_ids": student,
 		"id": {w.mael, w.sandra, w.retoGuardian, lukasID, offering, module, class}, "ids": {w.mael, w.sandra}, "person_id": {w.mael, w.sandra, w.sandraUser},
 		"user_id": {w.sandraUser, lukasID}, "user_ids": {w.sandraUser}, "add_user_ids": {lukasID}, "remove_user_ids": {lukasID}, "guardian_id": {w.sandra}, "guardian_ids": {w.sandra}, "overwrite_ids": {}, "guardian_user_id": {w.sandraUser}, "target_id": student,
+		"for_user_id": {"", w.sandraUser}, "also_student_ids": student,
 		"epoch_id": {epoch}, "source_epoch_id": {epoch}, "target_epoch_id": {epoch}, "offering_id": {offering, personal}, "alternative_offering_id": {""}, "target_offering_id": {personal},
 		"linked_offering_ids": {offering}, "module_id": {module}, "enrolment_id": {enrolled.Enrolment.Id},
 		"replace_enrolment_id": {""}, "instead_enrolment_id": {enrolled.Enrolment.Id}, "enrolment_ids": {enrolled.Enrolment.Id}, "appointment_id": one(`SELECT appointment_id::text FROM coaching_appointments WHERE note = 'ZMARKCOACH'`),

@@ -24,6 +24,10 @@ Every date can say who of the team is there (migration 0580). The office enters 
 
 While the next school year is in preparation the school admin can release its dates for the team: for everybody, for sites and levels or for single persons, with a day until when they confirm (migration 0581). The team confirms the dates as a whole and writes back about one or all of them; the school admin sees who is missing. What changes afterwards is collected and told in one notice, and only that is confirmed again. Families learn nothing of it, also when drafts are finished. The switch that would have shown the whole preparation to the staff is dropped for this; the coaches, the classes and the epochs follow in the same way.
 
+## 2026-12-26: the form of the families once a year (wish 450, second step, issue 491)
+
+The school admin starts a yearly check with a deadline, and every family is asked to look through its form. Whoever has not confirmed is reminded a week before and on the day (a setting) and by hand from the list of those who are open, by site and level. A family that comes later gets the form at entry. The form can be printed with what the school has, and the office enters what comes back on paper in the name of the guardian. What is the same for brothers and sisters is entered once (migration 0600).
+
 ## 2026-12-26: one word for one thing (issue 517)
 
 The words of the head of the partner school hold on every screen, in every PDF and in every notice, in all four languages: *Epochenplan* for the modules a child chose, *Belegung* for the half-days and middays she is at school, *Angebote nach Zeitfenstern* for all offerings of an epoch, *Tagblatt* for the day sheet, *Blockzeit* for the *Modulform* of supervised work time, and *Alltag* for the pages of the day in the menu of every role. *Wochenplan* now means only the personal tasks of a week, and *Einschreibung* only a place in an offering. How the *Modulform Blockzeit* is called is a setting of the school in *Epochen* (migration 0570). The glossary holds the words, and the gate of the dictionaries reports an old one.

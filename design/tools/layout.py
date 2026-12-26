@@ -83,7 +83,7 @@ SECTIONS = [
         ('Dates', 'Dates of the school year'), ('DatesPreview', 'Dates of the next school year, early for the team'), ('DateForm', 'Dates: add or move'), ('DateKinds', 'Dates: the kinds'), ('DateLetters', 'Dates: who has the letter'), ('DateLetter', 'Dates: the letter'), ('DateImport', 'Dates: holidays from a calendar file')]),
     ('The form of the families', [
         ('FormSettings', 'Form of the families: put together'), ('FamilyForms', 'Form: the children of a guardian'), ('FamilyForm', 'Form of a child'), ('FormChanges', 'Office: families that wait'),
-        ('FormReview', 'Office: old beside new')]),
+        ('FormReview', 'Office: old beside new'), ('FormCheck', 'Office: yearly check and who is open')]),
     ('Lunch: subscriptions, kitchen, shared devices', [
         ('MealSubscription', 'Lunch subscription'), ('Kitchen', 'Kitchen view (tablet)'), ('LunchList', 'Lunch list'), ('LunchWeekPdf', 'PDF: lunch list of the week (A4)'), ('MenuPlan', 'Weekly menu'), ('StaffMeals', 'Staff and guest meals'),
         ('MealImport', 'Import of the subscriptions (CSV)'), ('Devices', 'Shared devices'), ('DevicePairing', 'Pairing screen on the device')]),

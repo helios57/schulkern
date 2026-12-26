@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import type { FamilyFormState } from '../../../gen/schulkern/core/v1/family_form';
 import { Icon } from '../../ui/icon';
 import { I18n } from '../i18n/i18n';
-import { zurichDay } from '../people/labels';
+import { numericDate, zurichDay } from '../people/labels';
 import { FormApi } from './form.api';
 
 /** *Organisatorisches* for the family (board FamilyForms; slice 9B.18; UJ-17.S161): the children of a guardian, each with where her form stands. Live. */
@@ -25,6 +25,9 @@ import { FormApi } from './form.api';
             <a class="sk-row" [routerLink]="['/family-form', r.id]" data-e2e="forms.child">
               <span class="sk-grow sk-min0">
                 <span class="sk-strong sk-block">{{ r.name }}</span>
+                @if (r.deadline) {
+                  <span class="sk-sm sk-num sk-block" data-e2e="forms.deadline">{{ r.deadline }}</span>
+                }
                 @for (line of r.lines; track line) {
                   <span class="sk-xs sk-muted sk-num sk-block" data-e2e="forms.state">{{ line }}</span>
                 }
@@ -52,6 +55,7 @@ export class FamilyFormsPage {
     this.forms()?.map((f) => ({
       id: f.studentId,
       name: f.firstName,
+      deadline: f.deadline ? this.i18n.t('form.deadline', { date: numericDate(f.deadline) }) : '',
       lines: [
         f.confirmedAt
           ? this.i18n.t('form.confirmed.by', { name: f.confirmedByName, date: zurichDay(f.confirmedAt) })

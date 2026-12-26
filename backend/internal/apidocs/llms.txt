@@ -240,12 +240,15 @@
 - /api/v1/schulkern.core.v1.FamilyFormService/GetChildData  [browser only]: Reads the data of a child that the caller may read, as they hold now.
 - /api/v1/schulkern.core.v1.FamilyFormService/GetFamilyForm  [browser only]: Reads the form of a child, filled in with what the school has.
 - /api/v1/schulkern.core.v1.FamilyFormService/GetFamilyFormChanges  [browser only]: Reads the changes of a child that wait, each as it is and as it should be.
+- /api/v1/schulkern.core.v1.FamilyFormService/GetFamilyFormCheck  [browser only]: Reads the yearly check and which families have not confirmed yet.
 - /api/v1/schulkern.core.v1.FamilyFormService/GetFamilyFormSettings  [browser only]: Reads the blocks of the school and what each level shows.
 - /api/v1/schulkern.core.v1.FamilyFormService/ListFamilyFormChanges  [browser only]: Lists the children with changes that wait for the office, the oldest first, without what they say.
 - /api/v1/schulkern.core.v1.FamilyFormService/ListFamilyForms  [browser only]: Lists the children for whom the caller fills in the form: those she has custody of.
+- /api/v1/schulkern.core.v1.FamilyFormService/RemindFamilyForms  [browser only]: Reminds the families of these children by hand.
 - /api/v1/schulkern.core.v1.FamilyFormService/RemoveFamilyFormBlock  [browser only]: Removes a block of the school.
 - /api/v1/schulkern.core.v1.FamilyFormService/SaveFamilyFormAnswer  [browser only]: Keeps an answer she has not confirmed yet, so she goes on later, on any device; the school does not see it.
 - /api/v1/schulkern.core.v1.FamilyFormService/SaveFamilyFormBlock  [browser only]: Adds or changes a block of the school with its fields.
+- /api/v1/schulkern.core.v1.FamilyFormService/SaveFamilyFormCheck  [browser only]: Starts the yearly check, changes its deadline or ends it.
 - /api/v1/schulkern.core.v1.FamilyFormService/SaveFamilyFormLevel  [browser only]: Saves which blocks a level shows, in their order.
 
 ### FamilyService

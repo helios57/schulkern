@@ -9,7 +9,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/childdata"
+	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/familyform"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/crypto"
@@ -21,6 +23,7 @@ import (
 // each level shows.
 func clearFamilyForm(ctx context.Context, tx pgx.Tx) error {
 	for _, sql := range []string{`DELETE FROM family_form_answers`, `DELETE FROM family_form_changes`, `DELETE FROM family_form_confirmations`, `DELETE FROM child_field_values`,
+		`DELETE FROM family_form_asks`, `DELETE FROM family_form_checks`,
 		`DELETE FROM family_form_levels`, `DELETE FROM family_form_blocks WHERE builtin IS NULL`} {
 		if _, err := tx.Exec(ctx, sql); err != nil {
 			return err
@@ -40,8 +43,23 @@ var demoTrips = struct {
 	options: []string{"zu Fuss", "mit dem Velo", "mit dem Zug"},
 }
 
+// demoCheck is a yearly check of the form that the school admin started four days ago (slice 9B.42): the list of those who are still open is not empty, and
+// the first reminder has its day soon.
+func demoCheck(ctx context.Context, tx pgx.Tx, now time.Time) error {
+	today := command.Today(now)
+	if _, err := tx.Exec(ctx, `
+		WITH c AS (INSERT INTO family_form_checks (deadline, remind_days, entry_days, started_by, started_at)
+			VALUES ($1::date, '{7,0}', 14, (SELECT user_id FROM users WHERE roles & $2 <> 0 ORDER BY EXISTS (SELECT 1 FROM demo_personas d WHERE d.user_id = users.user_id) DESC, user_id LIMIT 1), $3) RETURNING check_id)
+		INSERT INTO family_form_asks (student_id, check_id, asked_at, deadline)
+		SELECT DISTINCT e.student_id, c.check_id, $3, $1::date FROM c, student_enrollments e WHERE upper_inf(e.active_period) OR upper(e.active_period) > $4::date`,
+		today.AddDate(0, 0, 10).Format(time.DateOnly), int32(authz.RoleSchoolAdmin), now.AddDate(0, 0, -4), today.Format(time.DateOnly)); err != nil {
+		return err
+	}
+	return familyform.NextMorning(ctx, tx, now)
+}
+
 // WriteDemoFamilyForm gives a demo that Reset has just restored a form of the families to try (slice 9B.18): a block of the school's own, Leo's form half filled
-// in by his mother, and Mael's confirmed with changes that wait for the office. Without keys nothing can be sealed, so there are no answers.
+// in by his mother, and Mael's confirmed with changes that wait for the office, in a yearly check that has run for four days and ends in ten. Without keys nothing can be sealed, so there are no answers.
 func WriteDemoFamilyForm(ctx context.Context, conn *pgx.Conn, keys *crypto.Keys, now time.Time) error {
 	return pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
 		if err := clearFamilyForm(ctx, tx); err != nil {
@@ -50,6 +68,9 @@ func WriteDemoFamilyForm(ctx context.Context, conn *pgx.Conn, keys *crypto.Keys,
 		var block string
 		if err := tx.QueryRow(ctx, `INSERT INTO family_form_blocks (title, note, readers, place) VALUES ($1, $2, 'TEACHERS', 11) RETURNING block_id::text`, demoTrips.title, demoTrips.note).
 			Scan(&block); err != nil {
+			return err
+		}
+		if err := demoCheck(ctx, tx, now); err != nil {
 			return err
 		}
 		field := map[string]string{} // by its kind

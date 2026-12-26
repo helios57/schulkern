@@ -13,6 +13,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/helios57/schulkern/backend/internal/core/attending"
+	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/childdata"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/people"
@@ -99,10 +100,33 @@ type answer struct {
 	unreadable bool
 }
 
-// answers reads the answers of a guardian about a child, by the key of the field.
-func (s *Service) answers(ctx context.Context, tx pgx.Tx, student, user string) (map[string]answer, error) {
+// readable are the sections with the fields that whoever fills in the form may see: a guardian all of them, the office those it reads of the child.
+func (s *Service) readable(ctx context.Context, tx pgx.Tx, now time.Time, w filler, student string) ([]section, error) {
+	list, err := s.sections(ctx, tx, now, student)
+	if err != nil || w.by == "" {
+		return list, err
+	}
+	var out []section
+	for _, sec := range list {
+		var fields []childdata.Field
+		for _, f := range sec.fields {
+			if may, err := reads(ctx, tx, now, w.p, f, student); err != nil {
+				return nil, err
+			} else if may {
+				fields = append(fields, f)
+			}
+		}
+		if len(fields) > 0 {
+			out = append(out, section{sec.block, fields})
+		}
+	}
+	return out, nil
+}
+
+// answers reads the answers about a child that somebody has typed for a guardian, by the key of the field: her own, or those of the office from paper.
+func (s *Service) answers(ctx context.Context, tx pgx.Tx, student string, w filler) (map[string]answer, error) {
 	rows, err := tx.Query(ctx, `SELECT field_key, answer_id::text, coalesce(over::text, ''), row_version, payload_sealed FROM family_form_answers
-		WHERE student_id = $1::uuid AND user_id = $2::uuid`, student, user)
+		WHERE student_id = $1::uuid AND user_id = $2::uuid AND entered_by IS NOT DISTINCT FROM NULLIF($3, '')::uuid`, student, w.user, w.by)
 	if err != nil {
 		return nil, err
 	}
@@ -144,6 +168,14 @@ func (x item) stands() *corev1.ChildValue {
 		return x.waiting.after
 	}
 	return x.value
+}
+
+// mine is what the form shows as her answer: what she typed, else what waits, else what holds.
+func (x item) mine() *corev1.ChildValue {
+	if x.answer != nil {
+		return x.answer.after
+	}
+	return x.stands()
 }
 
 func (x item) seen() string {
@@ -192,21 +224,21 @@ type form struct {
 	code     string
 }
 
-func (s *Service) form(ctx context.Context, tx pgx.Tx, now time.Time, user, student string) (form, error) {
+func (s *Service) form(ctx context.Context, tx pgx.Tx, now time.Time, w filler, student string) (form, error) {
 	var out form
 	var err error
-	if out.sections, err = s.sections(ctx, tx, now, student); err != nil {
+	if out.sections, err = s.readable(ctx, tx, now, w, student); err != nil {
 		return out, err
 	}
 	wait, err := s.waiting(ctx, tx, student)
 	if err != nil {
 		return out, err
 	}
-	answers, err := s.answers(ctx, tx, student, user)
+	answers, err := s.answers(ctx, tx, student, w)
 	if err != nil {
 		return out, err
 	}
-	declined, err := s.declined(ctx, tx, student, user)
+	declined, err := s.declined(ctx, tx, student, w.user)
 	if err != nil {
 		return out, err
 	}
@@ -214,7 +246,7 @@ func (s *Service) form(ctx context.Context, tx pgx.Tx, now time.Time, user, stud
 	for _, sec := range out.sections {
 		var items []item
 		for _, f := range sec.fields {
-			x, err := s.read(ctx, tx, now, f, user, student, wait, answers)
+			x, err := s.read(ctx, tx, now, f, w.user, student, wait, answers)
 			if err != nil {
 				return out, err
 			}
@@ -259,32 +291,46 @@ func (s *Service) declined(ctx context.Context, tx pgx.Tx, student, user string)
 	return out, err
 }
 
-// states are the forms of children at a glance, for one of their guardians. A field whose feature is off counts nowhere, as in waitingOf.
-func (s *Service) states(ctx context.Context, tx pgx.Tx, user string, students []string) ([]*corev1.FamilyFormState, error) {
+// states are the forms of children at a glance, for whoever fills them in. A field whose feature is off counts nowhere, as in waitingOf.
+func (s *Service) states(ctx context.Context, tx pgx.Tx, w filler, students []string) ([]*corev1.FamilyFormState, error) {
 	keys, err := s.keysOn(ctx, tx)
 	if err != nil {
 		return nil, err
 	}
 	rows, err := tx.Query(ctx, `
 		SELECT s.student_id::text, s.first_name, c.confirmed_at, coalesce(u.first_name || ' ' || u.last_name, ''),
-		       (SELECT count(*) FROM family_form_answers a WHERE a.student_id = s.student_id AND a.user_id = $2::uuid AND a.field_key = ANY($3::text[]))::int,
+		       coalesce(e.first_name || ' ' || e.last_name, ''), o.deadline,
+		       (SELECT count(*) FROM family_form_answers a WHERE a.student_id = s.student_id AND a.user_id = $2::uuid AND a.entered_by IS NOT DISTINCT FROM NULLIF($4, '')::uuid AND a.field_key = ANY($3::text[]))::int,
 		       (SELECT count(*) FROM family_form_changes w WHERE w.student_id = s.student_id AND w.state = 'WAITING' AND w.field_key = ANY($3::text[]) AND (w.owner IS NULL OR w.owner = $2::uuid))::int
 		FROM students s
-		LEFT JOIN LATERAL (SELECT confirmed_at, user_id FROM family_form_confirmations f WHERE f.student_id = s.student_id ORDER BY confirmed_at DESC LIMIT 1) c ON true
-		LEFT JOIN users u ON u.user_id = c.user_id
-		WHERE s.student_id = ANY($1::uuid[]) ORDER BY s.first_name, s.student_id`, students, user, keys)
+		LEFT JOIN LATERAL (SELECT confirmed_at, user_id, entered_by FROM family_form_confirmations f WHERE f.student_id = s.student_id ORDER BY confirmed_at DESC LIMIT 1) c ON true
+		LEFT JOIN users u ON u.user_id = c.user_id LEFT JOIN users e ON e.user_id = c.entered_by LEFT JOIN family_form_open o ON o.student_id = s.student_id
+		WHERE s.student_id = ANY($1::uuid[]) ORDER BY s.first_name, s.student_id`, students, w.user, keys, w.by)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (*corev1.FamilyFormState, error) {
 		x := &corev1.FamilyFormState{}
-		var at *time.Time
-		err := r.Scan(&x.StudentId, &x.FirstName, &at, &x.ConfirmedByName, &x.Answers, &x.Waiting)
+		var at, deadline *time.Time
+		err := r.Scan(&x.StudentId, &x.FirstName, &at, &x.ConfirmedByName, &x.EnteredByName, &deadline, &x.Answers, &x.Waiting)
 		if at != nil {
 			x.ConfirmedAt = timestamppb.New(*at)
 		}
+		if deadline != nil {
+			x.Deadline = command.WireDay(*deadline)
+		}
 		return x, err
 	})
+}
+
+// staying are the children of the set who have not left the school, by ID.
+func staying(ctx context.Context, tx pgx.Tx, now time.Time, of map[string]bool) ([]string, error) {
+	ids := slices.Sorted(maps.Keys(of))
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	_, left, err := attending.At(ctx, tx, command.Today(now), ids...)
+	return slices.DeleteFunc(ids, func(id string) bool { _, gone := left[id]; return gone }), err
 }
 
 // ListFamilyForms lists the children of the caller. See the contract in family_form.proto.
@@ -299,15 +345,11 @@ func (s *Service) ListFamilyForms(ctx context.Context, _ *corev1.ListFamilyForms
 		if err != nil || len(of) == 0 {
 			return err
 		}
-		var ids []string
-		for id := range of {
-			ids = append(ids, id)
-		}
-		_, left, err := attending.At(ctx, tx, command.Today(now), ids...)
+		ids, err := staying(ctx, tx, now, of)
 		if err != nil {
 			return err
 		}
-		out.Forms, err = s.states(ctx, tx, p.UserID, slices.DeleteFunc(ids, func(id string) bool { _, gone := left[id]; return gone }))
+		out.Forms, err = s.states(ctx, tx, filler{user: p.UserID}, ids)
 		return err
 	})
 }
@@ -324,22 +366,35 @@ func (s *Service) GetFamilyForm(ctx context.Context, req *corev1.GetFamilyFormRe
 	}
 	out := &corev1.GetFamilyFormResponse{}
 	return out, s.logged(ctx, "reading a form", func(tx pgx.Tx, now time.Time) error {
-		if err := family(ctx, tx, now, p, student); err != nil {
-			return err
-		}
-		f, err := s.form(ctx, tx, now, p.UserID, student)
+		w, err := s.filler(ctx, tx, now, p, student, req.GetForUserId())
 		if err != nil {
 			return err
 		}
-		all, err := s.states(ctx, tx, p.UserID, []string{student})
+		f, err := s.form(ctx, tx, now, w, student)
 		if err != nil {
 			return err
 		}
+		all, err := s.states(ctx, tx, w, []string{student})
+		if err != nil {
+			return err
+		}
+		if w.by != "" {
+			if err := tx.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, w.user).Scan(&out.ForName); err != nil {
+				return err
+			}
+		}
+		others, same, err := s.siblings(ctx, tx, now, w, student, f)
+		if err != nil {
+			return err
+		}
+		out.Siblings = others
 		out.State, out.Seen = all[0], f.code
 		for i, sec := range f.sections {
 			x := &corev1.FamilyFormSection{Block: sec.block.proto()}
 			for _, it := range f.items[i] {
-				x.Items = append(x.Items, it.proto())
+				y := it.proto()
+				y.SameFor = same[it.field.Key]
+				x.Items = append(x.Items, y)
 			}
 			out.Sections = append(out.Sections, x)
 		}
@@ -362,8 +417,8 @@ func sawAll(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, 
 }
 
 // find is the field of the form of a child with the key, as the guardian finds it.
-func (s *Service) find(ctx context.Context, tx pgx.Tx, now time.Time, user, student, key string) (item, error) {
-	list, err := s.sections(ctx, tx, now, student)
+func (s *Service) find(ctx context.Context, tx pgx.Tx, now time.Time, w filler, student, key string) (item, error) {
+	list, err := s.readable(ctx, tx, now, w, student)
 	if err != nil {
 		return item{}, err
 	}
@@ -376,11 +431,11 @@ func (s *Service) find(ctx context.Context, tx pgx.Tx, now time.Time, user, stud
 		if err != nil {
 			return item{}, err
 		}
-		answers, err := s.answers(ctx, tx, student, user)
+		answers, err := s.answers(ctx, tx, student, w)
 		if err != nil {
 			return item{}, err
 		}
-		return s.read(ctx, tx, now, sec.fields[i], user, student, wait, answers)
+		return s.read(ctx, tx, now, sec.fields[i], w.user, student, wait, answers)
 	}
 	return item{}, command.Missing("field")
 }
@@ -395,55 +450,91 @@ func (s *Service) SaveFamilyFormAnswer(ctx context.Context, req *corev1.SaveFami
 	if err != nil {
 		return nil, err
 	}
+	also := map[string]bool{}
+	for _, id := range req.GetAlsoStudentIds() {
+		if id, err = canonical(id, "also_student_ids"); err != nil {
+			return nil, err
+		}
+		also[id] = id != student
+	}
 	out := &corev1.SaveFamilyFormAnswerResponse{}
 	return out, s.run.Change(ctx, p, req.GetIdempotencyKey(), "SaveFamilyFormAnswer", out, func(tx pgx.Tx, now time.Time) error {
-		if err := people.LockStudents(ctx, tx, []string{student}); err != nil {
+		if err := people.LockStudents(ctx, tx, append(slices.Collect(maps.Keys(also)), student)); err != nil {
 			return err
 		}
-		if err := family(ctx, tx, now, p, student); err != nil {
-			return err
-		}
-		x, err := s.find(ctx, tx, now, p.UserID, student, req.GetFieldKey())
+		w, err := s.filler(ctx, tx, now, p, student, req.GetForUserId())
 		if err != nil {
 			return err
 		}
-		a := answer{id: uuid.NewV7().String(), over: x.over()}
-		if x.answer != nil {
-			a.id, a.version = x.answer.id, x.answer.version
+		x, err := s.find(ctx, tx, now, w, student, req.GetFieldKey())
+		if err != nil {
+			return err
 		}
-		if a.version != req.GetRowVersion() {
+		if x.answer != nil && x.answer.version != req.GetRowVersion() || x.answer == nil && req.GetRowVersion() != 0 {
 			return command.Stale()
 		}
-		drop := req.GetDrop()
-		if !drop {
-			if x.unreadable {
-				return command.Refused("unreadable")
-			}
-			if a.after, err = x.field.Clean(ctx, tx, now, student, req.GetValue()); err != nil {
-				return err
-			}
-			a.before, a.terms = x.value, x.field.Terms
-			if out.Outdated = req.GetSeen() != x.seen(); out.Outdated {
-				// She answered something else than what holds now: until she has seen it, her answer stands beside it (item.outdated).
-				a.over = uuid.Nil().String()
-			} else {
-				// What waits for other readers than those of now does not stand: she agrees anew.
-				drop = childdata.Equal(a.after, x.stands()) && (x.waiting == nil || !x.waiting.lapsed(x.field))
-			}
-		}
-		if drop {
-			_, err := tx.Exec(ctx, `DELETE FROM family_form_answers WHERE student_id = $1::uuid AND user_id = $2::uuid AND field_key = $3`, student, p.UserID, x.field.Key)
+		if out.RowVersion, out.Outdated, err = s.keepAnswer(ctx, tx, now, w, student, x, req.GetValue(), req.GetDrop(), req.GetSeen()); err != nil || len(also) == 0 || !x.field.Shared {
 			return err
 		}
-		sealed, err := s.seal(student, a.id, a.payload)
+		others, err := s.others(ctx, tx, now, w, student)
 		if err != nil {
 			return err
 		}
-		return tx.QueryRow(ctx, `
-			INSERT INTO family_form_answers (answer_id, student_id, user_id, field_key, payload_sealed, over, saved_at) VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, NULLIF($6, '')::uuid, $7)
-			ON CONFLICT (answer_id) DO UPDATE SET payload_sealed = EXCLUDED.payload_sealed, over = EXCLUDED.over, saved_at = EXCLUDED.saved_at,
-				row_version = family_form_answers.row_version + 1 RETURNING row_version`, a.id, student, p.UserID, x.field.Key, sealed, a.over, now).Scan(&out.RowVersion)
+		for _, id := range others {
+			if !also[id] {
+				continue
+			}
+			y, err := s.find(ctx, tx, now, w, id, req.GetFieldKey())
+			if err != nil {
+				return err
+			}
+			// What says something else at her by now is an answer of its own.
+			if y.unreadable || !childdata.Equal(y.mine(), x.mine()) {
+				continue
+			}
+			if _, _, err := s.keepAnswer(ctx, tx, now, w, id, y, req.GetValue(), req.GetDrop(), y.seen()); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
+}
+
+// keepAnswer stores what is typed for a field over the answer that stands there, or forgets it; seen is the code of the field as it was answered.
+func (s *Service) keepAnswer(ctx context.Context, tx pgx.Tx, now time.Time, w filler, student string, x item, v *corev1.ChildValue, drop bool, seen string) (version int64, outdated bool, err error) {
+	a := answer{id: uuid.NewV7().String(), over: x.over()}
+	if x.answer != nil {
+		a.id = x.answer.id
+	}
+	if !drop {
+		if x.unreadable {
+			return 0, false, command.Refused("unreadable")
+		}
+		if a.after, err = x.field.Clean(ctx, tx, now, student, v); err != nil {
+			return 0, false, err
+		}
+		a.before, a.terms = x.value, x.field.Terms
+		if outdated = seen != x.seen(); outdated {
+			// She answered something else than what holds now: until she has seen it, her answer stands beside it (item.outdated).
+			a.over = uuid.Nil().String()
+		} else {
+			// What waits for other readers than those of now does not stand: she agrees anew.
+			drop = childdata.Equal(a.after, x.stands()) && (x.waiting == nil || !x.waiting.lapsed(x.field))
+		}
+	}
+	if drop {
+		_, err := tx.Exec(ctx, `DELETE FROM family_form_answers WHERE answer_id = $1::uuid`, a.id)
+		return 0, outdated, err
+	}
+	sealed, err := s.seal(student, a.id, a.payload)
+	if err != nil {
+		return 0, outdated, err
+	}
+	return version, outdated, tx.QueryRow(ctx, `
+		INSERT INTO family_form_answers (answer_id, student_id, user_id, field_key, payload_sealed, over, saved_at, entered_by)
+		VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, NULLIF($6, '')::uuid, $7, NULLIF($8, '')::uuid)
+		ON CONFLICT (answer_id) DO UPDATE SET payload_sealed = EXCLUDED.payload_sealed, over = EXCLUDED.over, saved_at = EXCLUDED.saved_at,
+			row_version = family_form_answers.row_version + 1 RETURNING row_version`, a.id, student, w.user, x.field.Key, sealed, a.over, now, w.by).Scan(&version)
 }
 
 // ConfirmFamilyForm sends the answers to the office. See the contract in family_form.proto.
@@ -462,10 +553,11 @@ func (s *Service) ConfirmFamilyForm(ctx context.Context, req *corev1.ConfirmFami
 		if err := people.LockStudents(ctx, tx, []string{student}); err != nil {
 			return err
 		}
-		if err := family(ctx, tx, now, p, student); err != nil {
+		w, err := s.filler(ctx, tx, now, p, student, req.GetForUserId())
+		if err != nil {
 			return err
 		}
-		f, err := s.form(ctx, tx, now, p.UserID, student)
+		f, err := s.form(ctx, tx, now, w, student)
 		if err != nil {
 			return err
 		}
@@ -494,27 +586,34 @@ func (s *Service) ConfirmFamilyForm(ctx context.Context, req *corev1.ConfirmFami
 			}
 			id, owner := uuid.NewV7().String(), ""
 			if x.field.Personal {
-				owner = p.UserID
+				owner = w.user
 			}
 			sealed, err := s.seal(student, id, payload{x.value, x.answer.after, x.field.Terms})
 			if err != nil {
 				return err
 			}
 			if _, err := tx.Exec(ctx, `
-				INSERT INTO family_form_changes (change_id, student_id, field_key, owner, payload_sealed, asked_by, asked_at)
-				VALUES ($1::uuid, $2::uuid, $3, NULLIF($4, '')::uuid, $5, $6::uuid, $7)`, id, student, x.field.Key, owner, sealed, p.UserID, now); err != nil {
+				INSERT INTO family_form_changes (change_id, student_id, field_key, owner, payload_sealed, asked_by, asked_at, entered_by)
+				VALUES ($1::uuid, $2::uuid, $3, NULLIF($4, '')::uuid, $5, $6::uuid, $7, NULLIF($8, '')::uuid)`, id, student, x.field.Key, owner, sealed, w.user, now, w.by); err != nil {
 				return err
 			}
 			out.Changes++
 		}
 		// An answer to a field that the form does not show any more goes with the others.
-		if _, err := tx.Exec(ctx, `DELETE FROM family_form_answers WHERE student_id = $1::uuid AND user_id = $2::uuid`, student, p.UserID); err != nil {
+		if _, err := tx.Exec(ctx, `DELETE FROM family_form_answers WHERE student_id = $1::uuid AND user_id = $2::uuid AND entered_by IS NOT DISTINCT FROM NULLIF($3, '')::uuid`, student, w.user, w.by); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO family_form_confirmations (student_id, user_id, confirmed_at) VALUES ($1::uuid, $2::uuid, $3)`, student, p.UserID, now); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO family_form_confirmations (student_id, user_id, confirmed_at, entered_by) VALUES ($1::uuid, $2::uuid, $3, NULLIF($4, '')::uuid)`,
+			student, w.user, now, w.by); err != nil {
 			return err
 		}
-		if out.ToldNames, err = tellConfirmed(ctx, tx, now, p.UserID, student, theirs, out.Changes > 0); err != nil {
+		if w.by != "" {
+			if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.FamilyFormEntered, SubjectKind: audit.KindStudent, SubjectID: student,
+				RelatedID: w.user, Field: "family_form"}); err != nil {
+				return err
+			}
+		}
+		if out.ToldNames, err = tellConfirmed(ctx, tx, now, w, student, theirs, out.Changes > 0); err != nil {
 			return err
 		}
 		return announce(ctx, tx, now, student)
@@ -525,7 +624,7 @@ func (s *Service) ConfirmFamilyForm(ctx context.Context, req *corev1.ConfirmFami
 // invented data of a demo. It tells nobody.
 func (s *Service) Example(ctx context.Context, tx pgx.Tx, now time.Time, user, student string, answers map[string]*corev1.ChildValue, confirmed bool) error {
 	for _, key := range slices.Sorted(maps.Keys(answers)) {
-		x, err := s.find(ctx, tx, now, user, student, key)
+		x, err := s.find(ctx, tx, now, filler{user: user}, student, key)
 		if err != nil {
 			return err
 		}

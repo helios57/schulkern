@@ -1491,5 +1491,6 @@
   "audit.yearCoach.open": "Au changement de niveau, le coach est redéfini",
   "audit.yearWeeks.on": "Les demi-journées et les repas sont vérifiés chaque année",
   "audit.yearWeeks.off": "Les demi-journées et les repas ne sont pas vérifiés chaque année",
-  "audit.yearWait": "Annuler l’ouverture de l’année : {before} → {after} minutes"
+  "audit.yearWait": "Annuler l’ouverture de l’année : {before} → {after} minutes",
+  "trail.action.FAMILY_FORM_ENTERED": "Formulaire d'une famille saisi depuis le papier"
 }

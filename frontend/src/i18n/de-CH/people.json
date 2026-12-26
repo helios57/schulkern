@@ -1491,5 +1491,6 @@
   "audit.yearCoach.open": "Beim Wechsel der Stufe wird der Coach neu bestimmt",
   "audit.yearWeeks.on": "Halbtage und Mittagessen werden jedes Jahr geprüft",
   "audit.yearWeeks.off": "Halbtage und Mittagessen werden nicht jedes Jahr geprüft",
-  "audit.yearWait": "Freigabe des Schuljahres zurücknehmen: {before} → {after} Minuten"
+  "audit.yearWait": "Freigabe des Schuljahres zurücknehmen: {before} → {after} Minuten",
+  "trail.action.FAMILY_FORM_ENTERED": "Formular einer Familie vom Papier eingetragen"
 }

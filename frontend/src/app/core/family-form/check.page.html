@@ -1,0 +1,206 @@
+<header class="sk-pagehead">
+  <div>
+    <a sk-back skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/family-form/changes">{{
+      i18n.t('form.office.title')
+    }}</a>
+    <h1 class="sk-h1">{{ i18n.t('form.check.title') }}</h1>
+  </div>
+</header>
+<sk-leave />
+
+@if (failed()) {
+  <div class="sk-banner" role="alert" data-e2e="check.failed">
+    <sk-icon name="alert" />
+    <div class="sk-grow">{{ i18n.t('form.failed') }}</div>
+    <button skButton (click)="load()">{{ i18n.t('form.retry') }}</button>
+  </div>
+}
+
+@if (data(); as d) {
+  <section class="sk-card sk-vstack" data-e2e="check">
+    @for (line of head(); track $index) {
+      <p class="sk-strong sk-num sk-m0" data-e2e="check.head">{{ line }}</p>
+    }
+    @for (line of lines(); track $index) {
+      <p class="sk-sm sk-muted sk-num sk-m0" data-e2e="check.line">{{ line }}</p>
+    }
+    @if (draft(); as x) {
+      <form class="sk-form" novalidate (submit)="$event.preventDefault(); save()">
+        <sk-field [label]="i18n.t('form.check.deadline')" [help]="i18n.t('form.date.help')" [error]="deadlineError()">
+          <input
+            skInput
+            skDate
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            [readOnly]="busy()"
+            [value]="x.deadline"
+            (input)="type({ deadline: value($event) })"
+            data-e2e="check.deadline"
+          />
+        </sk-field>
+        <sk-field
+          [label]="i18n.t('form.check.remind')"
+          [help]="i18n.t('form.check.remind.help')"
+          [error]="remindError()"
+        >
+          <input
+            skInput
+            type="text"
+            autocomplete="off"
+            [readOnly]="busy()"
+            [value]="x.remind"
+            (input)="type({ remind: value($event) })"
+            data-e2e="check.remind"
+          />
+        </sk-field>
+        <sk-field [label]="i18n.t('form.check.entryDays')" [error]="entryError()">
+          <input
+            skInput
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            [readOnly]="busy()"
+            [value]="x.entry"
+            (input)="type({ entry: value($event) })"
+            data-e2e="check.entry"
+          />
+        </sk-field>
+        <p class="sk-help sk-m0">{{ i18n.t(x.check.id ? 'form.check.change.what' : 'form.check.start.what') }}</p>
+        <div class="sk-actions">
+          <button skButton [disabled]="busy()" (click)="cancel()" data-e2e="check.cancel">
+            {{ i18n.t('form.cancel') }}
+          </button>
+          <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="check.save">
+            {{ i18n.t(x.check.id ? 'form.save' : 'form.check.start') }}
+          </button>
+        </div>
+      </form>
+    } @else if (ending()) {
+      <p class="sk-m0" data-e2e="check.end.ask">{{ i18n.t('form.check.end.ask') }}</p>
+      <div class="sk-actions">
+        <button skButton [disabled]="busy()" (click)="cancel()">{{ i18n.t('form.cancel') }}</button>
+        <button skButton variant="primary" [disabled]="busy()" (click)="end()" data-e2e="check.end.yes">
+          {{ i18n.t('form.check.end') }}
+        </button>
+      </div>
+    } @else if (d.mayChange) {
+      <div class="sk-actions">
+        @if (running()) {
+          <button skButton [disabled]="busy()" (click)="askEnd()" data-e2e="check.end">
+            {{ i18n.t('form.check.end') }}
+          </button>
+        }
+        <button
+          skButton
+          [variant]="running() ? 'default' : 'primary'"
+          [disabled]="busy()"
+          (click)="edit()"
+          data-e2e="check.edit"
+        >
+          {{ i18n.t(running() ? 'form.check.change' : 'form.check.start') }}
+        </button>
+      </div>
+    }
+    <div role="status">
+      @if (done()) {
+        <p class="sk-m0" data-e2e="check.done">{{ done() }}</p>
+      }
+    </div>
+    @if (problem()) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="check.problem">{{ problem() }}</p>
+    }
+  </section>
+
+  @if (d.check) {
+    <section class="sk-vstack" aria-labelledby="ff-open">
+      <h2 class="sk-h2 sk-m0" id="ff-open">{{ i18n.t('form.open.title') }}</h2>
+      @if (open().length === 0) {
+        <div class="sk-empty" data-e2e="check.none">
+          <sk-icon name="check" />
+          <div>{{ i18n.t('form.open.none') }}</div>
+        </div>
+      } @else {
+        <sk-place-filter
+          [sites]="d.sites"
+          [levels]="d.levels"
+          [pairs]="open()"
+          [choice]="choice()"
+          (picked)="choice.set($event)"
+        />
+        <sk-people-search [search]="search" [shown]="rows().length" [of]="of()" />
+        @if (rows().length > 0) {
+          <button skButton class="sk-self-start" [disabled]="busy()" (click)="remind(all())" data-e2e="check.remindAll">
+            <sk-icon name="bell" />{{ i18n.t('form.open.remind.all', { n: rows().length }) }}
+          </button>
+        } @else if (!search.on()) {
+          <p class="sk-m0" data-e2e="check.noneHere">{{ i18n.t('form.open.none.here') }}</p>
+        }
+      }
+      <div role="status">
+        @if (told()) {
+          <p class="sk-m0" data-e2e="check.told">{{ told() }}</p>
+        }
+      </div>
+      @if (listProblem()) {
+        <p class="sk-error sk-m0" role="alert" data-e2e="check.listProblem">{{ listProblem() }}</p>
+      }
+      <ul class="sk-ff-list">
+        @for (r of rows(); track r.child.studentId) {
+          <li class="sk-card sk-vstack" data-e2e="check.child">
+            <div class="sk-ff-head">
+              <div class="sk-grow sk-min0">
+                <span class="sk-strong sk-block" data-e2e="check.child.name">{{ r.name }}</span>
+                <span class="sk-xs sk-muted sk-num sk-block" data-e2e="check.child.meta">{{ r.meta }}</span>
+                @if (r.child.entered) {
+                  <span skChip tone="accent" data-e2e="check.child.new">{{ i18n.t('form.open.new') }}</span>
+                }
+              </div>
+              @if (r.child.guardians.length > 0) {
+                <button
+                  skButton
+                  [disabled]="busy()"
+                  [attr.aria-label]="i18n.t('form.open.remind.of', { name: r.name })"
+                  (click)="remind([r.child])"
+                  data-e2e="check.child.remind"
+                >
+                  <sk-icon name="bell" />{{ i18n.t('form.open.remind') }}
+                </button>
+              }
+            </div>
+            @for (g of r.child.guardians; track g.userId) {
+              <div class="sk-ff-head" data-e2e="check.guardian">
+                <div class="sk-grow sk-min0">
+                  <span class="sk-sm sk-block" data-e2e="check.guardian.name">{{ g.name }}</span>
+                  @if (!g.signedIn) {
+                    <span class="sk-xs sk-muted sk-block" data-e2e="check.guardian.never">{{
+                      i18n.t('form.open.never')
+                    }}</span>
+                  }
+                </div>
+                <button
+                  skButton
+                  [disabled]="busy()"
+                  [attr.aria-label]="i18n.t('form.open.print.of', { name: r.name, guardian: g.name })"
+                  (click)="print(r.child, g)"
+                  data-e2e="check.guardian.print"
+                >
+                  <sk-icon name="download" />{{ i18n.t('form.open.print') }}
+                </button>
+                <a
+                  skButton
+                  [routerLink]="['/family-form/check', r.child.studentId, g.userId]"
+                  [attr.aria-label]="i18n.t('form.open.enter.of', { name: r.name, guardian: g.name })"
+                  data-e2e="check.guardian.enter"
+                  ><sk-icon name="edit" />{{ i18n.t('form.open.enter') }}</a
+                >
+              </div>
+            } @empty {
+              <p class="sk-sm sk-m0" data-e2e="check.child.nobody">{{ i18n.t('form.open.noGuardian') }}</p>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}

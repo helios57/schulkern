@@ -764,10 +764,12 @@ const (
 	ActionDiagnosesPrint Action = "health.diagnoses.print"
 )
 
-// The form of the families (FamilyFormService, slice 9B.18; REQ-CUST-GOV-074 to -076), the rows "Form of the families": ActionFamilyForm is filling it in, ◐ a
-// guardian with custody; ActionFamilyFormDecide is taking over or declining a change, ✓ the office, never for a child of its own; and "Data of a child from the
-// form": ActionChildData, ◐ a teacher who coaches or teaches the child, ✓ the office. The service decides which child and which field.
+// The form of the families (FamilyFormService, slices 9B.18 and 9B.42; REQ-CUST-GOV-074 to -076, -081, -082), the rows "Form of the families": ActionFamilyFormOwn is
+// the list of her own children, a guardian alone; ActionFamilyForm is
+// filling it in, ◐ a guardian with custody, ◐ the office for one of them, from paper; ActionFamilyFormDecide is taking over or declining a change and reminding,
+// ✓ the office, never for a child of its own; and "Data of a child from the form": ActionChildData, ◐ a teacher who coaches or teaches the child, ✓ the office. The service decides which child and which field.
 const (
+	ActionFamilyFormOwn    Action = "familyform.own"
 	ActionFamilyForm       Action = "familyform.fill"
 	ActionFamilyFormDecide Action = "familyform.decide"
 	ActionChildData        Action = "childdata.read"
@@ -1002,8 +1004,10 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&Office != 0
 	case ActionEmergencyList:
 		return s.Roles&(RoleTeacher|RoleCareStaff|Office) != 0
-	case ActionFamilyForm:
+	case ActionFamilyFormOwn:
 		return s.Roles.Has(RoleGuardian)
+	case ActionFamilyForm:
+		return s.Roles&(RoleGuardian|Office) != 0
 	case ActionFamilyFormDecide:
 		return s.Roles&Office != 0
 	case ActionChildData:

@@ -1,5 +1,5 @@
 // FamilyFormService: the form of the families (Organisatorisches): the school puts it together from blocks for each level, a guardian corrects what has
-// changed and confirms, and the office takes over each change or declines it (REQ-CUST-GOV-074 to -076; UJ-10, UJ-17). What a block holds is not kept here:
+// changed and confirms, and the office takes over each change or declines it (REQ-CUST-GOV-074 to -076, -081, -082; UJ-10, UJ-17). What a block holds is not kept here:
 // it is read and written where it stands, through the directory of the data of a child.
 syntax = "proto3";
 
@@ -31,7 +31,8 @@ service FamilyFormService {
 
   // Lists the children for whom the caller fills in the form: those she has custody of.
   rpc ListFamilyForms(ListFamilyFormsRequest) returns (ListFamilyFormsResponse);
-  // Reads the form of a child, filled in with what the school has. PERMISSION_DENIED "student" for a child she has no custody of.
+  // Reads the form of a child, filled in with what the school has. PERMISSION_DENIED "student" for a child she has no custody of. The office reads it with
+  // for_user_id to enter what a guardian with custody wrote on paper: FAILED_PRECONDITION "STEP_UP_REQUIRED". The same holds for the next two calls.
   rpc GetFamilyForm(GetFamilyFormRequest) returns (GetFamilyFormResponse);
   // Keeps an answer she has not confirmed yet, so she goes on later, on any device; the school does not see it. PERMISSION_DENIED "student"; NOT_FOUND
   // "field" for one the form does not hold; INVALID_ARGUMENT names what is wrong with the value; FAILED_PRECONDITION "unreadable"; ABORTED "stale" when
@@ -40,6 +41,19 @@ service FamilyFormService {
   // Confirms that everything is right: her answers go to the office, the other guardians with custody are told that something changes. What somebody else
   // changed since she answered is not replaced: ABORTED "stale" and the form shows it.
   rpc ConfirmFamilyForm(ConfirmFamilyFormRequest) returns (ConfirmFamilyFormResponse);
+
+  // Reads the form of a child as a sheet to fill in by hand (PDF, A4 portrait), with what the school has: for a guardian her own, for the office that of
+  // for_user_id. PERMISSION_DENIED "student"; FAILED_PRECONDITION "STEP_UP_REQUIRED" for the office.
+  rpc PrintFamilyForm(PrintFamilyFormRequest) returns (stream PrintFamilyFormResponse);
+
+  // Reads the yearly check and which families have not confirmed yet.
+  rpc GetFamilyFormCheck(GetFamilyFormCheckRequest) returns (GetFamilyFormCheckResponse);
+  // Starts the yearly check, changes its deadline or ends it. Starting asks the family of every child, and tells it. INVALID_ARGUMENT "deadline" for a day
+  // that is not after today or more than a year ahead, "remind_days", "entry_days"; FAILED_PRECONDITION "open" when one runs already; NOT_FOUND "check";
+  // ABORTED "stale".
+  rpc SaveFamilyFormCheck(SaveFamilyFormCheckRequest) returns (SaveFamilyFormCheckResponse);
+  // Reminds the families of these children by hand. Whoever has confirmed meanwhile is left out. INVALID_ARGUMENT "student_ids".
+  rpc RemindFamilyForms(RemindFamilyFormsRequest) returns (RemindFamilyFormsResponse);
 
   // Lists the children with changes that wait for the office, the oldest first, without what they say.
   rpc ListFamilyFormChanges(ListFamilyFormChangesRequest) returns (ListFamilyFormChangesResponse);
@@ -306,6 +320,10 @@ message FamilyFormState {
   int32 answers = 5;
   // How many changes wait for the office.
   int32 waiting = 6;
+  // Until when the school expects an answer; absent when none is owed.
+  schulkern.common.v1.LocalDate deadline = 7;
+  // Who of the office entered the last confirmation from paper; empty when the guardian confirmed herself.
+  string entered_by_name = 8;
 }
 
 // The children of the caller.
@@ -318,6 +336,8 @@ message ListFamilyFormsResponse {
 message GetFamilyFormRequest {
   // The child.
   string student_id = 1;
+  // The guardian for whom the office enters what she wrote on paper; empty for the caller's own form.
+  string for_user_id = 2;
 }
 
 // A field of the form as a guardian finds it.
@@ -336,6 +356,16 @@ message FamilyFormItem {
   FamilyFormDeclined declined = 6;
   // A code of what holds and waits, for her next answer.
   string seen = 7;
+  // The siblings (FamilyFormSibling) at whom this field says the same, so one answer is enough for all; empty for a field about the child alone.
+  repeated string same_for = 8;
+}
+
+// Another child of the same guardian, whose form is filled in along.
+message FamilyFormSibling {
+  // The child.
+  string student_id = 1;
+  // Her first name.
+  string first_name = 2;
 }
 
 // A change that waits for the office.
@@ -390,6 +420,10 @@ message GetFamilyFormResponse {
   repeated FamilyFormSection sections = 2;
   // A code of everything the form shows now: she confirms what she saw.
   string seen = 3;
+  // The other children the guardian fills in the form for, by first name.
+  repeated FamilyFormSibling siblings = 4;
+  // The name of the guardian the office enters for; empty for her own form.
+  string for_name = 5;
 }
 
 // Keeps an answer.
@@ -408,6 +442,10 @@ message SaveFamilyFormAnswerRequest {
   int64 row_version = 6;
   // The code of the field as she saw it. When it says something else now, the answer is kept and marked as outdated: she decides once she has seen it.
   string seen = 7;
+  // The guardian for whom the office enters what she wrote on paper; empty for the caller's own form.
+  string for_user_id = 8;
+  // The siblings for whom the answer holds too, out of same_for. One at whom the field says something else by now is left out.
+  repeated string also_student_ids = 9;
 }
 
 // The kept answer.
@@ -426,6 +464,8 @@ message ConfirmFamilyFormRequest {
   string student_id = 2;
   // The code of the form she saw.
   string seen = 3;
+  // The guardian for whom the office enters what she wrote on paper; empty for the caller's own form.
+  string for_user_id = 4;
 }
 
 // The confirmed form.
@@ -434,6 +474,141 @@ message ConfirmFamilyFormResponse {
   int32 changes = 1;
   // The names of the other guardians who are told.
   repeated string told_names = 2;
+}
+
+// Asks for the form as a sheet.
+message PrintFamilyFormRequest {
+  // The child.
+  string student_id = 1;
+  // The guardian whose form the office prints; empty for the caller's own.
+  string for_user_id = 2;
+}
+
+// A piece of the sheet.
+message PrintFamilyFormResponse {
+  // The name of the file, in the first piece.
+  string file_name = 1;
+  // The bytes.
+  bytes data = 2;
+}
+
+// The yearly check: every family looks through its form until a deadline.
+message FamilyFormCheck {
+  // Its ID (UUID); empty for a new one.
+  string id = 1;
+  // The last day.
+  schulkern.common.v1.LocalDate deadline = 2;
+  // How many days before the deadline whoever has not confirmed is reminded, 0 on the day itself; at most five, each 0 to 60.
+  repeated int32 remind_days = 3;
+  // How many days a family has whose child comes later, 1 to 90.
+  int32 entry_days = 4;
+  // When it was started.
+  google.protobuf.Timestamp started_at = 5;
+  // Who started it.
+  string started_by_name = 6;
+  // When it was ended; absent while it runs.
+  google.protobuf.Timestamp ended_at = 7;
+  // The version, for a change.
+  int64 row_version = 8;
+}
+
+// A guardian who can answer.
+message FamilyFormGuardian {
+  // Her account.
+  string user_id = 1;
+  // Her name.
+  string name = 2;
+  // She has signed in before, so she reads the notices and can answer herself.
+  bool signed_in = 3;
+}
+
+// A child whose family has not confirmed yet.
+message FamilyFormOpen {
+  // The child.
+  string student_id = 1;
+  // Her first name.
+  string first_name = 2;
+  // Her last name.
+  string last_name = 3;
+  // Her class.
+  string class_name = 4;
+  // The site of her class; empty while the school has none.
+  string site_id = 5;
+  // Her level; empty for none.
+  string level_id = 6;
+  // When the family was asked.
+  google.protobuf.Timestamp asked_at = 7;
+  // Until when.
+  schulkern.common.v1.LocalDate deadline = 8;
+  // When it was reminded last; absent for never.
+  google.protobuf.Timestamp reminded_at = 9;
+  // She came after the check had started.
+  bool entered = 10;
+  // The guardians with custody, by name.
+  repeated FamilyFormGuardian guardians = 11;
+}
+
+// A site or a level, for the filter.
+message FamilyFormPlace {
+  // Its ID.
+  string id = 1;
+  // Its name.
+  string name = 2;
+}
+
+// Asks for the yearly check.
+message GetFamilyFormCheckRequest {}
+
+// The yearly check.
+message GetFamilyFormCheckResponse {
+  // The check that runs, else the last one; absent while there never was one.
+  FamilyFormCheck check = 1;
+  // The children whose families have not confirmed yet, by last name. Those of the caller herself are missing.
+  repeated FamilyFormOpen open = 2;
+  // How many children the check that runs asks about.
+  int32 asked = 3;
+  // How many of them are confirmed.
+  int32 confirmed = 4;
+  // The sites of the children in open.
+  repeated FamilyFormPlace sites = 5;
+  // The levels of the children in open.
+  repeated FamilyFormPlace levels = 6;
+  // The caller starts, changes and ends the check.
+  bool may_change = 7;
+}
+
+// Starts, changes or ends the check.
+message SaveFamilyFormCheckRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The check: an empty ID starts one. The deadline, remind_days, entry_days and the row_version count.
+  FamilyFormCheck check = 2;
+  // Ends it: nobody is reminded for it any more, and what was asked for before holds on.
+  bool end = 3;
+}
+
+// The saved check.
+message SaveFamilyFormCheckResponse {
+  // About how many children families are asked, or told of another deadline.
+  int32 children = 1;
+  // How many guardians are told.
+  int32 guardians = 2;
+}
+
+// Reminds by hand.
+message RemindFamilyFormsRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The children, at most 1000.
+  repeated string student_ids = 2;
+}
+
+// Who was reminded.
+message RemindFamilyFormsResponse {
+  // About how many children somebody was reminded.
+  int32 children = 1;
+  // How many children have nobody who reads a notice: for them the office prints the sheet.
+  int32 unreached = 2;
 }
 
 // Asks for the children with changes.
@@ -493,6 +668,8 @@ message FamilyFormChange {
   bool lapsed = 12;
   // The secretary has given it to the school admins.
   bool passed_on = 13;
+  // Who of the office entered it from paper; empty when the guardian asked herself.
+  string entered_by_name = 14;
 }
 
 // The changes of a child.

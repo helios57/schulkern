@@ -92,6 +92,7 @@ var withoutKey = map[string]string{
 	"/schulkern.comm.v1.AnnouncementService/MarkAnnouncementRead":       ownAccount,
 	"/schulkern.comm.v1.MessageService/MarkThreadRead":                  ownAccount,
 	"/schulkern.core.v1.AdapterService/ApplyRoster":                     asks,
+	"/schulkern.core.v1.FamilyFormService/PrintFamilyForm":              "people.Asking around every read that writes the access log (familyform.logged)",
 	"/schulkern.core.v1.FeedbackService/Send":                           ownAccount,
 	"/schulkern.core.v1.OfficeCalendarService/CreatePersonCalendarFeed": asks,
 	"/schulkern.core.v1.OfficeCalendarService/RenewPersonCalendarFeed":  asks,

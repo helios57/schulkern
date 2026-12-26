@@ -11,15 +11,17 @@ import {
   ChildWeek,
   FamilyFormReaders,
   GetFamilyFormChangesResponse,
+  GetFamilyFormCheckResponse,
   GetFamilyFormResponse,
   GetFamilyFormSettingsResponse,
   SaveFamilyFormAnswerRequest,
 } from '../../../gen/schulkern/core/v1/family_form';
 import { PhoneKind } from '../../../gen/schulkern/core/v1/people';
-import { StepUp } from '../auth/step-up';
+import { StepUp, StepUpCancelled } from '../auth/step-up';
 import { I18n } from '../i18n/i18n';
 import { settingsDictionary } from '../settings/settings.i18n';
 import { FormChangesPage } from './changes.page';
+import { FormCheckPage, remindDays } from './check.page';
 import { ChildDataCard } from './data-card';
 import { FormApi } from './form.api';
 import { formDictionary } from './form.i18n';
@@ -35,13 +37,21 @@ const text = (t: string): ChildValue => ({ value: { $case: 'text', text: t } });
 const field = (key: string, kind = Kind.CHILD_FIELD_KIND_TEXT, more: Partial<ChildField> = {}) =>
   ChildField.fromPartial({ key, kind, ...more });
 
-async function render<T>(component: Type<T>, api: Record<string, unknown>, inputs: Record<string, unknown> = {}) {
+async function render<T>(
+  component: Type<T>,
+  api: Record<string, unknown>,
+  inputs: Record<string, unknown> = {},
+  more: Record<string, unknown> = {},
+) {
   const changed = signal<{ studentId: string } | null>(null);
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'leo' })) } },
-      { provide: StepUp, useValue: { run: (command: () => Promise<unknown>) => command() } },
+      {
+        provide: ActivatedRoute,
+        useValue: { paramMap: of(convertToParamMap({ id: 'leo', ...(more['params'] as object) })) },
+      },
+      { provide: StepUp, useValue: { run: more['stepUp'] ?? ((command: () => Promise<unknown>) => command()) } },
       { provide: FormApi, useValue: { changed, ...api } },
     ],
   });
@@ -603,5 +613,178 @@ describe('the data on the page of a child', () => {
     p.changed.set({ studentId: 'leo' });
     await p.settle();
     expect(p.all('childData')).toHaveLength(0);
+  });
+});
+
+describe('the form for brothers and sisters, and from paper', () => {
+  const form = (more: object = {}) =>
+    GetFamilyFormResponse.fromPartial({
+      state: { studentId: 'leo', firstName: 'Leo', deadline: { year: 2027, month: 1, day: 29 } },
+      siblings: [{ studentId: 'norah', firstName: 'Norah' }],
+      seen: 's1',
+      sections: [
+        {
+          block: { id: 'b', builtin: 'SKILLS' },
+          items: [{ field: field('form.skills'), value: text('Backen'), seen: 'v1', sameFor: ['norah'], ...more }],
+        },
+      ],
+    });
+  const saved = () =>
+    vi.fn<(r: SaveFamilyFormAnswerRequest) => Promise<unknown>>(() =>
+      Promise.resolve({ rowVersion: 1n, outdated: false }),
+    );
+
+  it('one answer holds for all of them unless she unticks it', async () => {
+    const answer = saved();
+    const p = await render(FamilyFormPage, { form: () => Promise.resolve(form()), answer });
+    expect(p.texts('form.deadline')[0]).toContain('29.01.2027');
+    await p.click('form.field.edit');
+    await p.type('form.edit.text', 'Holz');
+    await p.click('form.field.keep');
+    expect(answer.mock.lastCall![0]).toMatchObject({ alsoStudentIds: ['norah'], forUserId: '' });
+    await p.click('form.field.edit');
+    await p.type('form.edit.text', 'Metall');
+    await p.click('form.field.forAll');
+    await p.click('form.field.keep');
+    expect(answer.mock.lastCall![0]).toMatchObject({ alsoStudentIds: [] });
+  });
+
+  it('the office enters for the guardian, with its second factor', async () => {
+    const answer = saved();
+    const read = vi.fn(() => Promise.resolve(form()));
+    const stepUp = vi.fn((command: () => Promise<unknown>) => command());
+    const more = { params: { guardian: 'sandra' }, stepUp };
+    const p = await render(FamilyFormPage, { form: read, answer }, {}, more);
+    expect(read).toHaveBeenCalledWith('leo', 'sandra');
+    expect(stepUp).toHaveBeenCalledTimes(1);
+    expect(p.all('form.paper')).toHaveLength(1);
+    await p.click('form.field.edit');
+    await p.type('form.edit.text', 'Holz');
+    await p.click('form.field.keep');
+    expect(answer.mock.lastCall![0]).toMatchObject({ forUserId: 'sandra' });
+    expect(stepUp).toHaveBeenCalledTimes(2);
+  });
+
+  it('without the second factor nothing of the child is shown, and a live change does not ask again', async () => {
+    const read = vi.fn(() => Promise.resolve(form()));
+    const stepUp = vi.fn(() => Promise.reject(new StepUpCancelled()));
+    const p = await render(FamilyFormPage, { form: read }, {}, { params: { guardian: 'sandra' }, stepUp });
+    expect(p.all('form.field')).toHaveLength(0);
+    p.changed.set({ studentId: 'leo' });
+    await p.settle();
+    expect(stepUp).toHaveBeenCalledTimes(1);
+    expect(read).not.toHaveBeenCalled();
+  });
+});
+
+describe('the yearly check', () => {
+  const child = (studentId: string, lastName: string, levelId: string) => ({
+    studentId,
+    firstName: 'Mael',
+    lastName,
+    levelId,
+    className: '3./4. Klasse',
+    deadline: { year: 2027, month: 1, day: 29 },
+    guardians: [{ userId: `of-${studentId}`, name: `Sandra ${lastName}`, signedIn: false }],
+  });
+  const data = (check: object | undefined, more: object = {}) =>
+    GetFamilyFormCheckResponse.fromPartial({
+      check: check && {
+        id: 'c1',
+        deadline: { year: 2027, month: 1, day: 29 },
+        remindDays: [7, 0],
+        entryDays: 14,
+        rowVersion: 3n,
+        ...check,
+      },
+      mayChange: true,
+      asked: 3,
+      confirmed: 1,
+      open: [child('mael', 'Wyss', 'l1'), child('leo', 'Keller', 'l2')],
+      ...more,
+    });
+
+  it('days are read as she types them', () => {
+    expect(remindDays('7, 0')).toEqual([7, 0]);
+    expect(remindDays(' ')).toEqual([]);
+    expect(remindDays('7 7;1')).toEqual([7, 1]);
+    for (const wrong of ['bald', '61', '-1', '1,2,3,4,5,6']) expect(remindDays(wrong)).toBeUndefined();
+  });
+
+  it('starts one, with what the school has to know first', async () => {
+    let now = data(undefined, { open: [] });
+    const saveCheck = vi.fn<(key: string, check: object, end: boolean) => Promise<unknown>>(() => {
+      now = data({});
+      return Promise.resolve({ guardians: 5 });
+    });
+    const p = await render(FormCheckPage, { check: () => Promise.resolve(now), saveCheck });
+    expect(p.texts('check.line')[0]).toContain('Noch nie gestartet');
+    await p.click('check.edit');
+    await p.type('check.deadline', '29.01.2027');
+    await p.type('check.remind', 'bald');
+    await p.click('check.save');
+    expect(saveCheck).not.toHaveBeenCalled();
+    await p.type('check.remind', '3');
+    await p.click('check.save');
+    expect(saveCheck.mock.lastCall!.slice(1)).toEqual([
+      expect.objectContaining({ id: '', deadline: { year: 2027, month: 1, day: 29 }, remindDays: [3], entryDays: 14 }),
+      false,
+    ]);
+    expect(p.texts('check.head')).toEqual(['Frist: 29.01.2027', '1 von 3 bestätigt']);
+    expect(p.all('check.deadline')).toHaveLength(0);
+  });
+
+  it('what she typed stays when somebody else was faster, and goes over it once she has seen it', async () => {
+    let now = data({});
+    const saveCheck = vi.fn<(key: string, check: object, end: boolean) => Promise<unknown>>(() => {
+      if (saveCheck.mock.calls.length > 1) return Promise.resolve({ guardians: 0 });
+      now = data({ rowVersion: 4n });
+      return Promise.reject(refusal(GrpcStatus.ABORTED, 'stale'));
+    });
+    const p = await render(FormCheckPage, { check: () => Promise.resolve(now), saveCheck });
+    await p.click('check.edit');
+    await p.type('check.deadline', '05.02.2027');
+    await p.click('check.save');
+    expect(p.all('check.problem')).toHaveLength(1);
+    expect((p.all('check.deadline')[0] as HTMLInputElement).value).toBe('05.02.2027');
+    await p.click('check.save');
+    expect(saveCheck.mock.lastCall![1]).toMatchObject({
+      id: 'c1',
+      rowVersion: 4n,
+      deadline: { year: 2027, month: 2, day: 5 },
+    });
+  });
+
+  it('ends it only when asked twice', async () => {
+    let now = data({});
+    const saveCheck = vi.fn<(key: string, check: object, end: boolean) => Promise<unknown>>(() => {
+      now = data({ endedAt: new Date('2027-01-12T08:00:00Z') }, { open: [] });
+      return Promise.resolve({ guardians: 0 });
+    });
+    const p = await render(FormCheckPage, { check: () => Promise.resolve(now), saveCheck });
+    await p.click('check.end');
+    expect(saveCheck).not.toHaveBeenCalled();
+    await p.click('check.end.yes');
+    expect(saveCheck.mock.lastCall![2]).toBe(true);
+    expect(p.all('check.none')).toHaveLength(1);
+    expect(p.all('check.end')).toHaveLength(0);
+  });
+
+  it('reminds whom the list shows, and the same families again under the same key after a failure', async () => {
+    const remind = vi.fn<(key: string, ids: string[]) => Promise<unknown>>(() => {
+      if (remind.mock.calls.length > 1) return Promise.resolve({ children: 1, unreached: 0 });
+      return Promise.reject(new Error('offline'));
+    });
+    const p = await render(FormCheckPage, { check: () => Promise.resolve(data({}, { mayChange: false })), remind });
+    expect(p.all('check.edit')).toHaveLength(0);
+    expect(p.all('check.guardian.never')).toHaveLength(2);
+    await p.type('search', 'wyss');
+    expect(p.texts('check.child.name')).toEqual(['Mael Wyss']);
+    await p.click('check.remindAll');
+    expect(p.all('check.listProblem')).toHaveLength(1);
+    await p.click('check.remindAll');
+    expect(p.texts('check.told')).toEqual(['Erinnert für ein Kind.']);
+    expect(remind.mock.calls[0]![1]).toEqual(['mael']);
+    expect(remind.mock.calls[1]![0]).toBe(remind.mock.calls[0]![0]);
   });
 });

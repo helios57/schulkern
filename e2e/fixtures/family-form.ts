@@ -37,7 +37,7 @@ export const idOf = (office: Page, server: Server, name: string): Promise<string
   withRpc(office, server, (rpc) => childId(rpc, name));
 
 export const readForm = (rpc: RawRpc, studentId: string): Promise<GetFamilyFormResponse> =>
-  firstValueFrom(rpc.transport.request(form, form.methods.getFamilyForm, { studentId }));
+  firstValueFrom(rpc.transport.request(form, form.methods.getFamilyForm, { studentId, forUserId: '' }));
 
 /** The page's person answers these fields of a child and confirms the form. */
 export async function confirmWith(
@@ -60,6 +60,8 @@ export async function confirmWith(
           drop: false,
           seen: item.seen,
           rowVersion: 0n,
+          forUserId: '',
+          alsoStudentIds: [],
         }),
       );
     }
@@ -69,6 +71,7 @@ export async function confirmWith(
         idempotencyKey: crypto.randomUUID(),
         studentId,
         seen,
+        forUserId: '',
       }),
     );
   });

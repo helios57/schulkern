@@ -3,6 +3,7 @@
 # is missing; the codes named by a service do not count). Keep sorted.
 /schulkern.core.v1.ChoreService/ListChoreClasses
 /schulkern.core.v1.ChoreService/ListFamilyChores
+/schulkern.core.v1.FamilyFormService/GetFamilyFormCheck
 /schulkern.core.v1.FamilyFormService/GetFamilyFormSettings
 /schulkern.core.v1.FamilyFormService/ListFamilyFormChanges
 /schulkern.core.v1.FamilyFormService/ListFamilyForms

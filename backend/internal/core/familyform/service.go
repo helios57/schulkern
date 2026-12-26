@@ -75,7 +75,7 @@ func fresh(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal) e
 
 // logged runs a read that keeps in the access log what was seen, so its transaction writes and commits.
 func (s *Service) logged(ctx context.Context, what string, do func(tx pgx.Tx, now time.Time) error) error {
-	return s.run.Done(what, pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return do(tx, s.clock.Now()) }))
+	return s.run.Done(what, pgx.BeginFunc(ctx, s.pool, people.Asking(ctx, func(tx pgx.Tx) error { return do(tx, s.clock.Now()) })))
 }
 
 // canonical is an ID as the database spells it; the sealed values are bound to it.
@@ -107,7 +107,12 @@ func family(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, 
 	if !p.Roles.Has(authz.RoleGuardian) {
 		return errDenied
 	}
-	of, err := custodyOf(ctx, tx, now, p.UserID)
+	return custody(ctx, tx, now, p.UserID, student)
+}
+
+// custody refuses for a guardian without custody of the child, and for a child who has left the school.
+func custody(ctx context.Context, tx pgx.Tx, now time.Time, user, student string) error {
+	of, err := custodyOf(ctx, tx, now, user)
 	if err != nil {
 		return err
 	}
@@ -119,6 +124,31 @@ func family(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, 
 		return errDenied
 	}
 	return nil
+}
+
+// filler is who fills in a form: user is the guardian whose form it is, by the account of the office that enters it from paper, "" for herself.
+type filler struct {
+	p        session.Principal
+	user, by string
+}
+
+// filler lets a guardian fill in the form of her child, or the office that of a guardian with custody (forUser), with its second factor and never for a child
+// of its own.
+func (s *Service) filler(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student, forUser string) (filler, error) {
+	if forUser == "" {
+		return filler{p: p, user: p.UserID}, family(ctx, tx, now, p, student)
+	}
+	user, err := canonical(forUser, "for_user_id")
+	if err != nil {
+		return filler{}, err
+	}
+	if err := office(ctx, tx, now, p, student); err != nil {
+		return filler{}, err
+	}
+	if err := fresh(ctx, tx, now, p); err != nil {
+		return filler{}, err
+	}
+	return filler{p: p, user: user, by: p.UserID}, custody(ctx, tx, now, user, student)
 }
 
 // office lets the office go on for a child who is there and not one of its own (people.OwnChildren).
@@ -196,8 +226,8 @@ func wire(v *corev1.ChildValue) []byte {
 
 // row is a change that waits.
 type row struct {
-	id, student, key, asker, askerName string
-	at                                 time.Time
+	id, student, key, asker, askerName, enteredBy string
+	at                                            time.Time
 	payload
 	unreadable, passedOn bool
 }
@@ -205,15 +235,16 @@ type row struct {
 // waiting reads the changes of a child that wait, the oldest first.
 func (s *Service) waiting(ctx context.Context, tx pgx.Tx, student string) ([]row, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT c.change_id::text, c.student_id::text, c.field_key, c.asked_by::text, u.first_name || ' ' || u.last_name, c.asked_at, c.payload_sealed, c.passed_on_at IS NOT NULL
-		FROM family_form_changes c JOIN users u ON u.user_id = c.asked_by WHERE c.state = 'WAITING' AND c.student_id = $1::uuid
+		SELECT c.change_id::text, c.student_id::text, c.field_key, c.asked_by::text, u.first_name || ' ' || u.last_name, c.asked_at, c.payload_sealed, c.passed_on_at IS NOT NULL,
+		       coalesce(e.first_name || ' ' || e.last_name, '')
+		FROM family_form_changes c JOIN users u ON u.user_id = c.asked_by LEFT JOIN users e ON e.user_id = c.entered_by WHERE c.state = 'WAITING' AND c.student_id = $1::uuid
 		ORDER BY c.asked_at, c.change_id`, student)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (x row, err error) {
 		var sealed []byte
-		if err := r.Scan(&x.id, &x.student, &x.key, &x.asker, &x.askerName, &x.at, &sealed, &x.passedOn); err != nil {
+		if err := r.Scan(&x.id, &x.student, &x.key, &x.asker, &x.askerName, &x.at, &sealed, &x.passedOn, &x.enteredBy); err != nil {
 			return x, err
 		}
 		x.payload, err = s.open(x.student, x.id, sealed)
@@ -310,6 +341,7 @@ func Maintain(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 			`DELETE FROM family_form_answers WHERE saved_at < $1 OR student_id = ANY($2::uuid[])`,
 			`DELETE FROM family_form_changes WHERE decided_at < $1 OR student_id = ANY($2::uuid[])`,
 			`DELETE FROM child_field_values WHERE $1::timestamptz IS NOT NULL AND student_id = ANY($2::uuid[])`,
+			`DELETE FROM family_form_asks WHERE $1::timestamptz IS NOT NULL AND student_id = ANY($2::uuid[])`,
 			`DELETE FROM family_form_confirmations WHERE $1::timestamptz IS NOT NULL AND student_id = ANY($2::uuid[])`,
 		} {
 			if _, err := tx.Exec(ctx, sql, now.AddDate(-1, 0, 0), gone); err != nil {

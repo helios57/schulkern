@@ -1,12 +1,22 @@
 <header class="sk-pagehead">
   <div>
-    <a sk-back skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/family-form">{{
-      i18n.t('form.title')
-    }}</a>
+    <a
+      sk-back
+      skButton
+      variant="ghost"
+      class="sk-btn--flush sk-self-start"
+      [routerLink]="guardian() ? '/family-form/check' : '/family-form'"
+      >{{ i18n.t(guardian() ? 'form.check.title' : 'form.title') }}</a
+    >
     <h1 class="sk-h1" data-e2e="form.child">
       {{ name() ? i18n.t('form.title.of', { name: name() }) : i18n.t('form.title') }}
     </h1>
   </div>
+  @if (form()) {
+    <button skButton [disabled]="printing()" (click)="print()" data-e2e="form.print">
+      <sk-icon name="download" />{{ i18n.t('form.print') }}
+    </button>
+  }
 </header>
 <sk-leave />
 
@@ -14,6 +24,12 @@
   <div class="sk-empty" data-e2e="form.missing">
     <sk-icon name="lock" />
     <div>{{ i18n.t('form.missing') }}</div>
+  </div>
+} @else if (closed()) {
+  <div class="sk-empty" data-e2e="form.closed">
+    <sk-icon name="lock" />
+    <div>{{ i18n.t('form.office.closed') }}</div>
+    <button skButton (click)="load(true)" data-e2e="form.open">{{ i18n.t('form.office.open') }}</button>
   </div>
 } @else if (failed()) {
   <div class="sk-banner" role="alert" data-e2e="form.failed">
@@ -23,8 +39,21 @@
   </div>
 }
 
-@if (form()) {
-  <p class="sk-m0">{{ i18n.t('form.lead') }}</p>
+@if (printFailed()) {
+  <p class="sk-error sk-m0" role="alert" data-e2e="form.print.failed">{{ i18n.t('form.print.failed') }}</p>
+}
+@if (form(); as f) {
+  @if (guardian()) {
+    <div class="sk-banner" data-e2e="form.paper">
+      <sk-icon name="file" />
+      <div class="sk-grow">{{ i18n.t('form.paper.lead', { name: f.forName }) }}</div>
+    </div>
+  } @else {
+    <p class="sk-m0">{{ i18n.t('form.lead') }}</p>
+  }
+  @if (deadline()) {
+    <p class="sk-num sk-strong sk-m0" data-e2e="form.deadline">{{ deadline() }}</p>
+  }
   <p class="sk-sm sk-muted sk-num sk-m0" data-e2e="form.confirmed">{{ confirmed() }}</p>
   @for (s of sections(); track s.id) {
     <section class="sk-card sk-vstack" [attr.aria-labelledby]="`ff-${s.id}`" data-e2e="form.block">
@@ -48,6 +77,18 @@
                 [error]="errors()[x.key] || undefined"
                 [disabled]="saving() === x.key"
               />
+              @if (x.also) {
+                <label class="sk-check">
+                  <input
+                    type="checkbox"
+                    [checked]="d.forAll"
+                    [disabled]="saving() === x.key"
+                    (change)="type(x.key, { forAll: !d.forAll })"
+                    data-e2e="form.field.forAll"
+                  />
+                  <span>{{ i18n.t('form.forAll', { names: x.same }) }}</span>
+                </label>
+              }
               <div class="sk-actions">
                 <button skButton [disabled]="saving() === x.key" (click)="close(x.key)" data-e2e="form.field.cancel">
                   {{ i18n.t('form.cancel') }}
@@ -185,7 +226,7 @@
     @if (!done() || answers() > 0) {
       <p class="sk-m0" data-e2e="form.confirm.summary">{{ summary() }}</p>
     }
-    <p class="sk-help sk-m0">{{ i18n.t('form.confirm.what') }}</p>
+    <p class="sk-help sk-m0">{{ i18n.t(guardian() ? 'form.paper.what' : 'form.confirm.what') }}</p>
     <button
       skButton
       variant="primary"
@@ -194,7 +235,7 @@
       (click)="confirm()"
       data-e2e="form.confirm.send"
     >
-      <sk-icon name="check" />{{ i18n.t('form.confirm') }}
+      <sk-icon name="check" />{{ i18n.t(guardian() ? 'form.paper.confirm' : 'form.confirm') }}
     </button>
     <div role="status">
       @if (done()) {

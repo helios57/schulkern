@@ -26,7 +26,7 @@ func (s PhoneListService) ChildData(ctx context.Context, tx pgx.Tx) ([]childdata
 	}
 	return []childdata.Field{{Key: "comm.phones", Block: "PHONES", Kind: corev1.ChildFieldKind_CHILD_FIELD_KIND_PHONES, Protection: corev1.ChildFieldProtection_CHILD_FIELD_PROTECTION_PLAIN,
 		// Whom the list is for: the text that a guardian agrees to says it.
-		Options: []*corev1.ChildFieldOption{{Builtin: r.phonePer}}, Terms: r.phoneTerms(), ReadBy: childdata.ByOffice,
+		Options: []*corev1.ChildFieldOption{{Builtin: r.phonePer}}, Terms: r.phoneTerms(), Shared: true, ReadBy: childdata.ByOffice,
 		Read: func(ctx context.Context, tx pgx.Tx, now time.Time, _, student string) (*corev1.ChildValue, error) {
 			list, err := shownPhones(ctx, tx, now, student)
 			if err != nil || len(list) == 0 {

@@ -28,6 +28,12 @@ const (
 	KindPassedOn = Category + ".passed"
 	// KindOther tells the other guardians with custody that one of them asked for changes.
 	KindOther = Category + ".other"
+	// KindEntered tells the guardians with custody that the office entered the form of one of them from paper.
+	KindEntered = Category + ".entered"
+	// KindDue asks the family to look through the form until Params.Until, KindEntry a family whose child is new; KindReminder reminds it.
+	KindDue      = Category + ".due"
+	KindEntry    = Category + ".entry"
+	KindReminder = Category + ".reminder"
 	// KindTaken tells the guardians that the office has decided about everything.
 	KindTaken = Category + ".taken"
 	// KindDeclined tells them that the office declined a change.
@@ -43,7 +49,8 @@ const hasLeft = "left"
 func Register(notices *notify.Registry, topics *notify.Topics) {
 	topics.Register(Category, i18n.NoticeTopicFamilyForm)
 	for kind, key := range map[string]i18n.Key{KindAsked: i18n.NoticeFamilyFormAsked, KindPassedOn: i18n.NoticeFamilyFormPassedOn, KindOther: i18n.NoticeFamilyFormOther, KindTaken: i18n.NoticeFamilyFormTaken, KindClosed: i18n.NoticeFamilyFormClosed,
-		KindDeclined: i18n.NoticeFamilyFormDeclined} {
+		KindDeclined: i18n.NoticeFamilyFormDeclined, KindEntered: i18n.NoticeFamilyFormEntered, KindDue: i18n.NoticeFamilyFormDue, KindEntry: i18n.NoticeFamilyFormEntry,
+		KindReminder: i18n.NoticeFamilyFormReminder} {
 		notify.RegisterTopic(kind, i18n.NoticeTopicFamilyForm)
 		var view authz.Role
 		desk := kind == KindAsked || kind == KindPassedOn
@@ -51,7 +58,7 @@ func Register(notices *notify.Registry, topics *notify.Topics) {
 			view = authz.Office
 		}
 		notices.Register(kind, notify.Renderer{AboutStudent: true, MessageInText: true, View: view, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			text := i18n.T(l, key, map[string]string{"student": v.Student.Name()})
+			text := i18n.T(l, key, map[string]string{"student": v.Student.Name(), "date": v.Params.Until})
 			if v.Params.Message != "" {
 				text += " " + i18n.T(l, i18n.NoticeFamilyFormReason, map[string]string{"reason": v.Params.Message})
 			}
@@ -103,18 +110,21 @@ func active(ctx context.Context, tx pgx.Tx, now time.Time, student string, role 
 }
 
 // tellConfirmed tells the office that changes wait, and the other guardians with custody when something changes that they read too. It returns the names of
-// those who read it now: an account that never signed in holds the notice for later.
-func tellConfirmed(ctx context.Context, tx pgx.Tx, now time.Time, actor, student string, theirs, office bool) ([]string, error) {
+// those who read it now: an account that never signed in holds the notice for later. What the office entered from paper all of them hear, also whose paper it was.
+func tellConfirmed(ctx context.Context, tx pgx.Tx, now time.Time, w filler, student string, theirs, office bool) ([]string, error) {
 	if office {
 		who, err := deciders(ctx, tx, now, student)
 		if err != nil {
 			return nil, err
 		}
-		if _, err := tell(ctx, tx, now, actor, student, KindAsked, notify.Params{}, who...); err != nil {
+		if _, err := tell(ctx, tx, now, w.p.UserID, student, KindAsked, notify.Params{}, who...); err != nil {
 			return nil, err
 		}
 	}
-	if !theirs {
+	kind := KindOther
+	if w.by != "" {
+		kind = KindEntered
+	} else if !theirs {
 		return nil, nil
 	}
 	others, err := custodians(ctx, tx, now, student)
@@ -125,7 +135,7 @@ func tellConfirmed(ctx context.Context, tx pgx.Tx, now time.Time, actor, student
 	for _, g := range others {
 		ids = append(ids, g.UserID)
 	}
-	told, err := tell(ctx, tx, now, actor, student, KindOther, notify.Params{}, ids...)
+	told, err := tell(ctx, tx, now, w.p.UserID, student, kind, notify.Params{}, ids...)
 	if err != nil {
 		return nil, err
 	}

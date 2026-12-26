@@ -114,6 +114,7 @@ var visitorSettings = [][2]string{
 	{"family_form_options", `INSERT INTO family_form_options (field_id, name, place) SELECT field_id, 'Antwort', 1 FROM family_form_fields WHERE name = 'Frage'`},
 	{"family_form_levels", `INSERT INTO family_form_levels (level_id) SELECT level_id FROM school_levels LIMIT 1`},
 	{"family_form_level_blocks", `INSERT INTO family_form_level_blocks (level_id, block_id, place) SELECT level_id, block_id, 1 FROM family_form_levels, family_form_blocks WHERE title = 'Block der Besucher'`},
+	{"family_form_checks", `INSERT INTO family_form_checks (deadline, remind_days, entry_days, started_at) VALUES ('2027-01-29', '{3}', 30, now())`},
 	{"student_documents", `INSERT INTO student_documents (document_id, student_id, shelf, info_sealed, file_sha256, content_type, size_bytes, by_family, uploaded_at)
 		SELECT uuidv7(), student_id, 'DIAGNOSES', decode(repeat('01', 40), 'hex'), repeat('0', 64), 'application/pdf', 1, true, now() FROM students LIMIT 1`},
 	{"week_plan_levels", `INSERT INTO week_plan_levels (level_id, enabled, areas) SELECT level_id, true, '{Turnen}' FROM school_levels

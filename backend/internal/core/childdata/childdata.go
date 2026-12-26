@@ -66,6 +66,8 @@ type Field struct {
 	Terms string
 	// Dated: a change holds from a day on. Personal: it is about the guardian who reads it, not about the child.
 	Dated, Personal bool
+	// Shared: it often says the same for brothers and sisters, so a guardian may answer it for all of them at once.
+	Shared bool
 	// ReadBy says whether somebody of the staff reads it of the child; it is never asked about a child of her own. A guardian with custody reads every field.
 	ReadBy func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string) (bool, error)
 	// Read returns what holds, nil for nothing; ErrUnreadable. reader is the guardian whom a personal field is about.

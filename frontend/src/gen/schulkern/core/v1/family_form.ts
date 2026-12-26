@@ -17,7 +17,7 @@ export const protobufFileName = "schulkern/core/v1/family_form.proto";
 
 /**
  * FamilyFormService: the form of the families (Organisatorisches): the school puts it together from blocks for each level, a guardian corrects what has
- * changed and confirms, and the office takes over each change or declines it (REQ-CUST-GOV-074 to -076; UJ-10, UJ-17). What a block holds is not kept here:
+ * changed and confirms, and the office takes over each change or declines it (REQ-CUST-GOV-074 to -076, -081, -082; UJ-10, UJ-17). What a block holds is not kept here:
  * it is read and written where it stands, through the directory of the data of a child.
  */
 
@@ -440,6 +440,12 @@ export interface FamilyFormState {
   answers: number;
   /** How many changes wait for the office. */
   waiting: number;
+  /** Until when the school expects an answer; absent when none is owed. */
+  deadline:
+    | LocalDate
+    | undefined;
+  /** Who of the office entered the last confirmation from paper; empty when the guardian confirmed herself. */
+  enteredByName: string;
 }
 
 /** The children of the caller. */
@@ -452,6 +458,8 @@ export interface ListFamilyFormsResponse {
 export interface GetFamilyFormRequest {
   /** The child. */
   studentId: string;
+  /** The guardian for whom the office enters what she wrote on paper; empty for the caller's own form. */
+  forUserId: string;
 }
 
 /** A field of the form as a guardian finds it. */
@@ -480,6 +488,16 @@ export interface FamilyFormItem {
     | undefined;
   /** A code of what holds and waits, for her next answer. */
   seen: string;
+  /** The siblings (FamilyFormSibling) at whom this field says the same, so one answer is enough for all; empty for a field about the child alone. */
+  sameFor: string[];
+}
+
+/** Another child of the same guardian, whose form is filled in along. */
+export interface FamilyFormSibling {
+  /** The child. */
+  studentId: string;
+  /** Her first name. */
+  firstName: string;
 }
 
 /** A change that waits for the office. */
@@ -544,6 +562,10 @@ export interface GetFamilyFormResponse {
   sections: FamilyFormSection[];
   /** A code of everything the form shows now: she confirms what she saw. */
   seen: string;
+  /** The other children the guardian fills in the form for, by first name. */
+  siblings: FamilyFormSibling[];
+  /** The name of the guardian the office enters for; empty for her own form. */
+  forName: string;
 }
 
 /** Keeps an answer. */
@@ -564,6 +586,10 @@ export interface SaveFamilyFormAnswerRequest {
   rowVersion: bigint;
   /** The code of the field as she saw it. When it says something else now, the answer is kept and marked as outdated: she decides once she has seen it. */
   seen: string;
+  /** The guardian for whom the office enters what she wrote on paper; empty for the caller's own form. */
+  forUserId: string;
+  /** The siblings for whom the answer holds too, out of same_for. One at whom the field says something else by now is left out. */
+  alsoStudentIds: string[];
 }
 
 /** The kept answer. */
@@ -582,6 +608,8 @@ export interface ConfirmFamilyFormRequest {
   studentId: string;
   /** The code of the form she saw. */
   seen: string;
+  /** The guardian for whom the office enters what she wrote on paper; empty for the caller's own form. */
+  forUserId: string;
 }
 
 /** The confirmed form. */
@@ -590,6 +618,158 @@ export interface ConfirmFamilyFormResponse {
   changes: number;
   /** The names of the other guardians who are told. */
   toldNames: string[];
+}
+
+/** Asks for the form as a sheet. */
+export interface PrintFamilyFormRequest {
+  /** The child. */
+  studentId: string;
+  /** The guardian whose form the office prints; empty for the caller's own. */
+  forUserId: string;
+}
+
+/** A piece of the sheet. */
+export interface PrintFamilyFormResponse {
+  /** The name of the file, in the first piece. */
+  fileName: string;
+  /** The bytes. */
+  data: Uint8Array;
+}
+
+/** The yearly check: every family looks through its form until a deadline. */
+export interface FamilyFormCheck {
+  /** Its ID (UUID); empty for a new one. */
+  id: string;
+  /** The last day. */
+  deadline:
+    | LocalDate
+    | undefined;
+  /** How many days before the deadline whoever has not confirmed is reminded, 0 on the day itself; at most five, each 0 to 60. */
+  remindDays: number[];
+  /** How many days a family has whose child comes later, 1 to 90. */
+  entryDays: number;
+  /** When it was started. */
+  startedAt:
+    | Date
+    | undefined;
+  /** Who started it. */
+  startedByName: string;
+  /** When it was ended; absent while it runs. */
+  endedAt:
+    | Date
+    | undefined;
+  /** The version, for a change. */
+  rowVersion: bigint;
+}
+
+/** A guardian who can answer. */
+export interface FamilyFormGuardian {
+  /** Her account. */
+  userId: string;
+  /** Her name. */
+  name: string;
+  /** She has signed in before, so she reads the notices and can answer herself. */
+  signedIn: boolean;
+}
+
+/** A child whose family has not confirmed yet. */
+export interface FamilyFormOpen {
+  /** The child. */
+  studentId: string;
+  /** Her first name. */
+  firstName: string;
+  /** Her last name. */
+  lastName: string;
+  /** Her class. */
+  className: string;
+  /** The site of her class; empty while the school has none. */
+  siteId: string;
+  /** Her level; empty for none. */
+  levelId: string;
+  /** When the family was asked. */
+  askedAt:
+    | Date
+    | undefined;
+  /** Until when. */
+  deadline:
+    | LocalDate
+    | undefined;
+  /** When it was reminded last; absent for never. */
+  remindedAt:
+    | Date
+    | undefined;
+  /** She came after the check had started. */
+  entered: boolean;
+  /** The guardians with custody, by name. */
+  guardians: FamilyFormGuardian[];
+}
+
+/** A site or a level, for the filter. */
+export interface FamilyFormPlace {
+  /** Its ID. */
+  id: string;
+  /** Its name. */
+  name: string;
+}
+
+/** Asks for the yearly check. */
+export interface GetFamilyFormCheckRequest {
+}
+
+/** The yearly check. */
+export interface GetFamilyFormCheckResponse {
+  /** The check that runs, else the last one; absent while there never was one. */
+  check:
+    | FamilyFormCheck
+    | undefined;
+  /** The children whose families have not confirmed yet, by last name. Those of the caller herself are missing. */
+  open: FamilyFormOpen[];
+  /** How many children the check that runs asks about. */
+  asked: number;
+  /** How many of them are confirmed. */
+  confirmed: number;
+  /** The sites of the children in open. */
+  sites: FamilyFormPlace[];
+  /** The levels of the children in open. */
+  levels: FamilyFormPlace[];
+  /** The caller starts, changes and ends the check. */
+  mayChange: boolean;
+}
+
+/** Starts, changes or ends the check. */
+export interface SaveFamilyFormCheckRequest {
+  /** A UUID that makes the command repeatable. */
+  idempotencyKey: string;
+  /** The check: an empty ID starts one. The deadline, remind_days, entry_days and the row_version count. */
+  check:
+    | FamilyFormCheck
+    | undefined;
+  /** Ends it: nobody is reminded for it any more, and what was asked for before holds on. */
+  end: boolean;
+}
+
+/** The saved check. */
+export interface SaveFamilyFormCheckResponse {
+  /** About how many children families are asked, or told of another deadline. */
+  children: number;
+  /** How many guardians are told. */
+  guardians: number;
+}
+
+/** Reminds by hand. */
+export interface RemindFamilyFormsRequest {
+  /** A UUID that makes the command repeatable. */
+  idempotencyKey: string;
+  /** The children, at most 1000. */
+  studentIds: string[];
+}
+
+/** Who was reminded. */
+export interface RemindFamilyFormsResponse {
+  /** About how many children somebody was reminded. */
+  children: number;
+  /** How many children have nobody who reads a notice: for them the office prints the sheet. */
+  unreached: number;
 }
 
 /** Asks for the children with changes. */
@@ -658,6 +838,8 @@ export interface FamilyFormChange {
   lapsed: boolean;
   /** The secretary has given it to the school admins. */
   passedOn: boolean;
+  /** Who of the office entered it from paper; empty when the guardian asked herself. */
+  enteredByName: string;
 }
 
 /** The changes of a child. */
@@ -2779,7 +2961,16 @@ export const ListFamilyFormsRequest: MessageFns<ListFamilyFormsRequest> = {
 };
 
 function createBaseFamilyFormState(): FamilyFormState {
-  return { studentId: "", firstName: "", confirmedAt: undefined, confirmedByName: "", answers: 0, waiting: 0 };
+  return {
+    studentId: "",
+    firstName: "",
+    confirmedAt: undefined,
+    confirmedByName: "",
+    answers: 0,
+    waiting: 0,
+    deadline: undefined,
+    enteredByName: "",
+  };
 }
 
 export const FamilyFormState: MessageFns<FamilyFormState> = {
@@ -2801,6 +2992,12 @@ export const FamilyFormState: MessageFns<FamilyFormState> = {
     }
     if (message.waiting !== 0) {
       writer.uint32(48).int32(message.waiting);
+    }
+    if (message.deadline !== undefined) {
+      LocalDate.encode(message.deadline, writer.uint32(58).fork()).join();
+    }
+    if (message.enteredByName !== "") {
+      writer.uint32(66).string(message.enteredByName);
     }
     return writer;
   },
@@ -2866,6 +3063,22 @@ export const FamilyFormState: MessageFns<FamilyFormState> = {
             message.waiting = reader.int32();
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.deadline = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.enteredByName = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2902,6 +3115,12 @@ export const FamilyFormState: MessageFns<FamilyFormState> = {
         : "",
       answers: isSet(object.answers) ? globalThis.Number(object.answers) : 0,
       waiting: isSet(object.waiting) ? globalThis.Number(object.waiting) : 0,
+      deadline: isSet(object.deadline) ? LocalDate.fromJSON(object.deadline) : undefined,
+      enteredByName: isSet(object.enteredByName)
+        ? globalThis.String(object.enteredByName)
+        : isSet(object.entered_by_name)
+        ? globalThis.String(object.entered_by_name)
+        : "",
     };
   },
 
@@ -2925,6 +3144,12 @@ export const FamilyFormState: MessageFns<FamilyFormState> = {
     if (message.waiting !== 0) {
       obj.waiting = Math.round(message.waiting);
     }
+    if (message.deadline !== undefined) {
+      obj.deadline = LocalDate.toJSON(message.deadline);
+    }
+    if (message.enteredByName !== "") {
+      obj.enteredByName = message.enteredByName;
+    }
     return obj;
   },
 
@@ -2939,6 +3164,10 @@ export const FamilyFormState: MessageFns<FamilyFormState> = {
     message.confirmedByName = object.confirmedByName ?? "";
     message.answers = object.answers ?? 0;
     message.waiting = object.waiting ?? 0;
+    message.deadline = (object.deadline !== undefined && object.deadline !== null)
+      ? LocalDate.fromPartial(object.deadline)
+      : undefined;
+    message.enteredByName = object.enteredByName ?? "";
     return message;
   },
 };
@@ -3013,13 +3242,16 @@ export const ListFamilyFormsResponse: MessageFns<ListFamilyFormsResponse> = {
 };
 
 function createBaseGetFamilyFormRequest(): GetFamilyFormRequest {
-  return { studentId: "" };
+  return { studentId: "", forUserId: "" };
 }
 
 export const GetFamilyFormRequest: MessageFns<GetFamilyFormRequest> = {
   encode(message: GetFamilyFormRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.studentId !== "") {
       writer.uint32(10).string(message.studentId);
+    }
+    if (message.forUserId !== "") {
+      writer.uint32(18).string(message.forUserId);
     }
     return writer;
   },
@@ -3045,6 +3277,14 @@ export const GetFamilyFormRequest: MessageFns<GetFamilyFormRequest> = {
             message.studentId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.forUserId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3064,6 +3304,11 @@ export const GetFamilyFormRequest: MessageFns<GetFamilyFormRequest> = {
         : isSet(object.student_id)
         ? globalThis.String(object.student_id)
         : "",
+      forUserId: isSet(object.forUserId)
+        ? globalThis.String(object.forUserId)
+        : isSet(object.for_user_id)
+        ? globalThis.String(object.for_user_id)
+        : "",
     };
   },
 
@@ -3071,6 +3316,9 @@ export const GetFamilyFormRequest: MessageFns<GetFamilyFormRequest> = {
     const obj: any = {};
     if (message.studentId !== "") {
       obj.studentId = message.studentId;
+    }
+    if (message.forUserId !== "") {
+      obj.forUserId = message.forUserId;
     }
     return obj;
   },
@@ -3081,6 +3329,7 @@ export const GetFamilyFormRequest: MessageFns<GetFamilyFormRequest> = {
   fromPartial(object: DeepPartial<GetFamilyFormRequest>): GetFamilyFormRequest {
     const message = createBaseGetFamilyFormRequest();
     message.studentId = object.studentId ?? "";
+    message.forUserId = object.forUserId ?? "";
     return message;
   },
 };
@@ -3094,6 +3343,7 @@ function createBaseFamilyFormItem(): FamilyFormItem {
     answer: undefined,
     declined: undefined,
     seen: "",
+    sameFor: [],
   };
 }
 
@@ -3119,6 +3369,9 @@ export const FamilyFormItem: MessageFns<FamilyFormItem> = {
     }
     if (message.seen !== "") {
       writer.uint32(58).string(message.seen);
+    }
+    for (const v of message.sameFor) {
+      writer.uint32(66).string(v!);
     }
     return writer;
   },
@@ -3192,6 +3445,14 @@ export const FamilyFormItem: MessageFns<FamilyFormItem> = {
             message.seen = reader.string();
             continue;
           }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.sameFor.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3213,6 +3474,11 @@ export const FamilyFormItem: MessageFns<FamilyFormItem> = {
       answer: isSet(object.answer) ? FamilyFormAnswer.fromJSON(object.answer) : undefined,
       declined: isSet(object.declined) ? FamilyFormDeclined.fromJSON(object.declined) : undefined,
       seen: isSet(object.seen) ? globalThis.String(object.seen) : "",
+      sameFor: globalThis.Array.isArray(object?.sameFor)
+        ? object.sameFor.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.same_for)
+        ? object.same_for.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -3239,6 +3505,9 @@ export const FamilyFormItem: MessageFns<FamilyFormItem> = {
     if (message.seen !== "") {
       obj.seen = message.seen;
     }
+    if (message.sameFor?.length) {
+      obj.sameFor = message.sameFor;
+    }
     return obj;
   },
 
@@ -3264,6 +3533,100 @@ export const FamilyFormItem: MessageFns<FamilyFormItem> = {
       ? FamilyFormDeclined.fromPartial(object.declined)
       : undefined;
     message.seen = object.seen ?? "";
+    message.sameFor = object.sameFor?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseFamilyFormSibling(): FamilyFormSibling {
+  return { studentId: "", firstName: "" };
+}
+
+export const FamilyFormSibling: MessageFns<FamilyFormSibling> = {
+  encode(message: FamilyFormSibling, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.firstName !== "") {
+      writer.uint32(18).string(message.firstName);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FamilyFormSibling {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseFamilyFormSibling();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.firstName = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): FamilyFormSibling {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      firstName: isSet(object.firstName)
+        ? globalThis.String(object.firstName)
+        : isSet(object.first_name)
+        ? globalThis.String(object.first_name)
+        : "",
+    };
+  },
+
+  toJSON(message: FamilyFormSibling): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.firstName !== "") {
+      obj.firstName = message.firstName;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<FamilyFormSibling>): FamilyFormSibling {
+    return FamilyFormSibling.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<FamilyFormSibling>): FamilyFormSibling {
+    const message = createBaseFamilyFormSibling();
+    message.studentId = object.studentId ?? "";
+    message.firstName = object.firstName ?? "";
     return message;
   },
 };
@@ -3728,7 +4091,7 @@ export const FamilyFormSection: MessageFns<FamilyFormSection> = {
 };
 
 function createBaseGetFamilyFormResponse(): GetFamilyFormResponse {
-  return { state: undefined, sections: [], seen: "" };
+  return { state: undefined, sections: [], seen: "", siblings: [], forName: "" };
 }
 
 export const GetFamilyFormResponse: MessageFns<GetFamilyFormResponse> = {
@@ -3741,6 +4104,12 @@ export const GetFamilyFormResponse: MessageFns<GetFamilyFormResponse> = {
     }
     if (message.seen !== "") {
       writer.uint32(26).string(message.seen);
+    }
+    for (const v of message.siblings) {
+      FamilyFormSibling.encode(v!, writer.uint32(34).fork()).join();
+    }
+    if (message.forName !== "") {
+      writer.uint32(42).string(message.forName);
     }
     return writer;
   },
@@ -3782,6 +4151,22 @@ export const GetFamilyFormResponse: MessageFns<GetFamilyFormResponse> = {
             message.seen = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.siblings.push(FamilyFormSibling.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.forName = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3801,6 +4186,14 @@ export const GetFamilyFormResponse: MessageFns<GetFamilyFormResponse> = {
         ? object.sections.map((e: any) => FamilyFormSection.fromJSON(e))
         : [],
       seen: isSet(object.seen) ? globalThis.String(object.seen) : "",
+      siblings: globalThis.Array.isArray(object?.siblings)
+        ? object.siblings.map((e: any) => FamilyFormSibling.fromJSON(e))
+        : [],
+      forName: isSet(object.forName)
+        ? globalThis.String(object.forName)
+        : isSet(object.for_name)
+        ? globalThis.String(object.for_name)
+        : "",
     };
   },
 
@@ -3815,6 +4208,12 @@ export const GetFamilyFormResponse: MessageFns<GetFamilyFormResponse> = {
     if (message.seen !== "") {
       obj.seen = message.seen;
     }
+    if (message.siblings?.length) {
+      obj.siblings = message.siblings.map((e) => FamilyFormSibling.toJSON(e));
+    }
+    if (message.forName !== "") {
+      obj.forName = message.forName;
+    }
     return obj;
   },
 
@@ -3828,12 +4227,24 @@ export const GetFamilyFormResponse: MessageFns<GetFamilyFormResponse> = {
       : undefined;
     message.sections = object.sections?.map((e) => FamilyFormSection.fromPartial(e)) || [];
     message.seen = object.seen ?? "";
+    message.siblings = object.siblings?.map((e) => FamilyFormSibling.fromPartial(e)) || [];
+    message.forName = object.forName ?? "";
     return message;
   },
 };
 
 function createBaseSaveFamilyFormAnswerRequest(): SaveFamilyFormAnswerRequest {
-  return { idempotencyKey: "", studentId: "", fieldKey: "", value: undefined, drop: false, rowVersion: 0n, seen: "" };
+  return {
+    idempotencyKey: "",
+    studentId: "",
+    fieldKey: "",
+    value: undefined,
+    drop: false,
+    rowVersion: 0n,
+    seen: "",
+    forUserId: "",
+    alsoStudentIds: [],
+  };
 }
 
 export const SaveFamilyFormAnswerRequest: MessageFns<SaveFamilyFormAnswerRequest> = {
@@ -3861,6 +4272,12 @@ export const SaveFamilyFormAnswerRequest: MessageFns<SaveFamilyFormAnswerRequest
     }
     if (message.seen !== "") {
       writer.uint32(58).string(message.seen);
+    }
+    if (message.forUserId !== "") {
+      writer.uint32(66).string(message.forUserId);
+    }
+    for (const v of message.alsoStudentIds) {
+      writer.uint32(74).string(v!);
     }
     return writer;
   },
@@ -3934,6 +4351,22 @@ export const SaveFamilyFormAnswerRequest: MessageFns<SaveFamilyFormAnswerRequest
             message.seen = reader.string();
             continue;
           }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.forUserId = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.alsoStudentIds.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3971,6 +4404,16 @@ export const SaveFamilyFormAnswerRequest: MessageFns<SaveFamilyFormAnswerRequest
         ? BigInt(object.row_version)
         : 0n,
       seen: isSet(object.seen) ? globalThis.String(object.seen) : "",
+      forUserId: isSet(object.forUserId)
+        ? globalThis.String(object.forUserId)
+        : isSet(object.for_user_id)
+        ? globalThis.String(object.for_user_id)
+        : "",
+      alsoStudentIds: globalThis.Array.isArray(object?.alsoStudentIds)
+        ? object.alsoStudentIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.also_student_ids)
+        ? object.also_student_ids.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -3997,6 +4440,12 @@ export const SaveFamilyFormAnswerRequest: MessageFns<SaveFamilyFormAnswerRequest
     if (message.seen !== "") {
       obj.seen = message.seen;
     }
+    if (message.forUserId !== "") {
+      obj.forUserId = message.forUserId;
+    }
+    if (message.alsoStudentIds?.length) {
+      obj.alsoStudentIds = message.alsoStudentIds;
+    }
     return obj;
   },
 
@@ -4016,6 +4465,8 @@ export const SaveFamilyFormAnswerRequest: MessageFns<SaveFamilyFormAnswerRequest
       ? BigInt(object.rowVersion)
       : 0n;
     message.seen = object.seen ?? "";
+    message.forUserId = object.forUserId ?? "";
+    message.alsoStudentIds = object.alsoStudentIds?.map((e) => e) || [];
     return message;
   },
 };
@@ -4115,7 +4566,7 @@ export const SaveFamilyFormAnswerResponse: MessageFns<SaveFamilyFormAnswerRespon
 };
 
 function createBaseConfirmFamilyFormRequest(): ConfirmFamilyFormRequest {
-  return { idempotencyKey: "", studentId: "", seen: "" };
+  return { idempotencyKey: "", studentId: "", seen: "", forUserId: "" };
 }
 
 export const ConfirmFamilyFormRequest: MessageFns<ConfirmFamilyFormRequest> = {
@@ -4128,6 +4579,9 @@ export const ConfirmFamilyFormRequest: MessageFns<ConfirmFamilyFormRequest> = {
     }
     if (message.seen !== "") {
       writer.uint32(26).string(message.seen);
+    }
+    if (message.forUserId !== "") {
+      writer.uint32(34).string(message.forUserId);
     }
     return writer;
   },
@@ -4169,6 +4623,14 @@ export const ConfirmFamilyFormRequest: MessageFns<ConfirmFamilyFormRequest> = {
             message.seen = reader.string();
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.forUserId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4194,6 +4656,11 @@ export const ConfirmFamilyFormRequest: MessageFns<ConfirmFamilyFormRequest> = {
         ? globalThis.String(object.student_id)
         : "",
       seen: isSet(object.seen) ? globalThis.String(object.seen) : "",
+      forUserId: isSet(object.forUserId)
+        ? globalThis.String(object.forUserId)
+        : isSet(object.for_user_id)
+        ? globalThis.String(object.for_user_id)
+        : "",
     };
   },
 
@@ -4208,6 +4675,9 @@ export const ConfirmFamilyFormRequest: MessageFns<ConfirmFamilyFormRequest> = {
     if (message.seen !== "") {
       obj.seen = message.seen;
     }
+    if (message.forUserId !== "") {
+      obj.forUserId = message.forUserId;
+    }
     return obj;
   },
 
@@ -4219,6 +4689,7 @@ export const ConfirmFamilyFormRequest: MessageFns<ConfirmFamilyFormRequest> = {
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.studentId = object.studentId ?? "";
     message.seen = object.seen ?? "";
+    message.forUserId = object.forUserId ?? "";
     return message;
   },
 };
@@ -4308,6 +4779,1489 @@ export const ConfirmFamilyFormResponse: MessageFns<ConfirmFamilyFormResponse> = 
     const message = createBaseConfirmFamilyFormResponse();
     message.changes = object.changes ?? 0;
     message.toldNames = object.toldNames?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBasePrintFamilyFormRequest(): PrintFamilyFormRequest {
+  return { studentId: "", forUserId: "" };
+}
+
+export const PrintFamilyFormRequest: MessageFns<PrintFamilyFormRequest> = {
+  encode(message: PrintFamilyFormRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.forUserId !== "") {
+      writer.uint32(18).string(message.forUserId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PrintFamilyFormRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePrintFamilyFormRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.forUserId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PrintFamilyFormRequest {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      forUserId: isSet(object.forUserId)
+        ? globalThis.String(object.forUserId)
+        : isSet(object.for_user_id)
+        ? globalThis.String(object.for_user_id)
+        : "",
+    };
+  },
+
+  toJSON(message: PrintFamilyFormRequest): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.forUserId !== "") {
+      obj.forUserId = message.forUserId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<PrintFamilyFormRequest>): PrintFamilyFormRequest {
+    return PrintFamilyFormRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<PrintFamilyFormRequest>): PrintFamilyFormRequest {
+    const message = createBasePrintFamilyFormRequest();
+    message.studentId = object.studentId ?? "";
+    message.forUserId = object.forUserId ?? "";
+    return message;
+  },
+};
+
+function createBasePrintFamilyFormResponse(): PrintFamilyFormResponse {
+  return { fileName: "", data: new Uint8Array(0) };
+}
+
+export const PrintFamilyFormResponse: MessageFns<PrintFamilyFormResponse> = {
+  encode(message: PrintFamilyFormResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.fileName !== "") {
+      writer.uint32(10).string(message.fileName);
+    }
+    if (message.data.length !== 0) {
+      writer.uint32(18).bytes(message.data);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PrintFamilyFormResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePrintFamilyFormResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.fileName = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.data = reader.bytes();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PrintFamilyFormResponse {
+    return {
+      fileName: isSet(object.fileName)
+        ? globalThis.String(object.fileName)
+        : isSet(object.file_name)
+        ? globalThis.String(object.file_name)
+        : "",
+      data: isSet(object.data) ? bytesFromBase64(object.data) : new Uint8Array(0),
+    };
+  },
+
+  toJSON(message: PrintFamilyFormResponse): unknown {
+    const obj: any = {};
+    if (message.fileName !== "") {
+      obj.fileName = message.fileName;
+    }
+    if (message.data.length !== 0) {
+      obj.data = base64FromBytes(message.data);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<PrintFamilyFormResponse>): PrintFamilyFormResponse {
+    return PrintFamilyFormResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<PrintFamilyFormResponse>): PrintFamilyFormResponse {
+    const message = createBasePrintFamilyFormResponse();
+    message.fileName = object.fileName ?? "";
+    message.data = object.data ?? new Uint8Array(0);
+    return message;
+  },
+};
+
+function createBaseFamilyFormCheck(): FamilyFormCheck {
+  return {
+    id: "",
+    deadline: undefined,
+    remindDays: [],
+    entryDays: 0,
+    startedAt: undefined,
+    startedByName: "",
+    endedAt: undefined,
+    rowVersion: 0n,
+  };
+}
+
+export const FamilyFormCheck: MessageFns<FamilyFormCheck> = {
+  encode(message: FamilyFormCheck, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.deadline !== undefined) {
+      LocalDate.encode(message.deadline, writer.uint32(18).fork()).join();
+    }
+    if (message.remindDays.length !== 0) {
+      writer.uint32(26).fork();
+      for (const v of message.remindDays) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    if (message.entryDays !== 0) {
+      writer.uint32(32).int32(message.entryDays);
+    }
+    if (message.startedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.startedAt), writer.uint32(42).fork()).join();
+    }
+    if (message.startedByName !== "") {
+      writer.uint32(50).string(message.startedByName);
+    }
+    if (message.endedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.endedAt), writer.uint32(58).fork()).join();
+    }
+    if (message.rowVersion !== 0n) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(64).int64(message.rowVersion);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FamilyFormCheck {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseFamilyFormCheck();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.deadline = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag === 24) {
+              message.remindDays.push(reader.int32());
+
+              continue;
+            }
+
+            if (tag === 26) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.remindDays.push(reader.int32());
+              }
+
+              continue;
+            }
+
+            break;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.entryDays = reader.int32();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.startedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.startedByName = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.endedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): FamilyFormCheck {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      deadline: isSet(object.deadline) ? LocalDate.fromJSON(object.deadline) : undefined,
+      remindDays: globalThis.Array.isArray(object?.remindDays)
+        ? object.remindDays.map((e: any) => globalThis.Number(e))
+        : globalThis.Array.isArray(object?.remind_days)
+        ? object.remind_days.map((e: any) => globalThis.Number(e))
+        : [],
+      entryDays: isSet(object.entryDays)
+        ? globalThis.Number(object.entryDays)
+        : isSet(object.entry_days)
+        ? globalThis.Number(object.entry_days)
+        : 0,
+      startedAt: isSet(object.startedAt)
+        ? fromJsonTimestamp(object.startedAt)
+        : isSet(object.started_at)
+        ? fromJsonTimestamp(object.started_at)
+        : undefined,
+      startedByName: isSet(object.startedByName)
+        ? globalThis.String(object.startedByName)
+        : isSet(object.started_by_name)
+        ? globalThis.String(object.started_by_name)
+        : "",
+      endedAt: isSet(object.endedAt)
+        ? fromJsonTimestamp(object.endedAt)
+        : isSet(object.ended_at)
+        ? fromJsonTimestamp(object.ended_at)
+        : undefined,
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : 0n,
+    };
+  },
+
+  toJSON(message: FamilyFormCheck): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.deadline !== undefined) {
+      obj.deadline = LocalDate.toJSON(message.deadline);
+    }
+    if (message.remindDays?.length) {
+      obj.remindDays = message.remindDays.map((e) => Math.round(e));
+    }
+    if (message.entryDays !== 0) {
+      obj.entryDays = Math.round(message.entryDays);
+    }
+    if (message.startedAt !== undefined) {
+      obj.startedAt = message.startedAt.toISOString();
+    }
+    if (message.startedByName !== "") {
+      obj.startedByName = message.startedByName;
+    }
+    if (message.endedAt !== undefined) {
+      obj.endedAt = message.endedAt.toISOString();
+    }
+    if (message.rowVersion !== 0n) {
+      obj.rowVersion = message.rowVersion.toString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<FamilyFormCheck>): FamilyFormCheck {
+    return FamilyFormCheck.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<FamilyFormCheck>): FamilyFormCheck {
+    const message = createBaseFamilyFormCheck();
+    message.id = object.id ?? "";
+    message.deadline = (object.deadline !== undefined && object.deadline !== null)
+      ? LocalDate.fromPartial(object.deadline)
+      : undefined;
+    message.remindDays = object.remindDays?.map((e) => e) || [];
+    message.entryDays = object.entryDays ?? 0;
+    message.startedAt = object.startedAt ?? undefined;
+    message.startedByName = object.startedByName ?? "";
+    message.endedAt = object.endedAt ?? undefined;
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : 0n;
+    return message;
+  },
+};
+
+function createBaseFamilyFormGuardian(): FamilyFormGuardian {
+  return { userId: "", name: "", signedIn: false };
+}
+
+export const FamilyFormGuardian: MessageFns<FamilyFormGuardian> = {
+  encode(message: FamilyFormGuardian, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.signedIn !== false) {
+      writer.uint32(24).bool(message.signedIn);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FamilyFormGuardian {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseFamilyFormGuardian();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.signedIn = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): FamilyFormGuardian {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      signedIn: isSet(object.signedIn)
+        ? globalThis.Boolean(object.signedIn)
+        : isSet(object.signed_in)
+        ? globalThis.Boolean(object.signed_in)
+        : false,
+    };
+  },
+
+  toJSON(message: FamilyFormGuardian): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.signedIn !== false) {
+      obj.signedIn = message.signedIn;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<FamilyFormGuardian>): FamilyFormGuardian {
+    return FamilyFormGuardian.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<FamilyFormGuardian>): FamilyFormGuardian {
+    const message = createBaseFamilyFormGuardian();
+    message.userId = object.userId ?? "";
+    message.name = object.name ?? "";
+    message.signedIn = object.signedIn ?? false;
+    return message;
+  },
+};
+
+function createBaseFamilyFormOpen(): FamilyFormOpen {
+  return {
+    studentId: "",
+    firstName: "",
+    lastName: "",
+    className: "",
+    siteId: "",
+    levelId: "",
+    askedAt: undefined,
+    deadline: undefined,
+    remindedAt: undefined,
+    entered: false,
+    guardians: [],
+  };
+}
+
+export const FamilyFormOpen: MessageFns<FamilyFormOpen> = {
+  encode(message: FamilyFormOpen, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.firstName !== "") {
+      writer.uint32(18).string(message.firstName);
+    }
+    if (message.lastName !== "") {
+      writer.uint32(26).string(message.lastName);
+    }
+    if (message.className !== "") {
+      writer.uint32(34).string(message.className);
+    }
+    if (message.siteId !== "") {
+      writer.uint32(42).string(message.siteId);
+    }
+    if (message.levelId !== "") {
+      writer.uint32(50).string(message.levelId);
+    }
+    if (message.askedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.askedAt), writer.uint32(58).fork()).join();
+    }
+    if (message.deadline !== undefined) {
+      LocalDate.encode(message.deadline, writer.uint32(66).fork()).join();
+    }
+    if (message.remindedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.remindedAt), writer.uint32(74).fork()).join();
+    }
+    if (message.entered !== false) {
+      writer.uint32(80).bool(message.entered);
+    }
+    for (const v of message.guardians) {
+      FamilyFormGuardian.encode(v!, writer.uint32(90).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FamilyFormOpen {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseFamilyFormOpen();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.firstName = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.lastName = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.className = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.siteId = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.levelId = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.askedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.deadline = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.remindedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.entered = reader.bool();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.guardians.push(FamilyFormGuardian.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): FamilyFormOpen {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      firstName: isSet(object.firstName)
+        ? globalThis.String(object.firstName)
+        : isSet(object.first_name)
+        ? globalThis.String(object.first_name)
+        : "",
+      lastName: isSet(object.lastName)
+        ? globalThis.String(object.lastName)
+        : isSet(object.last_name)
+        ? globalThis.String(object.last_name)
+        : "",
+      className: isSet(object.className)
+        ? globalThis.String(object.className)
+        : isSet(object.class_name)
+        ? globalThis.String(object.class_name)
+        : "",
+      siteId: isSet(object.siteId)
+        ? globalThis.String(object.siteId)
+        : isSet(object.site_id)
+        ? globalThis.String(object.site_id)
+        : "",
+      levelId: isSet(object.levelId)
+        ? globalThis.String(object.levelId)
+        : isSet(object.level_id)
+        ? globalThis.String(object.level_id)
+        : "",
+      askedAt: isSet(object.askedAt)
+        ? fromJsonTimestamp(object.askedAt)
+        : isSet(object.asked_at)
+        ? fromJsonTimestamp(object.asked_at)
+        : undefined,
+      deadline: isSet(object.deadline) ? LocalDate.fromJSON(object.deadline) : undefined,
+      remindedAt: isSet(object.remindedAt)
+        ? fromJsonTimestamp(object.remindedAt)
+        : isSet(object.reminded_at)
+        ? fromJsonTimestamp(object.reminded_at)
+        : undefined,
+      entered: isSet(object.entered) ? globalThis.Boolean(object.entered) : false,
+      guardians: globalThis.Array.isArray(object?.guardians)
+        ? object.guardians.map((e: any) => FamilyFormGuardian.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: FamilyFormOpen): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.firstName !== "") {
+      obj.firstName = message.firstName;
+    }
+    if (message.lastName !== "") {
+      obj.lastName = message.lastName;
+    }
+    if (message.className !== "") {
+      obj.className = message.className;
+    }
+    if (message.siteId !== "") {
+      obj.siteId = message.siteId;
+    }
+    if (message.levelId !== "") {
+      obj.levelId = message.levelId;
+    }
+    if (message.askedAt !== undefined) {
+      obj.askedAt = message.askedAt.toISOString();
+    }
+    if (message.deadline !== undefined) {
+      obj.deadline = LocalDate.toJSON(message.deadline);
+    }
+    if (message.remindedAt !== undefined) {
+      obj.remindedAt = message.remindedAt.toISOString();
+    }
+    if (message.entered !== false) {
+      obj.entered = message.entered;
+    }
+    if (message.guardians?.length) {
+      obj.guardians = message.guardians.map((e) => FamilyFormGuardian.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<FamilyFormOpen>): FamilyFormOpen {
+    return FamilyFormOpen.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<FamilyFormOpen>): FamilyFormOpen {
+    const message = createBaseFamilyFormOpen();
+    message.studentId = object.studentId ?? "";
+    message.firstName = object.firstName ?? "";
+    message.lastName = object.lastName ?? "";
+    message.className = object.className ?? "";
+    message.siteId = object.siteId ?? "";
+    message.levelId = object.levelId ?? "";
+    message.askedAt = object.askedAt ?? undefined;
+    message.deadline = (object.deadline !== undefined && object.deadline !== null)
+      ? LocalDate.fromPartial(object.deadline)
+      : undefined;
+    message.remindedAt = object.remindedAt ?? undefined;
+    message.entered = object.entered ?? false;
+    message.guardians = object.guardians?.map((e) => FamilyFormGuardian.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseFamilyFormPlace(): FamilyFormPlace {
+  return { id: "", name: "" };
+}
+
+export const FamilyFormPlace: MessageFns<FamilyFormPlace> = {
+  encode(message: FamilyFormPlace, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FamilyFormPlace {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseFamilyFormPlace();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): FamilyFormPlace {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+    };
+  },
+
+  toJSON(message: FamilyFormPlace): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<FamilyFormPlace>): FamilyFormPlace {
+    return FamilyFormPlace.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<FamilyFormPlace>): FamilyFormPlace {
+    const message = createBaseFamilyFormPlace();
+    message.id = object.id ?? "";
+    message.name = object.name ?? "";
+    return message;
+  },
+};
+
+function createBaseGetFamilyFormCheckRequest(): GetFamilyFormCheckRequest {
+  return {};
+}
+
+export const GetFamilyFormCheckRequest: MessageFns<GetFamilyFormCheckRequest> = {
+  encode(_: GetFamilyFormCheckRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetFamilyFormCheckRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetFamilyFormCheckRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): GetFamilyFormCheckRequest {
+    return {};
+  },
+
+  toJSON(_: GetFamilyFormCheckRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetFamilyFormCheckRequest>): GetFamilyFormCheckRequest {
+    return GetFamilyFormCheckRequest.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<GetFamilyFormCheckRequest>): GetFamilyFormCheckRequest {
+    const message = createBaseGetFamilyFormCheckRequest();
+    return message;
+  },
+};
+
+function createBaseGetFamilyFormCheckResponse(): GetFamilyFormCheckResponse {
+  return { check: undefined, open: [], asked: 0, confirmed: 0, sites: [], levels: [], mayChange: false };
+}
+
+export const GetFamilyFormCheckResponse: MessageFns<GetFamilyFormCheckResponse> = {
+  encode(message: GetFamilyFormCheckResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.check !== undefined) {
+      FamilyFormCheck.encode(message.check, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.open) {
+      FamilyFormOpen.encode(v!, writer.uint32(18).fork()).join();
+    }
+    if (message.asked !== 0) {
+      writer.uint32(24).int32(message.asked);
+    }
+    if (message.confirmed !== 0) {
+      writer.uint32(32).int32(message.confirmed);
+    }
+    for (const v of message.sites) {
+      FamilyFormPlace.encode(v!, writer.uint32(42).fork()).join();
+    }
+    for (const v of message.levels) {
+      FamilyFormPlace.encode(v!, writer.uint32(50).fork()).join();
+    }
+    if (message.mayChange !== false) {
+      writer.uint32(56).bool(message.mayChange);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetFamilyFormCheckResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetFamilyFormCheckResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.check = FamilyFormCheck.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.open.push(FamilyFormOpen.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.asked = reader.int32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.confirmed = reader.int32();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.sites.push(FamilyFormPlace.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.levels.push(FamilyFormPlace.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.mayChange = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetFamilyFormCheckResponse {
+    return {
+      check: isSet(object.check) ? FamilyFormCheck.fromJSON(object.check) : undefined,
+      open: globalThis.Array.isArray(object?.open) ? object.open.map((e: any) => FamilyFormOpen.fromJSON(e)) : [],
+      asked: isSet(object.asked) ? globalThis.Number(object.asked) : 0,
+      confirmed: isSet(object.confirmed) ? globalThis.Number(object.confirmed) : 0,
+      sites: globalThis.Array.isArray(object?.sites) ? object.sites.map((e: any) => FamilyFormPlace.fromJSON(e)) : [],
+      levels: globalThis.Array.isArray(object?.levels)
+        ? object.levels.map((e: any) => FamilyFormPlace.fromJSON(e))
+        : [],
+      mayChange: isSet(object.mayChange)
+        ? globalThis.Boolean(object.mayChange)
+        : isSet(object.may_change)
+        ? globalThis.Boolean(object.may_change)
+        : false,
+    };
+  },
+
+  toJSON(message: GetFamilyFormCheckResponse): unknown {
+    const obj: any = {};
+    if (message.check !== undefined) {
+      obj.check = FamilyFormCheck.toJSON(message.check);
+    }
+    if (message.open?.length) {
+      obj.open = message.open.map((e) => FamilyFormOpen.toJSON(e));
+    }
+    if (message.asked !== 0) {
+      obj.asked = Math.round(message.asked);
+    }
+    if (message.confirmed !== 0) {
+      obj.confirmed = Math.round(message.confirmed);
+    }
+    if (message.sites?.length) {
+      obj.sites = message.sites.map((e) => FamilyFormPlace.toJSON(e));
+    }
+    if (message.levels?.length) {
+      obj.levels = message.levels.map((e) => FamilyFormPlace.toJSON(e));
+    }
+    if (message.mayChange !== false) {
+      obj.mayChange = message.mayChange;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetFamilyFormCheckResponse>): GetFamilyFormCheckResponse {
+    return GetFamilyFormCheckResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetFamilyFormCheckResponse>): GetFamilyFormCheckResponse {
+    const message = createBaseGetFamilyFormCheckResponse();
+    message.check = (object.check !== undefined && object.check !== null)
+      ? FamilyFormCheck.fromPartial(object.check)
+      : undefined;
+    message.open = object.open?.map((e) => FamilyFormOpen.fromPartial(e)) || [];
+    message.asked = object.asked ?? 0;
+    message.confirmed = object.confirmed ?? 0;
+    message.sites = object.sites?.map((e) => FamilyFormPlace.fromPartial(e)) || [];
+    message.levels = object.levels?.map((e) => FamilyFormPlace.fromPartial(e)) || [];
+    message.mayChange = object.mayChange ?? false;
+    return message;
+  },
+};
+
+function createBaseSaveFamilyFormCheckRequest(): SaveFamilyFormCheckRequest {
+  return { idempotencyKey: "", check: undefined, end: false };
+}
+
+export const SaveFamilyFormCheckRequest: MessageFns<SaveFamilyFormCheckRequest> = {
+  encode(message: SaveFamilyFormCheckRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.check !== undefined) {
+      FamilyFormCheck.encode(message.check, writer.uint32(18).fork()).join();
+    }
+    if (message.end !== false) {
+      writer.uint32(24).bool(message.end);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveFamilyFormCheckRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveFamilyFormCheckRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.check = FamilyFormCheck.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.end = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveFamilyFormCheckRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      check: isSet(object.check) ? FamilyFormCheck.fromJSON(object.check) : undefined,
+      end: isSet(object.end) ? globalThis.Boolean(object.end) : false,
+    };
+  },
+
+  toJSON(message: SaveFamilyFormCheckRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.check !== undefined) {
+      obj.check = FamilyFormCheck.toJSON(message.check);
+    }
+    if (message.end !== false) {
+      obj.end = message.end;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveFamilyFormCheckRequest>): SaveFamilyFormCheckRequest {
+    return SaveFamilyFormCheckRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveFamilyFormCheckRequest>): SaveFamilyFormCheckRequest {
+    const message = createBaseSaveFamilyFormCheckRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.check = (object.check !== undefined && object.check !== null)
+      ? FamilyFormCheck.fromPartial(object.check)
+      : undefined;
+    message.end = object.end ?? false;
+    return message;
+  },
+};
+
+function createBaseSaveFamilyFormCheckResponse(): SaveFamilyFormCheckResponse {
+  return { children: 0, guardians: 0 };
+}
+
+export const SaveFamilyFormCheckResponse: MessageFns<SaveFamilyFormCheckResponse> = {
+  encode(message: SaveFamilyFormCheckResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.children !== 0) {
+      writer.uint32(8).int32(message.children);
+    }
+    if (message.guardians !== 0) {
+      writer.uint32(16).int32(message.guardians);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveFamilyFormCheckResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveFamilyFormCheckResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.children = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.guardians = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveFamilyFormCheckResponse {
+    return {
+      children: isSet(object.children) ? globalThis.Number(object.children) : 0,
+      guardians: isSet(object.guardians) ? globalThis.Number(object.guardians) : 0,
+    };
+  },
+
+  toJSON(message: SaveFamilyFormCheckResponse): unknown {
+    const obj: any = {};
+    if (message.children !== 0) {
+      obj.children = Math.round(message.children);
+    }
+    if (message.guardians !== 0) {
+      obj.guardians = Math.round(message.guardians);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveFamilyFormCheckResponse>): SaveFamilyFormCheckResponse {
+    return SaveFamilyFormCheckResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveFamilyFormCheckResponse>): SaveFamilyFormCheckResponse {
+    const message = createBaseSaveFamilyFormCheckResponse();
+    message.children = object.children ?? 0;
+    message.guardians = object.guardians ?? 0;
+    return message;
+  },
+};
+
+function createBaseRemindFamilyFormsRequest(): RemindFamilyFormsRequest {
+  return { idempotencyKey: "", studentIds: [] };
+}
+
+export const RemindFamilyFormsRequest: MessageFns<RemindFamilyFormsRequest> = {
+  encode(message: RemindFamilyFormsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    for (const v of message.studentIds) {
+      writer.uint32(18).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RemindFamilyFormsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRemindFamilyFormsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentIds.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RemindFamilyFormsRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      studentIds: globalThis.Array.isArray(object?.studentIds)
+        ? object.studentIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.student_ids)
+        ? object.student_ids.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: RemindFamilyFormsRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.studentIds?.length) {
+      obj.studentIds = message.studentIds;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RemindFamilyFormsRequest>): RemindFamilyFormsRequest {
+    return RemindFamilyFormsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RemindFamilyFormsRequest>): RemindFamilyFormsRequest {
+    const message = createBaseRemindFamilyFormsRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.studentIds = object.studentIds?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseRemindFamilyFormsResponse(): RemindFamilyFormsResponse {
+  return { children: 0, unreached: 0 };
+}
+
+export const RemindFamilyFormsResponse: MessageFns<RemindFamilyFormsResponse> = {
+  encode(message: RemindFamilyFormsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.children !== 0) {
+      writer.uint32(8).int32(message.children);
+    }
+    if (message.unreached !== 0) {
+      writer.uint32(16).int32(message.unreached);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RemindFamilyFormsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRemindFamilyFormsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.children = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.unreached = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RemindFamilyFormsResponse {
+    return {
+      children: isSet(object.children) ? globalThis.Number(object.children) : 0,
+      unreached: isSet(object.unreached) ? globalThis.Number(object.unreached) : 0,
+    };
+  },
+
+  toJSON(message: RemindFamilyFormsResponse): unknown {
+    const obj: any = {};
+    if (message.children !== 0) {
+      obj.children = Math.round(message.children);
+    }
+    if (message.unreached !== 0) {
+      obj.unreached = Math.round(message.unreached);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RemindFamilyFormsResponse>): RemindFamilyFormsResponse {
+    return RemindFamilyFormsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RemindFamilyFormsResponse>): RemindFamilyFormsResponse {
+    const message = createBaseRemindFamilyFormsResponse();
+    message.children = object.children ?? 0;
+    message.unreached = object.unreached ?? 0;
     return message;
   },
 };
@@ -4664,6 +6618,7 @@ function createBaseFamilyFormChange(): FamilyFormChange {
     blockTitle: "",
     lapsed: false,
     passedOn: false,
+    enteredByName: "",
   };
 }
 
@@ -4707,6 +6662,9 @@ export const FamilyFormChange: MessageFns<FamilyFormChange> = {
     }
     if (message.passedOn !== false) {
       writer.uint32(104).bool(message.passedOn);
+    }
+    if (message.enteredByName !== "") {
+      writer.uint32(114).string(message.enteredByName);
     }
     return writer;
   },
@@ -4828,6 +6786,14 @@ export const FamilyFormChange: MessageFns<FamilyFormChange> = {
             message.passedOn = reader.bool();
             continue;
           }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.enteredByName = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4871,6 +6837,11 @@ export const FamilyFormChange: MessageFns<FamilyFormChange> = {
         : isSet(object.passed_on)
         ? globalThis.Boolean(object.passed_on)
         : false,
+      enteredByName: isSet(object.enteredByName)
+        ? globalThis.String(object.enteredByName)
+        : isSet(object.entered_by_name)
+        ? globalThis.String(object.entered_by_name)
+        : "",
     };
   },
 
@@ -4915,6 +6886,9 @@ export const FamilyFormChange: MessageFns<FamilyFormChange> = {
     if (message.passedOn !== false) {
       obj.passedOn = message.passedOn;
     }
+    if (message.enteredByName !== "") {
+      obj.enteredByName = message.enteredByName;
+    }
     return obj;
   },
 
@@ -4942,6 +6916,7 @@ export const FamilyFormChange: MessageFns<FamilyFormChange> = {
     message.blockTitle = object.blockTitle ?? "";
     message.lapsed = object.lapsed ?? false;
     message.passedOn = object.passedOn ?? false;
+    message.enteredByName = object.enteredByName ?? "";
     return message;
   },
 };
@@ -5739,7 +7714,10 @@ export const FamilyFormServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** Reads the form of a child, filled in with what the school has. PERMISSION_DENIED "student" for a child she has no custody of. */
+    /**
+     * Reads the form of a child, filled in with what the school has. PERMISSION_DENIED "student" for a child she has no custody of. The office reads it with
+     * for_user_id to enter what a guardian with custody wrote on paper: FAILED_PRECONDITION "STEP_UP_REQUIRED". The same holds for the next two calls.
+     */
     getFamilyForm: {
       name: "GetFamilyForm",
       requestType: GetFamilyFormRequest as typeof GetFamilyFormRequest,
@@ -5770,6 +7748,49 @@ export const FamilyFormServiceDefinition = {
       requestType: ConfirmFamilyFormRequest as typeof ConfirmFamilyFormRequest,
       requestStream: false,
       responseType: ConfirmFamilyFormResponse as typeof ConfirmFamilyFormResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Reads the form of a child as a sheet to fill in by hand (PDF, A4 portrait), with what the school has: for a guardian her own, for the office that of
+     * for_user_id. PERMISSION_DENIED "student"; FAILED_PRECONDITION "STEP_UP_REQUIRED" for the office.
+     */
+    printFamilyForm: {
+      name: "PrintFamilyForm",
+      requestType: PrintFamilyFormRequest as typeof PrintFamilyFormRequest,
+      requestStream: false,
+      responseType: PrintFamilyFormResponse as typeof PrintFamilyFormResponse,
+      responseStream: true,
+      options: {},
+    },
+    /** Reads the yearly check and which families have not confirmed yet. */
+    getFamilyFormCheck: {
+      name: "GetFamilyFormCheck",
+      requestType: GetFamilyFormCheckRequest as typeof GetFamilyFormCheckRequest,
+      requestStream: false,
+      responseType: GetFamilyFormCheckResponse as typeof GetFamilyFormCheckResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Starts the yearly check, changes its deadline or ends it. Starting asks the family of every child, and tells it. INVALID_ARGUMENT "deadline" for a day
+     * that is not after today or more than a year ahead, "remind_days", "entry_days"; FAILED_PRECONDITION "open" when one runs already; NOT_FOUND "check";
+     * ABORTED "stale".
+     */
+    saveFamilyFormCheck: {
+      name: "SaveFamilyFormCheck",
+      requestType: SaveFamilyFormCheckRequest as typeof SaveFamilyFormCheckRequest,
+      requestStream: false,
+      responseType: SaveFamilyFormCheckResponse as typeof SaveFamilyFormCheckResponse,
+      responseStream: false,
+      options: {},
+    },
+    /** Reminds the families of these children by hand. Whoever has confirmed meanwhile is left out. INVALID_ARGUMENT "student_ids". */
+    remindFamilyForms: {
+      name: "RemindFamilyForms",
+      requestType: RemindFamilyFormsRequest as typeof RemindFamilyFormsRequest,
+      requestStream: false,
+      responseType: RemindFamilyFormsResponse as typeof RemindFamilyFormsResponse,
       responseStream: false,
       options: {},
     },
@@ -5817,6 +7838,23 @@ export const FamilyFormServiceDefinition = {
     },
   },
 } as const;
+
+function bytesFromBase64(b64: string): Uint8Array {
+  const bin = globalThis.atob(b64);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; ++i) {
+    arr[i] = bin.charCodeAt(i);
+  }
+  return arr;
+}
+
+function base64FromBytes(arr: Uint8Array): string {
+  const bin: string[] = [];
+  arr.forEach((byte) => {
+    bin.push(globalThis.String.fromCharCode(byte));
+  });
+  return globalThis.btoa(bin.join(""));
+}
 
 type Builtin = Date | Function | Uint8Array | string | number | boolean | bigint | undefined;
 

@@ -58,9 +58,9 @@ func Core(keys *crypto.Keys, hooks *people.Hooks, changed func(ctx context.Conte
 			}},
 		codesField("core.nationalities", codes, office, ByOffice, keys, true),
 		codesField("core.languages", codes, plain, Teachers(hooks), keys, false),
-		{Key: "core.own_contact", Block: BlockOwnContact, Kind: corev1.ChildFieldKind_CHILD_FIELD_KIND_OWN_CONTACT, Protection: office, Personal: true, ReadBy: nobody,
+		{Key: "core.own_contact", Block: BlockOwnContact, Kind: corev1.ChildFieldKind_CHILD_FIELD_KIND_OWN_CONTACT, Protection: office, Personal: true, Shared: true, ReadBy: nobody,
 			Read: readOwn, Check: checkOwn, Take: takeOwn},
-		{Key: "core.contacts", Block: BlockContacts, Kind: corev1.ChildFieldKind_CHILD_FIELD_KIND_CONTACTS, Protection: plain, Choices: contactRoles, ReadBy: Teachers(hooks),
+		{Key: "core.contacts", Block: BlockContacts, Kind: corev1.ChildFieldKind_CHILD_FIELD_KIND_CONTACTS, Protection: plain, Shared: true, Choices: contactRoles, ReadBy: Teachers(hooks),
 			Read: readContacts, Check: checkContacts, Take: takeContacts},
 	}
 	for i := range fields {
@@ -153,7 +153,7 @@ func codesField(key string, kind corev1.ChildFieldKind, protection corev1.ChildF
 	if countries {
 		column, one = "more_nationalities", "nationality"
 	}
-	return Field{Key: key, Block: BlockPersonal, Kind: kind, Protection: protection, ReadBy: readBy,
+	return Field{Key: key, Block: BlockPersonal, Kind: kind, Shared: true, Protection: protection, ReadBy: readBy,
 		Read: func(ctx context.Context, tx pgx.Tx, _ time.Time, _, student string) (*corev1.ChildValue, error) {
 			var first string
 			var more, list []string

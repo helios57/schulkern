@@ -216,9 +216,13 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.FamilyFormService/SaveFamilyFormBlock":    schoolAdmin,
 	"/schulkern.core.v1.FamilyFormService/RemoveFamilyFormBlock":  schoolAdmin,
 	"/schulkern.core.v1.FamilyFormService/ListFamilyForms":        guardianOnly,
-	"/schulkern.core.v1.FamilyFormService/GetFamilyForm":          guardianOnly,
-	"/schulkern.core.v1.FamilyFormService/SaveFamilyFormAnswer":   guardianOnly,
-	"/schulkern.core.v1.FamilyFormService/ConfirmFamilyForm":      guardianOnly,
+	"/schulkern.core.v1.FamilyFormService/GetFamilyForm":          formFillers,
+	"/schulkern.core.v1.FamilyFormService/SaveFamilyFormAnswer":   formFillers,
+	"/schulkern.core.v1.FamilyFormService/ConfirmFamilyForm":      formFillers,
+	"/schulkern.core.v1.FamilyFormService/PrintFamilyForm":        formFillers,
+	"/schulkern.core.v1.FamilyFormService/GetFamilyFormCheck":     office,
+	"/schulkern.core.v1.FamilyFormService/SaveFamilyFormCheck":    schoolAdmin,
+	"/schulkern.core.v1.FamilyFormService/RemindFamilyForms":      office,
 	"/schulkern.core.v1.FamilyFormService/ListFamilyFormChanges":  office,
 	"/schulkern.core.v1.FamilyFormService/GetFamilyFormChanges":   office,
 	"/schulkern.core.v1.FamilyFormService/DecideFamilyFormChange": office,
@@ -1083,6 +1087,12 @@ var pickupReaders = map[string]bool{
 var familyChecks = map[string]bool{
 	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
 	"UP-07": false, "UP-08": true, "UP-09": true, "UP-10": false, "UP-12": false,
+}
+
+// formFillers fill in the form of the families: a guardian her own, the office that of a guardian from paper.
+var formFillers = map[string]bool{
+	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // schoolAdmin is the row of an RPC of the school admin alone.

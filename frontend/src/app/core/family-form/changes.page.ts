@@ -90,7 +90,9 @@ export class FormChangesPage {
         change: c,
         field: c.field!,
         name: name === block ? name : `${block}: ${name}`,
-        by: this.i18n.t('form.office.by', { name: c.byName, date: zurichDay(c.at) }),
+        by:
+          this.i18n.t('form.office.by', { name: c.byName, date: zurichDay(c.at) }) +
+          (c.enteredByName ? ` · ${this.i18n.t('form.entered.by', { name: c.enteredByName })}` : ''),
         decision: this.decision()?.change.id === c.id ? this.decision() : undefined,
       };
     }),

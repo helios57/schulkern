@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Prüfung und Rücklauf</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{me}}"><span class="sk-avatar" aria-hidden="true">{{init}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{me}}</strong><span class="sk-xs sk-muted">{{role}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{init}}</span><span><strong>{{me}}</strong><span class="sk-xs sk-muted">{{role}}</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead"><div><a class="sk-btn sk-btn--ghost" href="FormChanges.dc.html">Formulare</a><h1 class="sk-h1">Prüfung und Rücklauf</h1></div></header>
+<sc-if value="{{never}}" hint-placeholder-val="{{ false }}">    <div class="sk-card sk-vstack"><p class="sk-sm sk-muted" style="margin: 0">Noch nie gestartet. Solange du keine Prüfung startest, erhält keine Familie eine Aufforderung.</p><div class="sk-actions"><button class="sk-btn sk-btn--primary">Prüfung starten</button></div></div></sc-if>
+<sc-if value="{{starts}}" hint-placeholder-val="{{ false }}">    <div class="sk-card sk-vstack">
+      <div class="sk-field"><label class="sk-label" for="fc-until">Frist</label><input class="sk-input" id="fc-until" value="11.01.2027" aria-invalid="true"><span class="sk-help">TT.MM.JJJJ</span><span class="sk-error">Wähle einen Tag nach heute, höchstens ein Jahr voraus.</span></div>
+      <div class="sk-field"><label class="sk-label" for="fc-remind">Erinnern, Tage vor der Frist</label><input class="sk-input" id="fc-remind" value="7, 0"><span class="sk-help">Mehrere mit Komma trennen, 0 ist der Tag der Frist. Leer heisst keine Erinnerung.</span></div>
+      <div class="sk-field"><label class="sk-label" for="fc-entry">Zeit für neue Familien, in Tagen</label><input class="sk-input" id="fc-entry" value="14"></div>
+      <p class="sk-help" style="margin: 0">Alle Familien erhalten eine Nachricht mit der Frist. Bis sie bestätigen, gelten die bisherigen Angaben.</p>
+      <div class="sk-actions"><button class="sk-btn">Abbrechen</button><button class="sk-btn sk-btn--primary">Prüfung starten</button></div></div></sc-if>
+<sc-if value="{{runs}}" hint-placeholder-val="{{ true }}">    <div class="sk-card sk-vstack"><p class="sk-strong sk-num" style="margin: 0">Frist: 29.01.2027</p><p class="sk-strong sk-num" style="margin: 0">{{count}}</p>
+      <p class="sk-sm sk-muted sk-num" style="margin: 0">Läuft seit 11.01.2027, gestartet von Karin Tobler</p><p class="sk-sm sk-muted sk-num" style="margin: 0">Automatische Erinnerung: 7 Tage davor, am Tag der Frist</p><p class="sk-sm sk-muted sk-num" style="margin: 0">Neue Familien erhalten das Formular beim Eintritt und haben 14 Tage Zeit.</p>
+      <sc-if value="{{ends}}" hint-placeholder-val="{{ false }}"><p style="margin: 0">Prüfung beenden? Niemand wird mehr erinnert, und es gelten die bisherigen Angaben. Neue Familien werden weiter gefragt.</p></sc-if>
+      <div class="sk-actions"><button class="sk-btn">Beenden</button><button class="sk-btn">Ändern</button></div></div>
+    <h2 class="sk-h2" style="margin: 0">Noch offen</h2></sc-if>
+<sc-if value="{{some}}" hint-placeholder-val="{{ true }}">    <div style="display: flex; flex-wrap: wrap; gap: 12px"><div class="sk-field"><label class="sk-label" for="fc-site">Standort</label><select class="sk-input" id="fc-site"><option>Alle Standorte</option></select></div><div class="sk-field"><label class="sk-label" for="fc-level">Stufe</label><select class="sk-input" id="fc-level"><option>Alle Stufen</option></select></div></div>
+    <div class="sk-field" style="max-width: 26rem"><label class="sk-label" for="fc-search">Suche</label><input class="sk-input" id="fc-search" type="search" placeholder="Name oder Klasse"></div>
+    <button class="sk-btn" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg>Alle erinnern (2)</button>
+      <div class="sk-card sk-vstack"><div class="sk-row"><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">Leo Keller</span><span class="sk-xs sk-muted sk-num" style="display: block">3./4. Klasse · Frist 29.01.2027 · zuletzt erinnert am 22.01.2027</span></span><button class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg>Erinnern</button></div>
+        <div class="sk-row" style="flex-wrap: wrap"><span class="sk-sm" style="flex: 1; min-width: 0">Mirjam Keller</span><button class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>PDF</button><a class="sk-btn" href="FamilyForm.dc.html">Vom Papier eintragen</a></div>
+        <div class="sk-row" style="flex-wrap: wrap"><span class="sk-sm" style="flex: 1; min-width: 0">Thomas Keller<span class="sk-xs sk-muted" style="display: block">noch nie angemeldet</span></span><button class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>PDF</button><a class="sk-btn" href="FamilyForm.dc.html">Vom Papier eintragen</a></div>
+      </div>
+      <div class="sk-card sk-vstack"><div class="sk-row"><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">Mael Wyss</span><span class="sk-xs sk-muted sk-num" style="display: block">3./4. Klasse · Frist 08.02.2027</span><span class="sk-chip sk-chip--accent">Neu eingetreten</span></span><button class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg>Erinnern</button></div>
+        <div class="sk-row" style="flex-wrap: wrap"><span class="sk-sm" style="flex: 1; min-width: 0">Sandra Wyss</span><button class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>PDF</button><a class="sk-btn" href="FamilyForm.dc.html">Vom Papier eintragen</a></div>
+      </div>
+</sc-if>
+<sc-if value="{{none}}" hint-placeholder-val="{{ false }}">      <div class="sk-empty"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg><div>Niemand ist offen.</div></div>
+</sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"läuft","options":["läuft","noch nie gestartet","starten","beenden","niemand offen"],"section":"Zustand"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const z = this.props.zustand ?? 'läuft';
+    const p = { me: 'Karin Tobler', init: 'KT', role: 'Schulleitung' };
+    return Object.assign(this.look(), p, { never: z === 'noch nie gestartet', starts: z === 'starten', ends: z === 'beenden', runs: z === 'läuft' || z === 'beenden' || z === 'niemand offen',
+      some: z === 'läuft' || z === 'beenden', none: z === 'niemand offen', count: z === 'niemand offen' ? '55 von 55 bestätigt' : '53 von 55 bestätigt' });
+  }
+
+  look() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    return { hue: this.props.hue ?? 220, scheme: mode === 'dark' ? 'dark' : 'light', contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1200px' };
+  }
+}
+</script>
+</body>
+</html>

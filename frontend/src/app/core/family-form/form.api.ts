@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { GrpcError, GrpcStatus, NG_GO_RPC_CLIENT } from 'nggorpc';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, toArray } from 'rxjs';
 import {
   ChildDatum,
   ConfirmFamilyFormRequest,
@@ -9,15 +9,20 @@ import {
   DecideFamilyFormChangeResponse,
   FamilyFormBlock,
   FamilyFormChanged,
+  FamilyFormCheck,
   FamilyFormChangesOf,
   FamilyFormServiceDefinition,
   FamilyFormState,
   GetFamilyFormChangesResponse,
+  GetFamilyFormCheckResponse,
   GetFamilyFormResponse,
   GetFamilyFormSettingsResponse,
+  RemindFamilyFormsResponse,
   SaveFamilyFormAnswerRequest,
   SaveFamilyFormAnswerResponse,
+  SaveFamilyFormCheckResponse,
 } from '../../../gen/schulkern/core/v1/family_form';
+import { pdfOf } from '../lists/lists.api';
 import { PEOPLE_EVENT } from '../people/people.api';
 import { EventStream } from '../rpc/events';
 
@@ -82,8 +87,31 @@ export class FormApi {
     return (await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.listFamilyForms, {}))).forms;
   }
 
-  form(studentId: string): Promise<GetFamilyFormResponse> {
-    return firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.getFamilyForm, { studentId }));
+  /** `forUserId` is the guardian whose paper the office enters; '' for her own form. */
+  form(studentId: string, forUserId = ''): Promise<GetFamilyFormResponse> {
+    return firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.getFamilyForm, { studentId, forUserId }));
+  }
+
+  /** The form as a sheet to fill in by hand. */
+  async paper(studentId: string, forUserId = '') {
+    const request = { studentId, forUserId };
+    return pdfOf(
+      await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.printFamilyForm, request).pipe(toArray())),
+    );
+  }
+
+  check(): Promise<GetFamilyFormCheckResponse> {
+    return firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.getFamilyFormCheck, {}));
+  }
+
+  saveCheck(idempotencyKey: string, check: FamilyFormCheck, end: boolean): Promise<SaveFamilyFormCheckResponse> {
+    const request = { idempotencyKey, check, end };
+    return firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.saveFamilyFormCheck, request));
+  }
+
+  remind(idempotencyKey: string, studentIds: readonly string[]): Promise<RemindFamilyFormsResponse> {
+    const request = { idempotencyKey, studentIds: [...studentIds] };
+    return firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.remindFamilyForms, request));
   }
 
   answer(request: SaveFamilyFormAnswerRequest): Promise<SaveFamilyFormAnswerResponse> {

@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import formCss from '../../../styles/family-form.css' with { loader: 'file' };
+import listsCss from '../../../styles/lists.css' with { loader: 'file' };
 import { afterLoading } from '../after-loading';
 import { I18n } from '../i18n/i18n';
 import { listsDictionary } from '../lists/lists.i18n';
@@ -39,6 +40,26 @@ export const formRoutes: Routes = [
             path: ':id',
             canDeactivate: [mayLeave],
             loadComponent: () => import('./changes.page').then((m) => m.FormChangesPage),
+          },
+        ],
+      },
+      {
+        path: 'check',
+        canMatch: [officeOnly],
+        // The filter by site and level.
+        resolve: { lists: () => inject(I18n).register('lists', listsDictionary) },
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            canDeactivate: [mayLeave],
+            resolve: { listStyles: () => loadStyles(listsCss) },
+            loadComponent: () => import('./check.page').then((m) => m.FormCheckPage),
+          },
+          {
+            path: ':id/:guardian',
+            canDeactivate: [mayLeave],
+            loadComponent: () => import('./form.page').then((m) => m.FamilyFormPage),
           },
         ],
       },

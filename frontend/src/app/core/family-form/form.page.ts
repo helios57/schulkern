@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   ElementRef,
   Injector,
   computed,
@@ -24,11 +25,13 @@ import {
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
+import { StepUp, StepUpCancelled, needsStepUp } from '../auth/step-up';
 import { BackLink } from '../back-link';
 import { focusAfterRender } from '../focus';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { Leave, LeaveQuestion } from '../leave';
-import { zurichDay } from '../people/labels';
+import { numericDate, zurichDay } from '../people/labels';
+import { saveFile } from '../save-file';
 import { FormApi, refused } from './form.api';
 import { problemKey } from './problems';
 import { ValueEdit } from './value-edit';
@@ -43,6 +46,8 @@ interface Draft {
   readonly rowVersion: bigint;
   readonly key: string;
   readonly touched: boolean;
+  /** The answer holds for the brothers and sisters too, who have the same now. */
+  readonly forAll: boolean;
 }
 
 /** Whose numbers the phone list of the parents shows, as the server names it. */
@@ -51,7 +56,7 @@ const LIST_OF: Readonly<Record<string, I18nKey>> = { LEVEL: 'form.phones.level',
 /**
  * *Organisatorisches* of a child (boards FamilyForm, FamilyFormPhone; slice 9B.18; REQ-CUST-GOV-075; UJ-17.S161, E161): the form is filled in with what the school has.
  * A guardian corrects a field and keeps it, goes on later, and confirms at the end; then the office checks. What somebody else changed meanwhile stands beside
- * her answer until she has decided. Live.
+ * her answer until she has decided. Live. The office opens the same page for a guardian and enters what she wrote on paper (UJ-17.S192), with its second factor.
  */
 @Component({
   selector: 'sk-family-form-page',
@@ -65,11 +70,20 @@ export class FamilyFormPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(FormApi);
   private readonly leave = inject(Leave);
+  private readonly stepUp = inject(StepUp);
+  private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  protected readonly id = toSignal(inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id') ?? '')), {
-    initialValue: '',
-  });
+  private readonly params = inject(ActivatedRoute).paramMap;
+  protected readonly id = toSignal(this.params.pipe(map((p) => p.get('id') ?? '')), { initialValue: '' });
+  /** The guardian whose paper the office enters; empty for her own form. */
+  protected readonly guardian = toSignal(this.params.pipe(map((p) => p.get('guardian') ?? '')), { initialValue: '' });
+  /** What the page is about: another child or guardian is another form. */
+  private readonly about = computed(() => `${this.id()} ${this.guardian()}`);
+  /** The office did not give its second factor: nothing is shown until it opens the page again. */
+  protected readonly closed = signal(false);
+  protected readonly printing = signal(false);
+  protected readonly printFailed = signal(false);
 
   protected readonly form = signal<GetFamilyFormResponse | undefined>(undefined);
   protected readonly missing = signal(false);
@@ -83,6 +97,10 @@ export class FamilyFormPage {
   private confirmKey = { seen: '', key: '' };
   private latest = 0;
 
+  protected readonly deadline = computed(() => {
+    const day = this.form()?.state?.deadline;
+    return day ? this.i18n.t('form.deadline', { date: numericDate(day) }) : '';
+  });
   protected readonly name = computed(() => this.form()?.state?.firstName ?? '');
   protected readonly sections = computed(() =>
     (this.form()?.sections ?? []).map((s) => ({
@@ -100,6 +118,8 @@ export class FamilyFormPage {
         draft: this.drafts()[item.field!.key],
         by: this.by(item.waiting),
         locked: item.unreadable,
+        same: this.siblings(item),
+        also: item.sameFor.length > 0 && !item.answer?.outdated,
       })),
     })),
   );
@@ -110,13 +130,13 @@ export class FamilyFormPage {
   protected readonly open = computed(() => Object.keys(this.drafts()).length > 0);
   protected readonly confirmed = computed(() => {
     const s = this.form()?.state;
-    return s?.confirmedAt
-      ? this.i18n.t('form.confirmed.by', { name: s.confirmedByName, date: zurichDay(s.confirmedAt) })
-      : this.i18n.t('form.confirmed.never');
+    if (!s?.confirmedAt) return this.i18n.t('form.confirmed.never');
+    const by = this.i18n.t('form.confirmed.by', { name: s.confirmedByName, date: zurichDay(s.confirmedAt) });
+    return s.enteredByName ? `${by} · ${this.i18n.t('form.entered.by', { name: s.enteredByName })}` : by;
   });
   protected readonly summary = computed(() => {
     const n = this.answers();
-    if (n === 0) return this.i18n.t('form.confirm.nothing');
+    if (n === 0) return this.i18n.t(this.guardian() ? 'form.paper.nothing' : 'form.confirm.nothing');
     return this.i18n.t(n === 1 ? 'form.confirm.one' : 'form.confirm.many', { count: n });
   });
 
@@ -125,12 +145,14 @@ export class FamilyFormPage {
     effect(() => {
       const change = this.api.changed();
       const id = this.id();
+      const about = this.about();
       untracked(() => {
-        const other = shown !== id;
-        shown = id;
+        const other = shown !== about;
+        shown = about;
         if (other) this.reset();
-        else if (change?.studentId && change.studentId !== id) return;
-        if (id) void this.load();
+        else if ((change?.studentId && change.studentId !== id) || this.closed()) return;
+        // Only she herself is asked for the second factor, never a live change.
+        if (id) void this.load(other);
       });
     });
     this.leave.watch({
@@ -148,6 +170,8 @@ export class FamilyFormPage {
     this.form.set(undefined);
     this.missing.set(false);
     this.failed.set(false);
+    this.closed.set(false);
+    this.printFailed.set(false);
     this.drafts.set({});
     this.errors.set({});
     this.saving.set('');
@@ -156,22 +180,55 @@ export class FamilyFormPage {
   }
 
   /** Reads the form; only the newest answer counts. */
-  protected async load(): Promise<void> {
+  protected async load(ask = false): Promise<void> {
     const mine = ++this.latest;
     try {
-      const form = await this.api.form(this.id());
+      const read = () => this.api.form(this.id(), this.guardian());
+      const form = await (ask ? this.sure(read) : read());
       if (mine !== this.latest) return;
       this.failed.set(false);
+      this.closed.set(false);
       this.withoutGone(form);
       this.form.set(form);
     } catch (error) {
       if (mine !== this.latest) return;
+      if (error instanceof StepUpCancelled || needsStepUp(error)) {
+        // What is typed stays in the page: it is there again once she has given her second factor.
+        this.form.set(undefined);
+        this.closed.set(true);
+        return;
+      }
       console.warn('the form did not load', error);
       if (refused(error, GrpcStatus.PERMISSION_DENIED)) {
         // The right to it has ended: nothing of the child stays on the screen.
         this.reset();
         this.missing.set(true);
       } else this.failed.set(true);
+    }
+  }
+
+  /** The office gives its second factor for what it does for a family; a guardian needs none. */
+  private sure<T>(command: () => Promise<T>): Promise<T> {
+    return this.guardian() ? this.stepUp.run(command, 'form.paper.stepUp') : command();
+  }
+
+  private siblings(item: FamilyFormItem): string {
+    const names = (this.form()?.siblings ?? []).filter((s) => item.sameFor.includes(s.studentId));
+    return names.map((s) => s.firstName).join(', ');
+  }
+
+  protected async print(): Promise<void> {
+    if (this.printing()) return;
+    this.printing.set(true);
+    this.printFailed.set(false);
+    try {
+      saveFile(this.document, await this.sure(() => this.api.paper(this.id(), this.guardian())));
+    } catch (error) {
+      if (error instanceof StepUpCancelled) return;
+      console.warn('the form was not printed', error);
+      this.printFailed.set(true);
+    } finally {
+      this.printing.set(false);
     }
   }
 
@@ -214,12 +271,13 @@ export class FamilyFormPage {
       rowVersion: item.answer?.rowVersion ?? 0n,
       key: crypto.randomUUID(),
       touched: false,
+      forAll: true,
     });
     this.say(key, '');
     this.focus(key, 'input, select, textarea, button');
   }
 
-  protected type(key: string, change: Partial<Pick<Draft, 'value' | 'noDate'>>): void {
+  protected type(key: string, change: Partial<Pick<Draft, 'value' | 'noDate' | 'forAll'>>): void {
     const d = this.drafts()[key];
     if (d) this.put(key, { ...d, ...change, key: crypto.randomUUID(), touched: true });
   }
@@ -234,7 +292,8 @@ export class FamilyFormPage {
     const key = item.field!.key;
     const d = this.drafts()[key];
     if (!d || d.noDate || this.saving()) return;
-    if (await this.send(key, { value: d.value, seen: d.seen, rowVersion: d.rowVersion, key: d.key }, false)) {
+    const also = d.forAll ? item.sameFor : [];
+    if (await this.send(key, { value: d.value, seen: d.seen, rowVersion: d.rowVersion, key: d.key }, false, also)) {
       this.put(key, undefined);
       this.focus(key, 'button');
     }
@@ -245,7 +304,7 @@ export class FamilyFormPage {
     if (this.saving()) return;
     const rowVersion = item.answer?.rowVersion ?? 0n;
     const answer = { value: undefined, seen: item.seen, rowVersion, key: crypto.randomUUID() };
-    if (await this.send(item.field!.key, answer, true)) this.focus(item.field!.key, 'button');
+    if (await this.send(item.field!.key, answer, true, item.sameFor)) this.focus(item.field!.key, 'button');
   }
 
   /** She has seen what somebody else changed, or who reads it now, and her answer stays. */
@@ -260,12 +319,14 @@ export class FamilyFormPage {
     field: string,
     answer: { value: ChildValue | undefined; seen: string; rowVersion: bigint; key: string },
     drop: boolean,
+    alsoStudentIds: readonly string[] = [],
   ): Promise<boolean> {
     const studentId = this.id();
+    const about = this.about();
     this.say(field, '');
     this.saving.set(field);
     try {
-      await this.api.answer({
+      const request = {
         idempotencyKey: answer.key,
         studentId,
         fieldKey: field,
@@ -273,12 +334,15 @@ export class FamilyFormPage {
         drop,
         rowVersion: answer.rowVersion,
         seen: answer.seen,
-      });
-      if (studentId === this.id()) await this.load();
-      return studentId === this.id();
+        forUserId: this.guardian(),
+        alsoStudentIds: [...alsoStudentIds],
+      };
+      await this.sure(() => this.api.answer(request));
+      if (about === this.about()) await this.load();
+      return about === this.about();
     } catch (error) {
+      if (about !== this.about() || error instanceof StepUpCancelled) return false;
       console.warn('an answer was not kept', error);
-      if (studentId !== this.id()) return false;
       if (refused(error, GrpcStatus.ABORTED)) {
         // Another of her devices kept an answer: it is shown, and what is typed here stays to be kept over it.
         await this.load();
@@ -296,6 +360,7 @@ export class FamilyFormPage {
   protected async confirm(): Promise<void> {
     const seen = this.form()?.seen ?? '';
     const studentId = this.id();
+    const about = this.about();
     if (this.confirming()) return;
     this.problem.set('');
     this.done.set('');
@@ -306,15 +371,17 @@ export class FamilyFormPage {
     if (this.confirmKey.seen !== seen) this.confirmKey = { seen, key: crypto.randomUUID() };
     this.confirming.set(true);
     try {
-      const out = await this.api.confirm({ idempotencyKey: this.confirmKey.key, studentId, seen });
-      if (studentId !== this.id()) return;
+      const request = { idempotencyKey: this.confirmKey.key, studentId, seen, forUserId: this.guardian() };
+      const out = await this.sure(() => this.api.confirm(request));
+      if (about !== this.about()) return;
       const told = out.toldNames.length ? ' ' + this.i18n.t('form.told', { names: out.toldNames.join(', ') }) : '';
-      this.done.set(this.i18n.t(out.changes > 0 ? 'form.done.changes' : 'form.done.same') + told);
+      const what = this.guardian() ? 'form.paper.done' : out.changes > 0 ? 'form.done.changes' : 'form.done.same';
+      this.done.set(this.i18n.t(what) + told);
       this.confirmKey = { seen: '', key: '' };
       await this.load();
     } catch (error) {
+      if (about !== this.about() || error instanceof StepUpCancelled) return;
       console.warn('the form was not confirmed', error);
-      if (studentId !== this.id()) return;
       const stale = refused(error, GrpcStatus.ABORTED);
       if (stale) await this.load();
       this.problem.set(this.i18n.t(stale ? 'form.confirm.stale' : problemKey(error, 'form.confirm.failed')));

@@ -13,6 +13,9 @@
     "core/family-form/change-list.page": {
       "path": "/family-form/changes"
     },
+    "core/family-form/check.page": {
+      "path": "/family-form/check"
+    },
     "core/family/family-changes.page": {
       "path": "/family-changes"
     },

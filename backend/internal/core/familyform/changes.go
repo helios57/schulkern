@@ -190,7 +190,7 @@ func (s *Service) GetFamilyFormChanges(ctx context.Context, req *corev1.GetFamil
 		for _, x := range list {
 			out.Changes = append(out.Changes, &corev1.FamilyFormChange{Id: x.id, Field: x.field.Proto(), Before: x.now, After: x.after, Outdated: !x.unreadable && !childdata.Equal(x.now, x.before),
 				Unreadable: x.unreadable, ByName: x.askerName, At: timestamppb.New(x.at), Seen: x.seen(), BlockBuiltin: x.section.builtin, BlockTitle: x.section.title,
-				Lapsed: !x.unreadable && x.lapsed(x.field), PassedOn: x.passedOn})
+				Lapsed: !x.unreadable && x.lapsed(x.field), PassedOn: x.passedOn, EnteredByName: x.enteredBy})
 		}
 		all, err := s.waitingOf(ctx, tx, now, p, student, nil)
 		if err != nil {

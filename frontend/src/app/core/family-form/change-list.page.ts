@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { FamilyFormChangesOf } from '../../../gen/schulkern/core/v1/family_form';
+import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { I18n } from '../i18n/i18n';
 import { PeopleSearch } from '../lists/people-search';
@@ -12,10 +13,13 @@ import { FormApi } from './form.api';
 /** *Formulare* of the office (board FormChanges; slice 9B.18; UJ-17.S162): the children whose families asked for changes, the oldest first. Never what they say. Live. */
 @Component({
   selector: 'sk-form-change-list',
-  imports: [Icon, PeopleSearch, PeopleTabs, RouterLink],
+  imports: [Button, Icon, PeopleSearch, PeopleTabs, RouterLink],
   template: `
     <header class="sk-pagehead">
       <h1 class="sk-h1">{{ i18n.t('form.office.title') }}</h1>
+      <a skButton routerLink="/family-form/check" data-e2e="changes.check"
+        ><sk-icon name="clock" />{{ i18n.t('form.check.title') }}</a
+      >
     </header>
     <sk-people-tabs />
     <p class="sk-m0">{{ i18n.t('form.office.lead') }}</p>

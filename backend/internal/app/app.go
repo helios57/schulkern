@@ -459,7 +459,11 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	// The directory of the data of a child and the form of the families that fills it (slice 9B.18): the enabled features add their fields below.
 	childData := &childdata.Directory{}
 	childData.Add(childdata.Core(cfg.FieldKeys, peopleHooks, peopleService.DataChanged)...)
-	corev1.RegisterFamilyFormServiceServer(rpc, familyform.NewService(a.pool, a.clock, a.log, cfg.FieldKeys, childData, peopleHooks, a.jobs.Wake))
+	forms := familyform.NewService(a.pool, a.clock, a.log, cfg.FieldKeys, childData, peopleHooks, a.jobs.Wake)
+	corev1.RegisterFamilyFormServiceServer(rpc, forms)
+	if err := forms.Start(ctx, a.jobs); err != nil {
+		return nil, fmt.Errorf("app: starting the reminders of the form of the families: %w", err)
+	}
 	familyform.Register(notices, topics)
 
 	// Feedback on a test build (ADR-25): everywhere but in production, which answers 404 and UNIMPLEMENTED.

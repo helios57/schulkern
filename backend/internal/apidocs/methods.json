@@ -12850,7 +12850,9 @@
     "action": "familyform.fill",
     "row": "Form of the families",
     "roles": [
-     "GUARDIAN"
+     "GUARDIAN",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
     ],
     "readOnly": false,
     "browserOnly": true,
@@ -12885,6 +12887,12 @@
       "json": "seen",
       "type": "string",
       "description": "The code of the form she saw."
+     },
+     {
+      "name": "for_user_id",
+      "json": "forUserId",
+      "type": "string",
+      "description": "The guardian for whom the office enters what she wrote on paper; empty for the caller's own form."
      }
     ]
    },
@@ -12910,9 +12918,10 @@
    "example": {
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "studentId": "\u003cid from a List... answer\u003e",
-    "seen": "\u003cseen\u003e"
+    "seen": "\u003cseen\u003e",
+    "forUserId": "\u003cid from a List... answer\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"seen\":\"\u003cseen\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.FamilyFormService/ConfirmFamilyForm"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"seen\":\"\u003cseen\u003e\",\"forUserId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.FamilyFormService/ConfirmFamilyForm"
   },
   {
    "service": "FamilyFormService",
@@ -13115,7 +13124,7 @@
    "name": "GetFamilyForm",
    "path": "/api/v1/schulkern.core.v1.FamilyFormService/GetFamilyForm",
    "summary": "Reads the form of a child, filled in with what the school has.",
-   "description": "Reads the form of a child, filled in with what the school has. PERMISSION_DENIED \"student\" for a child she has no custody of.",
+   "description": "Reads the form of a child, filled in with what the school has. PERMISSION_DENIED \"student\" for a child she has no custody of. The office reads it with for_user_id to enter what a guardian with custody wrote on paper: FAILED_PRECONDITION \"STEP_UP_REQUIRED\". The same holds for the next two calls.",
    "command": false,
    "template": true,
    "notes": [],
@@ -13125,17 +13134,21 @@
     "action": "familyform.fill",
     "row": "Form of the families",
     "roles": [
-     "GUARDIAN"
+     "GUARDIAN",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
     ],
     "readOnly": false,
     "browserOnly": true,
     "stepUp": false
    },
    "codes": [
-    "PERMISSION_DENIED"
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
    ],
    "reasons": [
-    "student"
+    "student",
+    "step_up_required"
    ],
    "warningCodes": [],
    "request": {
@@ -13148,6 +13161,12 @@
       "json": "studentId",
       "type": "string",
       "description": "The child."
+     },
+     {
+      "name": "for_user_id",
+      "json": "forUserId",
+      "type": "string",
+      "description": "The guardian for whom the office enters what she wrote on paper; empty for the caller's own form."
      }
     ]
    },
@@ -13173,13 +13192,26 @@
       "json": "seen",
       "type": "string",
       "description": "A code of everything the form shows now: she confirms what she saw."
+     },
+     {
+      "name": "siblings",
+      "json": "siblings",
+      "type": "FamilyFormSibling[]",
+      "description": "The other children the guardian fills in the form for, by first name."
+     },
+     {
+      "name": "for_name",
+      "json": "forName",
+      "type": "string",
+      "description": "The name of the guardian the office enters for; empty for her own form."
      }
     ]
    },
    "example": {
-    "studentId": "\u003cid from a List... answer\u003e"
+    "studentId": "\u003cid from a List... answer\u003e",
+    "forUserId": "\u003cid from a List... answer\u003e"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.FamilyFormService/GetFamilyForm"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"forUserId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.FamilyFormService/GetFamilyForm"
   },
   {
    "service": "FamilyFormService",
@@ -13261,6 +13293,90 @@
     "studentId": "\u003cid from a List... answer\u003e"
    },
    "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.FamilyFormService/GetFamilyFormChanges"
+  },
+  {
+   "service": "FamilyFormService",
+   "package": "schulkern.core.v1",
+   "name": "GetFamilyFormCheck",
+   "path": "/api/v1/schulkern.core.v1.FamilyFormService/GetFamilyFormCheck",
+   "summary": "Reads the yearly check and which families have not confirmed yet.",
+   "description": "Reads the yearly check and which families have not confirmed yet.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "familyform.decide",
+    "row": "Form of the families",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "GetFamilyFormCheckRequest",
+    "fullName": "schulkern.core.v1.GetFamilyFormCheckRequest",
+    "description": "Asks for the yearly check.",
+    "fields": []
+   },
+   "response": {
+    "name": "GetFamilyFormCheckResponse",
+    "fullName": "schulkern.core.v1.GetFamilyFormCheckResponse",
+    "description": "The yearly check.",
+    "fields": [
+     {
+      "name": "check",
+      "json": "check",
+      "type": "FamilyFormCheck",
+      "description": "The check that runs, else the last one; absent while there never was one."
+     },
+     {
+      "name": "open",
+      "json": "open",
+      "type": "FamilyFormOpen[]",
+      "description": "The children whose families have not confirmed yet, by last name. Those of the caller herself are missing."
+     },
+     {
+      "name": "asked",
+      "json": "asked",
+      "type": "int32",
+      "description": "How many children the check that runs asks about."
+     },
+     {
+      "name": "confirmed",
+      "json": "confirmed",
+      "type": "int32",
+      "description": "How many of them are confirmed."
+     },
+     {
+      "name": "sites",
+      "json": "sites",
+      "type": "FamilyFormPlace[]",
+      "description": "The sites of the children in open."
+     },
+     {
+      "name": "levels",
+      "json": "levels",
+      "type": "FamilyFormPlace[]",
+      "description": "The levels of the children in open."
+     },
+     {
+      "name": "may_change",
+      "json": "mayChange",
+      "type": "bool",
+      "description": "The caller starts, changes and ends the check."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.FamilyFormService/GetFamilyFormCheck"
   },
   {
    "service": "FamilyFormService",
@@ -13376,7 +13492,7 @@
    "overridable": false,
    "warnings": false,
    "rights": {
-    "action": "familyform.fill",
+    "action": "familyform.own",
     "row": "Form of the families",
     "roles": [
      "GUARDIAN"
@@ -13409,6 +13525,82 @@
    },
    "example": {},
    "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.FamilyFormService/ListFamilyForms"
+  },
+  {
+   "service": "FamilyFormService",
+   "package": "schulkern.core.v1",
+   "name": "RemindFamilyForms",
+   "path": "/api/v1/schulkern.core.v1.FamilyFormService/RemindFamilyForms",
+   "summary": "Reminds the families of these children by hand.",
+   "description": "Reminds the families of these children by hand. Whoever has confirmed meanwhile is left out. INVALID_ARGUMENT \"student_ids\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "familyform.decide",
+    "row": "Form of the families",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "student_ids"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "RemindFamilyFormsRequest",
+    "fullName": "schulkern.core.v1.RemindFamilyFormsRequest",
+    "description": "Reminds by hand.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "student_ids",
+      "json": "studentIds",
+      "type": "string[]",
+      "description": "The children, at most 1000."
+     }
+    ]
+   },
+   "response": {
+    "name": "RemindFamilyFormsResponse",
+    "fullName": "schulkern.core.v1.RemindFamilyFormsResponse",
+    "description": "Who was reminded.",
+    "fields": [
+     {
+      "name": "children",
+      "json": "children",
+      "type": "int32",
+      "description": "About how many children somebody was reminded."
+     },
+     {
+      "name": "unreached",
+      "json": "unreached",
+      "type": "int32",
+      "description": "How many children have nobody who reads a notice: for them the office prints the sheet."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentIds": [
+     "\u003cid from a List... answer\u003e"
+    ]
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentIds\":[\"\u003cid from a List... answer\u003e\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.FamilyFormService/RemindFamilyForms"
   },
   {
    "service": "FamilyFormService",
@@ -13488,7 +13680,9 @@
     "action": "familyform.fill",
     "row": "Form of the families",
     "roles": [
-     "GUARDIAN"
+     "GUARDIAN",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
     ],
     "readOnly": false,
     "browserOnly": true,
@@ -13554,6 +13748,18 @@
       "json": "seen",
       "type": "string",
       "description": "The code of the field as she saw it. When it says something else now, the answer is kept and marked as outdated: she decides once she has seen it."
+     },
+     {
+      "name": "for_user_id",
+      "json": "forUserId",
+      "type": "string",
+      "description": "The guardian for whom the office enters what she wrote on paper; empty for the caller's own form."
+     },
+     {
+      "name": "also_student_ids",
+      "json": "alsoStudentIds",
+      "type": "string[]",
+      "description": "The siblings for whom the answer holds too, out of same_for. One at whom the field says something else by now is left out."
      }
     ]
    },
@@ -13585,9 +13791,13 @@
     },
     "drop": "\u003ctrue or false: ask the person\u003e",
     "rowVersion": "\u003cnumber\u003e",
-    "seen": "\u003cseen\u003e"
+    "seen": "\u003cseen\u003e",
+    "forUserId": "\u003cid from a List... answer\u003e",
+    "alsoStudentIds": [
+     "\u003cid from a List... answer\u003e"
+    ]
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"fieldKey\":\"\u003cfield key\u003e\",\"value\":{\"text\":\"\u003ctext\u003e\"},\"drop\":\"\u003ctrue or false: ask the person\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"seen\":\"\u003cseen\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.FamilyFormService/SaveFamilyFormAnswer"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"fieldKey\":\"\u003cfield key\u003e\",\"value\":{\"text\":\"\u003ctext\u003e\"},\"drop\":\"\u003ctrue or false: ask the person\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"seen\":\"\u003cseen\u003e\",\"forUserId\":\"\u003cid from a List... answer\u003e\",\"alsoStudentIds\":[\"\u003cid from a List... answer\u003e\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.FamilyFormService/SaveFamilyFormAnswer"
   },
   {
    "service": "FamilyFormService",
@@ -13684,6 +13894,109 @@
     }
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"block\":{\"id\":\"\u003cid from a List... answer\u003e\",\"builtin\":\"\u003cbuiltin\u003e\",\"title\":\"\u003ctitle\u003e\",\"note\":\"\u003cfree text from the person\u003e\",\"readers\":\"\u003cone of: FAMILY_FORM_READERS_OFFICE, FAMILY_FORM_READERS_TEACHERS\u003e\",\"fields\":[{\"key\":\"\u003ckey\u003e\",\"name\":\"\u003cname\u003e\",\"kind\":\"\u003cone of: CHILD_FIELD_KIND_TEXT, CHILD_FIELD_KIND_NUMBER, CHILD_FIELD_KIND_YES_NO, CHILD_FIELD_KIND_CHOICE, CHILD_FIELD_KIND_DAY, CHILD_FIELD_KIND_CODES, CHILD_FIELD_KIND_CONTACTS, CHILD_FIELD_KIND_OWN_CONTACT, CHILD_FIELD_KIND_PHONES, CHILD_FIELD_KIND_WEEK, CHILD_FIELD_KIND_LUNCH\u003e\",\"protection\":\"\u003cone of: CHILD_FIELD_PROTECTION_PLAIN, CHILD_FIELD_PROTECTION_OFFICE, CHILD_FIELD_PROTECTION_HEALTH\u003e\",\"dated\":\"\u003ctrue or false: ask the person\u003e\"}],\"rowVersion\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.FamilyFormService/SaveFamilyFormBlock"
+  },
+  {
+   "service": "FamilyFormService",
+   "package": "schulkern.core.v1",
+   "name": "SaveFamilyFormCheck",
+   "path": "/api/v1/schulkern.core.v1.FamilyFormService/SaveFamilyFormCheck",
+   "summary": "Starts the yearly check, changes its deadline or ends it.",
+   "description": "Starts the yearly check, changes its deadline or ends it. Starting asks the family of every child, and tells it. INVALID_ARGUMENT \"deadline\" for a day that is not after today or more than a year ahead, \"remind_days\", \"entry_days\"; FAILED_PRECONDITION \"open\" when one runs already; NOT_FOUND \"check\"; ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION",
+    "NOT_FOUND",
+    "ABORTED"
+   ],
+   "reasons": [
+    "deadline",
+    "remind_days",
+    "entry_days",
+    "open",
+    "check",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveFamilyFormCheckRequest",
+    "fullName": "schulkern.core.v1.SaveFamilyFormCheckRequest",
+    "description": "Starts, changes or ends the check.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "check",
+      "json": "check",
+      "type": "FamilyFormCheck",
+      "description": "The check: an empty ID starts one. The deadline, remind_days, entry_days and the row_version count."
+     },
+     {
+      "name": "end",
+      "json": "end",
+      "type": "bool",
+      "description": "Ends it: nobody is reminded for it any more, and what was asked for before holds on."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveFamilyFormCheckResponse",
+    "fullName": "schulkern.core.v1.SaveFamilyFormCheckResponse",
+    "description": "The saved check.",
+    "fields": [
+     {
+      "name": "children",
+      "json": "children",
+      "type": "int32",
+      "description": "About how many children families are asked, or told of another deadline."
+     },
+     {
+      "name": "guardians",
+      "json": "guardians",
+      "type": "int32",
+      "description": "How many guardians are told."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "check": {
+     "id": "\u003cid from a List... answer\u003e",
+     "deadline": {
+      "year": "\u003cnumber\u003e",
+      "month": "\u003cnumber\u003e",
+      "day": "\u003cnumber\u003e"
+     },
+     "remindDays": [
+      "\u003cnumber\u003e"
+     ],
+     "entryDays": "\u003cnumber\u003e",
+     "startedAt": "\u003ctime, RFC 3339\u003e",
+     "startedByName": "\u003cstarted by name\u003e",
+     "endedAt": "\u003ctime, RFC 3339\u003e",
+     "rowVersion": "\u003cnumber\u003e"
+    },
+    "end": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"check\":{\"id\":\"\u003cid from a List... answer\u003e\",\"deadline\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"remindDays\":[\"\u003cnumber\u003e\"],\"entryDays\":\"\u003cnumber\u003e\",\"startedAt\":\"\u003ctime, RFC 3339\u003e\",\"startedByName\":\"\u003cstarted by name\u003e\",\"endedAt\":\"\u003ctime, RFC 3339\u003e\",\"rowVersion\":\"\u003cnumber\u003e\"},\"end\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.FamilyFormService/SaveFamilyFormCheck"
   },
   {
    "service": "FamilyFormService",

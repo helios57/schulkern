@@ -14,15 +14,20 @@ type Pupil struct {
 	Day time.Time
 }
 
+// ListedOn returns the children, each on her own day, by last name; a day without an enrolment is left out.
+func ListedOn(ctx context.Context, db Querier, days map[string]time.Time) ([]ListedStudent, error) {
+	ids, on := attending.Days(days)
+	return listed(ctx, db, `unnest($1::uuid[], $2::date[]) AS d (id, day) JOIN students s ON s.student_id = d.id
+		JOIN student_enrollments e ON e.student_id = s.student_id AND e.active_period @> d.day`, `d.day`, ids, on)
+}
+
 // WhoIsHere returns the children who are at the school, by last name, and those who have left it, by the ID (attending.At).
 func WhoIsHere(ctx context.Context, db Querier, today time.Time) (here []Pupil, left map[string]attending.Left, err error) {
 	days, left, err := attending.At(ctx, db, today)
 	if err != nil {
 		return nil, nil, err
 	}
-	ids, on := attending.Days(days)
-	list, err := listed(ctx, db, `unnest($1::uuid[], $2::date[]) AS d (id, day) JOIN students s ON s.student_id = d.id
-		JOIN student_enrollments e ON e.student_id = s.student_id AND e.active_period @> d.day`, `d.day`, ids, on)
+	list, err := ListedOn(ctx, db, days)
 	if err != nil {
 		return nil, nil, err
 	}

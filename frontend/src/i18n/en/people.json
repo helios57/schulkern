@@ -1491,5 +1491,6 @@
   "audit.yearCoach.open": "At a change of the level the coach is chosen anew",
   "audit.yearWeeks.on": "Half-days and lunch are checked every year",
   "audit.yearWeeks.off": "Half-days and lunch are not checked every year",
-  "audit.yearWait": "Take back the release of the school year: {before} → {after} minutes"
+  "audit.yearWait": "Take back the release of the school year: {before} → {after} minutes",
+  "trail.action.FAMILY_FORM_ENTERED": "Form of a family entered from paper"
 }
