@@ -124,5 +124,6 @@
   "start.health": "Salute ed emergenza",
   "start.noChildren": "Al momento nessun figlio è collegato al tuo account.",
   "start.halfDays": "Mezze giornate prenotate",
-  "start.documents": "Documenti"
+  "start.documents": "Documenti",
+  "documents.open": "Documenti per la scuola"
 }

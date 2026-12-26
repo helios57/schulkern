@@ -212,6 +212,9 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if err := clearDiagnoses(ctx, tx, now); err != nil {
 			return err
 		}
+		if err := clearDocuments(ctx, tx, now); err != nil {
+			return err
+		}
 		if err := clearFamilyForm(ctx, tx); err != nil {
 			return err
 		}

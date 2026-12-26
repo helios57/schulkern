@@ -25,6 +25,7 @@ var oneCapacity = map[string]string{
 	"schulkern.core.v1.PermissionService/AnswerPermission":         "the office names the guardian or the child of the paper; without a name she answers for herself",
 	"schulkern.core.v1.FamilyService":                              "her own children",
 	"schulkern.core.v1.SettingsService":                            "settings everyone reads",
+	"schulkern.core.v1.DocumentService":                            "reads: to each child she is either a guardian or staff, whatever the view (papers.sights)",
 	"schulkern.core.v1.ContactListService/SetListScope":            "her own choice for a list she may read (lists.ScopeLists)",
 	"schulkern.core.v1.ChoreService":                               "reads: her own children's chores, or those of a class she reads as staff",
 	"schulkern.events.v1.EventService":                             "one stream for all her views",

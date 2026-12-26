@@ -1494,5 +1494,6 @@
   "audit.yearWeeks.off": "Les demi-journées et les repas ne sont pas vérifiés chaque année",
   "audit.yearWait": "Annuler l’ouverture de l’année : {before} → {after} minutes",
   "trail.action.FAMILY_FORM_ENTERED": "Formulaire d'une famille saisi depuis le papier",
-  "audit.settings.roll_call": "Contrôle de présence"
+  "audit.settings.roll_call": "Contrôle de présence",
+  "trail.action.DOCUMENT_KIND_CHANGED": "Documents de l’école"
 }

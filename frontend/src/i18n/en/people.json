@@ -1494,5 +1494,6 @@
   "audit.yearWeeks.off": "Half-days and lunch are not checked every year",
   "audit.yearWait": "Take back the release of the school year: {before} → {after} minutes",
   "trail.action.FAMILY_FORM_ENTERED": "Form of a family entered from paper",
-  "audit.settings.roll_call": "Check-in"
+  "audit.settings.roll_call": "Check-in",
+  "trail.action.DOCUMENT_KIND_CHANGED": "Documents of the school"
 }

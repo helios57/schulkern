@@ -122,6 +122,9 @@ var visitorSettings = [][2]string{
 	{"family_form_checks", `INSERT INTO family_form_checks (deadline, remind_days, entry_days, started_at) VALUES ('2027-01-29', '{3}', 30, now())`},
 	{"student_documents", `INSERT INTO student_documents (document_id, student_id, shelf, info_sealed, file_sha256, content_type, size_bytes, by_family, uploaded_at)
 		SELECT uuidv7(), student_id, 'DIAGNOSES', decode(repeat('01', 40), 'hex'), repeat('0', 64), 'application/pdf', 1, true, now() FROM students LIMIT 1`},
+	{"document_kinds", `INSERT INTO document_kinds (name, required) VALUES ('Dokument der Besucher', true)`},
+	{"document_kind_scopes", `INSERT INTO document_kind_scopes (kind_id, site_id) SELECT kind_id, site_id FROM document_kinds, sites`},
+	{"student_document_marks", `INSERT INTO student_document_marks (mark_id, student_id, kind_id, mark, dated_on, set_at) SELECT uuidv7(), student_id, kind_id, 'PAPER', '2026-10-05', now() FROM students, document_kinds LIMIT 1`},
 	{"week_plan_levels", `INSERT INTO week_plan_levels (level_id, enabled, areas) SELECT level_id, true, '{Turnen}' FROM school_levels
 		ON CONFLICT (level_id) DO UPDATE SET enabled = true, areas = excluded.areas`},
 	{"week_plans", `INSERT INTO week_plans (student_id, first_day, last_day, created_at) SELECT student_id, '2020-01-06', '2020-01-10', now() FROM students LIMIT 1`},

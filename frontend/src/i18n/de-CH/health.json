@@ -488,5 +488,11 @@
   "log.why.DOCUMENT_CHECKED": "Dokument geprüft",
   "log.why.DOCUMENT_REMOVED": "Dokument gelöscht",
   "log.why.FAMILY_FORM": "Formular der Familie",
-  "log.why.CHECK_IN": "Check-in"
+  "log.why.CHECK_IN": "Check-in",
+  "log.field.school_documents": "Dokumente der Schule",
+  "log.why.SCHOOL_DOCUMENTS": "Dokumente angesehen",
+  "log.why.DOCUMENT_RETURNED": "Dokument zurückgegeben",
+  "log.why.DOCUMENT_RESTORED": "Dokument wiederhergestellt",
+  "log.why.DOCUMENT_CORRECTED": "Dokument berichtigt: {reason}",
+  "log.why.DOCUMENT_NOTED": "Eintrag zum Dokument"
 }

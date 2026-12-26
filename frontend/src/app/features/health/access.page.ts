@@ -69,6 +69,7 @@ const FIELD_KEYS: Readonly<Record<string, I18nKey>> = {
   diagnosis_documents_handed_in: 'health.log.field.diagnosis_documents_handed_in',
   diagnosis_consent: 'health.log.field.diagnosis_consent',
   student_document: 'health.log.field.student_document',
+  school_documents: 'health.log.field.school_documents',
 };
 const PURPOSE_KEYS: Readonly<Record<string, I18nKey>> = {
   PROFILE: 'health.log.why.PROFILE',
@@ -99,6 +100,11 @@ const PURPOSE_KEYS: Readonly<Record<string, I18nKey>> = {
   DOCUMENT_OPENED: 'health.log.why.DOCUMENT_OPENED',
   DOCUMENT_CHECKED: 'health.log.why.DOCUMENT_CHECKED',
   DOCUMENT_REMOVED: 'health.log.why.DOCUMENT_REMOVED',
+  SCHOOL_DOCUMENTS: 'health.log.why.SCHOOL_DOCUMENTS',
+  DOCUMENT_RETURNED: 'health.log.why.DOCUMENT_RETURNED',
+  DOCUMENT_RESTORED: 'health.log.why.DOCUMENT_RESTORED',
+  DOCUMENT_CORRECTED: 'health.log.why.DOCUMENT_CORRECTED',
+  DOCUMENT_NOTED: 'health.log.why.DOCUMENT_NOTED',
   RESTORED: 'health.log.why.RESTORED',
 };
 

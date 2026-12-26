@@ -277,6 +277,12 @@ func (w *walkWorld) carriedOut(who *testfx.RPC, name string, input protoreflect.
 // realRequests are the requests written by hand, for the commands whose answer or refusal can name children or that need more than one filled record.
 // They are made when the walk comes to the command and read the records as they are then, as the caller finds them.
 var realRequests = map[string]func(w *walkWorld, who *testfx.RPC) []proto.Message{
+	// A kind for one child: the kinds of the other records are those of the dates.
+	"/schulkern.core.v1.DocumentService/SaveDocumentKind": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
+		return []proto.Message{&corev1.SaveDocumentKindRequest{IdempotencyKey: uuid.New().String(), Kind: &corev1.DocumentKind{Name: "Rundgang", Required: true, WarnDays: 60,
+			Frequency: corev1.DocumentFrequency_DOCUMENT_FREQUENCY_ONCE, Office: corev1.DocumentOffice_DOCUMENT_OFFICE_CHECKS,
+			Scope: &corev1.DocumentScope{OnlyPeople: true, StudentIds: []string{w.neutral["student_id"]}}}}}
+	},
 	// Her class loses its class teacher: the refusal names who would have no coach.
 	"/schulkern.core.v1.MasterDataService/SaveClass": func(w *walkWorld, _ *testfx.RPC) []proto.Message {
 		class := w.neutral["class_id"]

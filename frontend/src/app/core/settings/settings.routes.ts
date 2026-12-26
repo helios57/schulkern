@@ -51,6 +51,11 @@ export const settingsRoutes: Routes = [
         path: 'permissions',
         loadChildren: () => import('../permissions/permissions.routes').then((m) => m.permissionSettingsRoutes),
       },
+      // The documents of the school (slice 9B.47, board DocumentSettings).
+      {
+        path: 'documents',
+        loadChildren: () => import('../documents/documents.routes').then((m) => m.documentSettingsRoutes),
+      },
       // The master data of the daily features (slice 6C.0), each only while its feature is on.
       {
         path: 'bus',

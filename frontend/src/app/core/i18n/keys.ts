@@ -5,6 +5,7 @@ import type account from '../../../i18n/de-CH/account.json';
 import type auth from '../../../i18n/de-CH/auth.json';
 import type comm from '../../../i18n/de-CH/comm.json';
 import type dates from '../../../i18n/de-CH/dates.json';
+import type documents from '../../../i18n/de-CH/documents.json';
 import type devices from '../../../i18n/de-CH/devices.json';
 import type absences from '../../../i18n/de-CH/absences.json';
 import type bus from '../../../i18n/de-CH/bus.json';
@@ -50,6 +51,7 @@ interface Dictionaries {
   comm: typeof comm;
   dates: typeof dates;
   devices: typeof devices;
+  documents: typeof documents;
   absences: typeof absences;
   bus: typeof bus;
   care: typeof care;

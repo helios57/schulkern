@@ -20,11 +20,13 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/adapters"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/childdata"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/familyform"
 	"github.com/helios57/schulkern/backend/internal/core/onsite"
+	"github.com/helios57/schulkern/backend/internal/core/papers"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/core/session"
@@ -221,6 +223,56 @@ func TestStepUp_everyMarkedRPCRefuses(t *testing.T) {
 	calls[listRPC+"PrintEmergencyList"] = func(ctx context.Context, w *stepUpWorld) error {
 		return w.health.EmergencyList().PrintEmergencyList(&healthv1.PrintEmergencyListRequest{}, &dropped[healthv1.PrintEmergencyListResponse]{ctx: ctx})
 	}
+	const documentRPC = "/schulkern.core.v1.DocumentService/"
+	contract := func(w *stepUpWorld) string {
+		w.t.Helper()
+		var id string
+		if err := w.pool.QueryRow(context.Background(), `SELECT kind_id::text FROM document_kinds WHERE name = 'Vertrag'`).Scan(&id); err != nil {
+			w.t.Fatal(err)
+		}
+		return id
+	}
+	calls[documentRPC+"SaveDocumentKind"] = func(ctx context.Context, w *stepUpWorld) error {
+		_, err := w.papers.SaveDocumentKind(ctx, &corev1.SaveDocumentKindRequest{IdempotencyKey: newKey(), Kind: &corev1.DocumentKind{Name: "Ausweis", Bin: true, WarnDays: 60,
+			Frequency: corev1.DocumentFrequency_DOCUMENT_FREQUENCY_ONCE, Office: corev1.DocumentOffice_DOCUMENT_OFFICE_CHECKS}})
+		return err
+	}
+	calls[documentRPC+"RemoveDocumentKind"] = func(ctx context.Context, w *stepUpWorld) error {
+		_, err := w.papers.RemoveDocumentKind(ctx, &corev1.RemoveDocumentKindRequest{IdempotencyKey: newKey(), KindId: contract(w)})
+		return err
+	}
+	calls[documentRPC+"SendDocumentLetter"] = func(ctx context.Context, w *stepUpWorld) error {
+		_, err := w.papers.SendDocumentLetter(ctx, &corev1.SendDocumentLetterRequest{IdempotencyKey: newKey(), KindId: contract(w)})
+		return err
+	}
+	calls[documentRPC+"OpenDocument"] = func(ctx context.Context, w *stepUpWorld) error {
+		return w.papers.OpenDocument(&corev1.OpenDocumentRequest{StudentId: w.leo(), DocumentId: newKey()}, &dropped[corev1.OpenDocumentResponse]{ctx: ctx})
+	}
+	calls[documentRPC+"CheckDocument"] = func(ctx context.Context, w *stepUpWorld) error {
+		_, err := w.papers.CheckDocument(ctx, &corev1.CheckDocumentRequest{IdempotencyKey: newKey(), StudentId: w.leo(), DocumentId: newKey()})
+		return err
+	}
+	calls[documentRPC+"ReturnDocument"] = func(ctx context.Context, w *stepUpWorld) error {
+		_, err := w.papers.ReturnDocument(ctx, &corev1.ReturnDocumentRequest{IdempotencyKey: newKey(), StudentId: w.leo(), DocumentId: newKey(), Remark: "Seite 2 fehlt"})
+		return err
+	}
+	calls[documentRPC+"DeleteDocument"] = func(ctx context.Context, w *stepUpWorld) error {
+		_, err := w.papers.DeleteDocument(ctx, &corev1.DeleteDocumentRequest{IdempotencyKey: newKey(), StudentId: w.leo(), DocumentId: newKey()})
+		return err
+	}
+	calls[documentRPC+"SettleDeletedDocument"] = func(ctx context.Context, w *stepUpWorld) error {
+		_, err := w.papers.SettleDeletedDocument(ctx, &corev1.SettleDeletedDocumentRequest{IdempotencyKey: newKey(), StudentId: w.leo(), DocumentId: newKey()})
+		return err
+	}
+	calls[documentRPC+"CorrectDocument"] = func(ctx context.Context, w *stepUpWorld) error {
+		_, err := w.papers.CorrectDocument(ctx, &corev1.CorrectDocumentRequest{IdempotencyKey: newKey(), StudentId: w.leo(), DocumentId: newKey(), Reason: "falsch abgelegt"})
+		return err
+	}
+	calls[documentRPC+"SetDocumentMark"] = func(ctx context.Context, w *stepUpWorld) error {
+		_, err := w.papers.SetDocumentMark(ctx, &corev1.SetDocumentMarkRequest{IdempotencyKey: newKey(), StudentId: w.leo(), KindId: contract(w),
+			Mark: corev1.DocumentMark_DOCUMENT_MARK_NOT_NEEDED, Reason: "zieht weg"})
+		return err
+	}
 	// Who calls what the school admin may not: Leo's class teacher.
 	caller := map[string]string{healthRPC + "OpenEmergencyCard": seed.Lukas.Email, healthRPC + "ReadParentsNote": seed.Lukas.Email}
 	marked := authz.StepUpRPCs()
@@ -289,6 +341,7 @@ type stepUpWorld struct {
 	rolls    *safety.RollCalls
 	logins   *logins.Service
 	form     *familyform.Service
+	papers   *papers.Service
 }
 
 // dropped is a stream nobody reads.
@@ -331,6 +384,12 @@ func newStepUpWorld(t *testing.T) *stepUpWorld {
 		t.Fatal(err)
 	}
 	w.form = familyform.NewService(w.pool, w.clock, log, keys, &childdata.Directory{}, nil, nil)
+	files, err := blob.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = files.Close() })
+	w.papers = papers.NewService(w.pool, w.clock, log, keys, files, &childdata.Directory{}, func() {})
 	// Another school admin, so nothing is refused for want of one.
 	w.exec(`UPDATE users SET roles = roles | $1 WHERE email = 'petra.lang@example.ch'`, int32(authz.RoleSchoolAdmin))
 	w.exec(`UPDATE school_settings SET api_access = 'staff'`)

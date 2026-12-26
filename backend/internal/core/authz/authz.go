@@ -793,6 +793,18 @@ const (
 	ActionPermissionDecide Action = "permission.decide"
 )
 
+// The documents of the school (DocumentService, slice 9B.47; REQ-CUST-GOV-086 to -089), the row "Documents of the school": ActionDocuments is reading and opening
+// them, ◐ a guardian with custody, the coach and the team as a kind says, ✓ the office; ActionOwnDocuments is the page of a guardian and the letters;
+// ActionDocumentsRemove is deleting one, ◐ a guardian her own until it is checked, ✓ the office; ActionDocumentsWork is the list, the checking and the letters,
+// ✓ the office; ActionDocumentsCorrect is the bin and what was filed wrongly, the school admin alone. The service decides which person and which kind.
+const (
+	ActionDocuments        Action = "documents.read"
+	ActionOwnDocuments     Action = "documents.own"
+	ActionDocumentsRemove  Action = "documents.remove"
+	ActionDocumentsWork    Action = "documents.work"
+	ActionDocumentsCorrect Action = "documents.correct"
+)
+
 // ActionDailySettings is keeping the lines of the bus, the groups of the care and the prepared broadcasts (slice 6C.0): the PROFILES §3
 // row "Settings of absences, bus, care and roll call", the school admin alone.
 const ActionDailySettings Action = "daily.settings"
@@ -1040,6 +1052,16 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&Office != 0
 	case ActionChildData:
 		return s.Roles&(RoleTeacher|Office) != 0
+	case ActionDocuments:
+		return s.Roles&(RoleGuardian|RoleTeacher|RoleCareStaff|Office) != 0
+	case ActionOwnDocuments:
+		return s.Roles&(RoleGuardian|Office) != 0
+	case ActionDocumentsRemove:
+		return s.Roles&(RoleGuardian|Office) != 0
+	case ActionDocumentsWork:
+		return s.Roles&Office != 0
+	case ActionDocumentsCorrect:
+		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionDiagnosis:
 		return s.Roles&(RoleGuardian|RoleTeacher|RoleCareStaff|Office) != 0
 	case ActionDiagnoses:

@@ -10,6 +10,12 @@
     "core/dates/staff-picker": {
       "path": "/dates"
     },
+    "core/documents/document-list.page": {
+      "path": "/papers/list"
+    },
+    "core/documents/document-settings.page": {
+      "path": "/settings/documents"
+    },
     "core/family-form/change-list.page": {
       "path": "/family-form/changes"
     },
@@ -220,6 +226,7 @@
       "features/learning/report.page",
       "features/safety/missing.page",
       "core/family-form/changes.page",
+      "core/documents/child-documents.page",
       "core/school-year/child-new.page",
       "core/school-year/child.page",
       "features/weekplans/child.page",
@@ -251,7 +258,8 @@
       "features/epochs/surveys/survey-list",
       "core/family-form/form.page",
       "core/family-form/forms.page",
-      "core/permissions/permissions.page"
+      "core/permissions/permissions.page",
+      "core/documents/my-documents.page"
     ],
     "settings, dates, modules, messages: its rows are no people": [
       "core/dates/dates.page",

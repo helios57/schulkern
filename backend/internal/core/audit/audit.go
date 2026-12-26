@@ -157,6 +157,8 @@ const (
 	// DiagnosesPrinted: the list of the diagnoses as a PDF (feature health; subject the school, field "diagnoses_pdf", after the site, the level and the
 	// number of children as JSON).
 	DiagnosesPrinted Action = "DIAGNOSES_PRINTED"
+	// DocumentKindChanged: a kind of documents was added, changed or removed (slice 9B.47; subject the school, field "document_kind", before and after what is set).
+	DocumentKindChanged Action = "DOCUMENT_KIND_CHANGED"
 	// DiagnosisSettingsChanged: how many years the diagnoses stay after a child left (subject the school, field "diagnosis_retention_years", 0 for ever).
 	DiagnosisSettingsChanged Action = "DIAGNOSIS_SETTINGS_CHANGED"
 	// FamilyFormChanged: the form of the families was put together otherwise (subject the school, field "family_form", before and after a level with its blocks or

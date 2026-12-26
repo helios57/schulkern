@@ -1,0 +1,371 @@
+@for (k of kinds(); track k.state.kindId) {
+  <section
+    class="sk-card sk-vstack"
+    [attr.aria-label]="k.state.name"
+    [attr.data-kind]="k.state.kindId"
+    data-e2e="documents.kind"
+  >
+    <div class="sk-cluster">
+      <h3 class="sk-h3 sk-m0 sk-wrap-anywhere" data-e2e="documents.kind.name">{{ k.state.name }}</h3>
+      <span skChip [tone]="k.look.tone" data-e2e="documents.status"
+        ><sk-icon [name]="k.look.icon" />{{ i18n.t(k.look.key) }}</span
+      >
+      @if (k.state.runningOut) {
+        <span skChip tone="warn" data-e2e="documents.ending"
+          ><sk-icon name="clock" />{{ i18n.t('documents.ends', { date: date(k.state.endsOn) }) }}</span
+        >
+      }
+    </div>
+    @if (k.state.internal) {
+      <p class="sk-xs sk-muted sk-m0" data-e2e="documents.internal">{{ i18n.t('documents.internal') }}</p>
+    }
+    @if (k.state.letterText || k.state.letterFile || k.state.dueOn) {
+      <div class="sk-doc-letter sk-vstack sk-vstack--tight" data-e2e="documents.letter">
+        @if (k.state.letterText) {
+          <p class="sk-wrap-anywhere sk-m0">{{ k.state.letterText }}</p>
+        }
+        @if (k.state.dueOn) {
+          <p class="sk-sm sk-strong sk-m0" data-e2e="documents.due">
+            {{ i18n.t('documents.due', { date: date(k.state.dueOn) }) }}
+          </p>
+        }
+        @if (k.state.letterFile) {
+          <button
+            skButton
+            class="sk-self-start"
+            [disabled]="working()"
+            (click)="openLetter(k.state)"
+            data-e2e="documents.letter.open"
+          >
+            <sk-icon name="download" />{{ k.state.letterFile }}
+          </button>
+        }
+      </div>
+    }
+    @if (k.state.remark) {
+      <p class="sk-banner sk-m0 sk-wrap-anywhere" data-e2e="documents.remark">
+        <sk-icon name="info" /><span>{{ i18n.t('documents.remark', { text: k.state.remark }) }}</span>
+      </p>
+    }
+    @if (k.state.reason) {
+      <p class="sk-sm sk-m0 sk-wrap-anywhere" data-e2e="documents.reason">
+        {{ i18n.t('documents.reason.is', { text: k.state.reason }) }}
+      </p>
+    }
+    @if (k.state.paperOn) {
+      <p class="sk-sm sk-m0" data-e2e="documents.paper">
+        {{ i18n.t('documents.paperOn', { date: date(k.state.paperOn) }) }}
+      </p>
+    }
+
+    @if (k.current.length > 0) {
+      <ul class="sk-doc-files">
+        @for (f of k.current; track f.documentId) {
+          <li data-e2e="documents.file">
+            <ng-container [ngTemplateOutlet]="file" [ngTemplateOutletContext]="{ $implicit: f, state: k.state }" />
+          </li>
+        }
+      </ul>
+    }
+    @if (k.other.length > 0) {
+      <details data-e2e="documents.earlier">
+        <summary class="sk-doc-more">{{ i18n.t('documents.earlier', { n: k.other.length }) }}</summary>
+        <ul class="sk-doc-files">
+          @for (f of k.other; track f.documentId) {
+            <li data-e2e="documents.file">
+              <ng-container [ngTemplateOutlet]="file" [ngTemplateOutletContext]="{ $implicit: f, state: k.state }" />
+            </li>
+          }
+        </ul>
+      </details>
+    }
+
+    @if (is('send', k.state.kindId)) {
+      <div class="sk-sheet sk-vstack" data-form data-e2e="documents.form">
+        @if (!family()) {
+          <sk-field [label]="i18n.t('documents.day')" [help]="i18n.t('documents.day.help')">
+            <input
+              skInput
+              skDate
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              [value]="draft()!.day"
+              (input)="type({ day: value($event) })"
+              data-e2e="documents.day"
+            />
+          </sk-field>
+        }
+        @if (k.state.needsUntil) {
+          <sk-field [label]="i18n.t('documents.validUntil')">
+            <input
+              skInput
+              skDate
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              [value]="draft()!.until"
+              (input)="type({ until: value($event) })"
+              data-e2e="documents.until"
+            />
+          </sk-field>
+        }
+        <div class="sk-actions">
+          <ng-container [ngTemplateOutlet]="pick" [ngTemplateOutletContext]="{ $implicit: k.state }" />
+          <button skButton [disabled]="working()" (click)="close()">{{ i18n.t('documents.cancel') }}</button>
+        </div>
+      </div>
+    } @else if (is('unneeded', k.state.kindId) || is('paper', k.state.kindId)) {
+      <form
+        class="sk-sheet sk-vstack"
+        novalidate
+        data-form
+        (submit)="$event.preventDefault(); save(k.state)"
+        data-e2e="documents.form"
+      >
+        @if (draft()!.action === 'unneeded') {
+          <sk-field [label]="i18n.t('documents.unneeded.why')" [help]="i18n.t('documents.unneeded.help')">
+            <textarea
+              skInput
+              rows="2"
+              [attr.maxlength]="max"
+              [value]="draft()!.text"
+              (input)="type({ text: value($event) })"
+              data-e2e="documents.text"
+            ></textarea>
+          </sk-field>
+        } @else {
+          <sk-field [label]="i18n.t('documents.paper.day')">
+            <input
+              skInput
+              skDate
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              [value]="draft()!.day"
+              (input)="type({ day: value($event) })"
+              data-e2e="documents.day"
+            />
+          </sk-field>
+          @if (k.state.needsUntil) {
+            <sk-field [label]="i18n.t('documents.validUntil')">
+              <input
+                skInput
+                skDate
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [value]="draft()!.until"
+                (input)="type({ until: value($event) })"
+                data-e2e="documents.until"
+              />
+            </sk-field>
+          }
+        }
+        <div class="sk-actions">
+          <button skButton type="button" [disabled]="working()" (click)="close()">
+            {{ i18n.t('documents.cancel') }}
+          </button>
+          <button skButton variant="primary" type="submit" [disabled]="working()" data-e2e="documents.save">
+            {{ i18n.t('documents.save') }}
+          </button>
+        </div>
+      </form>
+    } @else if (k.state.maySend || k.state.mayMark) {
+      <div class="sk-actions">
+        @if (k.state.maySend) {
+          @if (family() && !k.state.needsUntil) {
+            <ng-container [ngTemplateOutlet]="pick" [ngTemplateOutletContext]="{ $implicit: k.state }" />
+          } @else {
+            <button skButton [disabled]="working()" (click)="begin('send', k.state)" data-e2e="documents.send">
+              <sk-icon name="plus" />{{ i18n.t(family() ? 'documents.send' : 'documents.file') }}
+            </button>
+          }
+        }
+        @if (k.state.mayMark) {
+          @if (k.state.paperOk) {
+            <button skButton [disabled]="working()" (click)="begin('paper', k.state)" data-e2e="documents.onPaper">
+              {{ i18n.t('documents.paper') }}
+            </button>
+          }
+          @if (k.noted) {
+            <button skButton [disabled]="working()" (click)="takeBack(k.state)" data-e2e="documents.takeBack">
+              {{ i18n.t('documents.takeBack') }}
+            </button>
+          } @else if (k.state.required) {
+            <button skButton [disabled]="working()" (click)="begin('unneeded', k.state)" data-e2e="documents.unneeded">
+              {{ i18n.t('documents.unneeded') }}
+            </button>
+          }
+        }
+      </div>
+    }
+    <div role="status">
+      @if (about() === k.state.kindId && done()) {
+        <p class="sk-sm sk-m0" data-e2e="documents.done">{{ done() }}</p>
+      }
+    </div>
+    @if (about() === k.state.kindId && problem()) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="documents.problem">{{ problem() }}</p>
+    }
+  </section>
+} @empty {
+  <p class="sk-empty" data-e2e="documents.none">{{ i18n.t('documents.none') }}</p>
+}
+@for (e of person().elsewhere; track e.about) {
+  <a
+    class="sk-row"
+    [routerLink]="family() ? '/health' : ['/lists/diagnoses', person().studentId]"
+    [queryParams]="family() ? { student: person().studentId } : {}"
+    data-e2e="documents.elsewhere"
+  >
+    <span class="sk-grow sk-min0">
+      <span class="sk-strong sk-block">{{ i18n.t('documents.elsewhere.diagnoses') }}</span>
+      <span class="sk-xs sk-muted sk-num sk-block">{{ elsewhere(e.count, e.newestOn) }}</span>
+    </span>
+    <sk-icon name="chevron" />
+  </a>
+}
+
+<ng-template #pick let-state>
+  <label class="sk-btn sk-doc-upload" [class.sk-doc-busy]="working()">
+    <input
+      type="file"
+      class="sk-vh"
+      accept="application/pdf,image/jpeg,image/png"
+      [disabled]="working()"
+      [attr.aria-label]="i18n.t('documents.pick.of', { name: state.name })"
+      (change)="upload(state, $event)"
+      data-e2e="documents.upload"
+    />
+    <sk-icon name="plus" />{{ i18n.t(sending() && about() === state.kindId ? 'documents.sending' : 'documents.pick') }}
+  </label>
+</ng-template>
+
+<ng-template #file let-f let-state="state">
+  <span class="sk-doc-file">
+    <sk-icon name="file" />
+    <span class="sk-min0">
+      <span class="sk-strong sk-block sk-wrap-anywhere" data-e2e="documents.file.name">{{
+        f.fileName || i18n.t('documents.unnamed')
+      }}</span>
+      <span class="sk-xs sk-muted sk-num sk-block" data-e2e="documents.file.meta">{{ meta(f) }}</span>
+      @if (f.unreadable) {
+        <span class="sk-error sk-block" data-e2e="documents.file.unreadable">{{ i18n.t('documents.unreadable') }}</span>
+      }
+    </span>
+  </span>
+  @if (is('return', state.kindId, f.documentId) || is('correct', state.kindId, f.documentId)) {
+    <form
+      class="sk-sheet sk-vstack"
+      novalidate
+      data-form
+      (submit)="$event.preventDefault(); save(state)"
+      data-e2e="documents.form"
+    >
+      @if (draft()!.action === 'correct') {
+        <sk-field [label]="i18n.t('documents.correct.to')" [help]="i18n.t('documents.correct.help')">
+          <select skInput (change)="type({ to: value($event) })" data-e2e="documents.to">
+            <option value="" [selected]="draft()!.to === ''">{{ i18n.t('documents.correct.block') }}</option>
+            @for (c of children(); track c.id) {
+              @if (c.id !== person().studentId) {
+                <option [value]="c.id" [selected]="draft()!.to === c.id">{{ c.name }}</option>
+              }
+            }
+          </select>
+        </sk-field>
+      }
+      <sk-field
+        [label]="i18n.t(draft()!.action === 'return' ? 'documents.return.why' : 'documents.correct.why')"
+        [help]="draft()!.action === 'return' ? i18n.t('documents.return.help') : ''"
+      >
+        <textarea
+          skInput
+          rows="2"
+          [attr.maxlength]="max"
+          [value]="draft()!.text"
+          (input)="type({ text: value($event) })"
+          data-e2e="documents.text"
+        ></textarea>
+      </sk-field>
+      <div class="sk-actions">
+        <button skButton type="button" [disabled]="working()" (click)="close()">
+          {{ i18n.t('documents.cancel') }}
+        </button>
+        <button skButton variant="primary" type="submit" [disabled]="working()" data-e2e="documents.save">
+          {{ i18n.t(draft()!.action === 'return' ? 'documents.return' : 'documents.save') }}
+        </button>
+      </div>
+    </form>
+  } @else if (is('delete', state.kindId, f.documentId) || is('gone', state.kindId, f.documentId)) {
+    <div class="sk-sheet sk-vstack" role="group" data-form data-e2e="documents.sure">
+      <p class="sk-m0">
+        {{
+          i18n.t(
+            draft()!.action === 'delete' && state.bin && !family() ? 'documents.delete.bin' : 'documents.delete.sure'
+          )
+        }}
+      </p>
+      <div class="sk-actions">
+        <button skButton [disabled]="working()" (click)="close()">{{ i18n.t('documents.cancel') }}</button>
+        <button skButton variant="danger" [disabled]="working()" (click)="save(state)" data-e2e="documents.delete.yes">
+          {{ i18n.t('documents.delete.yes') }}
+        </button>
+      </div>
+    </div>
+  } @else {
+    <span class="sk-actions">
+      @if (f.mayOpen) {
+        <button
+          skButton
+          [disabled]="working()"
+          [attr.aria-label]="i18n.t('documents.open.of', { name: f.fileName })"
+          (click)="open(state, f)"
+          data-e2e="documents.open"
+        >
+          <sk-icon name="download" />{{ i18n.t('documents.open') }}
+        </button>
+      }
+      @if (f.mayCheck) {
+        <button
+          skButton
+          variant="primary"
+          [disabled]="working()"
+          [attr.aria-label]="i18n.t('documents.check.of', { name: f.fileName })"
+          (click)="check(state, f)"
+          data-e2e="documents.check"
+        >
+          {{ i18n.t('documents.check') }}
+        </button>
+        <button skButton [disabled]="working()" (click)="begin('return', state, f)" data-e2e="documents.return">
+          {{ i18n.t('documents.return') }}
+        </button>
+      }
+      @if (f.mayDelete) {
+        <button
+          skButton
+          [disabled]="working()"
+          [attr.aria-label]="i18n.t('documents.delete.of', { name: f.fileName })"
+          (click)="begin('delete', state, f)"
+          data-e2e="documents.delete"
+        >
+          <sk-icon name="trash" />{{ i18n.t('documents.delete') }}
+        </button>
+      }
+      @if (f.inBinUntil || f.blocked) {
+        <button skButton [disabled]="working()" (click)="restore(state, f)" data-e2e="documents.restore">
+          {{ i18n.t('documents.restore') }}
+        </button>
+      }
+      @if (f.inBinUntil) {
+        <button skButton [disabled]="working()" (click)="begin('gone', state, f)" data-e2e="documents.forGood">
+          {{ i18n.t('documents.forGood') }}
+        </button>
+      } @else if (person().mayCorrect) {
+        <button skButton [disabled]="working()" (click)="begin('correct', state, f)" data-e2e="documents.correct">
+          {{ i18n.t('documents.correct') }}
+        </button>
+      }
+    </span>
+  }
+</ng-template>

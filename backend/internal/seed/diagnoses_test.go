@@ -43,7 +43,7 @@ func TestWriteDemoDiagnoses(t *testing.T) {
 		}
 	}
 	leo := one[string](t, pool, `SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
-	all, err := documents.OfEach(ctx, conn, keys, health.ShelfDiagnoses, []string{leo})
+	all, err := documents.Children.OfEach(ctx, conn, keys, health.ShelfDiagnoses, []string{leo})
 	if err != nil || len(all[leo]) != 1 {
 		t.Fatalf("Leo's documents: %+v, %v", all, err)
 	}

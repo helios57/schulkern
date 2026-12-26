@@ -131,7 +131,7 @@ func DiagnosisRetention(ctx context.Context, pool *pgxpool.Pool, now time.Time) 
 
 // forgetDiagnoses deletes what the school knows about the diagnoses of a child.
 func forgetDiagnoses(ctx context.Context, tx pgx.Tx, now time.Time, studentID string) error {
-	if err := documents.Clear(ctx, tx, now, ShelfDiagnoses, studentID); err != nil {
+	if err := documents.Children.Clear(ctx, tx, now, ShelfDiagnoses, studentID); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM student_diagnoses WHERE student_id = $1::uuid`, studentID); err != nil {

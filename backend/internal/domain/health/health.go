@@ -67,6 +67,7 @@ func Feature() feature.Feature {
 			r.OnFact(settings.CoDecideGradeChanged{}.FactName(), GradeChanged)
 			if r.ChildData != nil {
 				r.ChildData.Add(s.EmergencyList().ChildData(), diagnoses.ChildData())
+				r.ChildData.AddFiles(diagnoses.Kept)
 			}
 			RegisterTopics()
 			if r.Notices != nil {

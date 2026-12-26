@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Dokumente für die Schule</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{me}}"><span class="sk-avatar" aria-hidden="true">{{init}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{me}}</strong><span class="sk-xs sk-muted">{{role}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Home.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Messages.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>Post</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{init}}</span><span><strong>{{me}}</strong><span class="sk-xs sk-muted">{{role}}</span></span></div>
+
+    <main class="sk-main">
+    <header class="sk-pagehead"><div><h1 class="sk-h1">Dokumente für die Schule</h1></div></header><p style="margin: 0">Was die Schule von euch braucht, was schon da ist und was noch fehlt. PDF oder Foto, höchstens 20 MB je Datei.</p><h2 class="sk-h2" style="margin: 0">Leo Keller</h2><section class="sk-card" style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start"><div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><h3 class="sk-h3" style="margin: 0">Zahnarztbestätigung</h3><sc-if value="{{miss}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>fehlt noch</span></sc-if><sc-if value="{{wait}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/></svg>wartet auf Prüfung</span></sc-if><sc-if value="{{ok}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>abgegeben</span></sc-if></div><div class="sk-sheet" style="display: flex; flex-direction: column; gap: 10px; align-self: stretch"><p style="margin: 0">Bitte schickt uns die Bestätigung der jährlichen Zahnkontrolle.</p><p class="sk-sm" style="margin: 0"><strong>Bitte bis 29.01.2027 abgeben</strong></p><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Formular Zahnkontrolle.pdf</button></div><sc-if value="{{returned}}" hint-placeholder-val="{{ false }}"><p class="sk-banner" style="margin: 0">Zurückgegeben: Die Unterschrift fehlt</p></sc-if><sc-if value="{{wait}}" hint-placeholder-val="{{ true }}"><div style="display: flex; gap: 8px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span><strong style="display: block">Zahnkontrolle.pdf</strong><span class="sk-xs sk-muted sk-num">gesendet am 11.01.2027, 340 KB</span></span></div><div class="sk-actions"><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Öffnen</button><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>Löschen</button></div></sc-if><sc-if value="{{ok}}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 8px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span><strong style="display: block">Zahnkontrolle.pdf</strong><span class="sk-xs sk-muted sk-num">gesendet am 11.01.2027, 340 KB</span></span></div><div class="sk-actions"><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Öffnen</button></div></sc-if><sc-if value="{{wrong}}" hint-placeholder-val="{{ false }}"><p class="sk-error" style="margin: 0">Es gehen nur PDF, JPEG und PNG.</p></sc-if><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Datei wählen</button><sc-if value="{{wait}}" hint-placeholder-val="{{ true }}"><p class="sk-sm" style="margin: 0">Gesendet. Die Schule prüft das Dokument.</p></sc-if></section><section class="sk-card" style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start"><div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><h3 class="sk-h3" style="margin: 0">Vertrag</h3><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>abgegeben</span></div><div style="display: flex; gap: 8px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span><strong style="display: block">Schulvertrag.pdf</strong><span class="sk-xs sk-muted sk-num">gesendet am 17.08.2026, 210 KB</span></span></div><div class="sk-actions"><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Öffnen</button></div></section><a class="sk-row" href="Diagnosis.dc.html"><span style="flex: 1"><strong style="display: block">Dokumente zu Diagnosen und Abklärungen</strong><span class="sk-xs sk-muted sk-num">1 Dokument, vom 11.01.2027</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor": "enum", "default": "gesendet", "options": ["gesendet", "fehlt noch", "zurückgegeben", "abgegeben", "falsche Datei"], "section": "Zustand"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const z = this.props.zustand ?? 'gesendet';
+    return Object.assign(this.look(), { me: 'Mirjam Keller', init: 'MK', role: 'Mutter von Leo und Norah', miss: ['fehlt noch', 'zurückgegeben', 'falsche Datei'].includes(z), wait: z === 'gesendet', ok: z === 'abgegeben', returned: z === 'zurückgegeben', wrong: z === 'falsche Datei' });
+  }
+
+  look() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    return { hue: this.props.hue ?? 220, scheme: mode === 'dark' ? 'dark' : 'light', contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 900px' };
+  }
+}
+</script>
+</body>
+</html>

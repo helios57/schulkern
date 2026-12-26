@@ -1,0 +1,587 @@
+// DocumentService: the documents that the school keeps, each of a kind that the school named itself (Dokumente mit Arten der Schule; REQ-CUST-GOV-086 to -089;
+// UJ-17). A family or the office sends a file over HTTP (POST /api/documents); it lies sealed, and whoever may read it opens it here.
+syntax = "proto3";
+
+package schulkern.core.v1;
+
+import "google/protobuf/timestamp.proto";
+import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/lists.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
+
+// Authorization (PROFILES §3, "Documents of the school"): the school leadership decides about the kinds and reads every document; the secretariat reads or checks
+// what a kind opens to it; a guardian with custody reads and sends what is not internal; the coach and the team read what a kind opens to them. Staff
+// read about a child of their own only what they read as a guardian. Every read of a file and every change of the staff asks for a second factor of the last ten
+// minutes (FAILED_PRECONDITION "STEP_UP_REQUIRED"). Every command takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no UUID or
+// that another person or another call used.
+service DocumentService {
+  // Reads the kinds of the school with everything that is set about them.
+  rpc GetDocumentSettings(GetDocumentSettingsRequest) returns (GetDocumentSettingsResponse);
+  // Adds or changes a kind. INVALID_ARGUMENT names the field: "name", "every_years", "warn_days", "bin" for a kind that archives, "kept_years", "scope", "notice_text",
+  // "due_on", "remind_days"; ALREADY_EXISTS "name"; NOT_FOUND "kind"; ABORTED "stale"; FAILED_PRECONDITION "archived" when documents that were promised to
+  // stay could be deleted afterwards.
+  rpc SaveDocumentKind(SaveDocumentKindRequest) returns (SaveDocumentKindResponse);
+  // Removes a kind that nobody has a document of. FAILED_PRECONDITION "in_use" otherwise: then it is switched off instead. NOT_FOUND "kind".
+  rpc RemoveDocumentKind(RemoveDocumentKindRequest) returns (RemoveDocumentKindResponse);
+
+  // Lists for the office how each child stands with each kind, in pieces; the first piece holds the kinds.
+  rpc ListDocumentStates(ListDocumentStatesRequest) returns (stream ListDocumentStatesResponse);
+  // Prints the list as the page shows it. INVALID_ARGUMENT "search", "kind" or "status".
+  rpc ExportDocumentStates(ExportDocumentStatesRequest) returns (ExportDocumentStatesResponse);
+  // Sends the letter of a kind to everybody it is missing from, and starts the reminders. NOT_FOUND "kind"; FAILED_PRECONDITION "sent" when it went out before,
+  // "no_letter" for a kind without a day to send it.
+  rpc SendDocumentLetter(SendDocumentLetterRequest) returns (SendDocumentLetterResponse);
+
+  // Reads the documents of one person as far as the caller may. PERMISSION_DENIED "student".
+  rpc GetDocuments(GetDocumentsRequest) returns (GetDocumentsResponse);
+  // Reads the documents of the children the caller has custody of.
+  rpc ListMyDocuments(ListMyDocumentsRequest) returns (ListMyDocumentsResponse);
+  // Opens a document, in pieces. PERMISSION_DENIED "student"; NOT_FOUND "document"; FAILED_PRECONDITION "STEP_UP_REQUIRED", "unreadable" when it does not open now.
+  rpc OpenDocument(OpenDocumentRequest) returns (stream OpenDocumentResponse);
+  // Opens the file of the letter of a kind, in pieces. NOT_FOUND "kind" for a kind that has none, or that is not for the caller; FAILED_PRECONDITION "unreadable".
+  rpc OpenDocumentLetter(OpenDocumentLetterRequest) returns (stream OpenDocumentLetterResponse);
+
+  // Notes that the office has checked a document. PERMISSION_DENIED "student"; NOT_FOUND "document"; one that was checked before is no error.
+  rpc CheckDocument(CheckDocumentRequest) returns (CheckDocumentResponse);
+  // Sends a document back that waits: the file goes for good and the sender reads the remark. INVALID_ARGUMENT "remark"; FAILED_PRECONDITION "checked" when
+  // it was checked meanwhile; PERMISSION_DENIED "student"; NOT_FOUND "document".
+  rpc ReturnDocument(ReturnDocumentRequest) returns (ReturnDocumentResponse);
+  // Deletes a document: into the bin, or for good where the kind has none. Whoever sent it takes it back for good until it is checked. FAILED_PRECONDITION "archived"
+  // for a kind that archives, "checked"; PERMISSION_DENIED "student"; NOT_FOUND "document".
+  rpc DeleteDocument(DeleteDocumentRequest) returns (DeleteDocumentResponse);
+  // Takes a document out of the bin or back from being blocked, or deletes it in the bin for good: the school leadership alone. NOT_FOUND "document".
+  rpc SettleDeletedDocument(SettleDeletedDocumentRequest) returns (SettleDeletedDocumentResponse);
+  // Corrects a document that was filed wrongly: it moves to another child, or it is blocked and only the school leadership still sees it. Nothing is deleted. The school
+  // leadership alone. INVALID_ARGUMENT "reason", "to"; PERMISSION_DENIED "student"; NOT_FOUND "document"; FAILED_PRECONDITION "unreadable".
+  rpc CorrectDocument(CorrectDocumentRequest) returns (CorrectDocumentResponse);
+  // Notes for one person that a kind is not needed, with a reason, or that the school has it on paper; or takes the note back. INVALID_ARGUMENT "reason", "day",
+  // "valid_until"; FAILED_PRECONDITION "no_paper" for a kind that needs a file; PERMISSION_DENIED "student"; NOT_FOUND "kind".
+  rpc SetDocumentMark(SetDocumentMarkRequest) returns (SetDocumentMarkResponse);
+}
+
+// How often a document is needed.
+enum DocumentFrequency {
+  // Not given.
+  DOCUMENT_FREQUENCY_UNSPECIFIED = 0;
+  // Once.
+  DOCUMENT_FREQUENCY_ONCE = 1;
+  // Each school year.
+  DOCUMENT_FREQUENCY_YEARLY = 2;
+  // Every few years from the day it is dated.
+  DOCUMENT_FREQUENCY_YEARS = 3;
+  // Until the day that stands on it.
+  DOCUMENT_FREQUENCY_UNTIL = 4;
+}
+
+// What the secretariat does with the documents of a kind.
+enum DocumentOffice {
+  // Not given.
+  DOCUMENT_OFFICE_UNSPECIFIED = 0;
+  // Nothing: it does not see them.
+  DOCUMENT_OFFICE_NONE = 1;
+  // It reads them.
+  DOCUMENT_OFFICE_READS = 2;
+  // It reads, files and checks them.
+  DOCUMENT_OFFICE_CHECKS = 3;
+}
+
+// How somebody stands with a kind.
+enum DocumentStatus {
+  // Not given.
+  DOCUMENT_STATUS_UNSPECIFIED = 0;
+  // Nothing is there, and nothing is needed.
+  DOCUMENT_STATUS_NONE = 1;
+  // It is missing.
+  DOCUMENT_STATUS_MISSING = 2;
+  // It waits to be checked.
+  DOCUMENT_STATUS_WAITING = 3;
+  // It is there.
+  DOCUMENT_STATUS_FILED = 4;
+  // It is not needed from this person.
+  DOCUMENT_STATUS_NOT_NEEDED = 5;
+}
+
+// For whom a kind is: nothing named is for everybody. Who fits needs one of the sites, if any is named, and one of the levels, grades and classes, if any is named.
+message DocumentScope {
+  // The sites.
+  repeated string site_ids = 1;
+  // The levels.
+  repeated string level_ids = 2;
+  // The grades: 0 playgroup, 1 to 11 HarmoS, 12 the voluntary tenth year.
+  repeated int32 grades = 3;
+  // The names of the classes.
+  repeated string class_names = 4;
+  // Only the people of student_ids, whatever else is named.
+  bool only_people = 5;
+  // The children.
+  repeated string student_ids = 6;
+}
+
+// The letter of the school about a kind.
+message DocumentLetter {
+  // What the family reads at the kind.
+  string text = 1;
+  // The name of the file that goes with it, "" for none. It is sent over HTTP (POST /api/documents/letter).
+  string file_name = 2;
+  // The day the office is reminded to send it.
+  schulkern.common.v1.LocalDate send_on = 3;
+  // The deadline.
+  schulkern.common.v1.LocalDate due_on = 4;
+  // After how many days whoever still misses it hears again, until the deadline; 0 for never.
+  int32 remind_days = 5;
+  // When it went out, for a kind of each school year in this one.
+  google.protobuf.Timestamp sent_at = 6;
+}
+
+// A kind of document with what is set about it.
+message DocumentKind {
+  // The ID.
+  string kind_id = 1;
+  // The name the school gave it.
+  string name = 2;
+  // Whether everybody it is for needs one; otherwise nothing is ever missing.
+  bool required = 3;
+  // How often.
+  DocumentFrequency frequency = 4;
+  // For DOCUMENT_FREQUENCY_YEARS: after how many years.
+  int32 every_years = 5;
+  // How many days before it runs out the reminder comes.
+  int32 warn_days = 6;
+  // Whether the school may have it on paper instead of a file.
+  bool paper_ok = 7;
+  // Whether it is archived: nobody deletes one.
+  bool archive = 8;
+  // Whether what is deleted waits in the bin for 30 days.
+  bool bin = 9;
+  // Whether the family does not see it.
+  bool internal = 10;
+  // Whether the coach reads it.
+  bool coach_reads = 11;
+  // Whether the team of the child's level reads it.
+  bool team_reads = 12;
+  // What the secretariat does.
+  DocumentOffice office = 13;
+  // How many years after somebody has left the documents are deleted; not set for never.
+  optional int32 kept_years = 14;
+  // For whom it is.
+  DocumentScope scope = 15;
+  // Whether it is switched off: nothing is missing any more, and what is there stays.
+  bool stopped = 16;
+  // The letter about it.
+  DocumentLetter letter = 17;
+  // The version that a change names.
+  int64 row_version = 18;
+  // How many documents there are.
+  int32 documents = 19;
+}
+
+// A document as the caller sees it.
+message SchoolDocument {
+  // The ID.
+  string document_id = 1;
+  // The name of the file, "" when it does not open now.
+  string file_name = 2;
+  // The size in bytes.
+  int64 size_bytes = 3;
+  // The day it is dated.
+  schulkern.common.v1.LocalDate dated_on = 4;
+  // The last day it holds, if it has one.
+  schulkern.common.v1.LocalDate valid_until = 5;
+  // When it was sent.
+  google.protobuf.Timestamp uploaded_at = 6;
+  // Who sent it, for the office and for whoever did herself.
+  string uploaded_by = 7;
+  // When it was checked; not set while it waits.
+  google.protobuf.Timestamp checked_at = 8;
+  // Whether it does not open now.
+  bool unreadable = 9;
+  // Whether it holds today: not from an earlier year, and not run out.
+  bool current = 10;
+  // Until when it lies in the bin; set only for the school leadership.
+  schulkern.common.v1.LocalDate in_bin_until = 11;
+  // Whether it was blocked as filed wrongly; only for the school leadership.
+  bool blocked = 12;
+  // Whether the caller may open it.
+  bool may_open = 13;
+  // Whether the caller may delete it or take it back.
+  bool may_delete = 14;
+  // Whether the caller may check it or send it back.
+  bool may_check = 15;
+}
+
+// How a person stands with a kind, with her documents of it.
+message DocumentState {
+  // The ID of the kind.
+  string kind_id = 1;
+  // Its name.
+  string name = 2;
+  // The status.
+  DocumentStatus status = 3;
+  // The last day on which what is there holds, if it runs out.
+  schulkern.common.v1.LocalDate ends_on = 4;
+  // Whether it runs out soon or has run out.
+  bool running_out = 5;
+  // The reason why it is not needed, for the office.
+  string reason = 6;
+  // The day on which the school received it on paper.
+  schulkern.common.v1.LocalDate paper_on = 7;
+  // The remark with which the last one was sent back.
+  string remark = 8;
+  // The text of the letter, once it went out, and the name of its file.
+  string letter_text = 9;
+  // The name of the file of the letter.
+  string letter_file = 10;
+  // The deadline, once the letter went out.
+  schulkern.common.v1.LocalDate due_on = 11;
+  // The documents, the newest first.
+  repeated SchoolDocument documents = 12;
+  // Whether the caller may send one.
+  bool may_send = 13;
+  // Whether the caller may note that it is not needed or on paper.
+  bool may_mark = 14;
+  // Whether paper is enough.
+  bool paper_ok = 15;
+  // Whether the sender gives the day until which it holds.
+  bool needs_until = 16;
+  // Whether the family does not see it.
+  bool internal = 17;
+  // Whether nobody deletes one.
+  bool archive = 18;
+  // Whether the kind is needed.
+  bool required = 19;
+  // Whether what is deleted waits in the bin.
+  bool bin = 20;
+}
+
+// The documents of a person.
+message PersonDocuments {
+  // The child.
+  string student_id = 1;
+  // The name.
+  string name = 2;
+  // The kinds that are for her, or of which she has a document.
+  repeated DocumentState states = 3;
+  // The documents that a feature keeps elsewhere, as far as the caller may see them.
+  repeated DocumentsElsewhere elsewhere = 4;
+  // Whether the caller corrects and restores (the school leadership).
+  bool may_correct = 5;
+  // Whether she has left the school.
+  bool left = 6;
+}
+
+// Documents that a feature keeps with what they are about.
+message DocumentsElsewhere {
+  // What they are about: "DIAGNOSES".
+  string about = 1;
+  // How many there are.
+  int32 count = 2;
+  // The day of the newest one.
+  schulkern.common.v1.LocalDate newest_on = 3;
+  // How many wait to be checked.
+  int32 waiting = 4;
+}
+
+// A request for the kinds.
+message GetDocumentSettingsRequest {}
+
+// The kinds.
+message GetDocumentSettingsResponse {
+  // The kinds, by name.
+  repeated DocumentKind kinds = 1;
+  // The names of the classes of the school year, to choose from.
+  repeated string class_names = 2;
+  // The sites of the school, to choose from.
+  repeated ListPlace sites = 3;
+  // The levels of the school, to choose from, youngest first.
+  repeated ListPlace levels = 4;
+}
+
+// Saves a kind.
+message SaveDocumentKindRequest {
+  // The key of the command.
+  string idempotency_key = 1;
+  // The kind; without an ID a new one. documents, letter.file_name and letter.sent_at are not read.
+  DocumentKind kind = 2;
+  // Whether the file of the letter goes.
+  bool remove_letter_file = 3;
+}
+
+// The kind as it is now.
+message SaveDocumentKindResponse {
+  // The kind.
+  DocumentKind kind = 1;
+}
+
+// Removes a kind.
+message RemoveDocumentKindRequest {
+  // The key of the command.
+  string idempotency_key = 1;
+  // The kind.
+  string kind_id = 2;
+}
+
+// The kind is gone.
+message RemoveDocumentKindResponse {}
+
+// A request for the list of the office.
+message ListDocumentStatesRequest {}
+
+// A kind in the list of the office.
+message DocumentStateKind {
+  // The ID.
+  string kind_id = 1;
+  // The name.
+  string name = 2;
+  // The day the letter is to go out, while it has not.
+  schulkern.common.v1.LocalDate send_on = 3;
+  // The deadline.
+  schulkern.common.v1.LocalDate due_on = 4;
+  // When the letter went out.
+  google.protobuf.Timestamp sent_at = 5;
+}
+
+// How a person of the list stands with a kind.
+message DocumentStateMark {
+  // The number of the kind in the kinds of the first piece, from 0.
+  int32 kind = 1;
+  // The status.
+  DocumentStatus status = 2;
+  // The day the newest one is dated, or was received on paper.
+  schulkern.common.v1.LocalDate dated_on = 3;
+  // Whether it runs out soon or has run out.
+  bool running_out = 4;
+  // The last day on which it holds.
+  schulkern.common.v1.LocalDate ends_on = 5;
+  // The names of the school years before this one of which there is a document.
+  repeated string earlier_years = 6;
+}
+
+// A person of the list.
+message DocumentStatePerson {
+  // The child.
+  string student_id = 1;
+  // Her first name.
+  string first_name = 2;
+  // Her last name.
+  string last_name = 3;
+  // The class.
+  string class_name = 4;
+  // The site.
+  string site_id = 5;
+  // The level.
+  string level_id = 6;
+  // The kinds that are for her.
+  repeated DocumentStateMark marks = 7;
+}
+
+// A piece of the list.
+message ListDocumentStatesResponse {
+  // The kinds, in the first piece.
+  repeated DocumentStateKind kinds = 1;
+  // The next people.
+  repeated DocumentStatePerson people = 2;
+  // The filter of the list with the choice the caller keeps, in the first piece.
+  ListHead head = 3;
+}
+
+// A request for the paper.
+message ExportDocumentStatesRequest {
+  // What the page was searched for, and whom it shows.
+  schulkern.common.v1.ListSearch search = 1;
+  // The people the page shows after its filters.
+  repeated string ids = 2;
+  // The kind the page shows, "" for all.
+  string kind_id = 3;
+  // The status the page shows; not given for all.
+  DocumentStatus status = 4;
+}
+
+// The paper.
+message ExportDocumentStatesResponse {
+  // The name of the file.
+  string file_name = 1;
+  // The PDF.
+  bytes pdf = 2;
+}
+
+// Sends the letter of a kind.
+message SendDocumentLetterRequest {
+  // The key of the command.
+  string idempotency_key = 1;
+  // The kind.
+  string kind_id = 2;
+}
+
+// The letter went out.
+message SendDocumentLetterResponse {
+  // To how many children's families, or how many people.
+  int32 people = 1;
+}
+
+// A request for the documents of a person.
+message GetDocumentsRequest {
+  // The child.
+  string student_id = 1;
+}
+
+// The documents of a person.
+message GetDocumentsResponse {
+  // The documents.
+  PersonDocuments documents = 1;
+}
+
+// A request for the documents of the caller's children.
+message ListMyDocumentsRequest {}
+
+// The documents of the caller's children.
+message ListMyDocumentsResponse {
+  // Each child.
+  repeated PersonDocuments people = 1;
+}
+
+// Opens a document.
+message OpenDocumentRequest {
+  // The child.
+  string student_id = 1;
+  // The document.
+  string document_id = 2;
+}
+
+// A piece of a file.
+message DocumentPiece {
+  // The name of the file, in the first piece.
+  string file_name = 1;
+  // The type of the file, in the first piece.
+  string content_type = 2;
+  // The next bytes.
+  bytes data = 3;
+}
+
+// The next piece of a document.
+message OpenDocumentResponse {
+  // The piece.
+  DocumentPiece piece = 1;
+}
+
+// Opens the file of a letter.
+message OpenDocumentLetterRequest {
+  // The kind.
+  string kind_id = 1;
+}
+
+// The next piece of the file of a letter.
+message OpenDocumentLetterResponse {
+  // The piece.
+  DocumentPiece piece = 1;
+}
+
+// Notes that a document is checked.
+message CheckDocumentRequest {
+  // The key of the command.
+  string idempotency_key = 1;
+  // The child.
+  string student_id = 2;
+  // The document.
+  string document_id = 3;
+}
+
+// The document is checked.
+message CheckDocumentResponse {}
+
+// Sends a document back.
+message ReturnDocumentRequest {
+  // The key of the command.
+  string idempotency_key = 1;
+  // The child.
+  string student_id = 2;
+  // The document.
+  string document_id = 3;
+  // What is wrong with it, at most 300 characters; the sender reads it.
+  string remark = 4;
+}
+
+// The document went back.
+message ReturnDocumentResponse {}
+
+// Deletes a document.
+message DeleteDocumentRequest {
+  // The key of the command.
+  string idempotency_key = 1;
+  // The child.
+  string student_id = 2;
+  // The document.
+  string document_id = 3;
+}
+
+// The document is deleted.
+message DeleteDocumentResponse {}
+
+// Settles a document in the bin.
+message SettleDeletedDocumentRequest {
+  // The key of the command.
+  string idempotency_key = 1;
+  // The child.
+  string student_id = 2;
+  // The document.
+  string document_id = 3;
+  // Whether it comes back; otherwise it goes for good.
+  bool restore = 4;
+}
+
+// The document is settled.
+message SettleDeletedDocumentResponse {}
+
+// Corrects a document that was filed wrongly.
+message CorrectDocumentRequest {
+  // The key of the command.
+  string idempotency_key = 1;
+  // The child it was filed with.
+  string student_id = 2;
+  // The document.
+  string document_id = 3;
+  // The child it belongs to; "" blocks it.
+  string to = 4;
+  // Why, at most 300 characters; it stands in the access log.
+  string reason = 5;
+}
+
+// The document is corrected.
+message CorrectDocumentResponse {}
+
+// What the office notes instead of a file.
+enum DocumentMark {
+  // No note: takes back what was noted.
+  DOCUMENT_MARK_UNSPECIFIED = 0;
+  // It is not needed.
+  DOCUMENT_MARK_NOT_NEEDED = 1;
+  // It is there on paper.
+  DOCUMENT_MARK_PAPER = 2;
+}
+
+// Notes something for a person and a kind.
+message SetDocumentMarkRequest {
+  // The key of the command.
+  string idempotency_key = 1;
+  // The child.
+  string student_id = 2;
+  // The kind.
+  string kind_id = 3;
+  // The note.
+  DocumentMark mark = 4;
+  // Why it is not needed, at most 300 characters.
+  string reason = 5;
+  // The day the school received the paper.
+  schulkern.common.v1.LocalDate day = 6;
+  // The last day the paper holds, for DOCUMENT_FREQUENCY_UNTIL.
+  schulkern.common.v1.LocalDate valid_until = 7;
+}
+
+// The note is saved.
+message SetDocumentMarkResponse {}
+
+// The live event: something about the documents of a child changed, or a setting when no child is named. It names no kind.
+message DocumentsChanged {
+  // The child, "" for a setting.
+  string student_id = 1;
+}

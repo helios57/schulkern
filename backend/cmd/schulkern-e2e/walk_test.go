@@ -91,6 +91,9 @@ var ownNotices = map[string]string{
 
 // noChild are the notices to an account that name no child and are about none: about the work of a teacher, or the school.
 var noChild = map[string]string{
+	"documents.due":                    "a letter of the school is due, no child and no document",
+	"documents.overdue":                "the day of a letter is over, no child and no document",
+	"documents.ending":                 "documents run out, no child and no document",
 	"comm.conference_round":            "a round of conferences by its name, no child",
 	"comm.conference_unplaced":         "how many children have no slot, no name",
 	"comm.conference_gone":             "her own time that is free again, no child",
@@ -492,6 +495,12 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 	unary(t, sandra, "/schulkern.health.v1.DiagnosisService/SetDiagnosisConsent", &healthv1.SetDiagnosisConsentRequest{IdempotencyKey: key(), StudentId: w.mael, Agree: true}, &healthv1.SetDiagnosisConsentResponse{})
 	w.exec(`INSERT INTO student_documents (document_id, student_id, shelf, info_sealed, file_sha256, content_type, size_bytes, by_family, uploaded_by, uploaded_at)
 		VALUES (uuidv7(), $1::uuid, 'DIAGNOSES', decode(repeat('01', 40), 'hex'), repeat('0', 64), 'application/pdf', 1, true, $2::uuid, '2026-10-01')`, w.mael, w.sandraUser)
+	// A document of the school's kinds about her, and one she does not need.
+	contract, dentist := w.text(`SELECT kind_id::text FROM document_kinds WHERE name = 'Vertrag'`), w.text(`SELECT kind_id::text FROM document_kinds WHERE name = 'Zahnarztbestätigung'`)
+	w.exec(`INSERT INTO student_documents (document_id, student_id, shelf, kind_id, dated_on, info_sealed, file_sha256, content_type, size_bytes, by_family, uploaded_by, uploaded_at)
+		VALUES (uuidv7(), $1::uuid, 'SCHOOL', $3::uuid, '2026-10-01', decode(repeat('02', 40), 'hex'), repeat('1', 64), 'application/pdf', 1, true, $2::uuid, '2026-10-01')`, w.mael, w.sandraUser, contract)
+	unary(t, karin, "/schulkern.core.v1.DocumentService/SetDocumentMark", &corev1.SetDocumentMarkRequest{IdempotencyKey: key(), StudentId: w.mael, KindId: dentist,
+		Mark: corev1.DocumentMark_DOCUMENT_MARK_NOT_NEEDED, Reason: "ZMARKNOTNEEDED"}, &corev1.SetDocumentMarkResponse{})
 	// The form: Sandra asks for a change of her health data and of what the school asks, and one she has not confirmed.
 	form := func() *corev1.GetFamilyFormResponse {
 		var f corev1.GetFamilyFormResponse
@@ -577,13 +586,14 @@ func buildWalkWorld(t *testing.T, h *harness) *walkWorld {
 		"print_id":    one(`SELECT print_id::text FROM emergency_list_prints`),
 		"change_id":   one(`SELECT change_id::text FROM family_form_changes WHERE field_key = 'form.skills'`),
 		"block_ids":   one(`SELECT block_id::text FROM family_form_blocks WHERE builtin = 'SKILLS'`),
-		"document_id": one(`SELECT document_id::text FROM student_documents`),
+		"document_id": append(one(`SELECT document_id::text FROM student_documents WHERE kind_id IS NULL`), one(`SELECT document_id::text FROM student_documents WHERE kind_id IS NOT NULL`)...),
 		"level_ids":   one(`SELECT student_level_id($1::uuid, '2026-11-16', '2026-11-16')::text`, w.mael),
 	}
 	w.sharedTalk(karin)
 	w.ids["topic_id"], w.ids["topic_ids"], w.ids["request_ids"] = []string{village}, []string{village}, one(`SELECT request_id::text FROM permission_requests`)
 	w.ids["round_id"], w.ids["plan_id"] = rounds, one(`SELECT plan_id::text FROM conference_plans`)
 	w.ids["series_id"] = one(`SELECT c.series_id::text FROM conference_series c JOIN conference_series_students x USING (series_id) WHERE c.group_id IS NOT NULL AND x.student_id = $1::uuid`, w.mael)
+	w.ids["kind_id"] = append(one(`SELECT kind_id::text FROM document_kinds WHERE name = 'Vertrag'`), one(`SELECT kind_id::text FROM date_kinds WHERE NOT day_off LIMIT 1`)...)
 	w.ids["visit_id"] = one(`INSERT INTO visits (day, parts, first_name, last_name, eats, updated_at) VALUES ('2026-11-20', B'100', 'Karl', 'Rundgang', false, '2026-11-01') RETURNING visit_id::text`)
 	// A drill that ended with the child missing, and one that runs, on which somebody has ticked her.
 	for _, ended := range []string{"'2026-11-13 09:20+01'", "NULL"} {

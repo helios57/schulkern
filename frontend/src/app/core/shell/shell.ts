@@ -368,7 +368,7 @@ export class Shell {
       this.office() && {
         id: 'people',
         link: '/people',
-        also: ['/lists', '/family-form'],
+        also: ['/lists', '/family-form', '/papers'],
         icon: 'people',
         label: 'shell.nav.people',
       },

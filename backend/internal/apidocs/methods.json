@@ -12339,7 +12339,8 @@
        "LIST_KIND_EMERGENCY",
        "LIST_KIND_DIAGNOSES",
        "LIST_KIND_LUNCH",
-       "LIST_KIND_ABSENCES"
+       "LIST_KIND_ABSENCES",
+       "LIST_KIND_DOCUMENTS"
       ]
      }
     ]
@@ -12361,9 +12362,1060 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "siteId": "\u003cid from a List... answer\u003e",
     "levelId": "\u003cid from a List... answer\u003e",
-    "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY, LIST_KIND_DIAGNOSES, LIST_KIND_LUNCH, LIST_KIND_ABSENCES\u003e"
+    "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY, LIST_KIND_DIAGNOSES, LIST_KIND_LUNCH, LIST_KIND_ABSENCES, LIST_KIND_DOCUMENTS\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"list\":\"\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY, LIST_KIND_DIAGNOSES, LIST_KIND_LUNCH, LIST_KIND_ABSENCES\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ContactListService/SetListScope"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"list\":\"\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY, LIST_KIND_DIAGNOSES, LIST_KIND_LUNCH, LIST_KIND_ABSENCES, LIST_KIND_DOCUMENTS\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ContactListService/SetListScope"
+  },
+  {
+   "service": "DocumentService",
+   "package": "schulkern.core.v1",
+   "name": "CheckDocument",
+   "path": "/api/v1/schulkern.core.v1.DocumentService/CheckDocument",
+   "summary": "Notes that the office has checked a document.",
+   "description": "Notes that the office has checked a document. PERMISSION_DENIED \"student\"; NOT_FOUND \"document\"; one that was checked before is no error.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "documents.work",
+    "row": "Documents of the school",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": true
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "student",
+    "document"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "CheckDocumentRequest",
+    "fullName": "schulkern.core.v1.CheckDocumentRequest",
+    "description": "Notes that a document is checked.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the command."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child."
+     },
+     {
+      "name": "document_id",
+      "json": "documentId",
+      "type": "string",
+      "description": "The document."
+     }
+    ]
+   },
+   "response": {
+    "name": "CheckDocumentResponse",
+    "fullName": "schulkern.core.v1.CheckDocumentResponse",
+    "description": "The document is checked.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "documentId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"documentId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.DocumentService/CheckDocument"
+  },
+  {
+   "service": "DocumentService",
+   "package": "schulkern.core.v1",
+   "name": "CorrectDocument",
+   "path": "/api/v1/schulkern.core.v1.DocumentService/CorrectDocument",
+   "summary": "Corrects a document that was filed wrongly: it moves to another child, or it is blocked and only the school leadership still sees it.",
+   "description": "Corrects a document that was filed wrongly: it moves to another child, or it is blocked and only the school leadership still sees it. Nothing is deleted. The school leadership alone. INVALID_ARGUMENT \"reason\", \"to\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"document\"; FAILED_PRECONDITION \"unreadable\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "documents.correct",
+    "row": "Documents of the school",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": true
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "reason",
+    "to",
+    "student",
+    "document",
+    "unreadable"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "CorrectDocumentRequest",
+    "fullName": "schulkern.core.v1.CorrectDocumentRequest",
+    "description": "Corrects a document that was filed wrongly.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the command."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child it was filed with."
+     },
+     {
+      "name": "document_id",
+      "json": "documentId",
+      "type": "string",
+      "description": "The document."
+     },
+     {
+      "name": "to",
+      "json": "to",
+      "type": "string",
+      "description": "The child it belongs to; \"\" blocks it."
+     },
+     {
+      "name": "reason",
+      "json": "reason",
+      "type": "string",
+      "description": "Why, at most 300 characters; it stands in the access log."
+     }
+    ]
+   },
+   "response": {
+    "name": "CorrectDocumentResponse",
+    "fullName": "schulkern.core.v1.CorrectDocumentResponse",
+    "description": "The document is corrected.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "documentId": "\u003cid from a List... answer\u003e",
+    "to": "\u003cto\u003e",
+    "reason": "\u003cfree text from the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"documentId\":\"\u003cid from a List... answer\u003e\",\"to\":\"\u003cto\u003e\",\"reason\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.DocumentService/CorrectDocument"
+  },
+  {
+   "service": "DocumentService",
+   "package": "schulkern.core.v1",
+   "name": "DeleteDocument",
+   "path": "/api/v1/schulkern.core.v1.DocumentService/DeleteDocument",
+   "summary": "Deletes a document: into the bin, or for good where the kind has none.",
+   "description": "Deletes a document: into the bin, or for good where the kind has none. Whoever sent it takes it back for good until it is checked. FAILED_PRECONDITION \"archived\" for a kind that archives, \"checked\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"document\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "documents.remove",
+    "row": "Documents of the school",
+    "roles": [
+     "GUARDIAN",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": true
+   },
+   "codes": [
+    "FAILED_PRECONDITION",
+    "PERMISSION_DENIED",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "archived",
+    "checked",
+    "student",
+    "document"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "DeleteDocumentRequest",
+    "fullName": "schulkern.core.v1.DeleteDocumentRequest",
+    "description": "Deletes a document.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the command."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child."
+     },
+     {
+      "name": "document_id",
+      "json": "documentId",
+      "type": "string",
+      "description": "The document."
+     }
+    ]
+   },
+   "response": {
+    "name": "DeleteDocumentResponse",
+    "fullName": "schulkern.core.v1.DeleteDocumentResponse",
+    "description": "The document is deleted.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "documentId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"documentId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.DocumentService/DeleteDocument"
+  },
+  {
+   "service": "DocumentService",
+   "package": "schulkern.core.v1",
+   "name": "ExportDocumentStates",
+   "path": "/api/v1/schulkern.core.v1.DocumentService/ExportDocumentStates",
+   "summary": "Prints the list as the page shows it.",
+   "description": "Prints the list as the page shows it. INVALID_ARGUMENT \"search\", \"kind\" or \"status\".",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "documents.work",
+    "row": "Documents of the school",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "search",
+    "kind",
+    "status"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ExportDocumentStatesRequest",
+    "fullName": "schulkern.core.v1.ExportDocumentStatesRequest",
+    "description": "A request for the paper.",
+    "fields": [
+     {
+      "name": "search",
+      "json": "search",
+      "type": "ListSearch",
+      "description": "What the page was searched for, and whom it shows."
+     },
+     {
+      "name": "ids",
+      "json": "ids",
+      "type": "string[]",
+      "description": "The people the page shows after its filters."
+     },
+     {
+      "name": "kind_id",
+      "json": "kindId",
+      "type": "string",
+      "description": "The kind the page shows, \"\" for all."
+     },
+     {
+      "name": "status",
+      "json": "status",
+      "type": "DocumentStatus",
+      "description": "The status the page shows; not given for all.",
+      "values": [
+       "DOCUMENT_STATUS_UNSPECIFIED",
+       "DOCUMENT_STATUS_NONE",
+       "DOCUMENT_STATUS_MISSING",
+       "DOCUMENT_STATUS_WAITING",
+       "DOCUMENT_STATUS_FILED",
+       "DOCUMENT_STATUS_NOT_NEEDED"
+      ]
+     }
+    ]
+   },
+   "response": {
+    "name": "ExportDocumentStatesResponse",
+    "fullName": "schulkern.core.v1.ExportDocumentStatesResponse",
+    "description": "The paper.",
+    "fields": [
+     {
+      "name": "file_name",
+      "json": "fileName",
+      "type": "string",
+      "description": "The name of the file."
+     },
+     {
+      "name": "pdf",
+      "json": "pdf",
+      "type": "bytes (base64)",
+      "description": "The PDF."
+     }
+    ]
+   },
+   "example": {
+    "search": {
+     "text": "\u003ctext\u003e",
+     "ids": [
+      "\u003cid from a List... answer\u003e"
+     ]
+    },
+    "ids": [
+     "\u003cid from a List... answer\u003e"
+    ],
+    "kindId": "\u003cid from a List... answer\u003e",
+    "status": "\u003cone of: DOCUMENT_STATUS_NONE, DOCUMENT_STATUS_MISSING, DOCUMENT_STATUS_WAITING, DOCUMENT_STATUS_FILED, DOCUMENT_STATUS_NOT_NEEDED\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"search\":{\"text\":\"\u003ctext\u003e\",\"ids\":[\"\u003cid from a List... answer\u003e\"]},\"ids\":[\"\u003cid from a List... answer\u003e\"],\"kindId\":\"\u003cid from a List... answer\u003e\",\"status\":\"\u003cone of: DOCUMENT_STATUS_NONE, DOCUMENT_STATUS_MISSING, DOCUMENT_STATUS_WAITING, DOCUMENT_STATUS_FILED, DOCUMENT_STATUS_NOT_NEEDED\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.DocumentService/ExportDocumentStates"
+  },
+  {
+   "service": "DocumentService",
+   "package": "schulkern.core.v1",
+   "name": "GetDocumentSettings",
+   "path": "/api/v1/schulkern.core.v1.DocumentService/GetDocumentSettings",
+   "summary": "Reads the kinds of the school with everything that is set about them.",
+   "description": "Reads the kinds of the school with everything that is set about them.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "GetDocumentSettingsRequest",
+    "fullName": "schulkern.core.v1.GetDocumentSettingsRequest",
+    "description": "A request for the kinds.",
+    "fields": []
+   },
+   "response": {
+    "name": "GetDocumentSettingsResponse",
+    "fullName": "schulkern.core.v1.GetDocumentSettingsResponse",
+    "description": "The kinds.",
+    "fields": [
+     {
+      "name": "kinds",
+      "json": "kinds",
+      "type": "DocumentKind[]",
+      "description": "The kinds, by name."
+     },
+     {
+      "name": "class_names",
+      "json": "classNames",
+      "type": "string[]",
+      "description": "The names of the classes of the school year, to choose from."
+     },
+     {
+      "name": "sites",
+      "json": "sites",
+      "type": "ListPlace[]",
+      "description": "The sites of the school, to choose from."
+     },
+     {
+      "name": "levels",
+      "json": "levels",
+      "type": "ListPlace[]",
+      "description": "The levels of the school, to choose from, youngest first."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.DocumentService/GetDocumentSettings"
+  },
+  {
+   "service": "DocumentService",
+   "package": "schulkern.core.v1",
+   "name": "GetDocuments",
+   "path": "/api/v1/schulkern.core.v1.DocumentService/GetDocuments",
+   "summary": "Reads the documents of one person as far as the caller may.",
+   "description": "Reads the documents of one person as far as the caller may. PERMISSION_DENIED \"student\".",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "documents.read",
+    "row": "Documents of the school",
+    "roles": [
+     "GUARDIAN",
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "student"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetDocumentsRequest",
+    "fullName": "schulkern.core.v1.GetDocumentsRequest",
+    "description": "A request for the documents of a person.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetDocumentsResponse",
+    "fullName": "schulkern.core.v1.GetDocumentsResponse",
+    "description": "The documents of a person.",
+    "fields": [
+     {
+      "name": "documents",
+      "json": "documents",
+      "type": "PersonDocuments",
+      "description": "The documents."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.DocumentService/GetDocuments"
+  },
+  {
+   "service": "DocumentService",
+   "package": "schulkern.core.v1",
+   "name": "ListMyDocuments",
+   "path": "/api/v1/schulkern.core.v1.DocumentService/ListMyDocuments",
+   "summary": "Reads the documents of the children the caller has custody of.",
+   "description": "Reads the documents of the children the caller has custody of.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "documents.own",
+    "row": "Documents of the school",
+    "roles": [
+     "GUARDIAN",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListMyDocumentsRequest",
+    "fullName": "schulkern.core.v1.ListMyDocumentsRequest",
+    "description": "A request for the documents of the caller's children.",
+    "fields": []
+   },
+   "response": {
+    "name": "ListMyDocumentsResponse",
+    "fullName": "schulkern.core.v1.ListMyDocumentsResponse",
+    "description": "The documents of the caller's children.",
+    "fields": [
+     {
+      "name": "people",
+      "json": "people",
+      "type": "PersonDocuments[]",
+      "description": "Each child."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.DocumentService/ListMyDocuments"
+  },
+  {
+   "service": "DocumentService",
+   "package": "schulkern.core.v1",
+   "name": "RemoveDocumentKind",
+   "path": "/api/v1/schulkern.core.v1.DocumentService/RemoveDocumentKind",
+   "summary": "Removes a kind that nobody has a document of.",
+   "description": "Removes a kind that nobody has a document of. FAILED_PRECONDITION \"in_use\" otherwise: then it is switched off instead. NOT_FOUND \"kind\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": true
+   },
+   "codes": [
+    "FAILED_PRECONDITION",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "in_use",
+    "kind"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "RemoveDocumentKindRequest",
+    "fullName": "schulkern.core.v1.RemoveDocumentKindRequest",
+    "description": "Removes a kind.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the command."
+     },
+     {
+      "name": "kind_id",
+      "json": "kindId",
+      "type": "string",
+      "description": "The kind."
+     }
+    ]
+   },
+   "response": {
+    "name": "RemoveDocumentKindResponse",
+    "fullName": "schulkern.core.v1.RemoveDocumentKindResponse",
+    "description": "The kind is gone.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "kindId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"kindId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.DocumentService/RemoveDocumentKind"
+  },
+  {
+   "service": "DocumentService",
+   "package": "schulkern.core.v1",
+   "name": "ReturnDocument",
+   "path": "/api/v1/schulkern.core.v1.DocumentService/ReturnDocument",
+   "summary": "Sends a document back that waits: the file goes for good and the sender reads the remark.",
+   "description": "Sends a document back that waits: the file goes for good and the sender reads the remark. INVALID_ARGUMENT \"remark\"; FAILED_PRECONDITION \"checked\" when it was checked meanwhile; PERMISSION_DENIED \"student\"; NOT_FOUND \"document\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "documents.work",
+    "row": "Documents of the school",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": true
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION",
+    "PERMISSION_DENIED",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "remark",
+    "checked",
+    "student",
+    "document"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ReturnDocumentRequest",
+    "fullName": "schulkern.core.v1.ReturnDocumentRequest",
+    "description": "Sends a document back.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the command."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child."
+     },
+     {
+      "name": "document_id",
+      "json": "documentId",
+      "type": "string",
+      "description": "The document."
+     },
+     {
+      "name": "remark",
+      "json": "remark",
+      "type": "string",
+      "description": "What is wrong with it, at most 300 characters; the sender reads it."
+     }
+    ]
+   },
+   "response": {
+    "name": "ReturnDocumentResponse",
+    "fullName": "schulkern.core.v1.ReturnDocumentResponse",
+    "description": "The document went back.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "documentId": "\u003cid from a List... answer\u003e",
+    "remark": "\u003cremark\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"documentId\":\"\u003cid from a List... answer\u003e\",\"remark\":\"\u003cremark\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.DocumentService/ReturnDocument"
+  },
+  {
+   "service": "DocumentService",
+   "package": "schulkern.core.v1",
+   "name": "SaveDocumentKind",
+   "path": "/api/v1/schulkern.core.v1.DocumentService/SaveDocumentKind",
+   "summary": "Adds or changes a kind.",
+   "description": "Adds or changes a kind. INVALID_ARGUMENT names the field: \"name\", \"every_years\", \"warn_days\", \"bin\" for a kind that archives, \"kept_years\", \"scope\", \"notice_text\", \"due_on\", \"remind_days\"; ALREADY_EXISTS \"name\"; NOT_FOUND \"kind\"; ABORTED \"stale\"; FAILED_PRECONDITION \"archived\" when documents that were promised to stay could be deleted afterwards.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": true
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "ALREADY_EXISTS",
+    "NOT_FOUND",
+    "ABORTED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "name",
+    "every_years",
+    "warn_days",
+    "bin",
+    "kept_years",
+    "scope",
+    "notice_text",
+    "due_on",
+    "remind_days",
+    "kind",
+    "stale",
+    "archived"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveDocumentKindRequest",
+    "fullName": "schulkern.core.v1.SaveDocumentKindRequest",
+    "description": "Saves a kind.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the command."
+     },
+     {
+      "name": "kind",
+      "json": "kind",
+      "type": "DocumentKind",
+      "description": "The kind; without an ID a new one. documents, letter.file_name and letter.sent_at are not read."
+     },
+     {
+      "name": "remove_letter_file",
+      "json": "removeLetterFile",
+      "type": "bool",
+      "description": "Whether the file of the letter goes."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveDocumentKindResponse",
+    "fullName": "schulkern.core.v1.SaveDocumentKindResponse",
+    "description": "The kind as it is now.",
+    "fields": [
+     {
+      "name": "kind",
+      "json": "kind",
+      "type": "DocumentKind",
+      "description": "The kind."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "kind": {
+     "kindId": "\u003cid from a List... answer\u003e",
+     "name": "\u003cname\u003e",
+     "required": "\u003ctrue or false: ask the person\u003e",
+     "frequency": "\u003cone of: DOCUMENT_FREQUENCY_ONCE, DOCUMENT_FREQUENCY_YEARLY, DOCUMENT_FREQUENCY_YEARS, DOCUMENT_FREQUENCY_UNTIL\u003e",
+     "everyYears": "\u003cnumber\u003e",
+     "warnDays": "\u003cnumber\u003e",
+     "paperOk": "\u003ctrue or false: ask the person\u003e",
+     "archive": "\u003ctrue or false: ask the person\u003e",
+     "bin": "\u003ctrue or false: ask the person\u003e",
+     "internal": "\u003ctrue or false: ask the person\u003e",
+     "coachReads": "\u003ctrue or false: ask the person\u003e",
+     "teamReads": "\u003ctrue or false: ask the person\u003e",
+     "office": "\u003cone of: DOCUMENT_OFFICE_NONE, DOCUMENT_OFFICE_READS, DOCUMENT_OFFICE_CHECKS\u003e",
+     "keptYears": "\u003cnumber\u003e",
+     "scope": {
+      "siteIds": [
+       "\u003cid from a List... answer\u003e"
+      ],
+      "levelIds": [
+       "\u003cid from a List... answer\u003e"
+      ],
+      "grades": [
+       "\u003cnumber\u003e"
+      ],
+      "classNames": [
+       "\u003cclass names\u003e"
+      ],
+      "onlyPeople": "\u003ctrue or false: ask the person\u003e",
+      "studentIds": [
+       "\u003cid from a List... answer\u003e"
+      ]
+     },
+     "stopped": "\u003ctrue or false: ask the person\u003e",
+     "letter": {
+      "text": "\u003ctext\u003e",
+      "fileName": "\u003cfile name\u003e",
+      "remindDays": "\u003cnumber\u003e",
+      "sentAt": "\u003ctime, RFC 3339\u003e"
+     },
+     "rowVersion": "\u003cnumber\u003e",
+     "documents": "\u003cnumber\u003e"
+    },
+    "removeLetterFile": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"kind\":{\"kindId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"required\":\"\u003ctrue or false: ask the person\u003e\",\"frequency\":\"\u003cone of: DOCUMENT_FREQUENCY_ONCE, DOCUMENT_FREQUENCY_YEARLY, DOCUMENT_FREQUENCY_YEARS, DOCUMENT_FREQUENCY_UNTIL\u003e\",\"everyYears\":\"\u003cnumber\u003e\",\"warnDays\":\"\u003cnumber\u003e\",\"paperOk\":\"\u003ctrue or false: ask the person\u003e\",\"archive\":\"\u003ctrue or false: ask the person\u003e\",\"bin\":\"\u003ctrue or false: ask the person\u003e\",\"internal\":\"\u003ctrue or false: ask the person\u003e\",\"coachReads\":\"\u003ctrue or false: ask the person\u003e\",\"teamReads\":\"\u003ctrue or false: ask the person\u003e\",\"office\":\"\u003cone of: DOCUMENT_OFFICE_NONE, DOCUMENT_OFFICE_READS, DOCUMENT_OFFICE_CHECKS\u003e\",\"keptYears\":\"\u003cnumber\u003e\",\"scope\":{\"siteIds\":[\"\u003cid from a List... answer\u003e\"],\"levelIds\":[\"\u003cid from a List... answer\u003e\"],\"grades\":[\"\u003cnumber\u003e\"],\"classNames\":[\"\u003cclass names\u003e\"],\"onlyPeople\":\"\u003ctrue or false: ask the person\u003e\",\"studentIds\":[\"\u003cid from a List... answer\u003e\"]},\"stopped\":\"\u003ctrue or false: ask the person\u003e\",\"letter\":{\"text\":\"\u003ctext\u003e\",\"fileName\":\"\u003cfile name\u003e\",\"remindDays\":\"\u003cnumber\u003e\",\"sentAt\":\"\u003ctime, RFC 3339\u003e\"},\"rowVersion\":\"\u003cnumber\u003e\",\"documents\":\"\u003cnumber\u003e\"},\"removeLetterFile\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.DocumentService/SaveDocumentKind"
+  },
+  {
+   "service": "DocumentService",
+   "package": "schulkern.core.v1",
+   "name": "SendDocumentLetter",
+   "path": "/api/v1/schulkern.core.v1.DocumentService/SendDocumentLetter",
+   "summary": "Sends the letter of a kind to everybody it is missing from, and starts the reminders.",
+   "description": "Sends the letter of a kind to everybody it is missing from, and starts the reminders. NOT_FOUND \"kind\"; FAILED_PRECONDITION \"sent\" when it went out before, \"no_letter\" for a kind without a day to send it.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "documents.work",
+    "row": "Documents of the school",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": true
+   },
+   "codes": [
+    "NOT_FOUND",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "kind",
+    "sent",
+    "no_letter"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SendDocumentLetterRequest",
+    "fullName": "schulkern.core.v1.SendDocumentLetterRequest",
+    "description": "Sends the letter of a kind.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the command."
+     },
+     {
+      "name": "kind_id",
+      "json": "kindId",
+      "type": "string",
+      "description": "The kind."
+     }
+    ]
+   },
+   "response": {
+    "name": "SendDocumentLetterResponse",
+    "fullName": "schulkern.core.v1.SendDocumentLetterResponse",
+    "description": "The letter went out.",
+    "fields": [
+     {
+      "name": "people",
+      "json": "people",
+      "type": "int32",
+      "description": "To how many children's families, or how many people."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "kindId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"kindId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.DocumentService/SendDocumentLetter"
+  },
+  {
+   "service": "DocumentService",
+   "package": "schulkern.core.v1",
+   "name": "SetDocumentMark",
+   "path": "/api/v1/schulkern.core.v1.DocumentService/SetDocumentMark",
+   "summary": "Notes for one person that a kind is not needed, with a reason, or that the school has it on paper; or takes the note back.",
+   "description": "Notes for one person that a kind is not needed, with a reason, or that the school has it on paper; or takes the note back. INVALID_ARGUMENT \"reason\", \"day\", \"valid_until\"; FAILED_PRECONDITION \"no_paper\" for a kind that needs a file; PERMISSION_DENIED \"student\"; NOT_FOUND \"kind\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "documents.work",
+    "row": "Documents of the school",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": true
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION",
+    "PERMISSION_DENIED",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "reason",
+    "day",
+    "valid_until",
+    "no_paper",
+    "student",
+    "kind"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SetDocumentMarkRequest",
+    "fullName": "schulkern.core.v1.SetDocumentMarkRequest",
+    "description": "Notes something for a person and a kind.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the command."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child."
+     },
+     {
+      "name": "kind_id",
+      "json": "kindId",
+      "type": "string",
+      "description": "The kind."
+     },
+     {
+      "name": "mark",
+      "json": "mark",
+      "type": "DocumentMark",
+      "description": "The note.",
+      "values": [
+       "DOCUMENT_MARK_UNSPECIFIED",
+       "DOCUMENT_MARK_NOT_NEEDED",
+       "DOCUMENT_MARK_PAPER"
+      ]
+     },
+     {
+      "name": "reason",
+      "json": "reason",
+      "type": "string",
+      "description": "Why it is not needed, at most 300 characters."
+     },
+     {
+      "name": "day",
+      "json": "day",
+      "type": "LocalDate",
+      "description": "The day the school received the paper."
+     },
+     {
+      "name": "valid_until",
+      "json": "validUntil",
+      "type": "LocalDate",
+      "description": "The last day the paper holds, for DOCUMENT_FREQUENCY_UNTIL."
+     }
+    ]
+   },
+   "response": {
+    "name": "SetDocumentMarkResponse",
+    "fullName": "schulkern.core.v1.SetDocumentMarkResponse",
+    "description": "The note is saved.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "kindId": "\u003cid from a List... answer\u003e",
+    "mark": "\u003cone of: DOCUMENT_MARK_NOT_NEEDED, DOCUMENT_MARK_PAPER\u003e",
+    "reason": "\u003cfree text from the person\u003e",
+    "day": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "validUntil": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"kindId\":\"\u003cid from a List... answer\u003e\",\"mark\":\"\u003cone of: DOCUMENT_MARK_NOT_NEEDED, DOCUMENT_MARK_PAPER\u003e\",\"reason\":\"\u003cfree text from the person\u003e\",\"day\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"validUntil\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.DocumentService/SetDocumentMark"
+  },
+  {
+   "service": "DocumentService",
+   "package": "schulkern.core.v1",
+   "name": "SettleDeletedDocument",
+   "path": "/api/v1/schulkern.core.v1.DocumentService/SettleDeletedDocument",
+   "summary": "Takes a document out of the bin or back from being blocked, or deletes it in the bin for good: the school leadership alone.",
+   "description": "Takes a document out of the bin or back from being blocked, or deletes it in the bin for good: the school leadership alone. NOT_FOUND \"document\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "documents.correct",
+    "row": "Documents of the school",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": true
+   },
+   "codes": [
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "document"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SettleDeletedDocumentRequest",
+    "fullName": "schulkern.core.v1.SettleDeletedDocumentRequest",
+    "description": "Settles a document in the bin.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the command."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child."
+     },
+     {
+      "name": "document_id",
+      "json": "documentId",
+      "type": "string",
+      "description": "The document."
+     },
+     {
+      "name": "restore",
+      "json": "restore",
+      "type": "bool",
+      "description": "Whether it comes back; otherwise it goes for good."
+     }
+    ]
+   },
+   "response": {
+    "name": "SettleDeletedDocumentResponse",
+    "fullName": "schulkern.core.v1.SettleDeletedDocumentResponse",
+    "description": "The document is settled.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "documentId": "\u003cid from a List... answer\u003e",
+    "restore": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"documentId\":\"\u003cid from a List... answer\u003e\",\"restore\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.DocumentService/SettleDeletedDocument"
   },
   {
    "service": "EmergencyContactService",

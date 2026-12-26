@@ -9301,6 +9301,29 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.CheckDocumentRequest": {
+        "description": "Notes that a document is checked.",
+        "properties": {
+          "documentId": {
+            "description": "The document.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "The key of the command.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.CheckDocumentResponse": {
+        "description": "The document is checked.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.core.v1.ChildCodes": {
         "description": "Several codes.",
         "properties": {
@@ -10384,6 +10407,37 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.CorrectDocumentRequest": {
+        "description": "Corrects a document that was filed wrongly.",
+        "properties": {
+          "documentId": {
+            "description": "The document.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "The key of the command.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why, at most 300 characters; it stands in the access log.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child it was filed with.",
+            "type": "string"
+          },
+          "to": {
+            "description": "The child it belongs to; \"\" blocks it.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.CorrectDocumentResponse": {
+        "description": "The document is corrected.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.core.v1.CorrectEmailRequest": {
         "description": "Asks to correct an address the mail server refused.",
         "properties": {
@@ -10830,6 +10884,29 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.DeleteDocumentRequest": {
+        "description": "Deletes a document.",
+        "properties": {
+          "documentId": {
+            "description": "The document.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "The key of the command.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.DeleteDocumentResponse": {
+        "description": "The document is deleted.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.core.v1.DeleteTimeGridRequest": {
         "description": "Removes a time grid with its windows.",
         "properties": {
@@ -10876,6 +10953,307 @@
           "name": {
             "description": "First and last name.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.DocumentKind": {
+        "description": "A kind of document with what is set about it.",
+        "properties": {
+          "archive": {
+            "description": "Whether it is archived: nobody deletes one.",
+            "type": "boolean"
+          },
+          "bin": {
+            "description": "Whether what is deleted waits in the bin for 30 days.",
+            "type": "boolean"
+          },
+          "coachReads": {
+            "description": "Whether the coach reads it.",
+            "type": "boolean"
+          },
+          "documents": {
+            "description": "How many documents there are.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "everyYears": {
+            "description": "For DOCUMENT_FREQUENCY_YEARS: after how many years.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "frequency": {
+            "description": "How often.",
+            "enum": [
+              "DOCUMENT_FREQUENCY_UNSPECIFIED",
+              "DOCUMENT_FREQUENCY_ONCE",
+              "DOCUMENT_FREQUENCY_YEARLY",
+              "DOCUMENT_FREQUENCY_YEARS",
+              "DOCUMENT_FREQUENCY_UNTIL"
+            ],
+            "type": "string"
+          },
+          "internal": {
+            "description": "Whether the family does not see it.",
+            "type": "boolean"
+          },
+          "keptYears": {
+            "description": "How many years after somebody has left the documents are deleted; not set for never.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "kindId": {
+            "description": "The ID.",
+            "type": "string"
+          },
+          "letter": {
+            "$ref": "#/components/schemas/schulkern.core.v1.DocumentLetter",
+            "description": "The letter about it."
+          },
+          "name": {
+            "description": "The name the school gave it.",
+            "type": "string"
+          },
+          "office": {
+            "description": "What the secretariat does.",
+            "enum": [
+              "DOCUMENT_OFFICE_UNSPECIFIED",
+              "DOCUMENT_OFFICE_NONE",
+              "DOCUMENT_OFFICE_READS",
+              "DOCUMENT_OFFICE_CHECKS"
+            ],
+            "type": "string"
+          },
+          "paperOk": {
+            "description": "Whether the school may have it on paper instead of a file.",
+            "type": "boolean"
+          },
+          "required": {
+            "description": "Whether everybody it is for needs one; otherwise nothing is ever missing.",
+            "type": "boolean"
+          },
+          "rowVersion": {
+            "description": "The version that a change names.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "scope": {
+            "$ref": "#/components/schemas/schulkern.core.v1.DocumentScope",
+            "description": "For whom it is."
+          },
+          "stopped": {
+            "description": "Whether it is switched off: nothing is missing any more, and what is there stays.",
+            "type": "boolean"
+          },
+          "teamReads": {
+            "description": "Whether the team of the child's level reads it.",
+            "type": "boolean"
+          },
+          "warnDays": {
+            "description": "How many days before it runs out the reminder comes.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.DocumentLetter": {
+        "description": "The letter of the school about a kind.",
+        "properties": {
+          "dueOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The deadline."
+          },
+          "fileName": {
+            "description": "The name of the file that goes with it, \"\" for none. It is sent over HTTP (POST /api/documents/letter).",
+            "type": "string"
+          },
+          "remindDays": {
+            "description": "After how many days whoever still misses it hears again, until the deadline; 0 for never.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "sendOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day the office is reminded to send it."
+          },
+          "sentAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it went out, for a kind of each school year in this one."
+          },
+          "text": {
+            "description": "What the family reads at the kind.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.DocumentScope": {
+        "description": "For whom a kind is: nothing named is for everybody. Who fits needs one of the sites, if any is named, and one of the levels, grades and classes, if any is named.",
+        "properties": {
+          "classNames": {
+            "description": "The names of the classes.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "grades": {
+            "description": "The grades: 0 playgroup, 1 to 11 HarmoS, 12 the voluntary tenth year.",
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "levelIds": {
+            "description": "The levels.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "onlyPeople": {
+            "description": "Only the people of student_ids, whatever else is named.",
+            "type": "boolean"
+          },
+          "siteIds": {
+            "description": "The sites.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "studentIds": {
+            "description": "The children.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.DocumentState": {
+        "description": "How a person stands with a kind, with her documents of it.",
+        "properties": {
+          "archive": {
+            "description": "Whether nobody deletes one.",
+            "type": "boolean"
+          },
+          "bin": {
+            "description": "Whether what is deleted waits in the bin.",
+            "type": "boolean"
+          },
+          "documents": {
+            "description": "The documents, the newest first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.SchoolDocument"
+            },
+            "type": "array"
+          },
+          "dueOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The deadline, once the letter went out."
+          },
+          "endsOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day on which what is there holds, if it runs out."
+          },
+          "internal": {
+            "description": "Whether the family does not see it.",
+            "type": "boolean"
+          },
+          "kindId": {
+            "description": "The ID of the kind.",
+            "type": "string"
+          },
+          "letterFile": {
+            "description": "The name of the file of the letter.",
+            "type": "string"
+          },
+          "letterText": {
+            "description": "The text of the letter, once it went out, and the name of its file.",
+            "type": "string"
+          },
+          "mayMark": {
+            "description": "Whether the caller may note that it is not needed or on paper.",
+            "type": "boolean"
+          },
+          "maySend": {
+            "description": "Whether the caller may send one.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "needsUntil": {
+            "description": "Whether the sender gives the day until which it holds.",
+            "type": "boolean"
+          },
+          "paperOk": {
+            "description": "Whether paper is enough.",
+            "type": "boolean"
+          },
+          "paperOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day on which the school received it on paper."
+          },
+          "reason": {
+            "description": "The reason why it is not needed, for the office.",
+            "type": "string"
+          },
+          "remark": {
+            "description": "The remark with which the last one was sent back.",
+            "type": "string"
+          },
+          "required": {
+            "description": "Whether the kind is needed.",
+            "type": "boolean"
+          },
+          "runningOut": {
+            "description": "Whether it runs out soon or has run out.",
+            "type": "boolean"
+          },
+          "status": {
+            "description": "The status.",
+            "enum": [
+              "DOCUMENT_STATUS_UNSPECIFIED",
+              "DOCUMENT_STATUS_NONE",
+              "DOCUMENT_STATUS_MISSING",
+              "DOCUMENT_STATUS_WAITING",
+              "DOCUMENT_STATUS_FILED",
+              "DOCUMENT_STATUS_NOT_NEEDED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.DocumentsElsewhere": {
+        "description": "Documents that a feature keeps with what they are about.",
+        "properties": {
+          "about": {
+            "description": "What they are about: \"DIAGNOSES\".",
+            "type": "string"
+          },
+          "count": {
+            "description": "How many there are.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "newestOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day of the newest one."
+          },
+          "waiting": {
+            "description": "How many wait to be checked.",
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -11164,6 +11542,54 @@
               "$ref": "#/components/schemas/schulkern.core.v1.ClassListRow"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ExportDocumentStatesRequest": {
+        "description": "A request for the paper.",
+        "properties": {
+          "ids": {
+            "description": "The people the page shows after its filters.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "kindId": {
+            "description": "The kind the page shows, \"\" for all.",
+            "type": "string"
+          },
+          "search": {
+            "$ref": "#/components/schemas/schulkern.common.v1.ListSearch",
+            "description": "What the page was searched for, and whom it shows."
+          },
+          "status": {
+            "description": "The status the page shows; not given for all.",
+            "enum": [
+              "DOCUMENT_STATUS_UNSPECIFIED",
+              "DOCUMENT_STATUS_NONE",
+              "DOCUMENT_STATUS_MISSING",
+              "DOCUMENT_STATUS_WAITING",
+              "DOCUMENT_STATUS_FILED",
+              "DOCUMENT_STATUS_NOT_NEEDED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ExportDocumentStatesResponse": {
+        "description": "The paper.",
+        "properties": {
+          "fileName": {
+            "description": "The name of the file.",
+            "type": "string"
+          },
+          "pdf": {
+            "contentEncoding": "base64",
+            "description": "The PDF.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -12214,6 +12640,65 @@
               "$ref": "#/components/schemas/schulkern.core.v1.DatesYear"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.GetDocumentSettingsRequest": {
+        "description": "A request for the kinds.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.GetDocumentSettingsResponse": {
+        "description": "The kinds.",
+        "properties": {
+          "classNames": {
+            "description": "The names of the classes of the school year, to choose from.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "kinds": {
+            "description": "The kinds, by name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.DocumentKind"
+            },
+            "type": "array"
+          },
+          "levels": {
+            "description": "The levels of the school, to choose from, youngest first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.ListPlace"
+            },
+            "type": "array"
+          },
+          "sites": {
+            "description": "The sites of the school, to choose from.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.ListPlace"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.GetDocumentsRequest": {
+        "description": "A request for the documents of a person.",
+        "properties": {
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.GetDocumentsResponse": {
+        "description": "The documents of a person.",
+        "properties": {
+          "documents": {
+            "$ref": "#/components/schemas/schulkern.core.v1.PersonDocuments",
+            "description": "The documents."
           }
         },
         "type": "object"
@@ -13949,6 +14434,24 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.ListMyDocumentsRequest": {
+        "description": "A request for the documents of the caller's children.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.ListMyDocumentsResponse": {
+        "description": "The documents of the caller's children.",
+        "properties": {
+          "people": {
+            "description": "Each child.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.PersonDocuments"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.ListOverrideRequestsRequest": {
         "description": "Asks for the override requests the caller may decide or has decided.",
         "properties": {
@@ -15353,6 +15856,42 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.PersonDocuments": {
+        "description": "The documents of a person.",
+        "properties": {
+          "elsewhere": {
+            "description": "The documents that a feature keeps elsewhere, as far as the caller may see them.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.DocumentsElsewhere"
+            },
+            "type": "array"
+          },
+          "left": {
+            "description": "Whether she has left the school.",
+            "type": "boolean"
+          },
+          "mayCorrect": {
+            "description": "Whether the caller corrects and restores (the school leadership).",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The name.",
+            "type": "string"
+          },
+          "states": {
+            "description": "The kinds that are for her, or of which she has a document.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.DocumentState"
+            },
+            "type": "array"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.PersonRow": {
         "description": "One row of the people list.",
         "properties": {
@@ -16084,6 +16623,25 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.RemoveDocumentKindRequest": {
+        "description": "Removes a kind.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "The key of the command.",
+            "type": "string"
+          },
+          "kindId": {
+            "description": "The kind.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.RemoveDocumentKindResponse": {
+        "description": "The kind is gone.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.core.v1.RemoveEmergencyContactRequest": {
         "description": "Takes a contact off the list.",
         "properties": {
@@ -16388,6 +16946,33 @@
       },
       "schulkern.core.v1.RestoreClassResponse": {
         "description": "Empty answer: the class is active again.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.ReturnDocumentRequest": {
+        "description": "Sends a document back.",
+        "properties": {
+          "documentId": {
+            "description": "The document.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "The key of the command.",
+            "type": "string"
+          },
+          "remark": {
+            "description": "What is wrong with it, at most 300 characters; the sender reads it.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ReturnDocumentResponse": {
+        "description": "The document went back.",
         "properties": {},
         "type": "object"
       },
@@ -16829,6 +17414,34 @@
       "schulkern.core.v1.SaveDateLetterTextResponse": {
         "description": "Empty answer: the text is saved.",
         "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveDocumentKindRequest": {
+        "description": "Saves a kind.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "The key of the command.",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/schulkern.core.v1.DocumentKind",
+            "description": "The kind; without an ID a new one. documents, letter.file_name and letter.sent_at are not read."
+          },
+          "removeLetterFile": {
+            "description": "Whether the file of the letter goes.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveDocumentKindResponse": {
+        "description": "The kind as it is now.",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/schulkern.core.v1.DocumentKind",
+            "description": "The kind."
+          }
+        },
         "type": "object"
       },
       "schulkern.core.v1.SaveEmergencyContactRequest": {
@@ -18201,6 +18814,76 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.SchoolDocument": {
+        "description": "A document as the caller sees it.",
+        "properties": {
+          "blocked": {
+            "description": "Whether it was blocked as filed wrongly; only for the school leadership.",
+            "type": "boolean"
+          },
+          "checkedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was checked; not set while it waits."
+          },
+          "current": {
+            "description": "Whether it holds today: not from an earlier year, and not run out.",
+            "type": "boolean"
+          },
+          "datedOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day it is dated."
+          },
+          "documentId": {
+            "description": "The ID.",
+            "type": "string"
+          },
+          "fileName": {
+            "description": "The name of the file, \"\" when it does not open now.",
+            "type": "string"
+          },
+          "inBinUntil": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Until when it lies in the bin; set only for the school leadership."
+          },
+          "mayCheck": {
+            "description": "Whether the caller may check it or send it back.",
+            "type": "boolean"
+          },
+          "mayDelete": {
+            "description": "Whether the caller may delete it or take it back.",
+            "type": "boolean"
+          },
+          "mayOpen": {
+            "description": "Whether the caller may open it.",
+            "type": "boolean"
+          },
+          "sizeBytes": {
+            "description": "The size in bytes.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "unreadable": {
+            "description": "Whether it does not open now.",
+            "type": "boolean"
+          },
+          "uploadedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was sent."
+          },
+          "uploadedBy": {
+            "description": "Who sent it, for the office and for whoever did herself.",
+            "type": "string"
+          },
+          "validUntil": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day it holds, if it has one."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.SchoolIdentity": {
         "description": "The school as every page, email and printout names it.",
         "properties": {
@@ -18452,6 +19135,31 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.SendDocumentLetterRequest": {
+        "description": "Sends the letter of a kind.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "The key of the command.",
+            "type": "string"
+          },
+          "kindId": {
+            "description": "The kind.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SendDocumentLetterResponse": {
+        "description": "The letter went out.",
+        "properties": {
+          "people": {
+            "description": "To how many children's families, or how many people.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.SendYearPartNewsRequest": {
         "description": "Asks to tell the team about the changes.",
         "properties": {
@@ -18637,6 +19345,50 @@
         "properties": {},
         "type": "object"
       },
+      "schulkern.core.v1.SetDocumentMarkRequest": {
+        "description": "Notes something for a person and a kind.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day the school received the paper."
+          },
+          "idempotencyKey": {
+            "description": "The key of the command.",
+            "type": "string"
+          },
+          "kindId": {
+            "description": "The kind.",
+            "type": "string"
+          },
+          "mark": {
+            "description": "The note.",
+            "enum": [
+              "DOCUMENT_MARK_UNSPECIFIED",
+              "DOCUMENT_MARK_NOT_NEEDED",
+              "DOCUMENT_MARK_PAPER"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why it is not needed, at most 300 characters.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          },
+          "validUntil": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day the paper holds, for DOCUMENT_FREQUENCY_UNTIL."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SetDocumentMarkResponse": {
+        "description": "The note is saved.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.core.v1.SetGuardianFlagsRequest": {
         "description": "Asks to set the six rights of a guardian for a student.",
         "properties": {
@@ -18737,7 +19489,8 @@
               "LIST_KIND_EMERGENCY",
               "LIST_KIND_DIAGNOSES",
               "LIST_KIND_LUNCH",
-              "LIST_KIND_ABSENCES"
+              "LIST_KIND_ABSENCES",
+              "LIST_KIND_DOCUMENTS"
             ],
             "type": "string"
           },
@@ -19044,6 +19797,33 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      },
+      "schulkern.core.v1.SettleDeletedDocumentRequest": {
+        "description": "Settles a document in the bin.",
+        "properties": {
+          "documentId": {
+            "description": "The document.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "The key of the command.",
+            "type": "string"
+          },
+          "restore": {
+            "description": "Whether it comes back; otherwise it goes for good.",
+            "type": "boolean"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SettleDeletedDocumentResponse": {
+        "description": "The document is settled.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.core.v1.SettleYearPartFeedbackRequest": {
@@ -59291,7 +60071,7 @@
               "example": {
                 "siteId": "\u003cid from a List... answer\u003e",
                 "levelId": "\u003cid from a List... answer\u003e",
-                "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY, LIST_KIND_DIAGNOSES, LIST_KIND_LUNCH, LIST_KIND_ABSENCES\u003e"
+                "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY, LIST_KIND_DIAGNOSES, LIST_KIND_LUNCH, LIST_KIND_ABSENCES, LIST_KIND_DOCUMENTS\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SetListScopeRequest"
@@ -59360,6 +60140,1111 @@
           "DPO_AUDITOR"
         ],
         "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.DocumentService/CheckDocument": {
+      "post": {
+        "description": "Notes that the office has checked a document. PERMISSION_DENIED \"student\"; NOT_FOUND \"document\"; one that was checked before is no error.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Documents of the school\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
+        "operationId": "DocumentService_CheckDocument",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "documentId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.CheckDocumentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.CheckDocumentResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Notes that the office has checked a document.",
+        "tags": [
+          "DocumentService"
+        ],
+        "x-schulkern-action": "documents.work",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Documents of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student",
+          "document"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.DocumentService/CorrectDocument": {
+      "post": {
+        "description": "Corrects a document that was filed wrongly: it moves to another child, or it is blocked and only the school leadership still sees it. Nothing is deleted. The school leadership alone. INVALID_ARGUMENT \"reason\", \"to\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"document\"; FAILED_PRECONDITION \"unreadable\".\n\nRights: roles SCHOOL_ADMIN (row \"Documents of the school\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
+        "operationId": "DocumentService_CorrectDocument",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "documentId": "\u003cid from a List... answer\u003e",
+                "to": "\u003cto\u003e",
+                "reason": "\u003cfree text from the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.CorrectDocumentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.CorrectDocumentResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Corrects a document that was filed wrongly: it moves to another child, or it is blocked and only the school leadership still sees it.",
+        "tags": [
+          "DocumentService"
+        ],
+        "x-schulkern-action": "documents.correct",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Documents of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "reason",
+          "to",
+          "student",
+          "document",
+          "unreadable"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.DocumentService/DeleteDocument": {
+      "post": {
+        "description": "Deletes a document: into the bin, or for good where the kind has none. Whoever sent it takes it back for good until it is checked. FAILED_PRECONDITION \"archived\" for a kind that archives, \"checked\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"document\".\n\nRights: roles GUARDIAN, SECRETARY, SCHOOL_ADMIN (row \"Documents of the school\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
+        "operationId": "DocumentService_DeleteDocument",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "documentId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.DeleteDocumentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.DeleteDocumentResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Deletes a document: into the bin, or for good where the kind has none.",
+        "tags": [
+          "DocumentService"
+        ],
+        "x-schulkern-action": "documents.remove",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
+          "PERMISSION_DENIED",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Documents of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "archived",
+          "checked",
+          "student",
+          "document"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.DocumentService/ExportDocumentStates": {
+      "post": {
+        "description": "Prints the list as the page shows it. INVALID_ARGUMENT \"search\", \"kind\" or \"status\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Documents of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "DocumentService_ExportDocumentStates",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "search": {
+                  "text": "\u003ctext\u003e",
+                  "ids": [
+                    "\u003cid from a List... answer\u003e"
+                  ]
+                },
+                "ids": [
+                  "\u003cid from a List... answer\u003e"
+                ],
+                "kindId": "\u003cid from a List... answer\u003e",
+                "status": "\u003cone of: DOCUMENT_STATUS_NONE, DOCUMENT_STATUS_MISSING, DOCUMENT_STATUS_WAITING, DOCUMENT_STATUS_FILED, DOCUMENT_STATUS_NOT_NEEDED\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.ExportDocumentStatesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.ExportDocumentStatesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Prints the list as the page shows it.",
+        "tags": [
+          "DocumentService"
+        ],
+        "x-schulkern-action": "documents.work",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Documents of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "search",
+          "kind",
+          "status"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.DocumentService/GetDocumentSettings": {
+      "post": {
+        "description": "Reads the kinds of the school with everything that is set about them.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "DocumentService_GetDocumentSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.GetDocumentSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.GetDocumentSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads the kinds of the school with everything that is set about them.",
+        "tags": [
+          "DocumentService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.DocumentService/GetDocuments": {
+      "post": {
+        "description": "Reads the documents of one person as far as the caller may. PERMISSION_DENIED \"student\".\n\nRights: roles GUARDIAN, TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Documents of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "DocumentService_GetDocuments",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.GetDocumentsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.GetDocumentsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads the documents of one person as far as the caller may.",
+        "tags": [
+          "DocumentService"
+        ],
+        "x-schulkern-action": "documents.read",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Documents of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.DocumentService/ListMyDocuments": {
+      "post": {
+        "description": "Reads the documents of the children the caller has custody of.\n\nRights: roles GUARDIAN, SECRETARY, SCHOOL_ADMIN (row \"Documents of the school\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "DocumentService_ListMyDocuments",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.ListMyDocumentsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.ListMyDocumentsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads the documents of the children the caller has custody of.",
+        "tags": [
+          "DocumentService"
+        ],
+        "x-schulkern-action": "documents.own",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Documents of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.DocumentService/RemoveDocumentKind": {
+      "post": {
+        "description": "Removes a kind that nobody has a document of. FAILED_PRECONDITION \"in_use\" otherwise: then it is switched off instead. NOT_FOUND \"kind\".\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
+        "operationId": "DocumentService_RemoveDocumentKind",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "kindId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.RemoveDocumentKindRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.RemoveDocumentKindResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Removes a kind that nobody has a document of.",
+        "tags": [
+          "DocumentService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "in_use",
+          "kind"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.DocumentService/ReturnDocument": {
+      "post": {
+        "description": "Sends a document back that waits: the file goes for good and the sender reads the remark. INVALID_ARGUMENT \"remark\"; FAILED_PRECONDITION \"checked\" when it was checked meanwhile; PERMISSION_DENIED \"student\"; NOT_FOUND \"document\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Documents of the school\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
+        "operationId": "DocumentService_ReturnDocument",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "documentId": "\u003cid from a List... answer\u003e",
+                "remark": "\u003cremark\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.ReturnDocumentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.ReturnDocumentResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Sends a document back that waits: the file goes for good and the sender reads the remark.",
+        "tags": [
+          "DocumentService"
+        ],
+        "x-schulkern-action": "documents.work",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION",
+          "PERMISSION_DENIED",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Documents of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "remark",
+          "checked",
+          "student",
+          "document"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.DocumentService/SaveDocumentKind": {
+      "post": {
+        "description": "Adds or changes a kind. INVALID_ARGUMENT names the field: \"name\", \"every_years\", \"warn_days\", \"bin\" for a kind that archives, \"kept_years\", \"scope\", \"notice_text\", \"due_on\", \"remind_days\"; ALREADY_EXISTS \"name\"; NOT_FOUND \"kind\"; ABORTED \"stale\"; FAILED_PRECONDITION \"archived\" when documents that were promised to stay could be deleted afterwards.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
+        "operationId": "DocumentService_SaveDocumentKind",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "kind": {
+                  "kindId": "\u003cid from a List... answer\u003e",
+                  "name": "\u003cname\u003e",
+                  "required": "\u003ctrue or false: ask the person\u003e",
+                  "frequency": "\u003cone of: DOCUMENT_FREQUENCY_ONCE, DOCUMENT_FREQUENCY_YEARLY, DOCUMENT_FREQUENCY_YEARS, DOCUMENT_FREQUENCY_UNTIL\u003e",
+                  "everyYears": "\u003cnumber\u003e",
+                  "warnDays": "\u003cnumber\u003e",
+                  "paperOk": "\u003ctrue or false: ask the person\u003e",
+                  "archive": "\u003ctrue or false: ask the person\u003e",
+                  "bin": "\u003ctrue or false: ask the person\u003e",
+                  "internal": "\u003ctrue or false: ask the person\u003e",
+                  "coachReads": "\u003ctrue or false: ask the person\u003e",
+                  "teamReads": "\u003ctrue or false: ask the person\u003e",
+                  "office": "\u003cone of: DOCUMENT_OFFICE_NONE, DOCUMENT_OFFICE_READS, DOCUMENT_OFFICE_CHECKS\u003e",
+                  "keptYears": "\u003cnumber\u003e",
+                  "scope": {
+                    "siteIds": [
+                      "\u003cid from a List... answer\u003e"
+                    ],
+                    "levelIds": [
+                      "\u003cid from a List... answer\u003e"
+                    ],
+                    "grades": [
+                      "\u003cnumber\u003e"
+                    ],
+                    "classNames": [
+                      "\u003cclass names\u003e"
+                    ],
+                    "onlyPeople": "\u003ctrue or false: ask the person\u003e",
+                    "studentIds": [
+                      "\u003cid from a List... answer\u003e"
+                    ]
+                  },
+                  "stopped": "\u003ctrue or false: ask the person\u003e",
+                  "letter": {
+                    "text": "\u003ctext\u003e",
+                    "fileName": "\u003cfile name\u003e",
+                    "remindDays": "\u003cnumber\u003e",
+                    "sentAt": "\u003ctime, RFC 3339\u003e"
+                  },
+                  "rowVersion": "\u003cnumber\u003e",
+                  "documents": "\u003cnumber\u003e"
+                },
+                "removeLetterFile": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SaveDocumentKindRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SaveDocumentKindResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Adds or changes a kind.",
+        "tags": [
+          "DocumentService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ALREADY_EXISTS",
+          "NOT_FOUND",
+          "ABORTED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "name",
+          "every_years",
+          "warn_days",
+          "bin",
+          "kept_years",
+          "scope",
+          "notice_text",
+          "due_on",
+          "remind_days",
+          "kind",
+          "stale",
+          "archived"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.DocumentService/SendDocumentLetter": {
+      "post": {
+        "description": "Sends the letter of a kind to everybody it is missing from, and starts the reminders. NOT_FOUND \"kind\"; FAILED_PRECONDITION \"sent\" when it went out before, \"no_letter\" for a kind without a day to send it.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Documents of the school\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
+        "operationId": "DocumentService_SendDocumentLetter",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "kindId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SendDocumentLetterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SendDocumentLetterResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Sends the letter of a kind to everybody it is missing from, and starts the reminders.",
+        "tags": [
+          "DocumentService"
+        ],
+        "x-schulkern-action": "documents.work",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Documents of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "kind",
+          "sent",
+          "no_letter"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.DocumentService/SetDocumentMark": {
+      "post": {
+        "description": "Notes for one person that a kind is not needed, with a reason, or that the school has it on paper; or takes the note back. INVALID_ARGUMENT \"reason\", \"day\", \"valid_until\"; FAILED_PRECONDITION \"no_paper\" for a kind that needs a file; PERMISSION_DENIED \"student\"; NOT_FOUND \"kind\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Documents of the school\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
+        "operationId": "DocumentService_SetDocumentMark",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "kindId": "\u003cid from a List... answer\u003e",
+                "mark": "\u003cone of: DOCUMENT_MARK_NOT_NEEDED, DOCUMENT_MARK_PAPER\u003e",
+                "reason": "\u003cfree text from the person\u003e",
+                "day": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "validUntil": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SetDocumentMarkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SetDocumentMarkResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Notes for one person that a kind is not needed, with a reason, or that the school has it on paper; or takes the note back.",
+        "tags": [
+          "DocumentService"
+        ],
+        "x-schulkern-action": "documents.work",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION",
+          "PERMISSION_DENIED",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Documents of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "reason",
+          "day",
+          "valid_until",
+          "no_paper",
+          "student",
+          "kind"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.DocumentService/SettleDeletedDocument": {
+      "post": {
+        "description": "Takes a document out of the bin or back from being blocked, or deletes it in the bin for good: the school leadership alone. NOT_FOUND \"document\".\n\nRights: roles SCHOOL_ADMIN (row \"Documents of the school\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
+        "operationId": "DocumentService_SettleDeletedDocument",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "documentId": "\u003cid from a List... answer\u003e",
+                "restore": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SettleDeletedDocumentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SettleDeletedDocumentResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Takes a document out of the bin or back from being blocked, or deletes it in the bin for good: the school leadership alone.",
+        "tags": [
+          "DocumentService"
+        ],
+        "x-schulkern-action": "documents.correct",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Documents of the school",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "document"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
         "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
@@ -100916,6 +102801,10 @@
     {
       "description": "The RPCs of schulkern.health.v1.DiagnosisService.",
       "name": "DiagnosisService"
+    },
+    {
+      "description": "The RPCs of schulkern.core.v1.DocumentService.",
+      "name": "DocumentService"
     },
     {
       "description": "The RPCs of schulkern.core.v1.EmergencyContactService.",

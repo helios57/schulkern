@@ -327,7 +327,7 @@ func (s *Diagnoses) GetDiagnosis(ctx context.Context, req *healthv1.GetDiagnosis
 		if err != nil {
 			return err
 		}
-		files, err := documents.OfEach(ctx, tx, s.keys, ShelfDiagnoses, []string{id})
+		files, err := documents.Children.OfEach(ctx, tx, s.keys, ShelfDiagnoses, []string{id})
 		if err != nil {
 			return err
 		}

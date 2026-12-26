@@ -16,6 +16,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/documents"
 	"github.com/helios57/schulkern/backend/internal/core/familyform"
+	"github.com/helios57/schulkern/backend/internal/core/papers"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/push"
 	"github.com/helios57/schulkern/backend/internal/core/sealed"
@@ -27,8 +28,9 @@ const RotateKeysUsage = "usage: schulkern rotate-keys [--leave-damaged] [--lost 
 
 // SealedColumns are all columns of sealed values: core's and those of every feature of the catalog, enabled or not.
 func SealedColumns() []sealed.Column {
-	out := []sealed.Column{auth.Sealed, auth.SealedNext, people.Sealed, adapters.Sealed, push.Sealed, documents.Sealed}
+	out := []sealed.Column{auth.Sealed, auth.SealedNext, people.Sealed, adapters.Sealed, push.Sealed, documents.Children.Sealed}
 	out = append(out, familyform.Sealed...)
+	out = append(out, papers.Sealed...)
 	for _, f := range Catalog() {
 		out = append(out, f.Sealed...)
 	}

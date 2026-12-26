@@ -51,6 +51,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/onsite"
 	"github.com/helios57/schulkern/backend/internal/core/override"
+	"github.com/helios57/schulkern/backend/internal/core/papers"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/permissions"
 	"github.com/helios57/schulkern/backend/internal/core/presence"
@@ -268,7 +269,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	var permissionService *permissions.Service
 	maintain := func(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 		// The files that no record names any more go last, when the features have dropped theirs.
-		err := errors.Join(a.features.Maintain(ctx, pool, now), peopleService.ApplyRoleTerms(ctx), onsite.ForgetVisits(ctx, pool, now), familyform.Maintain(ctx, pool, now), permissionService.Maintain(ctx, now))
+		err := errors.Join(a.features.Maintain(ctx, pool, now), peopleService.ApplyRoleTerms(ctx), onsite.ForgetVisits(ctx, pool, now), familyform.Maintain(ctx, pool, now), permissionService.Maintain(ctx, now), papers.Maintain(ctx, pool, now))
 		_, unused := a.blobs.RemoveUnused(ctx, pool, now)
 		_, broken := a.blobs.RemoveBroken(now)
 		return errors.Join(err, unused, broken)
@@ -471,6 +472,14 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	permissionService = permissions.NewService(a.pool, a.clock, a.log, peopleHooks, a.jobs.Wake)
 	corev1.RegisterPermissionServiceServer(rpc, permissionService)
 	permissions.Register(notices, topics)
+	// The documents of the school (slice 9B.47): the settings keep the sites and levels its kinds name; a job of each morning reminds.
+	files := papers.NewService(a.pool, a.clock, a.log, cfg.FieldKeys, a.blobs, childData, a.jobs.Wake).WithPerson(httpapi.PersonOf(sessions, a.log))
+	corev1.RegisterDocumentServiceServer(rpc, files)
+	papers.Register(notices, topics)
+	usages.Add(papers.Uses{})
+	if err := files.RegisterJobs(ctx, a.jobs); err != nil {
+		return nil, fmt.Errorf("app: %w", err)
+	}
 
 	// Feedback on a test build (ADR-25): everywhere but in production, which answers 404 and UNIMPLEMENTED.
 	feedbackStore := feedback.NewStore(a.pool)
@@ -520,9 +529,11 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	routes = func(mux *http.ServeMux) {
 		coreRoutes(mux)
 		// A page of another account than the cookies uses none of them, as under /auth/.
-		a.features.Routes(func(pattern string, h http.Handler) {
+		own := func(pattern string, h http.Handler) {
 			mux.Handle(pattern, httpapi.OwnPage(sessions, a.log, pattern, h))
-		})
+		}
+		files.Routes(own)
+		a.features.Routes(own)
 	}
 
 	if a.listener == nil {

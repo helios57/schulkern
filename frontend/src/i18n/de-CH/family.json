@@ -124,5 +124,6 @@
   "start.health": "Gesundheit und Notfall",
   "start.noChildren": "Im Moment ist kein Kind mit deinem Konto verknüpft.",
   "start.halfDays": "Belegung",
-  "start.documents": "Dokumente"
+  "start.documents": "Dokumente",
+  "documents.open": "Dokumente für die Schule"
 }

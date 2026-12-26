@@ -51,6 +51,12 @@
               ><sk-icon name="chevron"
             /></a>
           }
+          @if (c.custody) {
+            <a class="sk-row" routerLink="/papers" data-e2e="shell.child.papers"
+              ><span class="sk-grow sk-strong">{{ i18n.t('family.documents.open') }}</span
+              ><sk-icon name="chevron"
+            /></a>
+          }
           @if (health() && c.custody) {
             <a
               class="sk-row"

@@ -26,6 +26,10 @@ const (
 	NoticeToFormChanges        Key = "notice.to.form_changes"
 	NoticeToFormChangesOf      Key = "notice.to.form_changes_of"
 	NoticeToForm               Key = "notice.to.form"
+	NoticeToPapers             Key = "notice.to.papers"
+	NoticeToPapersOfChild      Key = "notice.to.papers_of_child"
+	NoticeToPapersOf           Key = "notice.to.papers_of"
+	NoticeToPaperList          Key = "notice.to.paper_list"
 	NoticeToFormOf             Key = "notice.to.form_of"
 	NoticeToPermissions        Key = "notice.to.permissions"
 	NoticeToAllowed            Key = "notice.to.allowed"
@@ -100,6 +104,10 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToFormChanges:        "Zu den Änderungen der Familie",
 			NoticeToFormChangesOf:      "Zu den Änderungen für {student}",
 			NoticeToForm:               "Zum Formular",
+			NoticeToPapers:             "Zu den Dokumenten",
+			NoticeToPapersOfChild:      "Zu den Dokumenten des Kindes",
+			NoticeToPapersOf:           "Zu den Dokumenten von {student}",
+			NoticeToPaperList:          "Zur Liste der Dokumente",
 			NoticeToFormOf:             "Zum Formular für {student}",
 			NoticeToPermissions:        "Zu den Einwilligungen",
 			NoticeToAllowed:            "Zur Liste «Was ist erlaubt»",
@@ -170,6 +178,10 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToFormChanges:        "Vers les changements de la famille",
 			NoticeToFormChangesOf:      "Vers les changements pour {student}",
 			NoticeToForm:               "Vers le formulaire",
+			NoticeToPapers:             "Vers les documents",
+			NoticeToPapersOfChild:      "Vers les documents de l'enfant",
+			NoticeToPapersOf:           "Vers les documents de {student}",
+			NoticeToPaperList:          "Vers la liste des documents",
 			NoticeToFormOf:             "Vers le formulaire pour {student}",
 			NoticeToPermissions:        "Vers les autorisations",
 			NoticeToAllowed:            "Vers la liste « Ce qui est permis »",
@@ -240,6 +252,10 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToFormChanges:        "Vai alle modifiche della famiglia",
 			NoticeToFormChangesOf:      "Vai alle modifiche per {student}",
 			NoticeToForm:               "Vai al modulo",
+			NoticeToPapers:             "Ai documenti",
+			NoticeToPapersOfChild:      "Ai documenti del bambino",
+			NoticeToPapersOf:           "Ai documenti di {student}",
+			NoticeToPaperList:          "All'elenco dei documenti",
 			NoticeToFormOf:             "Vai al modulo per {student}",
 			NoticeToPermissions:        "Vai alle autorizzazioni",
 			NoticeToAllowed:            "Vai alla lista «Che cosa è permesso»",
@@ -310,6 +326,10 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToFormChanges:        "Go to the changes of the family",
 			NoticeToFormChangesOf:      "Go to the changes for {student}",
 			NoticeToForm:               "Go to the form",
+			NoticeToPapers:             "Go to the documents",
+			NoticeToPapersOfChild:      "Go to the documents of the child",
+			NoticeToPapersOf:           "Go to the documents of {student}",
+			NoticeToPaperList:          "Go to the list of documents",
 			NoticeToFormOf:             "Go to the form for {student}",
 			NoticeToPermissions:        "Go to the permissions",
 			NoticeToAllowed:            "Go to the list “What is allowed”",

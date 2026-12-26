@@ -76,7 +76,7 @@ func (s *Diagnoses) diagnosisRows(ctx context.Context, tx pgx.Tx, now time.Time,
 	if err != nil {
 		return nil, nil, err
 	}
-	files, err := documents.OfEach(ctx, tx, s.keys, ShelfDiagnoses, ids)
+	files, err := documents.Children.OfEach(ctx, tx, s.keys, ShelfDiagnoses, ids)
 	if err != nil {
 		return nil, nil, err
 	}

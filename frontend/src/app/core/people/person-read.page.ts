@@ -12,6 +12,7 @@ import { BackLink } from '../back-link';
 import { SessionStore } from '../rpc/session.store';
 import { CURRICULA, SEXES, addressLine, countryName, formatPhone, phoneKey } from './contact';
 import { gradeInCount, numericDate } from './labels';
+import { DocumentsSlot } from '../documents/documents-slot';
 import { ChildDataSlot } from '../family-form/data-slot';
 import { PermissionSlot } from '../permissions/permission-slot';
 import { HealthSlot } from './health-slot';
@@ -38,6 +39,7 @@ import { levelLine, nextLine } from './student-level';
     Chip,
     ChildDataSlot,
     PermissionSlot,
+    DocumentsSlot,
     HealthSlot,
     ReportSlot,
     ConferenceSlot,

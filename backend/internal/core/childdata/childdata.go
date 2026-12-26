@@ -97,6 +97,35 @@ type Source func(ctx context.Context, tx pgx.Tx) ([]Field, error)
 type Directory struct {
 	fields  []Field
 	sources []Source
+	files   []Files
+}
+
+// Kept are the documents about a child that a feature keeps itself, with what they are about ("DIAGNOSES").
+type Kept struct {
+	About          string
+	Count, Waiting int
+	Newest         time.Time
+}
+
+// Files says which documents a feature keeps about a child, as far as the reader may see there that they exist.
+type Files func(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string) (Kept, error)
+
+// AddFiles registers the documents that a feature keeps itself; the page with the documents of a child names them (package papers).
+func (d *Directory) AddFiles(f Files) { d.files = append(d.files, f) }
+
+// FilesOf are the documents about a child that lie elsewhere.
+func (d *Directory) FilesOf(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string) ([]Kept, error) {
+	var out []Kept
+	for _, f := range d.files {
+		k, err := f(ctx, tx, now, p, student)
+		if err != nil {
+			return nil, err
+		}
+		if k.Count > 0 {
+			out = append(out, k)
+		}
+	}
+	return out, nil
 }
 
 // Add registers fields.

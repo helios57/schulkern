@@ -222,6 +222,22 @@
 - /api/v1/schulkern.core.v1.ContactListService/SetGuardianRole  [roles SECRETARY,SCHOOL_ADMIN]: Says what a guardian is to a child, or takes it away.
 - /api/v1/schulkern.core.v1.ContactListService/SetListScope  [every role]: Saves the site and the level the caller narrows a list to, for herself and this list alone; no audit row, nobody is told.
 
+### DocumentService
+
+- /api/v1/schulkern.core.v1.DocumentService/CheckDocument  [browser only]: Notes that the office has checked a document.
+- /api/v1/schulkern.core.v1.DocumentService/CorrectDocument  [browser only]: Corrects a document that was filed wrongly: it moves to another child, or it is blocked and only the school leadership still sees it.
+- /api/v1/schulkern.core.v1.DocumentService/DeleteDocument  [browser only]: Deletes a document: into the bin, or for good where the kind has none.
+- /api/v1/schulkern.core.v1.DocumentService/ExportDocumentStates  [browser only]: Prints the list as the page shows it.
+- /api/v1/schulkern.core.v1.DocumentService/GetDocumentSettings  [browser only]: Reads the kinds of the school with everything that is set about them.
+- /api/v1/schulkern.core.v1.DocumentService/GetDocuments  [browser only]: Reads the documents of one person as far as the caller may.
+- /api/v1/schulkern.core.v1.DocumentService/ListMyDocuments  [browser only]: Reads the documents of the children the caller has custody of.
+- /api/v1/schulkern.core.v1.DocumentService/RemoveDocumentKind  [browser only]: Removes a kind that nobody has a document of.
+- /api/v1/schulkern.core.v1.DocumentService/ReturnDocument  [browser only]: Sends a document back that waits: the file goes for good and the sender reads the remark.
+- /api/v1/schulkern.core.v1.DocumentService/SaveDocumentKind  [browser only]: Adds or changes a kind.
+- /api/v1/schulkern.core.v1.DocumentService/SendDocumentLetter  [browser only]: Sends the letter of a kind to everybody it is missing from, and starts the reminders.
+- /api/v1/schulkern.core.v1.DocumentService/SetDocumentMark  [browser only]: Notes for one person that a kind is not needed, with a reason, or that the school has it on paper; or takes the note back.
+- /api/v1/schulkern.core.v1.DocumentService/SettleDeletedDocument  [browser only]: Takes a document out of the bin or back from being blocked, or deletes it in the bin for good: the school leadership alone.
+
 ### EmergencyContactService
 
 - /api/v1/schulkern.core.v1.EmergencyContactService/ListEmergencyContacts  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Reads the list of a student.

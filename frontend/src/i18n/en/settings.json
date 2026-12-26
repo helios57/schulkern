@@ -449,5 +449,7 @@
   "permissions.title": "Permissions",
   "permissions.hint": "What the school asks the families, for each level",
   "roll.title": "Check-in",
-  "roll.hint": "Ticking, deadlines, and when the parents learn that a child is missing"
+  "roll.hint": "Ticking, deadlines, and when the parents learn that a child is missing",
+  "documents.title": "Documents",
+  "documents.hint": "What is needed, from whom, who sees it"
 }

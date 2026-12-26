@@ -1494,5 +1494,6 @@
   "audit.yearWeeks.off": "Mezze giornate e pranzi non si controllano ogni anno",
   "audit.yearWait": "Annullare l’apertura dell’anno: {before} → {after} minuti",
   "trail.action.FAMILY_FORM_ENTERED": "Modulo di una famiglia inserito dalla carta",
-  "audit.settings.roll_call": "Controllo delle presenze"
+  "audit.settings.roll_call": "Controllo delle presenze",
+  "trail.action.DOCUMENT_KIND_CHANGED": "Documenti della scuola"
 }

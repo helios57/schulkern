@@ -19,6 +19,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
+	"github.com/helios57/schulkern/backend/internal/core/childdata"
 	"github.com/helios57/schulkern/backend/internal/core/dbfail"
 	"github.com/helios57/schulkern/backend/internal/core/documents"
 	"github.com/helios57/schulkern/backend/internal/core/duty"
@@ -86,7 +87,7 @@ func (s *Diagnoses) take(ctx context.Context, p session.Principal, id, name stri
 	if err := s.access(ctx, func(tx pgx.Tx) error { _, _, err := rights(tx, s.clock.Now()); return err }); err != nil {
 		return err
 	}
-	file, err := documents.Take(ctx, s.pool, s.clock.Now(), s.blobs, s.keys, id, name, body)
+	file, err := documents.Children.Take(ctx, s.pool, s.clock.Now(), s.blobs, s.keys, id, name, body)
 	if err != nil {
 		return err
 	}
@@ -163,7 +164,7 @@ var errNoDocument = status.Error(codes.NotFound, "document")
 
 // document finds a document of a child; NOT_FOUND for none.
 func (s *Diagnoses) document(ctx context.Context, tx pgx.Tx, studentID, id string) (documents.Document, error) {
-	d, err := documents.Of(ctx, tx, s.keys, ShelfDiagnoses, studentID, id)
+	d, err := documents.Children.Of(ctx, tx, s.keys, ShelfDiagnoses, studentID, id)
 	if errors.Is(err, documents.ErrGone) {
 		return d, errNoDocument
 	}
@@ -183,7 +184,7 @@ func (s *Diagnoses) CheckDiagnosisDocument(ctx context.Context, req *healthv1.Ch
 			if err != nil {
 				return err
 			}
-			if first, err := documents.Check(ctx, tx, now, d, p.UserID); err != nil || !first {
+			if first, err := documents.Children.Check(ctx, tx, now, d, p.UserID); err != nil || !first {
 				return err
 			}
 			if err := diagnosisChanged(ctx, tx, now, child); err != nil {
@@ -213,7 +214,7 @@ func (s *Diagnoses) DeleteDiagnosisDocument(ctx context.Context, req *healthv1.D
 				}
 				return errNoDocument
 			}
-			if err := documents.Remove(ctx, tx, now, d); err != nil {
+			if err := documents.Children.Remove(ctx, tx, now, d); err != nil {
 				return err
 			}
 			// The guardian who sent it hears that it is gone, while she still reads about the child.
@@ -234,6 +235,28 @@ func (s *Diagnoses) DeleteDiagnosisDocument(ctx context.Context, req *healthv1.D
 			_, err = accesslog.Append(ctx, tx, accesslog.Entry{At: now, Actor: p.UserID, Role: st.role, Action: accesslog.Delete, Student: child.ID, Fields: []string{fieldDocuments}, Purpose: purposeRemoved})
 			return err
 		})
+}
+
+// Kept says how many documents lie with the diagnoses of a child, for whoever reads there which ones there are (childdata.Files). It names none, so the access
+// log hears of it only when she opens the page of the diagnosis.
+func (s *Diagnoses) Kept(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string) (childdata.Kept, error) {
+	out := childdata.Kept{About: "DIAGNOSES"}
+	st, _, err := s.sightOf(ctx, tx, now, p, student)
+	if errors.Is(err, errDenied) || err == nil && !st.documents {
+		return out, nil
+	}
+	if err != nil {
+		return out, err
+	}
+	all, err := documents.Children.OfEach(ctx, tx, s.keys, ShelfDiagnoses, []string{student})
+	for _, d := range all[student] {
+		out.Count++
+		if d.Waiting() {
+			out.Waiting++
+		}
+		out.Newest = duty.DayOf(d.UploadedAt)
+	}
+	return out, err
 }
 
 // OpenDiagnosisDocument opens a document for the office and the coach. See the contract in diagnoses.proto.

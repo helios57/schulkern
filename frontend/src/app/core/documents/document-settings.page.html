@@ -1,0 +1,386 @@
+<header class="sk-pagehead">
+  <div>
+    <a sk-back skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/settings">{{
+      i18n.t('settings.title')
+    }}</a>
+    <h1 class="sk-h1">{{ i18n.t('documents.set.title') }}</h1>
+  </div>
+</header>
+<sk-leave />
+<p class="sk-m0">{{ i18n.t('documents.set.lead') }}</p>
+@if (failed()) {
+  <p class="sk-error sk-m0" role="alert" data-e2e="documents.unloaded">{{ i18n.t('documents.unloaded') }}</p>
+  <button skButton class="sk-self-start" (click)="load()">{{ i18n.t('documents.retry') }}</button>
+}
+@if (!draft()) {
+  <sk-save-note
+    okId="documents.set.saved"
+    badId="documents.set.failed"
+    [saved]="saved()"
+    [failed]="problem()"
+    [stale]="stale()"
+    (reload)="reload()"
+  />
+  @if (data()) {
+    <button skButton variant="primary" class="sk-self-start" (click)="edit()" data-e2e="documents.set.add">
+      <sk-icon name="plus" />{{ i18n.t('documents.set.add') }}
+    </button>
+  }
+  <ul class="sk-doc-list" data-e2e="documents.set.kinds">
+    @for (r of rows(); track r.kind.kindId) {
+      <li data-e2e="documents.set.kind">
+        <span class="sk-min0">
+          <span class="sk-strong sk-block sk-wrap-anywhere">{{ r.kind.name }}</span>
+          <span class="sk-xs sk-muted sk-num sk-block">{{ r.meta }}</span>
+        </span>
+        @if (r.kind.stopped) {
+          <span skChip data-e2e="documents.set.stopped"><sk-icon name="minus" />{{ i18n.t('documents.set.off') }}</span>
+        }
+        <span class="sk-actions">
+          @if (removing() === r.kind.kindId) {
+            <button skButton [disabled]="busy()" (click)="removing.set('')">{{ i18n.t('documents.cancel') }}</button>
+            <button
+              skButton
+              variant="danger"
+              [disabled]="busy()"
+              (click)="remove(r.kind)"
+              data-e2e="documents.set.remove.yes"
+            >
+              {{ i18n.t('documents.set.remove.yes') }}
+            </button>
+          } @else {
+            <button
+              skButton
+              [disabled]="busy()"
+              [attr.aria-label]="i18n.t('documents.set.edit.of', { name: r.kind.name })"
+              (click)="edit(r.kind)"
+              data-e2e="documents.set.edit"
+            >
+              <sk-icon name="edit" />{{ i18n.t('documents.set.edit') }}
+            </button>
+            @if (r.kind.documents === 0) {
+              <button
+                skButton
+                [disabled]="busy()"
+                [attr.aria-label]="i18n.t('documents.set.remove.of', { name: r.kind.name })"
+                (click)="removing.set(r.kind.kindId)"
+                data-e2e="documents.set.remove"
+              >
+                <sk-icon name="trash" />{{ i18n.t('documents.set.remove') }}
+              </button>
+            }
+          }
+        </span>
+      </li>
+    }
+  </ul>
+}
+
+@if (draft(); as d) {
+  <form class="sk-card sk-vstack" novalidate (submit)="$event.preventDefault(); save()" data-e2e="documents.set.form">
+    <sk-field [label]="i18n.t('documents.set.name')">
+      <input
+        skInput
+        maxlength="80"
+        autocomplete="off"
+        [value]="d.kind.name"
+        (input)="set({ name: value($event) })"
+        data-e2e="documents.set.name"
+      />
+    </sk-field>
+    <label class="sk-check"
+      ><input
+        type="checkbox"
+        [checked]="d.kind.required"
+        (change)="set({ required: checked($event) })"
+        data-e2e="documents.set.required"
+      /><span>{{ i18n.t('documents.set.required.label') }}</span></label
+    >
+    <div class="sk-fieldrow">
+      <sk-field [label]="i18n.t('documents.set.often')">
+        <select skInput (change)="set({ frequency: +value($event) })" data-e2e="documents.set.often">
+          @for (f of frequencies; track f.id) {
+            <option [value]="f.id" [selected]="d.kind.frequency === f.id">{{ i18n.t(f.key) }}</option>
+          }
+        </select>
+      </sk-field>
+      @if (d.kind.frequency === Years) {
+        <sk-field [label]="i18n.t('documents.set.everyYears')">
+          <input
+            skInput
+            inputmode="numeric"
+            maxlength="2"
+            autocomplete="off"
+            [value]="d.everyYears"
+            (input)="type({ everyYears: value($event) })"
+            data-e2e="documents.set.everyYears"
+          />
+        </sk-field>
+      }
+      @if (d.kind.frequency === Years || d.kind.frequency === Until) {
+        <sk-field [label]="i18n.t('documents.set.warnDays')">
+          <input
+            skInput
+            inputmode="numeric"
+            maxlength="3"
+            autocomplete="off"
+            [value]="d.warnDays"
+            (input)="type({ warnDays: value($event) })"
+            data-e2e="documents.set.warnDays"
+          />
+        </sk-field>
+      }
+    </div>
+    <label class="sk-check"
+      ><input
+        type="checkbox"
+        [checked]="d.kind.paperOk"
+        (change)="set({ paperOk: checked($event) })"
+        data-e2e="documents.set.paper"
+      /><span>{{ i18n.t('documents.set.paper') }}</span></label
+    >
+
+    <fieldset class="sk-doc-set">
+      <legend class="sk-label">{{ i18n.t('documents.set.who') }}</legend>
+      <p class="sk-help sk-m0">{{ i18n.t('documents.set.who.help') }}</p>
+      <label class="sk-check"
+        ><input
+          type="checkbox"
+          [checked]="d.kind.scope!.onlyPeople"
+          (change)="single(checked($event))"
+          data-e2e="documents.set.single"
+        /><span>{{ i18n.t('documents.set.single') }}</span></label
+      >
+      @if (d.kind.scope!.onlyPeople) {
+        <sk-people-search [search]="search" [shown]="found().length" [of]="of()" />
+        <div class="sk-doc-people">
+          @for (c of found(); track c.id) {
+            <label class="sk-check"
+              ><input
+                type="checkbox"
+                [checked]="d.kind.scope!.studentIds.includes(c.id)"
+                (change)="tick('studentIds', c.id, checked($event))"
+                data-e2e="documents.set.child"
+              /><span
+                >{{ c.name }} <span class="sk-muted">{{ c.className }}</span></span
+              ></label
+            >
+          }
+        </div>
+      } @else {
+        @if (data()?.sites?.length) {
+          <span class="sk-sm sk-strong">{{ i18n.t('documents.set.sites') }}</span>
+          <div class="sk-doc-choices">
+            @for (x of data()!.sites; track x.id) {
+              <label class="sk-check"
+                ><input
+                  type="checkbox"
+                  [checked]="d.kind.scope!.siteIds.includes(x.id)"
+                  (change)="tick('siteIds', x.id, checked($event))"
+                  data-e2e="documents.set.site"
+                /><span>{{ x.name }}</span></label
+              >
+            }
+          </div>
+        }
+        <span class="sk-sm sk-strong">{{ i18n.t('documents.set.levels') }}</span>
+        <div class="sk-doc-choices">
+          @for (x of data()?.levels; track x.id) {
+            <label class="sk-check"
+              ><input
+                type="checkbox"
+                [checked]="d.kind.scope!.levelIds.includes(x.id)"
+                (change)="tick('levelIds', x.id, checked($event))"
+                data-e2e="documents.set.level"
+              /><span>{{ x.name }}</span></label
+            >
+          }
+        </div>
+        <details>
+          <summary class="sk-doc-more">{{ i18n.t('documents.set.gradesClasses') }}</summary>
+          <div class="sk-doc-choices">
+            @for (x of grades(); track x.id) {
+              <label class="sk-check"
+                ><input
+                  type="checkbox"
+                  [checked]="d.kind.scope!.grades.includes(x.id)"
+                  (change)="tickGrade(x.id, checked($event))"
+                  data-e2e="documents.set.grade"
+                /><span>{{ x.name }}</span></label
+              >
+            }
+            @for (x of classes(); track x.id) {
+              <label class="sk-check"
+                ><input
+                  type="checkbox"
+                  [checked]="d.kind.scope!.classNames.includes(x.id)"
+                  (change)="tick('classNames', x.id, checked($event))"
+                  data-e2e="documents.set.class"
+                /><span>{{ x.name }}</span></label
+              >
+            }
+          </div>
+        </details>
+      }
+    </fieldset>
+
+    <fieldset class="sk-doc-set">
+      <legend class="sk-label">{{ i18n.t('documents.set.readers') }}</legend>
+      <sk-field [label]="i18n.t('documents.set.office')">
+        <select skInput (change)="set({ office: +value($event) })" data-e2e="documents.set.office">
+          @for (o of offices; track o.id) {
+            <option [value]="o.id" [selected]="d.kind.office === o.id">{{ i18n.t(o.key) }}</option>
+          }
+        </select>
+      </sk-field>
+      <label class="sk-check"
+        ><input
+          type="checkbox"
+          [checked]="d.kind.coachReads"
+          (change)="set({ coachReads: checked($event) })"
+          data-e2e="documents.set.coach"
+        /><span>{{ i18n.t('documents.set.coach') }}</span></label
+      >
+      <label class="sk-check"
+        ><input
+          type="checkbox"
+          [checked]="d.kind.teamReads"
+          (change)="set({ teamReads: checked($event) })"
+          data-e2e="documents.set.team"
+        /><span>{{ i18n.t('documents.set.team') }}</span></label
+      >
+      <label class="sk-check"
+        ><input
+          type="checkbox"
+          [checked]="d.kind.internal"
+          (change)="set({ internal: checked($event) })"
+          data-e2e="documents.set.internal"
+        /><span>{{ i18n.t('documents.set.internal') }}</span></label
+      >
+    </fieldset>
+
+    <fieldset class="sk-doc-set">
+      <legend class="sk-label">{{ i18n.t('documents.set.keeping') }}</legend>
+      <sk-field [label]="i18n.t('documents.set.handling')" [help]="i18n.t('documents.set.handling.help')">
+        <select skInput (change)="handle(value($event))" data-e2e="documents.set.handling">
+          @for (h of handlings; track h.id) {
+            <option [value]="h.id" [selected]="d.handling === h.id">{{ i18n.t(h.key) }}</option>
+          }
+        </select>
+      </sk-field>
+      <sk-field [label]="i18n.t('documents.set.keptYears')" [help]="i18n.t('documents.set.keptYears.help')">
+        <input
+          skInput
+          inputmode="numeric"
+          maxlength="2"
+          autocomplete="off"
+          [value]="d.keptYears"
+          (input)="type({ keptYears: value($event) })"
+          data-e2e="documents.set.keptYears"
+        />
+      </sk-field>
+    </fieldset>
+
+    <fieldset class="sk-doc-set">
+      <legend class="sk-label">{{ i18n.t('documents.set.letter') }}</legend>
+      <p class="sk-help sk-m0">{{ i18n.t('documents.set.letter.help') }}</p>
+      <sk-field [label]="i18n.t('documents.set.text')">
+        <textarea
+          skInput
+          rows="4"
+          maxlength="2000"
+          [value]="d.kind.letter!.text"
+          (input)="letter(value($event))"
+          data-e2e="documents.set.text"
+        ></textarea>
+      </sk-field>
+      <div class="sk-fieldrow">
+        <sk-field [label]="i18n.t('documents.set.sendOn')">
+          <input
+            skInput
+            skDate
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            [value]="d.sendOn"
+            (input)="type({ sendOn: value($event) })"
+            data-e2e="documents.set.sendOn"
+          />
+        </sk-field>
+        <sk-field [label]="i18n.t('documents.set.dueOn')">
+          <input
+            skInput
+            skDate
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            [value]="d.dueOn"
+            (input)="type({ dueOn: value($event) })"
+            data-e2e="documents.set.dueOn"
+          />
+        </sk-field>
+        <sk-field [label]="i18n.t('documents.set.remindDays')">
+          <input
+            skInput
+            inputmode="numeric"
+            maxlength="2"
+            autocomplete="off"
+            [value]="d.remindDays"
+            (input)="type({ remindDays: value($event) })"
+            data-e2e="documents.set.remindDays"
+          />
+        </sk-field>
+      </div>
+      @if (d.kind.letter!.fileName && !d.dropFile) {
+        <div class="sk-cluster">
+          <span class="sk-wrap-anywhere" data-e2e="documents.set.file">{{ d.kind.letter!.fileName }}</span>
+          <button skButton type="button" (click)="type({ dropFile: true })" data-e2e="documents.set.file.remove">
+            <sk-icon name="trash" />{{ i18n.t('documents.set.file.remove') }}
+          </button>
+        </div>
+      }
+      @if (d.kind.kindId && !d.touched) {
+        <label class="sk-btn sk-self-start sk-doc-upload" [class.sk-doc-busy]="busy()">
+          <input
+            type="file"
+            class="sk-vh"
+            accept="application/pdf,image/jpeg,image/png"
+            [disabled]="busy()"
+            (change)="upload($event)"
+            data-e2e="documents.set.upload"
+          />
+          <sk-icon name="plus" />{{ i18n.t('documents.set.file') }}
+        </label>
+      } @else {
+        <p class="sk-help sk-m0">{{ i18n.t('documents.set.file.later') }}</p>
+      }
+    </fieldset>
+
+    @if (d.kind.kindId) {
+      <label class="sk-check"
+        ><input
+          type="checkbox"
+          [checked]="d.kind.stopped"
+          (change)="set({ stopped: checked($event) })"
+          data-e2e="documents.set.stop"
+        /><span>{{ i18n.t('documents.set.stop') }}</span></label
+      >
+    }
+    <div class="sk-actions">
+      <button skButton type="button" [disabled]="busy()" (click)="close()" data-e2e="documents.set.close">
+        {{ i18n.t(d.touched ? 'documents.cancel' : 'documents.set.close') }}
+      </button>
+      <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="documents.set.save">
+        {{ i18n.t('documents.save') }}
+      </button>
+    </div>
+    <sk-save-note
+      okId="documents.set.saved"
+      badId="documents.set.failed"
+      [saved]="saved()"
+      [failed]="problem()"
+      [stale]="stale()"
+      (reload)="reload()"
+    />
+  </form>
+}

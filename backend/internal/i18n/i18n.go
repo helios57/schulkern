@@ -65,6 +65,7 @@ var sources = []func() map[Locale]map[Key]string{
 	evaluationCatalogs,
 	exitCatalogs,
 	exportCatalogs,
+	documentCatalogs,
 	familyFormCatalogs,
 	formPaperCatalogs,
 	goalsCatalogs,

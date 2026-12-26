@@ -391,6 +391,8 @@ const (
 	ListLunch = "LUNCH"
 	// ListAbsences is the week of the absences, which the feature absences serves (REQ-CUST-SAFE-017).
 	ListAbsences = "ABSENCES"
+	// ListDocuments is the list of the documents that are missing (core papers, slice 9B.47).
+	ListDocuments = "DOCUMENTS"
 )
 
 // ScopeLists says who may read each list and so keep a choice for it. A list that is new adds its line here and its value to ListKind
@@ -405,6 +407,7 @@ var ScopeLists = map[string]authz.Action{
 	ListDiagnoses: authz.ActionDiagnoses,
 	ListLunch:     authz.ActionLunchList,
 	ListAbsences:  authz.ActionAbsencesRead,
+	ListDocuments: authz.ActionDocumentsWork,
 }
 
 // Scope is what somebody narrows a list to; "" is all.

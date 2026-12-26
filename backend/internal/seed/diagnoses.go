@@ -13,12 +13,11 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/documents"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/domain/health"
-	"github.com/helios57/schulkern/backend/internal/pdf"
 )
 
 // clearDiagnoses takes back the settings a visitor changed and forgets every document, before the children go: a file whose row went with its child would stay.
 func clearDiagnoses(ctx context.Context, tx pgx.Tx, now time.Time) error {
-	if err := documents.ClearAll(ctx, tx, now); err != nil {
+	if err := documents.Children.ClearAll(ctx, tx, now); err != nil {
 		return err
 	}
 	for _, sql := range []string{`DELETE FROM student_diagnoses`, `UPDATE diagnosis_settings SET retention_years = NULL, row_version = row_version + 1`} {
@@ -80,7 +79,7 @@ func WriteDemoDiagnoses(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, 
 			if x.report == "" {
 				continue
 			}
-			file, err := documents.Take(ctx, tx, now, blobs, keys, id, "Bericht "+x.first+".pdf", bytes.NewReader(demoReport(x)))
+			file, err := documents.Children.Take(ctx, tx, now, blobs, keys, id, "Bericht "+x.first+".pdf", bytes.NewReader(demoPaper("Bericht über "+x.first+" "+x.last, x.report)))
 			if err != nil {
 				return err
 			}
@@ -90,22 +89,11 @@ func WriteDemoDiagnoses(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, 
 				return err
 			}
 			if !x.waits {
-				if _, err := documents.Check(ctx, tx, now, d, office); err != nil {
+				if _, err := documents.Children.Check(ctx, tx, now, d, office); err != nil {
 					return err
 				}
 			}
 		}
 		return nil
 	})
-}
-
-// demoReport is the invented report about a child.
-func demoReport(x demoDiagnosis) []byte {
-	page := pdf.NewPage()
-	y := pdf.PageHeight - 2*pdf.Margin
-	for i, line := range []string{"Bericht über " + x.first + " " + x.last, x.report, "Beispiel für die Demo. Alle Angaben sind erfunden."} {
-		page.TextIn(i == 0, 12, pdf.Margin, y, pdf.PageWidth-2*pdf.Margin, line)
-		y -= 24
-	}
-	return pdf.Compose([]*pdf.Page{page})
 }

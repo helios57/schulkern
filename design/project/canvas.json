@@ -3416,6 +3416,74 @@
       "h": 844,
       "title": "Absences of a week (phone)",
       "is_interactive": true
+    },
+    "SchoolDocuments.dc.html": {
+      "x": 0,
+      "y": 125511,
+      "w": 1280,
+      "h": 900,
+      "title": "Documents for the school (family)",
+      "expand": "fill"
+    },
+    "SchoolDocumentsPhone.dc.html": {
+      "x": 1360,
+      "y": 125511,
+      "w": 390,
+      "h": 844,
+      "title": "Documents for the school (family) (phone)"
+    },
+    "ChildDocuments.dc.html": {
+      "x": 0,
+      "y": 126511,
+      "w": 1280,
+      "h": 900,
+      "title": "Documents of a child",
+      "expand": "fill"
+    },
+    "ChildDocumentsPhone.dc.html": {
+      "x": 1360,
+      "y": 126511,
+      "w": 390,
+      "h": 844,
+      "title": "Documents of a child (phone)"
+    },
+    "DocumentList.dc.html": {
+      "x": 0,
+      "y": 127511,
+      "w": 1280,
+      "h": 900,
+      "title": "What is missing",
+      "expand": "fill"
+    },
+    "DocumentListPhone.dc.html": {
+      "x": 1360,
+      "y": 127511,
+      "w": 390,
+      "h": 844,
+      "title": "What is missing (phone)"
+    },
+    "DocumentSettings.dc.html": {
+      "x": 0,
+      "y": 128511,
+      "w": 1280,
+      "h": 900,
+      "title": "Settings: kinds of documents",
+      "expand": "fill"
+    },
+    "DocumentSettingsPhone.dc.html": {
+      "x": 1360,
+      "y": 128511,
+      "w": 390,
+      "h": 844,
+      "title": "Settings: kinds of documents (phone)"
+    },
+    "DocumentListPdf.dc.html": {
+      "x": 1830,
+      "y": 127511,
+      "w": 794,
+      "h": 1123,
+      "title": "PDF: what is missing (A4)",
+      "paper": "a4"
     }
   },
   "order": [
@@ -3480,6 +3548,15 @@
     "ConferenceRoundsPhone.dc.html",
     "ConferenceNotes.dc.html",
     "ConferenceNotesPhone.dc.html",
+    "SchoolDocuments.dc.html",
+    "SchoolDocumentsPhone.dc.html",
+    "ChildDocuments.dc.html",
+    "ChildDocumentsPhone.dc.html",
+    "DocumentList.dc.html",
+    "DocumentListPhone.dc.html",
+    "DocumentListPdf.dc.html",
+    "DocumentSettings.dc.html",
+    "DocumentSettingsPhone.dc.html",
     "ChildCalendar.dc.html",
     "ChildCalendarPhone.dc.html",
     "Consents.dc.html",

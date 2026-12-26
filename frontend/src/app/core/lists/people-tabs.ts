@@ -46,6 +46,7 @@ export class PeopleTabs {
     { id: 'invitations', link: '/people/invitations', label: 'lists.tab.invitations', office: true },
     { id: 'restrictions', link: '/people/restrictions', label: 'lists.tab.restrictions', office: true },
     { id: 'forms', link: '/family-form/changes', label: 'lists.tab.forms', office: true },
+    { id: 'documents', link: '/papers/list', label: 'lists.tab.documents', office: true },
     { id: 'import', link: '/people/import', label: 'lists.tab.import', office: true },
   ] as const;
   protected readonly tabs = computed(() => {

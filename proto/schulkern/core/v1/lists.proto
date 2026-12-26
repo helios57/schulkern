@@ -94,6 +94,8 @@ enum ListKind {
   LIST_KIND_LUNCH = 7;
   // The week of the absences (feature absences).
   LIST_KIND_ABSENCES = 8;
+  // What documents are missing.
+  LIST_KIND_DOCUMENTS = 9;
 }
 
 // The live event of the lists (scopes: the teachers and the office): a child or a contact person changed. It names nobody; the open lists load

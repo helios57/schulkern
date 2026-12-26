@@ -5,6 +5,13 @@ import { I18n } from '../i18n/i18n';
 const stay = (i18n: Pick<I18n, 't'>, years: string): string =>
   i18n.t(Number(years) ? 'people.audit.diagnoses.years' : 'people.audit.diagnoses.never', { n: years });
 
+/** A kind of document as the trail keeps it (slice 9B.47): its name, and how long its documents stay after somebody left. */
+function documentKind(i18n: Pick<I18n, 't'>, value: string): string {
+  if (!value) return '–';
+  const { name, kept_years: years } = JSON.parse(value) as { name: string; kept_years: number | null };
+  return `${name} (${years === null ? stay(i18n, '0') : i18n.t('people.audit.diagnoses.years', { n: years })})`;
+}
+
 /** The entries about the emergency list and the diagnoses in the audit trail (slices 9B.16, 9B.17): a print names the places and the number of children, never whom. */
 export function emergencyListChange(
   i18n: Pick<I18n, 't'>,
@@ -16,6 +23,11 @@ export function emergencyListChange(
     return i18n.t('people.trail.change.emergencyListFoot', {
       before: stay(i18n, entry.before),
       after: stay(i18n, entry.after),
+    });
+  if (entry.action === 'DOCUMENT_KIND_CHANGED')
+    return i18n.t('people.trail.change.emergencyListFoot', {
+      before: documentKind(i18n, entry.before),
+      after: documentKind(i18n, entry.after),
     });
   const diagnoses = entry.action === 'DIAGNOSES_PRINTED';
   if (entry.action !== 'EMERGENCY_LIST_PRINTED' && !diagnoses) return undefined;

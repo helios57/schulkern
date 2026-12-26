@@ -124,5 +124,6 @@
   "start.health": "Health and emergency",
   "start.noChildren": "No child is linked to your account at the moment.",
   "start.halfDays": "Booked half-days",
-  "start.documents": "Documents"
+  "start.documents": "Documents",
+  "documents.open": "Documents for the school"
 }

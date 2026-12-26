@@ -449,5 +449,7 @@
   "permissions.title": "Einwilligungen",
   "permissions.hint": "Was die Schule die Familien fragt, je Stufe",
   "roll.title": "Check-in",
-  "roll.hint": "Abhaken, Fristen, und wann die Eltern erfahren, dass ein Kind fehlt"
+  "roll.hint": "Abhaken, Fristen, und wann die Eltern erfahren, dass ein Kind fehlt",
+  "documents.title": "Dokumente",
+  "documents.hint": "Was es braucht, von wem, wer es sieht"
 }

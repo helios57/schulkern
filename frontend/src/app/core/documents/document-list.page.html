@@ -1,0 +1,144 @@
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1">{{ i18n.t('documents.list.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('documents.list.lead') }}</p>
+  </div>
+  @if (!year()) {
+    <div class="sk-actions">
+      <button
+        skButton
+        variant="primary"
+        [disabled]="busy() || rows().length === 0"
+        (click)="print()"
+        data-e2e="documents.pdf"
+      >
+        <sk-icon name="download" />{{ i18n.t('documents.pdf') }}
+      </button>
+    </div>
+  }
+</header>
+<sk-people-tabs />
+
+<div role="status">
+  @if (done()) {
+    <p class="sk-sm sk-m0" data-e2e="documents.done">{{ done() }}</p>
+  }
+</div>
+@if (problem()) {
+  <p class="sk-error sk-m0" role="alert" data-e2e="documents.problem">{{ problem() }}</p>
+}
+@if (failed()) {
+  <p class="sk-error sk-m0" role="alert" data-e2e="documents.unloaded">{{ i18n.t('documents.unloaded') }}</p>
+  <button skButton class="sk-self-start" (click)="again()">{{ i18n.t('documents.retry') }}</button>
+}
+
+@if (list(); as l) {
+  @for (x of letters(); track x.kind.kindId) {
+    <section class="sk-card sk-vstack" [attr.aria-label]="x.kind.name" data-e2e="documents.letter">
+      <p class="sk-m0">
+        {{ i18n.t('documents.letter.planned', { name: x.kind.name, date: date(x.kind.sendOn), n: x.missing }) }}
+      </p>
+      @if (asking() === x.kind.kindId) {
+        <div class="sk-actions">
+          <button skButton [disabled]="busy()" (click)="asking.set('')">{{ i18n.t('documents.cancel') }}</button>
+          <button
+            skButton
+            variant="primary"
+            [disabled]="busy()"
+            (click)="send(x.kind.kindId)"
+            data-e2e="documents.letter.yes"
+          >
+            <sk-icon name="send" />{{ i18n.t('documents.letter.yes', { n: x.missing }) }}
+          </button>
+        </div>
+      } @else {
+        <button
+          skButton
+          class="sk-self-start"
+          [disabled]="busy() || x.missing === 0"
+          (click)="ask(x.kind.kindId)"
+          data-e2e="documents.letter.send"
+        >
+          <sk-icon name="send" />{{ i18n.t('documents.letter.send') }}
+        </button>
+      }
+    </section>
+  }
+  <sk-place-filter
+    [sites]="l.head.sites"
+    [levels]="l.head.levels"
+    [pairs]="pairs()"
+    [choice]="choice()"
+    [attr.data-kept]="kept.saved()"
+    (picked)="kept.pick($event)"
+  >
+    @if (classes().length > 1 || className()) {
+      <sk-field class="sk-place-pick" [label]="i18n.t('documents.class')">
+        <select skInput (change)="pickClass(value($event))" data-e2e="documents.filter.class">
+          <option value="" [selected]="className() === ''">{{ i18n.t('documents.class.all') }}</option>
+          @for (c of classes(); track c) {
+            <option [value]="c" [selected]="className() === c">{{ c }}</option>
+          }
+        </select>
+      </sk-field>
+    }
+    <sk-field class="sk-place-pick" [label]="i18n.t('documents.kind')">
+      <select skInput (change)="pickKind(value($event))" data-e2e="documents.filter.kind">
+        <option value="" [selected]="kindId() === ''">{{ i18n.t('documents.kind.all') }}</option>
+        @for (k of l.kinds; track k.kindId) {
+          <option [value]="k.kindId" [selected]="kindId() === k.kindId">{{ k.name }}</option>
+        }
+      </select>
+    </sk-field>
+    @if (!year()) {
+      <sk-field class="sk-place-pick" [label]="i18n.t('documents.status')">
+        <select skInput (change)="pickStatus(value($event))" data-e2e="documents.filter.status">
+          <option value="0" [selected]="status() === 0">{{ i18n.t('documents.status.all') }}</option>
+          @for (s of statuses; track s.status) {
+            <option [value]="s.status" [selected]="status() === s.status">{{ i18n.t(s.key) }}</option>
+          }
+        </select>
+      </sk-field>
+    }
+    @if (years().length > 0) {
+      <sk-field class="sk-place-pick" [label]="i18n.t('documents.year')">
+        <select skInput (change)="pickYear(value($event))" data-e2e="documents.filter.year">
+          <option value="" [selected]="year() === ''">{{ i18n.t('documents.year.now') }}</option>
+          @for (y of years(); track y) {
+            <option [value]="y" [selected]="year() === y">{{ y }}</option>
+          }
+        </select>
+      </sk-field>
+    }
+  </sk-place-filter>
+  @if (kept.failed()) {
+    <p class="sk-error sk-m0" role="alert">{{ i18n.t('lists.notKept') }}</p>
+  }
+  <sk-people-search [search]="search" [shown]="rows().length" [of]="of()" />
+  <ul class="sk-doc-list" data-e2e="documents.list">
+    @for (r of rows(); track r.person.studentId) {
+      <li data-e2e="documents.row">
+        <div class="sk-cluster">
+          <a class="sk-strong" [routerLink]="['/papers/of', r.person.studentId]" data-e2e="documents.row.name">{{
+            r.name
+          }}</a>
+          <span class="sk-xs sk-muted sk-num">{{ r.person.className }}</span>
+        </div>
+        @for (m of r.marks; track m.mark.kind) {
+          <div class="sk-cluster" data-e2e="documents.row.mark">
+            <span class="sk-sm sk-wrap-anywhere">{{ m.kind.name }}</span>
+            <span skChip [tone]="m.look.tone"><sk-icon [name]="m.look.icon" />{{ i18n.t(m.look.key) }}</span>
+            @if (m.mark.runningOut && !year()) {
+              <span skChip tone="warn"
+                ><sk-icon name="clock" />{{ i18n.t('documents.ends', { date: date(m.mark.endsOn) }) }}</span
+              >
+            }
+          </div>
+        }
+      </li>
+    }
+  </ul>
+  @if (of() === 0) {
+    <p class="sk-empty" data-e2e="documents.list.none">{{ i18n.t('documents.list.none') }}</p>
+  }
+}

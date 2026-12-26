@@ -47,6 +47,7 @@ import {
   zurichDay,
 } from './labels';
 import { StepUpCancelled } from '../auth/step-up';
+import { DocumentsSlot } from '../documents/documents-slot';
 import { ChildDataSlot } from '../family-form/data-slot';
 import { PermissionSlot } from '../permissions/permission-slot';
 import { HealthSlot } from './health-slot';
@@ -88,6 +89,7 @@ import { StudentLevelPanel } from './student-level';
     ContactPersons,
     ChildDataSlot,
     PermissionSlot,
+    DocumentsSlot,
     HealthSlot,
     ReportSlot,
     ConferenceSlot,
