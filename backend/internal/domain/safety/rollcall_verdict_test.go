@@ -929,6 +929,21 @@ func TestRollCall_infoOnly(t *testing.T) {
 	s.hears("parents", "Katrin")
 }
 
+// Only the father who is linked for information got the alarm: whoever reads the end reads that the parents had none (REQ-CUST-SAFE-002).
+func TestRollCall_onlyInfoOnlyHeard(t *testing.T) {
+	s := newCheckIn(t, false, false)
+	s.exec(`UPDATE roll_call_settings SET tells_info_only = true`)
+	s.exec(`UPDATE student_guardians SET custody = false, info_only = true, academic_view = false, pickup = false, consent_authority = false, billing = false
+		WHERE student_id = $1::uuid AND guardian_id = (SELECT guardian_id FROM guardians JOIN users USING (user_id) WHERE email = $2)`, s.julia, urs)
+	s.exec(`UPDATE users SET status = 'NOT_INVITED' WHERE email = $1`, katrin)
+	c := s.lostAt(12, "08:10")
+	s.hears("parents", "Urs")
+	s.must(s.close(karin, c.Id))
+	if n := s.text(`SELECT count(*)::text FROM notifications WHERE kind = $1 AND convert_from(payload, 'UTF8') LIKE '%|untold%'`, safety.KindMissing); n == "0" {
+		t.Error("nobody reads that the parents had no alarm")
+	}
+}
+
 // When the plan puts nobody of the team there today, whoever is called next is called at the deadline (review M6).
 func TestRollCall_nobodyPlanned(t *testing.T) {
 	s := newCheckIn(t, true, false)

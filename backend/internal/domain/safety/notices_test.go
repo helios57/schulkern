@@ -45,6 +45,7 @@ func TestRenderMissing(t *testing.T) {
 		{notify.Params{Subject: caseUndecided}, "Julia Widmer fehlt seit 14:21, und die Eltern wissen es noch nicht. Bitte entscheide jetzt."},
 		{notify.Params{Subject: caseUnreached}, "Julia Widmer fehlt seit 14:21, und niemand von den Eltern konnte benachrichtigt werden. Bitte ruf sie an."},
 		{notify.Params{Subject: caseUnseen, After: "|14:12"}, "Julia Widmer: Die Meldung von 14:12 wurde zurückgenommen."},
+		{notify.Params{Subject: caseAgain}, "Julia Widmer fehlt wieder."},
 		{notify.Params{Subject: casePolice}, "Julia Widmer: Die Polizei ist informiert."},
 		{notify.Params{Subject: casePoliceWait}, "Julia Widmer: Die Polizei ist informiert. Sollen es die Eltern jetzt erfahren?"},
 		{notify.Params{Subject: caseWithParent, Message: "Urs Widmer"}, "Julia Widmer ist bei Urs Widmer. Der Fall bleibt offen, bis die Polizei abgesagt ist."},

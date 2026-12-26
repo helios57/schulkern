@@ -29,6 +29,7 @@ const (
 	caseWithParent = "with_parent"
 	caseSeen       = "seen"
 	caseUnseen     = "unseen"
+	caseAgain      = "again"
 	caseUnreached  = "unreached"
 	caseClosed     = "closed"
 	// caseEscalated calls the office: nobody of the guardians has answered. caseHint is what a guardian says who is linked for information only.
@@ -48,19 +49,39 @@ const (
 	staffOf     = adminsOf + calledOf + ` UNION SELECT user_id FROM missing_child_told WHERE case_id = $1::uuid AND NOT parent UNION SELECT opened_by FROM missing_child_cases WHERE case_id = $1::uuid`
 	parentsOf   = `SELECT user_id FROM missing_child_told WHERE case_id = $1::uuid AND parent`
 	everybodyOf = staffOf + ` UNION ` + parentsOf
-	// owedTheEnd is everybody who knows of the case, but for those whose last word about the child is an end: they have read it on another case of hers.
+	// owedTheEnd is everybody who knows of the case, but for those whose last word about the child is an end since it was opened: they have read it on another
+	// case of hers. An end from before says nothing about this one.
 	owedTheEnd = `SELECT k.user_id FROM (` + everybodyOf + `) k WHERE NOT EXISTS (SELECT 1 FROM missing_child_words w JOIN missing_child_cases m USING (student_id)
-		WHERE m.case_id = $1::uuid AND w.user_id = k.user_id AND NOT w.missing)`
+		WHERE m.case_id = $1::uuid AND w.user_id = k.user_id AND w.word = 'ENDED' AND w.told_at >= m.opened_at)`
 )
 
 // officeOf are the school admins and the secretary.
 var officeOf = adminsOf + ` UNION SELECT user_id FROM users WHERE roles_at(user_id, roles, $2) & ` + strconv.Itoa(int(authz.RoleSecretary)) + ` <> 0`
 
-// tellCase writes one notice to each of them; whom a pickup restriction names for the child gets none (notify.Batch). Guardians who know of her case of a day
-// before hear nothing of the one that took its place while somebody has yet to decide whether they are told.
+// heardOtherwise are those who know of the case, and have heard last that somebody has seen the child, or how a case of hers ended.
+func heardOtherwise(c *missingCase) string {
+	return `SELECT k.user_id FROM (` + readersOf(c) + `) k JOIN missing_child_words w USING (user_id) JOIN missing_child_cases m USING (student_id) WHERE m.case_id = $1::uuid AND w.word <> 'MISSING'`
+}
+
+// unseenBy are those who know of the case, and have not heard since it was opened that somebody has seen the child, or how a case of hers ended.
+func unseenBy(c *missingCase) string {
+	return `SELECT k.user_id FROM (` + readersOf(c) + `) k WHERE NOT EXISTS (SELECT 1 FROM missing_child_words w JOIN missing_child_cases m USING (student_id)
+		WHERE m.case_id = $1::uuid AND w.user_id = k.user_id AND w.word <> 'MISSING' AND w.told_at >= m.opened_at)`
+}
+
+// readersOf is everybody who knows of the case. Guardians who know of her case of a day before hear nothing of the one that took its place while somebody has yet
+// to decide whether they are told.
+func readersOf(c *missingCase) string {
+	if c.undecided() {
+		return staffOf
+	}
+	return everybodyOf
+}
+
+// tellCase writes one notice to each of them; whom a pickup restriction names for the child gets none (notify.Batch).
 func tellCase(ctx context.Context, tx pgx.Tx, now time.Time, actor string, c *missingCase, what, who string) error {
-	if who == everybodyOf && c.undecided() {
-		who = staffOf
+	if who == everybodyOf {
+		who = readersOf(c)
 	}
 	users, err := audience(ctx, tx, now, c.id, who)
 	if err != nil {
@@ -106,8 +127,8 @@ func tellThem(ctx context.Context, tx pgx.Tx, now time.Time, actor string, c *mi
 			params.After, params.Message = outcomeWasHere, clockOf(*c.found)
 		}
 		if c.parentsTold == nil {
-			var alarmed bool // also on another case of hers that was open beside this one
-			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM missing_child_told t JOIN missing_child_cases m USING (case_id) WHERE m.student_id = $1::uuid AND t.parent AND coalesce(m.closed_at >= $2, true))`,
+			var alarmed bool // also on another case of hers that was open beside this one; a guardian who is linked for information only is no parent
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM missing_child_cases WHERE student_id = $1::uuid AND parents_told_at IS NOT NULL AND coalesce(closed_at >= $2, true))`,
 				c.student, c.opened).Scan(&alarmed); err != nil {
 				return nil, err
 			}
@@ -131,17 +152,29 @@ func tellThem(ctx context.Context, tx pgx.Tx, now time.Time, actor string, c *mi
 	return told, lastWord(ctx, tx, now, actor, c, what, told)
 }
 
-// lastWord stores what each of them has heard last of the child, that she is missing or how it ended; whoever says it knows it without a notice. A notice that
-// somebody has seen her, or that a parent has her, says that the case stays open: the end is still to come.
+// lastWord stores what each of them has heard last of the child; whoever says it knows it without a notice. SEEN is that somebody has seen her, or that a parent
+// has her, while the case stays open: the end is still to come, and an end that somebody has heard since the last open case began stays. That the police
+// is informed takes neither back, and whoever decides that the parents are told knows no more than before. What a guardian says who is linked for information only changes nothing.
 func lastWord(ctx context.Context, tx pgx.Tx, now time.Time, actor string, c *missingCase, what string, told []string) error {
+	word, keep := "MISSING", []string{}
 	switch what {
-	case caseSeen, caseWithParent, caseHint:
+	case casePolice, casePoliceWait:
+		keep = append(append(keep, told...), actor)
+	case caseParents:
+		keep = append(keep, actor)
+	case caseHint:
 		return nil
+	case caseSeen, caseWithParent:
+		word = "SEEN"
+	case caseClosed:
+		word = "ENDED"
 	}
 	_, err := tx.Exec(ctx, `
-		INSERT INTO missing_child_words (student_id, user_id, missing, told_at)
+		INSERT INTO missing_child_words (student_id, user_id, word, told_at)
 		SELECT $1::uuid, u.user_id, $4, $5 FROM users u WHERE u.user_id = ANY($2::uuid[]) OR u.user_id = NULLIF($3, '')::uuid
-		ON CONFLICT (student_id, user_id) DO UPDATE SET missing = EXCLUDED.missing, told_at = EXCLUDED.told_at`, c.student, told, actor, what != caseClosed, now)
+		ON CONFLICT (student_id, user_id) DO UPDATE SET word = EXCLUDED.word, told_at = EXCLUDED.told_at
+		WHERE missing_child_words.user_id::text <> ALL($6::text[]) AND EXCLUDED.word <> 'SEEN' OR missing_child_words.word = 'MISSING'
+		   OR missing_child_words.told_at < (SELECT max(opened_at) FROM missing_child_cases WHERE student_id = $1::uuid AND closed_at IS NULL)`, c.student, told, actor, word, now, keep)
 	return err
 }
 
@@ -206,6 +239,8 @@ func renderMissing(l i18n.Locale, v notify.View) notify.Text {
 	case caseUnseen:
 		args["at"] = rest
 		key = i18n.NoticeMissingUnseen
+	case caseAgain:
+		key = i18n.NoticeMissingAgain
 	case casePolice:
 		key = i18n.NoticeMissingPolice
 	case casePoliceWait:
