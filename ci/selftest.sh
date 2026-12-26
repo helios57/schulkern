@@ -13,10 +13,10 @@ ROOT=$(pwd)
 # The runs of ci/gates-inner.sh below choose their gates themselves, whatever this run was given.
 unset GATES_ONLY GATES_EXCEPT SCHULKERN_E2E_SHARD SCHULKERN_E2E_SHARDS SCHULKERN_GO_SHARD SCHULKERN_GO_SHARDS
 TMP=$(mktemp -d)
-PLANTED_SPEC="$ROOT/e2e/selftest-planted.ts"
-PLANTED_FRONTEND="$ROOT/frontend/src/app/selftest-planted"
-trap 'rm -rf "$TMP"; rm -f "$PLANTED_SPEC"; rm -rf "$PLANTED_FRONTEND"' EXIT INT TERM
+trap 'rm -rf "$TMP"' EXIT INT TERM
 T="$TMP/tree"
+PLANTED_SPEC="$T/e2e/selftest-planted.ts"
+PLANTED_FRONTEND="$T/frontend/src/app/selftest-planted"
 ORIG="$TMP/orig"
 bad=0
 caught=0
@@ -1155,7 +1155,10 @@ must_fail "import-graph gate: a feature imports another feature" 'the feature "p
     GATES_ONLY=import-graph sh "$1/ci/gates-inner.sh"' _ "$T" "$MOD"
 restore backend/internal/domain/planteda backend/internal/domain/plantedb
 
-# --- e2e lint rules, against one planted file in e2e/ (ESLint needs the real project) -------------
+# --- e2e lint rules, against one planted file in e2e/ of the copy ---------------------------------
+# ESLint reads the types of the project, so the copy gets the dependencies while its rules are judged. Never plant in the working copy
+# itself: other gates read it at the same time.
+for d in . e2e frontend; do ln -s "$ROOT/$d/node_modules" "$T/$d/node_modules"; done
 cat > "$PLANTED_SPEC" <<'EOF'
 // Written by ci/selftest.sh and removed again; every statement but the last is a violation.
 import { test } from './fixtures';
@@ -1198,7 +1201,7 @@ later('n', () => {});
 mine('o', async () => {});
 test.fixme('the only allowed form @UJ-01.S6', async () => {});
 EOF
-lint_planted() { (cd "$ROOT/e2e" && npx eslint --no-warn-ignored selftest-planted.ts); }
+lint_planted() { (cd "$T/e2e" && npx eslint --no-warn-ignored selftest-planted.ts); }
 lint_planted > "$TMP/eslint.txt" 2>&1
 lint_rc=$?
 rm -f "$PLANTED_SPEC"
@@ -1260,7 +1263,7 @@ pass_rc=$?
 rm -f "$PLANTED_SPEC"
 # The config file may set the time a test, an action or a navigation may take; the timeout of the
 # assertions is LIVE_MS. The planted config goes to ESLint on stdin under the real file's name.
-planted_config() { (cd "$ROOT/e2e" && sed "$1" playwright.config.ts | npx eslint --stdin --stdin-filename playwright.config.ts); }
+planted_config() { (cd "$T/e2e" && sed "$1" playwright.config.ts | npx eslint --stdin --stdin-filename playwright.config.ts); }
 planted_config 's/expect: { timeout: LIVE_MS }/expect: { timeout: 10_000 }/' > "$TMP/eslint-config.txt" 2>&1
 config_rc=$?
 planted_config 's/expect: { timeout: LIVE_MS }/expect: { timeout: LIVE_MS, intervals: [50] }/' > "$TMP/eslint-config2.txt" 2>&1
@@ -1294,7 +1297,7 @@ else
   echo "selftest: caught: e2e lint: timeout and intervals on a matcher, expect.poll, toPass and goto, setDefaultTimeout, setDefaultNavigationTimeout, browser.newContext, context.newPage (also computed and destructured), an assertion timeout other than LIVE_MS and intervals in playwright.config.ts; newPage(), newTab() and shot(step, board, page) are allowed"
 fi
 
-# --- frontend lint rules, against planted files in frontend/src/app (ESLint needs the real project) --
+# --- frontend lint rules, against planted files in frontend/src/app of the copy ------------------
 mkdir -p "$PLANTED_FRONTEND"
 cat > "$PLANTED_FRONTEND/planted.spec.ts" <<'EOF'
 // Written by ci/selftest.sh and removed again; every statement but the last one is a violation.
@@ -1348,7 +1351,7 @@ import { HttpClient } from '@angular/common/http';
 export type Http = HttpClient;
 EOF
 echo '<p>{{ $any(this).nothing }}</p>' > "$PLANTED_FRONTEND/planted.html"
-(cd "$ROOT/frontend" && npx eslint --no-warn-ignored src/app/selftest-planted) > "$TMP/eslint.txt" 2>&1
+(cd "$T/frontend" && npx eslint --no-warn-ignored src/app/selftest-planted) > "$TMP/eslint.txt" 2>&1
 lint_rc=$?
 rm -rf "$PLANTED_FRONTEND"
 not_run=$(grep -c 'A test that does not run' "$TMP/eslint.txt")
@@ -1378,9 +1381,10 @@ fi
 # ci/selftest-fixtures/k2, linted where they would live (frontend/src/app) and formatted as they are.
 mkdir -p "$PLANTED_FRONTEND"
 cp "$ROOT/$K2_FIXTURES"/* "$PLANTED_FRONTEND/"
-(cd "$ROOT/frontend" && npx eslint --no-warn-ignored --max-warnings 0 src/app/selftest-planted) > "$TMP/eslint.txt" 2>&1
+(cd "$T/frontend" && npx eslint --no-warn-ignored --max-warnings 0 src/app/selftest-planted) > "$TMP/eslint.txt" 2>&1
 lint_rc=$?
 rm -rf "$PLANTED_FRONTEND"
+for d in . e2e frontend; do rm "$T/$d/node_modules"; done
 if [ "$lint_rc" -ne 0 ]; then
   echo "selftest: BROKEN: frontend lint fails on the login page and the RPC service of slice K2 ($K2_FIXTURES):"
   cat "$TMP/eslint.txt"

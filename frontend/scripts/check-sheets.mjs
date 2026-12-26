@@ -87,6 +87,7 @@ function read(path) {
     path,
     source,
     text: source.text.replace(comments, ''),
+    uses: null,
     imports: new Map(),
     css: new Map(),
     dynamic: [],
@@ -142,6 +143,16 @@ function around(file, node) {
   return into;
 }
 
+/** The sheets a file links itself and the names in it that belong to a sheet of a route: most files belong to many pages, and are searched once. */
+function usesOf(file) {
+  return (file.uses ??= {
+    own: loaded(file, file.source),
+    names: [...new Set([...file.text.matchAll(/(?<![\w-])((?:sk|data)-[\w-]+)/g)].map((m) => m[1]))].filter((n) =>
+      home.has(n),
+    ),
+  });
+}
+
 const isRoutes = (path) => path.endsWith('.routes.ts');
 /** Checks a page: the classes of everything it imports against the sheets it gets. */
 function check(page, got) {
@@ -151,10 +162,10 @@ function check(page, got) {
     seen.add(path);
     const file = read(path);
     // A part that links its sheet itself (the calendar of ui/date-input.ts) needs none of its page.
-    const own = loaded(file, file.source);
-    for (const [, name] of file.text.matchAll(/(?<![\w-])((?:sk|data)-[\w-]+)/g)) {
+    const { own, names } = usesOf(file);
+    for (const name of names) {
       const sheet = home.get(name);
-      if (sheet && !got.has(sheet) && !own.has(sheet)) missing.add(`${sheet} (${name})`);
+      if (!got.has(sheet) && !own.has(sheet)) missing.add(`${sheet} (${name})`);
     }
     for (const target of file.imports.values()) visit(target);
     // A part the page loads on demand: with the page's sheets and those loaded beside it.
