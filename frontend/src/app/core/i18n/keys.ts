@@ -33,6 +33,7 @@ import type schedules from '../../../i18n/de-CH/schedules.json';
 import type visits from '../../../i18n/de-CH/visits.json';
 import type weekplans from '../../../i18n/de-CH/weekplans.json';
 import type missing from '../../../i18n/de-CH/missing.json';
+import type roll from '../../../i18n/de-CH/roll.json';
 import type alarm from '../../../i18n/de-CH/alarm.json';
 import type attendance from '../../../i18n/de-CH/attendance.json';
 import type safety from '../../../i18n/de-CH/safety.json';
@@ -76,6 +77,7 @@ interface Dictionaries {
   weekplans: typeof weekplans;
   alarm: typeof alarm;
   missing: typeof missing;
+  roll: typeof roll;
   attendance: typeof attendance;
   safety: typeof safety;
   schoolyear: typeof schoolyear;

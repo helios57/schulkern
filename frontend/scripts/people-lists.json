@@ -71,6 +71,9 @@
     "features/absences/day.page": {
       "path": "/absences"
     },
+    "features/absences/week.page": {
+      "path": "/absences/week"
+    },
     "features/bus/riders.page": {
       "path": "/bus"
     },
@@ -165,6 +168,10 @@
     },
     "features/safety/attendance.page": {
       "path": "/attendance",
+      "as": "andrea"
+    },
+    "features/safety/overview.page": {
+      "path": "/attendance/overview",
       "as": "andrea"
     },
     "features/schedules/decision.page": {
@@ -282,7 +289,8 @@
       "core/school-year/reset.page",
       "core/school-year/school-year.page",
       "core/school-year/settings.page",
-      "features/weekplans/levels.page"
+      "features/weekplans/levels.page",
+      "features/safety/roll-settings.page"
     ],
     "results of a survey never name who answered; a coach or an offering is no row to look for": [
       "features/epochs/surveys/results-list.page",
@@ -314,9 +322,11 @@
     "a part of a list or a page that stands here with its search: it shows whom it is given": [
       "features/comm/phone-rows",
       "features/comm/register-card",
+      "features/epochs/office/module-checks",
       "features/epochs/reports/coachee-report",
       "features/epochs/reports/feedback-table",
-      "features/learning/coachee-list"
+      "features/learning/coachee-list",
+      "features/safety/roll-list"
     ],
     "a part about one person or one record": [
       "core/people/contact-persons",
@@ -334,7 +344,8 @@
       "features/learning/report-field",
       "features/meals/meal-form",
       "features/meals/student-meals",
-      "features/safety/case-card"
+      "features/safety/case-card",
+      "features/safety/child-window"
     ],
     "a choice of people in a form, with a field of its own where it is long": [
       "features/comm/conference-form",

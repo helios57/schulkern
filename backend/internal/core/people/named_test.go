@@ -435,6 +435,7 @@ func TestKeeper_nothingGoesAround(t *testing.T) {
 	leaves := regexp.MustCompile(`context\.(Background|TODO)\(`)
 	outside := map[string]string{
 		"internal/domain/epochs/epochs.go": "the start of the feature is no call", "internal/domain/health/health.go": "the start of the feature is no call",
+		"internal/domain/safety/safety.go": "the start of the feature is no call",
 	}
 	err := fs.WalkDir(os.DirFS("../../.."), "internal", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") || !strings.HasPrefix(path, "internal/core/") && !strings.HasPrefix(path, "internal/domain/") {

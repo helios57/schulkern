@@ -299,6 +299,99 @@
   {
    "service": "AbsenceService",
    "package": "schulkern.absences.v1",
+   "name": "GetAbsenceWeek",
+   "path": "/api/v1/schulkern.absences.v1.AbsenceService/GetAbsenceWeek",
+   "feature": "absences",
+   "summary": "The week of a site and a level at a glance: for each day who is reported absent for which half-day, and the announced visits, for the teachers and the office.",
+   "description": "The week of a site and a level at a glance: for each day who is reported absent for which half-day, and the announced visits, for the teachers and the office. Without a place the caller's kept choice, else her own site and level. INVALID_ARGUMENT \"monday\", \"site_id\", \"level_id\"; PERMISSION_DENIED for everyone else.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "absences.read",
+    "row": "Report / cancel absence",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "monday",
+    "site_id",
+    "level_id"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetAbsenceWeekRequest",
+    "fullName": "schulkern.absences.v1.GetAbsenceWeekRequest",
+    "description": "Asks for a week.",
+    "fields": [
+     {
+      "name": "monday",
+      "json": "monday",
+      "type": "LocalDate",
+      "description": "The Monday; none for the week of today, on a weekend the next one."
+     },
+     {
+      "name": "place",
+      "json": "place",
+      "type": "ListScope",
+      "description": "The site and the level; none for the kept choice."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetAbsenceWeekResponse",
+    "fullName": "schulkern.absences.v1.GetAbsenceWeekResponse",
+    "description": "The week.",
+    "fields": [
+     {
+      "name": "monday",
+      "json": "monday",
+      "type": "LocalDate",
+      "description": "The Monday."
+     },
+     {
+      "name": "head",
+      "json": "head",
+      "type": "ListHead",
+      "description": "The sites and levels to choose from, and what is chosen."
+     },
+     {
+      "name": "days",
+      "json": "days",
+      "type": "AbsenceWeekDay[]",
+      "description": "Monday to Friday."
+     }
+    ]
+   },
+   "example": {
+    "monday": {
+     "year": 2027,
+     "month": 1,
+     "day": 11
+    },
+    "place": {
+     "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+     "levelId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+     "chosen": false
+    }
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"monday\":{\"year\":2027,\"month\":1,\"day\":11},\"place\":{\"siteId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"levelId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"chosen\":false}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.absences.v1.AbsenceService/GetAbsenceWeek"
+  },
+  {
+   "service": "AbsenceService",
+   "package": "schulkern.absences.v1",
    "name": "GetFamilyAbsences",
    "path": "/api/v1/schulkern.absences.v1.AbsenceService/GetFamilyAbsences",
    "feature": "absences",
@@ -12245,7 +12338,8 @@
        "LIST_KIND_NUMBERS",
        "LIST_KIND_EMERGENCY",
        "LIST_KIND_DIAGNOSES",
-       "LIST_KIND_LUNCH"
+       "LIST_KIND_LUNCH",
+       "LIST_KIND_ABSENCES"
       ]
      }
     ]
@@ -12267,9 +12361,9 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "siteId": "\u003cid from a List... answer\u003e",
     "levelId": "\u003cid from a List... answer\u003e",
-    "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY, LIST_KIND_DIAGNOSES, LIST_KIND_LUNCH\u003e"
+    "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY, LIST_KIND_DIAGNOSES, LIST_KIND_LUNCH, LIST_KIND_ABSENCES\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"list\":\"\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY, LIST_KIND_DIAGNOSES, LIST_KIND_LUNCH\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ContactListService/SetListScope"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"list\":\"\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY, LIST_KIND_DIAGNOSES, LIST_KIND_LUNCH, LIST_KIND_ABSENCES\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ContactListService/SetListScope"
   },
   {
    "service": "EmergencyContactService",
@@ -31275,6 +31369,78 @@
   {
    "service": "DaySheetService",
    "package": "schulkern.epochs.v1",
+   "name": "FinishModule",
+   "path": "/api/v1/schulkern.epochs.v1.DaySheetService/FinishModule",
+   "feature": "epochs",
+   "summary": "*Fertig*: whoever is not ticked and not reported absent is missing.",
+   "description": "*Fertig*: whoever is not ticked and not reported absent is missing. The module's teachers and each child's coach learn it, nobody else, and there is no deadline. ABORTED \"stale\" when other children are missing than the page said; otherwise the errors of TickModule.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.daysheet.mark",
+    "row": "Marking nicht da (per child, day and window)",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "ABORTED"
+   ],
+   "reasons": [
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "FinishModuleRequest",
+    "fullName": "schulkern.epochs.v1.FinishModuleRequest",
+    "description": "Finishes the check-in of a module.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "offering_id",
+      "json": "offeringId",
+      "type": "string",
+      "description": "The offering."
+     },
+     {
+      "name": "missing_ids",
+      "json": "missingIds",
+      "type": "string[]",
+      "description": "The students who are missing, as the page named them."
+     }
+    ]
+   },
+   "response": {
+    "name": "FinishModuleResponse",
+    "fullName": "schulkern.epochs.v1.FinishModuleResponse",
+    "description": "It is finished.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "offeringId": "\u003cid from a List... answer\u003e",
+    "missingIds": [
+     "\u003cid from a List... answer\u003e"
+    ]
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"\u003cid from a List... answer\u003e\",\"missingIds\":[\"\u003cid from a List... answer\u003e\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.DaySheetService/FinishModule"
+  },
+  {
+   "service": "DaySheetService",
+   "package": "schulkern.epochs.v1",
    "name": "GetDaySheet",
    "path": "/api/v1/schulkern.epochs.v1.DaySheetService/GetDaySheet",
    "feature": "epochs",
@@ -31523,6 +31689,88 @@
   {
    "service": "DaySheetService",
    "package": "schulkern.epochs.v1",
+   "name": "ListModuleCheckIns",
+   "path": "/api/v1/schulkern.epochs.v1.DaySheetService/ListModuleCheckIns",
+   "feature": "epochs",
+   "summary": "The modules of a date in the windows of a grid, each with its teachers and the number of its children, and for whoever checks in (the module's teachers and the office) or coaches a child who is there and who is missing (#521).",
+   "description": "The modules of a date in the windows of a grid, each with its teachers and the number of its children, and for whoever checks in (the module's teachers and the office) or coaches a child who is there and who is missing (#521). PERMISSION_DENIED \"daysheet\" for others; INVALID_ARGUMENT \"date\", \"grid_id\"; NOT_FOUND \"grid\"; FAILED_PRECONDITION \"outside_epoch\", \"weekend\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.daysheet.read",
+    "row": "Day sheet Tagblatt (PDF)",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "daysheet",
+    "date",
+    "grid_id",
+    "grid",
+    "outside_epoch",
+    "weekend"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ListModuleCheckInsRequest",
+    "fullName": "schulkern.epochs.v1.ListModuleCheckInsRequest",
+    "description": "Asks for the modules of a date.",
+    "fields": [
+     {
+      "name": "date",
+      "json": "date",
+      "type": "LocalDate",
+      "description": "The date, inside an epoch."
+     },
+     {
+      "name": "grid_id",
+      "json": "gridId",
+      "type": "string",
+      "description": "The time grid; empty for the default grid."
+     }
+    ]
+   },
+   "response": {
+    "name": "ListModuleCheckInsResponse",
+    "fullName": "schulkern.epochs.v1.ListModuleCheckInsResponse",
+    "description": "The modules of a date.",
+    "fields": [
+     {
+      "name": "modules",
+      "json": "modules",
+      "type": "ModuleCheckIn[]",
+      "description": "By the first window, then by title."
+     }
+    ]
+   },
+   "example": {
+    "date": {
+     "year": 2027,
+     "month": 1,
+     "day": 11
+    },
+    "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"date\":{\"year\":2027,\"month\":1,\"day\":11},\"gridId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.DaySheetService/ListModuleCheckIns"
+  },
+  {
+   "service": "DaySheetService",
+   "package": "schulkern.epochs.v1",
    "name": "ListNotThere",
    "path": "/api/v1/schulkern.epochs.v1.DaySheetService/ListNotThere",
    "feature": "epochs",
@@ -31692,6 +31940,91 @@
     "idempotencyKey": "\u003cnew UUID per change\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"date\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"windowId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.DaySheetService/SetNotThere"
+  },
+  {
+   "service": "DaySheetService",
+   "package": "schulkern.epochs.v1",
+   "name": "TickModule",
+   "path": "/api/v1/schulkern.epochs.v1.DaySheetService/TickModule",
+   "feature": "epochs",
+   "summary": "Ticks a child of a module of today, or takes the tick back; a child who was missing is there, which her teachers and her coach learn.",
+   "description": "Ticks a child of a module of today, or takes the tick back; a child who was missing is there, which her teachers and her coach learn. INVALID_ARGUMENT \"offering_id\", \"student_id\", \"idempotency_key\"; NOT_FOUND \"offering\", \"student\"; PERMISSION_DENIED \"offering\"; FAILED_PRECONDITION \"done\" for taking back a tick of a finished check-in.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.daysheet.mark",
+    "row": "Marking nicht da (per child, day and window)",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "offering_id",
+    "student_id",
+    "idempotency_key",
+    "offering",
+    "student",
+    "done"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "TickModuleRequest",
+    "fullName": "schulkern.epochs.v1.TickModuleRequest",
+    "description": "Ticks a child.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "offering_id",
+      "json": "offeringId",
+      "type": "string",
+      "description": "The offering."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The student."
+     },
+     {
+      "name": "here",
+      "json": "here",
+      "type": "bool",
+      "description": "She is there; false takes the tick back."
+     }
+    ]
+   },
+   "response": {
+    "name": "TickModuleResponse",
+    "fullName": "schulkern.epochs.v1.TickModuleResponse",
+    "description": "It is stored.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "offeringId": "\u003cid from a List... answer\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "here": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"\u003cid from a List... answer\u003e\",\"studentId\":\"\u003cid from a List... answer\u003e\",\"here\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.DaySheetService/TickModule"
   },
   {
    "service": "EnrolmentAdminService",
@@ -54192,6 +54525,96 @@
   {
    "service": "MissingCaseService",
    "package": "schulkern.safety.v1",
+   "name": "AddMissingCall",
+   "path": "/api/v1/schulkern.safety.v1.MissingCaseService/AddMissingCall",
+   "feature": "safety",
+   "summary": "Stores a call with its result.",
+   "description": "Stores a call with its result. INVALID_ARGUMENT \"name\", \"note\"; FAILED_PRECONDITION \"closed\"; NOT_FOUND \"case\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "safety.missing.act",
+    "row": "Case of a child missing after an alarm",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "name",
+    "note",
+    "closed",
+    "case"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "AddMissingCallRequest",
+    "fullName": "schulkern.safety.v1.AddMissingCallRequest",
+    "description": "Stores a call.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "case_id",
+      "json": "caseId",
+      "type": "string",
+      "description": "The case."
+     },
+     {
+      "name": "name",
+      "json": "name",
+      "type": "string",
+      "description": "Who was called, at most 160 characters."
+     },
+     {
+      "name": "reached",
+      "json": "reached",
+      "type": "bool",
+      "description": "Somebody answered."
+     },
+     {
+      "name": "note",
+      "json": "note",
+      "type": "string",
+      "description": "What she said, at most 200 characters."
+     }
+    ]
+   },
+   "response": {
+    "name": "AddMissingCallResponse",
+    "fullName": "schulkern.safety.v1.AddMissingCallResponse",
+    "description": "It is stored.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "caseId": "\u003cid from a List... answer\u003e",
+    "name": "\u003cname\u003e",
+    "reached": "\u003ctrue or false: ask the person\u003e",
+    "note": "\u003cfree text from the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"caseId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"reached\":\"\u003ctrue or false: ask the person\u003e\",\"note\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.MissingCaseService/AddMissingCall"
+  },
+  {
+   "service": "MissingCaseService",
+   "package": "schulkern.safety.v1",
    "name": "AnswerMissingCase",
    "path": "/api/v1/schulkern.safety.v1.MissingCaseService/AnswerMissingCase",
    "feature": "safety",
@@ -54265,8 +54688,8 @@
    "name": "CloseMissingCase",
    "path": "/api/v1/schulkern.safety.v1.MissingCaseService/CloseMissingCase",
    "feature": "safety",
-   "summary": "*Gefunden*.",
-   "description": "*Gefunden*. FAILED_PRECONDITION \"closed\", \"police\" (call her off first); NOT_FOUND \"case\".",
+   "summary": "*Gefunden*, or for a case from the check-in that she is excused.",
+   "description": "*Gefunden*, or for a case from the check-in that she is excused. INVALID_ARGUMENT \"outcome\", \"note\"; FAILED_PRECONDITION \"closed\", \"police\" (call her off first); NOT_FOUND \"case\".",
    "command": true,
    "template": true,
    "notes": [],
@@ -54286,10 +54709,13 @@
     "stepUp": false
    },
    "codes": [
+    "INVALID_ARGUMENT",
     "FAILED_PRECONDITION",
     "NOT_FOUND"
    ],
    "reasons": [
+    "outcome",
+    "note",
     "closed",
     "police",
     "case"
@@ -54298,7 +54724,7 @@
    "request": {
     "name": "CloseMissingCaseRequest",
     "fullName": "schulkern.safety.v1.CloseMissingCaseRequest",
-    "description": "The child is found.",
+    "description": "The case is over.",
     "fields": [
      {
       "name": "idempotency_key",
@@ -54311,6 +54737,28 @@
       "json": "caseId",
       "type": "string",
       "description": "The case."
+     },
+     {
+      "name": "outcome",
+      "json": "outcome",
+      "type": "MissingOutcome",
+      "description": "FOUND, which none means too, or EXCUSED.",
+      "values": [
+       "MISSING_OUTCOME_UNSPECIFIED",
+       "MISSING_OUTCOME_FOUND",
+       "MISSING_OUTCOME_WITH_PARENT",
+       "MISSING_OUTCOME_LATE",
+       "MISSING_OUTCOME_EXCUSED",
+       "MISSING_OUTCOME_REPORTED",
+       "MISSING_OUTCOME_REPLACED",
+       "MISSING_OUTCOME_LEFT"
+      ]
+     },
+     {
+      "name": "note",
+      "json": "note",
+      "type": "string",
+      "description": "What was said, at most 200 characters."
      }
     ]
    },
@@ -54322,9 +54770,11 @@
    },
    "example": {
     "idempotencyKey": "\u003cnew UUID per change\u003e",
-    "caseId": "\u003cid from a List... answer\u003e"
+    "caseId": "\u003cid from a List... answer\u003e",
+    "outcome": "\u003cone of: MISSING_OUTCOME_FOUND, MISSING_OUTCOME_WITH_PARENT, MISSING_OUTCOME_LATE, MISSING_OUTCOME_EXCUSED, MISSING_OUTCOME_REPORTED, MISSING_OUTCOME_REPLACED, MISSING_OUTCOME_LEFT\u003e",
+    "note": "\u003cfree text from the person\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"caseId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.MissingCaseService/CloseMissingCase"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"caseId\":\"\u003cid from a List... answer\u003e\",\"outcome\":\"\u003cone of: MISSING_OUTCOME_FOUND, MISSING_OUTCOME_WITH_PARENT, MISSING_OUTCOME_LATE, MISSING_OUTCOME_EXCUSED, MISSING_OUTCOME_REPORTED, MISSING_OUTCOME_REPLACED, MISSING_OUTCOME_LEFT\u003e\",\"note\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.MissingCaseService/CloseMissingCase"
   },
   {
    "service": "MissingCaseService",
@@ -54648,20 +55098,23 @@
   {
    "service": "MissingCaseService",
    "package": "schulkern.safety.v1",
-   "name": "TellParents",
-   "path": "/api/v1/schulkern.safety.v1.MissingCaseService/TellParents",
+   "name": "TakeMissingCase",
+   "path": "/api/v1/schulkern.safety.v1.MissingCaseService/TakeMissingCase",
    "feature": "safety",
-   "summary": "*Eltern jetzt informieren*: the guardians with custody are alerted, once.",
-   "description": "*Eltern jetzt informieren*: the guardians with custody are alerted, once. The school admin alone. FAILED_PRECONDITION \"closed\"; NOT_FOUND \"case\".",
+   "summary": "*Ich übernehme*: whoever calls.",
+   "description": "*Ich übernehme*: whoever calls. Somebody else may take it over at any time. FAILED_PRECONDITION \"closed\"; NOT_FOUND \"case\".",
    "command": true,
    "template": true,
    "notes": [],
    "overridable": false,
    "warnings": false,
    "rights": {
-    "action": "safety.missing.parents",
+    "action": "safety.missing.act",
     "row": "Case of a child missing after an alarm",
     "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
      "SCHOOL_ADMIN"
     ],
     "readOnly": false,
@@ -54675,6 +55128,72 @@
    "reasons": [
     "closed",
     "case"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "TakeMissingCaseRequest",
+    "fullName": "schulkern.safety.v1.TakeMissingCaseRequest",
+    "description": "Takes a case.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "case_id",
+      "json": "caseId",
+      "type": "string",
+      "description": "The case."
+     }
+    ]
+   },
+   "response": {
+    "name": "TakeMissingCaseResponse",
+    "fullName": "schulkern.safety.v1.TakeMissingCaseResponse",
+    "description": "It is taken.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "caseId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"caseId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.MissingCaseService/TakeMissingCase"
+  },
+  {
+   "service": "MissingCaseService",
+   "package": "schulkern.safety.v1",
+   "name": "TellParents",
+   "path": "/api/v1/schulkern.safety.v1.MissingCaseService/TellParents",
+   "feature": "safety",
+   "summary": "*Eltern jetzt informieren*: the guardians with custody are alerted, once.",
+   "description": "*Eltern jetzt informieren*: the guardians with custody are alerted, once. PERMISSION_DENIED \"case\" for whoever may not decide it; FAILED_PRECONDITION \"closed\"; NOT_FOUND \"case\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "safety.missing.parents",
+    "row": "Case of a child missing after an alarm",
+    "roles": [
+     "TEACHER",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "case",
+    "closed"
    ],
    "warningCodes": [],
    "request": {
@@ -54707,6 +55226,773 @@
     "caseId": "\u003cid from a List... answer\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"caseId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.MissingCaseService/TellParents"
+  },
+  {
+   "service": "RollCallService",
+   "package": "schulkern.safety.v1",
+   "name": "ExportAttendanceOverview",
+   "path": "/api/v1/schulkern.safety.v1.RollCallService/ExportAttendanceOverview",
+   "feature": "safety",
+   "summary": "The numbers of the school year per class as a CSV, without any name.",
+   "description": "The numbers of the school year per class as a CSV, without any name. PERMISSION_DENIED for everyone but the office.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "safety.roll_call.export",
+    "row": "Attendance overview of a class",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ExportAttendanceOverviewRequest",
+    "fullName": "schulkern.safety.v1.ExportAttendanceOverviewRequest",
+    "description": "Asks for the file.",
+    "fields": []
+   },
+   "response": {
+    "name": "ExportAttendanceOverviewResponse",
+    "fullName": "schulkern.safety.v1.ExportAttendanceOverviewResponse",
+    "description": "The file.",
+    "fields": [
+     {
+      "name": "file_name",
+      "json": "fileName",
+      "type": "string",
+      "description": "Its name."
+     },
+     {
+      "name": "data",
+      "json": "data",
+      "type": "bytes (base64)",
+      "description": "Its bytes."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.RollCallService/ExportAttendanceOverview"
+  },
+  {
+   "service": "RollCallService",
+   "package": "schulkern.safety.v1",
+   "name": "FinishRollCall",
+   "path": "/api/v1/schulkern.safety.v1.RollCallService/FinishRollCall",
+   "feature": "safety",
+   "summary": "*Fertig*.",
+   "description": "*Fertig*. INVALID_ARGUMENT \"part\", \"site_id\", \"level_id\"; ABORTED \"stale\" when other children are missing than the page said; FAILED_PRECONDITION \"done\", \"too_early\", \"ask_office\" for a reader who does not see everybody of the site; PERMISSION_DENIED \"roll_call\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "safety.roll_call",
+    "row": "Check-in of a half-day",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "ABORTED",
+    "FAILED_PRECONDITION",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "part",
+    "site_id",
+    "level_id",
+    "stale",
+    "done",
+    "too_early",
+    "ask_office",
+    "roll_call"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "FinishRollCallRequest",
+    "fullName": "schulkern.safety.v1.FinishRollCallRequest",
+    "description": "Finishes a list.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "part",
+      "json": "part",
+      "type": "DayPart",
+      "description": "MORNING or AFTERNOON of today.",
+      "values": [
+       "DAY_PART_UNSPECIFIED",
+       "DAY_PART_MORNING",
+       "DAY_PART_MIDDAY",
+       "DAY_PART_AFTERNOON"
+      ]
+     },
+     {
+      "name": "site_id",
+      "json": "siteId",
+      "type": "string",
+      "description": "The site; empty in a school without sites."
+     },
+     {
+      "name": "level_id",
+      "json": "levelId",
+      "type": "string",
+      "description": "The level; empty for the children without one."
+     },
+     {
+      "name": "missing_ids",
+      "json": "missingIds",
+      "type": "string[]",
+      "description": "The students who are missing, as the page named them."
+     }
+    ]
+   },
+   "response": {
+    "name": "FinishRollCallResponse",
+    "fullName": "schulkern.safety.v1.FinishRollCallResponse",
+    "description": "It is finished.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "part": "\u003cone of: DAY_PART_MORNING, DAY_PART_MIDDAY, DAY_PART_AFTERNOON\u003e",
+    "siteId": "\u003cid from a List... answer\u003e",
+    "levelId": "\u003cid from a List... answer\u003e",
+    "missingIds": [
+     "\u003cid from a List... answer\u003e"
+    ]
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"part\":\"\u003cone of: DAY_PART_MORNING, DAY_PART_MIDDAY, DAY_PART_AFTERNOON\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"missingIds\":[\"\u003cid from a List... answer\u003e\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.RollCallService/FinishRollCall"
+  },
+  {
+   "service": "RollCallService",
+   "package": "schulkern.safety.v1",
+   "name": "GetAttendanceOverview",
+   "path": "/api/v1/schulkern.safety.v1.RollCallService/GetAttendanceOverview",
+   "feature": "safety",
+   "summary": "How often each child was away or late in the school year, without a reason.",
+   "description": "How often each child was away or late in the school year, without a reason. The class teacher for her class, a coach for her coachees, the office for everybody. PERMISSION_DENIED \"overview\" for a teacher without either.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "safety.roll_call.counts",
+    "row": "Attendance overview of a class",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "overview"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetAttendanceOverviewRequest",
+    "fullName": "schulkern.safety.v1.GetAttendanceOverviewRequest",
+    "description": "Asks for the overview.",
+    "fields": [
+     {
+      "name": "class_id",
+      "json": "classId",
+      "type": "string",
+      "description": "A class; empty for every child the reader may see."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetAttendanceOverviewResponse",
+    "fullName": "schulkern.safety.v1.GetAttendanceOverviewResponse",
+    "description": "The overview.",
+    "fields": [
+     {
+      "name": "classes",
+      "json": "classes",
+      "type": "AttendanceClass[]",
+      "description": "The classes of the reader."
+     },
+     {
+      "name": "students",
+      "json": "students",
+      "type": "AttendanceCount[]",
+      "description": "The children by class and first name."
+     },
+     {
+      "name": "since",
+      "json": "since",
+      "type": "LocalDate",
+      "description": "From when the counts are."
+     },
+     {
+      "name": "late_count",
+      "json": "lateCount",
+      "type": "int32",
+      "description": "From how many late arrivals on a child is marked."
+     },
+     {
+      "name": "late_weeks",
+      "json": "lateWeeks",
+      "type": "int32",
+      "description": "In how many weeks."
+     },
+     {
+      "name": "may_export",
+      "json": "mayExport",
+      "type": "bool",
+      "description": "The reader may take the file."
+     }
+    ]
+   },
+   "example": {
+    "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"classId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.RollCallService/GetAttendanceOverview"
+  },
+  {
+   "service": "RollCallService",
+   "package": "schulkern.safety.v1",
+   "name": "GetRollCallChild",
+   "path": "/api/v1/schulkern.safety.v1.RollCallService/GetRollCallChild",
+   "feature": "safety",
+   "summary": "The small window on a name: whom to call and who may fetch the child, and with open_info the important information, which is logged.",
+   "description": "The small window on a name: whom to call and who may fetch the child, and with open_info the important information, which is logged. NOT_FOUND \"student\"; PERMISSION_DENIED \"student\", \"info\"; FAILED_PRECONDITION \"STEP_UP_REQUIRED\" for the information.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "safety.roll_call",
+    "row": "Check-in of a half-day",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": true,
+    "stepUpWhen": "info"
+   },
+   "codes": [
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "student",
+    "info",
+    "step_up_required"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetRollCallChildRequest",
+    "fullName": "schulkern.safety.v1.GetRollCallChildRequest",
+    "description": "Whose window.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The student."
+     },
+     {
+      "name": "open_info",
+      "json": "openInfo",
+      "type": "bool",
+      "description": "The important information too; every reading of it is logged."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetRollCallChildResponse",
+    "fullName": "schulkern.safety.v1.GetRollCallChildResponse",
+    "description": "The window on a name.",
+    "fields": [
+     {
+      "name": "full_name",
+      "json": "fullName",
+      "type": "string",
+      "description": "First and last name."
+     },
+     {
+      "name": "class_name",
+      "json": "className",
+      "type": "string",
+      "description": "Her class."
+     },
+     {
+      "name": "persons",
+      "json": "persons",
+      "type": "RollCallPerson[]",
+      "description": "Whom the school calls, in the order of the family."
+     },
+     {
+      "name": "not_to",
+      "json": "notTo",
+      "type": "string[]",
+      "description": "Nobody hands her over to these people (a pickup restriction)."
+     },
+     {
+      "name": "may_open_info",
+      "json": "mayOpenInfo",
+      "type": "bool",
+      "description": "The reader may open the important information."
+     },
+     {
+      "name": "info",
+      "json": "info",
+      "type": "string",
+      "description": "The information, only with open_info; empty for none."
+     },
+     {
+      "name": "info_opened",
+      "json": "infoOpened",
+      "type": "bool",
+      "description": "It was opened."
+     },
+     {
+      "name": "info_unreadable",
+      "json": "infoUnreadable",
+      "type": "bool",
+      "description": "There is one, but it does not open now."
+     },
+     {
+      "name": "has_page",
+      "json": "hasPage",
+      "type": "bool",
+      "description": "The reader may open the page of the child."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "\u003cid from a List... answer\u003e",
+    "openInfo": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"openInfo\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.RollCallService/GetRollCallChild"
+  },
+  {
+   "service": "RollCallService",
+   "package": "schulkern.safety.v1",
+   "name": "GetRollCallSettings",
+   "path": "/api/v1/schulkern.safety.v1.RollCallService/GetRollCallSettings",
+   "feature": "safety",
+   "summary": "How the levels check in.",
+   "description": "How the levels check in. PERMISSION_DENIED for everyone but the school admin.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "daily.settings",
+    "row": "Settings of absences, bus, care and roll call",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "GetRollCallSettingsRequest",
+    "fullName": "schulkern.safety.v1.GetRollCallSettingsRequest",
+    "description": "Asks for the settings.",
+    "fields": []
+   },
+   "response": {
+    "name": "GetRollCallSettingsResponse",
+    "fullName": "schulkern.safety.v1.GetRollCallSettingsResponse",
+    "description": "The settings.",
+    "fields": [
+     {
+      "name": "settings",
+      "json": "settings",
+      "type": "RollCallSettings",
+      "description": "The settings."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.RollCallService/GetRollCallSettings"
+  },
+  {
+   "service": "RollCallService",
+   "package": "schulkern.safety.v1",
+   "name": "GetRollCalls",
+   "path": "/api/v1/schulkern.safety.v1.RollCallService/GetRollCalls",
+   "feature": "safety",
+   "summary": "The lists of a site for a half-day.",
+   "description": "The lists of a site for a half-day. INVALID_ARGUMENT \"day\", \"part\", \"site_id\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "safety.roll_call",
+    "row": "Check-in of a half-day",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "day",
+    "part",
+    "site_id"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetRollCallsRequest",
+    "fullName": "schulkern.safety.v1.GetRollCallsRequest",
+    "description": "Which lists.",
+    "fields": [
+     {
+      "name": "day",
+      "json": "day",
+      "type": "LocalDate",
+      "description": "The day; none for today."
+     },
+     {
+      "name": "part",
+      "json": "part",
+      "type": "DayPart",
+      "description": "MORNING or AFTERNOON; unspecified for the half-day that is on, only today.",
+      "values": [
+       "DAY_PART_UNSPECIFIED",
+       "DAY_PART_MORNING",
+       "DAY_PART_MIDDAY",
+       "DAY_PART_AFTERNOON"
+      ]
+     },
+     {
+      "name": "site_id",
+      "json": "siteId",
+      "type": "string",
+      "description": "The site; empty in a school without sites."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetRollCallsResponse",
+    "fullName": "schulkern.safety.v1.GetRollCallsResponse",
+    "description": "The lists of a site.",
+    "fields": [
+     {
+      "name": "day",
+      "json": "day",
+      "type": "LocalDate",
+      "description": "The day."
+     },
+     {
+      "name": "part",
+      "json": "part",
+      "type": "DayPart",
+      "description": "The half-day.",
+      "values": [
+       "DAY_PART_UNSPECIFIED",
+       "DAY_PART_MORNING",
+       "DAY_PART_MIDDAY",
+       "DAY_PART_AFTERNOON"
+      ]
+     },
+     {
+      "name": "clock",
+      "json": "clock",
+      "type": "string",
+      "description": "The time of the answer, \"HH:MM\"."
+     },
+     {
+      "name": "lists",
+      "json": "lists",
+      "type": "RollCallList[]",
+      "description": "By level; empty on a day without school and on one to come."
+     },
+     {
+      "name": "school_phone",
+      "json": "schoolPhone",
+      "type": "string",
+      "description": "The number of the school for a time without a network."
+     }
+    ]
+   },
+   "example": {
+    "day": {
+     "year": 2027,
+     "month": 1,
+     "day": 11
+    },
+    "part": "DAY_PART_MORNING",
+    "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"day\":{\"year\":2027,\"month\":1,\"day\":11},\"part\":\"DAY_PART_MORNING\",\"siteId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.RollCallService/GetRollCalls"
+  },
+  {
+   "service": "RollCallService",
+   "package": "schulkern.safety.v1",
+   "name": "MarkRollCall",
+   "path": "/api/v1/schulkern.safety.v1.RollCallService/MarkRollCall",
+   "feature": "safety",
+   "summary": "Ticks, in any order and as often as they are sent.",
+   "description": "Ticks, in any order and as often as they are sent. On a finished list a child who is ticked arrived late, which closes her case, and one who is marked missing opens one. INVALID_ARGUMENT \"marks\", \"mark_id\", \"student_id\", \"state\", \"arrived\", \"last_seen\", \"replaces\", \"decides\", \"ago_ms\", \"part\"; FAILED_PRECONDITION \"too_early\" (the afternoon has not come); NOT_FOUND \"student\"; PERMISSION_DENIED \"roll_call\".",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "safety.roll_call",
+    "row": "Check-in of a half-day",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION",
+    "NOT_FOUND",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "marks",
+    "mark_id",
+    "student_id",
+    "state",
+    "arrived",
+    "last_seen",
+    "replaces",
+    "decides",
+    "ago_ms",
+    "part",
+    "too_early",
+    "student",
+    "roll_call"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "MarkRollCallRequest",
+    "fullName": "schulkern.safety.v1.MarkRollCallRequest",
+    "description": "Ticks.",
+    "fields": [
+     {
+      "name": "part",
+      "json": "part",
+      "type": "DayPart",
+      "description": "MORNING or AFTERNOON of the day.",
+      "values": [
+       "DAY_PART_UNSPECIFIED",
+       "DAY_PART_MORNING",
+       "DAY_PART_MIDDAY",
+       "DAY_PART_AFTERNOON"
+      ]
+     },
+     {
+      "name": "day",
+      "json": "day",
+      "type": "LocalDate",
+      "description": "The day on which they were tapped."
+     },
+     {
+      "name": "marks",
+      "json": "marks",
+      "type": "RollCallMark[]",
+      "description": "At most 200."
+     }
+    ]
+   },
+   "response": {
+    "name": "MarkRollCallResponse",
+    "fullName": "schulkern.safety.v1.MarkRollCallResponse",
+    "description": "They are stored.",
+    "fields": [
+     {
+      "name": "not_taken",
+      "json": "notTaken",
+      "type": "RollCallNotTaken[]",
+      "description": "The ticks that changed nothing. When none of the call was taken for the same reason but too_late, the call is refused instead."
+     }
+    ]
+   },
+   "example": {
+    "part": "\u003cone of: DAY_PART_MORNING, DAY_PART_MIDDAY, DAY_PART_AFTERNOON\u003e",
+    "day": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "marks": [
+     {
+      "id": "\u003cid from a List... answer\u003e",
+      "studentId": "\u003cid from a List... answer\u003e",
+      "state": "\u003cone of: ROLL_CALL_STATE_OPEN, ROLL_CALL_STATE_HERE, ROLL_CALL_STATE_MISSING, ROLL_CALL_STATE_EXCUSED, ROLL_CALL_STATE_AWAY\u003e",
+      "arrived": "\u003carrived\u003e",
+      "lastSeen": "\u003clast seen\u003e",
+      "replaces": [
+       "\u003creplaces\u003e"
+      ],
+      "agoMs": "\u003cnumber\u003e",
+      "decides": "\u003ctrue or false: ask the person\u003e"
+     }
+    ]
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"part\":\"\u003cone of: DAY_PART_MORNING, DAY_PART_MIDDAY, DAY_PART_AFTERNOON\u003e\",\"day\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"marks\":[{\"id\":\"\u003cid from a List... answer\u003e\",\"studentId\":\"\u003cid from a List... answer\u003e\",\"state\":\"\u003cone of: ROLL_CALL_STATE_OPEN, ROLL_CALL_STATE_HERE, ROLL_CALL_STATE_MISSING, ROLL_CALL_STATE_EXCUSED, ROLL_CALL_STATE_AWAY\u003e\",\"arrived\":\"\u003carrived\u003e\",\"lastSeen\":\"\u003clast seen\u003e\",\"replaces\":[\"\u003creplaces\u003e\"],\"agoMs\":\"\u003cnumber\u003e\",\"decides\":\"\u003ctrue or false: ask the person\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.RollCallService/MarkRollCall"
+  },
+  {
+   "service": "RollCallService",
+   "package": "schulkern.safety.v1",
+   "name": "SaveRollCallSettings",
+   "path": "/api/v1/schulkern.safety.v1.RollCallService/SaveRollCallSettings",
+   "feature": "safety",
+   "summary": "Saves it; one audit row, nobody is told.",
+   "description": "Saves it; one audit row, nobody is told. INVALID_ARGUMENT \"due\", \"window_minutes\", \"late_count\", \"late_weeks\", \"rules\"; ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "daily.settings",
+    "row": "Settings of absences, bus, care and roll call",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "ABORTED"
+   ],
+   "reasons": [
+    "due",
+    "window_minutes",
+    "late_count",
+    "late_weeks",
+    "rules",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveRollCallSettingsRequest",
+    "fullName": "schulkern.safety.v1.SaveRollCallSettingsRequest",
+    "description": "Saves the settings.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable."
+     },
+     {
+      "name": "settings",
+      "json": "settings",
+      "type": "RollCallSettings",
+      "description": "The settings; \"version\" is the one the form was opened with."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveRollCallSettingsResponse",
+    "fullName": "schulkern.safety.v1.SaveRollCallSettingsResponse",
+    "description": "They are saved.",
+    "fields": [
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "The new version."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "settings": {
+     "school": {
+      "siteId": "\u003cid from a List... answer\u003e",
+      "siteName": "\u003csite name\u003e",
+      "levelId": "\u003cid from a List... answer\u003e",
+      "levelName": "\u003clevel name\u003e",
+      "own": "\u003ctrue or false: ask the person\u003e",
+      "ticking": "\u003ctrue or false: ask the person\u003e",
+      "parentsWait": "\u003ctrue or false: ask the person\u003e",
+      "morningDue": "\u003cmorning due\u003e",
+      "afternoonDue": "\u003cafternoon due\u003e"
+     },
+     "rules": [
+      {
+       "siteId": "\u003cid from a List... answer\u003e",
+       "siteName": "\u003csite name\u003e",
+       "levelId": "\u003cid from a List... answer\u003e",
+       "levelName": "\u003clevel name\u003e",
+       "own": "\u003ctrue or false: ask the person\u003e",
+       "ticking": "\u003ctrue or false: ask the person\u003e",
+       "parentsWait": "\u003ctrue or false: ask the person\u003e",
+       "morningDue": "\u003cmorning due\u003e",
+       "afternoonDue": "\u003cafternoon due\u003e"
+      }
+     ],
+     "windowMinutes": "\u003cnumber\u003e",
+     "tellsInfoOnly": "\u003ctrue or false: ask the person\u003e",
+     "lateCount": "\u003cnumber\u003e",
+     "lateWeeks": "\u003cnumber\u003e",
+     "version": "\u003cnumber\u003e"
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"settings\":{\"school\":{\"siteId\":\"\u003cid from a List... answer\u003e\",\"siteName\":\"\u003csite name\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"levelName\":\"\u003clevel name\u003e\",\"own\":\"\u003ctrue or false: ask the person\u003e\",\"ticking\":\"\u003ctrue or false: ask the person\u003e\",\"parentsWait\":\"\u003ctrue or false: ask the person\u003e\",\"morningDue\":\"\u003cmorning due\u003e\",\"afternoonDue\":\"\u003cafternoon due\u003e\"},\"rules\":[{\"siteId\":\"\u003cid from a List... answer\u003e\",\"siteName\":\"\u003csite name\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"levelName\":\"\u003clevel name\u003e\",\"own\":\"\u003ctrue or false: ask the person\u003e\",\"ticking\":\"\u003ctrue or false: ask the person\u003e\",\"parentsWait\":\"\u003ctrue or false: ask the person\u003e\",\"morningDue\":\"\u003cmorning due\u003e\",\"afternoonDue\":\"\u003cafternoon due\u003e\"}],\"windowMinutes\":\"\u003cnumber\u003e\",\"tellsInfoOnly\":\"\u003ctrue or false: ask the person\u003e\",\"lateCount\":\"\u003cnumber\u003e\",\"lateWeeks\":\"\u003cnumber\u003e\",\"version\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.safety.v1.RollCallService/SaveRollCallSettings"
   },
   {
    "service": "ScheduleService",

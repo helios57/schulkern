@@ -18,6 +18,16 @@ Care staff read the notes of the conferences they were at and the talks they wro
 
 The demo has a conference with both kinds of notes, one of them shared, and two short talks.
 
+## 2026-12-26: the check-in on *Wer ist da*, of a module, and the week of the absences (issue 521, with slices 7A.1 to 7A.3)
+
+The team of a level ticks on *Wer ist da* who has come: her own level is open, *e* stands for a reported absence, everybody sees live who ticked, and *Fertig* names whoever is missing. The school sets for every level of a site whether each child is ticked or everybody counts as there, whether the parents are told at once or when somebody of the team or a school admin decides it, and the deadlines. A missing child is a case with the contacts, *Ich übernehme*, each call with its result and the outcome; a late arrival closes it, and *Ein Kind fehlt seither* opens one after the check-in. A tap on a name shows whom to call, who may fetch the child and, for whoever may read it, the important information. The overview counts reported, unreported and late half-days and marks who is often late (migration 0421).
+
+*Tagblatt* sorts by module too: its teacher ticks and finishes the list, and only the module's teachers and the coach hear who is missing (migration 0422). Under *Absenzen* a page shows the week with the half-days and the visits.
+
+*Ein Kind fehlt* on the care tablet (`UJ-09.S49`) waits for that tablet (6C.6). The alerts go by portal, email and, on a device where it is switched on, as an urgent push.
+
+The demo has the check-in where every child is ticked and the parents wait, with four weeks behind it.
+
 ## 2026-12-26: the dates of the school year for the team (issue 526, issue 525 first step)
 
 Every date can say who of the team is there (migration 0580). The office enters anybody, everybody of the team herself with *Ich bin dabei*, and *Nur wo ich dabei bin* shows one's own dates. Whoever is entered or taken off by somebody else gets a notice, the school admins a hint when somebody does it herself. Families do not read it anywhere.

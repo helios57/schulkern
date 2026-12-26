@@ -47,6 +47,8 @@ type Service struct {
 	log   *slog.Logger
 	// presence knows who is reported absent (Presence, ADR-24); nobody is while no feature keeps the absences.
 	presence *presence.Hooks
+	// wake starts the job runner after a commit that wrote notices; nil for none.
+	wake func()
 }
 
 // NewService returns the service.
@@ -59,6 +61,12 @@ func (s *Service) WithPresence(h *presence.Hooks) *Service {
 	if h != nil {
 		s.presence = h
 	}
+	return s
+}
+
+// WithWake sets what starts the job runner.
+func (s *Service) WithWake(wake func()) *Service {
+	s.wake = wake
 	return s
 }
 
@@ -344,19 +352,9 @@ func (v *view) refDay(now time.Time) time.Time {
 	return day
 }
 
-// load reads the people of the sheet and what each holds in each window: the students of the grid with their confirmed
-// enrolments, and the staff who teach an offering of the grid that weekday, by last name.
-func (v *view) load(ctx context.Context, db catalog.DB, now time.Time) error {
+// offerings are the released offerings of the weekday with the colours they show (REQ-CUST-ACAD-039).
+func (v *view) offerings(ctx context.Context, db catalog.DB) ([]offering, error) {
 	r := &reader{ctx: ctx, db: db}
-	ref := dateText(v.refDay(now))
-	students := rows(r, `
-		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, c.name
-		FROM student_enrollments se
-		JOIN students st ON st.student_id = se.student_id
-		JOIN classes c ON c.class_id = se.class_id
-		WHERE se.active_period @> $1::date AND student_week_grid_id(st.student_id, $1::date) = $2::uuid
-		ORDER BY c.name COLLATE "und-x-icu", st.last_name COLLATE "und-x-icu", st.first_name COLLATE "und-x-icu", st.student_id`,
-		func(row pgx.CollectableRow) (p person, err error) { return p, row.Scan(&p.ID, &p.Name, &p.Class) }, ref, v.grid.ID)
 	offerings := rows(r, `
 		SELECT o.offering_id::text,
 		       m.title || CASE WHEN coalesce(o.group_label, '') <> '' THEN ' · ' || o.group_label ELSE '' END,
@@ -373,7 +371,7 @@ func (v *view) load(ctx context.Context, db catalog.DB, now time.Time) error {
 			return o, row.Scan(&o.ID, &o.Title, &o.Grid, &o.First, &o.Last, &o.Own, &o.Start, &o.End, &o.Subject)
 		}, v.epoch.ID, v.weekday)
 	if r.err != nil {
-		return r.err
+		return nil, r.err
 	}
 	// The colour each offering shows for its Art (REQ-CUST-ACAD-039).
 	protos := make([]*epochsv1.Offering, len(offerings))
@@ -381,13 +379,35 @@ func (v *view) load(ctx context.Context, db catalog.DB, now time.Time) error {
 		protos[i] = &epochsv1.Offering{Id: o.ID, Fields: &epochsv1.OfferingFields{}}
 	}
 	if r.err = kinds.Fill(ctx, db, protos...); r.err != nil {
-		return r.err
+		return nil, r.err
+	}
+	for i := range offerings {
+		offerings[i].Art = protos[i].GetTypeColour()
+	}
+	return offerings, nil
+}
+
+// load reads the people of the sheet and what each holds in each window: the students of the grid with their confirmed
+// enrolments, and the staff who teach an offering of the grid that weekday, by last name.
+func (v *view) load(ctx context.Context, db catalog.DB, now time.Time) error {
+	r := &reader{ctx: ctx, db: db}
+	ref := dateText(v.refDay(now))
+	students := rows(r, `
+		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, c.name
+		FROM student_enrollments se
+		JOIN students st ON st.student_id = se.student_id
+		JOIN classes c ON c.class_id = se.class_id
+		WHERE se.active_period @> $1::date AND student_week_grid_id(st.student_id, $1::date) = $2::uuid
+		ORDER BY c.name COLLATE "und-x-icu", st.last_name COLLATE "und-x-icu", st.first_name COLLATE "und-x-icu", st.student_id`,
+		func(row pgx.CollectableRow) (p person, err error) { return p, row.Scan(&p.ID, &p.Name, &p.Class) }, ref, v.grid.ID)
+	offerings, err := v.offerings(ctx, db)
+	if err != nil {
+		return err
 	}
 	ids := make([]string, len(offerings))
 	byID := map[string]offering{}
 	for i, o := range offerings {
-		o.Art = protos[i].GetTypeColour()
-		offerings[i], ids[i], byID[o.ID] = o, o.ID, o
+		ids[i], byID[o.ID] = o.ID, o
 	}
 	type enrolment struct {
 		student, offering string

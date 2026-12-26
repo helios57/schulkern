@@ -7,6 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { LocalDate } from "../../common/v1/types";
+import { DayPart, dayPartFromJSON, dayPartToJSON } from "../../core/v1/staff_plan";
 import { EvacuationTick } from "./evacuation";
 
 export const protobufPackage = "schulkern.safety.v1";
@@ -16,8 +17,59 @@ export const protobufFileName = "schulkern/safety/v1/missing.proto";
 /**
  * MissingCaseService: a child who is missing after an alarm (REQ-CUST-SAFE-002, -008, -015; slice 7B.5, UJ-09.S89, S91, E86, E91). The end of an alarm opens
  * the case; who is told at once, and whether the parents wait until a school admin decides it, is the school's setting. The parents read nothing of a
- * case of which they were not told. Cases from the roll call, the bus and the care come with slice 7A.1.
+ * case of which they were not told. The check-in of a half-day opens one too (roll_call.proto; UJ-09.S1, S11, S50, S98, E3, E30, E42); cases from the bus and
+ * the care follow with their pages.
  */
+
+/** Where a case comes from. */
+export enum MissingSource {
+  /** MISSING_SOURCE_UNSPECIFIED - Never sent. */
+  MISSING_SOURCE_UNSPECIFIED = 0,
+  /** MISSING_SOURCE_EVACUATION - An evacuation or a drill ended without her. */
+  MISSING_SOURCE_EVACUATION = 1,
+  /** MISSING_SOURCE_ROLL_CALL - She did not arrive. */
+  MISSING_SOURCE_ROLL_CALL = 2,
+  /** MISSING_SOURCE_GONE - She was there and is gone. */
+  MISSING_SOURCE_GONE = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function missingSourceFromJSON(object: any): MissingSource {
+  switch (object) {
+    case 0:
+    case "MISSING_SOURCE_UNSPECIFIED":
+      return MissingSource.MISSING_SOURCE_UNSPECIFIED;
+    case 1:
+    case "MISSING_SOURCE_EVACUATION":
+      return MissingSource.MISSING_SOURCE_EVACUATION;
+    case 2:
+    case "MISSING_SOURCE_ROLL_CALL":
+      return MissingSource.MISSING_SOURCE_ROLL_CALL;
+    case 3:
+    case "MISSING_SOURCE_GONE":
+      return MissingSource.MISSING_SOURCE_GONE;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return MissingSource.UNRECOGNIZED;
+  }
+}
+
+export function missingSourceToJSON(object: MissingSource): string {
+  switch (object) {
+    case MissingSource.MISSING_SOURCE_UNSPECIFIED:
+      return "MISSING_SOURCE_UNSPECIFIED";
+    case MissingSource.MISSING_SOURCE_EVACUATION:
+      return "MISSING_SOURCE_EVACUATION";
+    case MissingSource.MISSING_SOURCE_ROLL_CALL:
+      return "MISSING_SOURCE_ROLL_CALL";
+    case MissingSource.MISSING_SOURCE_GONE:
+      return "MISSING_SOURCE_GONE";
+    case MissingSource.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
 
 /** How a case ended. */
 export enum MissingOutcome {
@@ -27,6 +79,16 @@ export enum MissingOutcome {
   MISSING_OUTCOME_FOUND = 1,
   /** MISSING_OUTCOME_WITH_PARENT - She is with a guardian. */
   MISSING_OUTCOME_WITH_PARENT = 2,
+  /** MISSING_OUTCOME_LATE - She arrived late. */
+  MISSING_OUTCOME_LATE = 3,
+  /** MISSING_OUTCOME_EXCUSED - She is excused: somebody told the school on the phone. */
+  MISSING_OUTCOME_EXCUSED = 4,
+  /** MISSING_OUTCOME_REPORTED - Her absence was reported meanwhile. */
+  MISSING_OUTCOME_REPORTED = 5,
+  /** MISSING_OUTCOME_REPLACED - Nobody closed it, and on a later day she was missing again: a new case goes on. */
+  MISSING_OUTCOME_REPLACED = 6,
+  /** MISSING_OUTCOME_LEFT - She is not at the school any more. */
+  MISSING_OUTCOME_LEFT = 7,
   UNRECOGNIZED = -1,
 }
 
@@ -41,6 +103,21 @@ export function missingOutcomeFromJSON(object: any): MissingOutcome {
     case 2:
     case "MISSING_OUTCOME_WITH_PARENT":
       return MissingOutcome.MISSING_OUTCOME_WITH_PARENT;
+    case 3:
+    case "MISSING_OUTCOME_LATE":
+      return MissingOutcome.MISSING_OUTCOME_LATE;
+    case 4:
+    case "MISSING_OUTCOME_EXCUSED":
+      return MissingOutcome.MISSING_OUTCOME_EXCUSED;
+    case 5:
+    case "MISSING_OUTCOME_REPORTED":
+      return MissingOutcome.MISSING_OUTCOME_REPORTED;
+    case 6:
+    case "MISSING_OUTCOME_REPLACED":
+      return MissingOutcome.MISSING_OUTCOME_REPLACED;
+    case 7:
+    case "MISSING_OUTCOME_LEFT":
+      return MissingOutcome.MISSING_OUTCOME_LEFT;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -56,6 +133,16 @@ export function missingOutcomeToJSON(object: MissingOutcome): string {
       return "MISSING_OUTCOME_FOUND";
     case MissingOutcome.MISSING_OUTCOME_WITH_PARENT:
       return "MISSING_OUTCOME_WITH_PARENT";
+    case MissingOutcome.MISSING_OUTCOME_LATE:
+      return "MISSING_OUTCOME_LATE";
+    case MissingOutcome.MISSING_OUTCOME_EXCUSED:
+      return "MISSING_OUTCOME_EXCUSED";
+    case MissingOutcome.MISSING_OUTCOME_REPORTED:
+      return "MISSING_OUTCOME_REPORTED";
+    case MissingOutcome.MISSING_OUTCOME_REPLACED:
+      return "MISSING_OUTCOME_REPLACED";
+    case MissingOutcome.MISSING_OUTCOME_LEFT:
+      return "MISSING_OUTCOME_LEFT";
     case MissingOutcome.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
@@ -70,6 +157,22 @@ export interface MissingAnswer {
   clock: string;
   /** The child is with her. */
   withMe: boolean;
+  /** She is linked for information only: her answer is a hint, and somebody has to ask a parent with custody. */
+  hint: boolean;
+}
+
+/** A call with its result. */
+export interface MissingCall {
+  /** Who was called. */
+  name: string;
+  /** Somebody answered. */
+  reached: boolean;
+  /** What she said. */
+  note: string;
+  /** Who called. */
+  by: string;
+  /** When, "HH:MM". */
+  clock: string;
 }
 
 /** A number to call. */
@@ -157,6 +260,36 @@ export interface MissingCase {
   nobodyReached: boolean;
   /** The parents whom nothing reached, by name; never one whom a pickup restriction names. Empty for a guardian. */
   notReached: string[];
+  /** Where it comes from. */
+  source: MissingSource;
+  /** The half-day of the check-in. */
+  part: DayPart;
+  /** The level whose check-in it was. */
+  levelName: string;
+  /** Where and when she was seen last, in the words of whoever reported her. */
+  lastSeen: string;
+  /** Until when the guardians may answer before the office is called, "HH:MM"; empty for not at all. */
+  windowEnds: string;
+  /** When the office was called, "HH:MM"; empty while it was not. */
+  escalated: string;
+  /** Who has taken it. */
+  takenBy: string;
+  /** When, "HH:MM". */
+  taken: string;
+  /** The calls, the oldest first; for the staff alone. */
+  calls: MissingCall[];
+  /** What was said when it was closed; for the staff alone. */
+  outcomeNote: string;
+  /** The cases with the same one stand together: those of an alarm, or of a check-in. */
+  groupId: string;
+  /** The team of the level was told. */
+  team: boolean;
+  /** What everybody said of her at the check-in of the day, PRESENT or MISSING, in the order in which it was seen; for the staff alone. */
+  said: EvacuationTick[];
+  /** Two of them contradict each other today, and nobody has decided: the half-day of the list on which somebody says which holds; unspecified for none. */
+  decidePart: DayPart;
+  /** Of one that was FOUND: somebody had seen her at this time, "HH:MM", before she was missed, and that arrived only later; empty for none. */
+  wasHere: string;
 }
 
 /** Which cases are open. */
@@ -221,12 +354,46 @@ export interface AnswerMissingCaseRequest {
 export interface AnswerMissingCaseResponse {
 }
 
-/** The child is found. */
+/** Takes a case. */
+export interface TakeMissingCaseRequest {
+  /** A UUID that makes the command repeatable. */
+  idempotencyKey: string;
+  /** The case. */
+  caseId: string;
+}
+
+/** It is taken. */
+export interface TakeMissingCaseResponse {
+}
+
+/** Stores a call. */
+export interface AddMissingCallRequest {
+  /** A UUID that makes the command repeatable. */
+  idempotencyKey: string;
+  /** The case. */
+  caseId: string;
+  /** Who was called, at most 160 characters. */
+  name: string;
+  /** Somebody answered. */
+  reached: boolean;
+  /** What she said, at most 200 characters. */
+  note: string;
+}
+
+/** It is stored. */
+export interface AddMissingCallResponse {
+}
+
+/** The case is over. */
 export interface CloseMissingCaseRequest {
   /** A UUID that makes the command repeatable. */
   idempotencyKey: string;
   /** The case. */
   caseId: string;
+  /** FOUND, which none means too, or EXCUSED. */
+  outcome: MissingOutcome;
+  /** What was said, at most 200 characters. */
+  note: string;
 }
 
 /** The case is closed. */
@@ -276,7 +443,7 @@ export interface MissingCaseChanged {
 }
 
 function createBaseMissingAnswer(): MissingAnswer {
-  return { name: "", clock: "", withMe: false };
+  return { name: "", clock: "", withMe: false, hint: false };
 }
 
 export const MissingAnswer: MessageFns<MissingAnswer> = {
@@ -289,6 +456,9 @@ export const MissingAnswer: MessageFns<MissingAnswer> = {
     }
     if (message.withMe !== false) {
       writer.uint32(24).bool(message.withMe);
+    }
+    if (message.hint !== false) {
+      writer.uint32(32).bool(message.hint);
     }
     return writer;
   },
@@ -330,6 +500,14 @@ export const MissingAnswer: MessageFns<MissingAnswer> = {
             message.withMe = reader.bool();
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.hint = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -351,6 +529,7 @@ export const MissingAnswer: MessageFns<MissingAnswer> = {
         : isSet(object.with_me)
         ? globalThis.Boolean(object.with_me)
         : false,
+      hint: isSet(object.hint) ? globalThis.Boolean(object.hint) : false,
     };
   },
 
@@ -365,6 +544,9 @@ export const MissingAnswer: MessageFns<MissingAnswer> = {
     if (message.withMe !== false) {
       obj.withMe = message.withMe;
     }
+    if (message.hint !== false) {
+      obj.hint = message.hint;
+    }
     return obj;
   },
 
@@ -376,6 +558,140 @@ export const MissingAnswer: MessageFns<MissingAnswer> = {
     message.name = object.name ?? "";
     message.clock = object.clock ?? "";
     message.withMe = object.withMe ?? false;
+    message.hint = object.hint ?? false;
+    return message;
+  },
+};
+
+function createBaseMissingCall(): MissingCall {
+  return { name: "", reached: false, note: "", by: "", clock: "" };
+}
+
+export const MissingCall: MessageFns<MissingCall> = {
+  encode(message: MissingCall, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.name !== "") {
+      writer.uint32(10).string(message.name);
+    }
+    if (message.reached !== false) {
+      writer.uint32(16).bool(message.reached);
+    }
+    if (message.note !== "") {
+      writer.uint32(26).string(message.note);
+    }
+    if (message.by !== "") {
+      writer.uint32(34).string(message.by);
+    }
+    if (message.clock !== "") {
+      writer.uint32(42).string(message.clock);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MissingCall {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseMissingCall();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.reached = reader.bool();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.note = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.by = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.clock = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): MissingCall {
+    return {
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      reached: isSet(object.reached) ? globalThis.Boolean(object.reached) : false,
+      note: isSet(object.note) ? globalThis.String(object.note) : "",
+      by: isSet(object.by) ? globalThis.String(object.by) : "",
+      clock: isSet(object.clock) ? globalThis.String(object.clock) : "",
+    };
+  },
+
+  toJSON(message: MissingCall): unknown {
+    const obj: any = {};
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.reached !== false) {
+      obj.reached = message.reached;
+    }
+    if (message.note !== "") {
+      obj.note = message.note;
+    }
+    if (message.by !== "") {
+      obj.by = message.by;
+    }
+    if (message.clock !== "") {
+      obj.clock = message.clock;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<MissingCall>): MissingCall {
+    return MissingCall.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<MissingCall>): MissingCall {
+    const message = createBaseMissingCall();
+    message.name = object.name ?? "";
+    message.reached = object.reached ?? false;
+    message.note = object.note ?? "";
+    message.by = object.by ?? "";
+    message.clock = object.clock ?? "";
     return message;
   },
 };
@@ -516,6 +832,21 @@ function createBaseMissingCase(): MissingCase {
     numbersLater: false,
     nobodyReached: false,
     notReached: [],
+    source: 0,
+    part: 0,
+    levelName: "",
+    lastSeen: "",
+    windowEnds: "",
+    escalated: "",
+    takenBy: "",
+    taken: "",
+    calls: [],
+    outcomeNote: "",
+    groupId: "",
+    team: false,
+    said: [],
+    decidePart: 0,
+    wasHere: "",
   };
 }
 
@@ -619,6 +950,51 @@ export const MissingCase: MessageFns<MissingCase> = {
     }
     for (const v of message.notReached) {
       writer.uint32(266).string(v!);
+    }
+    if (message.source !== 0) {
+      writer.uint32(272).int32(message.source);
+    }
+    if (message.part !== 0) {
+      writer.uint32(280).int32(message.part);
+    }
+    if (message.levelName !== "") {
+      writer.uint32(290).string(message.levelName);
+    }
+    if (message.lastSeen !== "") {
+      writer.uint32(298).string(message.lastSeen);
+    }
+    if (message.windowEnds !== "") {
+      writer.uint32(306).string(message.windowEnds);
+    }
+    if (message.escalated !== "") {
+      writer.uint32(314).string(message.escalated);
+    }
+    if (message.takenBy !== "") {
+      writer.uint32(322).string(message.takenBy);
+    }
+    if (message.taken !== "") {
+      writer.uint32(330).string(message.taken);
+    }
+    for (const v of message.calls) {
+      MissingCall.encode(v!, writer.uint32(338).fork()).join();
+    }
+    if (message.outcomeNote !== "") {
+      writer.uint32(346).string(message.outcomeNote);
+    }
+    if (message.groupId !== "") {
+      writer.uint32(354).string(message.groupId);
+    }
+    if (message.team !== false) {
+      writer.uint32(360).bool(message.team);
+    }
+    for (const v of message.said) {
+      EvacuationTick.encode(v!, writer.uint32(370).fork()).join();
+    }
+    if (message.decidePart !== 0) {
+      writer.uint32(376).int32(message.decidePart);
+    }
+    if (message.wasHere !== "") {
+      writer.uint32(386).string(message.wasHere);
     }
     return writer;
   },
@@ -900,6 +1276,126 @@ export const MissingCase: MessageFns<MissingCase> = {
             message.notReached.push(reader.string());
             continue;
           }
+          case 34: {
+            if (tag !== 272) {
+              break;
+            }
+
+            message.source = reader.int32() as any;
+            continue;
+          }
+          case 35: {
+            if (tag !== 280) {
+              break;
+            }
+
+            message.part = reader.int32() as any;
+            continue;
+          }
+          case 36: {
+            if (tag !== 290) {
+              break;
+            }
+
+            message.levelName = reader.string();
+            continue;
+          }
+          case 37: {
+            if (tag !== 298) {
+              break;
+            }
+
+            message.lastSeen = reader.string();
+            continue;
+          }
+          case 38: {
+            if (tag !== 306) {
+              break;
+            }
+
+            message.windowEnds = reader.string();
+            continue;
+          }
+          case 39: {
+            if (tag !== 314) {
+              break;
+            }
+
+            message.escalated = reader.string();
+            continue;
+          }
+          case 40: {
+            if (tag !== 322) {
+              break;
+            }
+
+            message.takenBy = reader.string();
+            continue;
+          }
+          case 41: {
+            if (tag !== 330) {
+              break;
+            }
+
+            message.taken = reader.string();
+            continue;
+          }
+          case 42: {
+            if (tag !== 338) {
+              break;
+            }
+
+            message.calls.push(MissingCall.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 43: {
+            if (tag !== 346) {
+              break;
+            }
+
+            message.outcomeNote = reader.string();
+            continue;
+          }
+          case 44: {
+            if (tag !== 354) {
+              break;
+            }
+
+            message.groupId = reader.string();
+            continue;
+          }
+          case 45: {
+            if (tag !== 360) {
+              break;
+            }
+
+            message.team = reader.bool();
+            continue;
+          }
+          case 46: {
+            if (tag !== 370) {
+              break;
+            }
+
+            message.said.push(EvacuationTick.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 47: {
+            if (tag !== 376) {
+              break;
+            }
+
+            message.decidePart = reader.int32() as any;
+            continue;
+          }
+          case 48: {
+            if (tag !== 386) {
+              break;
+            }
+
+            message.wasHere = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1027,6 +1523,57 @@ export const MissingCase: MessageFns<MissingCase> = {
         : globalThis.Array.isArray(object?.not_reached)
         ? object.not_reached.map((e: any) => globalThis.String(e))
         : [],
+      source: isSet(object.source) ? missingSourceFromJSON(object.source) : 0,
+      part: isSet(object.part) ? dayPartFromJSON(object.part) : 0,
+      levelName: isSet(object.levelName)
+        ? globalThis.String(object.levelName)
+        : isSet(object.level_name)
+        ? globalThis.String(object.level_name)
+        : "",
+      lastSeen: isSet(object.lastSeen)
+        ? globalThis.String(object.lastSeen)
+        : isSet(object.last_seen)
+        ? globalThis.String(object.last_seen)
+        : "",
+      windowEnds: isSet(object.windowEnds)
+        ? globalThis.String(object.windowEnds)
+        : isSet(object.window_ends)
+        ? globalThis.String(object.window_ends)
+        : "",
+      escalated: isSet(object.escalated) ? globalThis.String(object.escalated) : "",
+      takenBy: isSet(object.takenBy)
+        ? globalThis.String(object.takenBy)
+        : isSet(object.taken_by)
+        ? globalThis.String(object.taken_by)
+        : "",
+      taken: isSet(object.taken) ? globalThis.String(object.taken) : "",
+      calls: globalThis.Array.isArray(object?.calls)
+        ? object.calls.map((e: any) => MissingCall.fromJSON(e))
+        : [],
+      outcomeNote: isSet(object.outcomeNote)
+        ? globalThis.String(object.outcomeNote)
+        : isSet(object.outcome_note)
+        ? globalThis.String(object.outcome_note)
+        : "",
+      groupId: isSet(object.groupId)
+        ? globalThis.String(object.groupId)
+        : isSet(object.group_id)
+        ? globalThis.String(object.group_id)
+        : "",
+      team: isSet(object.team) ? globalThis.Boolean(object.team) : false,
+      said: globalThis.Array.isArray(object?.said)
+        ? object.said.map((e: any) => EvacuationTick.fromJSON(e))
+        : [],
+      decidePart: isSet(object.decidePart)
+        ? dayPartFromJSON(object.decidePart)
+        : isSet(object.decide_part)
+        ? dayPartFromJSON(object.decide_part)
+        : 0,
+      wasHere: isSet(object.wasHere)
+        ? globalThis.String(object.wasHere)
+        : isSet(object.was_here)
+        ? globalThis.String(object.was_here)
+        : "",
     };
   },
 
@@ -1131,6 +1678,51 @@ export const MissingCase: MessageFns<MissingCase> = {
     if (message.notReached?.length) {
       obj.notReached = message.notReached;
     }
+    if (message.source !== 0) {
+      obj.source = missingSourceToJSON(message.source);
+    }
+    if (message.part !== 0) {
+      obj.part = dayPartToJSON(message.part);
+    }
+    if (message.levelName !== "") {
+      obj.levelName = message.levelName;
+    }
+    if (message.lastSeen !== "") {
+      obj.lastSeen = message.lastSeen;
+    }
+    if (message.windowEnds !== "") {
+      obj.windowEnds = message.windowEnds;
+    }
+    if (message.escalated !== "") {
+      obj.escalated = message.escalated;
+    }
+    if (message.takenBy !== "") {
+      obj.takenBy = message.takenBy;
+    }
+    if (message.taken !== "") {
+      obj.taken = message.taken;
+    }
+    if (message.calls?.length) {
+      obj.calls = message.calls.map((e) => MissingCall.toJSON(e));
+    }
+    if (message.outcomeNote !== "") {
+      obj.outcomeNote = message.outcomeNote;
+    }
+    if (message.groupId !== "") {
+      obj.groupId = message.groupId;
+    }
+    if (message.team !== false) {
+      obj.team = message.team;
+    }
+    if (message.said?.length) {
+      obj.said = message.said.map((e) => EvacuationTick.toJSON(e));
+    }
+    if (message.decidePart !== 0) {
+      obj.decidePart = dayPartToJSON(message.decidePart);
+    }
+    if (message.wasHere !== "") {
+      obj.wasHere = message.wasHere;
+    }
     return obj;
   },
 
@@ -1174,6 +1766,21 @@ export const MissingCase: MessageFns<MissingCase> = {
     message.numbersLater = object.numbersLater ?? false;
     message.nobodyReached = object.nobodyReached ?? false;
     message.notReached = object.notReached?.map((e) => e) || [];
+    message.source = object.source ?? 0;
+    message.part = object.part ?? 0;
+    message.levelName = object.levelName ?? "";
+    message.lastSeen = object.lastSeen ?? "";
+    message.windowEnds = object.windowEnds ?? "";
+    message.escalated = object.escalated ?? "";
+    message.takenBy = object.takenBy ?? "";
+    message.taken = object.taken ?? "";
+    message.calls = object.calls?.map((e) => MissingCall.fromPartial(e)) || [];
+    message.outcomeNote = object.outcomeNote ?? "";
+    message.groupId = object.groupId ?? "";
+    message.team = object.team ?? false;
+    message.said = object.said?.map((e) => EvacuationTick.fromPartial(e)) || [];
+    message.decidePart = object.decidePart ?? 0;
+    message.wasHere = object.wasHere ?? "";
     return message;
   },
 };
@@ -1912,8 +2519,346 @@ export const AnswerMissingCaseResponse: MessageFns<AnswerMissingCaseResponse> = 
   },
 };
 
-function createBaseCloseMissingCaseRequest(): CloseMissingCaseRequest {
+function createBaseTakeMissingCaseRequest(): TakeMissingCaseRequest {
   return { idempotencyKey: "", caseId: "" };
+}
+
+export const TakeMissingCaseRequest: MessageFns<TakeMissingCaseRequest> = {
+  encode(message: TakeMissingCaseRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.caseId !== "") {
+      writer.uint32(18).string(message.caseId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): TakeMissingCaseRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseTakeMissingCaseRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.caseId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): TakeMissingCaseRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      caseId: isSet(object.caseId)
+        ? globalThis.String(object.caseId)
+        : isSet(object.case_id)
+        ? globalThis.String(object.case_id)
+        : "",
+    };
+  },
+
+  toJSON(message: TakeMissingCaseRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.caseId !== "") {
+      obj.caseId = message.caseId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<TakeMissingCaseRequest>): TakeMissingCaseRequest {
+    return TakeMissingCaseRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<TakeMissingCaseRequest>): TakeMissingCaseRequest {
+    const message = createBaseTakeMissingCaseRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.caseId = object.caseId ?? "";
+    return message;
+  },
+};
+
+function createBaseTakeMissingCaseResponse(): TakeMissingCaseResponse {
+  return {};
+}
+
+export const TakeMissingCaseResponse: MessageFns<TakeMissingCaseResponse> = {
+  encode(_: TakeMissingCaseResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): TakeMissingCaseResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseTakeMissingCaseResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): TakeMissingCaseResponse {
+    return {};
+  },
+
+  toJSON(_: TakeMissingCaseResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<TakeMissingCaseResponse>): TakeMissingCaseResponse {
+    return TakeMissingCaseResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<TakeMissingCaseResponse>): TakeMissingCaseResponse {
+    const message = createBaseTakeMissingCaseResponse();
+    return message;
+  },
+};
+
+function createBaseAddMissingCallRequest(): AddMissingCallRequest {
+  return { idempotencyKey: "", caseId: "", name: "", reached: false, note: "" };
+}
+
+export const AddMissingCallRequest: MessageFns<AddMissingCallRequest> = {
+  encode(message: AddMissingCallRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.caseId !== "") {
+      writer.uint32(18).string(message.caseId);
+    }
+    if (message.name !== "") {
+      writer.uint32(26).string(message.name);
+    }
+    if (message.reached !== false) {
+      writer.uint32(32).bool(message.reached);
+    }
+    if (message.note !== "") {
+      writer.uint32(42).string(message.note);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): AddMissingCallRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseAddMissingCallRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.caseId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.reached = reader.bool();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.note = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): AddMissingCallRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      caseId: isSet(object.caseId)
+        ? globalThis.String(object.caseId)
+        : isSet(object.case_id)
+        ? globalThis.String(object.case_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      reached: isSet(object.reached) ? globalThis.Boolean(object.reached) : false,
+      note: isSet(object.note) ? globalThis.String(object.note) : "",
+    };
+  },
+
+  toJSON(message: AddMissingCallRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.caseId !== "") {
+      obj.caseId = message.caseId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.reached !== false) {
+      obj.reached = message.reached;
+    }
+    if (message.note !== "") {
+      obj.note = message.note;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<AddMissingCallRequest>): AddMissingCallRequest {
+    return AddMissingCallRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<AddMissingCallRequest>): AddMissingCallRequest {
+    const message = createBaseAddMissingCallRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.caseId = object.caseId ?? "";
+    message.name = object.name ?? "";
+    message.reached = object.reached ?? false;
+    message.note = object.note ?? "";
+    return message;
+  },
+};
+
+function createBaseAddMissingCallResponse(): AddMissingCallResponse {
+  return {};
+}
+
+export const AddMissingCallResponse: MessageFns<AddMissingCallResponse> = {
+  encode(_: AddMissingCallResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): AddMissingCallResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseAddMissingCallResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): AddMissingCallResponse {
+    return {};
+  },
+
+  toJSON(_: AddMissingCallResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<AddMissingCallResponse>): AddMissingCallResponse {
+    return AddMissingCallResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<AddMissingCallResponse>): AddMissingCallResponse {
+    const message = createBaseAddMissingCallResponse();
+    return message;
+  },
+};
+
+function createBaseCloseMissingCaseRequest(): CloseMissingCaseRequest {
+  return { idempotencyKey: "", caseId: "", outcome: 0, note: "" };
 }
 
 export const CloseMissingCaseRequest: MessageFns<CloseMissingCaseRequest> = {
@@ -1923,6 +2868,12 @@ export const CloseMissingCaseRequest: MessageFns<CloseMissingCaseRequest> = {
     }
     if (message.caseId !== "") {
       writer.uint32(18).string(message.caseId);
+    }
+    if (message.outcome !== 0) {
+      writer.uint32(24).int32(message.outcome);
+    }
+    if (message.note !== "") {
+      writer.uint32(34).string(message.note);
     }
     return writer;
   },
@@ -1956,6 +2907,22 @@ export const CloseMissingCaseRequest: MessageFns<CloseMissingCaseRequest> = {
             message.caseId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.outcome = reader.int32() as any;
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.note = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1980,6 +2947,8 @@ export const CloseMissingCaseRequest: MessageFns<CloseMissingCaseRequest> = {
         : isSet(object.case_id)
         ? globalThis.String(object.case_id)
         : "",
+      outcome: isSet(object.outcome) ? missingOutcomeFromJSON(object.outcome) : 0,
+      note: isSet(object.note) ? globalThis.String(object.note) : "",
     };
   },
 
@@ -1991,6 +2960,12 @@ export const CloseMissingCaseRequest: MessageFns<CloseMissingCaseRequest> = {
     if (message.caseId !== "") {
       obj.caseId = message.caseId;
     }
+    if (message.outcome !== 0) {
+      obj.outcome = missingOutcomeToJSON(message.outcome);
+    }
+    if (message.note !== "") {
+      obj.note = message.note;
+    }
     return obj;
   },
 
@@ -2001,6 +2976,8 @@ export const CloseMissingCaseRequest: MessageFns<CloseMissingCaseRequest> = {
     const message = createBaseCloseMissingCaseRequest();
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.caseId = object.caseId ?? "";
+    message.outcome = object.outcome ?? 0;
+    message.note = object.note ?? "";
     return message;
   },
 };
@@ -2545,8 +3522,9 @@ export const MissingCaseChanged: MessageFns<MissingCaseChanged> = {
 
 /**
  * Authorization (PROFILES §3, "Case of a child missing after an alarm"): the school admin and the secretary for every case, the coach who was told of it and
- * whoever ended the alarm for theirs, a guardian for the case of which she was told; NOT_FOUND "case" for everybody else. Telling the parents is the
- * school admin's alone. The settings are the row "Settings of absences, bus, care and roll call", the school admin alone.
+ * whoever ended the alarm for theirs, the team of the level for one from its check-in, a guardian for the case of which she was told; NOT_FOUND "case" for
+ * everybody else. Telling the parents is the school admin's, and for a case from the check-in also the team's. The settings are the row
+ * "Settings of absences, bus, care and roll call", the school admin alone.
  */
 export type MissingCaseServiceDefinition = typeof MissingCaseServiceDefinition;
 export const MissingCaseServiceDefinition = {
@@ -2571,7 +3549,10 @@ export const MissingCaseServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** Eltern jetzt informieren*: the guardians with custody are alerted, once. The school admin alone. FAILED_PRECONDITION "closed"; NOT_FOUND "case". */
+    /**
+     * Eltern jetzt informieren*: the guardians with custody are alerted, once. PERMISSION_DENIED "case" for whoever may not
+     * decide it; FAILED_PRECONDITION "closed"; NOT_FOUND "case".
+     */
     tellParents: {
       name: "TellParents",
       requestType: TellParentsRequest as typeof TellParentsRequest,
@@ -2601,7 +3582,28 @@ export const MissingCaseServiceDefinition = {
       responseStream: false,
       options: {},
     },
-    /** Gefunden*. FAILED_PRECONDITION "closed", "police" (call her off first); NOT_FOUND "case". */
+    /** Ich übernehme*: whoever calls. Somebody else may take it over at any time. FAILED_PRECONDITION "closed"; NOT_FOUND "case". */
+    takeMissingCase: {
+      name: "TakeMissingCase",
+      requestType: TakeMissingCaseRequest as typeof TakeMissingCaseRequest,
+      requestStream: false,
+      responseType: TakeMissingCaseResponse as typeof TakeMissingCaseResponse,
+      responseStream: false,
+      options: {},
+    },
+    /** Stores a call with its result. INVALID_ARGUMENT "name", "note"; FAILED_PRECONDITION "closed"; NOT_FOUND "case". */
+    addMissingCall: {
+      name: "AddMissingCall",
+      requestType: AddMissingCallRequest as typeof AddMissingCallRequest,
+      requestStream: false,
+      responseType: AddMissingCallResponse as typeof AddMissingCallResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Gefunden*, or for a case from the check-in that she is excused. INVALID_ARGUMENT "outcome", "note"; FAILED_PRECONDITION "closed", "police" (call her
+     * off first); NOT_FOUND "case".
+     */
     closeMissingCase: {
       name: "CloseMissingCase",
       requestType: CloseMissingCaseRequest as typeof CloseMissingCaseRequest,

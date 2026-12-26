@@ -35,6 +35,9 @@ import (
 
 const kind = "pushtest.answer"
 
+// alarm is a kind that somebody has to act on now.
+const alarm = "pushtest.alarm"
+
 // device is a browser that subscribed: its keys, and what the push service took for it.
 type device struct {
 	key     *ecdh.PrivateKey
@@ -134,10 +137,12 @@ func newWorld(t *testing.T) *world {
 	t.Helper()
 	w := &world{t: t, pool: testfx.NewPool(t), clock: clocktest.NewFakeClock(testfx.FixtureStart()), hosts: map[string]bool{}}
 	registry := notify.NewRegistry()
-	registry.Register(kind, notify.Renderer{AboutStudent: true, Render: func(l i18n.Locale, _ notify.View) notify.Text {
-		return notify.Text{Topic: "Leo · " + i18n.T(l, i18n.NoticeTopicMessage, nil), What: "Neue Nachricht zu Leo."}
-	}})
-	notify.RegisterTopic(kind, i18n.NoticeTopicMessage)
+	for _, k := range []string{kind, alarm} {
+		registry.Register(k, notify.Renderer{AboutStudent: true, Render: func(l i18n.Locale, _ notify.View) notify.Text {
+			return notify.Text{Topic: "Leo · " + i18n.T(l, i18n.NoticeTopicMessage, nil), What: "Neue Nachricht zu Leo."}
+		}})
+		notify.RegisterTopic(k, i18n.NoticeTopicMessage)
+	}
 	keys, err := crypto.ParseKeys(crypto.NewKeySpec())
 	if err != nil {
 		t.Fatal(err)
@@ -301,6 +306,9 @@ func TestPush_oneDevice(t *testing.T) {
 	r := d.requests[0]
 	if r.Header.Get("Content-Encoding") != "aes128gcm" || r.Header.Get("TTL") != "86400" || !strings.HasPrefix(r.Header.Get("Authorization"), "vapid t=") {
 		t.Errorf("the headers: %v", r.Header)
+	}
+	if got := r.Header.Get("Urgency"); got != "normal" {
+		t.Errorf("a letter is %s", got)
 	}
 	if err := w.push.Unsubscribe(ctx, d.device); err != nil {
 		t.Fatal(err)
@@ -757,4 +765,26 @@ func TestPush_afterTheLastDayOfTheRole(t *testing.T) {
 	w.exec(`INSERT INTO role_terms (user_id, role, valid_until, given_at) VALUES ($1::uuid, 4, '2027-01-10', $2)`, w.mirjam, w.clock.Now())
 	w.tells(1)
 	w.count("after his last day", d, 1)
+}
+
+// The push about a missing child, or another kind that somebody has to act on now, does not wait until the phone wakes up; what it says stays neutral.
+func TestPush_urgent(t *testing.T) {
+	w := newWorld(t)
+	notify.RegisterUrgent(alarm)
+	d := w.subscribes(w.session())
+	leo := w.one(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
+	if err := pgx.BeginFunc(context.Background(), w.pool, func(tx pgx.Tx) error {
+		b := notify.NewBatch("", w.clock.Now())
+		if _, err := b.Add(context.Background(), tx, notify.Notice{Kind: alarm, SubjectKind: notify.SubjectStudent, SubjectID: leo}, w.mirjam); err != nil {
+			return err
+		}
+		return b.Close(context.Background(), tx)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	w.run()
+	w.count("an alarm", d, 1)
+	if got := d.requests[0].Header.Get("Urgency"); got != "high" || strings.Contains(d.got()[0], "Leo") {
+		t.Errorf("an alarm is %s: %s", got, d.got()[0])
+	}
 }

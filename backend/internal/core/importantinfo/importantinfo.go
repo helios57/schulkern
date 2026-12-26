@@ -18,7 +18,10 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/accesslog"
 	"github.com/helios57/schulkern/backend/internal/core/alerts"
+	"github.com/helios57/schulkern/backend/internal/core/attending"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/consent"
+	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 )
@@ -106,6 +109,43 @@ func Of(ctx context.Context, db people.Querier, keys *crypto.Keys, studentID str
 		return x, err
 	}
 	return Info{}, err
+}
+
+// StaffReads is the role in which a member of the staff reads and writes the text of a child, "" for none: the office, and the coach, and her deputy during
+// her days (head of the partner school, 2026-12-25; PROFILES §3). Between two school years the coach of the child's last day counts. Whoever is a guardian of
+// the child, or is kept from her by a restriction, is nothing more than that, whatever she is at the school (people.OwnChildren).
+func StaffReads(ctx context.Context, db people.Querier, now time.Time, userID string, as authz.Role, studentID string) (authz.Role, error) {
+	today := duty.DayOf(now)
+	own, err := people.OwnChildren(ctx, db, today, userID)
+	if err != nil || own[studentID] {
+		return 0, err
+	}
+	if office := as & authz.Office; office != 0 {
+		var there bool
+		if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM students WHERE student_id = $1::uuid)`, studentID).Scan(&there); err != nil || !there {
+			return 0, err
+		}
+		if office.Has(authz.RoleSchoolAdmin) {
+			return authz.RoleSchoolAdmin, nil
+		}
+		return authz.RoleSecretary, nil
+	}
+	if !as.Has(authz.RoleTeacher) {
+		return 0, nil
+	}
+	here, _, err := attending.At(ctx, db, today, studentID)
+	if err != nil {
+		return 0, err
+	}
+	day, ok := here[studentID]
+	if !ok {
+		return 0, nil
+	}
+	r, err := people.ResponsibleFor(ctx, db, day, today, studentID)
+	if err != nil || !r.ActsAsCoach(userID) {
+		return 0, err
+	}
+	return authz.RoleTeacher, nil
 }
 
 // Record appends to the access log what was read of the texts, by child: one entry of e for each that opened, and one for each that did not, with the

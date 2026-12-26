@@ -447,5 +447,7 @@
   "familyForm.title": "Modulo delle famiglie",
   "familyForm.hint": "Blocchi per livello e domande proprie",
   "permissions.title": "Autorizzazioni",
-  "permissions.hint": "Che cosa la scuola chiede alle famiglie, per livello"
+  "permissions.hint": "Che cosa la scuola chiede alle famiglie, per livello",
+  "roll.title": "Controllo delle presenze",
+  "roll.hint": "Spuntare, termini, e quando i genitori sanno che un bambino manca"
 }

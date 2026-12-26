@@ -142,3 +142,23 @@
   flex: 0 1 160px;
   min-width: 130px;
 }
+
+/* The week of the absences (board AbsencesWeek): the days below each other on the phone, side by side where they fit. */
+.sk-dl-weekdays {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.sk-dl-names {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.sk-dl-weekdays a {
+  color: inherit;
+}

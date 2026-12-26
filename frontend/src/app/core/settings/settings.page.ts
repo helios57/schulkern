@@ -138,6 +138,14 @@ const DAILY_LINKS: readonly {
   },
   {
     feature: 'safety',
+    id: 'settings.checkIn',
+    path: '/settings/check-in',
+    icon: 'check',
+    title: 'settings.roll.title',
+    hint: 'settings.roll.hint',
+  },
+  {
+    feature: 'safety',
     id: 'settings.missing',
     path: '/settings/missing',
     icon: 'alert',

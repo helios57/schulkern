@@ -290,6 +290,15 @@ const ActionStaffOwn Action = "staff.own"
 // school admin.
 const ActionAttendance Action = "safety.attendance"
 
+// ActionRollCall is the check-in of a half-day (RollCallService, slices 7A.1 to 7A.3): the PROFILES §3 row "Check-in of a half-day", ✓ secretary and school admin,
+// ◐ teacher and care staff: they read every list, and tick and finish that of their own team, which the service decides. ActionRollCallCounts is the
+// overview: the row "Attendance overview of a class", ◐ teacher, R secretary, ✓ school admin; ActionRollCallExport its file without names: the office.
+const (
+	ActionRollCall       Action = "safety.roll_call"
+	ActionRollCallCounts Action = "safety.roll_call.counts"
+	ActionRollCallExport Action = "safety.roll_call.export"
+)
+
 // ActionEvacuation is starting, counting and ending an alarm at the assembly point (AttendanceService, slice 7B.4): the PROFILES §3 row "Evacuation,
 // assembly point", ✓ teacher, care staff, secretary and school admin; that somebody whom a pickup restriction names does not end it at the site of the
 // child is a rule of the service. ActionEvacuationLog is its log: R secretary and school admin.
@@ -300,8 +309,8 @@ const (
 
 // ActionMissingCase is reading a case of a child missing after an alarm (MissingCaseService, slice 7B.5): the PROFILES §3 row "Case of a child missing after
 // an alarm", ✓ secretary and school admin, ◐ teacher, care staff and guardian; whose case is hers is a rule of the service. ActionActOnMissing is saying
-// that the police is informed and closing it: the staff alone. ActionTellParents is alerting the parents: the school admin alone. ActionAnswerMissing is the
-// answer of a guardian.
+// that the police is informed and closing it: the staff alone. ActionTellParents is alerting the parents: the school admin, and for a child
+// missing at the check-in the team of her level too, which the service decides. ActionAnswerMissing is the answer of a guardian.
 const (
 	ActionMissingCase   Action = "safety.missing"
 	ActionActOnMissing  Action = "safety.missing.act"
@@ -879,11 +888,15 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&staffRoles != 0
 	case ActionVisitSettings:
 		return s.Roles.Has(RoleSchoolAdmin)
-	case ActionAttendance, ActionVisits, ActionEvacuation, ActionActOnMissing:
+	case ActionTellParents:
+		return s.Roles&(RoleTeacher|RoleCareStaff|RoleSchoolAdmin) != 0
+	case ActionRollCallCounts:
+		return s.Roles&(RoleTeacher|Office) != 0
+	case ActionAttendance, ActionVisits, ActionEvacuation, ActionActOnMissing, ActionRollCall:
 		return s.Roles&(RoleTeacher|RoleCareStaff|RoleSecretary|RoleSchoolAdmin) != 0
 	case ActionStaffOwn:
 		return s.Roles&(staffRoles&^RoleDPOAuditor) != 0
-	case ActionPeople, ActionEvacuationLog, ActionContactRoles, ActionRosterSync, ActionStaffPlan, ActionOthersCalendars, ActionStaffRecovery, ActionStaffRoles, ActionDateLetters, ActionHolidayFile, ActionPickupRead, ActionYearPrepare:
+	case ActionPeople, ActionEvacuationLog, ActionRollCallExport, ActionContactRoles, ActionRosterSync, ActionStaffPlan, ActionOthersCalendars, ActionStaffRecovery, ActionStaffRoles, ActionDateLetters, ActionHolidayFile, ActionPickupRead, ActionYearPrepare:
 		return s.Roles&Office != 0
 	case ActionPickupList:
 		return s.Roles&(Office|RoleCareStaff) != 0
@@ -893,7 +906,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleGuardian|RoleTeacher|RoleCareStaff|Office) != 0
 	case ActionAnswerMissing:
 		return s.Roles.Has(RoleGuardian)
-	case ActionYearDecide, ActionStaffAndLinks, ActionTellParents, ActionPickupRestrict, ActionSettings, ActionCatalogImport, ActionSurveys, ActionMealsSettings, ActionDevices, ActionYearReportTemplates, ActionLoginServices, ActionWeekPlanLevels, ActionDatesWrite, ActionYearPartKeep, ActionDailySettings:
+	case ActionYearDecide, ActionStaffAndLinks, ActionPickupRestrict, ActionSettings, ActionCatalogImport, ActionSurveys, ActionMealsSettings, ActionDevices, ActionYearReportTemplates, ActionLoginServices, ActionWeekPlanLevels, ActionDatesWrite, ActionYearPartKeep, ActionDailySettings:
 		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionChoresRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|RoleCareStaff|Office) != 0

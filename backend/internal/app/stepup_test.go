@@ -21,8 +21,12 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/childdata"
+	"github.com/helios57/schulkern/backend/internal/core/command"
+	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/familyform"
+	"github.com/helios57/schulkern/backend/internal/core/onsite"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/staff"
 	"github.com/helios57/schulkern/backend/internal/crypto"
@@ -30,6 +34,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/health"
 	"github.com/helios57/schulkern/backend/internal/domain/logins"
 	"github.com/helios57/schulkern/backend/internal/domain/meals"
+	"github.com/helios57/schulkern/backend/internal/domain/safety"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
@@ -37,6 +42,7 @@ import (
 	healthv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/health/v1"
 	loginsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/logins/v1"
 	mealsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
+	safetyv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/safety/v1"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
@@ -170,6 +176,10 @@ func TestStepUp_everyMarkedRPCRefuses(t *testing.T) {
 		_, err := w.health.EmergencyList().GetImportantInfo(ctx, &healthv1.GetImportantInfoRequest{StudentId: w.leo()})
 		return err
 	}
+	calls["/schulkern.safety.v1.RollCallService/GetRollCallChild"] = func(ctx context.Context, w *stepUpWorld) error { // with the important information
+		_, err := w.rolls.GetRollCallChild(ctx, &safetyv1.GetRollCallChildRequest{StudentId: w.leo(), OpenInfo: true})
+		return err
+	}
 	calls[listRPC+"SaveImportantInfo"] = func(ctx context.Context, w *stepUpWorld) error {
 		_, err := w.health.EmergencyList().SaveImportantInfo(ctx, &healthv1.SaveImportantInfoRequest{IdempotencyKey: newKey(), StudentId: w.leo(), Text: "Asthma"})
 		return err
@@ -276,6 +286,7 @@ type stepUpWorld struct {
 	devices  *account.DeviceService
 	meals    meals.MealImportService
 	health   *health.Service
+	rolls    *safety.RollCalls
 	logins   *logins.Service
 	form     *familyform.Service
 }
@@ -311,6 +322,7 @@ func newStepUpWorld(t *testing.T) *stepUpWorld {
 	w.devices = account.NewDeviceService(w.pool, w.clock, log, sessions, func() []string { return []string{"KITCHEN"} })
 	w.meals = meals.MealImportService{Service: meals.NewService(w.pool, w.clock, log)}
 	w.health = health.NewService(w.pool, w.clock, log, keys, nil)
+	w.rolls = safety.NewRollCalls(command.Runner{Feature: safety.Name, Pool: w.pool, Clock: w.clock, Log: log}, onsite.NewHooks(&presence.Hooks{}), &duty.Hooks{}, keys)
 	if err := pgx.BeginFunc(context.Background(), w.pool, func(tx pgx.Tx) error { return seed.WriteHealth(context.Background(), tx, keys, keys, w.clock.Now()) }); err != nil {
 		t.Fatal(err)
 	}

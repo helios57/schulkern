@@ -13,6 +13,7 @@ import { DailyTabs } from '../../../core/shell/daily-tabs';
 import { Icon } from '../../../ui/icon';
 import { PrintButton } from '../exports/print-button';
 import { DaySheetApi, SheetQuery } from './day-sheet.api';
+import { ModuleChecks } from './module-checks';
 import {
   cellTexts,
   classesOf,
@@ -24,6 +25,16 @@ import {
   weekdayOfIso,
   windowLabel,
 } from './day-sheet';
+
+/** How the day sheet was sorted last on this device. */
+const SORT = 'sk.daysheet.sort';
+function keptSort(): string {
+  try {
+    return localStorage.getItem(SORT) ?? '';
+  } catch {
+    return '';
+  }
+}
 
 const WEEKDAYS: readonly { n: number; key: I18nKey }[] = [
   { n: 1, key: 'epochs.ds.day.1' },
@@ -40,7 +51,7 @@ const WEEKDAYS: readonly { n: number; key: I18nKey }[] = [
  */
 @Component({
   selector: 'sk-day-sheet-page',
-  imports: [DateDots, DailyTabs, Icon, PeopleSearch, PrintButton, RouterLink],
+  imports: [DateDots, DailyTabs, Icon, ModuleChecks, PeopleSearch, PrintButton, RouterLink],
   templateUrl: './day-sheet.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,6 +86,9 @@ export class DaySheetPage {
   protected readonly windowId = signal('');
   protected readonly className = signal('');
   protected readonly printDate = signal(true);
+  /** The children by name, or the modules of the window below each other; this device keeps the choice. */
+  protected readonly byModule = signal(keptSort() === 'module');
+  protected readonly theDate = computed(() => localDateOf(this.date()));
   private seeded = false;
   /** The list of the absences exists: the feature that keeps them is on. */
   protected readonly hasAbsences = computed(() => this.session.features().includes('absences'));
@@ -174,6 +188,15 @@ export class DaySheetPage {
       weekdayOfIso(today) <= 5
     )
       this.date.set(today);
+  }
+
+  protected sortBy(module: boolean): void {
+    this.byModule.set(module);
+    try {
+      localStorage.setItem(SORT, module ? 'module' : 'name');
+    } catch {
+      // A browser that keeps nothing begins by name again.
+    }
   }
 
   protected pickEpoch(id: string): void {

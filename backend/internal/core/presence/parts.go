@@ -12,26 +12,26 @@ import (
 // Parts is a child in the three parts of a school day (REQ-CUST-GOV-054): the two half-days and the midday between them.
 type Parts struct{ Morning, Midday, Afternoon Half }
 
-// Middays reads whose week holds the midday of a day (REQ-CUST-ACAD-003); the answer knows it for every student asked for.
-type Middays func(ctx context.Context, db Querier, day time.Time, students []string) (func(student string) bool, error)
+// Middays reads whose week holds the midday of a day (REQ-CUST-ACAD-003); known is false about a student without a week, who is there.
+type Middays func(ctx context.Context, db Querier, day time.Time, students []string) (func(student string) (there, known bool), error)
 
 // SetMiddays sets where they come from (MiddaysByWeek); without it every student is there at midday.
 func (h *Hooks) SetMiddays(m Middays) { h.middays = m }
 
 // MiddaysByWeek reads them from the feature that keeps the half-days, like ByWeek. About a student without a week nothing is known: she is there.
 func MiddaysByWeek(h *halfdays.Hooks) Middays {
-	return func(ctx context.Context, db Querier, day time.Time, students []string) (func(string) bool, error) {
+	return func(ctx context.Context, db Querier, day time.Time, students []string) (func(string) (bool, bool), error) {
 		known, err := h.Attended(ctx, db, students, day, day.AddDate(0, 0, 1))
 		if err != nil {
 			return nil, fmt.Errorf("presence: reading the middays: %w", err)
 		}
-		return func(student string) bool {
+		return func(student string) (bool, bool) {
 			for _, p := range known[student] {
 				if !day.Before(p.From) && day.Before(p.To) {
-					return p.Attends.Middays(p.Added).Has(int(day.Weekday()))
+					return p.Attends.Middays(p.Added).Has(int(day.Weekday())), true
 				}
 			}
-			return true
+			return true, false
 		}, nil
 	}
 }
@@ -53,7 +53,7 @@ func (h *Hooks) PartsOn(ctx context.Context, db Querier, day time.Time, students
 
 // partsOf is PartsOn over a reading; at midday whoever is registered for lunch (eats) is expected too.
 func (h *Hooks) partsOf(ctx context.Context, db Querier, day time.Time, parts settings.SchoolDay, students []string, r reading, eats map[string]bool) (map[string]Parts, error) {
-	there := func(string) bool { return true }
+	there := func(string) (bool, bool) { return true, false }
 	if h != nil && h.middays != nil && parts.HasMidday() {
 		var err error
 		if there, err = h.middays(ctx, db, day, students); err != nil {
@@ -62,11 +62,12 @@ func (h *Hooks) partsOf(ctx context.Context, db Querier, day time.Time, parts se
 	}
 	out := make(map[string]Parts, len(r.days))
 	for id, d := range r.days {
+		noon, _ := there(id)
 		p := Parts{Morning: d.Morning, Midday: Half{Why: NotHerHalfDay}, Afternoon: d.Afternoon}
 		switch {
 		case d.Morning.Why == NotEnrolled || d.Morning.Why == NoSchool:
 			p.Midday.Why = d.Morning.Why
-		case parts.HasMidday() && (there(id) || eats[id]):
+		case parts.HasMidday() && (noon || eats[id]):
 			p.Midday = between(d)
 			if p.Midday.Why == NotHerHalfDay && eats[id] {
 				p.Midday = Half{} // she comes for the lunch alone
@@ -77,6 +78,31 @@ func (h *Hooks) partsOf(ctx context.Context, db Querier, day time.Time, parts se
 			}
 		}
 		out[id] = p
+	}
+	return out, nil
+}
+
+// KnownAtNoon are the students of whom something says that they stay at the school over noon on the day: their week holds the midday, or they are registered for
+// lunch. Without a feature that knows one of the two it is nobody.
+func (h *Hooks) KnownAtNoon(ctx context.Context, db Querier, day time.Time, students []string) (map[string]bool, error) {
+	eats, err := h.eating(ctx, db, day, students)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]bool{}
+	for id, yes := range eats {
+		out[id] = yes
+	}
+	if h == nil || h.middays == nil {
+		return out, nil
+	}
+	at, err := h.middays(ctx, db, day, students)
+	if err != nil {
+		return nil, err
+	}
+	for _, id := range students {
+		there, known := at(id)
+		out[id] = out[id] || there && known
 	}
 	return out, nil
 }

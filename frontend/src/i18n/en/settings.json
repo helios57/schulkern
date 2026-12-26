@@ -447,5 +447,7 @@
   "familyForm.title": "Form of the families",
   "familyForm.hint": "Blocks per level and questions of your own",
   "permissions.title": "Permissions",
-  "permissions.hint": "What the school asks the families, for each level"
+  "permissions.hint": "What the school asks the families, for each level",
+  "roll.title": "Check-in",
+  "roll.hint": "Ticking, deadlines, and when the parents learn that a child is missing"
 }

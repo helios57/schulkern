@@ -106,7 +106,8 @@ describe('the absences of a family', () => {
   }
 
   it('asks before a report or a change with something typed in it is lost, and leaves an untouched one alone', async () => {
-    for (const r of absencesRoutes.filter((x) => x.loadComponent)) expect(r.canDeactivate).toHaveLength(1);
+    for (const r of absencesRoutes.filter((x) => x.loadComponent && x.path === ''))
+      expect(r.canDeactivate).toHaveLength(1);
     const page = await render({}, family([absence()]));
     expect(page.page.mayLeave()).toBe(true);
     await page.type('absences.note', 'Zahnarzt');

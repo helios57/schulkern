@@ -411,10 +411,21 @@ var matrix = map[string]map[string]bool{
 	// Attendance list (slice 7B.3): R teacher, care staff, secretary and school admin.
 	"/schulkern.safety.v1.AttendanceService/GetAttendance":        yearReportListers,
 	"/schulkern.safety.v1.AttendanceService/ExportAttendanceWeek": yearReportListers,
+	// Check-in of a half-day and the overview (slices 7A.1 to 7A.3).
+	"/schulkern.safety.v1.RollCallService/GetRollCalls":             yearReportListers,
+	"/schulkern.safety.v1.RollCallService/MarkRollCall":             yearReportListers,
+	"/schulkern.safety.v1.RollCallService/FinishRollCall":           yearReportListers,
+	"/schulkern.safety.v1.RollCallService/GetRollCallChild":         yearReportListers,
+	"/schulkern.safety.v1.RollCallService/GetRollCallSettings":      schoolAdmin,
+	"/schulkern.safety.v1.RollCallService/SaveRollCallSettings":     schoolAdmin,
+	"/schulkern.safety.v1.RollCallService/GetAttendanceOverview":    moduleReaders,
+	"/schulkern.safety.v1.RollCallService/ExportAttendanceOverview": office,
+	"/schulkern.safety.v1.MissingCaseService/TakeMissingCase":       missingStaff,
+	"/schulkern.safety.v1.MissingCaseService/AddMissingCall":        missingStaff,
 	// A child missing after an alarm (slice 7B.5): ◐ guardian, teacher, care staff, ✓ office; the parents are told by the school admin alone.
 	"/schulkern.safety.v1.MissingCaseService/ListOpenCases":      missingReaders,
 	"/schulkern.safety.v1.MissingCaseService/GetMissingCase":     missingReaders,
-	"/schulkern.safety.v1.MissingCaseService/TellParents":        schoolAdmin,
+	"/schulkern.safety.v1.MissingCaseService/TellParents":        parentTellers,
 	"/schulkern.safety.v1.MissingCaseService/SetPoliceInformed":  missingStaff,
 	"/schulkern.safety.v1.MissingCaseService/AnswerMissingCase":  missingParents,
 	"/schulkern.safety.v1.MissingCaseService/CloseMissingCase":   missingStaff,
@@ -576,11 +587,14 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.PlanTextService/ListOfferingTexts":          moduleReaders,
 	"/schulkern.epochs.v1.CoachService/GetWeekOverviewPdf":            planReaders,
 	// The day sheet and the marks *nicht da* (slice 2E.6): every teacher (UP-04), the secretary (UP-12) and the school admin (UP-09).
-	"/schulkern.epochs.v1.DaySheetService/GetDaySheet":    moduleReaders,
-	"/schulkern.epochs.v1.DaySheetService/ListNotThere":   moduleReaders,
-	"/schulkern.epochs.v1.DaySheetService/GetDaySheetPdf": moduleReaders,
-	"/schulkern.epochs.v1.DaySheetService/SetNotThere":    moduleReaders,
-	"/schulkern.epochs.v1.DaySheetService/ClearNotThere":  moduleReaders,
+	"/schulkern.epochs.v1.DaySheetService/GetDaySheet":        moduleReaders,
+	"/schulkern.epochs.v1.DaySheetService/ListNotThere":       moduleReaders,
+	"/schulkern.epochs.v1.DaySheetService/GetDaySheetPdf":     moduleReaders,
+	"/schulkern.epochs.v1.DaySheetService/SetNotThere":        moduleReaders,
+	"/schulkern.epochs.v1.DaySheetService/ClearNotThere":      moduleReaders,
+	"/schulkern.epochs.v1.DaySheetService/ListModuleCheckIns": moduleReaders,
+	"/schulkern.epochs.v1.DaySheetService/TickModule":         moduleReaders,
+	"/schulkern.epochs.v1.DaySheetService/FinishModule":       moduleReaders,
 	// The completions (slice 2F.1): every teacher (UP-04) and the school admin (UP-09) read and record (the service limits a teacher to her own offerings).
 	"/schulkern.epochs.v1.CompletionService/GetCompletions":             planReaders,
 	"/schulkern.epochs.v1.CompletionService/RecordCompletions":          moduleWriters,
@@ -821,6 +835,7 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.absences.v1.AbsenceService/ChangeAbsence":     guardiansAndOffice,
 	"/schulkern.absences.v1.AbsenceService/CancelAbsence":     guardiansAndOffice,
 	"/schulkern.absences.v1.AbsenceService/ListAbsences":      personReaders,
+	"/schulkern.absences.v1.AbsenceService/GetAbsenceWeek":    personReaders,
 	// The master data of the daily features (slice 6C.0): the school admin keeps it, the secretary reads the lines and keeps the rides,
 	// the care reads its groups.
 	"/schulkern.bus.v1.BusRouteService/ListBusRoutes":                       office,
@@ -882,6 +897,12 @@ var missingReaders = map[string]bool{
 var missingStaff = map[string]bool{
 	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
 	"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
+}
+
+// parentTellers decide about the parents: the school admin, and for a child missing at the check-in the team of her level (UP-04, UP-07).
+var parentTellers = map[string]bool{
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
 }
 
 var missingParents = map[string]bool{

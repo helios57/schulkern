@@ -36,3 +36,135 @@
   border: 2px solid var(--sk-danger);
   background: var(--sk-danger-soft);
 }
+
+/* The check-in of a level (slices 7A.1 to 7A.3; boards RollCall, RollCallPhone): the number folds and opens it. */
+.sk-roll-level > summary {
+  padding: 4px 0;
+  cursor: pointer;
+}
+.sk-roll-level > summary > :is(h2, p) {
+  display: inline;
+  margin-inline-end: 8px;
+}
+.sk-roll-level[open] > summary {
+  margin-bottom: 12px;
+}
+.sk-roll-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sk-roll-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  min-height: 48px;
+}
+.sk-roll-tick {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sk-text);
+  cursor: pointer;
+}
+.sk-roll-box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--sk-border-strong);
+  border-radius: 6px;
+}
+.sk-roll-tick[aria-checked='true'] > .sk-roll-box {
+  border-color: var(--sk-primary);
+  background: var(--sk-primary);
+  color: var(--sk-on-primary);
+}
+.sk-roll-box--still {
+  margin: 8px;
+  border-style: dashed;
+}
+/* *e*, excused: in place of the box. */
+.sk-roll-e {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: 8px;
+  border-radius: 6px;
+  background: var(--sk-sunken);
+  font-weight: 700;
+}
+.sk-roll-who {
+  display: flex;
+  flex: 1 1 120px;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sk-roll-name {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sk-text);
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.sk-roll-wide {
+  flex-basis: 100%;
+}
+.sk-roll-window {
+  gap: 16px;
+  padding: 20px;
+}
+.sk-roll-late {
+  align-items: end;
+}
+
+/* How often somebody was away or late (board AttendanceOverview): a card per child, on the phone and on the desktop. */
+.sk-roll-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sk-roll-numbers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 0;
+  font-size: var(--sk-fs-xs);
+}
+.sk-roll-numbers dt {
+  color: var(--sk-muted);
+  overflow-wrap: anywhere;
+}
+.sk-roll-numbers dd {
+  margin: 0;
+  font-size: var(--sk-fs-lg);
+  font-weight: 600;
+}
+/* A name with its numbers: they go below it where the window is narrow. */
+.sk-roll-window .sk-list li {
+  flex-wrap: wrap;
+}
+.sk-roll-window .sk-list-main {
+  flex: 1 1 160px;
+}

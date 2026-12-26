@@ -538,3 +538,51 @@
   padding: 0;
   border: 0;
 }
+
+/* The check-in of a module on the day sheet (board DaySheet; UJ-09.S100). */
+.sk-mch > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.sk-mch-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  border-top: 1px solid var(--sk-border);
+}
+.sk-mch-tick {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.sk-mch-tick > span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--sk-border-strong);
+  border-radius: 6px;
+}
+.sk-mch-tick[aria-checked='true'] > span {
+  border-color: var(--sk-primary);
+  background: var(--sk-primary);
+  color: var(--sk-on-primary);
+}
+.sk-mch-e {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  font-weight: 700;
+}

@@ -64,8 +64,8 @@ func newBoard(t *testing.T) *board {
 	hooks := &presence.Hooks{}
 	hooks.AddSource(b.absent)
 	hooks.SetLunch(meals.Lunching)
-	hooks.SetMiddays(func(context.Context, presence.Querier, time.Time, []string) (func(string) bool, error) {
-		return func(id string) bool { return id != b.home }, nil
+	hooks.SetMiddays(func(context.Context, presence.Querier, time.Time, []string) (func(string) (bool, bool), error) {
+		return func(id string) (bool, bool) { return id != b.home, true }, nil
 	})
 	b.svc = b.svc.WithPresence(hooks)
 	b.lists = meals.LunchListService{Service: b.svc, Onsite: onsite.NewHooks(hooks), Duty: &duty.Hooks{}}

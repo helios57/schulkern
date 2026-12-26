@@ -447,5 +447,7 @@
   "familyForm.title": "Formular der Familien",
   "familyForm.hint": "Bausteine je Stufe und eigene Fragen",
   "permissions.title": "Einwilligungen",
-  "permissions.hint": "Was die Schule die Familien fragt, je Stufe"
+  "permissions.hint": "Was die Schule die Familien fragt, je Stufe",
+  "roll.title": "Check-in",
+  "roll.hint": "Abhaken, Fristen, und wann die Eltern erfahren, dass ein Kind fehlt"
 }

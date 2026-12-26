@@ -1661,6 +1661,362 @@ func (x *ListAbsencesResponse) GetNoSchool() bool {
 	return false
 }
 
+// Asks for a week.
+type GetAbsenceWeekRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The Monday; none for the week of today, on a weekend the next one.
+	Monday *v1.LocalDate `protobuf:"bytes,1,opt,name=monday,proto3" json:"monday,omitempty"`
+	// The site and the level; none for the kept choice.
+	Place         *v11.ListScope `protobuf:"bytes,2,opt,name=place,proto3" json:"place,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAbsenceWeekRequest) Reset() {
+	*x = GetAbsenceWeekRequest{}
+	mi := &file_schulkern_absences_v1_absences_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAbsenceWeekRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAbsenceWeekRequest) ProtoMessage() {}
+
+func (x *GetAbsenceWeekRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_absences_v1_absences_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAbsenceWeekRequest.ProtoReflect.Descriptor instead.
+func (*GetAbsenceWeekRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_absences_v1_absences_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *GetAbsenceWeekRequest) GetMonday() *v1.LocalDate {
+	if x != nil {
+		return x.Monday
+	}
+	return nil
+}
+
+func (x *GetAbsenceWeekRequest) GetPlace() *v11.ListScope {
+	if x != nil {
+		return x.Place
+	}
+	return nil
+}
+
+// A child who is reported absent on a day.
+type WeekAbsent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The student (UUID).
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// First and last name.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// Her class.
+	ClassName string `protobuf:"bytes,3,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
+	// Absent in the morning.
+	Morning bool `protobuf:"varint,4,opt,name=morning,proto3" json:"morning,omitempty"`
+	// Absent in the afternoon.
+	Afternoon     bool `protobuf:"varint,5,opt,name=afternoon,proto3" json:"afternoon,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WeekAbsent) Reset() {
+	*x = WeekAbsent{}
+	mi := &file_schulkern_absences_v1_absences_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WeekAbsent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WeekAbsent) ProtoMessage() {}
+
+func (x *WeekAbsent) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_absences_v1_absences_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WeekAbsent.ProtoReflect.Descriptor instead.
+func (*WeekAbsent) Descriptor() ([]byte, []int) {
+	return file_schulkern_absences_v1_absences_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *WeekAbsent) GetStudentId() string {
+	if x != nil {
+		return x.StudentId
+	}
+	return ""
+}
+
+func (x *WeekAbsent) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *WeekAbsent) GetClassName() string {
+	if x != nil {
+		return x.ClassName
+	}
+	return ""
+}
+
+func (x *WeekAbsent) GetMorning() bool {
+	if x != nil {
+		return x.Morning
+	}
+	return false
+}
+
+func (x *WeekAbsent) GetAfternoon() bool {
+	if x != nil {
+		return x.Afternoon
+	}
+	return false
+}
+
+// An announced visit.
+type WeekVisit struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The visit (UUID).
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// First and last name of the visitor.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// What it is about; may be empty.
+	Remark string `protobuf:"bytes,3,opt,name=remark,proto3" json:"remark,omitempty"`
+	// From when, "HH:MM".
+	From string `protobuf:"bytes,4,opt,name=from,proto3" json:"from,omitempty"`
+	// Until when, "HH:MM".
+	Until         string `protobuf:"bytes,5,opt,name=until,proto3" json:"until,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WeekVisit) Reset() {
+	*x = WeekVisit{}
+	mi := &file_schulkern_absences_v1_absences_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WeekVisit) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WeekVisit) ProtoMessage() {}
+
+func (x *WeekVisit) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_absences_v1_absences_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WeekVisit.ProtoReflect.Descriptor instead.
+func (*WeekVisit) Descriptor() ([]byte, []int) {
+	return file_schulkern_absences_v1_absences_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *WeekVisit) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *WeekVisit) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *WeekVisit) GetRemark() string {
+	if x != nil {
+		return x.Remark
+	}
+	return ""
+}
+
+func (x *WeekVisit) GetFrom() string {
+	if x != nil {
+		return x.From
+	}
+	return ""
+}
+
+func (x *WeekVisit) GetUntil() string {
+	if x != nil {
+		return x.Until
+	}
+	return ""
+}
+
+// A day of the week.
+type AbsenceWeekDay struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The day.
+	Day *v1.LocalDate `protobuf:"bytes,1,opt,name=day,proto3" json:"day,omitempty"`
+	// No lessons are held.
+	NoSchool bool `protobuf:"varint,2,opt,name=no_school,json=noSchool,proto3" json:"no_school,omitempty"`
+	// Who is reported absent, by first name.
+	Absent []*WeekAbsent `protobuf:"bytes,3,rep,name=absent,proto3" json:"absent,omitempty"`
+	// The visits; none of a day that is over, because a visit is deleted with its day.
+	Visits        []*WeekVisit `protobuf:"bytes,4,rep,name=visits,proto3" json:"visits,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AbsenceWeekDay) Reset() {
+	*x = AbsenceWeekDay{}
+	mi := &file_schulkern_absences_v1_absences_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AbsenceWeekDay) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AbsenceWeekDay) ProtoMessage() {}
+
+func (x *AbsenceWeekDay) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_absences_v1_absences_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AbsenceWeekDay.ProtoReflect.Descriptor instead.
+func (*AbsenceWeekDay) Descriptor() ([]byte, []int) {
+	return file_schulkern_absences_v1_absences_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *AbsenceWeekDay) GetDay() *v1.LocalDate {
+	if x != nil {
+		return x.Day
+	}
+	return nil
+}
+
+func (x *AbsenceWeekDay) GetNoSchool() bool {
+	if x != nil {
+		return x.NoSchool
+	}
+	return false
+}
+
+func (x *AbsenceWeekDay) GetAbsent() []*WeekAbsent {
+	if x != nil {
+		return x.Absent
+	}
+	return nil
+}
+
+func (x *AbsenceWeekDay) GetVisits() []*WeekVisit {
+	if x != nil {
+		return x.Visits
+	}
+	return nil
+}
+
+// The week.
+type GetAbsenceWeekResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The Monday.
+	Monday *v1.LocalDate `protobuf:"bytes,1,opt,name=monday,proto3" json:"monday,omitempty"`
+	// The sites and levels to choose from, and what is chosen.
+	Head *v11.ListHead `protobuf:"bytes,2,opt,name=head,proto3" json:"head,omitempty"`
+	// Monday to Friday.
+	Days          []*AbsenceWeekDay `protobuf:"bytes,3,rep,name=days,proto3" json:"days,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAbsenceWeekResponse) Reset() {
+	*x = GetAbsenceWeekResponse{}
+	mi := &file_schulkern_absences_v1_absences_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAbsenceWeekResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAbsenceWeekResponse) ProtoMessage() {}
+
+func (x *GetAbsenceWeekResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_absences_v1_absences_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAbsenceWeekResponse.ProtoReflect.Descriptor instead.
+func (*GetAbsenceWeekResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_absences_v1_absences_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *GetAbsenceWeekResponse) GetMonday() *v1.LocalDate {
+	if x != nil {
+		return x.Monday
+	}
+	return nil
+}
+
+func (x *GetAbsenceWeekResponse) GetHead() *v11.ListHead {
+	if x != nil {
+		return x.Head
+	}
+	return nil
+}
+
+func (x *GetAbsenceWeekResponse) GetDays() []*AbsenceWeekDay {
+	if x != nil {
+		return x.Days
+	}
+	return nil
+}
+
 // A report as a request keeps it (override_requests.payload; core never reads it).
 type StoredReport struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1678,7 +2034,7 @@ type StoredReport struct {
 
 func (x *StoredReport) Reset() {
 	*x = StoredReport{}
-	mi := &file_schulkern_absences_v1_absences_proto_msgTypes[20]
+	mi := &file_schulkern_absences_v1_absences_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1690,7 +2046,7 @@ func (x *StoredReport) String() string {
 func (*StoredReport) ProtoMessage() {}
 
 func (x *StoredReport) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_absences_v1_absences_proto_msgTypes[20]
+	mi := &file_schulkern_absences_v1_absences_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1703,7 +2059,7 @@ func (x *StoredReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StoredReport.ProtoReflect.Descriptor instead.
 func (*StoredReport) Descriptor() ([]byte, []int) {
-	return file_schulkern_absences_v1_absences_proto_rawDescGZIP(), []int{20}
+	return file_schulkern_absences_v1_absences_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *StoredReport) GetDays() *AbsenceDays {
@@ -1745,7 +2101,7 @@ type AbsencesChanged struct {
 
 func (x *AbsencesChanged) Reset() {
 	*x = AbsencesChanged{}
-	mi := &file_schulkern_absences_v1_absences_proto_msgTypes[21]
+	mi := &file_schulkern_absences_v1_absences_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1757,7 +2113,7 @@ func (x *AbsencesChanged) String() string {
 func (*AbsencesChanged) ProtoMessage() {}
 
 func (x *AbsencesChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_absences_v1_absences_proto_msgTypes[21]
+	mi := &file_schulkern_absences_v1_absences_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1770,7 +2126,7 @@ func (x *AbsencesChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AbsencesChanged.ProtoReflect.Descriptor instead.
 func (*AbsencesChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_absences_v1_absences_proto_rawDescGZIP(), []int{21}
+	return file_schulkern_absences_v1_absences_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *AbsencesChanged) GetStudentId() string {
@@ -1784,7 +2140,7 @@ var File_schulkern_absences_v1_absences_proto protoreflect.FileDescriptor
 
 const file_schulkern_absences_v1_absences_proto_rawDesc = "" +
 	"\n" +
-	"$schulkern/absences/v1/absences.proto\x12\x15schulkern.absences.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/common/v1/types.proto\x1a\x1fschulkern/core/v1/session.proto\"Q\n" +
+	"$schulkern/absences/v1/absences.proto\x12\x15schulkern.absences.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/common/v1/types.proto\x1a\x1dschulkern/core/v1/lists.proto\x1a\x1fschulkern/core/v1/session.proto\"Q\n" +
 	"\x0fAbsenceCategory\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\abuiltin\x18\x02 \x01(\tR\abuiltin\x12\x14\n" +
@@ -1913,7 +2269,34 @@ const file_schulkern_absences_v1_absences_proto_rawDesc = "" +
 	"\x03day\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03day\x12:\n" +
 	"\babsences\x18\x02 \x03(\v2\x1e.schulkern.absences.v1.AbsenceR\babsences\x12=\n" +
 	"\aclasses\x18\x03 \x03(\v2#.schulkern.absences.v1.AbsenceClassR\aclasses\x12\x1b\n" +
-	"\tno_school\x18\x04 \x01(\bR\bnoSchool\"\xa1\x01\n" +
+	"\tno_school\x18\x04 \x01(\bR\bnoSchool\"\x83\x01\n" +
+	"\x15GetAbsenceWeekRequest\x126\n" +
+	"\x06monday\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x06monday\x122\n" +
+	"\x05place\x18\x02 \x01(\v2\x1c.schulkern.core.v1.ListScopeR\x05place\"\x96\x01\n" +
+	"\n" +
+	"WeekAbsent\x12\x1d\n" +
+	"\n" +
+	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
+	"\n" +
+	"class_name\x18\x03 \x01(\tR\tclassName\x12\x18\n" +
+	"\amorning\x18\x04 \x01(\bR\amorning\x12\x1c\n" +
+	"\tafternoon\x18\x05 \x01(\bR\tafternoon\"q\n" +
+	"\tWeekVisit\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x16\n" +
+	"\x06remark\x18\x03 \x01(\tR\x06remark\x12\x12\n" +
+	"\x04from\x18\x04 \x01(\tR\x04from\x12\x14\n" +
+	"\x05until\x18\x05 \x01(\tR\x05until\"\xd4\x01\n" +
+	"\x0eAbsenceWeekDay\x120\n" +
+	"\x03day\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x03day\x12\x1b\n" +
+	"\tno_school\x18\x02 \x01(\bR\bnoSchool\x129\n" +
+	"\x06absent\x18\x03 \x03(\v2!.schulkern.absences.v1.WeekAbsentR\x06absent\x128\n" +
+	"\x06visits\x18\x04 \x03(\v2 .schulkern.absences.v1.WeekVisitR\x06visits\"\xbc\x01\n" +
+	"\x16GetAbsenceWeekResponse\x126\n" +
+	"\x06monday\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x06monday\x12/\n" +
+	"\x04head\x18\x02 \x01(\v2\x1b.schulkern.core.v1.ListHeadR\x04head\x129\n" +
+	"\x04days\x18\x03 \x03(\v2%.schulkern.absences.v1.AbsenceWeekDayR\x04days\"\xa1\x01\n" +
 	"\fStoredReport\x126\n" +
 	"\x04days\x18\x01 \x01(\v2\".schulkern.absences.v1.AbsenceDaysR\x04days\x12\x1f\n" +
 	"\vcategory_id\x18\x02 \x01(\tR\n" +
@@ -1935,7 +2318,7 @@ const file_schulkern_absences_v1_absences_proto_rawDesc = "" +
 	"\x17ABSENCE_STATE_CONFIRMED\x10\x03\x12\x1a\n" +
 	"\x16ABSENCE_STATE_DECLINED\x10\x04\x12\x1d\n" +
 	"\x19ABSENCE_STATE_WITH_SCHOOL\x10\x05\x12\x16\n" +
-	"\x12ABSENCE_STATE_SENT\x10\x062\x93\x06\n" +
+	"\x12ABSENCE_STATE_SENT\x10\x062\x82\a\n" +
 	"\x0eAbsenceService\x12v\n" +
 	"\x11GetFamilyAbsences\x12/.schulkern.absences.v1.GetFamilyAbsencesRequest\x1a0.schulkern.absences.v1.GetFamilyAbsencesResponse\x12m\n" +
 	"\x0ePreviewAbsence\x12,.schulkern.absences.v1.PreviewAbsenceRequest\x1a-.schulkern.absences.v1.PreviewAbsenceResponse\x12j\n" +
@@ -1943,7 +2326,8 @@ const file_schulkern_absences_v1_absences_proto_rawDesc = "" +
 	"\rChangeAbsence\x12+.schulkern.absences.v1.ChangeAbsenceRequest\x1a,.schulkern.absences.v1.ChangeAbsenceResponse\x12j\n" +
 	"\rCancelAbsence\x12+.schulkern.absences.v1.CancelAbsenceRequest\x1a,.schulkern.absences.v1.CancelAbsenceResponse\x12m\n" +
 	"\x0eTakeBackReport\x12,.schulkern.absences.v1.TakeBackReportRequest\x1a-.schulkern.absences.v1.TakeBackReportResponse\x12g\n" +
-	"\fListAbsences\x12*.schulkern.absences.v1.ListAbsencesRequest\x1a+.schulkern.absences.v1.ListAbsencesResponseBUZSgithub.com/helios57/schulkern/backend/internal/gen/schulkern/absences/v1;absencesv1b\x06proto3"
+	"\fListAbsences\x12*.schulkern.absences.v1.ListAbsencesRequest\x1a+.schulkern.absences.v1.ListAbsencesResponse\x12m\n" +
+	"\x0eGetAbsenceWeek\x12,.schulkern.absences.v1.GetAbsenceWeekRequest\x1a-.schulkern.absences.v1.GetAbsenceWeekResponseBUZSgithub.com/helios57/schulkern/backend/internal/gen/schulkern/absences/v1;absencesv1b\x06proto3"
 
 var (
 	file_schulkern_absences_v1_absences_proto_rawDescOnce sync.Once
@@ -1958,7 +2342,7 @@ func file_schulkern_absences_v1_absences_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_absences_v1_absences_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_schulkern_absences_v1_absences_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
+var file_schulkern_absences_v1_absences_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_schulkern_absences_v1_absences_proto_goTypes = []any{
 	(AbsenceHalf)(0),                  // 0: schulkern.absences.v1.AbsenceHalf
 	(AbsenceState)(0),                 // 1: schulkern.absences.v1.AbsenceState
@@ -1982,70 +2366,87 @@ var file_schulkern_absences_v1_absences_proto_goTypes = []any{
 	(*ListAbsencesRequest)(nil),       // 19: schulkern.absences.v1.ListAbsencesRequest
 	(*AbsenceClass)(nil),              // 20: schulkern.absences.v1.AbsenceClass
 	(*ListAbsencesResponse)(nil),      // 21: schulkern.absences.v1.ListAbsencesResponse
-	(*StoredReport)(nil),              // 22: schulkern.absences.v1.StoredReport
-	(*AbsencesChanged)(nil),           // 23: schulkern.absences.v1.AbsencesChanged
-	(*v1.LocalDate)(nil),              // 24: schulkern.common.v1.LocalDate
-	(*timestamppb.Timestamp)(nil),     // 25: google.protobuf.Timestamp
-	(v11.Role)(0),                     // 26: schulkern.core.v1.Role
+	(*GetAbsenceWeekRequest)(nil),     // 22: schulkern.absences.v1.GetAbsenceWeekRequest
+	(*WeekAbsent)(nil),                // 23: schulkern.absences.v1.WeekAbsent
+	(*WeekVisit)(nil),                 // 24: schulkern.absences.v1.WeekVisit
+	(*AbsenceWeekDay)(nil),            // 25: schulkern.absences.v1.AbsenceWeekDay
+	(*GetAbsenceWeekResponse)(nil),    // 26: schulkern.absences.v1.GetAbsenceWeekResponse
+	(*StoredReport)(nil),              // 27: schulkern.absences.v1.StoredReport
+	(*AbsencesChanged)(nil),           // 28: schulkern.absences.v1.AbsencesChanged
+	(*v1.LocalDate)(nil),              // 29: schulkern.common.v1.LocalDate
+	(*timestamppb.Timestamp)(nil),     // 30: google.protobuf.Timestamp
+	(v11.Role)(0),                     // 31: schulkern.core.v1.Role
+	(*v11.ListScope)(nil),             // 32: schulkern.core.v1.ListScope
+	(*v11.ListHead)(nil),              // 33: schulkern.core.v1.ListHead
 }
 var file_schulkern_absences_v1_absences_proto_depIdxs = []int32{
-	24, // 0: schulkern.absences.v1.Absence.first_day:type_name -> schulkern.common.v1.LocalDate
-	24, // 1: schulkern.absences.v1.Absence.last_day:type_name -> schulkern.common.v1.LocalDate
+	29, // 0: schulkern.absences.v1.Absence.first_day:type_name -> schulkern.common.v1.LocalDate
+	29, // 1: schulkern.absences.v1.Absence.last_day:type_name -> schulkern.common.v1.LocalDate
 	0,  // 2: schulkern.absences.v1.Absence.half:type_name -> schulkern.absences.v1.AbsenceHalf
 	2,  // 3: schulkern.absences.v1.Absence.category:type_name -> schulkern.absences.v1.AbsenceCategory
-	25, // 4: schulkern.absences.v1.Absence.reported_at:type_name -> google.protobuf.Timestamp
+	30, // 4: schulkern.absences.v1.Absence.reported_at:type_name -> google.protobuf.Timestamp
 	1,  // 5: schulkern.absences.v1.Absence.state:type_name -> schulkern.absences.v1.AbsenceState
-	24, // 6: schulkern.absences.v1.AbsenceChild.next_day:type_name -> schulkern.common.v1.LocalDate
+	29, // 6: schulkern.absences.v1.AbsenceChild.next_day:type_name -> schulkern.common.v1.LocalDate
 	4,  // 7: schulkern.absences.v1.GetFamilyAbsencesResponse.children:type_name -> schulkern.absences.v1.AbsenceChild
 	2,  // 8: schulkern.absences.v1.GetFamilyAbsencesResponse.categories:type_name -> schulkern.absences.v1.AbsenceCategory
 	3,  // 9: schulkern.absences.v1.GetFamilyAbsencesResponse.absences:type_name -> schulkern.absences.v1.Absence
-	24, // 10: schulkern.absences.v1.AbsenceDays.first_day:type_name -> schulkern.common.v1.LocalDate
-	24, // 11: schulkern.absences.v1.AbsenceDays.last_day:type_name -> schulkern.common.v1.LocalDate
+	29, // 10: schulkern.absences.v1.AbsenceDays.first_day:type_name -> schulkern.common.v1.LocalDate
+	29, // 11: schulkern.absences.v1.AbsenceDays.last_day:type_name -> schulkern.common.v1.LocalDate
 	0,  // 12: schulkern.absences.v1.AbsenceDays.half:type_name -> schulkern.absences.v1.AbsenceHalf
 	7,  // 13: schulkern.absences.v1.PreviewAbsenceRequest.days:type_name -> schulkern.absences.v1.AbsenceDays
-	24, // 14: schulkern.absences.v1.PreviewAbsenceResponse.days:type_name -> schulkern.common.v1.LocalDate
-	24, // 15: schulkern.absences.v1.PreviewAbsenceResponse.past_days:type_name -> schulkern.common.v1.LocalDate
-	24, // 16: schulkern.absences.v1.PreviewAbsenceResponse.reported_days:type_name -> schulkern.common.v1.LocalDate
+	29, // 14: schulkern.absences.v1.PreviewAbsenceResponse.days:type_name -> schulkern.common.v1.LocalDate
+	29, // 15: schulkern.absences.v1.PreviewAbsenceResponse.past_days:type_name -> schulkern.common.v1.LocalDate
+	29, // 16: schulkern.absences.v1.PreviewAbsenceResponse.reported_days:type_name -> schulkern.common.v1.LocalDate
 	9,  // 17: schulkern.absences.v1.PreviewAbsenceResponse.effects:type_name -> schulkern.absences.v1.AbsenceEffect
-	24, // 18: schulkern.absences.v1.PreviewAbsenceResponse.waiting_days:type_name -> schulkern.common.v1.LocalDate
+	29, // 18: schulkern.absences.v1.PreviewAbsenceResponse.waiting_days:type_name -> schulkern.common.v1.LocalDate
 	7,  // 19: schulkern.absences.v1.ReportAbsenceRequest.days:type_name -> schulkern.absences.v1.AbsenceDays
 	3,  // 20: schulkern.absences.v1.ReportAbsenceResponse.absence:type_name -> schulkern.absences.v1.Absence
 	3,  // 21: schulkern.absences.v1.ReportAbsenceResponse.request:type_name -> schulkern.absences.v1.Absence
 	7,  // 22: schulkern.absences.v1.ReportAbsenceResponse.reported:type_name -> schulkern.absences.v1.AbsenceDays
 	9,  // 23: schulkern.absences.v1.ReportAbsenceResponse.effects:type_name -> schulkern.absences.v1.AbsenceEffect
-	24, // 24: schulkern.absences.v1.ChangeAbsenceRequest.back_day:type_name -> schulkern.common.v1.LocalDate
-	26, // 25: schulkern.absences.v1.ChangeAbsenceRequest.view:type_name -> schulkern.core.v1.Role
+	29, // 24: schulkern.absences.v1.ChangeAbsenceRequest.back_day:type_name -> schulkern.common.v1.LocalDate
+	31, // 25: schulkern.absences.v1.ChangeAbsenceRequest.view:type_name -> schulkern.core.v1.Role
 	3,  // 26: schulkern.absences.v1.ChangeAbsenceResponse.absences:type_name -> schulkern.absences.v1.Absence
 	7,  // 27: schulkern.absences.v1.ChangeAbsenceResponse.freed:type_name -> schulkern.absences.v1.AbsenceDays
 	7,  // 28: schulkern.absences.v1.ChangeAbsenceResponse.still_absent:type_name -> schulkern.absences.v1.AbsenceDays
-	26, // 29: schulkern.absences.v1.CancelAbsenceRequest.view:type_name -> schulkern.core.v1.Role
+	31, // 29: schulkern.absences.v1.CancelAbsenceRequest.view:type_name -> schulkern.core.v1.Role
 	3,  // 30: schulkern.absences.v1.CancelAbsenceResponse.absences:type_name -> schulkern.absences.v1.Absence
 	7,  // 31: schulkern.absences.v1.CancelAbsenceResponse.freed:type_name -> schulkern.absences.v1.AbsenceDays
 	7,  // 32: schulkern.absences.v1.CancelAbsenceResponse.still_absent:type_name -> schulkern.absences.v1.AbsenceDays
-	24, // 33: schulkern.absences.v1.ListAbsencesRequest.day:type_name -> schulkern.common.v1.LocalDate
-	24, // 34: schulkern.absences.v1.ListAbsencesResponse.day:type_name -> schulkern.common.v1.LocalDate
+	29, // 33: schulkern.absences.v1.ListAbsencesRequest.day:type_name -> schulkern.common.v1.LocalDate
+	29, // 34: schulkern.absences.v1.ListAbsencesResponse.day:type_name -> schulkern.common.v1.LocalDate
 	3,  // 35: schulkern.absences.v1.ListAbsencesResponse.absences:type_name -> schulkern.absences.v1.Absence
 	20, // 36: schulkern.absences.v1.ListAbsencesResponse.classes:type_name -> schulkern.absences.v1.AbsenceClass
-	7,  // 37: schulkern.absences.v1.StoredReport.days:type_name -> schulkern.absences.v1.AbsenceDays
-	5,  // 38: schulkern.absences.v1.AbsenceService.GetFamilyAbsences:input_type -> schulkern.absences.v1.GetFamilyAbsencesRequest
-	8,  // 39: schulkern.absences.v1.AbsenceService.PreviewAbsence:input_type -> schulkern.absences.v1.PreviewAbsenceRequest
-	11, // 40: schulkern.absences.v1.AbsenceService.ReportAbsence:input_type -> schulkern.absences.v1.ReportAbsenceRequest
-	13, // 41: schulkern.absences.v1.AbsenceService.ChangeAbsence:input_type -> schulkern.absences.v1.ChangeAbsenceRequest
-	15, // 42: schulkern.absences.v1.AbsenceService.CancelAbsence:input_type -> schulkern.absences.v1.CancelAbsenceRequest
-	17, // 43: schulkern.absences.v1.AbsenceService.TakeBackReport:input_type -> schulkern.absences.v1.TakeBackReportRequest
-	19, // 44: schulkern.absences.v1.AbsenceService.ListAbsences:input_type -> schulkern.absences.v1.ListAbsencesRequest
-	6,  // 45: schulkern.absences.v1.AbsenceService.GetFamilyAbsences:output_type -> schulkern.absences.v1.GetFamilyAbsencesResponse
-	10, // 46: schulkern.absences.v1.AbsenceService.PreviewAbsence:output_type -> schulkern.absences.v1.PreviewAbsenceResponse
-	12, // 47: schulkern.absences.v1.AbsenceService.ReportAbsence:output_type -> schulkern.absences.v1.ReportAbsenceResponse
-	14, // 48: schulkern.absences.v1.AbsenceService.ChangeAbsence:output_type -> schulkern.absences.v1.ChangeAbsenceResponse
-	16, // 49: schulkern.absences.v1.AbsenceService.CancelAbsence:output_type -> schulkern.absences.v1.CancelAbsenceResponse
-	18, // 50: schulkern.absences.v1.AbsenceService.TakeBackReport:output_type -> schulkern.absences.v1.TakeBackReportResponse
-	21, // 51: schulkern.absences.v1.AbsenceService.ListAbsences:output_type -> schulkern.absences.v1.ListAbsencesResponse
-	45, // [45:52] is the sub-list for method output_type
-	38, // [38:45] is the sub-list for method input_type
-	38, // [38:38] is the sub-list for extension type_name
-	38, // [38:38] is the sub-list for extension extendee
-	0,  // [0:38] is the sub-list for field type_name
+	29, // 37: schulkern.absences.v1.GetAbsenceWeekRequest.monday:type_name -> schulkern.common.v1.LocalDate
+	32, // 38: schulkern.absences.v1.GetAbsenceWeekRequest.place:type_name -> schulkern.core.v1.ListScope
+	29, // 39: schulkern.absences.v1.AbsenceWeekDay.day:type_name -> schulkern.common.v1.LocalDate
+	23, // 40: schulkern.absences.v1.AbsenceWeekDay.absent:type_name -> schulkern.absences.v1.WeekAbsent
+	24, // 41: schulkern.absences.v1.AbsenceWeekDay.visits:type_name -> schulkern.absences.v1.WeekVisit
+	29, // 42: schulkern.absences.v1.GetAbsenceWeekResponse.monday:type_name -> schulkern.common.v1.LocalDate
+	33, // 43: schulkern.absences.v1.GetAbsenceWeekResponse.head:type_name -> schulkern.core.v1.ListHead
+	25, // 44: schulkern.absences.v1.GetAbsenceWeekResponse.days:type_name -> schulkern.absences.v1.AbsenceWeekDay
+	7,  // 45: schulkern.absences.v1.StoredReport.days:type_name -> schulkern.absences.v1.AbsenceDays
+	5,  // 46: schulkern.absences.v1.AbsenceService.GetFamilyAbsences:input_type -> schulkern.absences.v1.GetFamilyAbsencesRequest
+	8,  // 47: schulkern.absences.v1.AbsenceService.PreviewAbsence:input_type -> schulkern.absences.v1.PreviewAbsenceRequest
+	11, // 48: schulkern.absences.v1.AbsenceService.ReportAbsence:input_type -> schulkern.absences.v1.ReportAbsenceRequest
+	13, // 49: schulkern.absences.v1.AbsenceService.ChangeAbsence:input_type -> schulkern.absences.v1.ChangeAbsenceRequest
+	15, // 50: schulkern.absences.v1.AbsenceService.CancelAbsence:input_type -> schulkern.absences.v1.CancelAbsenceRequest
+	17, // 51: schulkern.absences.v1.AbsenceService.TakeBackReport:input_type -> schulkern.absences.v1.TakeBackReportRequest
+	19, // 52: schulkern.absences.v1.AbsenceService.ListAbsences:input_type -> schulkern.absences.v1.ListAbsencesRequest
+	22, // 53: schulkern.absences.v1.AbsenceService.GetAbsenceWeek:input_type -> schulkern.absences.v1.GetAbsenceWeekRequest
+	6,  // 54: schulkern.absences.v1.AbsenceService.GetFamilyAbsences:output_type -> schulkern.absences.v1.GetFamilyAbsencesResponse
+	10, // 55: schulkern.absences.v1.AbsenceService.PreviewAbsence:output_type -> schulkern.absences.v1.PreviewAbsenceResponse
+	12, // 56: schulkern.absences.v1.AbsenceService.ReportAbsence:output_type -> schulkern.absences.v1.ReportAbsenceResponse
+	14, // 57: schulkern.absences.v1.AbsenceService.ChangeAbsence:output_type -> schulkern.absences.v1.ChangeAbsenceResponse
+	16, // 58: schulkern.absences.v1.AbsenceService.CancelAbsence:output_type -> schulkern.absences.v1.CancelAbsenceResponse
+	18, // 59: schulkern.absences.v1.AbsenceService.TakeBackReport:output_type -> schulkern.absences.v1.TakeBackReportResponse
+	21, // 60: schulkern.absences.v1.AbsenceService.ListAbsences:output_type -> schulkern.absences.v1.ListAbsencesResponse
+	26, // 61: schulkern.absences.v1.AbsenceService.GetAbsenceWeek:output_type -> schulkern.absences.v1.GetAbsenceWeekResponse
+	54, // [54:62] is the sub-list for method output_type
+	46, // [46:54] is the sub-list for method input_type
+	46, // [46:46] is the sub-list for extension type_name
+	46, // [46:46] is the sub-list for extension extendee
+	0,  // [0:46] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_absences_v1_absences_proto_init() }
@@ -2061,7 +2462,7 @@ func file_schulkern_absences_v1_absences_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_absences_v1_absences_proto_rawDesc), len(file_schulkern_absences_v1_absences_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   22,
+			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

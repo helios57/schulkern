@@ -3399,6 +3399,23 @@
       "w": 390,
       "h": 844,
       "title": "Notes of the conferences (phone)"
+    },
+    "AbsencesWeek.dc.html": {
+      "x": 0,
+      "y": 115731,
+      "w": 1280,
+      "h": 900,
+      "title": "Absences of a week",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "AbsencesWeekPhone.dc.html": {
+      "x": 1360,
+      "y": 115731,
+      "w": 390,
+      "h": 844,
+      "title": "Absences of a week (phone)",
+      "is_interactive": true
     }
   },
   "order": [

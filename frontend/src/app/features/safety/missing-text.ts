@@ -1,11 +1,21 @@
+import { DayPart } from '../../../gen/schulkern/core/v1/staff_plan';
 import { EvacuationState } from '../../../gen/schulkern/safety/v1/evacuation';
-import { MissingCase } from '../../../gen/schulkern/safety/v1/missing';
+import { MissingCase, MissingSource } from '../../../gen/schulkern/safety/v1/missing';
 import type { I18n } from '../../core/i18n/i18n';
 
 type Texts = Pick<I18n, 't' | 'locale'>;
 
-/** "nach der Übung in Lernwil". */
+/** "nach der Übung in Lernwil", "am Vormittag ohne Meldung, Mittelstufe Lernwil". */
 export function afterText(i18n: Texts, c: MissingCase): string {
+  if (c.source === MissingSource.MISSING_SOURCE_ROLL_CALL || c.source === MissingSource.MISSING_SOURCE_GONE) {
+    const gone = c.source === MissingSource.MISSING_SOURCE_GONE;
+    const when = i18n.t(
+      gone ? 'missing.gone' : c.part === DayPart.DAY_PART_MORNING ? 'missing.notArrived.am' : 'missing.notArrived.pm',
+    );
+    // A guardian knows the level of her child.
+    const where = c.asParent ? '' : [c.levelName, c.site].filter(Boolean).join(' ');
+    return [when, where].filter(Boolean).join(', ');
+  }
   if (!c.site) return i18n.t(c.drill ? 'missing.after.drill' : 'missing.after.emergency');
   return i18n.t(c.drill ? 'missing.after.drill.at' : 'missing.after.emergency.at', { site: c.site });
 }
@@ -13,6 +23,7 @@ export function afterText(i18n: Texts, c: MissingCase): string {
 /** "Schulleitung, Sekretariat und Daniel Ryser (Coach)". */
 export function toldText(i18n: Texts, c: MissingCase): string {
   const who = [
+    ...(c.team ? [i18n.t('missing.told.team')] : []),
     i18n.t('missing.told.admin'),
     ...(c.office ? [i18n.t('missing.told.office')] : []),
     ...(c.coach ? [i18n.t('missing.told.coach', { name: c.coach })] : []),
@@ -24,6 +35,8 @@ export function toldText(i18n: Texts, c: MissingCase): string {
 export function seenText(i18n: Texts, c: MissingCase): string {
   if (!c.seen) return '';
   const there = c.seen.state === EvacuationState.EVACUATION_STATE_PRESENT;
+  if (c.source !== MissingSource.MISSING_SOURCE_EVACUATION)
+    return i18n.t('missing.here', { time: c.seen.clock, name: c.seen.by });
   return i18n.t(there ? 'missing.seen' : 'missing.left', {
     time: c.seen.clock,
     name: c.seen.by,
@@ -42,5 +55,6 @@ export function stateText(i18n: Texts, c: MissingCase): string {
       : c.parentsWait
         ? i18n.t('missing.group.waits')
         : i18n.t('missing.parentsTold', { time: c.parentsTold }),
+    ...(c.takenBy ? [i18n.t('missing.taken', { name: c.takenBy, time: c.taken })] : []),
   ].join(' ');
 }

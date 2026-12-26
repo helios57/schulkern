@@ -66,7 +66,11 @@ test.describe('UJ-09 who is here', () => {
     await expect(page.getByTestId('attendance.all')).toHaveText(`${all} Personen`);
     await expect(page.getByTestId('attendance.split')).toHaveText(`${all - 2} Kinder und 2 Erwachsene`);
     const primary = page.getByTestId('attendance.group').filter({ hasText: 'Primarschule' });
-    const n = await primary.locator('li').count();
+    const n = await primary.getByTestId('attendance.person').count();
+    // Whoever is reported absent has an *e* in place of the box, and is in no number.
+    await expect(
+      primary.getByTestId('roll.other').filter({ hasText: 'Julia W.' }).getByTestId('roll.excused'),
+    ).toHaveText('e');
     await expect(primary.getByTestId('attendance.group.head')).toHaveText(`Primarschule: ${n} Personen`);
     await expect(primary.getByTestId('attendance.group.split')).toHaveText(`davon ${n} Kinder`);
     await shot('UJ-09.S82', 'AttendanceList');

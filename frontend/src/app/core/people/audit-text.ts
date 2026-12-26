@@ -45,6 +45,7 @@ const SETTINGS_SECTIONS: Readonly<Record<string, I18nKey>> = {
   broadcast_template: 'people.audit.settings.broadcast_template',
   // Slice 7B.5: who is told of a child missing after an alarm.
   missing_child: 'people.audit.settings.missing_child',
+  roll_call: 'people.audit.settings.roll_call',
   // Slice 9B.2: the rights proposed for a guardian added by hand.
   new_guardian_flags: 'people.audit.settings.new_guardian_flags',
   time_windows: 'people.audit.settings.time_windows',

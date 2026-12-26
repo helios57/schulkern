@@ -23,6 +23,11 @@
     data-e2e="attendance.alarm"
     ><sk-icon name="alert" />{{ i18n.t('attendance.alarm') }}</a
   >
+  @if (counts()) {
+    <a skButton variant="ghost" [type]="null" routerLink="/attendance/overview" data-e2e="attendance.overview">{{
+      i18n.t('roll.overview')
+    }}</a>
+  }
   @if (office()) {
     <a skButton variant="ghost" [type]="null" routerLink="/attendance/alarms" data-e2e="attendance.alarms">{{
       i18n.t('attendance.alarm.logs')
@@ -156,18 +161,44 @@
     </div>
   }
 
-  @for (g of groups(); track g.id) {
-    <section class="sk-card sk-vstack" [attr.aria-label]="g.name" data-e2e="attendance.group">
-      <div>
+  @if (rollDesk.waiting() > 0 && !rollDesk.connected()) {
+    <div [class]="rollDesk.alarmWaits() ? 'sk-card sk-at-alarm' : 'sk-banner'" role="alert" data-e2e="roll.waits">
+      @if (rollDesk.alarmWaits()) {
+        <strong>{{ i18n.t('roll.waits.alarm') }}</strong>
+        @if (rolls()?.lists?.schoolPhone; as phone) {
+          <a skButton [type]="null" [href]="`tel:${phone}`">{{ i18n.t('missing.call.school') }}</a>
+        }
+      }
+      <span>{{
+        i18n.t(rollDesk.waiting() === 1 ? 'roll.waits.one' : 'roll.waits.other', { n: rollDesk.waiting() })
+      }}</span>
+    </div>
+  }
+  @if (rollDesk.refused().length > 0) {
+    <p class="sk-error sk-m0" role="alert" data-e2e="roll.refused">
+      {{ i18n.t('roll.refused', { names: rollDesk.refused().join(', ') }) }}
+    </p>
+  }
+  @for (g of sections(); track g.id) {
+    <details
+      class="sk-card sk-roll-level"
+      [open]="g.open"
+      (toggle)="toggle(g.id, $event)"
+      role="group"
+      [attr.aria-label]="g.name"
+      [attr.data-level]="g.id"
+      data-e2e="attendance.group"
+    >
+      <summary data-e2e="attendance.group.open">
         <h2 class="sk-h3 sk-m0" data-e2e="attendance.group.head">
           {{ g.head }}
         </h2>
-        @if (numbers()) {
+        @if (numbers() && g.split) {
           <p class="sk-sm sk-muted sk-m0" data-e2e="attendance.group.split">
             {{ i18n.t('attendance.of', { split: g.split }) }}
           </p>
         }
-      </div>
+      </summary>
       <ul class="sk-at-people">
         @for (p of g.people; track p.id) {
           <li [class.sk-at-adult]="p.adult" data-e2e="attendance.person">
@@ -183,7 +214,21 @@
           </li>
         }
       </ul>
-    </section>
+      @if (g.roll; as l) {
+        <sk-roll-list
+          [list]="l"
+          [day]="rolls()!.lists.day!"
+          [part]="rolls()!.lists.part"
+          [siteId]="rolls()!.site"
+          [clock]="rolls()!.lists.clock"
+          [search]="search"
+          [now]="g.now"
+          [numbers]="numbers()"
+          [today]="isToday()"
+          (changed)="loadRolls()"
+        />
+      }
+    </details>
   } @empty {
     @if (a.school && !before() && !after() && !search.on()) {
       <div class="sk-card sk-empty" data-e2e="attendance.empty">{{ i18n.t('attendance.empty') }}</div>

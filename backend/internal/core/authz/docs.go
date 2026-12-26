@@ -20,6 +20,9 @@ var actionRows = map[Action]string{
 	ActionOthersCalendars:       "Calendar links of other people",
 	ActionStaffPlan:             "Staff plan",
 	ActionAttendance:            "Attendance list",
+	ActionRollCall:              "Check-in of a half-day",
+	ActionRollCallCounts:        "Attendance overview of a class",
+	ActionRollCallExport:        "Attendance overview of a class",
 	ActionEvacuation:            "Evacuation, assembly point",
 	ActionMissingCase:           "Case of a child missing after an alarm",
 	ActionActOnMissing:          "Case of a child missing after an alarm",
@@ -204,6 +207,7 @@ var stepUp = map[string]bool{
 	"/schulkern.health.v1.HealthService/OpenEmergencyCard":                true,
 	"/schulkern.health.v1.HealthService/ReadParentsNote":                  true,
 	"/schulkern.health.v1.HealthService/ReadHealthInSingleCase":           true,
+	"/schulkern.safety.v1.RollCallService/GetRollCallChild":               true,
 	"/schulkern.health.v1.EmergencyListService/GetImportantInfo":          true,
 	"/schulkern.health.v1.EmergencyListService/SaveImportantInfo":         true,
 	"/schulkern.health.v1.EmergencyListService/DecideImportantInfoReport": true,
@@ -226,13 +230,16 @@ var stepUp = map[string]bool{
 }
 
 // StepUpCondition says when a marked RPC asks for the second factor: "roles" for CreateStaff, which asks only when the
-// new account gets roles, "shorter" for SavePickupRestriction, which asks only for fewer days and for another account; "" where it always asks.
+// new account gets roles, "shorter" for SavePickupRestriction, which asks only for fewer days and for another account, "info" for GetRollCallChild, which asks
+// only for the important information; "" where it always asks.
 func StepUpCondition(fullMethod string) string {
 	switch fullMethod {
 	case "/schulkern.core.v1.MasterDataService/CreateStaff":
 		return "roles"
 	case "/schulkern.core.v1.PickupService/SavePickupRestriction":
 		return "shorter"
+	case "/schulkern.safety.v1.RollCallService/GetRollCallChild":
+		return "info"
 	}
 	return ""
 }

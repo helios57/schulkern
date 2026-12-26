@@ -19,8 +19,65 @@ export const protobufFileName = "schulkern/epochs/v1/daysheet.proto";
 /**
  * The messages of DaySheetService (PROTO-CONTRACTS §3, epochs.v1): the day sheet *Tagblatt* of an epoch's weekday as an A4 PDF
  * and the marks *nicht da* per student, day and time window (slice 2E.6; REQ-CUST-ACAD-034, REQ-CUST-ACAD-035,
- * REQ-CUST-ACAD-036; UJ-17.S64, S65, E32, E33, E34; boards DaySheet and DaySheetPdf).
+ * REQ-CUST-ACAD-036; UJ-17.S64, S65, E32, E33, E34; boards DaySheet and DaySheetPdf), and the check-in of a module (#521; REQ-CUST-SAFE-016, UJ-09.S100).
  */
+
+/** What holds of a child in a module. */
+export enum ModuleTickState {
+  /** MODULE_TICK_STATE_UNSPECIFIED - The reader may not know it. */
+  MODULE_TICK_STATE_UNSPECIFIED = 0,
+  /** MODULE_TICK_STATE_OPEN - Nobody has said anything yet. */
+  MODULE_TICK_STATE_OPEN = 1,
+  /** MODULE_TICK_STATE_HERE - She is there. */
+  MODULE_TICK_STATE_HERE = 2,
+  /** MODULE_TICK_STATE_MISSING - She is missing. */
+  MODULE_TICK_STATE_MISSING = 3,
+  /** MODULE_TICK_STATE_EXCUSED - She is reported absent. */
+  MODULE_TICK_STATE_EXCUSED = 4,
+  UNRECOGNIZED = -1,
+}
+
+export function moduleTickStateFromJSON(object: any): ModuleTickState {
+  switch (object) {
+    case 0:
+    case "MODULE_TICK_STATE_UNSPECIFIED":
+      return ModuleTickState.MODULE_TICK_STATE_UNSPECIFIED;
+    case 1:
+    case "MODULE_TICK_STATE_OPEN":
+      return ModuleTickState.MODULE_TICK_STATE_OPEN;
+    case 2:
+    case "MODULE_TICK_STATE_HERE":
+      return ModuleTickState.MODULE_TICK_STATE_HERE;
+    case 3:
+    case "MODULE_TICK_STATE_MISSING":
+      return ModuleTickState.MODULE_TICK_STATE_MISSING;
+    case 4:
+    case "MODULE_TICK_STATE_EXCUSED":
+      return ModuleTickState.MODULE_TICK_STATE_EXCUSED;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return ModuleTickState.UNRECOGNIZED;
+  }
+}
+
+export function moduleTickStateToJSON(object: ModuleTickState): string {
+  switch (object) {
+    case ModuleTickState.MODULE_TICK_STATE_UNSPECIFIED:
+      return "MODULE_TICK_STATE_UNSPECIFIED";
+    case ModuleTickState.MODULE_TICK_STATE_OPEN:
+      return "MODULE_TICK_STATE_OPEN";
+    case ModuleTickState.MODULE_TICK_STATE_HERE:
+      return "MODULE_TICK_STATE_HERE";
+    case ModuleTickState.MODULE_TICK_STATE_MISSING:
+      return "MODULE_TICK_STATE_MISSING";
+    case ModuleTickState.MODULE_TICK_STATE_EXCUSED:
+      return "MODULE_TICK_STATE_EXCUSED";
+    case ModuleTickState.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
 
 /** Asks for the screen *Tagblatt*. */
 export interface GetDaySheetRequest {
@@ -209,6 +266,94 @@ export interface GetDaySheetPdfRequest {
 export interface GetDaySheetPdfResponse {
   /** The PDF; rows is the number of people on it. */
   file: ExportFile | undefined;
+}
+
+/** Asks for the modules of a date. */
+export interface ListModuleCheckInsRequest {
+  /** The date, inside an epoch. */
+  date:
+    | LocalDate
+    | undefined;
+  /** The time grid; empty for the default grid. */
+  gridId: string;
+}
+
+/** A child of a module. */
+export interface ModuleChild {
+  /** The student (UUID). */
+  studentId: string;
+  /** First and last name. */
+  name: string;
+  /** Her class. */
+  className: string;
+  /** What holds of her. */
+  state: ModuleTickState;
+  /** Who ticked her. */
+  by: string;
+  /** When, "HH:MM". */
+  clock: string;
+}
+
+/** A module of the date. */
+export interface ModuleCheckIn {
+  /** The offering (UUID). */
+  offeringId: string;
+  /** Its title with the group. */
+  title: string;
+  /** The names of its teachers. */
+  teachers: string[];
+  /** The windows of the grid in which it stands (UUIDs). */
+  windowIds: string[];
+  /** Its real times "HH:MM–HH:MM". */
+  times: string;
+  /** The colour of its Art, else of its subject (1–12); 0 neutral. */
+  colour: number;
+  /** The reader teaches it. */
+  mine: boolean;
+  /** The reader may tick and finish it: her own one, or the office, today. */
+  mayTick: boolean;
+  /** When it was finished, "HH:MM"; empty while it is open, and for a reader who does not check in. */
+  done: string;
+  /** Who finished it. */
+  doneBy: string;
+  /** Its children by first name. */
+  children: ModuleChild[];
+}
+
+/** The modules of a date. */
+export interface ListModuleCheckInsResponse {
+  /** By the first window, then by title. */
+  modules: ModuleCheckIn[];
+}
+
+/** Ticks a child. */
+export interface TickModuleRequest {
+  /** A UUID that makes the command repeatable. */
+  idempotencyKey: string;
+  /** The offering. */
+  offeringId: string;
+  /** The student. */
+  studentId: string;
+  /** She is there; false takes the tick back. */
+  here: boolean;
+}
+
+/** It is stored. */
+export interface TickModuleResponse {
+}
+
+/** Finishes the check-in of a module. */
+export interface FinishModuleRequest {
+  /** A UUID that makes the command repeatable. */
+  idempotencyKey: string;
+  /** The offering. */
+  offeringId: string;
+  /** The students who are missing, as the page named them. */
+  missingIds: string[];
+}
+
+/** It is finished. */
+export interface FinishModuleResponse {
 }
 
 /**
@@ -2048,6 +2193,928 @@ export const GetDaySheetPdfResponse: MessageFns<GetDaySheetPdfResponse> = {
   },
 };
 
+function createBaseListModuleCheckInsRequest(): ListModuleCheckInsRequest {
+  return { date: undefined, gridId: "" };
+}
+
+export const ListModuleCheckInsRequest: MessageFns<ListModuleCheckInsRequest> = {
+  encode(message: ListModuleCheckInsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.date !== undefined) {
+      LocalDate.encode(message.date, writer.uint32(10).fork()).join();
+    }
+    if (message.gridId !== "") {
+      writer.uint32(18).string(message.gridId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListModuleCheckInsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListModuleCheckInsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.date = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.gridId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListModuleCheckInsRequest {
+    return {
+      date: isSet(object.date) ? LocalDate.fromJSON(object.date) : undefined,
+      gridId: isSet(object.gridId)
+        ? globalThis.String(object.gridId)
+        : isSet(object.grid_id)
+        ? globalThis.String(object.grid_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ListModuleCheckInsRequest): unknown {
+    const obj: any = {};
+    if (message.date !== undefined) {
+      obj.date = LocalDate.toJSON(message.date);
+    }
+    if (message.gridId !== "") {
+      obj.gridId = message.gridId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListModuleCheckInsRequest>): ListModuleCheckInsRequest {
+    return ListModuleCheckInsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListModuleCheckInsRequest>): ListModuleCheckInsRequest {
+    const message = createBaseListModuleCheckInsRequest();
+    message.date = (object.date !== undefined && object.date !== null) ? LocalDate.fromPartial(object.date) : undefined;
+    message.gridId = object.gridId ?? "";
+    return message;
+  },
+};
+
+function createBaseModuleChild(): ModuleChild {
+  return { studentId: "", name: "", className: "", state: 0, by: "", clock: "" };
+}
+
+export const ModuleChild: MessageFns<ModuleChild> = {
+  encode(message: ModuleChild, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.className !== "") {
+      writer.uint32(26).string(message.className);
+    }
+    if (message.state !== 0) {
+      writer.uint32(32).int32(message.state);
+    }
+    if (message.by !== "") {
+      writer.uint32(42).string(message.by);
+    }
+    if (message.clock !== "") {
+      writer.uint32(50).string(message.clock);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ModuleChild {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseModuleChild();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.className = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.state = reader.int32() as any;
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.by = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.clock = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ModuleChild {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      className: isSet(object.className)
+        ? globalThis.String(object.className)
+        : isSet(object.class_name)
+        ? globalThis.String(object.class_name)
+        : "",
+      state: isSet(object.state) ? moduleTickStateFromJSON(object.state) : 0,
+      by: isSet(object.by) ? globalThis.String(object.by) : "",
+      clock: isSet(object.clock) ? globalThis.String(object.clock) : "",
+    };
+  },
+
+  toJSON(message: ModuleChild): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.className !== "") {
+      obj.className = message.className;
+    }
+    if (message.state !== 0) {
+      obj.state = moduleTickStateToJSON(message.state);
+    }
+    if (message.by !== "") {
+      obj.by = message.by;
+    }
+    if (message.clock !== "") {
+      obj.clock = message.clock;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ModuleChild>): ModuleChild {
+    return ModuleChild.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ModuleChild>): ModuleChild {
+    const message = createBaseModuleChild();
+    message.studentId = object.studentId ?? "";
+    message.name = object.name ?? "";
+    message.className = object.className ?? "";
+    message.state = object.state ?? 0;
+    message.by = object.by ?? "";
+    message.clock = object.clock ?? "";
+    return message;
+  },
+};
+
+function createBaseModuleCheckIn(): ModuleCheckIn {
+  return {
+    offeringId: "",
+    title: "",
+    teachers: [],
+    windowIds: [],
+    times: "",
+    colour: 0,
+    mine: false,
+    mayTick: false,
+    done: "",
+    doneBy: "",
+    children: [],
+  };
+}
+
+export const ModuleCheckIn: MessageFns<ModuleCheckIn> = {
+  encode(message: ModuleCheckIn, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.offeringId !== "") {
+      writer.uint32(10).string(message.offeringId);
+    }
+    if (message.title !== "") {
+      writer.uint32(18).string(message.title);
+    }
+    for (const v of message.teachers) {
+      writer.uint32(26).string(v!);
+    }
+    for (const v of message.windowIds) {
+      writer.uint32(34).string(v!);
+    }
+    if (message.times !== "") {
+      writer.uint32(42).string(message.times);
+    }
+    if (message.colour !== 0) {
+      writer.uint32(48).int32(message.colour);
+    }
+    if (message.mine !== false) {
+      writer.uint32(56).bool(message.mine);
+    }
+    if (message.mayTick !== false) {
+      writer.uint32(64).bool(message.mayTick);
+    }
+    if (message.done !== "") {
+      writer.uint32(74).string(message.done);
+    }
+    if (message.doneBy !== "") {
+      writer.uint32(82).string(message.doneBy);
+    }
+    for (const v of message.children) {
+      ModuleChild.encode(v!, writer.uint32(90).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ModuleCheckIn {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseModuleCheckIn();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.teachers.push(reader.string());
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.windowIds.push(reader.string());
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.times = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.colour = reader.int32();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.mine = reader.bool();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.mayTick = reader.bool();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.done = reader.string();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.doneBy = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.children.push(ModuleChild.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ModuleCheckIn {
+    return {
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      teachers: globalThis.Array.isArray(object?.teachers) ? object.teachers.map((e: any) => globalThis.String(e)) : [],
+      windowIds: globalThis.Array.isArray(object?.windowIds)
+        ? object.windowIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.window_ids)
+        ? object.window_ids.map((e: any) => globalThis.String(e))
+        : [],
+      times: isSet(object.times) ? globalThis.String(object.times) : "",
+      colour: isSet(object.colour) ? globalThis.Number(object.colour) : 0,
+      mine: isSet(object.mine) ? globalThis.Boolean(object.mine) : false,
+      mayTick: isSet(object.mayTick)
+        ? globalThis.Boolean(object.mayTick)
+        : isSet(object.may_tick)
+        ? globalThis.Boolean(object.may_tick)
+        : false,
+      done: isSet(object.done) ? globalThis.String(object.done) : "",
+      doneBy: isSet(object.doneBy)
+        ? globalThis.String(object.doneBy)
+        : isSet(object.done_by)
+        ? globalThis.String(object.done_by)
+        : "",
+      children: globalThis.Array.isArray(object?.children)
+        ? object.children.map((e: any) => ModuleChild.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ModuleCheckIn): unknown {
+    const obj: any = {};
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.teachers?.length) {
+      obj.teachers = message.teachers;
+    }
+    if (message.windowIds?.length) {
+      obj.windowIds = message.windowIds;
+    }
+    if (message.times !== "") {
+      obj.times = message.times;
+    }
+    if (message.colour !== 0) {
+      obj.colour = Math.round(message.colour);
+    }
+    if (message.mine !== false) {
+      obj.mine = message.mine;
+    }
+    if (message.mayTick !== false) {
+      obj.mayTick = message.mayTick;
+    }
+    if (message.done !== "") {
+      obj.done = message.done;
+    }
+    if (message.doneBy !== "") {
+      obj.doneBy = message.doneBy;
+    }
+    if (message.children?.length) {
+      obj.children = message.children.map((e) => ModuleChild.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ModuleCheckIn>): ModuleCheckIn {
+    return ModuleCheckIn.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ModuleCheckIn>): ModuleCheckIn {
+    const message = createBaseModuleCheckIn();
+    message.offeringId = object.offeringId ?? "";
+    message.title = object.title ?? "";
+    message.teachers = object.teachers?.map((e) => e) || [];
+    message.windowIds = object.windowIds?.map((e) => e) || [];
+    message.times = object.times ?? "";
+    message.colour = object.colour ?? 0;
+    message.mine = object.mine ?? false;
+    message.mayTick = object.mayTick ?? false;
+    message.done = object.done ?? "";
+    message.doneBy = object.doneBy ?? "";
+    message.children = object.children?.map((e) => ModuleChild.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseListModuleCheckInsResponse(): ListModuleCheckInsResponse {
+  return { modules: [] };
+}
+
+export const ListModuleCheckInsResponse: MessageFns<ListModuleCheckInsResponse> = {
+  encode(message: ListModuleCheckInsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.modules) {
+      ModuleCheckIn.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListModuleCheckInsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListModuleCheckInsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.modules.push(ModuleCheckIn.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListModuleCheckInsResponse {
+    return {
+      modules: globalThis.Array.isArray(object?.modules)
+        ? object.modules.map((e: any) => ModuleCheckIn.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ListModuleCheckInsResponse): unknown {
+    const obj: any = {};
+    if (message.modules?.length) {
+      obj.modules = message.modules.map((e) => ModuleCheckIn.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListModuleCheckInsResponse>): ListModuleCheckInsResponse {
+    return ListModuleCheckInsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListModuleCheckInsResponse>): ListModuleCheckInsResponse {
+    const message = createBaseListModuleCheckInsResponse();
+    message.modules = object.modules?.map((e) => ModuleCheckIn.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseTickModuleRequest(): TickModuleRequest {
+  return { idempotencyKey: "", offeringId: "", studentId: "", here: false };
+}
+
+export const TickModuleRequest: MessageFns<TickModuleRequest> = {
+  encode(message: TickModuleRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.offeringId !== "") {
+      writer.uint32(18).string(message.offeringId);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(26).string(message.studentId);
+    }
+    if (message.here !== false) {
+      writer.uint32(32).bool(message.here);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): TickModuleRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseTickModuleRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.here = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): TickModuleRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      here: isSet(object.here) ? globalThis.Boolean(object.here) : false,
+    };
+  },
+
+  toJSON(message: TickModuleRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.here !== false) {
+      obj.here = message.here;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<TickModuleRequest>): TickModuleRequest {
+    return TickModuleRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<TickModuleRequest>): TickModuleRequest {
+    const message = createBaseTickModuleRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.offeringId = object.offeringId ?? "";
+    message.studentId = object.studentId ?? "";
+    message.here = object.here ?? false;
+    return message;
+  },
+};
+
+function createBaseTickModuleResponse(): TickModuleResponse {
+  return {};
+}
+
+export const TickModuleResponse: MessageFns<TickModuleResponse> = {
+  encode(_: TickModuleResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): TickModuleResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseTickModuleResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): TickModuleResponse {
+    return {};
+  },
+
+  toJSON(_: TickModuleResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<TickModuleResponse>): TickModuleResponse {
+    return TickModuleResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<TickModuleResponse>): TickModuleResponse {
+    const message = createBaseTickModuleResponse();
+    return message;
+  },
+};
+
+function createBaseFinishModuleRequest(): FinishModuleRequest {
+  return { idempotencyKey: "", offeringId: "", missingIds: [] };
+}
+
+export const FinishModuleRequest: MessageFns<FinishModuleRequest> = {
+  encode(message: FinishModuleRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.offeringId !== "") {
+      writer.uint32(18).string(message.offeringId);
+    }
+    for (const v of message.missingIds) {
+      writer.uint32(26).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FinishModuleRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseFinishModuleRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.missingIds.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): FinishModuleRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+      missingIds: globalThis.Array.isArray(object?.missingIds)
+        ? object.missingIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.missing_ids)
+        ? object.missing_ids.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: FinishModuleRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    if (message.missingIds?.length) {
+      obj.missingIds = message.missingIds;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<FinishModuleRequest>): FinishModuleRequest {
+    return FinishModuleRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<FinishModuleRequest>): FinishModuleRequest {
+    const message = createBaseFinishModuleRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.offeringId = object.offeringId ?? "";
+    message.missingIds = object.missingIds?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseFinishModuleResponse(): FinishModuleResponse {
+  return {};
+}
+
+export const FinishModuleResponse: MessageFns<FinishModuleResponse> = {
+  encode(_: FinishModuleResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FinishModuleResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseFinishModuleResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): FinishModuleResponse {
+    return {};
+  },
+
+  toJSON(_: FinishModuleResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<FinishModuleResponse>): FinishModuleResponse {
+    return FinishModuleResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<FinishModuleResponse>): FinishModuleResponse {
+    const message = createBaseFinishModuleResponse();
+    return message;
+  },
+};
+
 function createBaseNotThereChanged(): NotThereChanged {
   return { date: "" };
 }
@@ -2198,6 +3265,44 @@ export const DaySheetServiceDefinition = {
       requestType: GetDaySheetPdfRequest as typeof GetDaySheetPdfRequest,
       requestStream: false,
       responseType: GetDaySheetPdfResponse as typeof GetDaySheetPdfResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The modules of a date in the windows of a grid, each with its teachers and the number of its children, and for whoever checks in (the module's
+     * teachers and the office) or coaches a child who is there and who is missing (REQ-CUST-SAFE-016, #521). PERMISSION_DENIED "daysheet" for others; INVALID_ARGUMENT "date", "grid_id"; NOT_FOUND "grid";
+     * FAILED_PRECONDITION "outside_epoch", "weekend".
+     */
+    listModuleCheckIns: {
+      name: "ListModuleCheckIns",
+      requestType: ListModuleCheckInsRequest as typeof ListModuleCheckInsRequest,
+      requestStream: false,
+      responseType: ListModuleCheckInsResponse as typeof ListModuleCheckInsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Ticks a child of a module of today, or takes the tick back; a child who was missing is there, which her teachers and her coach learn.
+     * INVALID_ARGUMENT "offering_id", "student_id", "idempotency_key"; NOT_FOUND "offering", "student"; PERMISSION_DENIED "offering";
+     * FAILED_PRECONDITION "done" for taking back a tick of a finished check-in.
+     */
+    tickModule: {
+      name: "TickModule",
+      requestType: TickModuleRequest as typeof TickModuleRequest,
+      requestStream: false,
+      responseType: TickModuleResponse as typeof TickModuleResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Fertig*: whoever is not ticked and not reported absent is missing. The module's teachers and each child's coach learn it, nobody else, and there is no
+     * deadline. ABORTED "stale" when other children are missing than the page said; otherwise the errors of TickModule.
+     */
+    finishModule: {
+      name: "FinishModule",
+      requestType: FinishModuleRequest as typeof FinishModuleRequest,
+      requestStream: false,
+      responseType: FinishModuleResponse as typeof FinishModuleResponse,
       responseStream: false,
       options: {},
     },

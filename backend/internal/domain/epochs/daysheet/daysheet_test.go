@@ -672,6 +672,9 @@ func TestReads_databaseFails(t *testing.T) {
 			_, err := s.svc.GetDaySheetPdf(lukas, &epochsv1.GetDaySheetPdfRequest{Date: date(2026, 11, 2)})
 			return err
 		},
+		"check-ins": func() error {
+			return second(s.svc.ListModuleCheckIns(lukas, &epochsv1.ListModuleCheckInsRequest{Date: date(2026, 11, 2)}))
+		},
 		"marks": func() error {
 			_, err := s.svc.ListNotThere(lukas, &epochsv1.ListNotThereRequest{Date: date(2026, 11, 2)})
 			return err

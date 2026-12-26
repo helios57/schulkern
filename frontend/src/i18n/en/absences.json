@@ -106,5 +106,18 @@
   "error.preview": "The school days could not be checked.",
   "error.entry": "Not sent: please check the marked entries.",
   "error.save": "That did not work. Please try again.",
-  "error.load": "The absences could not be loaded."
+  "error.load": "The absences could not be loaded.",
+  "toWeek": "Week overview",
+  "toDay": "Day view",
+  "week.heading": "Absences of the week",
+  "week.before": "One week back",
+  "week.after": "One week ahead",
+  "week.now": "This week",
+  "week.today": "Today",
+  "week.none": "No absence reported",
+  "week.visits": "Visits",
+  "week.day": "whole day",
+  "week.am": "morning",
+  "week.pm": "afternoon",
+  "week.notKept": "The choice holds on this page only, it could not be saved."
 }

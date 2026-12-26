@@ -94,3 +94,16 @@
 .sk-as-names a[aria-current] {
   text-decoration: none;
 }
+
+/* A form on the line of whoever is called. */
+.sk-as-wide {
+  flex: 1 1 100%;
+}
+
+/* A name with its numbers: they go below it on a phone. */
+.sk-as-calls li {
+  flex-wrap: wrap;
+}
+.sk-as-calls .sk-list-main {
+  flex: 1 1 180px;
+}

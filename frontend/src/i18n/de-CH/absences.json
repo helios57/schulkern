@@ -106,5 +106,18 @@
   "error.preview": "Die Schultage konnten nicht geprüft werden.",
   "error.entry": "Nicht gesendet: Bitte die markierten Angaben prüfen.",
   "error.save": "Das hat nicht geklappt. Bitte nochmals versuchen.",
-  "error.load": "Die Absenzen konnten nicht geladen werden."
+  "error.load": "Die Absenzen konnten nicht geladen werden.",
+  "toWeek": "Wochenübersicht",
+  "toDay": "Tagesansicht",
+  "week.heading": "Absenzen der Woche",
+  "week.before": "Eine Woche zurück",
+  "week.after": "Eine Woche weiter",
+  "week.now": "Diese Woche",
+  "week.today": "Heute",
+  "week.none": "Keine Absenz gemeldet",
+  "week.visits": "Besuche",
+  "week.day": "ganzer Tag",
+  "week.am": "Vormittag",
+  "week.pm": "Nachmittag",
+  "week.notKept": "Die Wahl gilt nur auf dieser Seite, sie liess sich nicht speichern."
 }

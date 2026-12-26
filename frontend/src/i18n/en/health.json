@@ -487,5 +487,6 @@
   "log.why.DOCUMENT_OPENED": "Document opened",
   "log.why.DOCUMENT_CHECKED": "Document checked",
   "log.why.DOCUMENT_REMOVED": "Document deleted",
-  "log.why.FAMILY_FORM": "Form of the family"
+  "log.why.FAMILY_FORM": "Form of the family",
+  "log.why.CHECK_IN": "Check-in"
 }

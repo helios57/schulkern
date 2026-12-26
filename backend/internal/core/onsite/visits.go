@@ -104,6 +104,11 @@ func readVisits(ctx context.Context, db Querier, now time.Time, more string, arg
 	})
 }
 
+// VisitsOn are the announced visits of a day that is not over yet, with their times; whoever answers a person asks for authz.ActionVisits first.
+func VisitsOn(ctx context.Context, db Querier, now, day time.Time, p settings.SchoolDay) ([]Somebody, error) {
+	return visitorsOn(ctx, db, now, day, p)
+}
+
 // visitorsOn are the visitors of a day that is not over yet, with their times.
 func visitorsOn(ctx context.Context, db Querier, now, day time.Time, p settings.SchoolDay) ([]Somebody, error) {
 	list, err := readVisits(ctx, db, now, ` AND v.day = $2::date`, day)

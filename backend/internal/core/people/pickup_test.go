@@ -441,6 +441,10 @@ func TestPickupList(t *testing.T) {
 			t.Fatal(c.flags, err)
 		}
 		version++
+		// The window of the check-in asks the same rule about one child.
+		if who, err := people.Collectors(context.Background(), s.pool, testfx.FixtureStart(), mael); err != nil || who[reto] != c.may {
+			t.Errorf("%v: collectors %v, %v", c.flags, who, err)
+		}
 		list, err := s.svc.Pickup().GetPickupList(s.as("UP-07"), &corev1.GetPickupListRequest{Query: "mael"})
 		if err != nil || len(list.GetChildren()) != 1 {
 			t.Fatal(list, err)
@@ -927,6 +931,11 @@ func TestGuardianDefaults(t *testing.T) {
 // Nobody signed in, and a database that is gone.
 func TestPickup_failures(t *testing.T) {
 	s := newSite(t)
+	lost, end := context.WithCancel(context.Background())
+	end()
+	if _, err := people.Collectors(lost, s.pool, testfx.FixtureStart(), key(1)); err == nil {
+		t.Error("who may collect without a database")
+	}
 	calls := map[string]func(context.Context) error{
 		"ListPickupRestrictions": func(ctx context.Context) error {
 			_, err := s.svc.Pickup().ListPickupRestrictions(ctx, &corev1.ListPickupRestrictionsRequest{})

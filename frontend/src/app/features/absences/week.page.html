@@ -1,0 +1,101 @@
+<header class="sk-pagehead">
+  <div>
+    <div class="sk-over" data-e2e="absences.week.title">{{ title() }}</div>
+    <h1 class="sk-h1" tabindex="-1">{{ i18n.t('absences.week.heading') }}</h1>
+    @if (live() && answer()) {
+      <span skChip class="sk-self-start"
+        ><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('absences.live') }}</span
+      >
+    }
+  </div>
+</header>
+<sk-daily-tabs current="absences" />
+<div class="sk-actions">
+  <a skButton [type]="null" routerLink="/absences" data-e2e="absences.toDay">{{ i18n.t('absences.toDay') }}</a>
+</div>
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="absences.failed">
+    <sk-icon name="alert" />{{ i18n.t('absences.error.load') }}
+  </p>
+  <button skButton class="sk-self-start" (click)="load()">{{ i18n.t('absences.retry') }}</button>
+}
+<div class="sk-dl-daybar">
+  <button
+    skButton
+    variant="ghost"
+    class="sk-btn--icon"
+    [attr.aria-label]="i18n.t('absences.week.before')"
+    (click)="step(-1)"
+    data-e2e="absences.week.before"
+  >
+    <sk-icon name="back" />
+  </button>
+  <button
+    skButton
+    variant="ghost"
+    class="sk-btn--icon"
+    [attr.aria-label]="i18n.t('absences.week.after')"
+    (click)="step(1)"
+    data-e2e="absences.week.after"
+  >
+    <sk-icon name="chevron" />
+  </button>
+  @if (elsewhere()) {
+    <button skButton (click)="now()" data-e2e="absences.week.now">{{ i18n.t('absences.week.now') }}</button>
+  }
+</div>
+@if (head(); as h) {
+  <sk-place-filter
+    [sites]="h.sites"
+    [levels]="h.levels"
+    [pairs]="pairs()"
+    [choice]="kept.picked()"
+    (picked)="pick($event)"
+  />
+  @if (kept.failed()) {
+    <p class="sk-sm sk-m0" role="status">{{ i18n.t('absences.week.notKept') }}</p>
+  }
+}
+@if (of() > 0) {
+  <sk-people-search [search]="search" by="names" [shown]="shown()" [of]="of()" />
+}
+<div class="sk-dl-weekdays">
+  @for (d of days(); track d.id) {
+    <section
+      class="sk-card sk-vstack sk-vstack--tight"
+      [attr.aria-label]="d.title"
+      [attr.data-day]="d.id"
+      data-e2e="absences.week.day"
+    >
+      <h2 class="sk-h3 sk-m0">
+        <a routerLink="/absences" [queryParams]="{ day: d.id }" data-e2e="absences.week.open">{{ d.title }}</a>
+      </h2>
+      @if (d.today) {
+        <span skChip tone="primary" class="sk-self-start">{{ i18n.t('absences.week.today') }}</span>
+      }
+      @if (d.noSchool) {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="absences.week.noSchool">{{ i18n.t('absences.day.noSchool') }}</p>
+      } @else if (d.absent.length === 0 && !search.on()) {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="absences.week.none">{{ i18n.t('absences.week.none') }}</p>
+      }
+      <ul class="sk-dl-names">
+        @for (a of d.absent; track a.studentId) {
+          <li data-e2e="absences.week.absent">
+            <strong>{{ a.name }}</strong>&ngsp;<span class="sk-sm sk-muted">{{ a.className }}, {{ half(a) }}</span>
+          </li>
+        }
+      </ul>
+      @if (d.visits.length > 0) {
+        <h3 class="sk-label sk-m0">{{ i18n.t('absences.week.visits') }}</h3>
+        <ul class="sk-dl-names">
+          @for (v of d.visits; track v.id) {
+            <li data-e2e="absences.week.visit">
+              <strong>{{ v.name }}</strong>&ngsp;
+              <span class="sk-sm sk-muted">{{ visit(v) }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</div>

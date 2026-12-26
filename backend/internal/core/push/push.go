@@ -410,7 +410,11 @@ func (s *Service) send(ctx context.Context, job jobs.Job) error {
 	if err != nil {
 		return err
 	}
-	code, asked, err := s.call(ctx, at, sub, private, public, text, now)
+	urgency := "normal"
+	if notify.Urgent(entry.Kind) {
+		urgency = "high" // RFC 8030, section 5.3
+	}
+	code, asked, err := s.call(ctx, at, sub, private, public, text, urgency, now)
 	switch {
 	case errors.Is(err, errCall):
 		s.Log.Warn("push: a push service does not answer", "class", "push_service")
@@ -453,7 +457,7 @@ func Text(l i18n.Locale, kind, id string) ([]byte, error) {
 var errCall = errors.New("push: no answer")
 
 // call hands a push to the push service of the device and returns its answer, with how long it asks to be left alone.
-func (s *Service) call(ctx context.Context, at *url.URL, sub Subscription, private *ecdsa.PrivateKey, public, text []byte, now time.Time) (code int, asked time.Duration, err error) {
+func (s *Service) call(ctx context.Context, at *url.URL, sub Subscription, private *ecdsa.PrivateKey, public, text []byte, urgency string, now time.Time) (code int, asked time.Duration, err error) {
 	if !s.Allowed(at) {
 		return http.StatusGone, 0, nil // a service that is not on the list any more
 	}
@@ -466,7 +470,7 @@ func (s *Service) call(ctx context.Context, at *url.URL, sub Subscription, priva
 		return 0, 0, err
 	}
 	for name, value := range map[string]string{"Authorization": header, "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream",
-		"TTL": strconv.Itoa(int(keep / time.Second)), "Urgency": "normal"} {
+		"TTL": strconv.Itoa(int(keep / time.Second)), "Urgency": urgency} {
 		req.Header.Set(name, value)
 	}
 	res, err := s.client.Do(req)

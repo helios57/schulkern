@@ -61,6 +61,11 @@ import { afterText, seenText, toldText } from './missing-text';
         @if (seen(); as text) {
           <p class="sk-m0 sk-strong" data-e2e="missing.card.seen">{{ text }}</p>
         }
+        @if (c.takenBy) {
+          <p class="sk-m0" data-e2e="missing.card.taken">
+            {{ i18n.t('missing.taken', { name: c.takenBy, time: c.taken }) }}
+          </p>
+        }
         @if (c.nobodyReached) {
           <p class="sk-m0 sk-strong">{{ i18n.t('missing.unreached.call') }}</p>
         }

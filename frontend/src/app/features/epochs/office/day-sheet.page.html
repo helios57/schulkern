@@ -116,6 +116,29 @@
       @if (picked()?.fixed) {
         <p class="sk-sm sk-muted sk-m0" data-e2e="ds.fixed">{{ i18n.t('epochs.ds.fixed') }}</p>
       } @else {
+        <div class="sk-field">
+          <span class="sk-label" id="ds-sort">{{ i18n.t('epochs.mc.sort') }}</span>
+          <div class="sk-seg" role="group" aria-labelledby="ds-sort" data-e2e="ds.sort">
+            <button type="button" [attr.aria-pressed]="!byModule()" (click)="sortBy(false)" data-e2e="ds.sort.name">
+              {{ i18n.t('epochs.mc.byName') }}
+            </button>
+            <button type="button" [attr.aria-pressed]="byModule()" (click)="sortBy(true)" data-e2e="ds.sort.module">
+              {{ i18n.t('epochs.mc.byModule') }}
+            </button>
+          </div>
+        </div>
+      }
+      @if (picked()?.fixed) {
+        <!-- A fixed block has no list. -->
+      } @else if (byModule()) {
+        <sk-people-search [search]="search" />
+        <sk-module-checks
+          [date]="theDate()!"
+          [gridId]="data()?.gridId ?? gridId()"
+          [windowId]="picked()?.id ?? ''"
+          [search]="search"
+        />
+      } @else {
         @if (classes().length > 1) {
           <div class="sk-field sk-ex-select">
             <label class="sk-label" for="ds-class">{{ i18n.t('epochs.ds.class') }}</label>

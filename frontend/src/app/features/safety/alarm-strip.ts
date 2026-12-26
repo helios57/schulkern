@@ -28,6 +28,8 @@ import { AlarmDesk } from './alarm-desk';
 import { alarmDictionary } from './alarm.i18n';
 import { alarmText, sinceText } from './assembly-text';
 import { attendanceDictionary } from './attendance.i18n';
+import { RollDesk } from './roll-desk';
+import { RollApi } from './roll.api';
 
 /** Who counts at the assembly point (authz.ActionEvacuation). */
 const COUNTERS: readonly Role[] = [
@@ -46,7 +48,7 @@ const COUNTERS: readonly Role[] = [
 @Component({
   selector: 'sk-alarm-strip',
   imports: [CaseCard, CaseGroup, Icon, RouterLink],
-  providers: [AlarmApi, MissingApi],
+  providers: [AlarmApi, MissingApi, RollApi],
   template: `
     @if (ready()) {
       <div role="alert">
@@ -100,9 +102,9 @@ export class AlarmStrip {
     const byAlarm = new Map<string, MissingCase[]>();
     for (const c of this.open()) {
       if (c.asParent) continue;
-      const cases = byAlarm.get(c.evacuationId);
+      const cases = byAlarm.get(c.groupId);
       if (cases) cases.push(c);
-      else byAlarm.set(c.evacuationId, [c]);
+      else byAlarm.set(c.groupId, [c]);
     }
     return [...byAlarm]
       .map(([id, cases]) => ({ id, cases }))
@@ -161,6 +163,10 @@ export class AlarmStrip {
       );
     });
     if (!this.counts) return;
+    // What was ticked at the check-in without a network goes out from whatever page she is on.
+    const rolls = inject(RollDesk);
+    rolls.use(inject(RollApi));
+    inject(DestroyRef).onDestroy(() => rolls.use(undefined));
     const loads = newestOf();
     effect(() => {
       this.api.changes();

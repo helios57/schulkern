@@ -39,6 +39,7 @@
 
 - /api/v1/schulkern.absences.v1.AbsenceService/CancelAbsence  [roles GUARDIAN,SECRETARY,SCHOOL_ADMIN]: Withdraws an absence: the days from today on; the office, with an `override_reason`, all of it.
 - /api/v1/schulkern.absences.v1.AbsenceService/ChangeAbsence  [roles GUARDIAN,SECRETARY,SCHOOL_ADMIN]: Shortens an absence (the child is back from a half-day on) or corrects its category and note.
+- /api/v1/schulkern.absences.v1.AbsenceService/GetAbsenceWeek  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The week of a site and a level at a glance: for each day who is reported absent for which half-day, and the announced visits, for the teachers and the office.
 - /api/v1/schulkern.absences.v1.AbsenceService/GetFamilyAbsences  [read only; roles GUARDIAN]: The caller's children, the categories of the school and the children's absences of the running school year with the reports that wait or were declined, newest first.
 - /api/v1/schulkern.absences.v1.AbsenceService/ListAbsences  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The children who are reported absent on a day, by class and name, with category and note, for the teachers and the office.
 - /api/v1/schulkern.absences.v1.AbsenceService/PreviewAbsence  [read only; roles GUARDIAN]: What a report would mean, without saving it: the school days it counts for, what follows by itself, who is told.
@@ -497,10 +498,13 @@
 ### DaySheetService
 
 - /api/v1/schulkern.epochs.v1.DaySheetService/ClearNotThere  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Removes a mark: the row is deleted and nothing remains of it.
+- /api/v1/schulkern.epochs.v1.DaySheetService/FinishModule  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: *Fertig*: whoever is not ticked and not reported absent is missing.
 - /api/v1/schulkern.epochs.v1.DaySheetService/GetDaySheet  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The screen *Tagblatt*: the epochs of the school year, the epoch asked for (empty: the one that holds today, else the one being planned), the time grids when the school has more than one, the MODULE windows and fixed b...
 - /api/v1/schulkern.epochs.v1.DaySheetService/GetDaySheetPdf  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The day sheet as an A4 portrait PDF in the caller's language: one row per person, first the staff who teach a released offering that weekday (by last name), then every active student by class and name, one column per ...
+- /api/v1/schulkern.epochs.v1.DaySheetService/ListModuleCheckIns  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The modules of a date in the windows of a grid, each with its teachers and the number of its children, and for whoever checks in (the module's teachers and the office) or coaches a child who is there and who is missin...
 - /api/v1/schulkern.epochs.v1.DaySheetService/ListNotThere  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The marks of one date, by window and name, with who set each and when.
 - /api/v1/schulkern.epochs.v1.DaySheetService/SetNotThere  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Marks a student *nicht da* on a date in a time window (once per idempotency key; marking again changes nothing).
+- /api/v1/schulkern.epochs.v1.DaySheetService/TickModule  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Ticks a child of a module of today, or takes the tick back; a child who was missing is there, which her teachers and her coach learn.
 
 ### EnrolmentAdminService
 
@@ -826,14 +830,27 @@
 
 ### MissingCaseService
 
+- /api/v1/schulkern.safety.v1.MissingCaseService/AddMissingCall  [browser only]: Stores a call with its result.
 - /api/v1/schulkern.safety.v1.MissingCaseService/AnswerMissingCase  [browser only]: The answer of a guardian who was told: the child is with her, which closes the case unless the police is informed, or not.
-- /api/v1/schulkern.safety.v1.MissingCaseService/CloseMissingCase  [browser only]: *Gefunden*.
+- /api/v1/schulkern.safety.v1.MissingCaseService/CloseMissingCase  [browser only]: *Gefunden*, or for a case from the check-in that she is excused.
 - /api/v1/schulkern.safety.v1.MissingCaseService/GetMissingCase  [browser only]: A case, also a closed one.
 - /api/v1/schulkern.safety.v1.MissingCaseService/GetSafetySettings  [read only; roles SCHOOL_ADMIN]: Who is told of a child missing after an alarm.
 - /api/v1/schulkern.safety.v1.MissingCaseService/ListOpenCases  [browser only]: The open cases that concern the caller, the oldest first.
 - /api/v1/schulkern.safety.v1.MissingCaseService/SaveSafetySettings  [roles SCHOOL_ADMIN]: Saves it; one audit row.
 - /api/v1/schulkern.safety.v1.MissingCaseService/SetPoliceInformed  [browser only]: *Polizei informiert*, or *Polizei abgesagt*.
+- /api/v1/schulkern.safety.v1.MissingCaseService/TakeMissingCase  [browser only]: *Ich übernehme*: whoever calls.
 - /api/v1/schulkern.safety.v1.MissingCaseService/TellParents  [browser only]: *Eltern jetzt informieren*: the guardians with custody are alerted, once.
+
+### RollCallService
+
+- /api/v1/schulkern.safety.v1.RollCallService/ExportAttendanceOverview  [browser only]: The numbers of the school year per class as a CSV, without any name.
+- /api/v1/schulkern.safety.v1.RollCallService/FinishRollCall  [browser only]: *Fertig*.
+- /api/v1/schulkern.safety.v1.RollCallService/GetAttendanceOverview  [browser only]: How often each child was away or late in the school year, without a reason.
+- /api/v1/schulkern.safety.v1.RollCallService/GetRollCallChild  [browser only]: The small window on a name: whom to call and who may fetch the child, and with open_info the important information, which is logged.
+- /api/v1/schulkern.safety.v1.RollCallService/GetRollCallSettings  [read only; roles SCHOOL_ADMIN]: How the levels check in.
+- /api/v1/schulkern.safety.v1.RollCallService/GetRollCalls  [browser only]: The lists of a site for a half-day.
+- /api/v1/schulkern.safety.v1.RollCallService/MarkRollCall  [browser only]: Ticks, in any order and as often as they are sent.
+- /api/v1/schulkern.safety.v1.RollCallService/SaveRollCallSettings  [roles SCHOOL_ADMIN]: Saves it; one audit row, nobody is told.
 
 ### ScheduleService
 

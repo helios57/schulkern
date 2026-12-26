@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Präsenzkontrolle</title>
+<title>Check-in</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="./sk.css">
 </head>
@@ -52,16 +52,16 @@ a{color:inherit}
   <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">MH</span><span><strong>Miriam Hofer</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></span></div>
 </sc-if>
   <main class="sk-main">
-<header class="sk-pagehead"><div><div class="sk-over">Präsenzkontrolle · {{when}}</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">{{cls}}</h1><div class="sk-cluster"><span class="sk-chip sk-num">{{sum}}</span><sc-if value="{{sent}}" hint-placeholder-val="{{ true }}">
-<span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Abgeschickt 08:10</span>
+<header class="sk-pagehead"><div><div class="sk-over">Wer ist da · {{when}}</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">{{cls}}</h1><div class="sk-cluster"><span class="sk-chip sk-num">{{sum}}</span><sc-if value="{{sent}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Fertig um 08:10, {{who}}</span>
 </sc-if></div></div></header><sc-if value="{{asTeacher}}" hint-placeholder-val="{{ true }}">
-<nav class="sk-chiprow" aria-label="Bereich"><a class="sk-btn sk-btn--soft" href="#rollcall" aria-current="page">Präsenzkontrolle</a><a class="sk-btn sk-btn--ghost" href="Absences.dc.html">Absenzen</a><a class="sk-btn sk-btn--ghost" href="AttendanceOverview.dc.html">Übersicht</a><a class="sk-btn sk-btn--ghost" href="Excursion.dc.html">Ausflug</a><a class="sk-btn sk-btn--ghost" href="IncidentReport.dc.html">Unfall</a><a class="sk-btn sk-btn--ghost" href="Evacuation.dc.html">Evakuation</a></nav>
+<nav class="sk-chiprow" aria-label="Bereich"><a class="sk-btn sk-btn--soft" href="#rollcall" aria-current="page">Wer ist da</a><a class="sk-btn sk-btn--ghost" href="Absences.dc.html">Absenzen</a><a class="sk-btn sk-btn--ghost" href="AttendanceOverview.dc.html">Übersicht</a><a class="sk-btn sk-btn--ghost" href="Excursion.dc.html">Ausflug</a><a class="sk-btn sk-btn--ghost" href="IncidentReport.dc.html">Unfall</a><a class="sk-btn sk-btn--ghost" href="Evacuation.dc.html">Evakuation</a></nav>
 </sc-if><sc-if value="{{asMiriam}}" hint-placeholder-val="{{ true }}">
-<nav class="sk-chiprow" aria-label="Bereich"><a class="sk-btn sk-btn--soft" href="#rollcall" aria-current="page">Präsenzkontrolle</a><a class="sk-btn sk-btn--ghost" href="Absences.dc.html">Absenzen</a><a class="sk-btn sk-btn--ghost" href="AttendanceOverview.dc.html">Übersicht</a><a class="sk-btn sk-btn--ghost" href="Excursion.dc.html">Ausflug</a><a class="sk-btn sk-btn--ghost" href="IncidentReport.dc.html">Unfall</a><a class="sk-btn sk-btn--ghost" href="Evacuation.dc.html">Evakuation</a></nav>
+<nav class="sk-chiprow" aria-label="Bereich"><a class="sk-btn sk-btn--soft" href="#rollcall" aria-current="page">Wer ist da</a><a class="sk-btn sk-btn--ghost" href="Absences.dc.html">Absenzen</a><a class="sk-btn sk-btn--ghost" href="AttendanceOverview.dc.html">Übersicht</a><a class="sk-btn sk-btn--ghost" href="Excursion.dc.html">Ausflug</a><a class="sk-btn sk-btn--ghost" href="IncidentReport.dc.html">Unfall</a><a class="sk-btn sk-btn--ghost" href="Evacuation.dc.html">Evakuation</a></nav>
 </sc-if><a class="sk-btn sk-btn--danger" href="EmergencyCard.dc.html" style="min-height: 56px; align-self: flex-start; min-width: min(100%, 220px)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z"/></svg>Notfall</a><sc-if value="{{onErfassen}}" hint-placeholder-val="{{ true }}">
-<p class="sk-sm sk-muted" style="margin: 0">Alle gelten als da. Tippe nur an, wer fehlt.</p>
+<p class="sk-sm sk-muted" style="margin: 0">{{hint}} «e» heisst entschuldigt. Ein Tipp auf den Namen zeigt Telefonnummern, wichtige Infos und wer abholen darf.</p>
 </sc-if><sc-if value="{{onFristVorbei}}" hint-placeholder-val="{{ true }}">
-<section class="sk-card" role="status" style="display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--sk-danger); background: var(--sk-danger-soft)"><div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><h2 class="sk-h2" style="color: var(--sk-danger); overflow-wrap: anywhere">Präsenzkontrolle fehlt</h2><p style="margin: 4px 0 0">Sie war bis 08:30 fällig. Das Sekretariat wartet darauf. Eltern werden erst informiert, wenn du sie abschickst.</p></div></div></section>
+<section class="sk-card" role="status" style="display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--sk-danger); background: var(--sk-danger-soft)"><div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><h2 class="sk-h2" style="color: var(--sk-danger); overflow-wrap: anywhere">Noch nicht fertig, Frist war 08:30</h2><p style="margin: 4px 0 0">Das Team der Stufe und das Sekretariat sind erinnert, ab 08:35 auch die Schulleitung. Eltern erfahren davon nichts.</p></div></div></section>
 </sc-if><sc-if value="{{onOhneNetz}}" hint-placeholder-val="{{ true }}">
 <div class="sk-banner" role="status" style="align-items: center"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M5 10a10 10 0 0 1 4-2M19 10a10 10 0 0 0-6-2.900M8 14a6 6 0 0 1 3-1.500M16 14l-1-.700M12 18v.5"/></svg><div style="flex: 1; min-width: 0"><span class="sk-strong">Kein Netz.</span> Du kannst weiter erfassen. 1 Eintrag wird übertragen, sobald das Netz zurück ist.</div></div>
 <section class="sk-card" role="alert" style="display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--sk-danger); background: var(--sk-danger-soft)"><div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><h2 class="sk-h2" style="color: var(--sk-danger); overflow-wrap: anywhere">Der Alarm ist nicht hinausgegangen</h2><p style="margin: 4px 0 0">Alina Tanner fehlt. Niemand weiss es, bis du anrufst.</p></div></div><a class="sk-btn sk-btn--primary" href="tel:0440003399" aria-label="Dienstnummer anrufen, 044 000 33 99" style="min-height: 64px; font-size: var(--sk-fs-md); gap: 10px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg><span>Dienstnummer <span class="sk-num" style="white-space: nowrap">044 000 33 99</span></span></a></section>
@@ -96,12 +96,16 @@ a{color:inherit}
 </sc-if><sc-if value="{{onAbholverbot}}" hint-placeholder-val="{{ true }}">
 <section class="sk-card" role="note" style="display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--sk-danger); background: var(--sk-danger-soft)"><div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><h2 class="sk-h2" style="color: var(--sk-danger); overflow-wrap: anywhere">Lina Graf: Abholung durch Vater nicht berechtigt (KESB-Entscheid)</h2><p style="margin: 4px 0 0">Daniel Graf darf sie nicht abholen. Dokument KESB 2026-114.</p></div></div><p style="margin: 0">Lina bleibt hier, auch wenn niemand antwortet. Es gibt keine Ausnahme.</p><button type="button" class="sk-btn sk-btn--primary sk-btn--block" style="min-height: 64px; font-size: var(--sk-fs-md)">Schulleitung rufen</button><a class="sk-btn" href="tel:0790006162" aria-label="Anna Graf, Mutter anrufen, 079 000 61 62" style="min-height: 56px; font-size: var(--sk-fs-md); gap: 10px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg><span>Anna Graf, Mutter <span class="sk-num" style="white-space: nowrap">079 000 61 62</span></span></a><a class="sk-btn sk-btn--danger" href="tel:117" aria-label="Wenn er nicht geht: Polizei anrufen, 117" style="min-height: 64px; font-size: var(--sk-fs-md); gap: 10px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg><span>Wenn er nicht geht: Polizei <span class="sk-num">117</span></span></a></section>
 </sc-if><ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px"><sc-for list="{{kids}}" as="k" hint-placeholder-count="9">
-<li><button type="button" class="sk-row" aria-pressed="{{k.out}}" onClick="{{k.flip}}" style="min-height: 64px; padding: 8px 14px"><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block; font-size: var(--sk-fs-lg)">{{k.name}}</span><sc-if value="{{k.hasSub}}" hint-placeholder-val="{{ true }}">
-<span class="sk-sm" style="display: block">{{k.sub}}</span>
-</sc-if></span><sc-if value="{{k.here}}" hint-placeholder-val="{{ true }}">
-<span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Da</span>
-</sc-if><sc-if value="{{k.out}}" hint-placeholder-val="{{ true }}">
-<span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Fehlt</span>
+<li class="sk-row" style="min-height: 64px; padding: 8px 14px"><sc-if value="{{k.excused}}" hint-placeholder-val="{{ true }}">
+<span class="sk-strong" role="img" aria-label="entschuldigt" style="width: 44px; text-align: center; font-size: var(--sk-fs-lg)">e</span>
+</sc-if><sc-if value="{{k.box}}" hint-placeholder-val="{{ true }}">
+<button type="button" class="sk-btn sk-btn--icon" role="checkbox" aria-checked="{{k.here}}" aria-label="{{k.name}} ist da" onClick="{{k.flip}}"><sc-if value="{{k.here}}" hint-placeholder-val="{{ true }}">
+<svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>
+</sc-if></button>
+</sc-if><span style="flex: 1; min-width: 0"><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush sk-strong" onClick="{{goFenster}}" style="font-size: var(--sk-fs-lg)">{{k.name}}</button><sc-if value="{{k.hasSub}}" hint-placeholder-val="{{ true }}">
+<span class="sk-sm sk-muted" style="display: block">{{k.sub}}</span>
+</sc-if></span><sc-if value="{{k.out}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>fehlt</span>
 </sc-if><sc-if value="{{k.excused}}" hint-placeholder-val="{{ true }}">
 <span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Abgemeldet</span>
 </sc-if><sc-if value="{{k.late}}" hint-placeholder-val="{{ true }}">
@@ -112,15 +116,21 @@ a{color:inherit}
 <span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>2 Einträge</span>
 </sc-if><sc-if value="{{k.ban}}" hint-placeholder-val="{{ true }}">
 <span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>Abholverbot</span>
-</sc-if></button></li>
-</sc-for></ul><sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
-<div class="sk-pin-bottom"><button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{goAbgeschickt}}" style="min-height: 64px; font-size: var(--sk-fs-md)">{{sendLabel}}</button></div>
+</sc-if></li>
+</sc-for></ul><sc-if value="{{onFertig}}" hint-placeholder-val="{{ true }}">
+<section class="sk-sheet sk-vstack" aria-labelledby="rc-t-done" style="max-width: 640px"><h2 class="sk-h2" id="rc-t-done">1 Kind fehlt ohne Meldung:</h2><ul style="margin: 0"><li>Leo K.</li></ul><p style="margin: 0">Das Team der Stufe und die Schulleitung werden jetzt informiert. Die Eltern erfahren es erst, wenn jemand von ihnen auf «Eltern jetzt informieren» drückt.</p><div class="sk-actions"><button type="button" class="sk-btn" onClick="{{goAbhaken}}">Zurück</button><button type="button" class="sk-btn sk-btn--danger" onClick="{{goEltern}}">Fertig, sie fehlen</button></div></section>
+</sc-if><sc-if value="{{onEltern}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" role="alert" style="border: 2px solid var(--sk-danger); background: var(--sk-danger-soft); max-width: 640px"><h2 class="sk-h2">Leo Keller, 3./4. Klasse, fehlt: Die Eltern wissen es noch nicht</h2><p style="margin: 0">Seit 08:10, am Vormittag nicht angekommen. Informiert: Team der Stufe und Schulleitung.</p><div class="sk-actions"><button type="button" class="sk-btn sk-btn--danger">Eltern jetzt informieren</button><a class="sk-btn" href="MissingCase.dc.html">Fall öffnen</a></div></section>
+</sc-if><sc-if value="{{onFenster}}" hint-placeholder-val="{{ true }}">
+<section class="sk-sheet sk-vstack" role="dialog" aria-labelledby="rc-t-win" style="max-width: 480px"><div class="sk-cluster"><h2 class="sk-h2 sk-grow" id="rc-t-win">Leo Keller</h2><button type="button" class="sk-btn sk-btn--ghost" onClick="{{goAbhaken}}">Schliessen</button></div><p class="sk-sm sk-muted" style="margin: 0">3./4. Klasse</p><h3 class="sk-h3">Anrufen und abholen</h3><ul class="sk-list"><li style="flex-wrap: wrap"><span class="sk-list-main"><span class="sk-list-title">Mirjam Keller</span><span class="sk-list-meta">Mutter</span><span class="sk-chip sk-chip--ok" style="align-self: flex-start">darf abholen</span></span><a class="sk-btn sk-num" href="tel:+41790001122">+41 79 000 11 22</a></li><li style="flex-wrap: wrap"><span class="sk-list-main"><span class="sk-list-title">Ruth Keller</span><span class="sk-list-meta">Grossmutter</span></span><a class="sk-btn sk-num" href="tel:+41330004350">+41 33 000 43 50</a></li></ul><h3 class="sk-h3">Wichtige Infos</h3><button type="button" class="sk-btn" style="align-self: flex-start">Wichtige Infos zeigen</button><p class="sk-xs sk-muted" style="margin: 0">Schulkern hält fest, wer sie ansieht.</p><div class="sk-field" style="max-width: 200px"><label class="sk-label" for="rc-came">Kam um</label><input class="sk-input sk-num" id="rc-came" type="text" inputmode="numeric" placeholder="08:35"></div><button type="button" class="sk-btn" style="align-self: flex-start">Als da eintragen</button><a class="sk-btn" href="PersonDetail.dc.html" style="align-self: flex-start">Seite des Kindes</a></section>
+</sc-if><sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+<div class="sk-pin-bottom"><button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{send}}" style="min-height: 64px; font-size: var(--sk-fs-md)">{{sendLabel}}</button></div>
 </sc-if>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Erfassen","options":["Erfassen","Leo fehlt","Abgeschickt","Kind fehlt seither","Vermisst gemeldet","Kind fehlt: ohne Netz","Mittags nicht abgeholt","Nicht abgeholt: ohne Netz","Niemand im Büro","Verspätet","Verspätung erfasst","Frühe Abholung","Nicht auf der Liste","Abgeholt","Ohne Netz","Zwei Einträge","Frist vorbei","Abholverbot"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1160}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Erfassen","options":["Erfassen","Abhaken","Fertig: Leo fehlt","Eltern warten","Kind-Fenster","Leo fehlt","Abgeschickt","Kind fehlt seither","Vermisst gemeldet","Kind fehlt: ohne Netz","Mittags nicht abgeholt","Nicht abgeholt: ohne Netz","Niemand im Büro","Verspätet","Verspätung erfasst","Frühe Abholung","Nicht auf der Liste","Abgeholt","Ohne Netz","Zwei Einträge","Frist vorbei","Abholverbot"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1160}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { view: '' }; }
   renderVals() {
@@ -132,17 +142,20 @@ class Component extends DCLogic {
     const V = st.view;
     const is = (...v) => v.includes(V);
     const go = (v) => () => this.setState({ view: v });
-    const role = ({"Erfassen":"teacher","Leo fehlt":"teacher","Abgeschickt":"teacher","Niemand im Büro":"teacher","Kind fehlt seither":"teacher","Vermisst gemeldet":"teacher","Kind fehlt: ohne Netz":"teacher","Mittags nicht abgeholt":"miriam","Nicht abgeholt: ohne Netz":"miriam","Verspätet":"teacher","Verspätung erfasst":"teacher","Frühe Abholung":"teacher","Nicht auf der Liste":"teacher","Abgeholt":"teacher","Ohne Netz":"teacher","Zwei Einträge":"teacher","Frist vorbei":"teacher","Abholverbot":"miriam"})[V];
+    const role = ({"Abhaken":"teacher","Fertig: Leo fehlt":"teacher","Eltern warten":"teacher","Kind-Fenster":"teacher","Erfassen":"teacher","Leo fehlt":"teacher","Abgeschickt":"teacher","Niemand im Büro":"teacher","Kind fehlt seither":"teacher","Vermisst gemeldet":"teacher","Kind fehlt: ohne Netz":"teacher","Mittags nicht abgeholt":"miriam","Nicht abgeholt: ohne Netz":"miriam","Verspätet":"teacher","Verspätung erfasst":"teacher","Frühe Abholung":"teacher","Nicht auf der Liste":"teacher","Abgeholt":"teacher","Ohne Netz":"teacher","Zwei Einträge":"teacher","Frist vorbei":"teacher","Abholverbot":"miriam"})[V];
     const basis = is('Abholverbot', 'Mittags nicht abgeholt', 'Nicht abgeholt: ohne Netz');
     const names = basis ? ['Ben Aeschlimann', 'Lia Bachmann', 'Noel Christen', 'Mara Egli', 'Jan Fischer', 'Lina Graf', 'Zoe Hug', 'Nils Jost', 'Ida Kälin', 'Max Lauber', 'Ella Mathys'] : ['Leo Keller', 'Anna Nussbaum', 'Rafael Oberli', 'Lea Pfister', 'Samuel Rüegg', 'Nina Schär', 'Tobias Suter', 'Alina Tanner', 'Mael Wyss'];
-    const start = { 'Leo Keller': is('Leo fehlt', 'Abgeschickt', 'Niemand im Büro'), 'Samuel Rüegg': is('Verspätet'), 'Alina Tanner': is('Ohne Netz', 'Zwei Einträge') };
-    const open = is('Erfassen', 'Leo fehlt', 'Ohne Netz', 'Frist vorbei');
+    const start = { 'Leo Keller': is('Eltern warten', 'Leo fehlt', 'Abgeschickt', 'Niemand im Büro'), 'Samuel Rüegg': is('Verspätet'), 'Alina Tanner': is('Ohne Netz', 'Zwei Einträge') };
+    const ticks = is('Abhaken', 'Fertig: Leo fehlt', 'Kind-Fenster');
+    const open = is('Abhaken', 'Erfassen', 'Leo fehlt', 'Ohne Netz', 'Frist vorbei');
     const pickup = is('Frühe Abholung', 'Nicht auf der Liste', 'Abgeholt');
     const rows = names.map((n) => {
       const excused = n === 'Nina Schär' && !pickup, late = n === 'Samuel Rüegg' && V === 'Verspätung erfasst', left = n === 'Leo Keller' && V === 'Abgeholt';
       const out = (['Vermisst gemeldet', 'Kind fehlt: ohne Netz'].includes(V) && n === 'Lea Pfister') || !excused && !late && !left && (n in st.out ? st.out[n] : !!start[n]);
-      const sub = excused ? 'Vormittag' : left ? '11:02, Ruth Keller' : n === 'Leo Keller' && is('Frühe Abholung') ? 'wird um 11:00 abgeholt' : out ? 'nicht abgemeldet' : '';
-      return { name: n, excused: excused, late: late, lateAt: 'Verspätet, 08:35', left: left, out: out, here: !excused && !late && !left && !out, ban: n === 'Lina Graf' && V === 'Abholverbot', two: n === 'Alina Tanner' && V === 'Zwei Einträge', sub: sub, hasSub: !!sub, flip: () => this.setState(open ? { out: { ...st.out, [n]: !out } } : V === 'Abgeschickt' && out ? { view: 'Verspätet' } : {}) };
+      const later = V === 'Abhaken' && ['Tobias Suter', 'Alina Tanner', 'Mael Wyss'].includes(n) && !(n in st.out);
+      const none = ticks && (later || n === 'Leo Keller' && !(n in st.out));
+      const sub = excused ? 'entschuldigt' : left ? '11:02, Ruth Keller' : n === 'Leo Keller' && is('Frühe Abholung') ? 'wird um 11:00 abgeholt' : out ? (V === 'Eltern warten' ? 'Die Eltern wissen es noch nicht.' : 'Lukas Meier, 08:10') : ticks && !later && n !== 'Leo Keller' && !excused ? (n === 'Lea Pfister' ? 'Claudia Schmid, 08:09' : 'Lukas Meier, 08:10') : '';
+      return { name: n, excused: excused, late: late, lateAt: 'Verspätet, 08:35', left: left, out: out, here: !excused && !left && !out && !none, box: !excused && !left, ban: n === 'Lina Graf' && V === 'Abholverbot', two: n === 'Alina Tanner' && V === 'Zwei Einträge', sub: sub, hasSub: !!sub, flip: () => this.setState(open ? { out: { ...st.out, [n]: !out } } : V === 'Abgeschickt' && out ? { view: 'Verspätet' } : {}) };
     });
     const miss = rows.filter((r) => r.out).length;
     return {
@@ -166,10 +179,10 @@ class Component extends DCLogic {
       onAbholverbot: is("Abholverbot"),
       asTeacher: role === 'teacher',
       asMiriam: role === 'miriam',
-      cls: basis ? 'Basisstufe' : '3./4. Klasse', when: pickup ? 'Dienstag, 17.11.2026' : 'Mittwoch, 18.11.2026, Vormittag',
-      sum: rows.filter((r) => r.here || r.late).length + ' da · ' + miss + (miss === 1 ? ' fehlt' : ' fehlen') + ' · ' + rows.filter((r) => r.excused).length + ' abgemeldet',
-      sent: is('Kind fehlt: ohne Netz', 'Mittags nicht abgeholt', 'Nicht abgeholt: ohne Netz', 'Kind fehlt seither', 'Vermisst gemeldet', 'Abgeschickt', 'Niemand im Büro', 'Verspätet', 'Verspätung erfasst', 'Zwei Einträge'), open: open, kids: rows,
-      sendLabel: miss ? 'Abschicken: ' + (miss === 1 ? '1 Kind fehlt' : miss + ' Kinder fehlen') : 'Abschicken: alle da'
+      cls: basis ? 'Unterstufe' : 'Mittelstufe', when: pickup ? 'Dienstag, 17.11.2026' : 'Mittwoch, 18.11.2026, Vormittag',
+      sum: rows.filter((r) => r.here || r.late).length + ' da · ' + miss + (miss === 1 ? ' fehlt' : ' fehlen') + ' · ' + rows.filter((r) => r.excused).length + ' entschuldigt',
+      sent: is('Kind fehlt: ohne Netz', 'Mittags nicht abgeholt', 'Nicht abgeholt: ohne Netz', 'Kind fehlt seither', 'Vermisst gemeldet', 'Abgeschickt', 'Niemand im Büro', 'Verspätet', 'Verspätung erfasst', 'Zwei Einträge'), open: open, kids: rows, who: basis ? 'Miriam Hofer' : 'Lukas Meier', hint: ticks ? 'Hake ab, wer da ist.' : 'Alle gelten als da. Tippe nur an, wer fehlt.', onFertig: is('Fertig: Leo fehlt'), onEltern: is('Eltern warten'), onFenster: is('Kind-Fenster'), goAbhaken: go('Abhaken'), goEltern: go('Eltern warten'), goFenster: go('Kind-Fenster'), send: go(ticks ? 'Fertig: Leo fehlt' : 'Abgeschickt'),
+      sendLabel: 'Fertig'
     };
   }
 }

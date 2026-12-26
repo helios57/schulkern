@@ -47,8 +47,8 @@ func TestPartsOn_theMidday(t *testing.T) {
 		h.SetAttends(func(context.Context, presence.Querier, []string, time.Time, time.Time) (func(string, time.Time) presence.Halves, error) {
 			return func(string, time.Time) presence.Halves { return c.attend }, nil
 		})
-		h.SetMiddays(func(context.Context, presence.Querier, time.Time, []string) (func(string) bool, error) {
-			return func(string) bool { return c.midday }, nil
+		h.SetMiddays(func(context.Context, presence.Querier, time.Time, []string) (func(string) (bool, bool), error) {
+			return func(string) (bool, bool) { return c.midday, true }, nil
 		})
 		got, err := h.PartsOn(ctx, pool, monday, []string{leo})
 		if err != nil {
@@ -140,11 +140,25 @@ func TestMiddaysByWeek(t *testing.T) {
 			t.Errorf("%s: %+v, %v", day.Format(time.DateOnly), got, err)
 		}
 	}
+	// Whoever has no week is there, but nothing says that she stays over noon.
+	monday := date(2027, 1, 11)
+	if got, err := h.KnownAtNoon(ctx, pool, monday, []string{leo, mael}); err != nil || !got[leo] || got[mael] {
+		t.Errorf("who stays over noon: %v, %v", got, err)
+	}
+	h.SetLunch(func(context.Context, presence.Querier, time.Time, []string) (map[string]bool, error) {
+		return map[string]bool{mael: true}, nil
+	})
+	if got, err := h.KnownAtNoon(ctx, pool, date(2027, 1, 12), []string{leo, mael}); err != nil || got[leo] || !got[mael] {
+		t.Errorf("who eats at the school: %v, %v", got, err)
+	}
 	broken := &halfdays.Hooks{}
 	broken.SetPresence(added{errors.New("no database")})
 	h.SetMiddays(presence.MiddaysByWeek(broken))
 	if _, err := h.PartsOn(ctx, pool, date(2027, 1, 11), []string{leo}); err == nil {
 		t.Error("the middays cannot be read, and nobody says so")
+	}
+	if _, err := h.KnownAtNoon(ctx, pool, monday, []string{leo}); err == nil {
+		t.Error("nobody says that the noon cannot be read")
 	}
 	gone, cancel := context.WithCancel(ctx)
 	cancel()

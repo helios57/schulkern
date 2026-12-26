@@ -335,12 +335,17 @@ func counter(ctx context.Context, action authz.Action) (session.Principal, error
 	return p, err
 }
 
+// keptFrom are the children whom a pickup restriction keeps from the caller, of a read and of a command.
+func keptFrom(ctx context.Context) []string {
+	if again, ok := people.Again(ctx); ok {
+		return people.LeftOut(again)
+	}
+	return people.LeftOut(ctx)
+}
+
 // withoutNumbers reports whether the reader sees not everybody of a site (REQ-CUST-SAFE-012), for a read and for a command.
 func withoutNumbers(ctx context.Context, tx pgx.Tx, now time.Time, siteID string) (bool, error) {
-	kept := people.LeftOut(ctx)
-	if again, ok := people.Again(ctx); ok {
-		kept = people.LeftOut(again)
-	}
+	kept := keptFrom(ctx)
 	if len(kept) == 0 {
 		return false, nil
 	}
@@ -352,10 +357,7 @@ func withoutNumbers(ctx context.Context, tx pgx.Tx, now time.Time, siteID string
 // without returns the list without the children whom a pickup restriction keeps from the reader: her answers know nothing of them. They are on the list of a
 // site whose numbers she reads when they are there for a day only.
 func without(ctx context.Context, list []*somebody) []*somebody {
-	kept := people.LeftOut(ctx)
-	if again, ok := people.Again(ctx); ok {
-		kept = people.LeftOut(again)
-	}
+	kept := keptFrom(ctx)
 	if len(kept) == 0 {
 		return list
 	}

@@ -8,6 +8,7 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../google/protobuf/timestamp";
 import { LocalDate } from "../../common/v1/types";
+import { ListHead, ListScope } from "../../core/v1/lists";
 import { Role, roleFromJSON, roleToJSON } from "../../core/v1/session";
 
 export const protobufPackage = "schulkern.absences.v1";
@@ -421,6 +422,72 @@ export interface ListAbsencesResponse {
   classes: AbsenceClass[];
   /** The day is no school day. */
   noSchool: boolean;
+}
+
+/** Asks for a week. */
+export interface GetAbsenceWeekRequest {
+  /** The Monday; none for the week of today, on a weekend the next one. */
+  monday:
+    | LocalDate
+    | undefined;
+  /** The site and the level; none for the kept choice. */
+  place: ListScope | undefined;
+}
+
+/** A child who is reported absent on a day. */
+export interface WeekAbsent {
+  /** The student (UUID). */
+  studentId: string;
+  /** First and last name. */
+  name: string;
+  /** Her class. */
+  className: string;
+  /** Absent in the morning. */
+  morning: boolean;
+  /** Absent in the afternoon. */
+  afternoon: boolean;
+}
+
+/** An announced visit. */
+export interface WeekVisit {
+  /** The visit (UUID). */
+  id: string;
+  /** First and last name of the visitor. */
+  name: string;
+  /** What it is about; may be empty. */
+  remark: string;
+  /** From when, "HH:MM". */
+  from: string;
+  /** Until when, "HH:MM". */
+  until: string;
+}
+
+/** A day of the week. */
+export interface AbsenceWeekDay {
+  /** The day. */
+  day:
+    | LocalDate
+    | undefined;
+  /** No lessons are held. */
+  noSchool: boolean;
+  /** Who is reported absent, by first name. */
+  absent: WeekAbsent[];
+  /** The visits; none of a day that is over, because a visit is deleted with its day. */
+  visits: WeekVisit[];
+}
+
+/** The week. */
+export interface GetAbsenceWeekResponse {
+  /** The Monday. */
+  monday:
+    | LocalDate
+    | undefined;
+  /** The sites and levels to choose from, and what is chosen. */
+  head:
+    | ListHead
+    | undefined;
+  /** Monday to Friday. */
+  days: AbsenceWeekDay[];
 }
 
 /** A report as a request keeps it (override_requests.payload; core never reads it). */
@@ -3092,6 +3159,593 @@ export const ListAbsencesResponse: MessageFns<ListAbsencesResponse> = {
   },
 };
 
+function createBaseGetAbsenceWeekRequest(): GetAbsenceWeekRequest {
+  return { monday: undefined, place: undefined };
+}
+
+export const GetAbsenceWeekRequest: MessageFns<GetAbsenceWeekRequest> = {
+  encode(message: GetAbsenceWeekRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.monday !== undefined) {
+      LocalDate.encode(message.monday, writer.uint32(10).fork()).join();
+    }
+    if (message.place !== undefined) {
+      ListScope.encode(message.place, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetAbsenceWeekRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetAbsenceWeekRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.monday = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.place = ListScope.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetAbsenceWeekRequest {
+    return {
+      monday: isSet(object.monday) ? LocalDate.fromJSON(object.monday) : undefined,
+      place: isSet(object.place) ? ListScope.fromJSON(object.place) : undefined,
+    };
+  },
+
+  toJSON(message: GetAbsenceWeekRequest): unknown {
+    const obj: any = {};
+    if (message.monday !== undefined) {
+      obj.monday = LocalDate.toJSON(message.monday);
+    }
+    if (message.place !== undefined) {
+      obj.place = ListScope.toJSON(message.place);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetAbsenceWeekRequest>): GetAbsenceWeekRequest {
+    return GetAbsenceWeekRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetAbsenceWeekRequest>): GetAbsenceWeekRequest {
+    const message = createBaseGetAbsenceWeekRequest();
+    message.monday = (object.monday !== undefined && object.monday !== null)
+      ? LocalDate.fromPartial(object.monday)
+      : undefined;
+    message.place = (object.place !== undefined && object.place !== null)
+      ? ListScope.fromPartial(object.place)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseWeekAbsent(): WeekAbsent {
+  return { studentId: "", name: "", className: "", morning: false, afternoon: false };
+}
+
+export const WeekAbsent: MessageFns<WeekAbsent> = {
+  encode(message: WeekAbsent, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.className !== "") {
+      writer.uint32(26).string(message.className);
+    }
+    if (message.morning !== false) {
+      writer.uint32(32).bool(message.morning);
+    }
+    if (message.afternoon !== false) {
+      writer.uint32(40).bool(message.afternoon);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): WeekAbsent {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseWeekAbsent();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.className = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.morning = reader.bool();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.afternoon = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): WeekAbsent {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      className: isSet(object.className)
+        ? globalThis.String(object.className)
+        : isSet(object.class_name)
+        ? globalThis.String(object.class_name)
+        : "",
+      morning: isSet(object.morning) ? globalThis.Boolean(object.morning) : false,
+      afternoon: isSet(object.afternoon) ? globalThis.Boolean(object.afternoon) : false,
+    };
+  },
+
+  toJSON(message: WeekAbsent): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.className !== "") {
+      obj.className = message.className;
+    }
+    if (message.morning !== false) {
+      obj.morning = message.morning;
+    }
+    if (message.afternoon !== false) {
+      obj.afternoon = message.afternoon;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<WeekAbsent>): WeekAbsent {
+    return WeekAbsent.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<WeekAbsent>): WeekAbsent {
+    const message = createBaseWeekAbsent();
+    message.studentId = object.studentId ?? "";
+    message.name = object.name ?? "";
+    message.className = object.className ?? "";
+    message.morning = object.morning ?? false;
+    message.afternoon = object.afternoon ?? false;
+    return message;
+  },
+};
+
+function createBaseWeekVisit(): WeekVisit {
+  return { id: "", name: "", remark: "", from: "", until: "" };
+}
+
+export const WeekVisit: MessageFns<WeekVisit> = {
+  encode(message: WeekVisit, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.remark !== "") {
+      writer.uint32(26).string(message.remark);
+    }
+    if (message.from !== "") {
+      writer.uint32(34).string(message.from);
+    }
+    if (message.until !== "") {
+      writer.uint32(42).string(message.until);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): WeekVisit {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseWeekVisit();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.remark = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.from = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.until = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): WeekVisit {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      remark: isSet(object.remark) ? globalThis.String(object.remark) : "",
+      from: isSet(object.from) ? globalThis.String(object.from) : "",
+      until: isSet(object.until) ? globalThis.String(object.until) : "",
+    };
+  },
+
+  toJSON(message: WeekVisit): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.remark !== "") {
+      obj.remark = message.remark;
+    }
+    if (message.from !== "") {
+      obj.from = message.from;
+    }
+    if (message.until !== "") {
+      obj.until = message.until;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<WeekVisit>): WeekVisit {
+    return WeekVisit.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<WeekVisit>): WeekVisit {
+    const message = createBaseWeekVisit();
+    message.id = object.id ?? "";
+    message.name = object.name ?? "";
+    message.remark = object.remark ?? "";
+    message.from = object.from ?? "";
+    message.until = object.until ?? "";
+    return message;
+  },
+};
+
+function createBaseAbsenceWeekDay(): AbsenceWeekDay {
+  return { day: undefined, noSchool: false, absent: [], visits: [] };
+}
+
+export const AbsenceWeekDay: MessageFns<AbsenceWeekDay> = {
+  encode(message: AbsenceWeekDay, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.day !== undefined) {
+      LocalDate.encode(message.day, writer.uint32(10).fork()).join();
+    }
+    if (message.noSchool !== false) {
+      writer.uint32(16).bool(message.noSchool);
+    }
+    for (const v of message.absent) {
+      WeekAbsent.encode(v!, writer.uint32(26).fork()).join();
+    }
+    for (const v of message.visits) {
+      WeekVisit.encode(v!, writer.uint32(34).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): AbsenceWeekDay {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseAbsenceWeekDay();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.day = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.noSchool = reader.bool();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.absent.push(WeekAbsent.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.visits.push(WeekVisit.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): AbsenceWeekDay {
+    return {
+      day: isSet(object.day) ? LocalDate.fromJSON(object.day) : undefined,
+      noSchool: isSet(object.noSchool)
+        ? globalThis.Boolean(object.noSchool)
+        : isSet(object.no_school)
+        ? globalThis.Boolean(object.no_school)
+        : false,
+      absent: globalThis.Array.isArray(object?.absent) ? object.absent.map((e: any) => WeekAbsent.fromJSON(e)) : [],
+      visits: globalThis.Array.isArray(object?.visits) ? object.visits.map((e: any) => WeekVisit.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: AbsenceWeekDay): unknown {
+    const obj: any = {};
+    if (message.day !== undefined) {
+      obj.day = LocalDate.toJSON(message.day);
+    }
+    if (message.noSchool !== false) {
+      obj.noSchool = message.noSchool;
+    }
+    if (message.absent?.length) {
+      obj.absent = message.absent.map((e) => WeekAbsent.toJSON(e));
+    }
+    if (message.visits?.length) {
+      obj.visits = message.visits.map((e) => WeekVisit.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<AbsenceWeekDay>): AbsenceWeekDay {
+    return AbsenceWeekDay.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<AbsenceWeekDay>): AbsenceWeekDay {
+    const message = createBaseAbsenceWeekDay();
+    message.day = (object.day !== undefined && object.day !== null) ? LocalDate.fromPartial(object.day) : undefined;
+    message.noSchool = object.noSchool ?? false;
+    message.absent = object.absent?.map((e) => WeekAbsent.fromPartial(e)) || [];
+    message.visits = object.visits?.map((e) => WeekVisit.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseGetAbsenceWeekResponse(): GetAbsenceWeekResponse {
+  return { monday: undefined, head: undefined, days: [] };
+}
+
+export const GetAbsenceWeekResponse: MessageFns<GetAbsenceWeekResponse> = {
+  encode(message: GetAbsenceWeekResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.monday !== undefined) {
+      LocalDate.encode(message.monday, writer.uint32(10).fork()).join();
+    }
+    if (message.head !== undefined) {
+      ListHead.encode(message.head, writer.uint32(18).fork()).join();
+    }
+    for (const v of message.days) {
+      AbsenceWeekDay.encode(v!, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetAbsenceWeekResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetAbsenceWeekResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.monday = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.head = ListHead.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.days.push(AbsenceWeekDay.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetAbsenceWeekResponse {
+    return {
+      monday: isSet(object.monday) ? LocalDate.fromJSON(object.monday) : undefined,
+      head: isSet(object.head) ? ListHead.fromJSON(object.head) : undefined,
+      days: globalThis.Array.isArray(object?.days) ? object.days.map((e: any) => AbsenceWeekDay.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: GetAbsenceWeekResponse): unknown {
+    const obj: any = {};
+    if (message.monday !== undefined) {
+      obj.monday = LocalDate.toJSON(message.monday);
+    }
+    if (message.head !== undefined) {
+      obj.head = ListHead.toJSON(message.head);
+    }
+    if (message.days?.length) {
+      obj.days = message.days.map((e) => AbsenceWeekDay.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetAbsenceWeekResponse>): GetAbsenceWeekResponse {
+    return GetAbsenceWeekResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetAbsenceWeekResponse>): GetAbsenceWeekResponse {
+    const message = createBaseGetAbsenceWeekResponse();
+    message.monday = (object.monday !== undefined && object.monday !== null)
+      ? LocalDate.fromPartial(object.monday)
+      : undefined;
+    message.head = (object.head !== undefined && object.head !== null) ? ListHead.fromPartial(object.head) : undefined;
+    message.days = object.days?.map((e) => AbsenceWeekDay.fromPartial(e)) || [];
+    return message;
+  },
+};
+
 function createBaseStoredReport(): StoredReport {
   return { days: undefined, categoryId: "", note: "", wasAbsenceId: "" };
 }
@@ -3392,6 +4046,19 @@ export const AbsenceServiceDefinition = {
       requestType: ListAbsencesRequest as typeof ListAbsencesRequest,
       requestStream: false,
       responseType: ListAbsencesResponse as typeof ListAbsencesResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The week of a site and a level at a glance (REQ-CUST-SAFE-017): for each day who is reported absent for which half-day, and the announced visits, for the
+     * teachers and the office. Without a place the caller's kept choice, else her own site and level. INVALID_ARGUMENT "monday", "site_id", "level_id";
+     * PERMISSION_DENIED for everyone else.
+     */
+    getAbsenceWeek: {
+      name: "GetAbsenceWeek",
+      requestType: GetAbsenceWeekRequest as typeof GetAbsenceWeekRequest,
+      requestStream: false,
+      responseType: GetAbsenceWeekResponse as typeof GetAbsenceWeekResponse,
       responseStream: false,
       options: {},
     },

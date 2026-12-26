@@ -106,5 +106,18 @@
   "error.preview": "Les jours d'école n'ont pas pu être vérifiés.",
   "error.entry": "Non envoyé : vérifie les indications signalées.",
   "error.save": "Cela n'a pas fonctionné. Réessaie.",
-  "error.load": "Les absences n'ont pas pu être chargées."
+  "error.load": "Les absences n'ont pas pu être chargées.",
+  "toWeek": "Aperçu de la semaine",
+  "toDay": "Vue du jour",
+  "week.heading": "Absences de la semaine",
+  "week.before": "Une semaine en arrière",
+  "week.after": "Une semaine en avant",
+  "week.now": "Cette semaine",
+  "week.today": "Aujourd'hui",
+  "week.none": "Aucune absence annoncée",
+  "week.visits": "Visites",
+  "week.day": "toute la journée",
+  "week.am": "matin",
+  "week.pm": "après-midi",
+  "week.notKept": "Le choix ne vaut que sur cette page, il n'a pas pu être enregistré."
 }

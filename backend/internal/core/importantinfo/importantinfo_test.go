@@ -7,10 +7,12 @@ import (
 	"log/slog"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/accesslog"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/consent"
 	"github.com/helios57/schulkern/backend/internal/core/importantinfo"
 	"github.com/helios57/schulkern/backend/internal/crypto"
@@ -142,5 +144,47 @@ func TestImportantInfo_failures(t *testing.T) {
 		if !errors.Is(err, pgx.ErrTxClosed) || strings.Contains(err.Error(), id) {
 			t.Errorf("call %d: %v", i+1, err)
 		}
+	}
+}
+
+// Who of the staff reads the text (PROFILES §3): the office, the coach, and her deputy during her days; nobody about her own child, and no other teacher.
+func TestStaffReads(t *testing.T) {
+	t.Parallel()
+	ctx, pool, now := context.Background(), testfx.NewPool(t), testfx.FixtureStart()
+	var leo, coach, other, mirjam string
+	if err := pool.QueryRow(ctx, `SELECT s.student_id::text, coalesce(e.coach_user_id, c.class_teacher_user_id)::text, (SELECT user_id::text FROM users WHERE last_name = 'Lang'), (SELECT user_id::text FROM users WHERE first_name = 'Mirjam')
+		FROM students s JOIN student_enrollments e USING (student_id) JOIN classes c USING (class_id) WHERE s.first_name = 'Leo' AND s.last_name = 'Keller' AND e.active_period @> '2027-01-11'::date`).Scan(&leo, &coach, &other, &mirjam); err != nil {
+		t.Fatal(err)
+	}
+	const nobody = "00000000-0000-7000-8000-000000000001"
+	for _, c := range []struct {
+		name, user, student string
+		roles, want         authz.Role
+	}{
+		{"her coach", coach, leo, authz.RoleTeacher, authz.RoleTeacher},
+		{"another teacher", other, leo, authz.RoleTeacher, 0},
+		{"the care staff", nobody, leo, authz.RoleCareStaff, 0},
+		{"the secretary", nobody, leo, authz.RoleSecretary | authz.RoleTeacher, authz.RoleSecretary},
+		{"the school admin", nobody, leo, authz.RoleSchoolAdmin, authz.RoleSchoolAdmin},
+		{"her mother in the office", mirjam, leo, authz.RoleSchoolAdmin | authz.RoleGuardian, 0},
+		{"the office about nobody", nobody, nobody, authz.RoleSchoolAdmin, 0},
+		{"a teacher about nobody", coach, nobody, authz.RoleTeacher, 0},
+	} {
+		if got, err := importantinfo.StaffReads(ctx, pool, now, c.user, c.roles, c.student); err != nil || got != c.want {
+			t.Errorf("%s: %v, %v, want %v", c.name, got.Names(), err, c.want.Names())
+		}
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO coach_deputies (coach_user_id, deputy_user_id, period, set_by, set_at) VALUES ($1::uuid, $2::uuid, '[2027-01-11,2027-01-12)', $1::uuid, '2027-01-10')`, coach, other); err != nil {
+		t.Fatal(err)
+	}
+	for at, want := range map[time.Time]authz.Role{now: authz.RoleTeacher, now.AddDate(0, 0, 1): 0} {
+		if got, err := importantinfo.StaffReads(ctx, pool, at, other, authz.RoleTeacher, leo); err != nil || got != want {
+			t.Errorf("her deputy on %s: %v, %v, want %v", at.Format(time.DateOnly), got.Names(), err, want.Names())
+		}
+	}
+	gone, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err := importantinfo.StaffReads(gone, pool, now, coach, authz.RoleTeacher, leo); err == nil {
+		t.Error("an answer without a database")
 	}
 }

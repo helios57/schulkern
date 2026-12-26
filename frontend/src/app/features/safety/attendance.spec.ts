@@ -19,6 +19,7 @@ import { AlarmApi } from './alarm.api';
 import { AttendanceApi } from './attendance.api';
 import { attendanceDictionary } from './attendance.i18n';
 import { AttendancePage } from './attendance.page';
+import { RollApi } from './roll.api';
 import { dayText, folderWeek, noteText, peopleText, splitText, titleOf } from './attendance-text';
 
 const person = (name: string, more: Partial<AttendancePerson> = {}) =>
@@ -121,6 +122,10 @@ describe('AttendancePage', () => {
         provideRouter([]),
         { provide: NG_GO_RPC_CLIENT, useValue: { connectionState$: NEVER } },
         { provide: AttendanceApi, useValue: api },
+        {
+          provide: RollApi,
+          useValue: { changes: signal(0), connected: signal(true), lists: () => Promise.reject(new Error('gone')) },
+        },
         { provide: AlarmApi, useValue: { connected: signal(true), lists: () => Promise.reject(new Error('gone')) } },
         {
           provide: SessionStore,

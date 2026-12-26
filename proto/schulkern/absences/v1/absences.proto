@@ -7,6 +7,7 @@ package schulkern.absences.v1;
 
 import "google/protobuf/timestamp.proto";
 import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/lists.proto";
 import "schulkern/core/v1/session.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/absences/v1;absencesv1";
@@ -45,6 +46,10 @@ service AbsenceService {
   // The children who are reported absent on a day, by class and name, with category and note, for the teachers and the office. About her own
   // child the caller reads what she reads as a guardian: why only in her own report, and nothing without custody. Reading tells nobody. INVALID_ARGUMENT "day", "class_id"; PERMISSION_DENIED for everyone else.
   rpc ListAbsences(ListAbsencesRequest) returns (ListAbsencesResponse);
+  // The week of a site and a level at a glance (REQ-CUST-SAFE-017): for each day who is reported absent for which half-day, and the announced visits, for the
+  // teachers and the office. Without a place the caller's kept choice, else her own site and level. INVALID_ARGUMENT "monday", "site_id", "level_id";
+  // PERMISSION_DENIED for everyone else.
+  rpc GetAbsenceWeek(GetAbsenceWeekRequest) returns (GetAbsenceWeekResponse);
 }
 
 // The part of the day an absence takes.
@@ -325,6 +330,64 @@ message ListAbsencesResponse {
   repeated AbsenceClass classes = 3;
   // The day is no school day.
   bool no_school = 4;
+}
+
+// Asks for a week.
+message GetAbsenceWeekRequest {
+  // The Monday; none for the week of today, on a weekend the next one.
+  schulkern.common.v1.LocalDate monday = 1;
+  // The site and the level; none for the kept choice.
+  schulkern.core.v1.ListScope place = 2;
+}
+
+// A child who is reported absent on a day.
+message WeekAbsent {
+  // The student (UUID).
+  string student_id = 1;
+  // First and last name.
+  string name = 2;
+  // Her class.
+  string class_name = 3;
+  // Absent in the morning.
+  bool morning = 4;
+  // Absent in the afternoon.
+  bool afternoon = 5;
+}
+
+// An announced visit.
+message WeekVisit {
+  // The visit (UUID).
+  string id = 1;
+  // First and last name of the visitor.
+  string name = 2;
+  // What it is about; may be empty.
+  string remark = 3;
+  // From when, "HH:MM".
+  string from = 4;
+  // Until when, "HH:MM".
+  string until = 5;
+}
+
+// A day of the week.
+message AbsenceWeekDay {
+  // The day.
+  schulkern.common.v1.LocalDate day = 1;
+  // No lessons are held.
+  bool no_school = 2;
+  // Who is reported absent, by first name.
+  repeated WeekAbsent absent = 3;
+  // The visits; none of a day that is over, because a visit is deleted with its day.
+  repeated WeekVisit visits = 4;
+}
+
+// The week.
+message GetAbsenceWeekResponse {
+  // The Monday.
+  schulkern.common.v1.LocalDate monday = 1;
+  // The sites and levels to choose from, and what is chosen.
+  schulkern.core.v1.ListHead head = 2;
+  // Monday to Friday.
+  repeated AbsenceWeekDay days = 3;
 }
 
 // A report as a request keeps it (override_requests.payload; core never reads it).

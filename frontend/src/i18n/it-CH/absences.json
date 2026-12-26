@@ -106,5 +106,18 @@
   "error.preview": "Non è stato possibile verificare i giorni di scuola.",
   "error.entry": "Non inviato: controlla le indicazioni segnalate.",
   "error.save": "Non ha funzionato. Riprova.",
-  "error.load": "Non è stato possibile caricare le assenze."
+  "error.load": "Non è stato possibile caricare le assenze.",
+  "toWeek": "Panoramica della settimana",
+  "toDay": "Vista del giorno",
+  "week.heading": "Assenze della settimana",
+  "week.before": "Una settimana indietro",
+  "week.after": "Una settimana avanti",
+  "week.now": "Questa settimana",
+  "week.today": "Oggi",
+  "week.none": "Nessuna assenza annunciata",
+  "week.visits": "Visite",
+  "week.day": "tutto il giorno",
+  "week.am": "mattina",
+  "week.pm": "pomeriggio",
+  "week.notKept": "La scelta vale solo su questa pagina, non è stato possibile salvarla."
 }

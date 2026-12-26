@@ -39,6 +39,7 @@ const (
 // school is the fixture school with two sites on Tuesday 12 January 2027, 14:00: the 5./6. Klasse and the OS at Lernwil, the others at Spielhausen;
 // Claudia Schmid and Petra Lang are planned at Lernwil, and nobody at Spielhausen.
 type school struct {
+	presence             *presence.Hooks // of the check-in
 	t                    *testing.T
 	pool                 *pgxpool.Pool
 	clock                *clocktest.FakeClock

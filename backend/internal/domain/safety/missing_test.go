@@ -18,6 +18,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/presence"
 	"github.com/helios57/schulkern/backend/internal/domain/safety"
 	safetyv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/safety/v1"
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -39,7 +40,9 @@ type lost struct {
 }
 
 func (s *school) cases() *safety.Missing {
-	return safety.NewMissing(command.Runner{Feature: safety.Name, Pool: s.pool, Clock: s.clock, Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	p := &presence.Hooks{}
+	p.AddSource(s.absent)
+	return safety.NewMissing(command.Runner{Feature: safety.Name, Pool: s.pool, Clock: s.clock, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}).WithPresence(p)
 }
 
 // rules sets who is told at once, and whether the parents wait.
@@ -205,9 +208,10 @@ func TestMissing_whoIsTold(t *testing.T) {
 	}
 	wg.Wait()
 	s.hears("parents", "Katrin")
-	for _, who := range []string{andrea, claudia, petra, katrin} {
+	for _, who := range []string{andrea, claudia, katrin} {
 		want(t, who+" tells the parents", s.tell(who, c.Id), codes.PermissionDenied, "case")
 	}
+	want(t, "somebody who does not know of it tells the parents", s.tell(petra, c.Id), codes.NotFound, "case")
 	want(t, "Urs answers", s.says(urs, c.Id, true), codes.NotFound, "case")
 	s.must(s.close(andrea, c.Id))
 	want(t, "the parents of a closed case", s.tell(karin, c.Id), codes.FailedPrecondition, "closed")

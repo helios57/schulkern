@@ -1,0 +1,94 @@
+@if (failed()) {
+  <p class="sk-error sk-m0" role="alert" data-e2e="mc.failed">{{ failed() }}</p>
+}
+@for (m of modules(); track m.offeringId) {
+  <details
+    class="sk-card sk-mch"
+    [open]="isOpen(m)"
+    (toggle)="toggle(m, $event)"
+    [attr.data-offering]="m.offeringId"
+    data-e2e="mc.module"
+  >
+    <summary data-e2e="mc.open">
+      <strong class="sk-subj" [attr.data-colour]="m.colour || null" data-e2e="mc.title">{{ m.title }}</strong>&ngsp;
+      <span class="sk-sm sk-muted" data-e2e="mc.meta">{{ meta(m) }}</span>&ngsp;
+      @if (m.done) {
+        <span skChip tone="ok" data-e2e="mc.done"
+          ><sk-icon name="check" />{{ i18n.t('epochs.mc.done', { time: m.done, name: m.doneBy }) }}</span
+        >
+      }
+    </summary>
+    <ul class="sk-ds-list">
+      @for (c of m.shown; track c.studentId) {
+        <li class="sk-mch-row" data-e2e="mc.row" [attr.data-student]="c.studentId">
+          @if (c.state === states.MODULE_TICK_STATE_EXCUSED) {
+            <span class="sk-mch-e" role="img" [attr.aria-label]="i18n.t('epochs.mc.excused')" data-e2e="mc.excused">{{
+              i18n.t('epochs.mc.e')
+            }}</span>
+          } @else if (m.mayTick && !(m.done && isHere(c))) {
+            <button
+              type="button"
+              class="sk-mch-tick"
+              role="checkbox"
+              [attr.aria-checked]="isHere(c)"
+              [attr.aria-label]="i18n.t('epochs.mc.tick', { name: c.name })"
+              (click)="tick(m, c)"
+              data-e2e="mc.tick"
+            >
+              <span aria-hidden="true">
+                @if (isHere(c)) {
+                  <sk-icon name="check" />
+                }
+              </span>
+            </button>
+          } @else if (isHere(c)) {
+            <span class="sk-mch-e"><sk-icon name="check" /></span>
+          }
+          <span class="sk-min0 sk-grow"
+            ><span class="sk-strong" data-e2e="mc.name">{{ c.name }}</span
+            >&ngsp; <span class="sk-xs sk-muted" data-e2e="mc.by">{{ line(c) }}</span></span
+          >
+          @if (c.state === states.MODULE_TICK_STATE_MISSING) {
+            <span skChip tone="danger" data-e2e="mc.missing">{{ i18n.t('epochs.mc.missing') }}</span>
+          }
+        </li>
+      }
+    </ul>
+    @if (m.mayTick && !m.done) {
+      @if (asking() === m.offeringId) {
+        <div class="sk-sheet sk-vstack" data-e2e="mc.ask">
+          <p class="sk-m0">
+            <strong>{{ i18n.t('epochs.mc.ask', { names: names(m) }) }}</strong>
+          </p>
+          <p class="sk-m0">{{ i18n.t('epochs.mc.told') }}</p>
+          <div class="sk-actions">
+            <button type="button" class="sk-btn" (click)="asking.set('')">{{ i18n.t('epochs.mc.back') }}</button>
+            <button
+              skButton
+              variant="primary"
+              [disabled]="busy()"
+              (click)="finish(m.offeringId, true)"
+              data-e2e="mc.ask.yes"
+            >
+              {{ i18n.t('epochs.mc.ask.yes') }}
+            </button>
+          </div>
+        </div>
+      } @else {
+        <button
+          skButton
+          variant="primary"
+          [disabled]="busy()"
+          (click)="finish(m.offeringId, false)"
+          data-e2e="mc.finish"
+        >
+          {{ i18n.t('epochs.mc.finish') }}
+        </button>
+      }
+    }
+  </details>
+} @empty {
+  @if (loaded()) {
+    <p class="sk-sm sk-muted sk-m0" data-e2e="mc.none">{{ i18n.t('epochs.mc.none') }}</p>
+  }
+}

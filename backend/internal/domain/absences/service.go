@@ -10,6 +10,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
+	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/override"
@@ -45,6 +46,8 @@ type Options struct {
 	// Presence knows the days on which a child attends, and what the features say about a report before it is saved.
 	Presence *presence.Hooks
 	Requests *override.Registry
+	// Duty knows who stands in for whom, for the children somebody finds on a list.
+	Duty *duty.Hooks
 }
 
 // NewService returns the service.

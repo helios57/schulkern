@@ -53,7 +53,7 @@ func Feature() feature.Feature {
 				return errors.New("absences: the presence hooks and the requests are missing")
 			}
 			s := NewService(command.Runner{Feature: Name, Pool: r.Pool, Clock: r.Clock, Log: r.Log, Wake: r.Wake},
-				Options{Publish: r.Publish, Presence: r.Presence, Requests: r.Overrides})
+				Options{Publish: r.Publish, Presence: r.Presence, Requests: r.Overrides, Duty: r.Duty})
 			r.Service(&absencesv1.AbsenceService_ServiceDesc, s)
 			r.Presence.AddSource(Source())
 			if r.Duty != nil {

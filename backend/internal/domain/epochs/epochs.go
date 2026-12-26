@@ -99,7 +99,7 @@ func Feature() feature.Feature {
 			// The one-time import of the existing modules and offerings (slice 2E.4).
 			r.Service(&epochsv1.CatalogImportService_ServiceDesc, importer.NewService(r.Pool, r.Clock, r.Log))
 			// The day sheet *Tagblatt* and the marks *nicht da* (slice 2E.6).
-			r.Service(&epochsv1.DaySheetService_ServiceDesc, daysheet.NewService(r.Pool, r.Clock, r.Log).WithPresence(r.Presence))
+			r.Service(&epochsv1.DaySheetService_ServiceDesc, daysheet.NewService(r.Pool, r.Clock, r.Log).WithPresence(r.Presence).WithWake(r.WakeJobs))
 			// At which other site a child has a module (slice 7B.3).
 			if r.Onsite != nil {
 				r.Onsite.AddPlaces(daysheet.Places{})
@@ -162,10 +162,12 @@ func Feature() feature.Feature {
 			offerings.RegisterTopics()
 			modules.RegisterTopics()
 			catalog.RegisterTopic()
+			daysheet.RegisterTopic()
 			// The notices of an offering in the notification list (slice 2A.6).
 			if r.Notices != nil {
 				r.Notices.FamilyWeek() // *Meine Woche* is the start page of a family
 				r.Notices.Register(plans.KindEnrolmentOpen, plans.Renderer())
+				r.Notices.Register(daysheet.KindModuleMissing, daysheet.Renderer())
 				r.Notices.Register(catalog.KindEpochChanged, catalog.Renderer())
 				r.Notices.Register(catalog.KindYearPlanningOpen, catalog.YearRenderer())
 				for _, renderers := range []map[string]notify.Renderer{

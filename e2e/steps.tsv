@@ -1002,11 +1002,14 @@ UJ-09.E7	7	7A	7A.1	go
 UJ-09.E30	7	7A	7A.1	playwright
 UJ-09.S11	7	7A	7A.2	playwright
 UJ-09.E5	7	7A	7A.2	playwright
-UJ-09.S49	7	7A	7A.2	playwright
 UJ-09.S50	7	7A	7A.2	playwright
 UJ-09.S10	7	7A	7A.3	playwright
 UJ-09.S31	7	7A	7A.3	playwright
 UJ-09.E42	7	7A	7A.3	playwright
+UJ-09.S98	7	7A	7A.15	playwright
+UJ-09.S99	7	7A	7A.15	playwright
+UJ-09.S100	7	7A	7A.15	playwright
+UJ-09.S101	7	7A	7A.15	playwright
 UJ-09.S3	7	7A	7A.4	playwright
 UJ-09.S4	7	7A	7A.4	playwright
 UJ-09.E2	7	7A	7A.4	playwright
@@ -1052,6 +1055,7 @@ UJ-09.E56	7	7A	7A.12	playwright
 UJ-06.E32	7	7A	7A.12	playwright
 UJ-09.S45	7	7A	7A.13	playwright
 UJ-09.S46	7	7A	7A.13	playwright
+UJ-09.S49	7	7A	7A.13	playwright
 UJ-09.E48	7	7A	7A.13	playwright
 UJ-09.E52	7	7A	7A.13	playwright
 UJ-09.E54	7	7A	7A.13	playwright

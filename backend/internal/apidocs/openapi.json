@@ -228,6 +228,34 @@
         },
         "type": "object"
       },
+      "schulkern.absences.v1.AbsenceWeekDay": {
+        "description": "A day of the week.",
+        "properties": {
+          "absent": {
+            "description": "Who is reported absent, by first name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.absences.v1.WeekAbsent"
+            },
+            "type": "array"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "noSchool": {
+            "description": "No lessons are held.",
+            "type": "boolean"
+          },
+          "visits": {
+            "description": "The visits; none of a day that is over, because a visit is deleted with its day.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.absences.v1.WeekVisit"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.absences.v1.CancelAbsenceRequest": {
         "description": "Withdraws an absence.",
         "properties": {
@@ -387,6 +415,41 @@
               "type": "string"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.absences.v1.GetAbsenceWeekRequest": {
+        "description": "Asks for a week.",
+        "properties": {
+          "monday": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The Monday; none for the week of today, on a weekend the next one."
+          },
+          "place": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ListScope",
+            "description": "The site and the level; none for the kept choice."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.absences.v1.GetAbsenceWeekResponse": {
+        "description": "The week.",
+        "properties": {
+          "days": {
+            "description": "Monday to Friday.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.absences.v1.AbsenceWeekDay"
+            },
+            "type": "array"
+          },
+          "head": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ListHead",
+            "description": "The sites and levels to choose from, and what is chosen."
+          },
+          "monday": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The Monday."
           }
         },
         "type": "object"
@@ -621,6 +684,58 @@
       "schulkern.absences.v1.TakeBackReportResponse": {
         "description": "The report is taken back.",
         "properties": {},
+        "type": "object"
+      },
+      "schulkern.absences.v1.WeekAbsent": {
+        "description": "A child who is reported absent on a day.",
+        "properties": {
+          "afternoon": {
+            "description": "Absent in the afternoon.",
+            "type": "boolean"
+          },
+          "className": {
+            "description": "Her class.",
+            "type": "string"
+          },
+          "morning": {
+            "description": "Absent in the morning.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "First and last name.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.absences.v1.WeekVisit": {
+        "description": "An announced visit.",
+        "properties": {
+          "from": {
+            "description": "From when, \"HH:MM\".",
+            "type": "string"
+          },
+          "id": {
+            "description": "The visit (UUID).",
+            "type": "string"
+          },
+          "name": {
+            "description": "First and last name of the visitor.",
+            "type": "string"
+          },
+          "remark": {
+            "description": "What it is about; may be empty.",
+            "type": "string"
+          },
+          "until": {
+            "description": "Until when, \"HH:MM\".",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "schulkern.account.v1.AccountSession": {
@@ -18612,7 +18727,8 @@
               "LIST_KIND_NUMBERS",
               "LIST_KIND_EMERGENCY",
               "LIST_KIND_DIAGNOSES",
-              "LIST_KIND_LUNCH"
+              "LIST_KIND_LUNCH",
+              "LIST_KIND_ABSENCES"
             ],
             "type": "string"
           },
@@ -23962,6 +24078,32 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.FinishModuleRequest": {
+        "description": "Finishes the check-in of a module.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          },
+          "missingIds": {
+            "description": "The students who are missing, as the page named them.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "offeringId": {
+            "description": "The offering.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.FinishModuleResponse": {
+        "description": "It is finished.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.epochs.v1.FreeEntry": {
         "description": "A student who is free in a window.",
         "properties": {
@@ -27224,6 +27366,33 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.ListModuleCheckInsRequest": {
+        "description": "Asks for the modules of a date.",
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The date, inside an epoch."
+          },
+          "gridId": {
+            "description": "The time grid; empty for the default grid.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListModuleCheckInsResponse": {
+        "description": "The modules of a date.",
+        "properties": {
+          "modules": {
+            "description": "By the first window, then by title.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.ModuleCheckIn"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.ListMyModulesRequest": {
         "description": "Asks for the caller's own modules.",
         "properties": {
@@ -27761,6 +27930,103 @@
             "description": "Weekly hours in tenths (15 = 1.5 WS), 5 to 995 in steps of 5; 0 for STUDY_TIME and OFFER.",
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ModuleCheckIn": {
+        "description": "A module of the date.",
+        "properties": {
+          "children": {
+            "description": "Its children by first name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.ModuleChild"
+            },
+            "type": "array"
+          },
+          "colour": {
+            "description": "The colour of its Art, else of its subject (1–12); 0 neutral.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "done": {
+            "description": "When it was finished, \"HH:MM\"; empty while it is open, and for a reader who does not check in.",
+            "type": "string"
+          },
+          "doneBy": {
+            "description": "Who finished it.",
+            "type": "string"
+          },
+          "mayTick": {
+            "description": "The reader may tick and finish it: her own one, or the office, today.",
+            "type": "boolean"
+          },
+          "mine": {
+            "description": "The reader teaches it.",
+            "type": "boolean"
+          },
+          "offeringId": {
+            "description": "The offering (UUID).",
+            "type": "string"
+          },
+          "teachers": {
+            "description": "The names of its teachers.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "times": {
+            "description": "Its real times \"HH:MM–HH:MM\".",
+            "type": "string"
+          },
+          "title": {
+            "description": "Its title with the group.",
+            "type": "string"
+          },
+          "windowIds": {
+            "description": "The windows of the grid in which it stands (UUIDs).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ModuleChild": {
+        "description": "A child of a module.",
+        "properties": {
+          "by": {
+            "description": "Who ticked her.",
+            "type": "string"
+          },
+          "className": {
+            "description": "Her class.",
+            "type": "string"
+          },
+          "clock": {
+            "description": "When, \"HH:MM\".",
+            "type": "string"
+          },
+          "name": {
+            "description": "First and last name.",
+            "type": "string"
+          },
+          "state": {
+            "description": "What holds of her.",
+            "enum": [
+              "MODULE_TICK_STATE_UNSPECIFIED",
+              "MODULE_TICK_STATE_OPEN",
+              "MODULE_TICK_STATE_HERE",
+              "MODULE_TICK_STATE_MISSING",
+              "MODULE_TICK_STATE_EXCUSED"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student (UUID).",
+            "type": "string"
           }
         },
         "type": "object"
@@ -33593,6 +33859,33 @@
             "description": "Its last day."
           }
         },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.TickModuleRequest": {
+        "description": "Ticks a child.",
+        "properties": {
+          "here": {
+            "description": "She is there; false takes the tick back.",
+            "type": "boolean"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          },
+          "offeringId": {
+            "description": "The offering.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.TickModuleResponse": {
+        "description": "It is stored.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.epochs.v1.TimeEntry": {
@@ -43302,6 +43595,37 @@
         },
         "type": "object"
       },
+      "schulkern.safety.v1.AddMissingCallRequest": {
+        "description": "Stores a call.",
+        "properties": {
+          "caseId": {
+            "description": "The case.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Who was called, at most 160 characters.",
+            "type": "string"
+          },
+          "note": {
+            "description": "What she said, at most 200 characters.",
+            "type": "string"
+          },
+          "reached": {
+            "description": "Somebody answered.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.AddMissingCallResponse": {
+        "description": "It is stored.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.safety.v1.AnswerMissingCaseRequest": {
         "description": "The answer of a guardian.",
         "properties": {
@@ -43357,6 +43681,67 @@
       "schulkern.safety.v1.AnswerOpenPersonResponse": {
         "description": "The answer is stored.",
         "properties": {},
+        "type": "object"
+      },
+      "schulkern.safety.v1.AttendanceClass": {
+        "description": "A class to choose.",
+        "properties": {
+          "id": {
+            "description": "Its ID.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.AttendanceCount": {
+        "description": "The half-days of a child in the school year.",
+        "properties": {
+          "className": {
+            "description": "Her class.",
+            "type": "string"
+          },
+          "late": {
+            "description": "Late.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "lateNow": {
+            "description": "Late in the last weeks, as the school has set them.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "leave": {
+            "description": "On leave.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "description": "First and last name.",
+            "type": "string"
+          },
+          "often": {
+            "description": "As often as the school has set or more: a talk may help.",
+            "type": "boolean"
+          },
+          "reported": {
+            "description": "Reported absent.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          },
+          "unreported": {
+            "description": "Missing without a report.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "schulkern.safety.v1.AttendanceGroup": {
@@ -43494,7 +43879,7 @@
         "type": "object"
       },
       "schulkern.safety.v1.CloseMissingCaseRequest": {
-        "description": "The child is found.",
+        "description": "The case is over.",
         "properties": {
           "caseId": {
             "description": "The case.",
@@ -43502,6 +43887,24 @@
           },
           "idempotencyKey": {
             "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          },
+          "note": {
+            "description": "What was said, at most 200 characters.",
+            "type": "string"
+          },
+          "outcome": {
+            "description": "FOUND, which none means too, or EXCUSED.",
+            "enum": [
+              "MISSING_OUTCOME_UNSPECIFIED",
+              "MISSING_OUTCOME_FOUND",
+              "MISSING_OUTCOME_WITH_PARENT",
+              "MISSING_OUTCOME_LATE",
+              "MISSING_OUTCOME_EXCUSED",
+              "MISSING_OUTCOME_REPORTED",
+              "MISSING_OUTCOME_REPLACED",
+              "MISSING_OUTCOME_LEFT"
+            ],
             "type": "string"
           }
         },
@@ -44000,6 +44403,114 @@
         },
         "type": "object"
       },
+      "schulkern.safety.v1.ExportAttendanceOverviewRequest": {
+        "description": "Asks for the file.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.safety.v1.ExportAttendanceOverviewResponse": {
+        "description": "The file.",
+        "properties": {
+          "data": {
+            "contentEncoding": "base64",
+            "description": "Its bytes.",
+            "type": "string"
+          },
+          "fileName": {
+            "description": "Its name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.FinishRollCallRequest": {
+        "description": "Finishes a list.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          },
+          "levelId": {
+            "description": "The level; empty for the children without one.",
+            "type": "string"
+          },
+          "missingIds": {
+            "description": "The students who are missing, as the page named them.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "part": {
+            "description": "MORNING or AFTERNOON of today.",
+            "enum": [
+              "DAY_PART_UNSPECIFIED",
+              "DAY_PART_MORNING",
+              "DAY_PART_MIDDAY",
+              "DAY_PART_AFTERNOON"
+            ],
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site; empty in a school without sites.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.FinishRollCallResponse": {
+        "description": "It is finished.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.safety.v1.GetAttendanceOverviewRequest": {
+        "description": "Asks for the overview.",
+        "properties": {
+          "classId": {
+            "description": "A class; empty for every child the reader may see.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.GetAttendanceOverviewResponse": {
+        "description": "The overview.",
+        "properties": {
+          "classes": {
+            "description": "The classes of the reader.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.AttendanceClass"
+            },
+            "type": "array"
+          },
+          "lateCount": {
+            "description": "From how many late arrivals on a child is marked.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "lateWeeks": {
+            "description": "In how many weeks.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "mayExport": {
+            "description": "The reader may take the file.",
+            "type": "boolean"
+          },
+          "since": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "From when the counts are."
+          },
+          "students": {
+            "description": "The children by class and first name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.AttendanceCount"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.safety.v1.GetAttendanceRequest": {
         "description": "What to read.",
         "properties": {
@@ -44382,6 +44893,142 @@
         },
         "type": "object"
       },
+      "schulkern.safety.v1.GetRollCallChildRequest": {
+        "description": "Whose window.",
+        "properties": {
+          "openInfo": {
+            "description": "The important information too; every reading of it is logged.",
+            "type": "boolean"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.GetRollCallChildResponse": {
+        "description": "The window on a name.",
+        "properties": {
+          "className": {
+            "description": "Her class.",
+            "type": "string"
+          },
+          "fullName": {
+            "description": "First and last name.",
+            "type": "string"
+          },
+          "hasPage": {
+            "description": "The reader may open the page of the child.",
+            "type": "boolean"
+          },
+          "info": {
+            "description": "The information, only with open_info; empty for none.",
+            "type": "string"
+          },
+          "infoOpened": {
+            "description": "It was opened.",
+            "type": "boolean"
+          },
+          "infoUnreadable": {
+            "description": "There is one, but it does not open now.",
+            "type": "boolean"
+          },
+          "mayOpenInfo": {
+            "description": "The reader may open the important information.",
+            "type": "boolean"
+          },
+          "notTo": {
+            "description": "Nobody hands her over to these people (a pickup restriction).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "persons": {
+            "description": "Whom the school calls, in the order of the family.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.RollCallPerson"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.GetRollCallSettingsRequest": {
+        "description": "Asks for the settings.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.safety.v1.GetRollCallSettingsResponse": {
+        "description": "The settings.",
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/schulkern.safety.v1.RollCallSettings",
+            "description": "The settings."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.GetRollCallsRequest": {
+        "description": "Which lists.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day; none for today."
+          },
+          "part": {
+            "description": "MORNING or AFTERNOON; unspecified for the half-day that is on, only today.",
+            "enum": [
+              "DAY_PART_UNSPECIFIED",
+              "DAY_PART_MORNING",
+              "DAY_PART_MIDDAY",
+              "DAY_PART_AFTERNOON"
+            ],
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site; empty in a school without sites.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.GetRollCallsResponse": {
+        "description": "The lists of a site.",
+        "properties": {
+          "clock": {
+            "description": "The time of the answer, \"HH:MM\".",
+            "type": "string"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "lists": {
+            "description": "By level; empty on a day without school and on one to come.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.RollCallList"
+            },
+            "type": "array"
+          },
+          "part": {
+            "description": "The half-day.",
+            "enum": [
+              "DAY_PART_UNSPECIFIED",
+              "DAY_PART_MORNING",
+              "DAY_PART_MIDDAY",
+              "DAY_PART_AFTERNOON"
+            ],
+            "type": "string"
+          },
+          "schoolPhone": {
+            "description": "The number of the school for a time without a network.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.safety.v1.GetSafetySettingsRequest": {
         "description": "Asks for the settings.",
         "properties": {},
@@ -44526,6 +45173,46 @@
         },
         "type": "object"
       },
+      "schulkern.safety.v1.MarkRollCallRequest": {
+        "description": "Ticks.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day on which they were tapped."
+          },
+          "marks": {
+            "description": "At most 200.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.RollCallMark"
+            },
+            "type": "array"
+          },
+          "part": {
+            "description": "MORNING or AFTERNOON of the day.",
+            "enum": [
+              "DAY_PART_UNSPECIFIED",
+              "DAY_PART_MORNING",
+              "DAY_PART_MIDDAY",
+              "DAY_PART_AFTERNOON"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.MarkRollCallResponse": {
+        "description": "They are stored.",
+        "properties": {
+          "notTaken": {
+            "description": "The ticks that changed nothing. When none of the call was taken for the same reason but too_late, the call is refused instead.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.RollCallNotTaken"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.safety.v1.MissingAnswer": {
         "description": "The answer of a guardian.",
         "properties": {
@@ -44533,12 +45220,42 @@
             "description": "When, \"HH:MM\".",
             "type": "string"
           },
+          "hint": {
+            "description": "She is linked for information only: her answer is a hint, and somebody has to ask a parent with custody.",
+            "type": "boolean"
+          },
           "name": {
             "description": "Her name.",
             "type": "string"
           },
           "withMe": {
             "description": "The child is with her.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.MissingCall": {
+        "description": "A call with its result.",
+        "properties": {
+          "by": {
+            "description": "Who called.",
+            "type": "string"
+          },
+          "clock": {
+            "description": "When, \"HH:MM\".",
+            "type": "string"
+          },
+          "name": {
+            "description": "Who was called.",
+            "type": "string"
+          },
+          "note": {
+            "description": "What she said.",
+            "type": "string"
+          },
+          "reached": {
+            "description": "Somebody answered.",
             "type": "boolean"
           }
         },
@@ -44557,6 +45274,13 @@
           "asParent": {
             "description": "The reader is a guardian who was told.",
             "type": "boolean"
+          },
+          "calls": {
+            "description": "The calls, the oldest first; for the staff alone.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.MissingCall"
+            },
+            "type": "array"
           },
           "className": {
             "description": "Her class.",
@@ -44578,9 +45302,23 @@
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The day."
           },
+          "decidePart": {
+            "description": "Two of them contradict each other today, and nobody has decided: the half-day of the list on which somebody says which holds; unspecified for none.",
+            "enum": [
+              "DAY_PART_UNSPECIFIED",
+              "DAY_PART_MORNING",
+              "DAY_PART_MIDDAY",
+              "DAY_PART_AFTERNOON"
+            ],
+            "type": "string"
+          },
           "drill": {
             "description": "It was a drill.",
             "type": "boolean"
+          },
+          "escalated": {
+            "description": "When the office was called, \"HH:MM\"; empty while it was not.",
+            "type": "string"
           },
           "evacuationId": {
             "description": "The alarm.",
@@ -44594,8 +45332,20 @@
             "description": "Her first and last name.",
             "type": "string"
           },
+          "groupId": {
+            "description": "The cases with the same one stand together: those of an alarm, or of a check-in.",
+            "type": "string"
+          },
           "id": {
             "description": "Its ID.",
+            "type": "string"
+          },
+          "lastSeen": {
+            "description": "Where and when she was seen last, in the words of whoever reported her.",
+            "type": "string"
+          },
+          "levelName": {
+            "description": "The level whose check-in it was.",
             "type": "string"
           },
           "mayTell": {
@@ -44644,8 +45394,17 @@
             "enum": [
               "MISSING_OUTCOME_UNSPECIFIED",
               "MISSING_OUTCOME_FOUND",
-              "MISSING_OUTCOME_WITH_PARENT"
+              "MISSING_OUTCOME_WITH_PARENT",
+              "MISSING_OUTCOME_LATE",
+              "MISSING_OUTCOME_EXCUSED",
+              "MISSING_OUTCOME_REPORTED",
+              "MISSING_OUTCOME_REPLACED",
+              "MISSING_OUTCOME_LEFT"
             ],
+            "type": "string"
+          },
+          "outcomeNote": {
+            "description": "What was said when it was closed; for the staff alone.",
             "type": "string"
           },
           "parentsTold": {
@@ -44660,6 +45419,16 @@
             "description": "The parents do not know yet.",
             "type": "boolean"
           },
+          "part": {
+            "description": "The half-day of the check-in.",
+            "enum": [
+              "DAY_PART_UNSPECIFIED",
+              "DAY_PART_MORNING",
+              "DAY_PART_MIDDAY",
+              "DAY_PART_AFTERNOON"
+            ],
+            "type": "string"
+          },
           "police": {
             "description": "When the police was informed, \"HH:MM\"; empty for not, or for called off.",
             "type": "string"
@@ -44667,6 +45436,13 @@
           "policeBy": {
             "description": "Who informed her.",
             "type": "string"
+          },
+          "said": {
+            "description": "What everybody said of her at the check-in of the day, PRESENT or MISSING, in the order in which it was seen; for the staff alone.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.EvacuationTick"
+            },
+            "type": "array"
           },
           "schoolPhone": {
             "description": "The number of the school.",
@@ -44688,12 +45464,42 @@
             "description": "At which site; empty in a school without sites.",
             "type": "string"
           },
+          "source": {
+            "description": "Where it comes from.",
+            "enum": [
+              "MISSING_SOURCE_UNSPECIFIED",
+              "MISSING_SOURCE_EVACUATION",
+              "MISSING_SOURCE_ROLL_CALL",
+              "MISSING_SOURCE_GONE"
+            ],
+            "type": "string"
+          },
           "studentId": {
             "description": "The child (UUID).",
             "type": "string"
           },
+          "taken": {
+            "description": "When, \"HH:MM\".",
+            "type": "string"
+          },
+          "takenBy": {
+            "description": "Who has taken it.",
+            "type": "string"
+          },
+          "team": {
+            "description": "The team of the level was told.",
+            "type": "boolean"
+          },
           "told": {
             "description": "Whom whoever ended the alarm had told.",
+            "type": "string"
+          },
+          "wasHere": {
+            "description": "Of one that was FOUND: somebody had seen her at this time, \"HH:MM\", before she was missed, and that arrived only later; empty for none.",
+            "type": "string"
+          },
+          "windowEnds": {
+            "description": "Until when the guardians may answer before the office is called, \"HH:MM\"; empty for not at all.",
             "type": "string"
           }
         },
@@ -44742,6 +45548,356 @@
       "schulkern.safety.v1.RemoveBroadcastTemplateResponse": {
         "description": "The template is gone.",
         "properties": {},
+        "type": "object"
+      },
+      "schulkern.safety.v1.RollCallEntry": {
+        "description": "A child of a list.",
+        "properties": {
+          "accounted": {
+            "description": "Her case was closed in this half-day with where she is: the end of the list opens no other.",
+            "type": "boolean"
+          },
+          "answer": {
+            "description": "Her case of today was closed because she is excused or with a parent, and nobody has seen her since; else unspecified.",
+            "enum": [
+              "MISSING_OUTCOME_UNSPECIFIED",
+              "MISSING_OUTCOME_FOUND",
+              "MISSING_OUTCOME_WITH_PARENT",
+              "MISSING_OUTCOME_LATE",
+              "MISSING_OUTCOME_EXCUSED",
+              "MISSING_OUTCOME_REPORTED",
+              "MISSING_OUTCOME_REPLACED",
+              "MISSING_OUTCOME_LEFT"
+            ],
+            "type": "string"
+          },
+          "answered": {
+            "description": "When, \"HH:MM\".",
+            "type": "string"
+          },
+          "arrived": {
+            "description": "When she arrived, for a late one, \"HH:MM\".",
+            "type": "string"
+          },
+          "awayNow": {
+            "description": "Nobody expects her at this moment (excused, comes later, away with the school): a report that she is missing goes to the team, who decide whether her parents are alarmed, whatever the setting of the level says.",
+            "type": "boolean"
+          },
+          "by": {
+            "description": "Who said so; empty when nobody did.",
+            "type": "string"
+          },
+          "caseId": {
+            "description": "Her open case, when the reader may read it.",
+            "type": "string"
+          },
+          "clock": {
+            "description": "When, \"HH:MM\".",
+            "type": "string"
+          },
+          "from": {
+            "description": "She is expected only from this time on, \"HH:MM\"; nobody misses her before.",
+            "type": "string"
+          },
+          "marks": {
+            "description": "The last ticks of everybody: a tap is later than these.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "missed": {
+            "description": "When, \"HH:MM\".",
+            "type": "string"
+          },
+          "missedBy": {
+            "description": "Who marked her missing shortly after that. Without seen_by: who marked a child missing who is announced as absent.",
+            "type": "string"
+          },
+          "name": {
+            "description": "First name and initial, or the whole name where two would read alike.",
+            "type": "string"
+          },
+          "parentsWait": {
+            "description": "She is missing and her parents do not know it yet.",
+            "type": "boolean"
+          },
+          "seen": {
+            "description": "When, \"HH:MM\".",
+            "type": "string"
+          },
+          "seenBy": {
+            "description": "Two people contradict each other about her, and nobody has decided: who saw her; empty when nobody does.",
+            "type": "string"
+          },
+          "startsOpen": {
+            "description": "Without a tick she is open on this list: taking a tick back makes her open again, not missing.",
+            "type": "boolean"
+          },
+          "state": {
+            "description": "What holds.",
+            "enum": [
+              "ROLL_CALL_STATE_UNSPECIFIED",
+              "ROLL_CALL_STATE_OPEN",
+              "ROLL_CALL_STATE_HERE",
+              "ROLL_CALL_STATE_MISSING",
+              "ROLL_CALL_STATE_EXCUSED",
+              "ROLL_CALL_STATE_AWAY"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student (UUID).",
+            "type": "string"
+          },
+          "until": {
+            "description": "She leaves at this time, \"HH:MM\".",
+            "type": "string"
+          },
+          "wasHere": {
+            "description": "The list is finished and she was there: marking her now says that she is gone.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.RollCallList": {
+        "description": "The list of a level.",
+        "properties": {
+          "done": {
+            "description": "When it was finished, \"HH:MM\"; empty while it is open.",
+            "type": "string"
+          },
+          "doneBy": {
+            "description": "Who finished it.",
+            "type": "string"
+          },
+          "due": {
+            "description": "Until when it has to be finished, \"HH:MM\"; empty for no deadline.",
+            "type": "string"
+          },
+          "entries": {
+            "description": "The children, by first name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.RollCallEntry"
+            },
+            "type": "array"
+          },
+          "levelId": {
+            "description": "The level; empty for children without one.",
+            "type": "string"
+          },
+          "levelName": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "mayFinish": {
+            "description": "The reader may finish it.",
+            "type": "boolean"
+          },
+          "mayTick": {
+            "description": "The reader may tick.",
+            "type": "boolean"
+          },
+          "overdue": {
+            "description": "The deadline is over and nobody has finished it.",
+            "type": "boolean"
+          },
+          "own": {
+            "description": "The page opens it for the reader: her week puts her there, or she leads a class of it; whoever has no such level finds every level of her team open.",
+            "type": "boolean"
+          },
+          "parentsWait": {
+            "description": "The parents of a missing child wait until somebody decides it.",
+            "type": "boolean"
+          },
+          "ticking": {
+            "description": "Everybody is open until she is ticked; false: everybody is there until somebody says otherwise.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.RollCallMark": {
+        "description": "A tick.",
+        "properties": {
+          "agoMs": {
+            "description": "How many milliseconds ago she tapped.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "arrived": {
+            "description": "When she arrived, \"HH:MM\"; empty for in time.",
+            "type": "string"
+          },
+          "decides": {
+            "description": "It says which of two that contradict each other holds.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "A UUID that the device made.",
+            "type": "string"
+          },
+          "lastSeen": {
+            "description": "Where and when she was seen last, for a child who is gone; at most 120 characters.",
+            "type": "string"
+          },
+          "replaces": {
+            "description": "The ticks that the device had seen: this one is later. Each is stored, or stands before it in the call.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "state": {
+            "description": "HERE, MISSING, or OPEN for one that was taken back.",
+            "enum": [
+              "ROLL_CALL_STATE_UNSPECIFIED",
+              "ROLL_CALL_STATE_OPEN",
+              "ROLL_CALL_STATE_HERE",
+              "ROLL_CALL_STATE_MISSING",
+              "ROLL_CALL_STATE_EXCUSED",
+              "ROLL_CALL_STATE_AWAY"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.RollCallNotTaken": {
+        "description": "A tick that was not taken; the others of the call were.",
+        "properties": {
+          "id": {
+            "description": "Its ID from the device.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "too_late: its day is over; student: she is on no list of the half-day any more; roll_call: it is not the reader's list.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.RollCallPerson": {
+        "description": "Somebody to call.",
+        "properties": {
+          "mayFetch": {
+            "description": "She may fetch the child.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Her name.",
+            "type": "string"
+          },
+          "phones": {
+            "description": "Her numbers, as stored.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "role": {
+            "description": "What she is to the child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.RollCallRule": {
+        "description": "How a level checks in.",
+        "properties": {
+          "afternoonDue": {
+            "description": "The deadline of the afternoon, \"HH:MM\"; empty for none.",
+            "type": "string"
+          },
+          "levelId": {
+            "description": "The level; empty for the default of the school.",
+            "type": "string"
+          },
+          "levelName": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "morningDue": {
+            "description": "The deadline of the morning, \"HH:MM\"; empty for none.",
+            "type": "string"
+          },
+          "own": {
+            "description": "It has a rule of its own; false: the default holds.",
+            "type": "boolean"
+          },
+          "parentsWait": {
+            "description": "The parents of a missing child wait until somebody of the team or a school admin decides it.",
+            "type": "boolean"
+          },
+          "siteId": {
+            "description": "The site; empty for the default of the school, or in a school without sites.",
+            "type": "string"
+          },
+          "siteName": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "ticking": {
+            "description": "Everybody is open until she is ticked.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.RollCallSettings": {
+        "description": "The settings of the check-in.",
+        "properties": {
+          "lateCount": {
+            "description": "From how many late arrivals on the overview marks a child.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "lateWeeks": {
+            "description": "In how many weeks.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "rules": {
+            "description": "Every level of every site that has children.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.safety.v1.RollCallRule"
+            },
+            "type": "array"
+          },
+          "school": {
+            "$ref": "#/components/schemas/schulkern.safety.v1.RollCallRule",
+            "description": "What holds wherever there is no own rule."
+          },
+          "tellsInfoOnly": {
+            "description": "Guardians who are linked for information only get the alert too.",
+            "type": "boolean"
+          },
+          "version": {
+            "description": "For expected_version.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "windowMinutes": {
+            "description": "How long the guardians may answer before the office is called, 5 to 30 minutes.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "schulkern.safety.v1.SafetySettings": {
@@ -44795,6 +45951,34 @@
           "template": {
             "$ref": "#/components/schemas/schulkern.safety.v1.BroadcastTemplate",
             "description": "The template."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.SaveRollCallSettingsRequest": {
+        "description": "Saves the settings.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/schulkern.safety.v1.RollCallSettings",
+            "description": "The settings; \"version\" is the one the form was opened with."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.SaveRollCallSettingsResponse": {
+        "description": "They are saved.",
+        "properties": {
+          "version": {
+            "description": "The new version.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
           }
         },
         "type": "object"
@@ -44897,6 +46081,25 @@
             "type": "boolean"
           }
         },
+        "type": "object"
+      },
+      "schulkern.safety.v1.TakeMissingCaseRequest": {
+        "description": "Takes a case.",
+        "properties": {
+          "caseId": {
+            "description": "The case.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.safety.v1.TakeMissingCaseResponse": {
+        "description": "It is taken.",
+        "properties": {},
         "type": "object"
       },
       "schulkern.safety.v1.TellParentsRequest": {
@@ -47178,6 +48381,88 @@
         "x-schulkern-warnings": [
           "PAST_DATE"
         ]
+      }
+    },
+    "/api/v1/schulkern.absences.v1.AbsenceService/GetAbsenceWeek": {
+      "post": {
+        "description": "The week of a site and a level at a glance: for each day who is reported absent for which half-day, and the announced visits, for the teachers and the office. Without a place the caller's kept choice, else her own site and level. INVALID_ARGUMENT \"monday\", \"site_id\", \"level_id\"; PERMISSION_DENIED for everyone else.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Report / cancel absence\" of PROFILES §3); a read-only key may call it. Only while the feature absences is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AbsenceService_GetAbsenceWeek",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "monday": {
+                  "year": 2027,
+                  "month": 1,
+                  "day": 11
+                },
+                "place": {
+                  "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                  "levelId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                  "chosen": false
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.absences.v1.GetAbsenceWeekRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.absences.v1.GetAbsenceWeekResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The week of a site and a level at a glance: for each day who is reported absent for which half-day, and the announced visits, for the teachers and the office.",
+        "tags": [
+          "AbsenceService"
+        ],
+        "x-schulkern-action": "absences.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "absences",
+        "x-schulkern-profiles-row": "Report / cancel absence",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "monday",
+          "site_id",
+          "level_id"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.absences.v1.AbsenceService/GetFamilyAbsences": {
@@ -57993,7 +59278,7 @@
               "example": {
                 "siteId": "\u003cid from a List... answer\u003e",
                 "levelId": "\u003cid from a List... answer\u003e",
-                "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY, LIST_KIND_DIAGNOSES, LIST_KIND_LUNCH\u003e"
+                "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES, LIST_KIND_COACHES, LIST_KIND_NUMBERS, LIST_KIND_EMERGENCY, LIST_KIND_DIAGNOSES, LIST_KIND_LUNCH, LIST_KIND_ABSENCES\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SetListScopeRequest"
@@ -75360,6 +76645,91 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.epochs.v1.DaySheetService/FinishModule": {
+      "post": {
+        "description": "*Fertig*: whoever is not ticked and not reported absent is missing. The module's teachers and each child's coach learn it, nobody else, and there is no deadline. ABORTED \"stale\" when other children are missing than the page said; otherwise the errors of TickModule.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Marking nicht da (per child, day and window)\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "DaySheetService_FinishModule",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "offeringId": "\u003cid from a List... answer\u003e",
+                "missingIds": [
+                  "\u003cid from a List... answer\u003e"
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.FinishModuleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.FinishModuleResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "*Fertig*: whoever is not ticked and not reported absent is missing.",
+        "tags": [
+          "DaySheetService"
+        ],
+        "x-schulkern-action": "epochs.daysheet.mark",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Marking nicht da (per child, day and window)",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.epochs.v1.DaySheetService/GetDaySheet": {
       "post": {
         "description": "The screen *Tagblatt*: the epochs of the school year, the epoch asked for (empty: the one that holds today, else the one being planned), the time grids when the school has more than one, the MODULE windows and fixed blocks of the weekday in the grid chosen and one row per active student of that grid, ordered by class and name, with her offering in each window (`CONFIRMED` enrolments only) and whether the caller may mark her. With a date the weekday follows from it. Office and teachers; others get PERMISSION_DENIED \"daysheet\". INVALID_ARGUMENT \"epoch_id\", \"grid_id\" or \"weekday\" for a value that does not fit; NOT_FOUND \"epoch\" or \"grid\" for an unknown ID; FAILED_PRECONDITION \"outside_epoch\" for a date that lies in no epoch, \"other_epoch\" for a date that lies in another epoch than the one asked for and \"weekend\" for a Saturday or Sunday.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Day sheet Tagblatt (PDF)\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
@@ -75527,6 +76897,89 @@
           "other_epoch",
           "weekend",
           "too_large"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.DaySheetService/ListModuleCheckIns": {
+      "post": {
+        "description": "The modules of a date in the windows of a grid, each with its teachers and the number of its children, and for whoever checks in (the module's teachers and the office) or coaches a child who is there and who is missing (#521). PERMISSION_DENIED \"daysheet\" for others; INVALID_ARGUMENT \"date\", \"grid_id\"; NOT_FOUND \"grid\"; FAILED_PRECONDITION \"outside_epoch\", \"weekend\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Day sheet Tagblatt (PDF)\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "DaySheetService_ListModuleCheckIns",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "date": {
+                  "year": 2027,
+                  "month": 1,
+                  "day": 11
+                },
+                "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.ListModuleCheckInsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.ListModuleCheckInsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The modules of a date in the windows of a grid, each with its teachers and the number of its children, and for whoever checks in (the module's teachers and the office) or coaches a child who is there and who is missing (#521).",
+        "tags": [
+          "DaySheetService"
+        ],
+        "x-schulkern-action": "epochs.daysheet.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Day sheet Tagblatt (PDF)",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "daysheet",
+          "date",
+          "grid_id",
+          "grid",
+          "outside_epoch",
+          "weekend"
         ],
         "x-schulkern-roles": [
           "TEACHER",
@@ -75707,6 +77160,98 @@
           "window_day",
           "window_grid",
           "fixed_block"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.DaySheetService/TickModule": {
+      "post": {
+        "description": "Ticks a child of a module of today, or takes the tick back; a child who was missing is there, which her teachers and her coach learn. INVALID_ARGUMENT \"offering_id\", \"student_id\", \"idempotency_key\"; NOT_FOUND \"offering\", \"student\"; PERMISSION_DENIED \"offering\"; FAILED_PRECONDITION \"done\" for taking back a tick of a finished check-in.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Marking nicht da (per child, day and window)\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "DaySheetService_TickModule",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "offeringId": "\u003cid from a List... answer\u003e",
+                "studentId": "\u003cid from a List... answer\u003e",
+                "here": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.TickModuleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.TickModuleResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Ticks a child of a module of today, or takes the tick back; a child who was missing is there, which her teachers and her coach learn.",
+        "tags": [
+          "DaySheetService"
+        ],
+        "x-schulkern-action": "epochs.daysheet.mark",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Marking nicht da (per child, day and window)",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "offering_id",
+          "student_id",
+          "idempotency_key",
+          "offering",
+          "student",
+          "done"
         ],
         "x-schulkern-roles": [
           "TEACHER",
@@ -95060,6 +96605,97 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.safety.v1.MissingCaseService/AddMissingCall": {
+      "post": {
+        "description": "Stores a call with its result. INVALID_ARGUMENT \"name\", \"note\"; FAILED_PRECONDITION \"closed\"; NOT_FOUND \"case\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Case of a child missing after an alarm\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MissingCaseService_AddMissingCall",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "caseId": "\u003cid from a List... answer\u003e",
+                "name": "\u003cname\u003e",
+                "reached": "\u003ctrue or false: ask the person\u003e",
+                "note": "\u003cfree text from the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.AddMissingCallRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.AddMissingCallResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Stores a call with its result.",
+        "tags": [
+          "MissingCaseService"
+        ],
+        "x-schulkern-action": "safety.missing.act",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Case of a child missing after an alarm",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "name",
+          "note",
+          "closed",
+          "case"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.safety.v1.MissingCaseService/AnswerMissingCase": {
       "post": {
         "description": "The answer of a guardian who was told: the child is with her, which closes the case unless the police is informed, or not. FAILED_PRECONDITION \"closed\"; NOT_FOUND \"case\".\n\nRights: roles GUARDIAN (row \"Roll call; missing-child case: take, call, close\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
@@ -95145,7 +96781,7 @@
     },
     "/api/v1/schulkern.safety.v1.MissingCaseService/CloseMissingCase": {
       "post": {
-        "description": "*Gefunden*. FAILED_PRECONDITION \"closed\", \"police\" (call her off first); NOT_FOUND \"case\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Case of a child missing after an alarm\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "description": "*Gefunden*, or for a case from the check-in that she is excused. INVALID_ARGUMENT \"outcome\", \"note\"; FAILED_PRECONDITION \"closed\", \"police\" (call her off first); NOT_FOUND \"case\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Case of a child missing after an alarm\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
         "operationId": "MissingCaseService_CloseMissingCase",
         "parameters": [
           {
@@ -95163,7 +96799,9 @@
           "content": {
             "application/json": {
               "example": {
-                "caseId": "\u003cid from a List... answer\u003e"
+                "caseId": "\u003cid from a List... answer\u003e",
+                "outcome": "\u003cone of: MISSING_OUTCOME_FOUND, MISSING_OUTCOME_WITH_PARENT, MISSING_OUTCOME_LATE, MISSING_OUTCOME_EXCUSED, MISSING_OUTCOME_REPORTED, MISSING_OUTCOME_REPLACED, MISSING_OUTCOME_LEFT\u003e",
+                "note": "\u003cfree text from the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.safety.v1.CloseMissingCaseRequest"
@@ -95199,13 +96837,14 @@
             "bearerKey": []
           }
         ],
-        "summary": "*Gefunden*.",
+        "summary": "*Gefunden*, or for a case from the check-in that she is excused.",
         "tags": [
           "MissingCaseService"
         ],
         "x-schulkern-action": "safety.missing.act",
         "x-schulkern-browser-only": true,
         "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
           "FAILED_PRECONDITION",
           "NOT_FOUND"
         ],
@@ -95214,6 +96853,8 @@
         "x-schulkern-profiles-row": "Case of a child missing after an alarm",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
+          "outcome",
+          "note",
           "closed",
           "police",
           "case"
@@ -95608,9 +97249,94 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.safety.v1.MissingCaseService/TakeMissingCase": {
+      "post": {
+        "description": "*Ich übernehme*: whoever calls. Somebody else may take it over at any time. FAILED_PRECONDITION \"closed\"; NOT_FOUND \"case\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Case of a child missing after an alarm\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MissingCaseService_TakeMissingCase",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "caseId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.TakeMissingCaseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.TakeMissingCaseResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "*Ich übernehme*: whoever calls.",
+        "tags": [
+          "MissingCaseService"
+        ],
+        "x-schulkern-action": "safety.missing.act",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Case of a child missing after an alarm",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "closed",
+          "case"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.safety.v1.MissingCaseService/TellParents": {
       "post": {
-        "description": "*Eltern jetzt informieren*: the guardians with custody are alerted, once. The school admin alone. FAILED_PRECONDITION \"closed\"; NOT_FOUND \"case\".\n\nRights: roles SCHOOL_ADMIN (row \"Case of a child missing after an alarm\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "description": "*Eltern jetzt informieren*: the guardians with custody are alerted, once. PERMISSION_DENIED \"case\" for whoever may not decide it; FAILED_PRECONDITION \"closed\"; NOT_FOUND \"case\".\n\nRights: roles TEACHER, CARE_STAFF, SCHOOL_ADMIN (row \"Case of a child missing after an alarm\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
         "operationId": "MissingCaseService_TellParents",
         "parameters": [
           {
@@ -95671,6 +97397,7 @@
         "x-schulkern-action": "safety.missing.parents",
         "x-schulkern-browser-only": true,
         "x-schulkern-codes": [
+          "PERMISSION_DENIED",
           "FAILED_PRECONDITION",
           "NOT_FOUND"
         ],
@@ -95679,8 +97406,683 @@
         "x-schulkern-profiles-row": "Case of a child missing after an alarm",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
-          "closed",
-          "case"
+          "case",
+          "closed"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.safety.v1.RollCallService/ExportAttendanceOverview": {
+      "post": {
+        "description": "The numbers of the school year per class as a CSV, without any name. PERMISSION_DENIED for everyone but the office.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Attendance overview of a class\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "RollCallService_ExportAttendanceOverview",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.ExportAttendanceOverviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.ExportAttendanceOverviewResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The numbers of the school year per class as a CSV, without any name.",
+        "tags": [
+          "RollCallService"
+        ],
+        "x-schulkern-action": "safety.roll_call.export",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Attendance overview of a class",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.safety.v1.RollCallService/FinishRollCall": {
+      "post": {
+        "description": "*Fertig*. INVALID_ARGUMENT \"part\", \"site_id\", \"level_id\"; ABORTED \"stale\" when other children are missing than the page said; FAILED_PRECONDITION \"done\", \"too_early\", \"ask_office\" for a reader who does not see everybody of the site; PERMISSION_DENIED \"roll_call\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Check-in of a half-day\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "RollCallService_FinishRollCall",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "part": "\u003cone of: DAY_PART_MORNING, DAY_PART_MIDDAY, DAY_PART_AFTERNOON\u003e",
+                "siteId": "\u003cid from a List... answer\u003e",
+                "levelId": "\u003cid from a List... answer\u003e",
+                "missingIds": [
+                  "\u003cid from a List... answer\u003e"
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.FinishRollCallRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.FinishRollCallResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "*Fertig*.",
+        "tags": [
+          "RollCallService"
+        ],
+        "x-schulkern-action": "safety.roll_call",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ABORTED",
+          "FAILED_PRECONDITION",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Check-in of a half-day",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "part",
+          "site_id",
+          "level_id",
+          "stale",
+          "done",
+          "too_early",
+          "ask_office",
+          "roll_call"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.safety.v1.RollCallService/GetAttendanceOverview": {
+      "post": {
+        "description": "How often each child was away or late in the school year, without a reason. The class teacher for her class, a coach for her coachees, the office for everybody. PERMISSION_DENIED \"overview\" for a teacher without either.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Attendance overview of a class\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "RollCallService_GetAttendanceOverview",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.GetAttendanceOverviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.GetAttendanceOverviewResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "How often each child was away or late in the school year, without a reason.",
+        "tags": [
+          "RollCallService"
+        ],
+        "x-schulkern-action": "safety.roll_call.counts",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Attendance overview of a class",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "overview"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.safety.v1.RollCallService/GetRollCallChild": {
+      "post": {
+        "description": "The small window on a name: whom to call and who may fetch the child, and with open_info the important information, which is logged. NOT_FOUND \"student\"; PERMISSION_DENIED \"student\", \"info\"; FAILED_PRECONDITION \"STEP_UP_REQUIRED\" for the information.\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Check-in of a half-day\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "RollCallService_GetRollCallChild",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "openInfo": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.GetRollCallChildRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.GetRollCallChildResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The small window on a name: whom to call and who may fetch the child, and with open_info the important information, which is logged.",
+        "tags": [
+          "RollCallService"
+        ],
+        "x-schulkern-action": "safety.roll_call",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Check-in of a half-day",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student",
+          "info",
+          "step_up_required"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "info",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.safety.v1.RollCallService/GetRollCallSettings": {
+      "post": {
+        "description": "How the levels check in. PERMISSION_DENIED for everyone but the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"Settings of absences, bus, care and roll call\" of PROFILES §3); a read-only key may call it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "RollCallService_GetRollCallSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.GetRollCallSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.GetRollCallSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "How the levels check in.",
+        "tags": [
+          "RollCallService"
+        ],
+        "x-schulkern-action": "daily.settings",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Settings of absences, bus, care and roll call",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.safety.v1.RollCallService/GetRollCalls": {
+      "post": {
+        "description": "The lists of a site for a half-day. INVALID_ARGUMENT \"day\", \"part\", \"site_id\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Check-in of a half-day\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "RollCallService_GetRollCalls",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "day": {
+                  "year": 2027,
+                  "month": 1,
+                  "day": 11
+                },
+                "part": "DAY_PART_MORNING",
+                "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.GetRollCallsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.GetRollCallsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The lists of a site for a half-day.",
+        "tags": [
+          "RollCallService"
+        ],
+        "x-schulkern-action": "safety.roll_call",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Check-in of a half-day",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "day",
+          "part",
+          "site_id"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.safety.v1.RollCallService/MarkRollCall": {
+      "post": {
+        "description": "Ticks, in any order and as often as they are sent. On a finished list a child who is ticked arrived late, which closes her case, and one who is marked missing opens one. INVALID_ARGUMENT \"marks\", \"mark_id\", \"student_id\", \"state\", \"arrived\", \"last_seen\", \"replaces\", \"decides\", \"ago_ms\", \"part\"; FAILED_PRECONDITION \"too_early\" (the afternoon has not come); NOT_FOUND \"student\"; PERMISSION_DENIED \"roll_call\".\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Check-in of a half-day\" of PROFILES §3); browser only: a key never calls it. Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "RollCallService_MarkRollCall",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "part": "\u003cone of: DAY_PART_MORNING, DAY_PART_MIDDAY, DAY_PART_AFTERNOON\u003e",
+                "day": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "marks": [
+                  {
+                    "id": "\u003cid from a List... answer\u003e",
+                    "studentId": "\u003cid from a List... answer\u003e",
+                    "state": "\u003cone of: ROLL_CALL_STATE_OPEN, ROLL_CALL_STATE_HERE, ROLL_CALL_STATE_MISSING, ROLL_CALL_STATE_EXCUSED, ROLL_CALL_STATE_AWAY\u003e",
+                    "arrived": "\u003carrived\u003e",
+                    "lastSeen": "\u003clast seen\u003e",
+                    "replaces": [
+                      "\u003creplaces\u003e"
+                    ],
+                    "agoMs": "\u003cnumber\u003e",
+                    "decides": "\u003ctrue or false: ask the person\u003e"
+                  }
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.MarkRollCallRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.MarkRollCallResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Ticks, in any order and as often as they are sent.",
+        "tags": [
+          "RollCallService"
+        ],
+        "x-schulkern-action": "safety.roll_call",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION",
+          "NOT_FOUND",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Check-in of a half-day",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "marks",
+          "mark_id",
+          "student_id",
+          "state",
+          "arrived",
+          "last_seen",
+          "replaces",
+          "decides",
+          "ago_ms",
+          "part",
+          "too_early",
+          "student",
+          "roll_call"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.safety.v1.RollCallService/SaveRollCallSettings": {
+      "post": {
+        "description": "Saves it; one audit row, nobody is told. INVALID_ARGUMENT \"due\", \"window_minutes\", \"late_count\", \"late_weeks\", \"rules\"; ABORTED \"stale\".\n\nRights: roles SCHOOL_ADMIN (row \"Settings of absences, bus, care and roll call\" of PROFILES §3). Only while the feature safety is on; otherwise UNIMPLEMENTED.",
+        "operationId": "RollCallService_SaveRollCallSettings",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "settings": {
+                  "school": {
+                    "siteId": "\u003cid from a List... answer\u003e",
+                    "siteName": "\u003csite name\u003e",
+                    "levelId": "\u003cid from a List... answer\u003e",
+                    "levelName": "\u003clevel name\u003e",
+                    "own": "\u003ctrue or false: ask the person\u003e",
+                    "ticking": "\u003ctrue or false: ask the person\u003e",
+                    "parentsWait": "\u003ctrue or false: ask the person\u003e",
+                    "morningDue": "\u003cmorning due\u003e",
+                    "afternoonDue": "\u003cafternoon due\u003e"
+                  },
+                  "rules": [
+                    {
+                      "siteId": "\u003cid from a List... answer\u003e",
+                      "siteName": "\u003csite name\u003e",
+                      "levelId": "\u003cid from a List... answer\u003e",
+                      "levelName": "\u003clevel name\u003e",
+                      "own": "\u003ctrue or false: ask the person\u003e",
+                      "ticking": "\u003ctrue or false: ask the person\u003e",
+                      "parentsWait": "\u003ctrue or false: ask the person\u003e",
+                      "morningDue": "\u003cmorning due\u003e",
+                      "afternoonDue": "\u003cafternoon due\u003e"
+                    }
+                  ],
+                  "windowMinutes": "\u003cnumber\u003e",
+                  "tellsInfoOnly": "\u003ctrue or false: ask the person\u003e",
+                  "lateCount": "\u003cnumber\u003e",
+                  "lateWeeks": "\u003cnumber\u003e",
+                  "version": "\u003cnumber\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.safety.v1.SaveRollCallSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.safety.v1.SaveRollCallSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves it; one audit row, nobody is told.",
+        "tags": [
+          "RollCallService"
+        ],
+        "x-schulkern-action": "daily.settings",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "safety",
+        "x-schulkern-profiles-row": "Settings of absences, bus, care and roll call",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "due",
+          "window_minutes",
+          "late_count",
+          "late_weeks",
+          "rules",
+          "stale"
         ],
         "x-schulkern-roles": [
           "SCHOOL_ADMIN"
@@ -98634,6 +101036,10 @@
     {
       "description": "The RPCs of schulkern.epochs.v1.ReportService.",
       "name": "ReportService"
+    },
+    {
+      "description": "The RPCs of schulkern.safety.v1.RollCallService.",
+      "name": "RollCallService"
     },
     {
       "description": "The RPCs of schulkern.schedules.v1.ScheduleService.",

@@ -1,0 +1,200 @@
+<header class="sk-pagehead">
+  <div>
+    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" [type]="null" routerLink="/settings">
+      <sk-icon name="back" />{{ i18n.t('settings.title') }}
+    </a>
+    <h1 class="sk-h1">{{ i18n.t('settings.roll.title') }}</h1>
+  </div>
+</header>
+<sk-leave />
+@if (failed()) {
+  <p class="sk-error" role="alert"><sk-icon name="alert" />{{ i18n.t('settings.error.load') }}</p>
+}
+<ng-template #rule let-r let-at="at">
+  <fieldset class="sk-dl-set">
+    <legend class="sk-label">{{ i18n.t('roll.settings.how') }}</legend>
+    <label class="sk-check">
+      <input
+        type="radio"
+        [name]="`rs-how-${at}`"
+        [checked]="r.ticking"
+        (change)="change(at, { ticking: true })"
+        data-e2e="roll.settings.ticking"
+      />
+      {{ i18n.t('roll.settings.ticking') }}
+    </label>
+    <label class="sk-check">
+      <input
+        type="radio"
+        [name]="`rs-how-${at}`"
+        [checked]="!r.ticking"
+        (change)="change(at, { ticking: false })"
+        data-e2e="roll.settings.present"
+      />
+      {{ i18n.t('roll.settings.present') }}
+    </label>
+  </fieldset>
+  <fieldset class="sk-dl-set">
+    <legend class="sk-label">{{ i18n.t('roll.settings.parents') }}</legend>
+    <label class="sk-check">
+      <input
+        type="radio"
+        [name]="`rs-parents-${at}`"
+        [checked]="!r.parentsWait"
+        (change)="change(at, { parentsWait: false })"
+        data-e2e="roll.settings.now"
+      />
+      {{ i18n.t('missing.settings.now') }}
+    </label>
+    <label class="sk-check">
+      <input
+        type="radio"
+        [name]="`rs-parents-${at}`"
+        [checked]="r.parentsWait"
+        (change)="change(at, { parentsWait: true })"
+        data-e2e="roll.settings.wait"
+      />
+      {{ i18n.t('roll.settings.wait') }}
+    </label>
+  </fieldset>
+  @if (r.parentsWait) {
+    <div class="sk-banner" role="note" data-e2e="roll.settings.risk">
+      <sk-icon name="alert" /><span class="sk-grow sk-min0">{{ i18n.t('roll.settings.risk') }}</span>
+    </div>
+  }
+  <div class="sk-place-filter">
+    <sk-field
+      class="sk-place-pick"
+      [label]="i18n.t('roll.settings.morning')"
+      [error]="form.tried() && !clock.test(r.morningDue.trim()) ? i18n.t('roll.time.error') : ''"
+    >
+      <input
+        skInput
+        class="sk-num"
+        inputmode="numeric"
+        autocomplete="off"
+        [value]="r.morningDue"
+        (input)="change(at, { morningDue: value($event) })"
+        data-e2e="roll.settings.morning"
+      />
+    </sk-field>
+    <sk-field
+      class="sk-place-pick"
+      [label]="i18n.t('roll.settings.afternoon')"
+      [error]="form.tried() && !clock.test(r.afternoonDue.trim()) ? i18n.t('roll.time.error') : ''"
+    >
+      <input
+        skInput
+        class="sk-num"
+        inputmode="numeric"
+        autocomplete="off"
+        [value]="r.afternoonDue"
+        (input)="change(at, { afternoonDue: value($event) })"
+        data-e2e="roll.settings.afternoon"
+      />
+    </sk-field>
+  </div>
+</ng-template>
+@if (form.draft(); as d) {
+  <form
+    [attr.inert]="form.saving() ? '' : null"
+    class="sk-form sk-vstack"
+    novalidate
+    (submit)="$event.preventDefault(); save()"
+    data-e2e="roll.settings"
+  >
+    <section class="sk-card sk-dl-form" aria-labelledby="rs-school" data-e2e="roll.settings.school">
+      <h2 class="sk-h3 sk-m0" id="rs-school">{{ i18n.t('roll.settings.school') }}</h2>
+      <ng-container *ngTemplateOutlet="rule; context: { $implicit: d.school, at: -1 }" />
+      <p class="sk-xs sk-muted sk-m0">{{ i18n.t('roll.settings.due.help') }}</p>
+    </section>
+    @for (r of d.rules; track r.siteId + r.levelId) {
+      <section class="sk-card sk-dl-form" [attr.aria-label]="nameOf(r)" data-e2e="roll.settings.level">
+        <h2 class="sk-h3 sk-m0">{{ nameOf(r) }}</h2>
+        <label class="sk-check">
+          <input type="checkbox" [checked]="r.own" (change)="own($index, !r.own)" data-e2e="roll.settings.own" />
+          {{ i18n.t('roll.settings.own') }}
+        </label>
+        @if (r.own) {
+          <ng-container *ngTemplateOutlet="rule; context: { $implicit: r, at: $index }" />
+        }
+      </section>
+    }
+    <section class="sk-card sk-dl-form" aria-labelledby="rs-alert">
+      <h2 class="sk-h3 sk-m0" id="rs-alert">{{ i18n.t('roll.settings.alert') }}</h2>
+      <sk-field
+        [label]="i18n.t('roll.settings.minutes')"
+        [help]="i18n.t('roll.settings.minutes.help')"
+        [error]="wrongMinutes() ? i18n.t('roll.settings.minutes.error') : ''"
+      >
+        <input
+          skInput
+          class="sk-num"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="d.minutes"
+          (input)="form.set({ minutes: value($event) })"
+          data-e2e="roll.settings.minutes"
+        />
+      </sk-field>
+      <label class="sk-check">
+        <input
+          type="checkbox"
+          [checked]="d.infoOnly"
+          (change)="form.set({ infoOnly: !d.infoOnly })"
+          data-e2e="roll.settings.infoOnly"
+        />
+        {{ i18n.t('roll.settings.infoOnly') }}
+      </label>
+    </section>
+    <section class="sk-card sk-dl-form" aria-labelledby="rs-late">
+      <h2 class="sk-h3 sk-m0" id="rs-late">{{ i18n.t('roll.settings.late') }}</h2>
+      <div class="sk-place-filter">
+        <sk-field
+          class="sk-place-pick"
+          [label]="i18n.t('roll.settings.count')"
+          [error]="wrongCount() ? i18n.t('roll.settings.count.error') : ''"
+        >
+          <input
+            skInput
+            class="sk-num"
+            inputmode="numeric"
+            autocomplete="off"
+            [value]="d.count"
+            (input)="form.set({ count: value($event) })"
+            data-e2e="roll.settings.count"
+          />
+        </sk-field>
+        <sk-field
+          class="sk-place-pick"
+          [label]="i18n.t('roll.settings.weeks')"
+          [error]="wrongWeeks() ? i18n.t('roll.settings.weeks.error') : ''"
+        >
+          <input
+            skInput
+            class="sk-num"
+            inputmode="numeric"
+            autocomplete="off"
+            [value]="d.weeks"
+            (input)="form.set({ weeks: value($event) })"
+            data-e2e="roll.settings.weeks"
+          />
+        </sk-field>
+      </div>
+    </section>
+    <div class="sk-actions">
+      <button skButton variant="primary" type="submit" [disabled]="form.saving()" data-e2e="roll.settings.save">
+        {{ i18n.t('missing.settings.save') }}
+      </button>
+    </div>
+  </form>
+}
+<sk-save-note
+  okId="roll.settings.saved"
+  badId="roll.settings.note"
+  [saved]="saved()"
+  [failed]="note()"
+  [jump]="form.tried()"
+  [stale]="form.stale.is()"
+  (reload)="reload()"
+/>

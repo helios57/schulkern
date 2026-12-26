@@ -25,8 +25,8 @@ func TestStays(t *testing.T) {
 		h.SetAttends(func(context.Context, presence.Querier, []string, time.Time, time.Time) (func(string, time.Time) presence.Halves, error) {
 			return func(string, time.Time) presence.Halves { return attend }, nil
 		})
-		h.SetMiddays(func(context.Context, presence.Querier, time.Time, []string) (func(string) bool, error) {
-			return func(string) bool { return midday }, nil
+		h.SetMiddays(func(context.Context, presence.Querier, time.Time, []string) (func(string) (bool, bool), error) {
+			return func(string) (bool, bool) { return midday, true }, nil
 		})
 		h.SetLunch(func(context.Context, presence.Querier, time.Time, []string) (map[string]bool, error) {
 			return map[string]bool{leo: eats}, nil
@@ -88,7 +88,7 @@ func TestStays(t *testing.T) {
 		t.Errorf("without the lunch: %v", err)
 	}
 	h = hooks(presence.Whole, true, false)
-	h.SetMiddays(func(context.Context, presence.Querier, time.Time, []string) (func(string) bool, error) {
+	h.SetMiddays(func(context.Context, presence.Querier, time.Time, []string) (func(string) (bool, bool), error) {
 		return nil, broken
 	})
 	if _, err := h.Stays(ctx, pool, monday, day, []string{leo}); !errors.Is(err, broken) {

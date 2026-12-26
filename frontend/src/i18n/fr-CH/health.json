@@ -487,5 +487,6 @@
   "log.why.DOCUMENT_OPENED": "Document ouvert",
   "log.why.DOCUMENT_CHECKED": "Document vérifié",
   "log.why.DOCUMENT_REMOVED": "Document supprimé",
-  "log.why.FAMILY_FORM": "Formulaire de la famille"
+  "log.why.FAMILY_FORM": "Formulaire de la famille",
+  "log.why.CHECK_IN": "Contrôle de présence"
 }

@@ -76,8 +76,8 @@ func officeRole(p session.Principal) string {
 }
 
 // standingOf decides once for every call about a child. Whoever is her guardian, or is kept from her by a restriction, is nothing more than that,
-// whatever she is at the school (people.OwnChildren); then the office; then the coach, and her deputy during her days (head of the partner school,
-// 2026-12-25; PROFILES §3). Between two school years the coach of her last day counts.
+// whatever she is at the school (people.OwnChildren); then what core says of the staff
+// (importantinfo.StaffReads).
 func (s *Service) standingOf(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, studentID string) (standing, error) {
 	own, err := people.OwnChildren(ctx, tx, duty.DayOf(now), p.UserID)
 	if err != nil {
@@ -90,22 +90,14 @@ func (s *Service) standingOf(ctx context.Context, tx pgx.Tx, now time.Time, p se
 		}
 		return standing{role: asGuardian, family: true}, nil
 	}
-	if p.Roles&authz.Office != 0 {
-		var there bool
-		err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM students WHERE student_id = $1::uuid)`, studentID).Scan(&there)
-		if err != nil || !there {
-			return standing{}, err
-		}
-		return standing{role: officeRole(p), change: true, decide: true}, nil
-	}
-	if !p.Roles.Has(authz.RoleTeacher) {
-		return standing{}, nil
-	}
-	r, err := responsibleFor(ctx, tx, now, studentID)
-	if err != nil || !r.ActsAsCoach(p.UserID) {
+	as, err := importantinfo.StaffReads(ctx, tx, now, p.UserID, p.Roles, studentID)
+	switch {
+	case err != nil || as == 0:
 		return standing{}, err
+	case as == authz.RoleTeacher:
+		return standing{role: asTeacher, change: true}, nil
 	}
-	return standing{role: asTeacher, change: true}, nil
+	return standing{role: officeRole(p), change: true, decide: true}, nil
 }
 
 // responsibleFor are the child's coach, "" for none: that of the day whose class is hers (attending.At), and who stands in for her today.

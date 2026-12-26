@@ -506,6 +506,24 @@ const mayCollect = `(sg.pickup OR sg.custody AND NOT sg.info_only) AND NOT picku
 // NewCollector is how many days somebody who may collect a child is marked as new.
 const NewCollector = 30
 
+// Collectors are the guardians who may collect a child on the day, by the same rule as the list of the care staff.
+func Collectors(ctx context.Context, db Querier, day time.Time, studentID string) (map[string]bool, error) {
+	rows, err := db.Query(ctx, `SELECT g.guardian_id::text FROM student_guardians sg JOIN guardians g USING (guardian_id)
+		WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date AND `+mayCollect, studentID, day.Format(time.DateOnly))
+	if err != nil {
+		return nil, fmt.Errorf("people: reading who may collect: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("people: reading who may collect: %w", err)
+	}
+	out := map[string]bool{}
+	for _, id := range ids {
+		out[id] = true
+	}
+	return out, nil
+}
+
 // GetPickupList lists the children with who may collect them.
 func (x *Pickup) GetPickupList(ctx context.Context, req *corev1.GetPickupListRequest) (*corev1.GetPickupListResponse, error) {
 	s := x.people

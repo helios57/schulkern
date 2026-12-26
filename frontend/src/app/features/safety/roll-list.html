@@ -1,0 +1,273 @@
+@let l = list();
+<div class="sk-cluster" data-e2e="roll.head">
+  @if (status()) {
+    <span skChip [tone]="l.done ? 'ok' : l.overdue ? 'danger' : 'neutral'" class="sk-num" data-e2e="roll.status">
+      @if (l.done) {
+        <sk-icon name="check" />
+      }
+      {{ status() }}
+    </span>
+  }
+  @if (!l.done && l.due) {
+    <span class="sk-sm" [class.sk-muted]="!l.overdue" [class.sk-strong]="l.overdue" data-e2e="roll.due">{{
+      i18n.t(l.overdue ? 'roll.overdue' : 'roll.due', { time: l.due })
+    }}</span>
+  }
+</div>
+@if (failed()) {
+  <p class="sk-error sk-m0" role="alert" data-e2e="roll.failed">{{ failed() }}</p>
+}
+<ul class="sk-roll-list">
+  @for (e of shown(); track e.studentId) {
+    <li [attr.data-e2e]="now().has(e.studentId) ? 'attendance.person' : 'roll.other'" [attr.data-student]="e.studentId">
+      @if (e.state === states.ROLL_CALL_STATE_EXCUSED) {
+        <span class="sk-roll-e" [attr.aria-label]="i18n.t('roll.excused')" role="img" data-e2e="roll.excused">{{
+          i18n.t('roll.e')
+        }}</span>
+      } @else if (e.state !== states.ROLL_CALL_STATE_AWAY && l.mayTick && !l.done) {
+        <button
+          type="button"
+          class="sk-roll-tick"
+          role="checkbox"
+          [attr.aria-checked]="isHere(e)"
+          [attr.aria-label]="i18n.t('roll.tick', { name: e.name })"
+          (click)="tap(e)"
+          data-e2e="roll.tick"
+        >
+          <span class="sk-roll-box" aria-hidden="true">
+            @if (isHere(e)) {
+              <sk-icon name="check" />
+            }
+          </span>
+        </button>
+      } @else {
+        <span class="sk-roll-box" [class.sk-roll-box--still]="true" aria-hidden="true">
+          @if (isHere(e)) {
+            <sk-icon name="check" />
+          }
+        </span>
+      }
+      <span class="sk-roll-who">
+        <button type="button" class="sk-roll-name" aria-haspopup="dialog" (click)="window.set(e)" data-e2e="roll.name">
+          {{ e.name }}
+        </button>
+        @if (e.meta) {
+          <span class="sk-xs sk-muted" data-e2e="roll.meta">{{ e.meta }}</span>
+        }
+        @if (differs(e)) {
+          <span class="sk-xs sk-strong" data-e2e="roll.differ">{{ differ(e) }}</span>
+        }
+      </span>
+      @if (e.state === states.ROLL_CALL_STATE_MISSING) {
+        <span skChip tone="danger" data-e2e="roll.missing">{{ i18n.t('roll.missing') }}</span>
+      }
+      @if (e.parentsWait) {
+        <span class="sk-xs sk-strong sk-roll-wide" data-e2e="roll.parentsWait">{{
+          i18n.t('missing.group.waits')
+        }}</span>
+      }
+      @if (e.caseId) {
+        <a skButton [type]="null" [routerLink]="['/missing', e.caseId]" data-e2e="roll.case">{{
+          i18n.t('missing.open')
+        }}</a>
+      }
+      @if (l.done && l.mayTick && differs(e)) {
+        <button
+          skButton
+          [attr.aria-label]="i18n.t('roll.isHere.label', { name: e.name })"
+          (click)="decide(e, true)"
+          data-e2e="roll.decide.here"
+        >
+          {{ i18n.t('roll.isHere') }}
+        </button>
+        <button
+          skButton
+          [attr.aria-label]="i18n.t('roll.lacks.label', { name: e.name })"
+          (click)="decide(e, false)"
+          data-e2e="roll.decide.lacks"
+        >
+          {{ i18n.t('roll.lacks') }}
+        </button>
+      } @else if (
+        l.done && l.mayTick && (e.state === states.ROLL_CALL_STATE_MISSING || e.state === states.ROLL_CALL_STATE_OPEN)
+      ) {
+        @if (arriving()?.studentId === e.studentId) {
+          <form class="sk-row sk-roll-wide" novalidate (submit)="$event.preventDefault(); arrived(e)">
+            <sk-field
+              class="sk-grow"
+              [label]="i18n.t('roll.since')"
+              [error]="arriving()!.wrong ? i18n.t('roll.time.error') : ''"
+            >
+              <input
+                skInput
+                class="sk-num"
+                inputmode="numeric"
+                autocomplete="off"
+                [value]="arriving()!.time"
+                (input)="arriving.set({ studentId: e.studentId, time: value($event), wrong: false })"
+                data-e2e="roll.arrived"
+              />
+            </sk-field>
+            <button skButton variant="primary" type="submit" data-e2e="roll.arrived.save">
+              {{ i18n.t('roll.arrived.save') }}
+            </button>
+          </form>
+        } @else {
+          <button
+            skButton
+            [attr.aria-label]="i18n.t('roll.isHere.label', { name: e.name })"
+            (click)="arrive(e)"
+            data-e2e="roll.isHere"
+          >
+            {{ i18n.t('roll.isHere') }}
+          </button>
+          @if (e.state === states.ROLL_CALL_STATE_OPEN && lacking() !== e.studentId) {
+            <button
+              skButton
+              [attr.aria-label]="i18n.t('roll.lacks.label', { name: e.name })"
+              (click)="lacking.set(e.studentId)"
+              data-e2e="roll.lacks"
+            >
+              {{ i18n.t('roll.lacks') }}
+            </button>
+          }
+        }
+        @if (e.state === states.ROLL_CALL_STATE_OPEN && lacking() === e.studentId) {
+          <div
+            class="sk-sheet sk-vstack sk-roll-wide"
+            role="group"
+            [attr.aria-label]="i18n.t('roll.lacks.label', { name: e.name })"
+            data-e2e="roll.lacks.ask"
+          >
+            <p class="sk-m0">{{ told(e) }}</p>
+            <div class="sk-actions">
+              <button skButton (click)="lacking.set('')">{{ i18n.t('roll.back') }}</button>
+              <button skButton variant="danger" (click)="lacks(e)" data-e2e="roll.lacks.yes">
+                {{ i18n.t('roll.gone.report') }}
+              </button>
+            </div>
+          </div>
+        }
+      }
+    </li>
+  }
+</ul>
+@if (l.mayFinish) {
+  @if (asking() && missing().length + differing().length > 0) {
+    <section class="sk-sheet sk-vstack" role="group" [attr.aria-label]="i18n.t('roll.finish')" data-e2e="roll.ask">
+      @for (e of differing(); track e.studentId) {
+        <div class="sk-vstack" role="group" [attr.aria-label]="e.name" data-e2e="roll.ask.differ">
+          <p class="sk-m0">
+            {{ differ(e) }} <strong>{{ i18n.t('roll.differ.ask') }}</strong>
+          </p>
+          <div class="sk-actions">
+            <button skButton (click)="decide(e, true)" data-e2e="roll.differ.here">{{ i18n.t('roll.isHere') }}</button>
+            <button skButton (click)="decide(e, false)" data-e2e="roll.differ.lacks">
+              {{ i18n.t('roll.lacks') }}
+            </button>
+          </div>
+        </div>
+      }
+      @if (missing().length > 0) {
+        <p class="sk-strong sk-m0">
+          {{ i18n.t(missing().length === 1 ? 'roll.ask.one' : 'roll.ask.other', { n: missing().length }) }}
+        </p>
+        <ul class="sk-m0" data-e2e="roll.ask.names">
+          @for (e of missing(); track e.studentId) {
+            <li>
+              {{ e.name }}
+              @if (answer(e); as said) {
+                <span class="sk-sm sk-muted">{{ said }}</span>
+              }
+            </li>
+          }
+        </ul>
+        <p class="sk-m0" data-e2e="roll.ask.told">{{ i18n.t(l.parentsWait ? 'roll.ask.team' : 'roll.ask.parents') }}</p>
+      }
+      <div class="sk-actions">
+        <button skButton (click)="asking.set(false)" data-e2e="roll.ask.back">{{ i18n.t('roll.back') }}</button>
+        @if (missing().length > 0) {
+          <button
+            skButton
+            variant="danger"
+            [disabled]="busy() || !desk.connected() || desk.waiting() > 0 || differing().length > 0"
+            (click)="finish(true)"
+            data-e2e="roll.ask.yes"
+          >
+            {{ i18n.t('roll.ask.yes') }}
+          </button>
+        }
+      </div>
+    </section>
+  } @else {
+    <button
+      skButton
+      variant="primary"
+      class="sk-self-start"
+      [disabled]="busy() || !desk.connected() || desk.waiting() > 0"
+      (click)="finish(false)"
+      data-e2e="roll.finish"
+    >
+      {{ i18n.t('roll.finish') }}
+    </button>
+  }
+}
+@if (!l.done && !l.mayFinish && today()) {
+  <p class="sk-sm sk-muted sk-m0" data-e2e="roll.others">{{ i18n.t('roll.finish.who') }}</p>
+}
+@if (l.done && l.mayTick && here().length > 0) {
+  @if (gone(); as g) {
+    <form
+      class="sk-sheet sk-vstack"
+      novalidate
+      [attr.aria-label]="i18n.t('roll.gone')"
+      (submit)="$event.preventDefault(); report()"
+      data-e2e="roll.gone.form"
+    >
+      <sk-field [label]="i18n.t('roll.gone.who')">
+        <select
+          skInput
+          (change)="gone.set({ studentId: value($event), lastSeen: g.lastSeen })"
+          data-e2e="roll.gone.who"
+        >
+          <option value="" [selected]="!g.studentId">{{ i18n.t('roll.gone.choose') }}</option>
+          @for (e of here(); track e.studentId) {
+            <option [value]="e.studentId" [selected]="e.studentId === g.studentId">{{ e.name }}</option>
+          }
+        </select>
+      </sk-field>
+      <sk-field [label]="i18n.t('roll.gone.seen')">
+        <input
+          skInput
+          autocomplete="off"
+          maxlength="120"
+          [placeholder]="i18n.t('roll.gone.seen.hint')"
+          [value]="g.lastSeen"
+          (input)="gone.set({ studentId: g.studentId, lastSeen: value($event) })"
+          data-e2e="roll.gone.seen"
+        />
+      </sk-field>
+      <p class="sk-m0">{{ told(goneChild()) }}</p>
+      <div class="sk-actions">
+        <button skButton (click)="gone.set(undefined)">{{ i18n.t('roll.back') }}</button>
+        <button skButton variant="danger" type="submit" [disabled]="!g.studentId" data-e2e="roll.gone.report">
+          {{ i18n.t('roll.gone.report') }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    <button skButton class="sk-self-start" (click)="gone.set({ studentId: '', lastSeen: '' })" data-e2e="roll.gone">
+      {{ i18n.t('roll.gone') }}
+    </button>
+  }
+}
+@if (window(); as e) {
+  <sk-child-window
+    [studentId]="e.studentId"
+    [name]="e.name"
+    [arrived]="e.arrived"
+    [mayTick]="l.mayTick && !l.done && e.state !== states.ROLL_CALL_STATE_AWAY"
+    (closed)="window.set(undefined)"
+    (late)="late(e, $event)"
+  />
+}

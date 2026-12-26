@@ -1,6 +1,7 @@
 package safety
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
@@ -58,6 +59,36 @@ func TestRenderMissing(t *testing.T) {
 		}
 		if got := renderMissing(i18n.DeCH, notify.View{RelatedID: "x", Params: c.params, Student: julia}); got.What != c.want || got.Link != casePath("x") {
 			t.Errorf("%v: %q to %s", c.params, got.What, got.Link)
+		}
+	}
+	// Of every kind of case and both half-days: the parents, whoever is told first, and the office read the same as on the card, in four languages (REQ-CUST-SAFE-002).
+	for _, c := range []struct {
+		before          string
+		parents, opened [4]string // de, fr, it, en
+	}{
+		{"ROLL_CALL1|08:30|", [4]string{"heute nicht in der Schule", "à l'école aujourd'hui", "oggi non è", "at school today"}, [4]string{"am Vormittag", "le matin", "la mattina", "in the morning"}},
+		{"ROLL_CALL3|13:45|", [4]string{"am Nachmittag nicht in der Schule", "à l'école cet après-midi", "nel pomeriggio non è", "at school in the afternoon"}, [4]string{"am Nachmittag", "l'après-midi", "il pomeriggio", "in the afternoon"}},
+		{"GONE|10:20|", [4]string{"seit 10:20 nicht mehr in der Klasse", "n'est plus dans la classe depuis 10:20", "10:20", "10:20"}, [4]string{"seit dem Check-in", "", "", ""}},
+		{"DRILL|14:21|", [4]string{"nach der Übung, seit", "après l'exercice", "dopo l'esercitazione", "after the drill"}, [4]string{"nach der Übung, seit", "après l'exercice", "dopo l'esercitazione", "after the drill"}},
+		{"DRILL|14:21|Lernwil", [4]string{"nach der Übung in Lernwil", "Lernwil", "Lernwil", "Lernwil"}, [4]string{"nach der Übung in Lernwil", "Lernwil", "Lernwil", "Lernwil"}},
+		{"EMERGENCY|14:21|", [4]string{"nach dem Ernstfall, seit", "l'urgence", "l'emergenza", "after the emergency"}, [4]string{"nach dem Ernstfall, seit", "l'urgence", "l'emergenza", "after the emergency"}},
+		{"EMERGENCY|14:21|Lernwil", [4]string{"nach dem Ernstfall in Lernwil", "Lernwil", "Lernwil", "Lernwil"}, [4]string{"nach dem Ernstfall in Lernwil", "Lernwil", "Lernwil", "Lernwil"}},
+	} {
+		for i, l := range []i18n.Locale{i18n.DeCH, i18n.FrCH, i18n.ItCH, i18n.En} {
+			for what, want := range map[string]string{caseParents: c.parents[i], caseOpened: c.opened[i]} {
+				got := renderMissing(l, notify.View{RelatedID: "x", Params: notify.Params{Subject: what, Before: c.before}, Student: julia})
+				if !strings.Contains(got.What, want) || strings.Contains(got.What, "{") || !strings.Contains(got.What, "Julia") {
+					t.Errorf("%s, %s, %s: %q without %q", c.before, l, what, got.What, want)
+				}
+				afternoon := []string{"Nachmittag", "après-midi", "pomeriggio", "afternoon"}[i]
+				if strings.Contains(got.What, afternoon) != strings.HasPrefix(c.before, "ROLL_CALL3") {
+					t.Errorf("%s, %s, %s speaks of the wrong half-day: %q", c.before, l, what, got.What)
+				}
+				// A push and the subject of an email are the topic alone.
+				if got.Topic != i18n.T(l, i18n.NoticeTopicMissing, nil) || strings.Contains(got.Topic, "Julia") {
+					t.Errorf("%s, %s: the topic %q", c.before, l, got.Topic)
+				}
+			}
 		}
 	}
 	// Nothing of the child for whoever may not see her: the topic alone, as on a locked phone.

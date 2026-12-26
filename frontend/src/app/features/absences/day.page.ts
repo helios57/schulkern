@@ -12,7 +12,7 @@ import {
   untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Absence, ListAbsencesResponse } from '../../../gen/schulkern/absences/v1/absences';
 import { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import { PeopleSearch } from '../../core/lists/people-search';
@@ -52,6 +52,7 @@ import { AbsencesApi } from './absences.api';
     Input,
     LeaveQuestion,
     PeopleSearch,
+    RouterLink,
     SaveNote,
   ],
   providers: [Leave],

@@ -79,6 +79,21 @@ a{color:inherit}
           </sc-for>
         </div>
       </div>
+      <div class="sk-field">
+        <span class="sk-label" id="ds-sort">Sortieren nach</span>
+        <div class="sk-seg" role="group" aria-labelledby="ds-sort"><button type="button" aria-pressed="{{byName}}" onClick="{{goName}}">Name</button><button type="button" aria-pressed="{{byModule}}" onClick="{{goModule}}">Modul</button></div>
+      </div>
+      <sc-if value="{{byModule}}" hint-placeholder-val="{{ false }}">
+      <details class="sk-card" open style="display: block"><summary style="min-height: 44px"><strong class="sk-subj" data-colour="8">Mathematik: Prozentrechnen</strong> <span class="sk-sm sk-muted">Lukas Meier · 2 Kinder</span></summary>
+        <ul style="list-style: none; margin: 0; padding: 0">
+          <li class="sk-row" style="min-height: 56px"><button type="button" class="sk-btn sk-btn--icon" role="checkbox" aria-checked="true" aria-label="Norah Keller ist da"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button><span style="flex: 1; min-width: 0"><span class="sk-strong">Norah Keller</span> <span class="sk-xs sk-muted">OS 7/8 · Lukas Meier, 08:00</span></span></li>
+          <li class="sk-row" style="min-height: 56px"><button type="button" class="sk-btn sk-btn--icon" role="checkbox" aria-checked="false" aria-label="Noah Stucki ist da"></button><span style="flex: 1; min-width: 0"><span class="sk-strong">Noah Stucki</span> <span class="sk-xs sk-muted">OS 7/8</span></span></li>
+        </ul>
+        <div class="sk-sheet sk-vstack"><strong>Es fehlt: Noah Stucki</strong><span>Es erfahren nur die Lehrpersonen des Moduls und der Coach des Kindes, nicht die Eltern.</span><div class="sk-actions"><button type="button" class="sk-btn">Zurück</button><button type="button" class="sk-btn sk-btn--primary">Fertig, sie fehlen</button></div></div>
+      </details>
+      <details class="sk-card" style="display: block"><summary style="min-height: 44px"><strong class="sk-subj" data-colour="1">Werken</strong> <span class="sk-sm sk-muted">Petra Lang · 6 Kinder</span> <span class="sk-chip sk-chip--ok">Fertig um 07:58, Petra Lang</span></summary></details>
+      </sc-if>
+      <sc-if value="{{byName}}" hint-placeholder-val="{{ true }}">
       <div class="sk-field" style="max-width: 360px">
         <label class="sk-label" for="ds-class">Klasse</label>
         <select class="sk-input" id="ds-class">
@@ -98,6 +113,7 @@ a{color:inherit}
         </sc-for>
       </ul>
       <p class="sk-xs sk-muted" style="margin: 0">Markieren können Sie die Teilnehmenden Ihrer Angebote und Ihre Coachees.</p>
+      </sc-if>
     </section>
 
     <sc-if value="{{hasAbs}}" hint-placeholder-val="{{ false }}">
@@ -124,7 +140,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"absenzen":{"editor":"enum","default":"aus","options":["aus","ein"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1520}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"sortiert":{"editor":"enum","default":"nach Name","options":["nach Name","nach Modul"],"section":"Board state"},"absenzen":{"editor":"enum","default":"aus","options":["aus","ein"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1520}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -147,6 +163,8 @@ class Component extends DCLogic {
     const who = { lara: 'Andrea Brunner', ben: 'Karin Tobler', tim: 'Lukas Meier', noah: 'Lukas Meier', elin: 'Karin Tobler' };
     return {
       hasAbs: this.props.absenzen === 'ein',
+      byModule: (st.sort ?? this.props.sortiert) === 'nach Modul', byName: (st.sort ?? this.props.sortiert) !== 'nach Modul',
+      goModule: () => this.setState({ sort: 'nach Modul' }), goName: () => this.setState({ sort: 'nach Name' }),
       count: keys.length + ' nicht da',
       windows: wins.map((w, i) => ({ name: w[0] + ' ' + w[1], on: st.win === i + 1, pick: () => this.setState({ win: i + 1 }) })),
       students: people.map((p) => ({

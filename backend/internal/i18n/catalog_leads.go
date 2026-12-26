@@ -66,6 +66,7 @@ const (
 	NoticeToHalfDayRequests    Key = "notice.to.half_day_requests"
 	NoticeToHalfDays           Key = "notice.to.half_days"
 	NoticeToHalfDaysOf         Key = "notice.to.half_days_of"
+	NoticeToAttendance         Key = "notice.to.attendance"
 	NoticeToAssembly           Key = "notice.to.assembly"
 	NoticeToMissing            Key = "notice.to.missing"
 	NoticeToPage               Key = "notice.to.page"
@@ -139,6 +140,7 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToHalfDayRequests:    "Zu den Anträgen",
 			NoticeToHalfDays:           "Zur Belegung",
 			NoticeToHalfDaysOf:         "Zur Belegung von {student}",
+			NoticeToAttendance:         "Zu «Wer ist da»",
 			NoticeToAssembly:           "Zum Sammelplatz",
 			NoticeToMissing:            "Zum fehlenden Kind",
 			NoticeToPage:               "Zur Seite",
@@ -208,6 +210,7 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToHalfDayRequests:    "Vers les demandes",
 			NoticeToHalfDays:           "Vers les demi-journées réservées",
 			NoticeToHalfDaysOf:         "Vers les demi-journées réservées de {student}",
+			NoticeToAttendance:         "Vers « Qui est là »",
 			NoticeToAssembly:           "Vers le point de rassemblement",
 			NoticeToMissing:            "Vers l'enfant manquant",
 			NoticeToPage:               "Vers la page",
@@ -277,6 +280,7 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToHalfDayRequests:    "Vai alle richieste",
 			NoticeToHalfDays:           "Vai alle mezze giornate prenotate",
 			NoticeToHalfDaysOf:         "Vai alle mezze giornate prenotate di {student}",
+			NoticeToAttendance:         "Vai a «Chi c'è»",
 			NoticeToAssembly:           "Vai al punto di raccolta",
 			NoticeToMissing:            "Vai al bambino mancante",
 			NoticeToPage:               "Vai alla pagina",
@@ -346,6 +350,7 @@ func leadCatalogs() map[Locale]map[Key]string {
 			NoticeToHalfDayRequests:    "Go to the requests",
 			NoticeToHalfDays:           "Go to the booked half-days",
 			NoticeToHalfDaysOf:         "Go to the booked half-days of {student}",
+			NoticeToAttendance:         "Go to “Who is here”",
 			NoticeToAssembly:           "Go to the assembly point",
 			NoticeToMissing:            "Go to the missing child",
 			NoticeToPage:               "Go to the page",

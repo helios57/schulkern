@@ -38,6 +38,8 @@ type Person struct {
 	Phones              []people.Phone
 	Email               string
 	NoCustody           bool
+	// Pickup: the family wrote that this emergency contact may collect the child.
+	Pickup bool
 	// Forbidden: a pickup restriction names her today. Only the card of the office has such a person.
 	Forbidden bool
 }
@@ -185,6 +187,15 @@ func (r Reader) Phones(ctx context.Context, db people.Querier, v Viewer) ([]Chil
 	return list, seen, err
 }
 
+// One is a child as the viewer reads her on the telephone list. Whether the viewer may read her at all is for the caller to decide.
+func (r Reader) One(ctx context.Context, db people.Querier, v Viewer, student people.ListedStudent) (Child, error) {
+	list, err := r.children(ctx, db, v, []people.ListedStudent{student}, false)
+	if err != nil {
+		return Child{}, err
+	}
+	return list[0], nil
+}
+
 // children adds to the students what the viewer may read of them today. card is the card of the contact persons on a child's page in the office, where
 // the roles are set: it names everybody who has or may get one, also whom a restriction names (Forbidden) and, on the page of her own child, the
 // others, whose numbers and addresses she does not read; a list to call from leaves them out.
@@ -231,7 +242,7 @@ func guardianPerson(g people.ListedGuardian) Person {
 }
 
 func contactPerson(c contacts.Contact) Person {
-	p := Person{ID: c.ID, Guardian: c.Guardian, RoleID: c.RoleID, Role: c.Relationship, FirstName: c.Name, Email: c.Email}
+	p := Person{ID: c.ID, Guardian: c.Guardian, RoleID: c.RoleID, Role: c.Relationship, FirstName: c.Name, Email: c.Email, Pickup: c.Pickup && !c.Guardian}
 	for i, n := range c.Phones {
 		p.Phones = append(p.Phones, people.Phone{Kind: c.Kinds[i], Number: n})
 	}
@@ -378,6 +389,8 @@ const (
 	ListDiagnoses = "DIAGNOSES"
 	// ListLunch is the lunch list, which the feature meals serves (slice 7B.7).
 	ListLunch = "LUNCH"
+	// ListAbsences is the week of the absences, which the feature absences serves (REQ-CUST-SAFE-017).
+	ListAbsences = "ABSENCES"
 )
 
 // ScopeLists says who may read each list and so keep a choice for it. A list that is new adds its line here and its value to ListKind
@@ -391,6 +404,7 @@ var ScopeLists = map[string]authz.Action{
 	ListEmergency: authz.ActionEmergencyList,
 	ListDiagnoses: authz.ActionDiagnoses,
 	ListLunch:     authz.ActionLunchList,
+	ListAbsences:  authz.ActionAbsencesRead,
 }
 
 // Scope is what somebody narrows a list to; "" is all.

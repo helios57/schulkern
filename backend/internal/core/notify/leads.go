@@ -65,6 +65,7 @@ var leads = byLength([]lead{
 	{"/meals", i18n.NoticeToMeals, ""},
 	{"/half-days/requests", i18n.NoticeToHalfDayRequests, ""},
 	{"/half-days", i18n.NoticeToHalfDays, i18n.NoticeToHalfDaysOf},
+	{"/attendance", i18n.NoticeToAttendance, ""},
 	{"/attendance/assembly/", i18n.NoticeToAssembly, ""},
 	{"/missing/", i18n.NoticeToMissing, ""},
 })

@@ -55,6 +55,23 @@ func RegisterCategory(kind, category string) {
 	categories[kind] = category
 }
 
+// urgent are the kinds whose push a phone shows at once, also when it saves power.
+var urgent = map[string]bool{}
+
+// RegisterUrgent makes the push of a kind of notice urgent: somebody has to act now. An enabled feature calls it at start, before the server serves.
+func RegisterUrgent(kind string) {
+	topicsMu.Lock()
+	defer topicsMu.Unlock()
+	urgent[kind] = true
+}
+
+// Urgent reports whether the push of a kind is urgent.
+func Urgent(kind string) bool {
+	topicsMu.RLock()
+	defer topicsMu.RUnlock()
+	return urgent[kind]
+}
+
 // CategoryOf is the topic of a notice kind: the one it was registered for, else the feature that owns it ("epochs.plan_confirmed" is
 // "epochs"); core's kinds are CategoryPeople.
 func CategoryOf(kind string) string {

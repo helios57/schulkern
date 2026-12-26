@@ -1,6 +1,6 @@
 // The messages of DaySheetService (PROTO-CONTRACTS §3, epochs.v1): the day sheet *Tagblatt* of an epoch's weekday as an A4 PDF
 // and the marks *nicht da* per student, day and time window (slice 2E.6; REQ-CUST-ACAD-034, REQ-CUST-ACAD-035,
-// REQ-CUST-ACAD-036; UJ-17.S64, S65, E32, E33, E34; boards DaySheet and DaySheetPdf).
+// REQ-CUST-ACAD-036; UJ-17.S64, S65, E32, E33, E34; boards DaySheet and DaySheetPdf), and the check-in of a module (#521; REQ-CUST-SAFE-016, UJ-09.S100).
 syntax = "proto3";
 
 package schulkern.epochs.v1;
@@ -48,6 +48,17 @@ service DaySheetService {
   // NOT_FOUND "epoch" or "grid"; FAILED_PRECONDITION "outside_epoch", "other_epoch", "weekend" as GetDaySheet and "too_large" for a
   // file over 240 KiB.
   rpc GetDaySheetPdf(GetDaySheetPdfRequest) returns (GetDaySheetPdfResponse);
+  // The modules of a date in the windows of a grid, each with its teachers and the number of its children, and for whoever checks in (the module's
+  // teachers and the office) or coaches a child who is there and who is missing (REQ-CUST-SAFE-016, #521). PERMISSION_DENIED "daysheet" for others; INVALID_ARGUMENT "date", "grid_id"; NOT_FOUND "grid";
+  // FAILED_PRECONDITION "outside_epoch", "weekend".
+  rpc ListModuleCheckIns(ListModuleCheckInsRequest) returns (ListModuleCheckInsResponse);
+  // Ticks a child of a module of today, or takes the tick back; a child who was missing is there, which her teachers and her coach learn.
+  // INVALID_ARGUMENT "offering_id", "student_id", "idempotency_key"; NOT_FOUND "offering", "student"; PERMISSION_DENIED "offering";
+  // FAILED_PRECONDITION "done" for taking back a tick of a finished check-in.
+  rpc TickModule(TickModuleRequest) returns (TickModuleResponse);
+  // *Fertig*: whoever is not ticked and not reported absent is missing. The module's teachers and each child's coach learn it, nobody else, and there is no
+  // deadline. ABORTED "stale" when other children are missing than the page said; otherwise the errors of TickModule.
+  rpc FinishModule(FinishModuleRequest) returns (FinishModuleResponse);
 }
 
 // Asks for the screen *Tagblatt*.
@@ -223,6 +234,104 @@ message GetDaySheetPdfResponse {
   // The PDF; rows is the number of people on it.
   ExportFile file = 1;
 }
+
+// Asks for the modules of a date.
+message ListModuleCheckInsRequest {
+  // The date, inside an epoch.
+  schulkern.common.v1.LocalDate date = 1;
+  // The time grid; empty for the default grid.
+  string grid_id = 2;
+}
+
+// What holds of a child in a module.
+enum ModuleTickState {
+  // The reader may not know it.
+  MODULE_TICK_STATE_UNSPECIFIED = 0;
+  // Nobody has said anything yet.
+  MODULE_TICK_STATE_OPEN = 1;
+  // She is there.
+  MODULE_TICK_STATE_HERE = 2;
+  // She is missing.
+  MODULE_TICK_STATE_MISSING = 3;
+  // She is reported absent.
+  MODULE_TICK_STATE_EXCUSED = 4;
+}
+
+// A child of a module.
+message ModuleChild {
+  // The student (UUID).
+  string student_id = 1;
+  // First and last name.
+  string name = 2;
+  // Her class.
+  string class_name = 3;
+  // What holds of her.
+  ModuleTickState state = 4;
+  // Who ticked her.
+  string by = 5;
+  // When, "HH:MM".
+  string clock = 6;
+}
+
+// A module of the date.
+message ModuleCheckIn {
+  // The offering (UUID).
+  string offering_id = 1;
+  // Its title with the group.
+  string title = 2;
+  // The names of its teachers.
+  repeated string teachers = 3;
+  // The windows of the grid in which it stands (UUIDs).
+  repeated string window_ids = 4;
+  // Its real times "HH:MM–HH:MM".
+  string times = 5;
+  // The colour of its Art, else of its subject (1–12); 0 neutral.
+  int32 colour = 6;
+  // The reader teaches it.
+  bool mine = 7;
+  // The reader may tick and finish it: her own one, or the office, today.
+  bool may_tick = 8;
+  // When it was finished, "HH:MM"; empty while it is open, and for a reader who does not check in.
+  string done = 9;
+  // Who finished it.
+  string done_by = 10;
+  // Its children by first name.
+  repeated ModuleChild children = 11;
+}
+
+// The modules of a date.
+message ListModuleCheckInsResponse {
+  // By the first window, then by title.
+  repeated ModuleCheckIn modules = 1;
+}
+
+// Ticks a child.
+message TickModuleRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The offering.
+  string offering_id = 2;
+  // The student.
+  string student_id = 3;
+  // She is there; false takes the tick back.
+  bool here = 4;
+}
+
+// It is stored.
+message TickModuleResponse {}
+
+// Finishes the check-in of a module.
+message FinishModuleRequest {
+  // A UUID that makes the command repeatable.
+  string idempotency_key = 1;
+  // The offering.
+  string offering_id = 2;
+  // The students who are missing, as the page named them.
+  repeated string missing_ids = 3;
+}
+
+// It is finished.
+message FinishModuleResponse {}
 
 // The live event of a mark set or removed (scopes: the office and every teacher): the date only. Open screens load the marks of
 // that date again.

@@ -79,7 +79,7 @@ func WriteDemoDaily(ctx context.Context, conn *pgx.Conn, keys *crypto.Keys, now 
 		for _, x := range []struct {
 			what  string
 			write func() error
-		}{{"the messages", d.messages}, {"the care", d.care}, {"the bus", d.bus}, {"the absences", d.absences}, {"who is there", d.onsite}, {"the assembly point", d.alarm}, {"the conferences", d.conferences}, {"the notes", d.conferenceNotes}} {
+		}{{"the messages", d.messages}, {"the care", d.care}, {"the bus", d.bus}, {"the absences", d.absences}, {"who is there", d.onsite}, {"the assembly point", d.alarm}, {"the conferences", d.conferences}, {"the notes", d.conferenceNotes}, {"the check-in", d.checkIn}} {
 			if err := x.write(); err != nil {
 				return fmt.Errorf("%s: %w", x.what, err)
 			}

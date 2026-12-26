@@ -16,6 +16,9 @@
 </header>
 <sk-leave />
 <sk-daily-tabs current="absences" />
+<div class="sk-actions">
+  <a skButton [type]="null" routerLink="/absences/week" data-e2e="absences.toWeek">{{ i18n.t('absences.toWeek') }}</a>
+</div>
 
 @if (failed()) {
   <p class="sk-error" role="alert" data-e2e="absences.failed">

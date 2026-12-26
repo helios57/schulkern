@@ -283,6 +283,17 @@ func nextYear(ctx context.Context, db Querier, today time.Time, current string) 
 	return c, nil
 }
 
+// YearBegins is the first day of the school year that runs, in the summer of the one that ended last; today when the school has none.
+func YearBegins(ctx context.Context, db interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, today time.Time) (time.Time, error) {
+	first := today
+	if err := db.QueryRow(ctx, `SELECT coalesce((SELECT max(lower(period)) FROM released_years WHERE lower(period) <= $1::date), $1::date)`, today.Format(time.DateOnly)).Scan(&first); err != nil {
+		return today, fmt.Errorf("settings: reading when the school year begins: %w", err)
+	}
+	return first, nil
+}
+
 // yearOf finds the school year that holds today, else the next one, and fills its days; "" when
 // there is none (also when every year has ended). A year in preparation is neither (docs/architecture/SCHOOL-YEAR.md §2).
 func yearOf(ctx context.Context, db DB, today time.Time, c *Calendar) (string, error) {

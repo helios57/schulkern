@@ -54,7 +54,9 @@
             ? ''
             : c.mayTell
               ? i18n.t('missing.waits.why', { name: c.firstName })
-              : i18n.t(c.numbers.length > 0 ? 'missing.waits.call' : 'missing.waits.admin')
+              : i18n.t(
+                  ofRoll() ? 'missing.waits.team' : c.numbers.length > 0 ? 'missing.waits.call' : 'missing.waits.admin'
+                )
         }}
       </p>
       @if (c.mayTell) {
@@ -97,6 +99,9 @@
         <dd data-e2e="missing.answer">
           <strong>{{ a.name }}, {{ a.clock }}:</strong>
           {{ i18n.t(a.withMe ? 'missing.answer.with' : 'missing.notWithMe') }}
+          @if (a.hint) {
+            <span data-e2e="missing.hint">{{ i18n.t('missing.hint') }}</span>
+          }
         </dd>
       }
       @if (c.police && !c.parentsWait) {
@@ -107,13 +112,125 @@
         <dt>{{ i18n.t('missing.reported') }}</dt>
         <dd>{{ c.told }}</dd>
       }
-      <dt>{{ i18n.t('missing.ended') }}</dt>
+      @if (c.lastSeen) {
+        <dt>{{ i18n.t('missing.lastSeen') }}</dt>
+        <dd data-e2e="missing.lastSeen">{{ c.lastSeen }}</dd>
+      }
+      @if (c.windowEnds && !c.escalated && !c.closed) {
+        <dt>{{ i18n.t('missing.window') }}</dt>
+        <dd data-e2e="missing.window">{{ i18n.t('missing.window.text', { time: c.windowEnds }) }}</dd>
+      }
+      @if (c.escalated) {
+        <dt>{{ i18n.t('missing.escalated') }}</dt>
+        <dd data-e2e="missing.escalated">{{ c.escalated }}</dd>
+      }
+      @if (c.takenBy) {
+        <dt>{{ i18n.t('missing.takenBy') }}</dt>
+        <dd data-e2e="missing.takenBy">{{ c.takenBy }}, {{ c.taken }}</dd>
+      }
+      @for (x of c.calls; track $index) {
+        <dt>{{ i18n.t('missing.call') }}</dt>
+        <dd data-e2e="missing.call">
+          <strong>{{ x.name }}, {{ x.clock }}:</strong>
+          {{ result(x) }}
+          <span class="sk-muted">({{ x.by }})</span>
+        </dd>
+      }
+      @for (x of c.said; track $index) {
+        <dt>{{ i18n.t('missing.tick') }}</dt>
+        <dd data-e2e="missing.tick">
+          {{ i18n.t(x.state === here ? 'missing.tick.here' : 'missing.tick.lacks', { name: x.by, time: x.clock }) }}
+        </dd>
+      }
+      @if (c.outcomeNote) {
+        <dt>{{ i18n.t('missing.said') }}</dt>
+        <dd data-e2e="missing.said">{{ c.outcomeNote }}</dd>
+      }
+      <dt>{{ i18n.t(ofRoll() ? 'missing.reportedBy' : 'missing.ended') }}</dt>
       <dd>{{ c.openedBy }}, {{ c.since }}</dd>
     </dl>
-    @if (c.numbers.length > 0) {
+    @if (c.decidePart) {
+      <section class="sk-sheet sk-vstack" aria-labelledby="mc-decide" data-e2e="missing.decide">
+        <h2 class="sk-h3 sk-m0" id="mc-decide">{{ i18n.t('missing.decide', { name: c.firstName }) }}</h2>
+        <div class="sk-actions">
+          <button skButton [disabled]="busy()" (click)="decide(true)" data-e2e="missing.decide.here">
+            {{ i18n.t('missing.decide.here') }}
+          </button>
+          <button skButton [disabled]="busy()" (click)="decide(false)" data-e2e="missing.decide.lacks">
+            {{ i18n.t('missing.decide.lacks') }}
+          </button>
+        </div>
+      </section>
+    }
+    @if (ofRoll() && !c.closed) {
+      @if (c.escalated && !c.takenBy) {
+        <p class="sk-m0 sk-strong" role="alert" data-e2e="missing.callNow">{{ i18n.t('missing.callNow') }}</p>
+      }
+      <button skButton class="sk-self-start" [disabled]="busy()" (click)="take()" data-e2e="missing.take">
+        {{ i18n.t('missing.take') }}
+      </button>
+      <section class="sk-vstack" aria-labelledby="mc-call">
+        <h2 class="sk-h3 sk-m0" id="mc-call">{{ i18n.t('missing.toCall') }}</h2>
+        <ul class="sk-list sk-as-calls">
+          @for (n of toCall(); track n.name) {
+            <li data-e2e="missing.number">
+              <span class="sk-list-main">
+                <span class="sk-list-title">{{ n.name }}</span>
+                @if (n.role) {
+                  <span class="sk-list-meta">{{ n.role }}</span>
+                }
+              </span>
+              @for (p of n.phones; track p) {
+                <a skButton [type]="null" [href]="`tel:${p}`"><sk-icon name="phone" />{{ formatPhone(p) }}</a>
+              }
+              @if (calling()?.name !== n.name) {
+                <button
+                  skButton
+                  [disabled]="busy()"
+                  [attr.aria-label]="i18n.t('missing.call.note.label', { name: n.name })"
+                  (click)="calling.set({ name: n.name, note: '' })"
+                  data-e2e="missing.call.open"
+                >
+                  {{ i18n.t('missing.call.note') }}
+                </button>
+              } @else {
+                <div class="sk-vstack sk-as-wide">
+                  <sk-field [label]="i18n.t('missing.call.said')">
+                    <input
+                      skInput
+                      autocomplete="off"
+                      maxlength="200"
+                      [value]="calling()!.note"
+                      (input)="calling.set({ name: n.name, note: value($event) })"
+                      data-e2e="missing.call.said"
+                    />
+                  </sk-field>
+                  <div class="sk-actions">
+                    <button skButton [disabled]="busy()" (click)="called(false)" data-e2e="missing.call.missed">
+                      {{ i18n.t('missing.call.missed') }}
+                    </button>
+                    <button
+                      skButton
+                      variant="primary"
+                      [disabled]="busy()"
+                      (click)="called(true)"
+                      data-e2e="missing.call.reached"
+                    >
+                      {{ i18n.t('missing.call.reached') }}
+                    </button>
+                  </div>
+                </div>
+              }
+            </li>
+          } @empty {
+            <li>{{ i18n.t('missing.toCall.nobody') }}</li>
+          }
+        </ul>
+      </section>
+    } @else if (c.numbers.length > 0) {
       <section class="sk-vstack" aria-labelledby="mc-numbers">
         <h2 class="sk-h3 sk-m0" id="mc-numbers">{{ i18n.t('missing.numbers') }}</h2>
-        <ul class="sk-list">
+        <ul class="sk-list sk-as-calls">
           @for (n of c.numbers; track $index) {
             <li data-e2e="missing.number">
               <span class="sk-list-main">
@@ -134,7 +251,28 @@
       <p class="sk-error sk-m0" role="alert">{{ i18n.t('missing.error') }}</p>
     }
     @if (!c.closed) {
-      @if (closing()) {
+      @if (excuse() !== undefined) {
+        <section class="sk-card sk-vstack" aria-labelledby="mc-excuse" data-e2e="missing.excusing">
+          <h2 class="sk-h3 sk-m0" id="mc-excuse">{{ i18n.t('missing.excuse', { name: c.firstName }) }}</h2>
+          <sk-field [label]="i18n.t('missing.excuse.said')" [help]="i18n.t('missing.excuse.help')">
+            <input
+              skInput
+              autocomplete="off"
+              maxlength="200"
+              [value]="excuse()!"
+              (input)="excuse.set(value($event))"
+              data-e2e="missing.excuse.said"
+            />
+          </sk-field>
+          <p class="sk-m0">{{ i18n.t(c.parentsWait ? 'missing.close.untold' : 'missing.close.told') }}</p>
+          <div class="sk-actions">
+            <button skButton (click)="excuse.set(undefined)">{{ i18n.t('missing.cancel') }}</button>
+            <button skButton variant="primary" [disabled]="busy()" (click)="excused()" data-e2e="missing.excuse.yes">
+              {{ i18n.t('missing.excuse.close') }}
+            </button>
+          </div>
+        </section>
+      } @else if (closing()) {
         <section class="sk-card sk-vstack" aria-labelledby="mc-close" data-e2e="missing.closing">
           <h2 class="sk-h3 sk-m0" id="mc-close">{{ i18n.t('missing.close.question', { name: c.firstName }) }}</h2>
           <p class="sk-m0">{{ i18n.t(c.parentsWait ? 'missing.close.untold' : 'missing.close.told') }}</p>
@@ -155,6 +293,11 @@
             <a skButton [type]="null" href="tel:117"><sk-icon name="phone" />{{ i18n.t('missing.call.117') }}</a>
             <button skButton [disabled]="busy()" (click)="police(true)" data-e2e="missing.police.on">
               {{ i18n.t('missing.police.on') }}
+            </button>
+          }
+          @if (ofRoll()) {
+            <button skButton [disabled]="busy() || !!c.police" (click)="excuse.set('')" data-e2e="missing.excuse">
+              {{ i18n.t('missing.excuse', { name: c.firstName }) }}
             </button>
           }
           <button

@@ -5,6 +5,7 @@ import { LocalDate } from '../../../../gen/schulkern/common/v1/types';
 import {
   DaySheetServiceDefinition,
   GetDaySheetResponse,
+  ModuleCheckIn,
   NotThereMark,
 } from '../../../../gen/schulkern/epochs/v1/daysheet';
 import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
@@ -72,6 +73,22 @@ export class DaySheetApi {
         windowId,
       }),
     );
+  }
+
+  /** The modules of a date with their check-in. */
+  async modules(date: LocalDate, gridId: string): Promise<ModuleCheckIn[]> {
+    const request = this.transport.request(this.service, this.service.methods.listModuleCheckIns, { date, gridId });
+    return (await firstValueFrom(request)).modules;
+  }
+
+  async tickModule(offeringId: string, studentId: string, here: boolean): Promise<void> {
+    const request = { idempotencyKey: crypto.randomUUID(), offeringId, studentId, here };
+    await firstValueFrom(this.transport.request(this.service, this.service.methods.tickModule, request));
+  }
+
+  async finishModule(offeringId: string, missingIds: string[]): Promise<void> {
+    const request = { idempotencyKey: crypto.randomUUID(), offeringId, missingIds };
+    await firstValueFrom(this.transport.request(this.service, this.service.methods.finishModule, request));
   }
 
   /** The sheet as an A4 PDF: with the date (and its marks), or the sheet of the weekday. */

@@ -341,11 +341,14 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.CoachService/GetWeekOverviewPdf":   ActionStudentPlansRead,
 	// The day sheet and the marks *nicht da* (slice 2E.6): every teacher and the office read; marking is the office for every student and
 	// a teacher for her own participants and coachees (the service decides with authz.MarksNotThere).
-	"/schulkern.epochs.v1.DaySheetService/GetDaySheet":    ActionDaySheet,
-	"/schulkern.epochs.v1.DaySheetService/ListNotThere":   ActionDaySheet,
-	"/schulkern.epochs.v1.DaySheetService/GetDaySheetPdf": ActionDaySheet,
-	"/schulkern.epochs.v1.DaySheetService/SetNotThere":    ActionNotThere,
-	"/schulkern.epochs.v1.DaySheetService/ClearNotThere":  ActionNotThere,
+	"/schulkern.epochs.v1.DaySheetService/GetDaySheet":        ActionDaySheet,
+	"/schulkern.epochs.v1.DaySheetService/ListNotThere":       ActionDaySheet,
+	"/schulkern.epochs.v1.DaySheetService/GetDaySheetPdf":     ActionDaySheet,
+	"/schulkern.epochs.v1.DaySheetService/SetNotThere":        ActionNotThere,
+	"/schulkern.epochs.v1.DaySheetService/ClearNotThere":      ActionNotThere,
+	"/schulkern.epochs.v1.DaySheetService/ListModuleCheckIns": ActionDaySheet,
+	"/schulkern.epochs.v1.DaySheetService/TickModule":         ActionNotThere,
+	"/schulkern.epochs.v1.DaySheetService/FinishModule":       ActionNotThere,
 	// The completions of an offering (slice 2F.1): every teacher and the school admin read; a teacher records for her own offerings
 	// (the service decides), the school admin for every one.
 	"/schulkern.epochs.v1.CompletionService/GetCompletions":    ActionStudentPlansRead,
@@ -749,6 +752,7 @@ var rpcRules = map[string]Action{
 	"/schulkern.absences.v1.AbsenceService/ChangeAbsence":     ActionAbsencesChange,
 	"/schulkern.absences.v1.AbsenceService/CancelAbsence":     ActionAbsencesChange,
 	"/schulkern.absences.v1.AbsenceService/ListAbsences":      ActionAbsencesRead,
+	"/schulkern.absences.v1.AbsenceService/GetAbsenceWeek":    ActionAbsencesRead,
 	// The master data of the daily features (slice 6C.0): the school admin keeps the lines, the groups and the prepared broadcasts, the
 	// office the rides of the children.
 	"/schulkern.bus.v1.BusRouteService/ListBusRoutes":                       ActionBusRoutesRead,
@@ -772,6 +776,16 @@ var rpcRules = map[string]Action{
 	"/schulkern.safety.v1.MissingCaseService/CloseMissingCase":              ActionActOnMissing,
 	"/schulkern.safety.v1.MissingCaseService/GetSafetySettings":             ActionDailySettings,
 	"/schulkern.safety.v1.MissingCaseService/SaveSafetySettings":            ActionDailySettings,
+	"/schulkern.safety.v1.RollCallService/GetRollCalls":                     ActionRollCall,
+	"/schulkern.safety.v1.RollCallService/MarkRollCall":                     ActionRollCall,
+	"/schulkern.safety.v1.RollCallService/FinishRollCall":                   ActionRollCall,
+	"/schulkern.safety.v1.RollCallService/GetRollCallChild":                 ActionRollCall,
+	"/schulkern.safety.v1.RollCallService/GetRollCallSettings":              ActionDailySettings,
+	"/schulkern.safety.v1.RollCallService/SaveRollCallSettings":             ActionDailySettings,
+	"/schulkern.safety.v1.RollCallService/GetAttendanceOverview":            ActionRollCallCounts,
+	"/schulkern.safety.v1.RollCallService/ExportAttendanceOverview":         ActionRollCallExport,
+	"/schulkern.safety.v1.MissingCaseService/TakeMissingCase":               ActionActOnMissing,
+	"/schulkern.safety.v1.MissingCaseService/AddMissingCall":                ActionActOnMissing,
 	"/schulkern.safety.v1.AttendanceService/ExportAttendanceWeek":           ActionAttendance,
 	"/schulkern.safety.v1.AttendanceService/ListRunningEvacuations":         ActionEvacuation,
 	"/schulkern.safety.v1.AttendanceService/GetEvacuationLists":             ActionEvacuation,

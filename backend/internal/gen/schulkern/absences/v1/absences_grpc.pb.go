@@ -30,6 +30,7 @@ const (
 	AbsenceService_CancelAbsence_FullMethodName     = "/schulkern.absences.v1.AbsenceService/CancelAbsence"
 	AbsenceService_TakeBackReport_FullMethodName    = "/schulkern.absences.v1.AbsenceService/TakeBackReport"
 	AbsenceService_ListAbsences_FullMethodName      = "/schulkern.absences.v1.AbsenceService/ListAbsences"
+	AbsenceService_GetAbsenceWeek_FullMethodName    = "/schulkern.absences.v1.AbsenceService/GetAbsenceWeek"
 )
 
 // AbsenceServiceClient is the client API for AbsenceService service.
@@ -70,6 +71,10 @@ type AbsenceServiceClient interface {
 	// The children who are reported absent on a day, by class and name, with category and note, for the teachers and the office. About her own
 	// child the caller reads what she reads as a guardian: why only in her own report, and nothing without custody. Reading tells nobody. INVALID_ARGUMENT "day", "class_id"; PERMISSION_DENIED for everyone else.
 	ListAbsences(ctx context.Context, in *ListAbsencesRequest, opts ...grpc.CallOption) (*ListAbsencesResponse, error)
+	// The week of a site and a level at a glance (REQ-CUST-SAFE-017): for each day who is reported absent for which half-day, and the announced visits, for the
+	// teachers and the office. Without a place the caller's kept choice, else her own site and level. INVALID_ARGUMENT "monday", "site_id", "level_id";
+	// PERMISSION_DENIED for everyone else.
+	GetAbsenceWeek(ctx context.Context, in *GetAbsenceWeekRequest, opts ...grpc.CallOption) (*GetAbsenceWeekResponse, error)
 }
 
 type absenceServiceClient struct {
@@ -150,6 +155,16 @@ func (c *absenceServiceClient) ListAbsences(ctx context.Context, in *ListAbsence
 	return out, nil
 }
 
+func (c *absenceServiceClient) GetAbsenceWeek(ctx context.Context, in *GetAbsenceWeekRequest, opts ...grpc.CallOption) (*GetAbsenceWeekResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetAbsenceWeekResponse)
+	err := c.cc.Invoke(ctx, AbsenceService_GetAbsenceWeek_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AbsenceServiceServer is the server API for AbsenceService service.
 // All implementations must embed UnimplementedAbsenceServiceServer
 // for forward compatibility.
@@ -188,6 +203,10 @@ type AbsenceServiceServer interface {
 	// The children who are reported absent on a day, by class and name, with category and note, for the teachers and the office. About her own
 	// child the caller reads what she reads as a guardian: why only in her own report, and nothing without custody. Reading tells nobody. INVALID_ARGUMENT "day", "class_id"; PERMISSION_DENIED for everyone else.
 	ListAbsences(context.Context, *ListAbsencesRequest) (*ListAbsencesResponse, error)
+	// The week of a site and a level at a glance (REQ-CUST-SAFE-017): for each day who is reported absent for which half-day, and the announced visits, for the
+	// teachers and the office. Without a place the caller's kept choice, else her own site and level. INVALID_ARGUMENT "monday", "site_id", "level_id";
+	// PERMISSION_DENIED for everyone else.
+	GetAbsenceWeek(context.Context, *GetAbsenceWeekRequest) (*GetAbsenceWeekResponse, error)
 	mustEmbedUnimplementedAbsenceServiceServer()
 }
 
@@ -218,6 +237,9 @@ func (UnimplementedAbsenceServiceServer) TakeBackReport(context.Context, *TakeBa
 }
 func (UnimplementedAbsenceServiceServer) ListAbsences(context.Context, *ListAbsencesRequest) (*ListAbsencesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListAbsences not implemented")
+}
+func (UnimplementedAbsenceServiceServer) GetAbsenceWeek(context.Context, *GetAbsenceWeekRequest) (*GetAbsenceWeekResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetAbsenceWeek not implemented")
 }
 func (UnimplementedAbsenceServiceServer) mustEmbedUnimplementedAbsenceServiceServer() {}
 func (UnimplementedAbsenceServiceServer) testEmbeddedByValue()                        {}
@@ -366,6 +388,24 @@ func _AbsenceService_ListAbsences_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AbsenceService_GetAbsenceWeek_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetAbsenceWeekRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AbsenceServiceServer).GetAbsenceWeek(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AbsenceService_GetAbsenceWeek_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AbsenceServiceServer).GetAbsenceWeek(ctx, req.(*GetAbsenceWeekRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AbsenceService_ServiceDesc is the grpc.ServiceDesc for AbsenceService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -400,6 +440,10 @@ var AbsenceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListAbsences",
 			Handler:    _AbsenceService_ListAbsences_Handler,
+		},
+		{
+			MethodName: "GetAbsenceWeek",
+			Handler:    _AbsenceService_GetAbsenceWeek_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
