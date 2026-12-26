@@ -398,6 +398,7 @@ release_binary() {
   sh "$ROOT/ci/check-release-templates.sh"
   # The API documents are in it packed, not as text (3 MB), and read back as the tests of the text expect.
   sh "$ROOT/ci/check-release-build.sh" "$OUT/schulkern"
+  node "$ROOT/ci/check-packed-migrations.mjs" "$OUT"
   CGO_ENABLED=1 go test -race -count=1 -overlay "$OUT/release-overlay.json" ./internal/apidocs
   # runtime/pprof comes with google.golang.org/grpc (which wsgrpc and the generated services need;
   # it sets goroutine labels, it serves nothing). No other package may import it: profiling is the

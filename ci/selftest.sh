@@ -1925,6 +1925,17 @@ must_fail "image: a user by name" 'the user must be numeric \(is "nobody"\)' sh 
 must_fail "image: no user" 'the user must be numeric and not root \(is ""\)' sh "$T/ci/check-image.sh" "$TMP/image.tar" "" 1000
 must_fail "image: over the budget" 'image: 121 bytes, the budget is 20' sh "$T/ci/check-image.sh" "$TMP/image.tar" 65532:65532 20
 
+# The packed migrations of a release: each file of the sources once, in order, with its own checksum.
+PACK="$TMP/pack"
+mkdir -p "$PACK"
+sh "$T/backend/migrations/pack.sh" "$PACK"
+must_pass "the migrations as pack.sh packs them" node "$T/ci/check-packed-migrations.mjs" "$PACK"
+sed -i '$d' "$PACK/list.sql.txt"
+must_fail "a packed list without the newest migration" 'the list holds [0-9]+ migrations, the sources [0-9]+' node "$T/ci/check-packed-migrations.mjs" "$PACK"
+sh "$T/backend/migrations/pack.sh" "$PACK"
+printf 'SELECT 1;\n' | gzip -9nc > "$PACK/all.sql.gz"
+must_fail "packed migrations with another text" 'the packed text is another one' node "$T/ci/check-packed-migrations.mjs" "$PACK"
+
 # The build cache: what nobody used for 48 hours goes, once a day, and nothing else.
 GC="$TMP/go-cache"
 trim() { GOCACHE="$GC" sh "$T/ci/trim-go-cache.sh"; }
