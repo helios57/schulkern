@@ -796,7 +796,7 @@ func TestSecondInstance_oneMigrationLockOneRelayLeaderNoDoubleJob(t *testing.T) 
 
 // The K6 review's case: a backup as the app role (the schema bootstrap is the superuser's and is
 // left out), restored into a new database that bootstrap prepared; bootstrap on the restored
-// database sets the owner again, and a changed app password in the Secret takes effect.
+// database sets the owner and the app password of the Secret again.
 func TestBackupAndRestore_asTheAppRoleIntoANewDatabase(t *testing.T) {
 	// Serial: it sets the server-wide role schulkern_app (roles belong to the PostgreSQL server, not to a clone).
 	ctx := context.Background()

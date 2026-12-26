@@ -38,13 +38,16 @@ Reviews kept finding the same kinds of defects. The building agent checks each p
 9. **Coverage with a margin:** a changed package stays at 90.5 % or more, so timing in CI does not push it below the gate.
 10. **A new feature is complete:** topic of its notices, demo data, retention, rotation of its sealed columns, its place on the demo (`SCHULKERN_FEATURES`).
 11. **A change of the live stream reaches every page:** whoever changes `core/events`, `command`, `session` or `authz` runs all specs with live steps (a second person's `newPage()`) before the push, not only those of the own journey.
-12. **A start page that loads something new is on the lists:** `frontend/scripts/starts.mjs` names it, so the page does not wait one more way to the server (FRONTEND-AND-UX §1).
+12. **A start page that loads something new is on the lists:** `frontend/scripts/starts.mjs` names it, so the page does not wait one more way to the server (FRONTEND-AND-UX §1). A static check reads what the frame and the start pages load on their own; for what a component inside them loads, every change of the frame or of a start page runs `e2e/smoke/start.spec.ts` in its area checks.
 13. **A rule that moves to one place** takes every reader of the old source with it in the same round: search the tables, columns and functions that answered the question before, in Go and in SQL.
 14. **The report of a bundle names the idle memory of the server** and the size of the first package, before and after, so that a slow growth is seen before a limit is reached.
 15. **What happens when the network or the server goes away while this part loads?** It asks again with the connection (`core/lazy-card.ts`), and the test says so.
 16. **Cheap checks before the long run:** `selftest` and the step check (the *Features* line names every new step) run first; each of them once cost a whole gate run.
 17. **A query answers in time without statistics too:** what reads the whole school is tested like `schoolyear/plan_test.go` on tables that nobody has analysed. The full local run takes a template of the test database that was built fresh, because an old one has statistics that CI does not have.
 18. **A Go test that asks for many people one after the other** opens a new connection for each round: the server closes one that is silent for 40 seconds.
+19. **A rule over people and days comes with the table of its states** before the first review, and with a test that walks through it: every state with every action, and the text each person reads. The states include who belongs to whom on which day, the gap between two school years, a next school year that is not released yet, and somebody who leaves. A fix of such a rule changes the table first.
+20. **What belongs to the whole PostgreSQL server** (roles, passwords) is locked and tested as such: an advisory lock holds for one database only, and test packages run side by side. A test never changes the password of a role that others use.
+21. **After a crash of the computer** the compose projects are removed (`ci/clean.sh`; the test databases run without fsync), and the first run installs the frontend packages again.
 
 ## 4. Rounds
 

@@ -2,6 +2,22 @@
 
 One entry per round ([WORKFLOW §4](../WORKFLOW.md)), newest first: facts, causes, measures. This file is history; the rules that follow from it stand in WORKFLOW and [AGENTS](../../AGENTS.md).
 
+## 2026-12-26, after the twenty-sixth train (pull requests #528 and #529)
+
+**Facts**
+
+- The full local run took 47 minutes. The CI run of the pull request took 17 minutes and was green at the first attempt; the run on `main` after it was red, and #529 fixed it.
+- The notices about a deputy needed five rounds. An earlier full run had nine red tests with one cause, and a crash of the computer cost another one.
+
+**Causes and measures**
+
+| Cause | Measure |
+| :--- | :--- |
+| Each fix of the deputy's notices looked at one state and broke another. | The table of the states comes first, with a test that walks through it (WORKFLOW §3.19). |
+| The new handle of the menu stood on no start list, although WORKFLOW §3.12 asks for it. | A static check reads what the frame loads on its own (`frontend/scripts/check-starts.mjs`), and `smoke/start` belongs to the area checks of the frame. |
+| `bootstrap` locked a role of the whole server for one database only. | WORKFLOW §3.20. |
+| Too many runs at once filled the memory of the computer. | A memory limit, and at most one small run beside the heavy one; what to do after a crash stands in WORKFLOW §3.21. |
+
 ## 2026-12-25, after the twenty-fifth train: lunch, school year and the form of the families (pull request #524)
 
 **Facts**
