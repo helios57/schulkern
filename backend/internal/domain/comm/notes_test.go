@@ -433,6 +433,22 @@ func TestNotes_theAnswerWasLost(t *testing.T) {
 	s.eq("he does not", s.received(reto), "")
 }
 
+// The page makes the ID of a talk, so it may name anything: the ID of a conference is refused, and where one stands already nobody reads across.
+func TestNotes_theIDOfAConference(t *testing.T) {
+	s := newSite(t)
+	_, leo := s.held()
+	mael, e := s.student("Mael", "Wyss"), s.entries(lukas, leo).Entries[0]
+	s.mustWrite(lukas, e, internalNote, "INTERN", 0)
+	for _, child := range []string{leo, mael} {
+		_, err := s.talk(lukas, child, func(r *commv1.SaveShortTalkRequest) { r.TalkId = e.BookingId })
+		s.want("the ID of a conference", err, codes.PermissionDenied, "entry")
+	}
+	s.exec(`INSERT INTO conference_talks (talk_id, student_id, kind, held_at, created_at) VALUES ($1::uuid, $2::uuid, 'PHONE', $3, $3)`, e.BookingId, mael, s.clock.Now())
+	s.eq("the talk has no note of the conference", s.may(karin, mael), "lists talk writes talks")
+	s.exec(`UPDATE conference_talks SET student_id = $2::uuid WHERE talk_id = $1::uuid`, e.BookingId, leo)
+	s.eq("both of one child", s.may(karin, leo), "lists talk writes writes INTERN talks")
+}
+
 // shareAs shares what somebody else sees.
 func (s *site) shareAs(email, seenBy, student string) error {
 	e := s.entries(seenBy, student).Entries[0]
@@ -502,7 +518,7 @@ func TestNotes_separatedParents(t *testing.T) {
 // Parents who come together both read, also the one who was not there, never one who is only informed.
 func TestNotes_together(t *testing.T) {
 	s := newSite(t)
-	s.opened()
+	round := s.opened()
 	mael := s.student("Mael", "Wyss")
 	s.graf(mael)
 	if _, err := s.book(sandra, s.slotAt(sandra, "Mael", "08:00"), mael, false); err != nil {
@@ -516,6 +532,16 @@ func TestNotes_together(t *testing.T) {
 	s.eq("hers", s.received(sandra), "Mael 08:00: für beide")
 	s.eq("his", s.received(reto), "Mael 08:00: für beide")
 	s.eq("only informed", s.received(daniel), "")
+	// Apart from now on: what both read stays with both, also what is added to it.
+	if err := s.child(lukas, round, "Wyss Mael", func(r *commv1.SaveConferenceChildRequest) { r.Separate = true }); err != nil {
+		t.Fatal(err)
+	}
+	s.eq("he still reads it", s.received(reto), "Mael 08:00: für beide")
+	s.mustWrite(lukas, s.entries(lukas, mael).Entries[0], parentsNote, "Nachtrag", 0)
+	if err := s.share(lukas, mael, 0); err != nil {
+		t.Fatal(err)
+	}
+	s.eq("he reads the addition", s.received(reto), "Mael 08:00: für beide | Nachtrag")
 	s.exec(`UPDATE student_guardians SET custody = false, academic_view = false, info_only = true WHERE student_id = $1::uuid AND guardian_id = $2::uuid`, mael, s.guardian(reto))
 	s.eq("his right ended", s.received(reto), "")
 }

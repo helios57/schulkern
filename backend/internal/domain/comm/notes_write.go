@@ -170,7 +170,7 @@ func (s NoteService) ShareConferenceNote(ctx context.Context, req *commv1.ShareC
 			return err
 		}
 		var to []string
-		for _, r := range who[e.id] {
+		for _, r := range who[e.ref()] {
 			to = append(to, r.user)
 		}
 		if len(to) == 0 {
@@ -189,10 +189,13 @@ func (s NoteService) ShareConferenceNote(ctx context.Context, req *commv1.ShareC
 		if seen := slices.Sorted(slices.Values(req.GetReaderIds())); !slices.Equal(seen, shown) {
 			return status.Error(codes.Aborted, "readers")
 		}
+		// Who reads stays as it is now, also when the parents of the child come together or apart later.
+		keep := `UPDATE conference_bookings SET notes_apart = $2 WHERE booking_id = $1::uuid`
 		if e.talk() {
-			if _, err := tx.Exec(ctx, `UPDATE conference_talks SET apart = $2 WHERE talk_id = $1::uuid`, e.id, e.apart); err != nil {
-				return err
-			}
+			keep = `UPDATE conference_talks SET apart = $2 WHERE talk_id = $1::uuid`
+		}
+		if _, err := tx.Exec(ctx, keep, e.id, e.apart); err != nil {
+			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE conference_notes SET shared_by = $2::uuid, shared_at = $3, row_version = nextval('conference_note_versions') WHERE note_id = $1::uuid`, n.id, p.UserID, now); err != nil {
 			return err
@@ -224,9 +227,15 @@ func (s *Service) ownTalk(ctx context.Context, tx pgx.Tx, p session.Principal, n
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, id); err != nil {
 		return e, nil, err
 	}
-	var known bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM conference_talks WHERE talk_id = $1::uuid)`, id).Scan(&known); err != nil || !known {
+	var known, booking bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM conference_talks WHERE talk_id = $1::uuid), EXISTS (SELECT 1 FROM conference_bookings WHERE booking_id = $1::uuid)`, id).Scan(&known, &booking); err != nil {
 		return e, nil, err
+	}
+	if booking {
+		return e, nil, denied("entry") // the ID of a conference is never the one of a talk
+	}
+	if !known {
+		return e, nil, nil
 	}
 	if e, err = s.written(ctx, tx, p, now, "", id); err != nil {
 		return e, nil, err

@@ -50,7 +50,7 @@ type entry struct {
 	id, student, kind string
 	at                time.Time
 	round             string
-	// apart: the parents come to a conference each. Of a talk it is what holds for the child now, and once something is shared what held then.
+	// apart: the parents come to a conference each. It is what holds for the child now, and once something is shared what held then.
 	apart bool
 	// people are the accounts of whoever was there from the school, of a talk of its writer; came those of the guardians.
 	people, team, came, names []string
@@ -59,6 +59,14 @@ type entry struct {
 }
 
 func (e entry) talk() bool { return e.kind != "" }
+
+// ref names an entry: the page of a talk makes its ID, so the ID alone does not keep it apart from a booking.
+type ref struct {
+	id   string
+	talk bool
+}
+
+func (e entry) ref() ref { return ref{e.id, e.talk()} }
 
 func (e entry) begun(now time.Time) bool { return !e.at.After(now) }
 
@@ -75,7 +83,7 @@ func (e entry) hasShared() bool {
 }
 
 const selectEntries = `
-	SELECT b.booking_id::text AS id, b.student_id::text, '' AS kind, lower(s.period) AS at, coalesce(r.name, ''), c.separate_parents,
+	SELECT b.booking_id::text AS id, b.student_id::text, '' AS kind, lower(s.period) AS at, coalesce(r.name, ''), coalesce(b.notes_apart, c.separate_parents),
 	       ARRAY(SELECT w.user_id::text FROM conference_people(c.series_id) w ORDER BY w.place, w.user_id),
 	       ARRAY(SELECT u.first_name || ' ' || u.last_name FROM conference_people(c.series_id) w JOIN users u ON u.user_id = w.user_id ORDER BY w.place, w.user_id),
 	       ARRAY(SELECT a.user_id::text FROM conference_booking_attendees a JOIN users u USING (user_id) WHERE a.booking_id = b.booking_id ORDER BY u.last_name, u.first_name, a.user_id),
@@ -100,31 +108,36 @@ func (s *Service) entries(ctx context.Context, tx pgx.Tx, students []string, id 
 	if err != nil {
 		return nil, err
 	}
-	at := map[string]int{}
+	at := map[ref]int{}
 	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (e entry, err error) {
 		err = r.Scan(&e.id, &e.student, &e.kind, &e.at, &e.round, &e.apart, &e.people, &e.team, &e.came, &e.names, &e.guardian)
-		at[e.id] = len(at)
 		return e, err
 	})
 	if err != nil || len(list) == 0 {
 		return nil, err
 	}
+	ids := make([]string, len(list))
+	for i, e := range list {
+		ids[i], at[e.ref()] = e.id, i
+	}
 	rows, err = tx.Query(ctx, `
-		SELECT n.note_id::text, coalesce(n.booking_id, n.talk_id)::text, n.student_id::text, n.kind, n.place, n.text_sealed, coalesce(u.first_name || ' ' || u.last_name, ''), coalesce(n.written_by::text, ''),
+		SELECT n.note_id::text, coalesce(n.booking_id, n.talk_id)::text, n.talk_id IS NOT NULL, n.student_id::text, n.kind, n.place, n.text_sealed, coalesce(u.first_name || ' ' || u.last_name, ''), coalesce(n.written_by::text, ''),
 		       n.shared_at IS NOT NULL, coalesce(n.shared_at, n.written_at), n.row_version
 		FROM conference_notes n LEFT JOIN users u ON u.user_id = n.written_by
-		WHERE n.booking_id = ANY($1::uuid[]) OR n.talk_id = ANY($1::uuid[]) ORDER BY n.shared_at NULLS LAST, n.note_id`, keys(at))
+		WHERE n.booking_id = ANY($1::uuid[]) OR n.talk_id = ANY($1::uuid[]) ORDER BY n.shared_at NULLS LAST, n.note_id`, ids)
 	if err != nil {
 		return nil, err
 	}
 	var n note
-	var of, student, place string
+	var of ref
+	var student, place string
 	var sealed []byte
-	_, err = pgx.ForEachRow(rows, []any{&n.id, &of, &student, &n.kind, &place, &sealed, &n.by, &n.writer, &n.shared, &n.at, &n.version}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{&n.id, &of.id, &of.talk, &student, &n.kind, &place, &sealed, &n.by, &n.writer, &n.shared, &n.at, &n.version}, func() error {
 		plain, err := s.FieldKeys.Open(sealed, crypto.AAD(student, place))
 		n.text, n.unreadable = string(plain), err != nil
-		e := &list[at[of]]
-		e.notes = append(e.notes, n)
+		if i, ok := at[of]; ok {
+			list[i].notes = append(list[i].notes, n)
+		}
 		return nil
 	})
 	return list, err
@@ -135,7 +148,7 @@ type noteReader struct{ user, name string }
 
 // noteReaders says who of the parents reads what is shared of each entry: everybody who may confer about the child (may_confer), or when the parents come apart
 // the household that was there; a talk with nobody of them goes to a child's only household. Whoever a pickup restriction names reads nothing (REQ-CUST-SAFE-012).
-func noteReaders(ctx context.Context, db querier, today time.Time, list []entry) (map[string][]noteReader, error) {
+func noteReaders(ctx context.Context, db querier, today time.Time, list []entry) (map[ref][]noteReader, error) {
 	together, apart := map[string]bool{}, map[string]bool{}
 	for _, e := range list {
 		together[e.student], apart[e.student] = false, true
@@ -158,7 +171,7 @@ func noteReaders(ctx context.Context, db querier, today time.Time, list []entry)
 	if _, err := pgx.ForEachRow(rows, []any{&user, &name}, func() error { names[user] = name; return nil }); err != nil {
 		return nil, err
 	}
-	out := map[string][]noteReader{}
+	out := map[ref][]noteReader{}
 	for _, e := range list {
 		from := all[e.student]
 		if e.apart {
@@ -169,7 +182,7 @@ func noteReaders(ctx context.Context, db querier, today time.Time, list []entry)
 				continue
 			}
 			for _, u := range p.users {
-				out[e.id] = append(out[e.id], noteReader{u, names[u]})
+				out[e.ref()] = append(out[e.ref()], noteReader{u, names[u]})
 			}
 		}
 	}
@@ -315,7 +328,7 @@ func (s NoteService) ListConferenceNotes(ctx context.Context, req *commv1.ListCo
 				}
 			}
 			if w.MayWrite {
-				for _, r := range who[e.id] {
+				for _, r := range who[e.ref()] {
 					w.Readers = append(w.Readers, &commv1.ConferenceNotePerson{Id: r.user, Name: r.name})
 				}
 			}
@@ -351,7 +364,7 @@ func (s NoteService) ListSharedConferenceNotes(ctx context.Context, _ *commv1.Li
 			return err
 		}
 		for _, e := range list {
-			if !e.hasShared() || !slices.ContainsFunc(who[e.id], func(r noteReader) bool { return r.user == p.UserID }) {
+			if !e.hasShared() || !slices.ContainsFunc(who[e.ref()], func(r noteReader) bool { return r.user == p.UserID }) {
 				continue
 			}
 			day := dayOf(e.at)
