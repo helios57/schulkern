@@ -29,10 +29,11 @@ mkdir -p "$OUT"
 sh ci/trim-go-cache.sh || echo "go cache: not trimmed"
 # Reports and measurements of an earlier run must not vouch for this one (the step gate reads the
 # reports, the summary prints the sizes).
-rm -rf "$OUT/server-logs" "$OUT/blob"
+rm -rf "$OUT/server-logs" "$OUT/blob" "$OUT/beside"
+mkdir "$OUT/beside"
 rm -f "$OUT/go-test.json" "$OUT"/go-test-*.json "$OUT/playwright.json" "$OUT/playwright-list.json" "$OUT/vitest.json" "$OUT/steps.txt" "$OUT/bundle.txt" "$OUT/binary.txt"
 
-# Every gate, in the order they run. GATES_ONLY and GATES_EXCEPT may name only these.
+# Every gate. GATES_ONLY and GATES_EXCEPT may name only these.
 GATES="install db-sweep selftest gofmt go-vet eslint prettier deps no-now colour-literals locale-parity skipguard import-graph generated migrations frontend-build go-test vitest release-binary journeys journeys-report log-scan gitleaks privacy govulncheck npm-audit"
 # Run only when GATES_ONLY names them: journeys-report judges the parts of a sharded journey run,
 # which an unsharded run (the gate journeys) judges itself.
@@ -118,31 +119,72 @@ if [ "$gate_rc" -ne 0 ]; then
   exit 2
 fi
 
-gate() { # gate <name> <function>
-  name=$1
+chosen() { # chosen <name>: whether this run judges the gate
   case " $GATES " in
-    *" $name "*) ;;
+    *" $1 "*) ;;
     *)
-      echo "gates: the gate \"$name\" is missing from the list GATES in ci/gates-inner.sh"
+      echo "gates: the gate \"$1\" is missing from the list GATES in ci/gates-inner.sh"
       exit 2
       ;;
   esac
   if [ -n "${GATES_ONLY:-}" ]; then
-    case " $GATES_ONLY " in *" $name "*) ;; *) return 0 ;; esac
-  else
-    case " $NAMED_ONLY ${GATES_EXCEPT:-} " in *" $name "*) return 0 ;; esac
+    case " $GATES_ONLY " in *" $1 "*) return 0 ;; *) return 1 ;; esac
   fi
-  printf '\n=== %s ===\n' "$name"
-  t0=$(date +%s)
-  run_gate "$2"
-  if [ "$gate_rc" -eq 0 ]; then
+  case " $NAMED_ONLY ${GATES_EXCEPT:-} " in *" $1 "*) return 1 ;; *) return 0 ;; esac
+}
+
+judged() { # judged <name> <exit code> <seconds>
+  if [ "$2" -eq 0 ]; then
     result=ok
   else
     result=FAIL
-    failed="$failed $name"
+    failed="$failed $1"
   fi
-  summary="$summary$(printf '%-5s %-16s %4ss' "$result" "$name" "$(($(date +%s) - t0))")
+  summary="$summary$(printf '%-5s %-16s %4ss' "$result" "$1" "$3")
 "
+}
+
+gate() { # gate <name> <function>
+  chosen "$1" || return 0
+  printf '\n=== %s ===\n' "$1"
+  t0=$(date +%s)
+  run_gate "$2"
+  judged "$1" "$gate_rc" "$(($(date +%s) - t0))"
+}
+
+# beside <name> <function>: a gate that only reads the tree and needs no database runs next to others of its kind, one for every four
+# processor threads and at least two; besides_judged waits for them and prints and judges each as gate does. A gate that leaves no result
+# (its shell was killed) has failed.
+besides=""
+places=$(($(nproc) / 4))
+[ "$places" -ge 2 ] || places=2
+# A pipe that holds a line for every free place; not under $OUT, which may be a mount without pipes.
+pipe=$(mktemp -u)
+mkfifo "$pipe" && exec 9<> "$pipe" && rm "$pipe" || exit 2
+while [ "$places" -gt 0 ]; do
+  echo >&9
+  places=$((places - 1))
+done
+beside() {
+  chosen "$1" || return 0
+  read -r _ <&9
+  (
+    trap 'echo >&9' EXIT
+    t0=$(date +%s)
+    run_gate "$2"
+    echo "$gate_rc $(($(date +%s) - t0))" > "$OUT/beside/$1.result"
+  ) > "$OUT/beside/$1.txt" 2>&1 &
+  besides="$besides $1"
+}
+besides_judged() {
+  wait
+  for name in $besides; do
+    printf '\n=== %s ===\n' "$name"
+    cat "$OUT/beside/$name.txt"
+    rc=1 seconds=0
+    read -r rc seconds < "$OUT/beside/$name.result" || echo "gates: the gate \"$name\" ended without a result"
+    judged "$name" "${rc:-1}" "${seconds:-0}"
+  done
 }
 
 # --- set-up -----------------------------------------------------------------------------------
@@ -538,30 +580,32 @@ if [ "$gate_rc" -ne 0 ]; then
   summary="${summary}FAIL  db-sweep
 "
 fi
-gate selftest selftest
-gate gofmt gofmt_gate
-gate go-vet govet
-gate eslint eslint
-gate prettier prettier
-gate deps deps
-gate no-now clock_gate
-gate colour-literals styles
-gate locale-parity locales
-gate skipguard skipguard
-gate import-graph import_graph
+# The longest first, so that none of them runs alone at the end.
+beside selftest selftest
+beside gitleaks gitleaks
+beside privacy privacy
+beside eslint eslint
+beside vitest vitest
+beside prettier prettier
+beside govulncheck govulncheck
+beside go-vet govet
+beside colour-literals styles
+beside gofmt gofmt_gate
+beside deps deps
+beside no-now clock_gate
+beside locale-parity locales
+beside skipguard skipguard
+beside import-graph import_graph
+beside npm-audit npm_audit
+besides_judged
 gate generated generated
 gate migrations migrations
 gate frontend-build frontend_build
 gate go-test go_test
-gate vitest vitest
 gate release-binary release_binary
 gate journeys journeys
 gate journeys-report journeys_report
 gate log-scan log_scan
-gate gitleaks gitleaks
-gate privacy privacy
-gate govulncheck govulncheck
-gate npm-audit npm_audit
 
 printf '\n=== summary ===\n%s' "$summary"
 [ -f "$OUT/bundle.txt" ] && cat "$OUT/bundle.txt"
