@@ -155,6 +155,7 @@ func (l *rollList) report(ctx context.Context, tx pgx.Tx, now time.Time, d check
 	}
 	var police *time.Time
 	var policeBy *string
+	var replaced []*missingCase
 	// The case of the alarm was closed by a sighting that does not hold any more: she is gone since the alarm.
 	if x.source == sourceEvacuation && !slices.ContainsFunc(list, func(k *missingCase) bool { return k.source == sourceEvacuation }) {
 		gone := *x
@@ -177,6 +178,7 @@ func (l *rollList) report(ctx context.Context, tx pgx.Tx, now time.Time, d check
 		if err := endQuietly(ctx, tx, now, old, outcomeReplaced); err != nil {
 			return err
 		}
+		replaced = append(replaced, old)
 	}
 	team, err := onsite.TeamAt(ctx, tx, now, d.Day, l.site.ID, l.level.ID)
 	if err != nil {
@@ -203,6 +205,11 @@ func (l *rollList) report(ctx context.Context, tx pgx.Tx, now time.Time, d check
 	m, err := caseByID(ctx, tx, id)
 	if err != nil {
 		return err
+	}
+	for _, old := range replaced {
+		if err := handOver(ctx, tx, now, old); err != nil {
+			return err
+		}
 	}
 	if wait {
 		if err := knows(ctx, tx, now, m, authz.RoleSchoolAdmin, team); err != nil {
@@ -235,15 +242,20 @@ func (l *rollList) report(ctx context.Context, tx pgx.Tx, now time.Time, d check
 // told of does not hold any more. Nobody is alarmed twice; but nobody waits for an answer any more about a child who was there.
 func follow(ctx context.Context, tx pgx.Tx, now time.Time, c *missingCase, x *spell, lastSeen string) error {
 	alarm := c.source == sourceEvacuation
-	unseen := !alarm && c.seenState == storedState[statePresent]
+	unseen := c.seenState == storedState[statePresent]
+	if unseen && alarm && !x.first.tapped.After(*c.seenAt) { // a tick at the assembly point stands, one of the check-in does not hold any more
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM roll_call_marks WHERE student_id = $1::uuid AND tapped_at = $2)`, c.student, *c.seenAt).Scan(&unseen); err != nil {
+			return err
+		}
+	}
 	if !unseen && (lastSeen == "" || lastSeen == c.lastSeen) && (alarm || c.source == x.source && c.since.Equal(x.first.tapped)) {
 		return nil
 	}
 	if err := tx.QueryRow(ctx, `
 		UPDATE missing_child_cases SET last_seen = CASE WHEN $2 = '' THEN last_seen ELSE $2 END, row_version = row_version + 1,
 			source = CASE WHEN $5 THEN source ELSE $3 END, half = CASE WHEN $5 THEN half ELSE $6 END, since_at = CASE WHEN $5 THEN since_at ELSE $4 END,
-			seen_state = CASE WHEN $5 THEN seen_state END, seen_at = CASE WHEN $5 THEN seen_at END, seen_by = CASE WHEN $5 THEN seen_by END, seen_received_at = CASE WHEN $5 THEN seen_received_at END
-		WHERE case_id = $1::uuid RETURNING row_version, source, coalesce(since_at, opened_at), coalesce(half, 0)::int`, c.id, lastSeen, x.source, x.first.tapped, alarm, int(x.half)).Scan(&c.version, &c.source, &c.since, &c.half); err != nil {
+			seen_state = CASE WHEN $7 THEN seen_state END, seen_at = CASE WHEN $7 THEN seen_at END, seen_by = CASE WHEN $7 THEN seen_by END, seen_received_at = CASE WHEN $7 THEN seen_received_at END
+		WHERE case_id = $1::uuid RETURNING row_version, source, coalesce(since_at, opened_at), coalesce(half, 0)::int`, c.id, lastSeen, x.source, x.first.tapped, alarm, int(x.half), alarm && !unseen).Scan(&c.version, &c.source, &c.since, &c.half); err != nil {
 		return err
 	}
 	if unseen {
@@ -499,6 +511,11 @@ func closeLeft(ctx context.Context, tx pgx.Tx, now time.Time) error {
 func endQuietly(ctx context.Context, tx pgx.Tx, now time.Time, c *missingCase, outcome string) error {
 	if err := tx.QueryRow(ctx, `UPDATE missing_child_cases SET closed_at = $2, outcome = $3, row_version = row_version + 1 WHERE case_id = $1::uuid RETURNING row_version`, c.id, now, outcome).Scan(&c.version); err != nil {
 		return err
+	}
+	if outcome == outcomeReplaced {
+		if err := handOver(ctx, tx, now, c); err != nil {
+			return err
+		}
 	}
 	return changedCase(ctx, tx, now, c)
 }

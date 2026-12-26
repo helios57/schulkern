@@ -58,6 +58,9 @@ func (c *missingCase) wasHere() bool { return c.found != nil && !c.found.After(c
 // waits: the parents do not know, and nobody has closed the case.
 func (c *missingCase) waits() bool { return c.parentsTold == nil && c.closed == nil }
 
+// undecided: somebody has yet to decide whether the parents are told.
+func (c *missingCase) undecided() bool { return c.waits() && c.parentsTried == nil }
+
 // unreached: the parents should have heard, and nobody could be reached.
 func (c *missingCase) unreached() bool { return c.waits() && c.parentsTried != nil }
 
@@ -125,7 +128,8 @@ func relationTo(ctx context.Context, tx pgx.Tx, p session.Principal, c *missingC
 	}
 	out.staff = out.office || p.Roles&(authz.RoleTeacher|authz.RoleCareStaff) != 0 && (known || c.openedBy == p.UserID)
 	out.known = known
-	out.parent = parent && p.Roles.Has(authz.RoleGuardian)
+	// A guardian who knows of her case of a day before finds the one that took its place when it is decided that she is told, or when it is closed.
+	out.parent = parent && p.Roles.Has(authz.RoleGuardian) && !c.undecided()
 	return out, nil
 }
 

@@ -483,7 +483,7 @@ func foundAt(ctx context.Context, tx pgx.Tx, c *missingCase, at time.Time) error
 	return err
 }
 
-// closeCase ends a case; everybody who knew of it hears it, and every school admin, but nobody twice that she is found. note is what was said, for a late child when she came.
+// closeCase ends a case; whoever knows of it and has not heard yet how it ended hears it (owedTheEnd). note is what was said, for a late child when she came.
 func closeCase(ctx context.Context, tx pgx.Tx, now time.Time, c *missingCase, by, outcome, parent, note string) error {
 	if _, err := tx.Exec(ctx, `UPDATE missing_child_cases SET closed_at = $2, closed_by = NULLIF($3, '')::uuid, outcome = $4, outcome_user_id = NULLIF($5, '')::uuid, outcome_note = $6, row_version = row_version + 1
 		WHERE case_id = $1::uuid`, c.id, now, by, outcome, parent, note); err != nil {
@@ -494,41 +494,7 @@ func closeCase(ctx context.Context, tx pgx.Tx, now time.Time, c *missingCase, by
 		return err
 	}
 	*c = *closed
-	users, err := audience(ctx, tx, now, c.id, everybodyOf)
-	if err != nil {
-		return err
-	}
-	// Another case of hers was closed while this one was open: whoever knew of that one has heard it, or, when this one took its place, hears it now. What ended
-	// before this one began is no news of it.
-	rows, err := tx.Query(ctx, `
-		SELECT case_id::text, outcome = 'REPLACED' FROM missing_child_cases WHERE student_id = $1::uuid AND case_id <> $2::uuid AND closed_at IS NOT NULL AND outcome NOT IN ('LEFT', 'REPORTED')
-		  AND closed_at > $3 ORDER BY 2 DESC`, c.student, c.id, c.opened)
-	if err != nil {
-		return err
-	}
-	type other struct {
-		ID       string
-		Replaced bool
-	}
-	before, err := pgx.CollectRows(rows, pgx.RowToStructByPos[other])
-	if err != nil {
-		return err
-	}
-	for _, k := range before {
-		heard, err := audience(ctx, tx, now, k.ID, everybodyOf)
-		if err != nil {
-			return err
-		}
-		if k.Replaced {
-			users = append(users, heard...)
-			slices.Sort(users)
-			users = slices.Compact(users)
-			continue
-		}
-		users = slices.DeleteFunc(users, func(u string) bool { return slices.Contains(heard, u) })
-	}
-	_, err = tellThem(ctx, tx, now, by, c, caseClosed, users)
-	return err
+	return tellCase(ctx, tx, now, by, c, caseClosed, owedTheEnd)
 }
 
 // TakeMissingCase says who calls.

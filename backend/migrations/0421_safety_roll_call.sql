@@ -113,6 +113,20 @@ CREATE INDEX missing_child_cases_taken_by_idx ON missing_child_cases (taken_by);
 -- Two reports of the same child are one case: one of a day before ends as replaced before the next one opens.
 CREATE UNIQUE INDEX missing_child_cases_one_idx ON missing_child_cases (student_id) WHERE closed_at IS NULL AND source <> 'EVACUATION';
 
+-- What each person has heard last of a child: that she is missing, or how it ended. Whoever is left with missing hears the end, on whichever case of hers it comes,
+-- and nobody hears it twice. Whoever knows of a case that is open today has heard that she is missing.
+CREATE TABLE missing_child_words (
+    student_id uuid        NOT NULL REFERENCES students (student_id) ON DELETE CASCADE,
+    user_id    uuid        NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
+    missing    boolean     NOT NULL,
+    told_at    timestamptz NOT NULL,
+    PRIMARY KEY (student_id, user_id)
+);
+CREATE INDEX missing_child_words_user_idx ON missing_child_words (user_id);
+COMMENT ON TABLE missing_child_words IS 'retention: SAFETY';
+INSERT INTO missing_child_words (student_id, user_id, missing, told_at)
+SELECT m.student_id, t.user_id, true, max(m.opened_at) FROM missing_child_told t JOIN missing_child_cases m USING (case_id) WHERE m.closed_at IS NULL GROUP BY 1, 2;
+
 -- An answer of a guardian who is linked for information only is a hint: it never ends a case.
 ALTER TABLE missing_child_answers ADD COLUMN hint boolean NOT NULL DEFAULT false;
 

@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -47,13 +48,20 @@ const (
 	staffOf     = adminsOf + calledOf + ` UNION SELECT user_id FROM missing_child_told WHERE case_id = $1::uuid AND NOT parent UNION SELECT opened_by FROM missing_child_cases WHERE case_id = $1::uuid`
 	parentsOf   = `SELECT user_id FROM missing_child_told WHERE case_id = $1::uuid AND parent`
 	everybodyOf = staffOf + ` UNION ` + parentsOf
+	// owedTheEnd is everybody who knows of the case, but for those whose last word about the child is an end: they have read it on another case of hers.
+	owedTheEnd = `SELECT k.user_id FROM (` + everybodyOf + `) k WHERE NOT EXISTS (SELECT 1 FROM missing_child_words w JOIN missing_child_cases m USING (student_id)
+		WHERE m.case_id = $1::uuid AND w.user_id = k.user_id AND NOT w.missing)`
 )
 
 // officeOf are the school admins and the secretary.
 var officeOf = adminsOf + ` UNION SELECT user_id FROM users WHERE roles_at(user_id, roles, $2) & ` + strconv.Itoa(int(authz.RoleSecretary)) + ` <> 0`
 
-// tellCase writes one notice to each of them; whom a pickup restriction names for the child gets none (notify.Batch).
+// tellCase writes one notice to each of them; whom a pickup restriction names for the child gets none (notify.Batch). Guardians who know of her case of a day
+// before hear nothing of the one that took its place while somebody has yet to decide whether they are told.
 func tellCase(ctx context.Context, tx pgx.Tx, now time.Time, actor string, c *missingCase, what, who string) error {
+	if who == everybodyOf && c.undecided() {
+		who = staffOf
+	}
 	users, err := audience(ctx, tx, now, c.id, who)
 	if err != nil {
 		return err
@@ -98,7 +106,14 @@ func tellThem(ctx context.Context, tx pgx.Tx, now time.Time, actor string, c *mi
 			params.After, params.Message = outcomeWasHere, clockOf(*c.found)
 		}
 		if c.parentsTold == nil {
-			params.After += "|untold"
+			var alarmed bool // also on another case of hers that was open beside this one
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM missing_child_told t JOIN missing_child_cases m USING (case_id) WHERE m.student_id = $1::uuid AND t.parent AND coalesce(m.closed_at >= $2, true))`,
+				c.student, c.opened).Scan(&alarmed); err != nil {
+				return nil, err
+			}
+			if !alarmed {
+				params.After += "|untold"
+			}
 		}
 	case caseWithParent, caseHint:
 		if err := tx.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, actor).Scan(&params.Message); err != nil {
@@ -110,7 +125,36 @@ func tellThem(ctx context.Context, tx pgx.Tx, now time.Time, actor string, c *mi
 	if err != nil {
 		return nil, err
 	}
-	return told, batch.Close(ctx, tx)
+	if err := batch.Close(ctx, tx); err != nil {
+		return nil, err
+	}
+	return told, lastWord(ctx, tx, now, actor, c, what, told)
+}
+
+// lastWord stores what each of them has heard last of the child, that she is missing or how it ended; whoever says it knows it without a notice. A notice that
+// somebody has seen her, or that a parent has her, says that the case stays open: the end is still to come.
+func lastWord(ctx context.Context, tx pgx.Tx, now time.Time, actor string, c *missingCase, what string, told []string) error {
+	switch what {
+	case caseSeen, caseWithParent, caseHint:
+		return nil
+	}
+	_, err := tx.Exec(ctx, `
+		INSERT INTO missing_child_words (student_id, user_id, missing, told_at)
+		SELECT $1::uuid, u.user_id, $4, $5 FROM users u WHERE u.user_id = ANY($2::uuid[]) OR u.user_id = NULLIF($3, '')::uuid
+		ON CONFLICT (student_id, user_id) DO UPDATE SET missing = EXCLUDED.missing, told_at = EXCLUDED.told_at`, c.student, told, actor, what != caseClosed, now)
+	return err
+}
+
+// handOver puts everybody who still waits for the end of a case on the open cases of the child, because one of them took its place: there they read the end, and
+// can open what they read. It lets nobody in whom a pickup restriction names.
+func handOver(ctx context.Context, tx pgx.Tx, now time.Time, c *missingCase) error {
+	_, err := tx.Exec(ctx, `
+		INSERT INTO missing_child_told (case_id, user_id, parent)
+		SELECT m.case_id, k.user_id, EXISTS (SELECT 1 FROM missing_child_told t WHERE t.case_id = $1::uuid AND t.user_id = k.user_id AND t.parent)
+		FROM missing_child_cases m CROSS JOIN (`+owedTheEnd+`) k
+		WHERE m.student_id = $4::uuid AND m.closed_at IS NULL AND k.user_id IS NOT NULL AND NOT pickup_restricted(m.student_id, k.user_id, daterange($5::date, NULL))
+		ON CONFLICT (case_id, user_id) DO UPDATE SET parent = missing_child_told.parent OR EXCLUDED.parent`, c.id, now, int32(authz.RoleSchoolAdmin), c.student, command.Today(now))
+	return err
 }
 
 // casePath is the page of a case, for the staff and for the parents.
