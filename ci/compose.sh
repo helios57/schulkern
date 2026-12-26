@@ -24,7 +24,7 @@
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'
 compose="docker compose --progress=quiet -f deploy/compose.yaml"
 # On a developer machine the services and the runs of a working copy get the first half of the processor threads (AGENTS.md §9 *Environment*), so
-# nproc in the container says half too and the gates start half as many workers. SCHULKERN_CPUSET overrides it ("0-3"; "all" for every thread); in CI
+# nproc in the container says half too and the journeys start half as many workers (e2e/playwright.config.ts). SCHULKERN_CPUSET overrides it ("0-3"; "all" for every thread); in CI
 # nothing is limited. Working copies share the same half, so several runs together stay below it too.
 if [ -z "${SCHULKERN_CPUSET:-}" ] && [ -z "${CI:-}" ]; then
   threads=$(docker info --format '{{.NCPU}}' 2> /dev/null || true)

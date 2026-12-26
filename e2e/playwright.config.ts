@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 import type { HarnessOptions } from './fixtures/harness';
@@ -37,7 +38,10 @@ export default defineConfig<HarnessOptions>({
   fullyParallel: true,
   forbidOnly: true,
   retries: 0,
-  workers: process.env['SCHULKERN_E2E_WORKERS'] ? Number(process.env['SCHULKERN_E2E_WORKERS']) : 4,
+  // Half as many workers as processor threads, at most 6: with 8 on 12 threads a run took as long as with 6 and 1 GB more memory. Each needs
+  // about 1.2 GB (its server with the race detector, its browser, Node).
+  workers:
+    Number(process.env['SCHULKERN_E2E_WORKERS']) || Math.min(6, Math.max(2, Math.floor(availableParallelism() / 2))),
   timeout: 30_000,
   // "Live" means within 2 s without reload (AGENTS.md §6.3); no assertion waits longer (fixtures/live.ts).
   expect: { timeout: LIVE_MS },
