@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
 
 	"google.golang.org/grpc/codes"
 
@@ -32,17 +33,22 @@ const (
 )
 
 type docFile struct {
-	path, contentType, etag string
-	open                    func() io.Reader
+	path, contentType string
+	etag              func() string
+	open              func() io.Reader
 }
 
-// docFileOf computes the ETag once: the files never change while the server runs. It comes from the embedded form (in a
-// release the packed one), so a start does not unpack anything.
+// docFileOf computes the ETag once, for the first person who asks: the files never change while the server runs, and a server that nobody
+// asks for them does not read them, because every page of the binary that was read counts as its memory (REQ-TECH-SYS-001). It comes from
+// the embedded form (in a release the packed one), so nothing is unpacked for it.
 func docFileOf(path, contentType string, doc apidocs.Document) docFile {
-	embedded, _ := doc.Embedded()
-	sum := sha256.New()
-	_, _ = io.Copy(sum, embedded)
-	return docFile{path: path, contentType: contentType, open: doc.Open, etag: `"` + hex.EncodeToString(sum.Sum(nil)[:12]) + `"`}
+	etag := sync.OnceValue(func() string {
+		embedded, _ := doc.Embedded()
+		sum := sha256.New()
+		_, _ = io.Copy(sum, embedded)
+		return `"` + hex.EncodeToString(sum.Sum(nil)[:12]) + `"`
+	})
+	return docFile{path: path, contentType: contentType, open: doc.Open, etag: etag}
 }
 
 // docsRoutes registers the files and the page. A person is who her session cookie or her key says; without either the
@@ -59,9 +65,10 @@ func docsRoutes(mux *http.ServeMux, sessions *auth.Service, api *API, page http.
 				return
 			}
 			h := w.Header()
-			h.Set("ETag", f.etag)
+			etag := f.etag()
+			h.Set("ETag", etag)
 			h.Set("Cache-Control", "private, no-cache")
-			if r.Header.Get("If-None-Match") == f.etag {
+			if r.Header.Get("If-None-Match") == etag {
 				w.WriteHeader(http.StatusNotModified)
 				return
 			}
