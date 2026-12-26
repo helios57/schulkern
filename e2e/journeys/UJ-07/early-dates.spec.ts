@@ -7,7 +7,7 @@ import { expect, test } from '../../fixtures';
 import { createLink, fetchFeed } from '../../fixtures/calendar';
 import { dateCard, dates, eventsDuring, listDates, openDates, titles } from '../../fixtures/dates';
 import { notices, noticeTexts } from '../../fixtures/decide';
-import { DATES, asStaff, openNext, parts, prepareDates, releaseDates } from '../../fixtures/early-dates';
+import { DATES, asStaff, draftHoliday, openNext, parts, prepareDates, releaseDates } from '../../fixtures/early-dates';
 import { codeOf, withRpc } from '../../fixtures/health';
 import { PETRA } from '../../fixtures/lists';
 import { signIn } from '../../fixtures/login';
@@ -33,6 +33,7 @@ test.describe('UJ-07 the dates of the next school year, early for the team', () 
     shot,
   }) => {
     const { year } = await prepareDates(page, server, mail);
+    await draftHoliday(page, server, year);
     const [teacher, mother] = [await newPage(), await newPage()];
     await asStaff(teacher, server, mail, 'lukas');
     await signIn(mother, server, mail, mirjam.email);
@@ -60,11 +61,11 @@ test.describe('UJ-07 the dates of the next school year, early for the team', () 
       await form.getByTestId('preview.save').click();
       await expect(form.getByRole('alert')).toContainText('Gib einen Tag ab heute ein');
       await form.getByTestId('preview.deadline').fill('28.05.2027');
-      await expect(form.getByTestId('preview.form.drafts')).toContainText('1 Termin ist noch ein Entwurf.');
+      await expect(form.getByTestId('preview.form.drafts')).toContainText('2 Termine sind noch Entwürfe.');
       await expect(form.getByTestId('preview.finish')).toBeChecked();
       await shot('UJ-07.S37', 'DatesPreview');
       await form.getByTestId('preview.save').click();
-      await expect(page.getByTestId('preview.saved')).toContainText('Freigegeben. 1 Entwurf fertiggestellt.');
+      await expect(page.getByTestId('preview.saved')).toContainText('Freigegeben. 2 Entwürfe fertiggestellt.');
       await expect(page.getByTestId('preview.state')).toContainText('Zu bestätigen bis 28.05.2027.');
       await expect(page.getByTestId('preview.drafts')).toHaveCount(0);
     });
@@ -75,6 +76,7 @@ test.describe('UJ-07 the dates of the next school year, early for the team', () 
     );
     await openNext(teacher, year);
     await expect(titles(teacher)).toHaveText(['Schulanfang', 'Elternabend', 'Theater']);
+    await expect(dateCard(teacher, 'Skiferien')).toHaveCount(1);
     await expect(teacher.getByTestId('early')).toContainText('Eltern und Jugendliche sehen nichts davon.');
     await shot('UJ-07.S37', 'Dates', teacher);
 
@@ -83,12 +85,14 @@ test.describe('UJ-07 the dates of the next school year, early for the team', () 
     expect(await mail.to(mirjam.email)).toHaveLength(mails);
     await mother.goto('/notifications');
     await expect(mother.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(mother.getByTestId('notifications.entry.what').filter({ hasText: /2027\/28|Theater/ })).toHaveCount(0);
+    await expect(
+      mother.getByTestId('notifications.entry.what').filter({ hasText: /2027\/28|Theater|Skiferien/ }),
+    ).toHaveCount(0);
     expect((await fetchFeed(feed)).body).toBe(calendar);
     await withRpc(mother, server, async (rpc) => {
       const seen = await listDates(rpc);
       expect(seen.years.map((y) => y.id)).not.toContain(year);
-      expect(JSON.stringify(seen.dates.map((d) => d.title))).not.toMatch(/Schulanfang|Theater/);
+      expect(JSON.stringify(seen.dates.map((d) => d.title))).not.toMatch(/Schulanfang|Theater|Skiferien/);
       expect(await codeOf(listDates(rpc, year))).toBe(GrpcStatus.NOT_FOUND);
       const part = rpc.transport.request(parts, parts.methods.getYearPart, { yearId: year, part: DATES });
       expect(await codeOf(firstValueFrom(part))).toBe(GrpcStatus.PERMISSION_DENIED);
@@ -132,6 +136,14 @@ test.describe('UJ-07 the dates of the next school year, early for the team', () 
     await expect(lines.nth(0)).toHaveValue('Elternabend: Di, 14.09.2027 → Di, 21.09.2027');
     await expect(lines.nth(1)).toHaveValue('Neu: Theater, Fr, 17.03.2028');
     await expect(lines.nth(2)).toHaveValue('Entfällt: Schulanfang, Mo, 16.08.2027, 08:15–11:45');
+    // A line she empties is named, and nothing goes out.
+    await lines.nth(1).fill('');
+    await page.getByTestId('preview.news.send').click();
+    await expect(page.getByTestId('preview.news.empty')).toHaveText(
+      'Die Zeile zur Änderung 2 ist leer. Schreib, was das Team wissen muss.',
+    );
+    await expect(page.getByTestId('preview.saved')).toHaveText('');
+    await expect(lines).toHaveCount(3);
     await lines.nth(1).fill('Neu: Theater der Basisstufe, 17.03.2028');
     await page.getByTestId('preview.news.message').fill('Danke fürs Eintragen.');
     await shot('UJ-07.S38', 'DatesPreview');

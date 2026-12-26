@@ -25,6 +25,8 @@ const (
 	KindDeadline = ".part_deadline"
 	// KindNews: what changed; Params.After has a line for each entry she sees, Params.Message the word of the school admin.
 	KindNews = ".part_news"
+	// KindTold: the same for whoever has nothing to confirm: only entries that go, or a school admin.
+	KindTold = ".part_told"
 	// KindReminder: the deadline (Params.After) is over and she has not confirmed.
 	KindReminder = ".part_reminder"
 	// KindFeedback goes to the school admins: somebody of the team wrote back; Params.Before is the entry it is about, "" for the whole part.

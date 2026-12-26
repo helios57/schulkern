@@ -435,16 +435,28 @@ func TestSchoolYear_aPreparationIsNoAnswerToAnybodyElse(t *testing.T) {
 	quiet := func() string {
 		return one(`SELECT count(*)::text FROM notifications n JOIN users u USING (user_id) WHERE u.roles & $1 = 0`, int32(authz.StaffRoles))
 	}
-	before, noticesBefore := h.all(families), quiet()
+	reach := func() int {
+		return h.count(`SELECT count(*) FROM domain_events WHERE NOT scopes <@ (ARRAY['office', 'teachers'] || ARRAY(SELECT 'user:' || user_id FROM users WHERE roles & $1 <> 0))`, int32(authz.StaffRoles))
+	}
+	before, noticesBefore, eventsBefore := h.all(families), quiet(), reach()
 	const datesService = "/schulkern.core.v1.SchoolDatesService/"
 	date := &commonv1.LocalDate{Year: 2027, Month: 9, Day: 14}
 	karin := h.karin()
 	unary(t, karin, datesService+"SaveSchoolDate", &corev1.SaveSchoolDateRequest{IdempotencyKey: uuid.New().String(), YearId: h.year, Date: &corev1.SchoolDate{
 		KindId: one(`SELECT kind_id::text FROM date_kinds WHERE name = 'Elternabend'`), Title: "Elternabend im Herbst", FirstDay: date, LastDay: date, Draft: true}}, &corev1.SaveSchoolDateResponse{})
+	// A holiday of a calendar file is a draft too: finished, it changes the calendar of the settings.
+	file := []byte("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:h\r\nSUMMARY:Sportferien\r\nDTSTART;VALUE=DATE:20280214\r\nDTEND;VALUE=DATE:20280226\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")
+	var read corev1.PreviewHolidayFileResponse
+	unary(t, karin, datesService+"PreviewHolidayFile", &corev1.PreviewHolidayFileRequest{YearId: h.year, File: file}, &read)
+	take := &corev1.ImportHolidayFileRequest{IdempotencyKey: uuid.New().String(), YearId: h.year, File: file}
+	for _, e := range read.Entries {
+		take.Choices = append(take.Choices, &corev1.HolidayFileChoice{Key: e.Key, State: e.State, RowVersion: e.RowVersion})
+	}
+	unary(t, karin, datesService+"ImportHolidayFile", take, &corev1.ImportHolidayFileResponse{})
 	var given corev1.SaveYearPartResponse
 	unary(t, karin, "/schulkern.core.v1.YearPartService/SaveYearPart", &corev1.SaveYearPartRequest{IdempotencyKey: uuid.New().String(), YearId: h.year, Part: corev1.YearPart_YEAR_PART_DATES,
 		Audience: corev1.YearPartAudience_YEAR_PART_AUDIENCE_TEAM, FinishDrafts: true}, &given)
-	if given.GetFinished() != 1 {
+	if given.GetFinished() != 2 {
 		t.Errorf("%d drafts finished", given.GetFinished())
 	}
 	h.quiesce()
@@ -454,6 +466,9 @@ func TestSchoolYear_aPreparationIsNoAnswerToAnybodyElse(t *testing.T) {
 	}
 	if got := quiet(); got != noticesBefore {
 		t.Errorf("%s notices of the families, before %s", got, noticesBefore)
+	}
+	if got := reach(); got != eventsBefore {
+		t.Errorf("%d live events reach a family, before %d", got, eventsBefore)
 	}
 	unknown(families, "year_id")
 	if n := h.count(`SELECT count(*) FROM domain_events e WHERE (entity_id::text = $1 OR position(convert_to($1, 'UTF8') IN payload) > 0) AND NOT scopes <@ (ARRAY['office', 'teachers']

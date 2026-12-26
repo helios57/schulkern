@@ -193,10 +193,17 @@
                 rows="2"
                 [attr.maxlength]="maxLine"
                 [attr.aria-label]="i18n.t('dates.news.line', { n: $index + 1 })"
+                [attr.aria-invalid]="empty(c)"
+                [attr.aria-describedby]="empty(c) ? `dt-p-line-${$index}` : null"
                 [value]="line(c)"
                 (input)="type(c, value($event))"
                 data-e2e="preview.news.line"
               ></textarea>
+              @if (empty(c)) {
+                <span class="sk-error" role="alert" [id]="`dt-p-line-${$index}`" data-e2e="preview.news.empty">{{
+                  i18n.t('dates.news.empty', { n: $index + 1 })
+                }}</span>
+              }
             }
             <sk-field [label]="i18n.t('dates.news.message')">
               <textarea

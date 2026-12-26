@@ -621,6 +621,17 @@ func TestSaveCalendar_theNextYearWhileTheCurrentOneRuns(t *testing.T) {
 	if _, err := s.save(ctx, calendar(current.GetYearId(), d(2026, 8, 17), d(2027, 8, 20))); code(err) != codes.InvalidArgument || status.Convert(err).Message() != "last_overlap" {
 		t.Fatalf("the current year into the next: %v", err)
 	}
+	// Of the year in preparation the office alone hears; a change of the running one reaches the whole school.
+	scopes := func() string {
+		var list []string
+		if err := s.pool.QueryRow(context.Background(), `SELECT scopes FROM domain_events WHERE type = $1 ORDER BY row_version DESC LIMIT 1`, settingsrpc.EventType).Scan(&list); err != nil {
+			t.Fatal(err)
+		}
+		return strings.Join(list, " ")
+	}
+	if got := scopes(); got != "office" {
+		t.Errorf("of the next year hear %s", got)
+	}
 	// Saving the same values again changes nothing.
 	if _, err := s.save(ctx, calendar(next.GetYearId(), d(2027, 8, 17), d(2028, 7, 28), holiday, &corev1.Holiday{Name: "Sportferien", FirstDay: d(2028, 2, 7), LastDay: d(2028, 2, 18)})); err != nil || s.audits() != rows+2 {
 		t.Fatalf("same values: %v, %d rows", err, s.audits())
@@ -628,6 +639,9 @@ func TestSaveCalendar_theNextYearWhileTheCurrentOneRuns(t *testing.T) {
 	// The audit rows of the creation and of the change carry the next year.
 	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE field = 'calendar' AND after_value LIKE '%"next":%'`); n != 2 {
 		t.Fatalf("%d audit rows with the next year", n)
+	}
+	if _, err := s.save(ctx, calendar(current.GetYearId(), d(2026, 8, 17), d(2027, 7, 2))); err != nil || scopes() != "school" {
+		t.Errorf("of the running year hear %s, %v", scopes(), err)
 	}
 }
 

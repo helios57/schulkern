@@ -457,7 +457,8 @@ func without(ids []string, not ...string) []string {
 }
 
 // EndStaffAccess takes the staff roles of an account away and ends everything signed in with them, in tx: the sessions,
-// the open sign-in links, the API keys, the calendar of the teacher and her place in the staff plan from today on. An account without another role (a guardian's) is
+// the open sign-in links, the API keys, the calendar of the teacher, her place in the staff plan and at the dates of the school from today on, and that she was
+// chosen to read a part of the next school year early. An account without another role (a guardian's) is
 // locked. It returns the ended sessions; the caller holds the account's row.
 func EndStaffAccess(ctx context.Context, tx pgx.Tx, now time.Time, actorUserID, userID string) ([]string, error) {
 	if _, err := tx.Exec(ctx, `
@@ -473,6 +474,7 @@ func EndStaffAccess(ctx context.Context, tx pgx.Tx, now time.Time, actorUserID, 
 		`DELETE FROM auth_email_tokens WHERE user_id = $1::uuid`,
 		`DELETE FROM coach_roles WHERE user_id = $1::uuid`,
 		`DELETE FROM staff_places WHERE user_id = $1::uuid`,
+		`DELETE FROM year_part_people WHERE user_id = $1::uuid`,
 		`DELETE FROM role_terms WHERE user_id = $1::uuid`,
 	} {
 		if _, err := tx.Exec(ctx, sql, userID); err != nil {
@@ -487,6 +489,9 @@ func EndStaffAccess(ctx context.Context, tx pgx.Tx, now time.Time, actorUserID, 
 		 WHERE m.user_id = $1::uuid AND EXISTS (SELECT 1 FROM staff_plans p WHERE p.member_id = m.member_id)`,
 		`DELETE FROM staff_days d USING staff_members m WHERE m.member_id = d.member_id AND m.user_id = $1::uuid AND d.day >= $2::date`,
 		`DELETE FROM staff_absences a USING staff_members m WHERE m.member_id = a.member_id AND m.user_id = $1::uuid AND a.first_day >= $2::date`,
+		// At the dates to come she is not there; a date that is over keeps who was.
+		`DELETE FROM school_date_team t WHERE t.user_id = $1::uuid AND (EXISTS (SELECT 1 FROM school_dates d WHERE d.date_id = t.date_id AND d.last_day >= $2::date)
+			OR EXISTS (SELECT 1 FROM school_holidays h WHERE h.holiday_id = t.date_id AND h.last_day >= $2::date))`,
 		`UPDATE staff_absences a SET last_day = $2::date - 1, row_version = a.row_version + 1 FROM staff_members m
 		 WHERE m.member_id = a.member_id AND m.user_id = $1::uuid AND a.last_day >= $2::date`,
 	} {

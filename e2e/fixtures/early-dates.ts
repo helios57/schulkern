@@ -5,7 +5,7 @@ import {
   YearPartAudience,
   YearPartServiceDefinition,
 } from '../../frontend/src/gen/schulkern/core/v1/year_parts';
-import { type Written, listDates, localDate, writeDates } from './dates';
+import { type Written, dates, listDates, localDate, writeDates } from './dates';
 import type { Server } from './harness';
 import { withRpc } from './health';
 import { setUpPlaces } from './lists';
@@ -42,6 +42,25 @@ export async function prepareDates(
     async (rpc) => (await listDates(rpc)).years.find((y) => y.name === '2027/28')!.id,
   );
   return { year, ids: await writeDates(page, server, list, year) };
+}
+
+/** A holiday from a calendar file, which is a draft until its release. */
+export async function draftHoliday(admin: Page, server: Server, yearId: string): Promise<void> {
+  const day = (name: string, on: string) => `${name};VALUE=DATE:${on}`;
+  const event = ['UID:h', 'SUMMARY:Skiferien', day('DTSTART', '20280214'), day('DTEND', '20280226')];
+  const file = Buffer.from(
+    ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', ...event, 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n'),
+  );
+  await withRpc(admin, server, async (rpc) => {
+    const { entries } = await firstValueFrom(
+      rpc.transport.request(dates, dates.methods.previewHolidayFile, { yearId, file }),
+    );
+    const idempotencyKey = crypto.randomUUID();
+    const choices = entries.map(({ key, state, rowVersion }) => ({ key, state, rowVersion }));
+    await firstValueFrom(
+      rpc.transport.request(dates, dates.methods.importHolidayFile, { idempotencyKey, yearId, file, choices }),
+    );
+  });
 }
 
 /** Signs in a persona of the staff on this day, whose stored session is over by now. */

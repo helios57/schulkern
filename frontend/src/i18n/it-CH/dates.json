@@ -174,6 +174,7 @@
   "news.none": "Il team sa tutto.",
   "news.lead": "Ecco cosa è cambiato dall’ultimo avviso al team. Puoi adattare le righe e inviare quando va bene.",
   "news.line": "Modifica {n}",
+  "news.empty": "La riga della modifica {n} è vuota. Scrivi ciò che il team deve sapere.",
   "news.message": "Messaggio (facoltativo)",
   "news.help": "Ogni persona riceve solo le righe delle date che vede e le conferma di nuovo.",
   "news.send": "Invia l’avviso",

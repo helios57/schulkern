@@ -107,13 +107,15 @@ func (k kept) day() string {
 	return k.deadline.Format("02.01.2006")
 }
 
-// keptOf reads a part; nil while it is not released to anybody.
-func keptOf(ctx context.Context, tx pgx.Tx, yearID string, part Part) (*kept, error) {
+// keptOf reads a part; nil while it is not released to anybody. Of the chosen people only those are there who can be chosen today: whoever has left is no
+// choice any more, and the form that opens with them is saved without her.
+func keptOf(ctx context.Context, tx pgx.Tx, now time.Time, yearID string, part Part) (*kept, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT audience, deadline, round, row_version,
 		       ARRAY(SELECT concat(site_id, '/', level_id) FROM year_part_places x WHERE x.academic_year_id = p.academic_year_id AND x.part = p.part ORDER BY 1),
-		       ARRAY(SELECT user_id::text FROM year_part_people x WHERE x.academic_year_id = p.academic_year_id AND x.part = p.part ORDER BY 1)
-		FROM year_parts p WHERE academic_year_id = $1::uuid AND part = $2`, yearID, string(part))
+		       ARRAY(SELECT u.user_id::text FROM year_part_people x JOIN users u USING (user_id) WHERE x.academic_year_id = p.academic_year_id AND x.part = p.part
+		       	AND u.status <> 'LOCKED' AND roles_at(u.user_id, u.roles, $3) & $4 <> 0 ORDER BY 1)
+		FROM year_parts p WHERE academic_year_id = $1::uuid AND part = $2`, yearID, string(part), now, int32(authz.StaffRoles))
 	if err != nil {
 		return nil, err
 	}
@@ -205,7 +207,7 @@ func (s *Service) GetYearPart(ctx context.Context, req *corev1.GetYearPartReques
 		if err != nil || mine == nil {
 			return err
 		}
-		k, err := keptOf(ctx, tx, y.ID, part)
+		k, err := keptOf(ctx, tx, now, y.ID, part)
 		if err != nil {
 			return err
 		}
@@ -250,7 +252,7 @@ func (s *Service) mine(ctx context.Context, tx pgx.Tx, now time.Time, p session.
 }
 
 func (s *Service) keep(ctx context.Context, tx pgx.Tx, now time.Time, y year, part Part) (*corev1.KeptYearPart, error) {
-	k, err := keptOf(ctx, tx, y.ID, part)
+	k, err := keptOf(ctx, tx, now, y.ID, part)
 	if err != nil {
 		return nil, err
 	}
@@ -314,7 +316,7 @@ func feedbackOf(ctx context.Context, tx pgx.Tx, yearID string, part Part, userID
 }
 
 // open is a year whose part a school admin may change.
-func (s *Service) open(ctx context.Context, tx pgx.Tx, yearID string, part Part, version int64) (year, *kept, error) {
+func (s *Service) open(ctx context.Context, tx pgx.Tx, now time.Time, yearID string, part Part, version int64) (year, *kept, error) {
 	y, err := yearOf(ctx, tx, yearID)
 	if err != nil {
 		return y, nil, err
@@ -322,7 +324,7 @@ func (s *Service) open(ctx context.Context, tx pgx.Tx, yearID string, part Part,
 	if y.released {
 		return y, nil, command.Refused("year_released")
 	}
-	k, err := keptOf(ctx, tx, y.ID, part)
+	k, err := keptOf(ctx, tx, now, y.ID, part)
 	if err == nil && (k == nil && version != 0 || k != nil && k.version != version) {
 		err = command.Stale()
 	}
@@ -384,7 +386,7 @@ func (s *Service) SaveYearPart(ctx context.Context, req *corev1.SaveYearPartRequ
 	}
 	out := &corev1.SaveYearPartResponse{}
 	return out, s.change(ctx, req.GetIdempotencyKey(), "SaveYearPart", out, func(tx pgx.Tx, now time.Time, p session.Principal) error {
-		y, old, err := s.open(ctx, tx, req.GetYearId(), part, req.GetRowVersion())
+		y, old, err := s.open(ctx, tx, now, req.GetYearId(), part, req.GetRowVersion())
 		if err != nil {
 			return err
 		}
@@ -401,7 +403,7 @@ func (s *Service) SaveYearPart(ctx context.Context, req *corev1.SaveYearPartRequ
 		if err != nil {
 			return err
 		}
-		if err := s.write(ctx, tx, now, y.ID, part, old, k); err != nil {
+		if err := s.write(ctx, tx, now, y.ID, part, old, &k); err != nil {
 			return err
 		}
 		has, err := Readers(ctx, tx, now, y.ID, part)
@@ -439,8 +441,8 @@ func (s *Service) SaveYearPart(ctx context.Context, req *corev1.SaveYearPartRequ
 	})
 }
 
-// write stores the part. Its first release takes the entries as what the team is told of.
-func (s *Service) write(ctx context.Context, tx pgx.Tx, now time.Time, yearID string, part Part, old *kept, k kept) error {
+// write stores the part; of the chosen people those who can be chosen today, and k names them then. Its first release takes the entries as what the team is told of.
+func (s *Service) write(ctx context.Context, tx pgx.Tx, now time.Time, yearID string, part Part, old, k *kept) error {
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO year_parts AS p (academic_year_id, part, audience, deadline) VALUES ($1::uuid, $2, $3, $4::date)
 		ON CONFLICT (academic_year_id, part) DO UPDATE SET audience = excluded.audience, deadline = excluded.deadline, row_version = p.row_version + 1,
@@ -467,14 +469,19 @@ func (s *Service) write(ctx context.Context, tx pgx.Tx, now time.Time, yearID st
 	if int(tag.RowsAffected()) != len(k.places) {
 		return command.Stale()
 	}
-	if tag, err = tx.Exec(ctx, `
+	chosen := len(k.people)
+	rows, err := tx.Query(ctx, `
 		INSERT INTO year_part_people (academic_year_id, part, user_id)
-		SELECT $1::uuid, $2, user_id FROM users WHERE user_id = ANY($3::uuid[]) AND status <> 'LOCKED' AND roles_at(user_id, roles, $4) & $5 <> 0`,
-		yearID, string(part), append([]string{}, k.people...), now, int32(authz.StaffRoles)); err != nil {
+		SELECT $1::uuid, $2, user_id FROM users WHERE user_id = ANY($3::uuid[]) AND status <> 'LOCKED' AND roles_at(user_id, roles, $4) & $5 <> 0 RETURNING user_id::text`,
+		yearID, string(part), append([]string{}, k.people...), now, int32(authz.StaffRoles))
+	if err != nil {
 		return err
 	}
-	if int(tag.RowsAffected()) != len(k.people) {
-		return command.Stale()
+	if k.people, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
+		return err
+	}
+	if chosen > 0 && len(k.people) == 0 {
+		return command.Stale() // everybody she chose has left since
 	}
 	if old == nil {
 		list, _, _, err := s.content[part].Entries(ctx, tx, yearID)
@@ -490,7 +497,7 @@ func (s *Service) write(ctx context.Context, tx pgx.Tx, now time.Time, yearID st
 
 // Release gives a part to the whole team for the first time, for the demo data: nobody is told.
 func Release(ctx context.Context, tx pgx.Tx, now time.Time, yearID string, part Part, content Content, deadline time.Time) error {
-	return (&Service{content: map[Part]Content{part: content}}).write(ctx, tx, now, yearID, part, nil, kept{audience: "TEAM", deadline: &deadline})
+	return (&Service{content: map[Part]Content{part: content}}).write(ctx, tx, now, yearID, part, nil, &kept{audience: "TEAM", deadline: &deadline})
 }
 
 // keepTold stores the entries as the team is told of them now.
@@ -517,7 +524,7 @@ func (s *Service) WithdrawYearPart(ctx context.Context, req *corev1.WithdrawYear
 	}
 	out := &corev1.WithdrawYearPartResponse{}
 	return out, s.change(ctx, req.GetIdempotencyKey(), "WithdrawYearPart", out, func(tx pgx.Tx, now time.Time, p session.Principal) error {
-		y, old, err := s.open(ctx, tx, req.GetYearId(), part, req.GetRowVersion())
+		y, old, err := s.open(ctx, tx, now, req.GetYearId(), part, req.GetRowVersion())
 		if err != nil {
 			return err
 		}
@@ -577,7 +584,7 @@ func (s *Service) SendYearPartNews(ctx context.Context, req *corev1.SendYearPart
 		if y.released {
 			return command.Refused("year_released")
 		}
-		k, err := keptOf(ctx, tx, y.ID, part)
+		k, err := keptOf(ctx, tx, now, y.ID, part)
 		if err != nil {
 			return err
 		}
@@ -634,11 +641,11 @@ func (s *Service) send(ctx context.Context, tx pgx.Tx, now time.Time, p session.
 	for _, r := range has {
 		users = append(users, r.UserID)
 	}
-	sees := make([]map[string]bool, len(changes))
+	sees, confirms := make([]map[string]bool, len(changes)), map[string]bool{} // confirms: whoever has something to confirm, an entry that is there
 	for i := range sees {
 		sees[i] = map[string]bool{}
 	}
-	for _, side := range []func(change1) *Entry{func(c change1) *Entry { return c.before }, func(c change1) *Entry { return c.after }} {
+	for n, side := range []func(change1) *Entry{func(c change1) *Entry { return c.before }, func(c change1) *Entry { return c.after }} {
 		var list []Entry
 		var at []int
 		for i, c := range changes {
@@ -653,28 +660,36 @@ func (s *Service) send(ctx context.Context, tx pgx.Tx, now time.Time, p session.
 		for j, who := range of {
 			for id, ok := range who {
 				sees[at[j]][id] = sees[at[j]][id] || ok
+				confirms[id] = confirms[id] || ok && n == 1
 			}
 		}
 	}
-	// Whoever reads the same lines gets the same notice.
-	same, order := map[string][]string{}, []string{}
-	for _, id := range users {
+	// Whoever reads the same lines gets the same notice; only whoever has something to confirm is asked to, never a school admin.
+	type news struct{ kind, lines string }
+	same, order := map[news][]string{}, []news{}
+	for _, r := range has {
+		id := r.UserID
 		var lines []string
 		for i, c := range changes {
 			if sees[i][id] {
 				lines = append(lines, texts[c.state()])
 			}
 		}
-		if text := strings.Join(lines, "\n"); text != "" {
-			if same[text] == nil {
-				order = append(order, text)
-			}
-			same[text] = append(same[text], id)
+		if len(lines) == 0 {
+			continue
 		}
+		n := news{KindTold, strings.Join(lines, "\n")}
+		if confirms[id] && !r.Admin {
+			n.kind = KindNews
+		}
+		if same[n] == nil {
+			order = append(order, n)
+		}
+		same[n] = append(same[n], id)
 	}
 	t := s.teller(p.UserID, now, y, part)
-	for _, text := range order {
-		if err := t.tell(ctx, tx, KindNews, notice{lines: text, message: message}, same[text]); err != nil {
+	for _, n := range order {
+		if err := t.tell(ctx, tx, n.kind, notice{lines: n.lines, message: message}, same[n]); err != nil {
 			return err
 		}
 	}

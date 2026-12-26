@@ -142,6 +142,19 @@ func TestTeam_whoMay(t *testing.T) {
 			t.Errorf("%s %s: %v, told %q", c.who, c.kind, err, s.told(c.kind))
 		}
 	}
+	// On a date that is over the office and the staff still say who was there; nobody hears of it.
+	was, _ := s.save(&corev1.SchoolDate{Title: "Lichterfest", KindId: s.evening, FirstDay: day("2027-01-05")})
+	s.forget()
+	for _, c := range []struct {
+		who         string
+		add, remove []string
+		there       string
+	}{{office, []string{his, hers}, nil, "Lukas Meier, Petra Lang"}, {petra, nil, []string{hers}, "Lukas Meier"}, {petra, []string{hers}, nil, "Lukas Meier, Petra Lang"}, {office, nil, []string{hers}, "Lukas Meier"}} {
+		if told, err := s.team(c.who, was.Id, c.add, c.remove); err != nil || told != 0 || s.there(lukas, "", was.Id) != c.there || s.text(`SELECT count(*)::text FROM notifications`) != "0" {
+			t.Errorf("a date that is over, %s: %d told, %v, %s", c.who, told, err, s.there(lukas, "", was.Id))
+		}
+	}
+
 	// Whoever leaves the school is there no more, and she can still be taken off.
 	s.exec(`UPDATE users SET status = 'LOCKED' WHERE email = $1`, lukas)
 	if got := s.there(petra, "", d.Id); strings.Contains(got, "Lukas") {
@@ -181,6 +194,13 @@ func TestTeam_staysWithTheDate(t *testing.T) {
 	if _, err := s.team(office, draft.Id, []string{hers}, nil); err != nil {
 		t.Fatal(err)
 	}
+	// Whoever has left before the release hears of nothing, also when she still has an account as a mother.
+	const elena = "elena.rossi@example.ch"
+	gone := s.user(elena)
+	if _, err := s.team(office, draft.Id, []string{gone}, nil); err != nil {
+		t.Fatal(err)
+	}
+	s.exec(`UPDATE users SET roles = $2 WHERE email = $1`, elena, int32(authz.RoleGuardian))
 	release(draft.Id)
 	if s.told(dates.KindEntered) != lukas+" "+petra || s.there(petra, "", draft.Id) != "Lukas Meier, Petra Lang" {
 		t.Errorf("released: %s, %s", s.told(dates.KindEntered), s.there(petra, "", draft.Id))

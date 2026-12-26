@@ -113,9 +113,10 @@ func (s *Service) ChangeDateTeam(ctx context.Context, req *corev1.ChangeDateTeam
 		if err != nil {
 			return err
 		}
-		heard := []string{} // who is taken off and knew that she was entered
-		gone, err := collect(ctx, tx, `DELETE FROM school_date_team WHERE date_id = $1::uuid AND user_id = ANY($2::uuid[]) RETURNING user_id::text || CASE WHEN told THEN '+' ELSE '' END`,
-			d.ID, append([]string{}, remove...))
+		heard := []string{} // who is taken off, is of the staff today and knew that she was entered
+		gone, err := collect(ctx, tx, `DELETE FROM school_date_team WHERE date_id = $1::uuid AND user_id = ANY($2::uuid[]) RETURNING user_id::text ||
+			CASE WHEN told AND EXISTS (SELECT 1 FROM users u WHERE u.user_id = school_date_team.user_id AND u.status <> 'LOCKED' AND roles_at(u.user_id, u.roles, $3) & $4 <> 0) THEN '+' ELSE '' END`,
+			d.ID, append([]string{}, remove...), now, int32(authz.StaffRoles))
 		if err != nil {
 			return err
 		}
@@ -181,8 +182,10 @@ func (t *teller) team(ctx context.Context, tx pgx.Tx, yearID string) error {
 		return err
 	}
 	waiting := []string{}
-	has := map[string]bool{}
+	// Whoever is not of the staff any more hears of nothing: of a released year the staff of today read the dates, of another one the office and who has them.
+	has, roles := map[string]bool{}, authz.StaffRoles
 	if !released {
+		roles = authz.Office
 		list, err := yearparts.Readers(ctx, tx, t.now, yearID, yearparts.Dates)
 		if err != nil {
 			return err
@@ -190,13 +193,13 @@ func (t *teller) team(ctx context.Context, tx pgx.Tx, yearID string) error {
 		for _, r := range list {
 			has[r.UserID] = true
 		}
-		office, err := collect(ctx, tx, `SELECT user_id::text FROM users WHERE roles_at(user_id, roles, $1) & $2 <> 0`, t.now, int32(authz.Office))
-		if err != nil {
-			return err
-		}
-		for _, id := range office {
-			has[id] = true
-		}
+	}
+	all, err := collect(ctx, tx, `SELECT user_id::text FROM users WHERE status <> 'LOCKED' AND roles_at(user_id, roles, $1) & $2 <> 0`, t.now, int32(roles))
+	if err != nil {
+		return err
+	}
+	for _, id := range all {
+		has[id] = true
 	}
 	rows, err := tx.Query(ctx, `SELECT DISTINCT date_id::text FROM school_date_team WHERE NOT told`)
 	if err != nil {
@@ -213,8 +216,8 @@ func (t *teller) team(ctx context.Context, tx pgx.Tx, yearID string) error {
 		if d.Draft || !slices.Contains(waiting, d.ID) {
 			continue
 		}
-		who, err := collect(ctx, tx, `UPDATE school_date_team SET told = true WHERE date_id = $1::uuid AND NOT told AND ($2 OR user_id = ANY($3::uuid[])) RETURNING user_id::text`,
-			d.ID, released, slices.DeleteFunc(slices.Clone(d.Team), func(id string) bool { return !has[id] }))
+		who, err := collect(ctx, tx, `UPDATE school_date_team SET told = true WHERE date_id = $1::uuid AND NOT told AND user_id = ANY($2::uuid[]) RETURNING user_id::text`,
+			d.ID, slices.DeleteFunc(slices.Clone(d.Team), func(id string) bool { return !has[id] }))
 		if err != nil {
 			return err
 		}
@@ -243,7 +246,8 @@ func tellGone(ctx context.Context, tx pgx.Tx, actor string, now time.Time, y Yea
 		return nil
 	}
 	who, err := collect(ctx, tx, `
-		SELECT user_id::text FROM school_date_team WHERE date_id = $1::uuid AND told AND NOT EXISTS (SELECT 1 FROM year_part_told WHERE entry_id = $1::uuid)`, d.ID)
+		SELECT user_id::text FROM school_date_team JOIN users u USING (user_id) WHERE date_id = $1::uuid AND told AND NOT EXISTS (SELECT 1 FROM year_part_told WHERE entry_id = $1::uuid)
+			AND u.status <> 'LOCKED' AND roles_at(user_id, u.roles, $2) & $3 <> 0`, d.ID, now, int32(authz.StaffRoles))
 	if err != nil {
 		return err
 	}

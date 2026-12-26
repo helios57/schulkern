@@ -309,13 +309,26 @@ func TestWhoHasAPart(t *testing.T) {
 	if got := p.titles(lukas); got != "year" || p.open() != "Petra Lang" {
 		t.Errorf("without a role of the staff he reads %q; open are %s", got, p.open())
 	}
+	// The form opens without him and is saved; an open one that still names him is saved without him too.
+	hers, his := p.user(petra), p.user(lukas)
+	if got := p.kept().UserIds; len(got) != 1 || got[0] != hers {
+		t.Errorf("who is chosen after he left: %v", got)
+	}
+	p.forget()
+	p.release(&corev1.SaveYearPartRequest{Audience: persons, UserIds: p.kept().UserIds, Deadline: day("2027-02-01")})
+	p.release(&corev1.SaveYearPartRequest{Audience: persons, UserIds: []string{hers, his}, Deadline: day("2027-02-02")})
+	if p.told(yearparts.KindDeadline) != petra+" "+petra || p.text(`SELECT string_agg(user_id::text, ' ') FROM year_part_people`) != hers {
+		t.Errorf("saved after he left: told %s", p.told(yearparts.KindDeadline))
+	}
+	_, err = p.save(&corev1.SaveYearPartRequest{Audience: persons, UserIds: []string{his}, RowVersion: p.kept().RowVersion})
+	p.refused("nobody is left of the chosen", err, codes.Aborted, "stale")
 
 	// Taken back, it is gone for everybody; released with the year, everybody reads it and the part changes no more.
 	p.forget()
 	if out, err := p.svc.WithdrawYearPart(p.as(karin), &corev1.WithdrawYearPartRequest{IdempotencyKey: key(), YearId: p.next, Part: part, RowVersion: p.kept().RowVersion}); err != nil || out.Told != 1 || p.told(yearparts.KindWithdrawn) != petra || p.titles(petra) != "year" {
 		t.Errorf("taken back: %v %v", out, err)
 	}
-	if got := p.text(`SELECT string_agg(coalesce(before_value, '') || '>' || coalesce(after_value, ''), ' ' ORDER BY entry_id) FROM admin_audit_log WHERE action = 'YEAR_PART_CHANGED'`); !strings.HasPrefix(got, ">2027/28|TEAM|0| 2027/28|TEAM|0|>2027/28|PLACES|1|") || !strings.HasSuffix(got, "2027/28|PERSONS|2|>") {
+	if got := p.text(`SELECT string_agg(coalesce(before_value, '') || '>' || coalesce(after_value, ''), ' ' ORDER BY entry_id) FROM admin_audit_log WHERE action = 'YEAR_PART_CHANGED'`); !strings.HasPrefix(got, ">2027/28|TEAM|0| 2027/28|TEAM|0|>2027/28|PLACES|1|") || !strings.HasSuffix(got, "2027/28|PERSONS|1|02.02.2027>") {
 		t.Errorf("the trail: %s", got)
 	}
 	p.release(&corev1.SaveYearPartRequest{Audience: team})
@@ -400,6 +413,10 @@ func TestChanges(t *testing.T) {
 	if err != nil || told != 4 || p.notices() != "4" {
 		t.Fatalf("sent: %d %v", told, err)
 	}
+	// Everybody here has a new or moved date to confirm.
+	if got := p.told(yearparts.KindNews) + "; " + p.told(yearparts.KindTold); got != strings.Join([]string{office, elena, lukas, petra}, " ")+"; " {
+		t.Errorf("asked to confirm; told alone: %s", got)
+	}
 	// Each reads the lines about the dates she sees or saw.
 	for who, want := range map[string]string{lukas: "Startfest\nHerbstmarkt\nohne Elternabend", petra: "Startfest\nHerbstmarkt", elena: "Startfest\nohne Elternabend"} {
 		if got := p.lines(who); got != want {
@@ -418,12 +435,26 @@ func TestChanges(t *testing.T) {
 	if got := p.open(); got != "Petra Lang 2, Elena Rossi" {
 		t.Errorf("confirmed again: %s", got)
 	}
+
+	// Of a date that goes there is nothing to confirm: the notice says so to whoever reads only that, and to a second school admin always.
+	p.exec(`UPDATE users SET roles = roles | $2 WHERE email = $1`, office, int32(authz.RoleSchoolAdmin))
+	p.change(fresh, "") // in Spielhausen: Elena does not read it
+	p.change(p.party, "2027-08-30")
+	p.forget()
+	if _, err := p.send("", p.kept().Changes); err != nil || p.told(yearparts.KindTold) != office || p.told(yearparts.KindNews) != strings.Join([]string{elena, lukas, petra}, " ") {
+		t.Errorf("one goes, one moves: %v; asked %s, told %s", err, p.told(yearparts.KindNews), p.told(yearparts.KindTold))
+	}
+	p.change(p.party, "")
+	p.forget()
+	if _, err := p.send("", p.kept().Changes); err != nil || p.told(yearparts.KindNews) != "" || p.told(yearparts.KindTold) != strings.Join([]string{office, elena, lukas, petra}, " ") {
+		t.Errorf("only one that goes: %v; asked %s, told %s", err, p.told(yearparts.KindNews), p.told(yearparts.KindTold))
+	}
 }
 
 func (p *plan) lines(address string) string {
 	p.t.Helper()
 	var payload []byte
-	if err := p.pool.QueryRow(context.Background(), `SELECT payload FROM notifications n JOIN users u USING (user_id) WHERE u.email = $1 AND n.kind = 'dates.part_news'`, address).Scan(&payload); err != nil {
+	if err := p.pool.QueryRow(context.Background(), `SELECT payload FROM notifications n JOIN users u USING (user_id) WHERE u.email = $1 AND n.kind IN ('dates.part_news', 'dates.part_told')`, address).Scan(&payload); err != nil {
 		p.t.Fatal(err)
 	}
 	return paramsOf(p.t, payload)

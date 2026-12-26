@@ -142,7 +142,7 @@ export class DatesPage {
   private readonly chosen = computed(
     () =>
       this.state()?.dates.filter(
-        (d) => (this.family() || holdsFor(d.places, this.choice())) && (!this.onlyMine() || this.isMine(d)),
+        (d) => this.family() || (holdsFor(d.places, this.choice()) && (!this.onlyMine() || this.isMine(d))),
       ) ?? [],
   );
   private readonly isMine = (d: SchoolDate) => d.team.some((m) => m.userId === this.session.me()?.userId);

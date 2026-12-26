@@ -82,9 +82,15 @@ test.describe('UJ-17 who of the team is there on a date', () => {
     expect((await noticeTexts(petra))[0]).toBe(`Du bist am Termin dabei: ${WHEN}`);
 
     await dateCard(page, 'Elternabend').getByTestId('date.there.edit').click();
+    // Karin enters herself while the form of the office is open: she stays.
+    await openDates(admin);
+    await dateCard(admin, 'Elternabend').getByTestId('date.me').click();
+    await expect(there(page)).toContainText(karin.name);
     await form.getByLabel(PETRA.name, { exact: true }).uncheck();
     await form.getByTestId('date.there.save').click();
-    await expect(there(page)).toHaveText(`Vom Team dabei: ${lukas.name}`);
+    await expect(there(page)).not.toContainText(PETRA.name);
+    await expect(there(page)).toContainText(lukas.name);
+    await expect(there(page)).toContainText(karin.name);
     expect((await noticeTexts(petra))[0]).toBe(`Du bist am Termin nicht mehr dabei: ${WHEN}`);
     // The office entered them itself: the school admin gets no hint.
     await admin.goto('/notifications');

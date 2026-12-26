@@ -34,7 +34,7 @@ import { StaffPicker } from './staff-picker';
           }}<span class="sk-vh">: {{ date().title }}</span>
         </button>
         @if (staff().length > 0 && !chosen()) {
-          <button skButton variant="ghost" (click)="chosen.set(was())" data-e2e="date.there.edit">
+          <button skButton variant="ghost" (click)="edit()" data-e2e="date.there.edit">
             <sk-icon name="people" />{{ i18n.t('dates.there.edit') }}<span class="sk-vh">: {{ date().title }}</span>
           </button>
         }
@@ -83,7 +83,9 @@ export class DateTeam {
   protected readonly chosen = signal<string[] | undefined>(undefined);
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
-  protected readonly was = computed(() => this.date().team.map((m) => m.userId));
+  private readonly was = computed(() => this.date().team.map((m) => m.userId));
+  /** Who was there when the form opened: only what she changes against that is sent, so whoever came or went meanwhile stays as she is. */
+  private opened: readonly string[] = [];
   protected readonly names = computed(() =>
     this.date()
       .team.map((m) => m.name)
@@ -96,8 +98,13 @@ export class DateTeam {
     return this.there() ? this.change([], [this.me()]) : this.change([this.me()], []);
   }
 
+  protected edit(): void {
+    this.opened = this.was();
+    this.chosen.set([...this.opened]);
+  }
+
   protected save(list: readonly string[]): Promise<void> | void {
-    const was = this.was();
+    const was = this.opened;
     const add = list.filter((id) => !was.includes(id));
     const remove = was.filter((id) => !list.includes(id));
     if (add.length + remove.length === 0) return this.chosen.set(undefined);
@@ -111,8 +118,9 @@ export class DateTeam {
     const chosen = this.chosen();
     try {
       const told = await this.api.team(this.date().id, add, remove);
-      // What she ticked meanwhile stays.
+      // What she ticked meanwhile stays, against what is saved now.
       if (this.chosen() === chosen) this.chosen.set(undefined);
+      else if (chosen) this.opened = chosen;
       this.changed.emit(told);
     } catch (error) {
       console.warn('who is there was not changed', error);

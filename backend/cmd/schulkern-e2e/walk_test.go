@@ -143,6 +143,7 @@ var noChild = map[string]string{
 	"dates.part_withdrawn":             "the dates of the next school year, for the team",
 	"dates.part_deadline":              "the dates of the next school year, for the team",
 	"dates.part_news":                  "the dates of the next school year, for the team",
+	"dates.part_told":                  "the dates of the next school year, for the team",
 	"dates.part_reminder":              "the dates of the next school year, for the team",
 	"dates.part_feedback":              "the dates of the next school year, for the team",
 	"dates.cancelled":                  "a date of the school",

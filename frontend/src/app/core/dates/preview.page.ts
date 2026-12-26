@@ -245,7 +245,13 @@ export class DatesPreviewPage {
     this.message.set('');
   }
 
-  protected send(): Promise<void> {
+  /** A change whose line she emptied: it is said, because the change goes on waiting until it is told. */
+  protected empty(c: YearPartChange): boolean {
+    return !this.line(c).trim();
+  }
+
+  protected send(): Promise<void> | void {
+    if (this.kept()!.changes.some((c) => this.empty(c))) return;
     return this.act(async () => {
       const lines = this.kept()!.changes.map((c) => ({ state: c.state, text: this.line(c).trim() }));
       const message = this.message();

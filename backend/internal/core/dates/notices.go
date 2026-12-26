@@ -248,8 +248,8 @@ func Register(notices *notify.Registry, topics *notify.Topics) {
 // registerParts registers the texts about the dates as a part of the next school year. The reader is of the team, so the page opens in that view.
 func registerParts(notices *notify.Registry) {
 	for kind, key := range map[string]i18n.Key{yearparts.KindOpen: i18n.NoticeDatesPartOpen, yearparts.KindWithdrawn: i18n.NoticeDatesPartWithdrawn,
-		yearparts.KindDeadline: i18n.NoticeDatesPartDeadline, yearparts.KindNews: i18n.NoticeDatesPartNews, yearparts.KindReminder: i18n.NoticeDatesPartReminder,
-		yearparts.KindFeedback: i18n.NoticeDatesPartFeedback} {
+		yearparts.KindDeadline: i18n.NoticeDatesPartDeadline, yearparts.KindNews: i18n.NoticeDatesPartNews, yearparts.KindTold: i18n.NoticeDatesPartTold,
+		yearparts.KindReminder: i18n.NoticeDatesPartReminder, yearparts.KindFeedback: i18n.NoticeDatesPartFeedback} {
 		notify.RegisterTopic(Category+kind, i18n.NoticeTopicDates)
 		r := notify.Renderer{View: authz.StaffRoles, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			args := map[string]string{"year": v.Params.Subject, "by": v.By, "after": v.Params.After, "about": v.Params.Before}

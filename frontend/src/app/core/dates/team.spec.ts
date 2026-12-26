@@ -4,6 +4,8 @@ import { ActivatedRoute, provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
 import { ListSchoolDatesResponse, SchoolDate } from '../../../gen/schulkern/core/v1/dates';
 import { GetYearPartResponse, SaveYearPartRequest, YearPartAudience } from '../../../gen/schulkern/core/v1/year_parts';
+import { Role } from '../../../gen/schulkern/core/v1/session';
+import { CalendarApi } from '../account/calendar.api';
 import { Leave } from '../leave';
 import { I18n } from '../i18n/i18n';
 import { listsDictionary } from '../lists/lists.i18n';
@@ -11,6 +13,7 @@ import { SessionStore } from '../rpc/session.store';
 import { settingsDictionary } from '../settings/settings.i18n';
 import { DateTeam } from './date-team';
 import { DatesApi } from './dates.api';
+import { DatesPage } from './dates.page';
 import { datesDictionary } from './dates.i18n';
 import { EarlyDates } from './early-dates';
 import { EarlyDatesApi } from './parts.api';
@@ -29,14 +32,21 @@ const evening = SchoolDate.fromPartial({
   startsAt: '19:00',
 });
 
-async function open<T>(type: Type<T>, inputs: Record<string, unknown>, api: object, own = false) {
-  const session = { me: () => ({ userId: 'me', today: day(1, 11) }) };
+async function open<T>(
+  type: Type<T>,
+  inputs: Record<string, unknown>,
+  api: object,
+  own = false,
+  view = signal(Role.ROLE_SCHOOL_ADMIN),
+) {
+  const session = { me: () => ({ userId: 'me', today: day(1, 11) }), view };
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       { provide: SessionStore, useValue: session },
       { provide: DatesApi, useValue: api },
       { provide: EarlyDatesApi, useValue: api },
+      { provide: CalendarApi, useValue: { list: () => new Promise(() => undefined) } },
       Leave,
       { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: new Map([['year', 'y']]) } } },
     ],
@@ -146,6 +156,20 @@ describe('who of the team is there', () => {
     expect(calls).toEqual([['d', ['b'], ['a']]]);
   });
 
+  it('leaves whoever came or went while the form was open as she is', async () => {
+    calls.length = 0;
+    const [andrea, beat] = [staff[0]!, staff[1]!];
+    const three = [...staff, { userId: 'c', name: 'Carla', places: [] }];
+    const p = await open(DateTeam, { date: { ...evening, team: [andrea] }, staff: three, open: true }, api);
+    await p.click('date.there.edit');
+    // Beat enters himself and Andrea leaves while the office ticks Carla.
+    p.fixture.componentRef.setInput('date', { ...evening, team: [beat] });
+    await p.settled();
+    await p.click('staff.person', 2);
+    await p.click('date.there.save');
+    expect(calls).toEqual([['d', ['c'], []]]);
+  });
+
   it('stays as it is and says so when it was not saved; a year that is over has no buttons', async () => {
     const p = await open(DateTeam, { date: { ...evening, id: 'broken' }, staff: [], open: true }, api);
     await p.click('date.me');
@@ -153,6 +177,30 @@ describe('who of the team is there', () => {
     p.fixture.componentRef.setInput('open', false);
     await p.settled();
     expect(p.all('date.me')).toHaveLength(0);
+  });
+});
+
+describe('the page of the dates', () => {
+  it('narrows to her own dates in the view of the staff, and never in the one of her family', async () => {
+    const other = { ...evening, id: 'o', title: 'Theater' };
+    const view = signal(Role.ROLE_TEACHER);
+    const list = async () =>
+      ListSchoolDatesResponse.fromPartial({
+        yearId: 'y',
+        years: [{ id: 'y', name: '2027/28' }],
+        dates: [
+          { ...evening, team: view() === Role.ROLE_TEACHER ? [{ userId: 'me', name: 'Mia Muster' }] : [] },
+          other,
+        ],
+      });
+    const p = await open(DatesPage, {}, { changes: signal(0), list }, false, view);
+    expect(p.text('date.title')).toEqual(['Elternabend', 'Theater']);
+    await p.click('dates.onlyMine');
+    expect(p.text('date.title')).toEqual(['Elternabend']);
+    view.set(Role.ROLE_GUARDIAN);
+    await p.settled();
+    expect(p.all('dates.onlyMine')).toHaveLength(0);
+    expect(p.text('date.title')).toEqual(['Elternabend', 'Theater']);
   });
 });
 
@@ -278,7 +326,14 @@ describe('the page of the early dates', () => {
     expect(p.text('preview.count')).toEqual(['1 von 3 haben bestätigt.']);
     expect(p.text('preview.missing')).toEqual(['Beat', 'Carla (geänderte Termine: 1)']);
     expect(p.all<HTMLInputElement>('preview.news.line')[0]!.value).toMatch(/^Entfällt: Elternabend, Di, 14\.09\.2027/);
+    await p.type('preview.news.line', ' ', 1);
+    await p.click('preview.news.send');
+    expect(calls).toHaveLength(0);
+    expect(p.text('preview.news.empty')).toEqual([
+      'Die Zeile zur Änderung 2 ist leer. Schreib, was das Team wissen muss.',
+    ]);
     await p.type('preview.news.line', 'Neu ein Konzert', 1);
+    expect(p.all('preview.news.empty')).toHaveLength(0);
     changes = [];
     await p.click('preview.news.send');
     expect(calls).toEqual([

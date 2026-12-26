@@ -24,6 +24,7 @@ const (
 	NoticeDatesPartWithdrawn  Key = "notice.dates.part_withdrawn"
 	NoticeDatesPartDeadline   Key = "notice.dates.part_deadline"
 	NoticeDatesPartNews       Key = "notice.dates.part_news"
+	NoticeDatesPartTold       Key = "notice.dates.part_told"
 	NoticeDatesPartReminder   Key = "notice.dates.part_reminder"
 	NoticeDatesPartFeedback   Key = "notice.dates.part_feedback"
 	NoticeDatesPartFeedbackOn Key = "notice.dates.part_feedback_on"
@@ -61,6 +62,7 @@ var datesCatalogs = map[Locale]map[Key]string{
 		NoticeDatesPartWithdrawn:  "Die Termine des Schuljahres {year} sind noch nicht so weit: Du siehst sie im Moment nicht mehr.",
 		NoticeDatesPartDeadline:   "Bitte bestätige die Termine des Schuljahres {year} bis am {after}.",
 		NoticeDatesPartNews:       "Geänderte Termine im Schuljahr {year}, bitte bestätige sie:\n{after}",
+		NoticeDatesPartTold:       "Geänderte Termine im Schuljahr {year}:\n{after}",
 		NoticeDatesPartReminder:   "Du hast die Termine des Schuljahres {year} noch nicht bestätigt (Frist {after}).",
 		NoticeDatesPartFeedback:   "{by} hat eine Rückmeldung zu den Terminen des Schuljahres {year} geschrieben.",
 		NoticeDatesPartFeedbackOn: "{by} hat eine Rückmeldung zu einem Termin des Schuljahres {year} geschrieben: {about}",
@@ -93,6 +95,7 @@ var datesCatalogs = map[Locale]map[Key]string{
 		NoticeDatesPartWithdrawn:  "Les dates de l'année scolaire {year} ne sont pas encore prêtes: tu ne les vois plus pour le moment.",
 		NoticeDatesPartDeadline:   "Confirme les dates de l'année scolaire {year} jusqu'au {after}.",
 		NoticeDatesPartNews:       "Dates modifiées de l'année scolaire {year}, à confirmer:\n{after}",
+		NoticeDatesPartTold:       "Dates modifiées de l'année scolaire {year}:\n{after}",
 		NoticeDatesPartReminder:   "Tu n'as pas encore confirmé les dates de l'année scolaire {year} (délai {after}).",
 		NoticeDatesPartFeedback:   "{by} a écrit un retour sur les dates de l'année scolaire {year}.",
 		NoticeDatesPartFeedbackOn: "{by} a écrit un retour sur une date de l'année scolaire {year}: {about}",
@@ -125,6 +128,7 @@ var datesCatalogs = map[Locale]map[Key]string{
 		NoticeDatesPartWithdrawn:  "Le date dell'anno scolastico {year} non sono ancora pronte: per ora non le vedi più.",
 		NoticeDatesPartDeadline:   "Conferma le date dell'anno scolastico {year} entro il {after}.",
 		NoticeDatesPartNews:       "Date modificate dell'anno scolastico {year}, da confermare:\n{after}",
+		NoticeDatesPartTold:       "Date modificate dell'anno scolastico {year}:\n{after}",
 		NoticeDatesPartReminder:   "Non hai ancora confermato le date dell'anno scolastico {year} (termine {after}).",
 		NoticeDatesPartFeedback:   "{by} ha scritto un riscontro sulle date dell'anno scolastico {year}.",
 		NoticeDatesPartFeedbackOn: "{by} ha scritto un riscontro su una data dell'anno scolastico {year}: {about}",
@@ -157,6 +161,7 @@ var datesCatalogs = map[Locale]map[Key]string{
 		NoticeDatesPartWithdrawn:  "The dates of the school year {year} are not ready yet: you do not see them for now.",
 		NoticeDatesPartDeadline:   "Please confirm the dates of the school year {year} by {after}.",
 		NoticeDatesPartNews:       "Changed dates in the school year {year}, please confirm them:\n{after}",
+		NoticeDatesPartTold:       "Changed dates in the school year {year}:\n{after}",
 		NoticeDatesPartReminder:   "You have not confirmed the dates of the school year {year} yet (deadline {after}).",
 		NoticeDatesPartFeedback:   "{by} wrote back about the dates of the school year {year}.",
 		NoticeDatesPartFeedbackOn: "{by} wrote back about a date of the school year {year}: {about}",
