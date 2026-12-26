@@ -348,7 +348,7 @@ func (s *Service) ResetYearPreparation(ctx context.Context, req *corev1.ResetYea
 func (s *Service) RemoveSchoolYear(ctx context.Context, req *corev1.RemoveSchoolYearRequest) (*corev1.RemoveSchoolYearResponse, error) {
 	out := &corev1.RemoveSchoolYearResponse{}
 	if err := s.change(ctx, req.GetIdempotencyKey(), "RemoveSchoolYear", req.GetYearId(), out, func(tx pgx.Tx, now time.Time, actor schoolyear.Actor) error {
-		return schoolyear.Remove(ctx, tx, now, actor, req.GetYearId(), schoolyear.Seen{State: req.GetState(), Without: people.KeptBack(ctx)}, s.keeps...)
+		return schoolyear.Remove(ctx, tx, now, actor, req.GetYearId(), schoolyear.Seen{State: req.GetState(), Without: people.KeptBack(ctx)}, s.leaving, s.keeps...)
 	}); err != nil {
 		return nil, err
 	}

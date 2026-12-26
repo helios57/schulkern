@@ -1293,7 +1293,7 @@
   "audit.schoolStart": "Entrée à l’école selon le canton: {before} → {after}",
   "audit.schoolStart.rule": "{age} ans le {date}",
   "trail.action.SCHOOL_DATE_CHANGED": "Dates modifiées",
-  "trail.action.YEAR_PART_CHANGED": "Version anticipée pour l'équipe",
+  "trail.action.YEAR_PART_CHANGED": "Dates pour l'équipe",
   "trail.change.yearPart": "Dates {year} pour l'équipe: {before} → {after}",
   "trail.change.yearPart.none": "non publié",
   "trail.change.yearPart.TEAM": "toute l'équipe",

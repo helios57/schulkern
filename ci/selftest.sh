@@ -721,6 +721,9 @@ must_pass "steps (sources, untouched)" steps_node "$T/ci/steps.mjs" check --root
 sed 's/^\(| \*\*5C\.4\*\* .*\)| K10, 2C\.1, 2C\.4 |$/\1| K10 |/' "$ORIG/docs/PLAN.md" > "$T/docs/PLAN.md"
 must_fail "a finished slice whose step names a board it does not need" 'UJ-11\.E50 \(slice 5C\.4\) names the board MyWeek, built in 2C\.4, which 5C\.4 does not need' steps_node "$T/ci/steps.mjs" check --root="$T"
 restore docs/PLAN.md
+sed 's/phases 4–11 hold [0-9]* in/phases 4–11 hold 1 in/' "$ORIG/docs/PLAN.md" > "$T/docs/PLAN.md"
+must_fail "a number of steps in PLAN that nobody counted again" 'PLAN says ".*phases 4–11 hold 1 in .*counted: ' steps_node "$T/ci/steps.mjs" check --root="$T"
+restore docs/PLAN.md
 REAL_K2=e2e/journeys/UJ-01
 if ! grep -rq '@UJ-01\.S6' "$T/$REAL_K2"; then
   echo "selftest: BROKEN: $REAL_K2 no longer holds the test of UJ-01.S6; the step-gate section sets the wrong directory aside"

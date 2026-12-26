@@ -19,8 +19,9 @@ import (
 // Service implements SchoolYearService.
 type Service struct {
 	corev1.UnimplementedSchoolYearServiceServer
-	run   command.Runner
-	keeps []schoolyear.Keeps
+	run     command.Runner
+	keeps   []schoolyear.Keeps
+	leaving schoolyear.Leaving
 }
 
 // NewService returns the service.
@@ -31,6 +32,13 @@ func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger) *Service {
 // KeptBy names what keeps a year from being removed: a feature that has planned something in it.
 func (s *Service) KeptBy(keeps ...schoolyear.Keeps) *Service {
 	s.keeps = keeps
+	return s
+}
+
+// BeforeRemoval names what happens in the transaction that removes a year, while the year is still there; wake is the job runner's Wake, for the
+// emails of its notices.
+func (s *Service) BeforeRemoval(leaving schoolyear.Leaving, wake func()) *Service {
+	s.leaving, s.run.Wake = leaving, wake
 	return s
 }
 

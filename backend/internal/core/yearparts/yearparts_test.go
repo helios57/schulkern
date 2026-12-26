@@ -21,6 +21,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/dates"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/schoolyear/yearrpc"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/core/settings/settingsrpc"
@@ -340,6 +341,48 @@ func TestWhoHasAPart(t *testing.T) {
 	p.refused("news of a released year", err, codes.FailedPrecondition, "year_released")
 	if got := p.kept(); !got.Released || len(got.Changes)+len(got.Readers) != 0 {
 		t.Errorf("after the release of the year: %v", got)
+	}
+}
+
+// A year in preparation that is removed takes its released part from everybody: they are told in the same transaction, and nobody when the year stays or no
+// part was released.
+func TestRemovedYear(t *testing.T) {
+	p := newPlan(t)
+	p.exec(`DELETE FROM school_dates WHERE academic_year_id = $1::uuid`, p.next)
+	years := yearrpc.NewService(p.pool, p.clock, slog.New(slog.NewTextHandler(io.Discard, nil))).KeptBy(dates.HasDates).BeforeRemoval(p.svc.YearLeaves, func() {})
+	remove := func(state string) error {
+		_, err := years.RemoveSchoolYear(p.as(karin), &corev1.RemoveSchoolYearRequest{IdempotencyKey: key(), YearId: p.next, State: state})
+		return err
+	}
+	seen := func() string {
+		t.Helper()
+		out, err := years.PreviewYearReset(p.as(karin), &corev1.PreviewYearResetRequest{YearId: p.next})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out.GetState()
+	}
+	events := func() string {
+		return p.text(`SELECT count(*)::text FROM domain_events WHERE type = $1 AND scopes = ARRAY['user:' || $2]`, yearparts.EventType, p.user(petra))
+	}
+	p.release(&corev1.SaveYearPartRequest{Audience: persons, UserIds: []string{p.user(petra), p.user(lukas)}})
+	p.forget()
+	before := events()
+	p.refused("a year that is another one than she saw", remove("old"), codes.Aborted, "stale")
+	if p.notices() != "0" || events() != before {
+		t.Errorf("the year stays: %s notices", p.notices())
+	}
+	if err := remove(seen()); err != nil {
+		t.Fatal(err)
+	}
+	if got := p.told(yearparts.KindWithdrawn); got != lukas+" "+petra || p.notices() != "2" || events() == before || p.text(`SELECT count(*)::text FROM year_parts`) != "0" {
+		t.Errorf("told %q, %s notices, events %s after %s", got, p.notices(), events(), before)
+	}
+	p.forget()
+	p.exec(`INSERT INTO academic_years (name, period, released_at) VALUES ('2027/28', '[2027-08-16,2028-07-08)', NULL)`)
+	p.next = p.text(`SELECT academic_year_id::text FROM academic_years WHERE name = '2027/28'`)
+	if err := remove(seen()); err != nil || p.notices() != "0" {
+		t.Errorf("a year without a part: %v, %s notices", err, p.notices())
 	}
 }
 

@@ -394,7 +394,7 @@ func TestResetAndRemove(t *testing.T) {
 	}
 	remove := func(keeps ...schoolyear.Keeps) error {
 		return s.tx(func(ctx context.Context, tx pgx.Tx) error {
-			return schoolyear.Remove(ctx, tx, s.now, s.actor, y.ID, s.seen(y.ID), keeps...)
+			return schoolyear.Remove(ctx, tx, s.now, s.actor, y.ID, s.seen(y.ID), nil, keeps...)
 		})
 	}
 	if err := remove(); !errors.Is(err, schoolyear.ErrNotEmpty) {
@@ -477,7 +477,7 @@ func TestChanges_everyStatementFails(t *testing.T) {
 			return err
 		},
 		"a remove": func(ctx context.Context, tx pgx.Tx) error {
-			return schoolyear.Remove(ctx, tx, s.now, s.actor, y.ID, s.seen(y.ID))
+			return schoolyear.Remove(ctx, tx, s.now, s.actor, y.ID, s.seen(y.ID), nil)
 		},
 	} {
 		failed := 0

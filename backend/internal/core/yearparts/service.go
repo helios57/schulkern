@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"log/slog"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -541,17 +542,47 @@ func (s *Service) WithdrawYearPart(ctx context.Context, req *corev1.WithdrawYear
 		if err := audited(ctx, tx, now, p, part, summary(y, old), ""); err != nil {
 			return err
 		}
-		t := s.teller(p.UserID, now, y, part)
-		_, _, gone := split(had, nil)
-		if err := t.tell(ctx, tx, KindWithdrawn, notice{}, gone); err != nil {
-			return err
-		}
-		out.Told = t.told
-		if err := t.batch.Close(ctx, tx); err != nil {
-			return err
-		}
-		return changed(ctx, tx, now)
+		out.Told, err = s.taken(ctx, tx, now, p.UserID, y, part, had)
+		return err
 	})
+}
+
+// taken tells whoever had a part that she has it no more, and the open pages of the staff that something changed; it returns how many were told.
+func (s *Service) taken(ctx context.Context, tx pgx.Tx, now time.Time, actorID string, y year, part Part, had []Reader) (int32, error) {
+	t := s.teller(actorID, now, y, part)
+	_, _, gone := split(had, nil)
+	if err := t.tell(ctx, tx, KindWithdrawn, notice{}, gone); err != nil {
+		return 0, err
+	}
+	if err := t.batch.Close(ctx, tx); err != nil {
+		return 0, err
+	}
+	return t.told, changed(ctx, tx, now)
+}
+
+// YearLeaves is schoolyear.Leaving: a school year in preparation is removed, and its released parts go with it as if each were taken back.
+func (s *Service) YearLeaves(ctx context.Context, tx pgx.Tx, now time.Time, actorID, yearID string) error {
+	y, err := yearOf(ctx, tx, yearID)
+	if err != nil {
+		return err
+	}
+	for _, part := range slices.Sorted(maps.Keys(s.content)) {
+		k, err := keptOf(ctx, tx, now, y.ID, part)
+		if err != nil {
+			return err
+		}
+		if k == nil {
+			continue
+		}
+		had, err := Readers(ctx, tx, now, y.ID, part)
+		if err != nil {
+			return err
+		}
+		if _, err := s.taken(ctx, tx, now, actorID, y, part, had); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // SendYearPartNews tells the readers what changed.

@@ -53,7 +53,7 @@ flowchart LR
     P0["0 skeleton<br/>K1–K10"] --> P1["1 core<br/>1A · 1B · 1C · 1D"] --> P2["2 epochs<br/>2A–2H<br/>first test version"] --> P3["3 finance<br/>and meals"] --> P4["4 payroll"] --> P510["5–10 features<br/>in the owner's order"] --> P11["11 v1.0"]
 ```
 
-Phases 0–2 hold 688 steps (34 · 153 · 501) in 169 slices, Phase 3 holds 76 in 26 slices (§6a) and phases 4–11 hold 624 in 134 slices (§6b); six steps are in no phase. These numbers stand only here, counted from `e2e/steps.tsv`. Phase 2 is accepted at the exit of milestone 2G (owner, 2026-12-12); the first slice of Phase 3 (finance and meals) follows that roll-out.
+Phases 0–2 hold 688 steps (34 · 153 · 501) in 169 slices, Phase 3 holds 76 in 26 slices (§6a) and phases 4–11 hold 634 in 136 slices (§6b); 6 steps are in no phase. These numbers stand only here; `node ci/steps.mjs write` counts them from the table of §7, and the step gate compares them. Phase 2 is accepted at the exit of milestone 2G (owner, 2026-12-12); the first slice of Phase 3 (finance and meals) follows that roll-out.
 
 ## 1. How We Build
 
