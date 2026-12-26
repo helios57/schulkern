@@ -53,6 +53,9 @@ func gallery(cfg Config, build string) *httpapi.Gallery {
 	return &httpapi.Gallery{Dir: cfg.GalleryDir, Key: httpapi.GalleryKey(build)}
 }
 
+// demoLoadLock is the advisory lock of a whole load of the example data.
+const demoLoadLock = 0x5c4b_de31
+
 // DemoResetCommand is `schulkern demo-reset` (alias `demo-seed`; REQ-TECH-QA-011, REQ-TECH-QA-012,
 // UJ-13.S6), the nightly CronJob of deploy/k8s/components/demo-reset and, with --if-unseeded, the Job of every rollout, which loads the
 // example data on a new instance and whenever they changed: it applies the migrations, then restores the demo seed in one transaction
@@ -117,6 +120,10 @@ func DemoResetCommand(ctx context.Context, getenv func(string) string, c clock.C
 	defer conn.Close(context.WithoutCancel(ctx))
 	now := c.Now()
 	if _, err := migrate.Apply(ctx, conn, migrations.FS, now); err != nil {
+		return fmt.Errorf("demo-reset: %w", err)
+	}
+	// One load at a time, from the look at the stamp to the new one: the nightly one and that of a rollout can meet. The connection ends it.
+	if _, err := conn.Exec(ctx, `SELECT pg_advisory_lock($1)`, int64(demoLoadLock)); err != nil {
 		return fmt.Errorf("demo-reset: %w", err)
 	}
 	// --if-unseeded (the Job of components/demo-reset, which runs with every rollout): a database that already has the example data of this

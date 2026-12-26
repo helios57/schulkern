@@ -47,7 +47,7 @@
   "role.DPO_AUDITOR": "Protection des données",
   "test.chip": "Version de test · Build {build}",
   "demo.marker": "Démo",
-  "demo.note": "Données fictives, réinitialisées chaque nuit",
+  "demo.note": "Données fictives, réinitialisées régulièrement",
   "demo.switch": "Changer de rôle",
   "account.appearance": "Affichage",
   "lang.label": "Langue",

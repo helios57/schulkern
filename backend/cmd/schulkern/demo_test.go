@@ -664,18 +664,35 @@ func TestDemoReset_ifUnseededLoadsChangedData(t *testing.T) {
 			t.Fatalf("%d changes of visitors, want %d", n, want)
 		}
 	}
+	// Two loads at once (03:00 and a rollout): the second waits for the first and finds its data.
+	both := func(bin string) {
+		t.Helper()
+		a, b := startSchulkern(t, bin, env, "demo-reset", "--if-unseeded"), startSchulkern(t, bin, env, "demo-reset", "--if-unseeded")
+		ra, rb := wait(t, a), wait(t, b)
+		if ra.code != 0 || rb.code != 0 || strings.Count(ra.stdout+rb.stdout, "the demo seed is restored") != 1 ||
+			strings.Count(ra.stdout+rb.stdout, "already in place") != 1 {
+			t.Fatalf("two at once: %d\n%s\n%d\n%s", ra.code, ra.output(), rb.code, rb.output())
+		}
+	}
 	const loaded, kept = "the demo seed is restored", "already in place"
 	run(older, loaded)
 	change()
 	run(older, kept)
 	changed(1)
-	run(newer, loaded)
+	both(newer)
 	changed(0)
 	change()
 	run(newer, kept)
 	changed(1)
-	// A load that broke off leaves no stamp.
-	if _, err := pool.Exec(context.Background(), `DELETE FROM demo_seed_stamp`); err != nil {
+	// The nightly load breaks off: the Job loads again, though the data of its binary were in place before.
+	if _, err := pool.Exec(context.Background(), `CREATE FUNCTION breaks_off() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE 'broken off'; END $$;
+		CREATE TRIGGER breaks_off BEFORE UPDATE ON school_settings FOR EACH STATEMENT EXECUTE FUNCTION breaks_off()`); err != nil {
+		t.Fatal(err)
+	}
+	if r := schulkern(t, newer, env, "demo-reset"); r.code == 0 || !strings.Contains(r.output(), "broken off") {
+		t.Fatalf("the load did not break off: %d\n%s", r.code, r.output())
+	}
+	if _, err := pool.Exec(context.Background(), `DROP FUNCTION breaks_off() CASCADE`); err != nil {
 		t.Fatal(err)
 	}
 	run(newer, loaded)

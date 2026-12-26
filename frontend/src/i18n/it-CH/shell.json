@@ -47,7 +47,7 @@
   "role.DPO_AUDITOR": "Protezione dei dati",
   "test.chip": "Versione di prova · Build {build}",
   "demo.marker": "Demo",
-  "demo.note": "Dati inventati, reimpostati ogni notte",
+  "demo.note": "Dati inventati, reimpostati regolarmente",
   "demo.switch": "Cambia ruolo",
   "account.appearance": "Aspetto",
   "lang.label": "Lingua",

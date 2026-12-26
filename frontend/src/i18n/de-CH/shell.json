@@ -47,7 +47,7 @@
   "role.DPO_AUDITOR": "Datenschutz",
   "test.chip": "Testversion · Build {build}",
   "demo.marker": "Demo",
-  "demo.note": "Erfundene Daten, jede Nacht zurückgesetzt",
+  "demo.note": "Erfundene Daten, regelmässig zurückgesetzt",
   "demo.switch": "Rolle wechseln",
   "account.appearance": "Darstellung",
   "lang.label": "Sprache",

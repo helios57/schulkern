@@ -4,7 +4,7 @@ Diese Seite sagt in einfachen Worten, was Schulkern heute kann und was als Näch
 
 ## Ausprobieren
 
-Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein Konto braucht es nicht: Auf der Startseite wählt man eine Rolle (zum Beispiel Lehrperson und Coach, Schüler:in, Eltern, Schulleitung oder Sekretariat) und ist direkt angemeldet. Mit *Rolle wechseln* geht es zurück zur Auswahl. Alle Daten sind erfunden (die *Spiel-Schule*), und die Demo wird jede Nacht zurückgesetzt. Rückmeldungen gehen über den Knopf *Feedback* unten am Bildschirmrand, gerne mit Screenshot.
+Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein Konto braucht es nicht: Auf der Startseite wählt man eine Rolle (zum Beispiel Lehrperson und Coach, Schüler:in, Eltern, Schulleitung oder Sekretariat) und ist direkt angemeldet. Mit *Rolle wechseln* geht es zurück zur Auswahl. Alle Daten sind erfunden (die *Spiel-Schule*), und die Demo wird jede Nacht und bei neuen Beispieldaten zurückgesetzt. Rückmeldungen gehen über den Knopf *Feedback* unten am Bildschirmrand, gerne mit Screenshot.
 
 ## Was fertig ist
 
