@@ -39,6 +39,7 @@ import type search from '../../../i18n/de-CH/search.json';
 import type settings from '../../../i18n/de-CH/settings.json';
 import type shell from '../../../i18n/de-CH/shell.json';
 import type staff from '../../../i18n/de-CH/staff.json';
+import type stepUp from '../../../i18n/de-CH/stepUp.json';
 import type survey from '../../../i18n/de-CH/survey.json';
 
 interface Dictionaries {
@@ -80,10 +81,11 @@ interface Dictionaries {
   settings: typeof settings;
   shell: typeof shell;
   staff: typeof staff;
+  stepUp: typeof stepUp;
   survey: typeof survey;
 }
 
-/** "<feature>.<key>" for every key of every de-CH dictionary, e.g. "shell.start.title". */
+/** "<feature>.<key>" for every key of every de-CH dictionary, e.g. "shell.nav.start". */
 export type I18nKey = {
   [Feature in keyof Dictionaries]: `${Feature}.${keyof Dictionaries[Feature] & string}`;
 }[keyof Dictionaries];

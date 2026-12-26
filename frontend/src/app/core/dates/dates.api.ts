@@ -3,6 +3,7 @@ import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom, toArray } from 'rxjs';
 import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import {
+  ChangeDateTeamResponse,
   CopySchoolDatesResponse,
   DateKind,
   GetDateLetterRequest,
@@ -25,7 +26,11 @@ import { pdfOf } from '../lists/lists.api';
 import { Commands } from '../rpc/attempt';
 import { EventStream } from '../rpc/events';
 
-const EVENTS = ['schulkern.core.v1.SchoolDatesChanged', 'schulkern.core.v1.SchoolSettingsChanged'];
+const EVENTS = [
+  'schulkern.core.v1.SchoolDatesChanged',
+  'schulkern.core.v1.SchoolSettingsChanged',
+  'schulkern.core.v1.YearPartChanged',
+];
 
 /** The view of a person with several roles, which the client fills in where it matters (core/rpc/view.ts). */
 const view = Role.ROLE_UNSPECIFIED;
@@ -61,6 +66,13 @@ export class DatesApi {
       this.transport.request(this.rpc, this.rpc.methods.removeSchoolDate, r),
     );
     return answer.told;
+  }
+
+  /** Who of the team is there on a date: enters and takes off; returns how many were told and who was left out. */
+  team(dateId: string, addUserIds: string[], removeUserIds: string[]): Promise<ChangeDateTeamResponse> {
+    return this.commands.send('team', { dateId, addUserIds, removeUserIds, view }, (r) =>
+      this.transport.request(this.rpc, this.rpc.methods.changeDateTeam, r),
+    );
   }
 
   /** Copies one date, or with '' every date, into the next school year. */

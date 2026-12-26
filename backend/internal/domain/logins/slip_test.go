@@ -11,6 +11,7 @@ import (
 
 	"google.golang.org/grpc/codes"
 
+	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/domain/logins"
 	loginsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/logins/v1"
@@ -227,6 +228,7 @@ func TestLog_changesOnly(t *testing.T) {
 	save(true)
 	read()
 	same(t, "switched on again", logged(), "true 5")
+	same(t, "the live events of the two switches", s.text(`SELECT count(*)::text FROM domain_events WHERE type = $1 AND entity_id = $2 AND payload = ''`, logins.EventChanged, audit.SchoolID), "2")
 	same(t, "the audit trail", s.text(`SELECT string_agg(before_value || '>' || after_value, ' ' ORDER BY at, before_value DESC) FROM admin_audit_log WHERE field = 'login_log_reads'`), "true>false false>true")
 	_, err := services.SaveLoginSettings(karin, &loginsv1.SaveLoginSettingsRequest{})
 	want(t, "no key", err, codes.InvalidArgument, "idempotency_key")

@@ -73,7 +73,10 @@ export SCHULKERN_PRIVACY_DENYLIST="${SCHULKERN_PRIVACY_DENYLIST:-}"
 status=0
 if [ -n "$inner" ]; then
   start_run
-  $compose run --rm -T -e SCHULKERN_PRIVACY_DENYLIST -e CI -e SCHULKERN_STEPS_BASE \
+  # Merging the reports of the parts opens no database and sends no mail: PostgreSQL and Mailpit stay down.
+  no_deps=""
+  if [ "$GATES_ONLY" = "install journeys-report" ]; then no_deps="--no-deps"; fi
+  $compose run $no_deps --rm -T -e SCHULKERN_PRIVACY_DENYLIST -e CI -e SCHULKERN_STEPS_BASE \
     -e GATES_EXCEPT -e SCHULKERN_E2E_SHARD -e SCHULKERN_E2E_SHARDS -e SCHULKERN_GO_SHARD -e SCHULKERN_GO_SHARDS "$@" dev sh ci/gates-inner.sh || status=$?
   stop_services
 fi

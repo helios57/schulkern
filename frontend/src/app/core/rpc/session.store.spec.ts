@@ -15,6 +15,7 @@ import { NEVER, Observable, Subject, of, throwError } from 'rxjs';
 import { Role, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
 import { fakeDocument } from '../page-owner.testing';
 import { SessionEnd } from '../session-end';
+import { LossSheet } from '../shell/loss.sheet';
 import { PROBE_MS, RECONNECT_WAIT_MS, SessionStore } from './session.store';
 
 /**
@@ -327,7 +328,7 @@ describe('SessionStore', () => {
       });
       TestBed.inject(SessionStore).me.set({ ...mirjam, device });
       const ends: string[] = [];
-      TestBed.inject(SessionEnd).keep({ waiting: () => 1, end: async (why) => void ends.push(why) });
+      TestBed.inject(SessionEnd).keep({ waiting: () => 1, end: async (why) => void ends.push(why) }, LossSheet);
       failure.next(new Error('1008'));
       expect(ends).toEqual([reason]);
     }

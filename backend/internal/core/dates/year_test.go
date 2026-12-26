@@ -433,7 +433,7 @@ func TestEveryStatement(t *testing.T) {
 	second, cut := testfx.Faulty(t, s.pool)
 	s.with(second)
 	const state = `SELECT concat((SELECT string_agg(row_version || title || first_day, ',' ORDER BY date_id) FROM school_dates), (SELECT count(*) FROM school_date_places),
-		(SELECT string_agg(row_version || name || first_day, ',' ORDER BY holiday_id) FROM school_holidays), (SELECT count(*) FROM date_kinds), (SELECT count(*) FROM staff_places),
+		(SELECT string_agg(row_version || name || first_day, ',' ORDER BY holiday_id) FROM school_holidays), (SELECT count(*) FROM date_kinds), (SELECT count(*) FROM school_date_team), (SELECT count(*) FROM staff_places),
 		(SELECT count(*) FROM date_letter_receipts), (SELECT string_agg(dates_released || letter_text, ',') FROM school_date_years), (SELECT count(*) FROM school_date_imports), (SELECT count(*) FROM notifications), (SELECT count(*) FROM admin_audit_log), (SELECT count(*) FROM processed_commands),
 		(SELECT version FROM school_settings), (SELECT count(*) FROM domain_events), (SELECT count(*) FROM background_jobs))`
 	save := func(d *corev1.SchoolDate) func(string) error {
@@ -468,6 +468,14 @@ func TestEveryStatement(t *testing.T) {
 		{"a moved date", save(d)},
 		{"a moved day off", save(off)},
 		{"a new day off", save(&corev1.SchoolDate{Title: "Kurs", KindId: s.dayOff, FirstDay: day("2027-03-23")})},
+		{"who is there", func(key string) error {
+			_, err := s.svc.ChangeDateTeam(admin, &corev1.ChangeDateTeamRequest{IdempotencyKey: key, DateId: d.Id, AddUserIds: []string{lukasID}})
+			return err
+		}},
+		{"herself", func(key string) error {
+			_, err := s.svc.ChangeDateTeam(teacher, &corev1.ChangeDateTeamRequest{IdempotencyKey: key, DateId: d.Id, RemoveUserIds: []string{lukasID}})
+			return err
+		}},
 		{"a removed day off", func(key string) error {
 			_, err := s.svc.RemoveSchoolDate(admin, &corev1.RemoveSchoolDateRequest{IdempotencyKey: key, Id: off.Id, RowVersion: off.RowVersion + 1})
 			return err

@@ -88,37 +88,6 @@ sk-icon {
   text-align: center;
 }
 
-/* the school's name, and under it the view of a person with several roles; the rail (700 to 1023 px) has room for the view alone */
-.sk-brand-name {
-  min-width: 0;
-}
-.sk-brand-school,
-.sk-brand-view {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sk-brand-view {
-  font-weight: 500;
-}
-@media (min-width: 700px) and (max-width: 1023.98px) {
-  .sk-brand-name:not(.sk-brand-name--view),
-  .sk-brand-school {
-    display: none;
-  }
-  .sk-brand-name--view {
-    width: 100%;
-    padding: 0 2px;
-    text-align: center;
-  }
-  .sk-brand-view {
-    white-space: normal;
-    hyphens: auto;
-    overflow-wrap: anywhere;
-  }
-}
-
 /* a group inside a sign-in card: heading, text and its buttons */
 .sk-auth-group {
   display: flex;
@@ -127,23 +96,10 @@ sk-icon {
 }
 
 /* The signed-in shell (core/shell/shell.html). The role switcher in the account menu is a list of
-   buttons; the chosen view is marked like the boards' current link, and the others keep its indent. */
+   buttons; the chosen view is marked like the boards' current link. */
 .sk-account button[aria-current='true'] {
   font-weight: 650;
   color: var(--sk-primary-text);
-}
-
-.sk-account-spacer {
-  width: 20px;
-  flex: none;
-}
-
-/* The start page of the core (board Home): a column of sections under the page head. */
-.sk-home {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  max-width: 720px;
 }
 
 /* Small helpers the feedback sheet needs (board Feedback). */
@@ -168,8 +124,6 @@ sk-icon {
   color: var(--sk-ok);
 }
 
-/* Outside production the Feedback button floats over the page: the page ends below it, so its last
-   action (a form's Speichern) can always scroll clear of the button. */
 /* The arrow back names the page she came from, also a long one: it wraps on a phone. */
 .sk-back {
   max-width: 100%;
@@ -179,39 +133,6 @@ sk-icon {
 
 .sk-back[hidden] {
   display: none;
-}
-
-.sk-main--fb {
-  padding-bottom: 136px;
-}
-
-/* The Feedback button of a test build: on every page, above the bottom navigation. */
-.sk-fb-open {
-  position: fixed;
-  right: 16px;
-  bottom: 80px;
-  z-index: 1;
-  border-color: transparent;
-  border-radius: var(--sk-r-pill);
-  background: var(--sk-accent);
-  color: var(--sk-on-accent);
-  box-shadow: var(--sk-shadow-2);
-}
-
-/* From tablet width on there is no bottom bar, and the right-hand corner is where forms put their
-   actions: the button moves down there, and on the desktop into the empty sidebar above the person. */
-@media (min-width: 700px) {
-  .sk-fb-open {
-    bottom: 16px;
-  }
-}
-
-@media (min-width: 1024px) {
-  .sk-fb-open {
-    left: 16px;
-    right: auto;
-    bottom: 88px;
-  }
 }
 
 .sk-ac-confirm {
@@ -323,19 +244,6 @@ sk-icon {
   padding: 8px 16px;
 }
 
-/* The bar of a test build at the top of every signed-in page: Testversion, Demo, Rolle wechseln. */
-.sk-testbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-
-.sk-testbar-note {
-  flex: 1 1 12rem;
-  min-width: 0;
-}
-
 .sk-self-start {
   align-self: flex-start;
 }
@@ -345,16 +253,6 @@ sk-icon {
   align-items: center;
   gap: 6px;
   min-height: 24px;
-}
-
-/* Home: the children of a guardian. */
-.sk-kids {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-  gap: 12px;
 }
 
 /* A page of the signed-in shell: its parts stack with the spacing of .sk-main. */
@@ -457,9 +355,7 @@ sk-icon {
   .sk-brand,
   .sk-menu,
   .sk-me,
-  .sk-testbar,
   .sk-sysbar,
-  .sk-fb-open,
   .sk-tabs,
   .sk-seg,
   .sk-btn,

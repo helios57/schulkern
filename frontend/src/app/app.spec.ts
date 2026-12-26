@@ -4,6 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { App } from './app';
 import { I18n } from './core/i18n/i18n';
 import { SessionEnd } from './core/session-end';
+import { LossSheet } from './core/shell/loss.sheet';
 import { shellDictionary } from './core/shell/shell.i18n';
 
 @Component({ template: '<button data-e2e="below">Abmelden</button>' })
@@ -22,7 +23,7 @@ describe('App', () => {
     document.body.append(el);
     const at = (id: string) => el.querySelector<HTMLElement>(`[data-e2e="${id}"]`);
     const session = TestBed.inject(SessionEnd);
-    session.keep({ waiting: () => 3, end: async () => undefined });
+    session.keep({ waiting: () => 3, end: async () => undefined }, LossSheet);
     const below = at('below')!;
 
     for (const [whose, words, tap, lose] of [

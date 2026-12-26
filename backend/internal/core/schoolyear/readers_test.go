@@ -27,7 +27,7 @@ var allowed = map[string]struct {
 	"internal/core/people/level.go":                    {1, "the year of the class in which she is enrolled today"},
 	"internal/core/people/people.go":                   {1, "AddYear writes a released year"},
 	"internal/core/people/source.go":                   {1, "the year of a class the import read from a released year, by its ID"},
-	"internal/core/dates/dates.go":                     {2, "the years a reader may know of (the one in preparation is the office's), and the days of a year by its ID"},
+	"internal/core/dates/dates.go":                     {2, "the years a reader may know of (the one in preparation is the office's and theirs who have its dates early), and the days of a year by its ID"},
 	"internal/core/settings/places.go":                 {1, "whether the year of a date is over"},
 	"internal/core/settings/settings.go":               {7, "the days of a year by its ID, and the school admin's form of the current and the next year; the RPC leaves the next one out for others"},
 	"internal/domain/epochs/catalog/epochs.go":         {5, "a year by its ID, its lock, the list for staff, and the next year with whether it is released (staffReads)"},
@@ -142,6 +142,7 @@ func TestWhatHangsOnAYear(t *testing.T) {
 	goes := "part of the preparation: goes with it"
 	want := map[string]string{
 		"year_student_choices": goes, "year_class_moves": goes, "classes": goes,
+		"year_parts":      "what the team sees of the preparation: goes with it",
 		"school_holidays": "goes with the year, and the question before the click names the number",
 		"epochs":          keeps, "epoch_year_settings": keeps, "year_summaries": keeps, "year_general_texts": keeps,
 		"school_dates": keeps, "date_letters": "the ticks of the previous binary", "date_letter_receipts": keeps,

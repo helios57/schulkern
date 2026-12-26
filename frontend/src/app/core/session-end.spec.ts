@@ -1,10 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { SessionEnd } from './session-end';
+import { LossSheet } from './shell/loss.sheet';
 
 describe('SessionEnd', () => {
   const holding = (waiting: number) => {
     const end = TestBed.inject(SessionEnd);
-    end.keep({ waiting: () => waiting, end: () => Promise.resolve() });
+    end.keep({ waiting: () => waiting, end: () => Promise.resolve() }, LossSheet);
     return end;
   };
 

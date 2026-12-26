@@ -30,13 +30,13 @@ export function mirroredLocale(view: Window | null): Locale | undefined {
   }
 }
 
-/** The key of the name of the *Modulform Blockzeit*. */
-const STUDY_TIME = 'modules.kind.studyTime';
+/** The keys of the name of the *Modulform Blockzeit*: of the epochs, and of the audit trail in core. */
+const STUDY_TIME: readonly string[] = ['modules.kind.studyTime', 'people.trail.kind.studyTime'];
 
 /**
  * The translation service: signal-based, with one dictionary per feature and locale that is loaded
  * with the feature (no @angular/localize; the locale can change at runtime). A key is
- * "<feature>.<key>", e.g. "shell.start.title", and is typed: only keys of the de-CH dictionaries
+ * "<feature>.<key>", e.g. "shell.nav.start", and is typed: only keys of the de-CH dictionaries
  * compile (keys.ts). "{name}" placeholders are filled from params.
  */
 @Injectable({ providedIn: 'root' })
@@ -105,7 +105,7 @@ export class I18n {
     this.own.update(
       (own) =>
         new Map([
-          ...[...own].filter(([key]) => key === STUDY_TIME),
+          ...[...own].filter(([key]) => STUDY_TIME.includes(key)),
           ...names.map((n) => [`shell.role.${n.role}`, n.name] as const),
         ]),
     );
@@ -115,8 +115,10 @@ export class I18n {
   setStudyTimeName(name: string): void {
     this.own.update((own) => {
       const next = new Map(own);
-      if (name) next.set(STUDY_TIME, name);
-      else next.delete(STUDY_TIME);
+      for (const key of STUDY_TIME) {
+        if (name) next.set(key, name);
+        else next.delete(key);
+      }
       return next;
     });
   }

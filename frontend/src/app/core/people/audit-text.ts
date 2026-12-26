@@ -215,6 +215,7 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   // The lunch (slice 3A.1).
   LOGIN_SERVICE_CHANGED: 'people.trail.action.LOGIN_SERVICE_CHANGED',
   SCHOOL_DATE_CHANGED: 'people.trail.action.SCHOOL_DATE_CHANGED',
+  YEAR_PART_CHANGED: 'people.trail.action.YEAR_PART_CHANGED',
   STAFF_PLACES_CHANGED: 'people.trail.action.STAFF_PLACES_CHANGED',
   DEVICE_PAIRED: 'people.trail.action.DEVICE_PAIRED',
   DEVICE_REVOKED: 'people.trail.action.DEVICE_REVOKED',
@@ -320,6 +321,7 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
       'FAMILY_FORM_CHANGED',
       'LOGIN_SERVICE_CHANGED',
       'SCHOOL_DATE_CHANGED',
+      'YEAR_PART_CHANGED',
       'STAFF_PLACES_CHANGED',
       'DEVICE_PAIRED',
       'DEVICE_REVOKED',
@@ -399,6 +401,16 @@ function coloured(value: string): { name: string; colour: number } {
     return { name: '', colour: 0 };
   }
 }
+
+/** The Modulformen by the code the trail stores; *Blockzeit* carries the school's own name (I18n.setStudyTimeName). */
+const KINDS: Readonly<Record<string, I18nKey>> = {
+  GUIDED: 'people.trail.kind.guided',
+  GUIDED_TASKS: 'people.trail.kind.guidedTasks',
+  TASKS: 'people.trail.kind.tasks',
+  SELF: 'people.trail.kind.self',
+  STUDY_TIME: 'people.trail.kind.studyTime',
+  OFFER: 'people.trail.kind.offer',
+};
 
 /** An Art of a time grid as the audit trail stores it: {"label":"Input","kind":"GUIDED","colour":8} (slice 2D.11). */
 function typed(value: string): { label: string; kind: string; colour: number; ownText: boolean } | null {
@@ -604,6 +616,7 @@ export class AuditText {
       room: 'people.trail.offering.room',
       teachers: 'people.trail.offering.teachers',
       max: 'people.trail.offering.max',
+      kind: 'people.trail.offering.kind',
       hours: 'people.trail.offering.hours',
       priority: 'people.trail.offering.priority',
     };
@@ -628,7 +641,9 @@ export class AuditText {
             ? `${this.i18n.t(days[Number(day) - 1])} ${from}–${to}`
             : key === 'priority'
               ? this.grades(text)
-              : text;
+              : key === 'kind' && KINDS[text]
+                ? this.i18n.t(KINDS[text])
+                : text;
         return `${labels[key] ? this.i18n.t(labels[key]) : key} ${shown}`;
       })
       .join(', ');

@@ -1,18 +1,23 @@
-import { DOCUMENT, ErrorHandler, Injectable, inject, signal } from '@angular/core';
+import { DOCUMENT, ErrorHandler, Injectable, inject, signal, untracked } from '@angular/core';
 import { NavigationBehaviorOptions, NavigationError, NavigationStart, Router } from '@angular/router';
 import { AuthError, NoAnswer, SESSION_WAIT_MS } from './auth/auth.service';
-import { PageOwner } from './page-owner';
+import { PageOwner, TooLate } from './page-owner';
 import { SessionEnd } from './session-end';
 import { Unsaved } from './unsaved';
 
 /** What a browser says of a part of the app that it could not load: Chromium, Firefox, Safari, and loadStyles. */
 const NOT_LOADED = /dynamically imported module|Importing a module script failed|^The stylesheet .* did not load$/i;
 
+/** The `info` of a navigation that follows from an action that ended: what is said of the part it waited for goes along (partFailed). */
+export const KEEPS_PART = 'keepsPart';
+
 /** A page that did not open: it needs a connection, it failed, or it belongs to a new version of the app. */
 export interface NotOpenedPage {
   readonly why: 'offline' | 'failed' | 'version';
   /** Its address. */
   readonly to: string;
+  /** Not the page: a part of the open one, which an action waited for. The action has ended, and she can try it again. */
+  readonly part?: true;
 }
 
 /**
@@ -33,7 +38,9 @@ export class NavigationNote {
   constructor() {
     // It lives as long as the router does.
     this.router.events.subscribe((event) => {
-      if (event instanceof NavigationStart) this.note.set(null);
+      if (!(event instanceof NavigationStart)) return;
+      if (this.note()?.part && this.router.currentNavigation()?.extras.info === KEEPS_PART) return;
+      this.note.set(null);
     });
   }
 
@@ -52,18 +59,35 @@ export class NavigationNote {
   }
 
   failed(event: NavigationError): void {
-    const error: unknown = event.error;
-    const missing = error instanceof Error && NOT_LOADED.test(error.message);
-    const offline = error instanceof NoAnswer || (missing && this.offline());
     // After the end of a session no page of hers opens any more: every other address leads to the sign-in.
     const to = this.sessionEnd.ended && !/^\/(login|demo|device)\b/.test(event.url) ? '/' : event.url;
-    const page: NotOpenedPage = { why: offline ? 'offline' : 'failed', to };
-    this.note.set(page);
-    if (missing && !offline) void this.renew(page);
-    if (!missing && !(error instanceof AuthError)) this.errors.handleError(error);
+    this.tell(event.error, { to });
   }
 
-  /** A file of the app is gone. When the server has a new version, its page is loaded, after the question about what is typed. */
+  /** A part of the open page did not come, and the action that waited for it has ended (`failed` of lazyCard). */
+  partFailed(error: unknown): void {
+    this.tell(error, { to: this.router.url, part: true });
+  }
+
+  /** An action asks for a part again: what was said of the last try goes, so that a second failure is news too. */
+  partAsked(): void {
+    if (untracked(this.note)?.part) this.note.set(null);
+  }
+
+  private tell(error: unknown, about: Omit<NotOpenedPage, 'why'>): void {
+    const missing = error instanceof Error && NOT_LOADED.test(error.message);
+    const late = error instanceof TooLate;
+    const offline = late || error instanceof NoAnswer || (missing && this.offline());
+    const page: NotOpenedPage = { ...about, why: offline ? 'offline' : 'failed' };
+    this.note.set(page);
+    if (missing && !offline) void this.renew(page);
+    if (!missing && !late && !(error instanceof AuthError)) this.errors.handleError(error);
+  }
+
+  /**
+   * A file of the app is gone. When the server has a new version, its page is loaded, after the question about what is typed. For a part of the open page the new
+   * version is only offered: she stands in the middle of something there.
+   */
   private async renew(page: NotOpenedPage): Promise<void> {
     const own = this.document.querySelector('script[type="module"][src]')?.getAttribute('src');
     let index: string;
@@ -76,7 +100,7 @@ export class NavigationNote {
     if (!own || index.includes(own) || this.note() !== page) return;
     const asked: NotOpenedPage = { ...page, why: 'version' };
     this.note.set(asked);
-    if ((await this.mayLoad()) && this.note() === asked) this.document.location.assign(page.to);
+    if (!page.part && (await this.mayLoad()) && this.note() === asked) this.document.location.assign(page.to);
   }
 
   /** A full load loses what is typed, and what waits to be sent (core/offline-vault): both are asked for first. */

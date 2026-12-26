@@ -23,7 +23,7 @@ describe('StepUp', () => {
   it('runs a command that needs no step-up once, without a prompt', async () => {
     const stepUp = TestBed.inject(StepUp);
     const calls: string[] = [];
-    await expect(stepUp.run(async () => calls.push('sent'), 'shell.stepUp.action.roles')).resolves.toBe(1);
+    await expect(stepUp.run(async () => calls.push('sent'), 'stepUp.action.roles')).resolves.toBe(1);
     expect(calls).toEqual(['sent']);
     expect(stepUp.prompt()).toBeNull();
   });
@@ -36,9 +36,9 @@ describe('StepUp', () => {
       sent.push(request);
       if (sent.length === 1) throw required();
       return 'saved';
-    }, 'shell.stepUp.action.roles');
+    }, 'stepUp.action.roles');
     await settle();
-    expect(stepUp.prompt()?.action).toBe('shell.stepUp.action.roles');
+    expect(stepUp.prompt()?.action).toBe('stepUp.action.roles');
     stepUp.prompt()!.confirmed();
     await expect(result).resolves.toBe('saved');
     expect(sent).toEqual([request, request]);
@@ -52,7 +52,7 @@ describe('StepUp', () => {
     const karin = stepUp.run(async () => {
       karins++;
       throw required();
-    }, 'shell.stepUp.action.roles');
+    }, 'stepUp.action.roles');
     await settle();
     const herPrompt = stepUp.prompt()!;
     stepUp.end();
@@ -64,11 +64,11 @@ describe('StepUp', () => {
     const petra = stepUp.run(async () => {
       if (++petras === 1) throw required();
       return 'petra';
-    }, 'shell.stepUp.action.apiKey');
+    }, 'stepUp.action.apiKey');
     await settle();
     herPrompt.confirmed();
     await settle();
-    expect(stepUp.prompt()?.action).toBe('shell.stepUp.action.apiKey');
+    expect(stepUp.prompt()?.action).toBe('stepUp.action.apiKey');
     expect(karins).toBe(1);
     stepUp.prompt()!.confirmed();
     await expect(petra).resolves.toBe('petra');
@@ -80,7 +80,7 @@ describe('StepUp', () => {
     let refuse = (): void => undefined;
     const late = stepUp.run(
       () => new Promise<void>((_, reject) => (refuse = () => reject(required()))),
-      'shell.stepUp.action.roles',
+      'stepUp.action.roles',
     );
     stepUp.end();
     refuse();
@@ -94,7 +94,7 @@ describe('StepUp', () => {
     const result = stepUp.run(async () => {
       sent++;
       throw required();
-    }, 'shell.stepUp.action.signOutAll');
+    }, 'stepUp.action.signOutAll');
     await settle();
     expect(stepUp.prompt()).not.toBeNull();
     stepUp.prompt()!.cancelled();
@@ -108,7 +108,7 @@ describe('StepUp', () => {
     await expect(
       stepUp.run(async () => {
         throw refused;
-      }, 'shell.stepUp.action.roles'),
+      }, 'stepUp.action.roles'),
     ).rejects.toBe(refused);
     expect(stepUp.prompt()).toBeNull();
   });

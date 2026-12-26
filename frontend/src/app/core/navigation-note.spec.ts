@@ -3,9 +3,11 @@ import { TestBed } from '@angular/core/testing';
 import { NavigationError, Router, provideRouter, withNavigationErrorHandler, withRouterConfig } from '@angular/router';
 import { NoAnswer } from './auth/auth.service';
 import { I18n } from './i18n/i18n';
-import { NavigationNote } from './navigation-note';
+import { KEEPS_PART, NavigationNote } from './navigation-note';
 import { NotOpened } from './not-opened';
+import { TooLate } from './page-owner';
 import { SessionEnd } from './session-end';
+import { LossSheet } from './shell/loss.sheet';
 import { shellDictionary } from './shell/shell.i18n';
 import { Unsaved } from './unsaved';
 
@@ -37,6 +39,7 @@ describe('NavigationNote', () => {
         provideRouter(
           [
             { path: 'here', children: [] },
+            { path: 'there', children: [] },
             { path: 'gone', loadComponent: () => Promise.reject(GONE) },
           ],
           withNavigationErrorHandler((event) => inject(NavigationNote).failed(event)),
@@ -112,7 +115,7 @@ describe('NavigationNote', () => {
     const { why, failed, opened } = setUp();
     const end = TestBed.inject(SessionEnd);
     const ended: string[] = [];
-    end.keep({ waiting: () => 2, end: async (reason) => void ended.push(reason) });
+    end.keep({ waiting: () => 2, end: async (reason) => void ended.push(reason) }, LossSheet);
     failed(GONE);
     await settle();
     for (const lose of [false, true]) {
@@ -124,6 +127,69 @@ describe('NavigationNote', () => {
     }
     // Nothing is left that the browser would ask about once more; her session goes on.
     expect([opened, ended, end.ended]).toEqual([['/health'], ['left'], false]);
+  });
+
+  it('only offers the new version when a part of the open page is gone, and loads that page when she says so', async () => {
+    const { why, opened } = setUp('main-1.js', 'main-2.js');
+    await why.goTo('/here');
+    why.partFailed(GONE);
+    await vi.waitUntil(() => why.note()?.why === 'version');
+    await settle();
+    expect([opened, why.note()]).toEqual([[], { why: 'version', to: '/here', part: true }]);
+    await why.again(why.note()!);
+    expect(opened).toEqual(['/here']);
+    why.partAsked();
+    expect(why.note()).toBeNull();
+    // What is said of a page stays.
+    await why.goTo('/gone');
+    why.partAsked();
+    expect(why.note()?.to).toBe('/gone');
+  });
+
+  it('takes what is said of a part along when the ended action itself leaves the page, and only then', async () => {
+    const { why } = setUp('main-1.js', null);
+    await why.goTo('/here');
+    why.partFailed(new TooLate());
+    const note = why.note();
+    await expect(why.goTo('/there', { info: KEEPS_PART })).resolves.toBe(true);
+    expect([TestBed.inject(Router).url, why.note()]).toEqual(['/there', note]);
+    await why.goTo('/here');
+    expect(why.note()).toBeNull();
+    // What is said of a page goes with every navigation.
+    await why.goTo('/gone');
+    await why.goTo('/there', { info: KEEPS_PART });
+    expect(why.note()).toBeNull();
+  });
+
+  it('says the same failure once more as news: the note is a new element', async () => {
+    const { why } = setUp('main-1.js', null);
+    const i18n = TestBed.inject(I18n);
+    await i18n.use('de-CH');
+    await i18n.register('shell', shellDictionary);
+    const fixture = TestBed.createComponent(NotOpened);
+    const alert = async () => {
+      await fixture.whenStable();
+      return (fixture.nativeElement as HTMLElement).querySelector('[role="alert"]');
+    };
+    why.partFailed(new TooLate());
+    const first = await alert();
+    why.partAsked();
+    why.partFailed(new TooLate());
+    const second = await alert();
+    expect(second!.textContent).toBe(first!.textContent);
+    expect(second).not.toBe(first);
+  });
+
+  it('tells for a part, too, whether the file is gone, the network is away or slow, or it is a defect', async () => {
+    const { why, handled } = setUp();
+    why.partFailed(GONE);
+    await settle();
+    expect(why.note()?.why).toBe('failed');
+    why.partFailed(new TooLate());
+    expect([why.note()?.why, handled]).toEqual(['offline', []]);
+    const defect = new Error('x is undefined');
+    why.partFailed(defect);
+    expect([why.note()?.why, handled]).toEqual(['failed', [defect]]);
   });
 
   it('leads to the sign-in after a session that ended, whatever page was asked for', async () => {

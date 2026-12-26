@@ -11,7 +11,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
@@ -39,7 +38,7 @@ func (s *Service) ListDateLetters(ctx context.Context, req *corev1.ListDateLette
 	out := &corev1.ListDateLettersResponse{}
 	return out, s.run.Read(ctx, "listing the letters", func(tx pgx.Tx, now time.Time) error {
 		today := command.Today(now)
-		list, err := years(ctx, tx, authz.Office) // only the office comes here
+		list, err := officeYears(ctx, tx) // only the office comes here
 		if err != nil {
 			return err
 		}
@@ -270,7 +269,7 @@ func (s *Service) SetDateLetter(ctx context.Context, req *corev1.SetDateLetterRe
 		if given && on.After(today) {
 			return command.Invalid("received_on")
 		}
-		list, err := years(ctx, tx, authz.Office) // only the office comes here
+		list, err := officeYears(ctx, tx) // only the office comes here
 		if err != nil {
 			return err
 		}

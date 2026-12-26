@@ -50,14 +50,13 @@ import { mealExportOn } from './features';
 import { OfflineReady } from './offline-ready';
 import { dailyEntry, dailyTabs } from './daily';
 import { StepUp } from '../auth/step-up';
+import { loadStepUp, stepUpAhead } from './step-up.routes';
 import { NavigationNote } from '../navigation-note';
-import { NotOpened } from '../not-opened';
+import { NotOpened, OtherAccount } from '../not-opened';
 import { SessionEnd } from '../session-end';
 import { Unsaved } from '../unsaved';
 import { BackLink } from '../back-link';
 import { WayBack } from '../way-back';
-import { OtherAccount } from './other-account';
-import { StepUpSheet } from './step-up.sheet';
 
 /** The label of each role (role switcher, account menu). */
 export const ROLE_KEYS: Readonly<Record<Role, I18nKey | undefined>> = {
@@ -124,7 +123,6 @@ const BAR_PLACES = 5;
     Button,
     Chip,
     OtherAccount,
-    StepUpSheet,
   ],
   providers: [PushDevice],
   templateUrl: './shell.html',
@@ -139,6 +137,18 @@ export class Shell {
   protected readonly notices = inject(NotificationStore);
   /** The step-up prompt of a sensitive action (slice 1C.3, board Totp "Step-up"). */
   protected readonly stepUp = inject(StepUp);
+  /** Its sheet, loaded ahead (stepUpAhead). When it does not come, the action ends as if she had cancelled it, and the page says why. */
+  protected readonly stepUpSheet = lazyCard(
+    () => {
+      this.navigation.partAsked();
+      return loadStepUp(this.i18n);
+    },
+    () => this.stepUp.prompt() !== null,
+    (error) => {
+      this.stepUp.prompt()?.cancelled();
+      this.navigation.partFailed(error);
+    },
+  );
   /** A push that was tapped while the portal is open (slice 8A.5). */
   protected readonly pushed = inject(PushNotice);
   private readonly push = inject(PushDevice);
@@ -194,7 +204,7 @@ export class Shell {
     const navigated = this.router.events.subscribe((event) => {
       if (!(event instanceof NavigationEnd)) return;
       // The sign-in page too: whoever signs out without a network gets to it.
-      void this.ready.load([...this.pages, ...this.router.config]);
+      void this.ready.load([stepUpAhead, ...this.pages, ...this.router.config]);
       const address = event.urlAfterRedirects.split(/[?#]/)[0];
       this.address.set(address);
       // The start page of another view is another page at the same address (UJ-11.S5).

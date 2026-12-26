@@ -490,8 +490,23 @@
       "title": "Conferences (phone)",
       "is_interactive": true
     },
-    "ChildCalendar.dc.html": {
+    "ConferenceRounds.dc.html": {
       "x": 1950,
+      "y": 19783,
+      "w": 1280,
+      "h": 900,
+      "title": "Rounds of conferences",
+      "expand": "fill"
+    },
+    "ConferenceRoundsPhone.dc.html": {
+      "x": 3310,
+      "y": 19783,
+      "w": 390,
+      "h": 844,
+      "title": "Rounds of conferences (phone)"
+    },
+    "ChildCalendar.dc.html": {
+      "x": 3900,
       "y": 19783,
       "w": 1280,
       "h": 1260,
@@ -500,7 +515,7 @@
       "is_interactive": true
     },
     "ChildCalendarPhone.dc.html": {
-      "x": 3310,
+      "x": 5260,
       "y": 19783,
       "w": 390,
       "h": 844,
@@ -525,8 +540,8 @@
       "is_interactive": true
     },
     "Volunteers.dc.html": {
-      "x": 5850,
-      "y": 19783,
+      "x": 0,
+      "y": 21203,
       "w": 1280,
       "h": 940,
       "title": "Volunteer shifts",
@@ -534,15 +549,15 @@
       "is_interactive": true
     },
     "VolunteersPhone.dc.html": {
-      "x": 7210,
-      "y": 19783,
+      "x": 1360,
+      "y": 21203,
       "w": 390,
       "h": 844,
       "title": "Volunteer shifts (phone)",
       "is_interactive": true
     },
     "PhoneList.dc.html": {
-      "x": 0,
+      "x": 1950,
       "y": 21203,
       "w": 1280,
       "h": 1200,
@@ -551,7 +566,7 @@
       "is_interactive": true
     },
     "PhoneListPhone.dc.html": {
-      "x": 1360,
+      "x": 3310,
       "y": 21203,
       "w": 390,
       "h": 844,
@@ -559,7 +574,7 @@
       "is_interactive": true
     },
     "SchoolPhoneList.dc.html": {
-      "x": 1950,
+      "x": 3900,
       "y": 21203,
       "w": 1280,
       "h": 1500,
@@ -567,14 +582,14 @@
       "expand": "fill"
     },
     "SchoolPhoneListPhone.dc.html": {
-      "x": 3310,
+      "x": 5260,
       "y": 21203,
       "w": 390,
       "h": 844,
       "title": "Phone numbers of the parents (team) (phone)"
     },
     "PhoneListPdf.dc.html": {
-      "x": 3900,
+      "x": 5850,
       "y": 21203,
       "w": 794,
       "h": 1123,
@@ -2860,8 +2875,23 @@
       "h": 844,
       "title": "Dates of the school year (phone)"
     },
-    "DateForm.dc.html": {
+    "DatesPreview.dc.html": {
       "x": 1950,
+      "y": 105847,
+      "w": 1280,
+      "h": 2000,
+      "title": "Dates of the next school year, early for the team",
+      "expand": "fill"
+    },
+    "DatesPreviewPhone.dc.html": {
+      "x": 3310,
+      "y": 105847,
+      "w": 390,
+      "h": 844,
+      "title": "Dates of the next school year, early for the team (phone)"
+    },
+    "DateForm.dc.html": {
+      "x": 3900,
       "y": 105847,
       "w": 1280,
       "h": 1800,
@@ -2869,14 +2899,14 @@
       "expand": "fill"
     },
     "DateFormPhone.dc.html": {
-      "x": 3310,
+      "x": 5260,
       "y": 105847,
       "w": 390,
       "h": 844,
       "title": "Dates: add or move (phone)"
     },
     "DateKinds.dc.html": {
-      "x": 3900,
+      "x": 5850,
       "y": 105847,
       "w": 1280,
       "h": 1040,
@@ -2884,75 +2914,60 @@
       "expand": "fill"
     },
     "DateKindsPhone.dc.html": {
-      "x": 5260,
+      "x": 7210,
       "y": 105847,
       "w": 390,
       "h": 844,
       "title": "Dates: the kinds (phone)"
     },
-    "ConferenceRounds.dc.html": {
-      "x": 0,
-      "y": 119654,
-      "w": 1280,
-      "h": 900,
-      "title": "Rounds of conferences",
-      "expand": "fill"
-    },
-    "ConferenceRoundsPhone.dc.html": {
-      "x": 1360,
-      "y": 119654,
-      "w": 390,
-      "h": 844,
-      "title": "Rounds of conferences (phone)"
-    },
     "DateLetters.dc.html": {
-      "x": 5850,
-      "y": 105847,
+      "x": 0,
+      "y": 108007,
       "w": 1280,
       "h": 900,
       "title": "Dates: who has the letter",
       "expand": "fill"
     },
     "DateLettersPhone.dc.html": {
-      "x": 7210,
-      "y": 105847,
+      "x": 1360,
+      "y": 108007,
       "w": 390,
       "h": 844,
       "title": "Dates: who has the letter (phone)"
     },
     "DateLetter.dc.html": {
-      "x": 0,
-      "y": 107807,
+      "x": 1950,
+      "y": 108007,
       "w": 1280,
       "h": 1100,
       "title": "Dates: the letter",
       "expand": "fill"
     },
     "DateLetterPhone.dc.html": {
-      "x": 1360,
-      "y": 107807,
+      "x": 3310,
+      "y": 108007,
       "w": 390,
       "h": 844,
       "title": "Dates: the letter (phone)"
     },
     "DateImport.dc.html": {
-      "x": 1950,
-      "y": 107807,
+      "x": 3900,
+      "y": 108007,
       "w": 1280,
       "h": 1100,
       "title": "Dates: holidays from a calendar file",
       "expand": "fill"
     },
     "DateImportPhone.dc.html": {
-      "x": 3310,
-      "y": 107807,
+      "x": 5260,
+      "y": 108007,
       "w": 390,
       "h": 844,
       "title": "Dates: holidays from a calendar file (phone)"
     },
     "FormSettings.dc.html": {
       "x": 0,
-      "y": 109627,
+      "y": 109827,
       "w": 1280,
       "h": 1200,
       "title": "Form of the families: put together",
@@ -2960,14 +2975,14 @@
     },
     "FormSettingsPhone.dc.html": {
       "x": 1360,
-      "y": 109627,
+      "y": 109827,
       "w": 390,
       "h": 844,
       "title": "Form of the families: put together (phone)"
     },
     "FamilyForms.dc.html": {
       "x": 1950,
-      "y": 109627,
+      "y": 109827,
       "w": 1280,
       "h": 1200,
       "title": "Form: the children of a guardian",
@@ -2975,14 +2990,14 @@
     },
     "FamilyFormsPhone.dc.html": {
       "x": 3310,
-      "y": 109627,
+      "y": 109827,
       "w": 390,
       "h": 844,
       "title": "Form: the children of a guardian (phone)"
     },
     "FamilyForm.dc.html": {
       "x": 3900,
-      "y": 109627,
+      "y": 109827,
       "w": 1280,
       "h": 1200,
       "title": "Form of a child",
@@ -2990,14 +3005,14 @@
     },
     "FamilyFormPhone.dc.html": {
       "x": 5260,
-      "y": 109627,
+      "y": 109827,
       "w": 390,
       "h": 844,
       "title": "Form of a child (phone)"
     },
     "FormChanges.dc.html": {
       "x": 5850,
-      "y": 109627,
+      "y": 109827,
       "w": 1280,
       "h": 1200,
       "title": "Office: families that wait",
@@ -3005,14 +3020,14 @@
     },
     "FormChangesPhone.dc.html": {
       "x": 7210,
-      "y": 109627,
+      "y": 109827,
       "w": 390,
       "h": 844,
       "title": "Office: families that wait (phone)"
     },
     "FormReview.dc.html": {
       "x": 0,
-      "y": 110987,
+      "y": 111187,
       "w": 1280,
       "h": 1200,
       "title": "Office: old beside new",
@@ -3020,14 +3035,14 @@
     },
     "FormReviewPhone.dc.html": {
       "x": 1360,
-      "y": 110987,
+      "y": 111187,
       "w": 390,
       "h": 844,
       "title": "Office: old beside new (phone)"
     },
     "MealSubscription.dc.html": {
       "x": 0,
-      "y": 112907,
+      "y": 113107,
       "w": 1280,
       "h": 1620,
       "title": "Lunch subscription",
@@ -3036,7 +3051,7 @@
     },
     "MealSubscriptionPhone.dc.html": {
       "x": 1360,
-      "y": 112907,
+      "y": 113107,
       "w": 390,
       "h": 844,
       "title": "Lunch subscription (phone)",
@@ -3044,7 +3059,7 @@
     },
     "Kitchen.dc.html": {
       "x": 1950,
-      "y": 112907,
+      "y": 113107,
       "w": 1024,
       "h": 1080,
       "title": "Kitchen view (tablet)",
@@ -3052,7 +3067,7 @@
     },
     "KitchenPhone.dc.html": {
       "x": 3054,
-      "y": 112907,
+      "y": 113107,
       "w": 390,
       "h": 844,
       "title": "Kitchen view (tablet) (phone)",
@@ -3060,7 +3075,7 @@
     },
     "LunchList.dc.html": {
       "x": 3644,
-      "y": 112907,
+      "y": 113107,
       "w": 1280,
       "h": 1500,
       "title": "Lunch list",
@@ -3069,7 +3084,7 @@
     },
     "LunchListPhone.dc.html": {
       "x": 5004,
-      "y": 112907,
+      "y": 113107,
       "w": 390,
       "h": 844,
       "title": "Lunch list (phone)",
@@ -3077,7 +3092,7 @@
     },
     "LunchWeekPdf.dc.html": {
       "x": 5594,
-      "y": 112907,
+      "y": 113107,
       "w": 794,
       "h": 1123,
       "title": "PDF: lunch list of the week (A4)",
@@ -3085,7 +3100,7 @@
     },
     "MenuPlan.dc.html": {
       "x": 0,
-      "y": 114687,
+      "y": 114887,
       "w": 1280,
       "h": 1740,
       "title": "Weekly menu",
@@ -3094,7 +3109,7 @@
     },
     "MenuPlanPhone.dc.html": {
       "x": 1360,
-      "y": 114687,
+      "y": 114887,
       "w": 390,
       "h": 844,
       "title": "Weekly menu (phone)",
@@ -3102,7 +3117,7 @@
     },
     "StaffMeals.dc.html": {
       "x": 1950,
-      "y": 114687,
+      "y": 114887,
       "w": 1280,
       "h": 1210,
       "title": "Staff and guest meals",
@@ -3111,7 +3126,7 @@
     },
     "StaffMealsPhone.dc.html": {
       "x": 3310,
-      "y": 114687,
+      "y": 114887,
       "w": 390,
       "h": 844,
       "title": "Staff and guest meals (phone)",
@@ -3119,7 +3134,7 @@
     },
     "MealImport.dc.html": {
       "x": 3900,
-      "y": 114687,
+      "y": 114887,
       "w": 1280,
       "h": 1000,
       "title": "Import of the subscriptions (CSV)",
@@ -3128,7 +3143,7 @@
     },
     "MealImportPhone.dc.html": {
       "x": 5260,
-      "y": 114687,
+      "y": 114887,
       "w": 390,
       "h": 844,
       "title": "Import of the subscriptions (CSV) (phone)",
@@ -3136,7 +3151,7 @@
     },
     "Devices.dc.html": {
       "x": 5850,
-      "y": 114687,
+      "y": 114887,
       "w": 1280,
       "h": 940,
       "title": "Shared devices",
@@ -3145,7 +3160,7 @@
     },
     "DevicesPhone.dc.html": {
       "x": 7210,
-      "y": 114687,
+      "y": 114887,
       "w": 390,
       "h": 844,
       "title": "Shared devices (phone)",
@@ -3153,7 +3168,7 @@
     },
     "DevicePairing.dc.html": {
       "x": 0,
-      "y": 116587,
+      "y": 116787,
       "w": 1024,
       "h": 768,
       "title": "Pairing screen on the device",
@@ -3161,7 +3176,7 @@
     },
     "DevicePairingPhone.dc.html": {
       "x": 1104,
-      "y": 116587,
+      "y": 116787,
       "w": 390,
       "h": 844,
       "title": "Pairing screen on the device (phone)",
@@ -3169,7 +3184,7 @@
     },
     "BillingRun.dc.html": {
       "x": 0,
-      "y": 118151,
+      "y": 118351,
       "w": 1280,
       "h": 1460,
       "title": "Billing of a month",
@@ -3178,7 +3193,7 @@
     },
     "BillingRunPhone.dc.html": {
       "x": 1360,
-      "y": 118151,
+      "y": 118351,
       "w": 390,
       "h": 844,
       "title": "Billing of a month (phone)",
@@ -3186,7 +3201,7 @@
     },
     "Debtor.dc.html": {
       "x": 1950,
-      "y": 118151,
+      "y": 118351,
       "w": 1280,
       "h": 1460,
       "title": "Debtor account",
@@ -3195,7 +3210,7 @@
     },
     "DebtorPhone.dc.html": {
       "x": 3310,
-      "y": 118151,
+      "y": 118351,
       "w": 390,
       "h": 844,
       "title": "Debtor account (phone)",
@@ -3203,7 +3218,7 @@
     },
     "Payments.dc.html": {
       "x": 3900,
-      "y": 118151,
+      "y": 118351,
       "w": 1280,
       "h": 900,
       "title": "Payments",
@@ -3212,7 +3227,7 @@
     },
     "PaymentsPhone.dc.html": {
       "x": 5260,
-      "y": 118151,
+      "y": 118351,
       "w": 390,
       "h": 844,
       "title": "Payments (phone)",
@@ -3220,7 +3235,7 @@
     },
     "Dunning.dc.html": {
       "x": 5850,
-      "y": 118151,
+      "y": 118351,
       "w": 1280,
       "h": 1140,
       "title": "Dunning and statements",
@@ -3229,7 +3244,7 @@
     },
     "DunningPhone.dc.html": {
       "x": 7210,
-      "y": 118151,
+      "y": 118351,
       "w": 390,
       "h": 844,
       "title": "Dunning and statements (phone)",
@@ -3237,7 +3252,7 @@
     },
     "Tariffs.dc.html": {
       "x": 0,
-      "y": 119771,
+      "y": 119971,
       "w": 1280,
       "h": 1540,
       "title": "Tariffs, contracts, billing details",
@@ -3246,7 +3261,7 @@
     },
     "TariffsPhone.dc.html": {
       "x": 1360,
-      "y": 119771,
+      "y": 119971,
       "w": 390,
       "h": 844,
       "title": "Tariffs, contracts, billing details (phone)",
@@ -3254,7 +3269,7 @@
     },
     "FinanceExport.dc.html": {
       "x": 1950,
-      "y": 119771,
+      "y": 119971,
       "w": 1280,
       "h": 1980,
       "title": "Accounting export",
@@ -3263,7 +3278,7 @@
     },
     "FinanceExportPhone.dc.html": {
       "x": 3310,
-      "y": 119771,
+      "y": 119971,
       "w": 390,
       "h": 844,
       "title": "Accounting export (phone)",
@@ -3271,7 +3286,7 @@
     },
     "FamilyFinance.dc.html": {
       "x": 3900,
-      "y": 119771,
+      "y": 119971,
       "w": 1280,
       "h": 1320,
       "title": "Family: invoices",
@@ -3280,7 +3295,7 @@
     },
     "FamilyFinancePhone.dc.html": {
       "x": 5260,
-      "y": 119771,
+      "y": 119971,
       "w": 390,
       "h": 844,
       "title": "Family: invoices (phone)",
@@ -3288,7 +3303,7 @@
     },
     "QrBillPdf.dc.html": {
       "x": 5850,
-      "y": 119771,
+      "y": 119971,
       "w": 794,
       "h": 1123,
       "title": "PDF: invoice with QR-bill (A4)",
@@ -3296,7 +3311,7 @@
     },
     "CreditNotePdf.dc.html": {
       "x": 0,
-      "y": 121911,
+      "y": 122111,
       "w": 794,
       "h": 1123,
       "title": "PDF: credit note, storno, payout (A4)",
@@ -3304,7 +3319,7 @@
     },
     "StatementPdf.dc.html": {
       "x": 1074,
-      "y": 121911,
+      "y": 122111,
       "w": 794,
       "h": 1123,
       "title": "PDF: statement and dunning letter (A4)",
@@ -3369,6 +3384,8 @@
     "MessagesPhone.dc.html",
     "Conferences.dc.html",
     "ConferencesPhone.dc.html",
+    "ConferenceRounds.dc.html",
+    "ConferenceRoundsPhone.dc.html",
     "ChildCalendar.dc.html",
     "ChildCalendarPhone.dc.html",
     "Consents.dc.html",
@@ -3656,12 +3673,12 @@
     "WeekTaskLevelsPhone.dc.html",
     "Dates.dc.html",
     "DatesPhone.dc.html",
+    "DatesPreview.dc.html",
+    "DatesPreviewPhone.dc.html",
     "DateForm.dc.html",
     "DateFormPhone.dc.html",
     "DateKinds.dc.html",
     "DateKindsPhone.dc.html",
-    "ConferenceRounds.dc.html",
-    "ConferenceRoundsPhone.dc.html",
     "DateLetters.dc.html",
     "DateLettersPhone.dc.html",
     "DateLetter.dc.html",
@@ -3856,21 +3873,21 @@
     },
     "t21": {
       "x": 0,
-      "y": 109327,
+      "y": 109527,
       "text": "The form of the families",
       "kind": "title1",
       "maxW": 7600
     },
     "t22": {
       "x": 0,
-      "y": 112607,
+      "y": 112807,
       "text": "Lunch: subscriptions, kitchen, shared devices",
       "kind": "title1",
       "maxW": 7600
     },
     "t23": {
       "x": 0,
-      "y": 117851,
+      "y": 118051,
       "text": "Finance: invoices, payments, dunning",
       "kind": "title1",
       "maxW": 7600

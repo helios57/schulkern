@@ -10,9 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
-	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
@@ -46,23 +44,23 @@ func (s *Service) change(ctx context.Context, key, method string, out proto.Mess
 }
 
 // openYear is a school year whose dates may change.
-func openYear(ctx context.Context, tx pgx.Tx, id string, today time.Time) (Year, error) {
+func openYear(ctx context.Context, tx pgx.Tx, p session.Principal, id string, now time.Time) (Year, error) {
 	if id == "" {
 		return Year{}, command.Invalid("year_id")
 	}
-	list, err := years(ctx, tx, authz.Office) // only the office comes here
+	list, err := years(ctx, tx, p, now)
 	if err != nil {
 		return Year{}, err
 	}
-	y, err := yearOf(list, id, today)
-	if err == nil && y.over(today) {
+	y, err := yearOf(list, id, command.Today(now))
+	if err == nil && y.over(command.Today(now)) {
 		err = command.Refused("year_over")
 	}
 	return y, err
 }
 
 // find returns a stored date and its school year.
-func find(ctx context.Context, tx pgx.Tx, id string, today time.Time) (Date, Year, error) {
+func find(ctx context.Context, tx pgx.Tx, p session.Principal, id string, now time.Time) (Date, Year, error) {
 	if !command.IsUUID(id) {
 		return Date{}, Year{}, command.Missing("date")
 	}
@@ -75,7 +73,7 @@ func find(ctx context.Context, tx pgx.Tx, id string, today time.Time) (Date, Yea
 	if err != nil {
 		return Date{}, Year{}, err
 	}
-	y, err := openYear(ctx, tx, yearID, today)
+	y, err := openYear(ctx, tx, p, yearID, now)
 	if err != nil {
 		return Date{}, Year{}, err
 	}
@@ -199,10 +197,10 @@ func (s *Service) SaveSchoolDate(ctx context.Context, req *corev1.SaveSchoolDate
 		var y Year
 		var err error
 		if d.ID == "" {
-			y, err = openYear(ctx, tx, req.GetYearId(), today)
+			y, err = openYear(ctx, tx, p, req.GetYearId(), now)
 		} else {
 			var was Date
-			was, y, err = find(ctx, tx, d.ID, today)
+			was, y, err = find(ctx, tx, p, d.ID, now)
 			old, stored = &was, &was
 		}
 		if err != nil {
@@ -222,6 +220,7 @@ func (s *Service) SaveSchoolDate(ctx context.Context, req *corev1.SaveSchoolDate
 		}
 		news := fresh
 		if old != nil {
+			d.Team = old.Team
 			d.Replaces, d.MovedFrom, d.MovedLast = old.Replaces, old.MovedFrom, old.MovedLast
 			if d.DayOff && old.Draft { // its release makes it a holiday (ReleaseSchoolDates)
 				d.Draft = true
@@ -250,7 +249,12 @@ func (s *Service) SaveSchoolDate(ctx context.Context, req *corev1.SaveSchoolDate
 		if out.Told, err = tell(ctx, tx, p.UserID, now, old, &d, news); err != nil {
 			return err
 		}
-		return changed(ctx, tx, now, events.ScopeSchool)
+		if told, err := tellTeam(ctx, tx, p.UserID, now, y.ID); err != nil {
+			return err
+		} else {
+			out.Told += told
+		}
+		return announce(ctx, tx, now, y)
 	})
 }
 
@@ -351,12 +355,15 @@ func updateDayOff(ctx context.Context, tx pgx.Tx, d Date) error {
 func (s *Service) RemoveSchoolDate(ctx context.Context, req *corev1.RemoveSchoolDateRequest) (*corev1.RemoveSchoolDateResponse, error) {
 	out := &corev1.RemoveSchoolDateResponse{}
 	return out, s.change(ctx, req.GetIdempotencyKey(), "RemoveSchoolDate", out, func(tx pgx.Tx, now time.Time, p session.Principal) error {
-		d, _, err := find(ctx, tx, req.GetId(), command.Today(now))
+		d, y, err := find(ctx, tx, p, req.GetId(), now)
 		if err != nil {
 			return err
 		}
 		if d.Version != req.GetRowVersion() {
 			return command.Stale()
+		}
+		if err := tellGone(ctx, tx, p.UserID, now, y, d); err != nil {
+			return err
 		}
 		if d.DayOff && !d.Draft {
 			err = s.calendar.ChangeCalendar(ctx, tx, p, now, func() error {
@@ -372,7 +379,7 @@ func (s *Service) RemoveSchoolDate(ctx context.Context, req *corev1.RemoveSchool
 		if out.Told, err = tell(ctx, tx, p.UserID, now, &d, nil, false); err != nil {
 			return err
 		}
-		return changed(ctx, tx, now, events.ScopeSchool)
+		return announce(ctx, tx, now, y)
 	})
 }
 
@@ -385,7 +392,7 @@ func (s *Service) DaysOffChanged(ctx context.Context, tx pgx.Tx, now time.Time, 
 	if slices.Equal(before, after) {
 		return nil
 	}
-	y, err := openYear(ctx, tx, yearID, command.Today(now))
+	y, err := openYear(ctx, tx, p, yearID, now)
 	if err != nil {
 		return err
 	}
@@ -415,5 +422,5 @@ func (s *Service) DaysOffChanged(ctx context.Context, tx pgx.Tx, now time.Time, 
 	if err := t.batch.Close(ctx, tx); err != nil {
 		return err
 	}
-	return changed(ctx, tx, now, events.ScopeSchool)
+	return announce(ctx, tx, now, y)
 }

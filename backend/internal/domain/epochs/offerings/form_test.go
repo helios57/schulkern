@@ -190,7 +190,7 @@ func TestForm_withEnrolments(t *testing.T) {
 		t.Fatalf("saved with a reason: %v %v", saved, err)
 	}
 	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'OFFERING_CHANGED' AND override AND reason = 'Atelier nur als Lernzeit offen'
-		AND before_value = 'kind=GUIDED; hours=10' AND after_value = 'kind=STUDY_TIME; hours=0'`); n != 1 {
+		AND before_value = 'kind=GUIDED; hours=1.0' AND after_value = 'kind=STUDY_TIME; hours='`); n != 1 {
 		t.Errorf("%d audit rows", n)
 	}
 	for _, u := range s.circles(o.Id, students) {

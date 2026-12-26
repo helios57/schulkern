@@ -1,7 +1,7 @@
 // Package settingsrpc serves schulkern.core.v1.SettingsService (slice 1B.1; REQ-CUST-GOV-024,
 // UJ-17.S19, S20, S22): every signed-in person reads the school's settings, the school admin saves
 // them one section at a time. A save is audited (one row) and reaches every open client live
-// (SchoolSettingsChanged, scope school); nobody gets a notice (PROFILES §3, "live only"). It is
+// (SchoolSettingsChanged, scope school; scope office when only the calendar of the school year in preparation changed); nobody gets a notice (PROFILES §3, "live only"). It is
 // apart from package settings, which the sign-in reads, so settings itself stays below the session.
 package settingsrpc
 
@@ -41,7 +41,8 @@ import (
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
-// EventType is the type of the live event of a change (payload SchoolSettingsChanged, scope school).
+// EventType is the type of the live event of a change (payload SchoolSettingsChanged; scope school, or office when only the calendar of the school
+// year in preparation changed).
 var EventType = string((&corev1.SchoolSettingsChanged{}).ProtoReflect().Descriptor().FullName())
 
 // The sections a save names, as the audit trail stores them in its field.
@@ -568,13 +569,34 @@ func (s *Service) publish(ctx context.Context, tx pgx.Tx, p session.Principal, n
 		if err != nil {
 			return after, err
 		}
+		scope := events.ScopeSchool
+		if onlyPrepared(changes, after) {
+			scope = events.ScopeOffice // of a school year in preparation nobody else learns, not even that something changed (REQ-CUST-GOV-062)
+		}
 		if err := events.Append(ctx, tx, now, events.New{
-			Scopes: []string{events.ScopeSchool}, Type: EventType, EntityID: audit.SchoolID, RowVersion: after.Version, Payload: payload,
+			Scopes: []string{scope}, Type: EventType, EntityID: audit.SchoolID, RowVersion: after.Version, Payload: payload,
 		}); err != nil {
 			return after, err
 		}
 	}
 	return after, nil
+}
+
+// onlyPrepared says that a save changed nothing but the calendar of the next school year while that is in preparation.
+func onlyPrepared(changes []settings.Change, after settings.All) bool {
+	if after.NextCalendar.YearID == "" || after.NextCalendar.Released {
+		return false
+	}
+	running := func(text string) string {
+		var c map[string]json.RawMessage
+		_ = json.Unmarshal([]byte(text), &c) // sectionJSON wrote it
+		delete(c, "next")
+		b, _ := json.Marshal(c)
+		return string(b)
+	}
+	return !slices.ContainsFunc(changes, func(c settings.Change) bool {
+		return c.Field != SectionCalendar || running(c.Before) != running(c.After)
+	})
 }
 
 // invalidArgument is INVALID_ARGUMENT with the field (and entry) the settings refused.

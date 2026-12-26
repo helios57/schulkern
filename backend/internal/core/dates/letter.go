@@ -10,7 +10,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc"
 
-	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/lists"
@@ -34,7 +33,7 @@ func letter(ctx context.Context, tx pgx.Tx, now time.Time, req *corev1.GetDateLe
 			return nil, Year{}, command.Invalid(field)
 		}
 	}
-	list, err := years(ctx, tx, authz.Office) // only the office comes here
+	list, err := officeYears(ctx, tx) // only the office comes here
 	if err != nil {
 		return nil, Year{}, err
 	}
@@ -314,7 +313,7 @@ func (s *Service) SaveDateLetterText(ctx context.Context, req *corev1.SaveDateLe
 	}
 	out := &corev1.SaveDateLetterTextResponse{}
 	return out, s.change(ctx, req.GetIdempotencyKey(), "SaveDateLetterText", out, func(tx pgx.Tx, now time.Time, p session.Principal) error {
-		y, err := openYear(ctx, tx, req.GetYearId(), command.Today(now))
+		y, err := openYear(ctx, tx, p, req.GetYearId(), now)
 		if err != nil {
 			return err
 		}

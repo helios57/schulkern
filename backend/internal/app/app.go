@@ -59,6 +59,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/core/settings/settingsrpc"
 	"github.com/helios57/schulkern/backend/internal/core/staff"
+	"github.com/helios57/schulkern/backend/internal/core/yearparts"
 	epochcatalog "github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/learning/yearreport"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
@@ -423,10 +424,14 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	schoolDates = dates.NewService(a.pool, a.clock, a.log, schoolSettings, a.jobs.Wake)
 	corev1.RegisterSchoolDatesServiceServer(rpc, schoolDates)
 	dates.Register(notices, topics)
+	// The parts of the next school year that the team reads before its release (slice 9B.44), and the reminder after the deadline.
+	parts := yearparts.NewService(a.pool, a.clock, a.log, a.jobs.Wake, map[yearparts.Part]yearparts.Content{yearparts.Dates: schoolDates.EarlyPart()})
+	corev1.RegisterYearPartServiceServer(rpc, parts)
+	a.jobs.Register(yearparts.JobRemind, parts.Remind)
 	// The audit trail (slice 1B.3): the school admin and the DPO read it; nothing changes an entry.
 	corev1.RegisterGovernanceServiceServer(rpc, auditrpc.NewService(a.pool, a.log).WithKeys(sessions, a.clock))
 	// The chore lists (slice 1D.1): an assignment's notices mail through the job runner.
-	corev1.RegisterSchoolYearServiceServer(rpc, yearrpc.NewService(a.pool, a.clock, a.log).KeptBy(epochcatalog.HasEpochs, dates.HasDates, yearreport.HasTemplates))
+	corev1.RegisterSchoolYearServiceServer(rpc, yearrpc.NewService(a.pool, a.clock, a.log).KeptBy(epochcatalog.HasEpochs, dates.HasDates, yearreport.HasTemplates).BeforeRemoval(parts.YearLeaves, a.jobs.Wake))
 	corev1.RegisterChoreServiceServer(rpc, chores.NewService(a.pool, a.clock, a.log, a.jobs.Wake))
 	// Who is expected and who is where: the features register what they know at start.
 	who := &presence.Hooks{}

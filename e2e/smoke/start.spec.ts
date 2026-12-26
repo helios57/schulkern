@@ -85,8 +85,23 @@ test.describe('the start pages load in one wave', () => {
     expect(await foundLate(page), 'the files of the sign-in page').toEqual([]);
     await expect(page).toHaveURL('/login');
     await expect(page.getByTestId('auth.login.send')).toBeVisible();
-    const ahead = await page.evaluate(() => document.querySelectorAll('link[rel="modulepreload"]').length);
-    expect(ahead, 'and not those of the signed-in area').toBeLessThan(15);
+    const [ahead, own] = await page.evaluate(() => {
+      const list = (window as unknown as { skFilesOf: (start: string, locale: string) => string[] }).skFilesOf;
+      return [
+        [...document.querySelectorAll('link[rel="modulepreload"]')].map((link) => link.getAttribute('href')!).sort(),
+        list('login', document.documentElement.lang)
+          .filter((file) => file.endsWith('.js'))
+          .sort(),
+      ];
+    });
+    expect(ahead, 'its own list').toEqual(own);
+    // The list follows what the build finds behind the page: an import from the signed-in area would lengthen both.
+    const texts = await Promise.all(ahead.map(async (file) => (await page.request.get(file)).text()));
+    expect(
+      ahead.filter((_, i) => texts[i]!.includes('shell.account.signout')),
+      'no file of the signed-in area',
+    ).toEqual([]);
+    expect(ahead.length, 'nor more files than the page needs').toBeLessThanOrEqual(15);
   });
 });
 

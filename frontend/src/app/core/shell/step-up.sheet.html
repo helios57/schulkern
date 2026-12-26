@@ -7,17 +7,17 @@
 >
   <div class="sk-badge-icon" aria-hidden="true"><sk-icon name="shield" /></div>
   <div class="sk-vstack sk-vstack--tight">
-    <div class="sk-over" data-e2e="shell.stepUp.who">{{ i18n.t('shell.stepUp.who', { name: session.name() }) }}</div>
-    <h2 class="sk-h2 sk-m0" id="sk-stepup-title" data-e2e="shell.stepUp.title">{{ i18n.t('shell.stepUp.title') }}</h2>
-    <p class="sk-muted sk-m0" data-e2e="shell.stepUp.lead">{{ i18n.t('shell.stepUp.lead') }}</p>
+    <div class="sk-over" data-e2e="shell.stepUp.who">{{ i18n.t('stepUp.who', { name: session.name() }) }}</div>
+    <h2 class="sk-h2 sk-m0" id="sk-stepup-title" data-e2e="shell.stepUp.title">{{ i18n.t('stepUp.title') }}</h2>
+    <p class="sk-muted sk-m0" data-e2e="shell.stepUp.lead">{{ i18n.t('stepUp.lead') }}</p>
   </div>
 
   <div class="sk-fb-context sk-sm" data-e2e="shell.stepUp.action">
     <span class="sk-ac-confirm"
-      ><span class="sk-muted">{{ i18n.t('shell.stepUp.actionLabel') }}</span
+      ><span class="sk-muted">{{ i18n.t('stepUp.actionLabel') }}</span
       ><span class="sk-strong">{{ i18n.t(prompt().action) }}</span></span
     >
-    <span class="sk-muted">{{ i18n.t('shell.stepUp.window') }}</span>
+    <span class="sk-muted">{{ i18n.t('stepUp.window') }}</span>
   </div>
 
   @if (by.way() === 'passkey') {
@@ -33,9 +33,9 @@
         (click)="usePasskey()"
         data-e2e="shell.stepUp.passkey"
       >
-        {{ i18n.t('shell.stepUp.passkey.use') }}
+        {{ i18n.t('stepUp.passkey.use') }}
       </button>
-      <p class="sk-help sk-m0 sk-text-center">{{ i18n.t('shell.stepUp.passkey.hint') }}</p>
+      <p class="sk-help sk-m0 sk-text-center">{{ i18n.t('stepUp.passkey.hint') }}</p>
       @if (error(); as text) {
         <p class="sk-error sk-m0" role="alert" data-e2e="shell.stepUp.passkey.wrong">
           <sk-icon name="alert" /> {{ text }}
@@ -46,8 +46,8 @@
     <form class="sk-auth-group" novalidate (submit)="submit($event)">
       @if (recovery()) {
         <sk-field
-          [label]="i18n.t('shell.stepUp.recovery')"
-          [help]="error() ? undefined : i18n.t('shell.stepUp.recovery.help')"
+          [label]="i18n.t('stepUp.recovery')"
+          [help]="error() ? undefined : i18n.t('stepUp.recovery.help')"
           [error]="error()"
         >
           <input
@@ -60,7 +60,7 @@
             autocomplete="off"
             autocapitalize="characters"
             spellcheck="false"
-            [placeholder]="i18n.t('shell.stepUp.recovery.placeholder')"
+            [placeholder]="i18n.t('stepUp.recovery.placeholder')"
             [value]="code()"
             (input)="code.set(recoveryInput.value)"
             data-e2e="shell.stepUp.recovery"
@@ -68,8 +68,8 @@
         </sk-field>
       } @else {
         <sk-field
-          [label]="i18n.t('shell.stepUp.code')"
-          [help]="error() ? undefined : i18n.t('shell.stepUp.code.help')"
+          [label]="i18n.t('stepUp.code')"
+          [help]="error() ? undefined : i18n.t('stepUp.code.help')"
           [error]="error()"
         >
           <input
@@ -99,7 +99,7 @@
         [attr.aria-busy]="busy() ? 'true' : null"
         data-e2e="shell.stepUp.submit"
       >
-        {{ i18n.t('shell.stepUp.submit') }}
+        {{ i18n.t('stepUp.submit') }}
       </button>
     </form>
   }
@@ -113,7 +113,7 @@
         (click)="pick(recovery() ? 'code' : 'recovery')"
         data-e2e="shell.stepUp.toggle"
       >
-        {{ recovery() ? i18n.t('shell.stepUp.useApp') : i18n.t('shell.stepUp.useRecovery') }}
+        {{ recovery() ? i18n.t('stepUp.useApp') : i18n.t('stepUp.useRecovery') }}
       </button>
     }
     @if (by.hasPasskey() && by.way() !== 'passkey') {
@@ -124,13 +124,13 @@
         (click)="pick('passkey')"
         data-e2e="shell.stepUp.usePasskey"
       >
-        {{ i18n.t('shell.stepUp.passkey.use') }}
+        {{ i18n.t('stepUp.passkey.use') }}
       </button>
     } @else if (by.way() === 'passkey' && by.hasApp()) {
       <button skButton variant="ghost" class="sk-btn--wrap" (click)="pick('code')" data-e2e="shell.stepUp.useApp">
-        {{ i18n.t('shell.stepUp.useApp') }}
+        {{ i18n.t('stepUp.useApp') }}
       </button>
     }
-    <button skButton (click)="cancel()" data-e2e="shell.stepUp.cancel">{{ i18n.t('shell.stepUp.cancel') }}</button>
+    <button skButton (click)="cancel()" data-e2e="shell.stepUp.cancel">{{ i18n.t('stepUp.cancel') }}</button>
   </div>
 </section>

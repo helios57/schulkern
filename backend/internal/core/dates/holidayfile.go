@@ -10,7 +10,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/command"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/ical"
@@ -172,9 +171,13 @@ func (s *Service) PreviewHolidayFile(ctx context.Context, req *corev1.PreviewHol
 	if err != nil {
 		return nil, err
 	}
+	p, err := command.Principal(ctx)
+	if err != nil {
+		return nil, err
+	}
 	out := &corev1.PreviewHolidayFileResponse{}
 	return out, s.run.Read(ctx, "comparing a calendar file", func(tx pgx.Tx, now time.Time) error {
-		rows, _, outside, err := ofFile(ctx, tx, req.GetYearId(), command.Today(now), days)
+		rows, _, outside, err := ofFile(ctx, tx, p, req.GetYearId(), now, days)
 		if err != nil {
 			return err
 		}
@@ -190,12 +193,12 @@ func (s *Service) PreviewHolidayFile(ctx context.Context, req *corev1.PreviewHol
 	})
 }
 
-func ofFile(ctx context.Context, tx pgx.Tx, yearID string, today time.Time, days []ical.FileDay) ([]fileRow, Year, int, error) {
-	y, err := openYear(ctx, tx, yearID, today)
+func ofFile(ctx context.Context, tx pgx.Tx, p session.Principal, yearID string, now time.Time, days []ical.FileDay) ([]fileRow, Year, int, error) {
+	y, err := openYear(ctx, tx, p, yearID, now)
 	if err != nil {
 		return nil, y, 0, err
 	}
-	list, err := years(ctx, tx, authz.Office) // only the office comes here
+	list, err := officeYears(ctx, tx) // only the office comes here
 	if err != nil {
 		return nil, y, 0, err
 	}
@@ -215,7 +218,7 @@ func (s *Service) ImportHolidayFile(ctx context.Context, req *corev1.ImportHolid
 	}
 	out := &corev1.ImportHolidayFileResponse{}
 	return out, s.change(ctx, req.GetIdempotencyKey(), "ImportHolidayFile", out, func(tx pgx.Tx, now time.Time, p session.Principal) error {
-		rows, y, _, err := ofFile(ctx, tx, req.GetYearId(), command.Today(now), days)
+		rows, y, _, err := ofFile(ctx, tx, p, req.GetYearId(), now, days)
 		if err != nil {
 			return err
 		}

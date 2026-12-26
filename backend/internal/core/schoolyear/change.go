@@ -570,9 +570,12 @@ func Awaits(ctx context.Context, db Querier, yearID string) (yes bool, err error
 // Keeps reports whether a feature keeps something in a school year that must not go with it (the epochs).
 type Keeps func(ctx context.Context, db Querier, yearID string) (bool, error)
 
+// Leaving is what has to happen while a school year that is being removed is still there: whoever read something of it is told.
+type Leaving func(ctx context.Context, tx pgx.Tx, now time.Time, actorID, yearID string) error
+
 // Remove takes back the creation of a school year in preparation with its classes and holidays. ErrNotEmpty: a child enters with it, or a feature has
-// planned something in it; ErrStale as for Reset.
-func Remove(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, yearID string, seen Seen, keeps ...Keeps) error {
+// planned something in it; ErrStale as for Reset. leaving runs before the year goes; nil for nothing.
+func Remove(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, yearID string, seen Seen, leaving Leaving, keeps ...Keeps) error {
 	if err := holdAlone(ctx, tx, yearID); err != nil {
 		return err
 	}
@@ -594,6 +597,11 @@ func Remove(ctx context.Context, tx pgx.Tx, now time.Time, actor Actor, yearID s
 	}
 	if p.State != seen.State {
 		return ErrStale
+	}
+	if leaving != nil {
+		if err := leaving(ctx, tx, now, actor.UserID, yearID); err != nil {
+			return err
+		}
 	}
 	var name string
 	// Something that refers to the year or a class without going with it (a level by hand, a chore) keeps it too.

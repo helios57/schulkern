@@ -16,14 +16,19 @@ export const SERVER_WAIT_MS = 3000;
 /** What asks with the cookies who is there, or goes on as that person. */
 const OF_THE_SESSION = /^\/auth\/(session|refresh|ws-ticket)$/;
 
-/** Rejects when the server has not begun its answer in time. */
-async function inTime(sent: Promise<unknown>, limitMs: number): Promise<void> {
+/** What was asked for did not come in time. */
+export class TooLate extends Error {
+  override readonly name = 'TooLate';
+}
+
+/** Rejects with TooLate when `sent` has not answered in time. */
+export async function inTime<T>(sent: Promise<T>, limitMs: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('no answer in time')), limitMs);
+    timer = setTimeout(() => reject(new TooLate()), limitMs);
   });
   try {
-    await Promise.race([sent, late]);
+    return await Promise.race([sent, late]);
   } finally {
     clearTimeout(timer);
   }

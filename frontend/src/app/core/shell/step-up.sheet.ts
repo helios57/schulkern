@@ -67,11 +67,11 @@ export class StepUpSheet {
   protected readonly error = computed(() => {
     const problem = this.problem();
     if (!problem) return undefined;
-    if (problem.kind === 'wrong') return this.i18n.t('shell.stepUp.wrong');
-    if (problem.kind === 'passkey') return this.i18n.t('shell.stepUp.passkey.wrong');
-    if (problem.kind === 'expired') return this.i18n.t('shell.stepUp.passkey.expired');
-    if (problem.kind === 'limited') return this.i18n.t('shell.stepUp.tooMany', { time: problem.time });
-    return this.i18n.t('shell.stepUp.failed');
+    if (problem.kind === 'wrong') return this.i18n.t('stepUp.wrong');
+    if (problem.kind === 'passkey') return this.i18n.t('stepUp.passkey.wrong');
+    if (problem.kind === 'expired') return this.i18n.t('stepUp.passkey.expired');
+    if (problem.kind === 'limited') return this.i18n.t('stepUp.tooMany', { time: problem.time });
+    return this.i18n.t('stepUp.failed');
   });
 
   /** Another way: the focus goes to what it asks for, the field or the button of the device's prompt. */

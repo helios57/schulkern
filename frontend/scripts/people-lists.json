@@ -4,6 +4,12 @@
       "path": "/dates/letters",
       "as": "andrea"
     },
+    "core/dates/preview.page": {
+      "path": "/dates/preview"
+    },
+    "core/dates/staff-picker": {
+      "path": "/dates"
+    },
     "core/family-form/change-list.page": {
       "path": "/family-form/changes"
     },

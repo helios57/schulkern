@@ -377,19 +377,19 @@ fi
 
 # --- locale-parity (ci/check-locales.mjs) ---------------------------------------------------------
 must_pass "locale-parity" node "$T/ci/check-locales.mjs"
-grep -v '"start.lead"' "$ORIG/frontend/src/i18n/fr-CH/shell.json" > "$T/frontend/src/i18n/fr-CH/shell.json"
-must_fail "a key missing in fr-CH" 'fr-CH/shell\.json: key "start[.]lead" is missing' node "$T/ci/check-locales.mjs"
+grep -v '"nav.label"' "$ORIG/frontend/src/i18n/fr-CH/shell.json" > "$T/frontend/src/i18n/fr-CH/shell.json"
+must_fail "a key missing in fr-CH" 'fr-CH/shell\.json: key "nav[.]label" is missing' node "$T/ci/check-locales.mjs"
 restore frontend/src/i18n/fr-CH/shell.json
 for locale in de-CH fr-CH it-CH en; do
-  sed '/"start.lead"/{p;}' "$ORIG/frontend/src/i18n/$locale/shell.json" > "$T/frontend/src/i18n/$locale/shell.json"
+  sed '/"nav.label"/{p;}' "$ORIG/frontend/src/i18n/$locale/shell.json" > "$T/frontend/src/i18n/$locale/shell.json"
 done
-must_fail "a key that stands twice in every dictionary" 'it-CH/shell\.json: key "start[.]lead" stands twice' node "$T/ci/check-locales.mjs"
+must_fail "a key that stands twice in every dictionary" 'it-CH/shell\.json: key "nav[.]label" stands twice' node "$T/ci/check-locales.mjs"
 restore frontend/src/i18n/de-CH/shell.json frontend/src/i18n/fr-CH/shell.json frontend/src/i18n/it-CH/shell.json frontend/src/i18n/en/shell.json
 for locale in de-CH fr-CH it-CH en; do echo '{ "title": "Extra" }' > "$T/frontend/src/i18n/$locale/extra.json"; done
 must_fail "a dictionary the typed keys do not know" 'de-CH/extra\.json: not listed in .*keys\.ts' node "$T/ci/check-locales.mjs"
 restore frontend/src/i18n/de-CH/extra.json frontend/src/i18n/fr-CH/extra.json frontend/src/i18n/it-CH/extra.json frontend/src/i18n/en/extra.json
-sed 's/"start.lead": ".*"/"start.lead": "Dein Stundenplan"/' "$ORIG/frontend/src/i18n/de-CH/shell.json" > "$T/frontend/src/i18n/de-CH/shell.json"
-must_fail "a word the school replaced in a dictionary" 'de-CH/shell\.json: "start[.]lead" says "Stundenplan"' node "$T/ci/check-locales.mjs"
+sed 's/"nav.label": ".*"/"nav.label": "Dein Stundenplan"/' "$ORIG/frontend/src/i18n/de-CH/shell.json" > "$T/frontend/src/i18n/de-CH/shell.json"
+must_fail "a word the school replaced in a dictionary" 'de-CH/shell\.json: "nav[.]label" says "Stundenplan"' node "$T/ci/check-locales.mjs"
 restore frontend/src/i18n/de-CH/shell.json
 sed 's/PrintKindStudy: "Blockzeit"/PrintKindStudy: "Lernzeit"/' "$ORIG/backend/internal/i18n/catalog_printouts.go" > "$T/backend/internal/i18n/catalog_printouts.go"
 must_fail "a word the school replaced in a Go catalog" 'catalog_printouts\.go:[0-9]+ says "Lernzeit"' node "$T/ci/check-locales.mjs"
@@ -397,6 +397,8 @@ restore backend/internal/i18n/catalog_printouts.go
 mkdir -p "$T/docs/user-journeys"
 echo 'She creates a module of the kind *Lernzeit*; the module *Lernzeit* may keep its title.' > "$T/docs/user-journeys/UJ-99-planted.md"
 must_fail "the old name of a Modulform in a journey" 'UJ-99-planted\.md:1 says "kind \*Lernzeit\*"' node "$T/ci/check-locales.mjs"
+echo 'A module of the *Modulform Lernzeit* counts no weekly hours.' > "$T/docs/user-journeys/UJ-99-planted.md"
+must_fail "the old name right behind the word Modulform" 'UJ-99-planted\.md:1 says "Modulform Lernzeit"' node "$T/ci/check-locales.mjs"
 rm "$T/docs/user-journeys/UJ-99-planted.md"
 
 # --- hard-coded text in templates (ci/check-template-text.mjs) -------------------------------------
@@ -718,6 +720,9 @@ steps_node() { env -u CI -u SCHULKERN_STEPS_BASE node "$@"; }
 must_pass "steps (sources, untouched)" steps_node "$T/ci/steps.mjs" check --root="$T"
 sed 's/^\(| \*\*5C\.4\*\* .*\)| K10, 2C\.1, 2C\.4 |$/\1| K10 |/' "$ORIG/docs/PLAN.md" > "$T/docs/PLAN.md"
 must_fail "a finished slice whose step names a board it does not need" 'UJ-11\.E50 \(slice 5C\.4\) names the board MyWeek, built in 2C\.4, which 5C\.4 does not need' steps_node "$T/ci/steps.mjs" check --root="$T"
+restore docs/PLAN.md
+sed 's/phases 4–11 hold [0-9]* in/phases 4–11 hold 1 in/' "$ORIG/docs/PLAN.md" > "$T/docs/PLAN.md"
+must_fail "a number of steps in PLAN that nobody counted again" 'PLAN says ".*phases 4–11 hold 1 in .*counted: ' steps_node "$T/ci/steps.mjs" check --root="$T"
 restore docs/PLAN.md
 REAL_K2=e2e/journeys/UJ-01
 if ! grep -rq '@UJ-01\.S6' "$T/$REAL_K2"; then

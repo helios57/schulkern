@@ -62,3 +62,35 @@ export function holdsFor(places: readonly SchoolPlace[], choice: SchoolPlace): b
     places.some((p) => !p.gone && same(p.siteId, choice.siteId) && same(p.levelId, choice.levelId))
   );
 }
+
+/** What a changed date says to the team: "Elternabend: Di, 14.09.2027 → Di, 21.09.2027", "Neu: …" or "Entfällt: …" (UJ-07.S38). */
+export function changeText(
+  i18n: Words,
+  before: SchoolDate | undefined,
+  after: SchoolDate | undefined,
+  names: { sites: readonly NamedPlace[]; levels: readonly NamedPlace[]; kinds: readonly NamedPlace[] },
+): string {
+  const when = (d: SchoolDate) => [daysText(i18n, d), timeText(i18n, d), d.place].filter(Boolean).join(', ');
+  if (!before) return i18n.t('dates.news.new', { title: after?.title ?? '', when: after ? when(after) : '' });
+  if (!after) return i18n.t('dates.news.gone', { title: before.title, when: when(before) });
+  const kind = (d: SchoolDate) => names.kinds.find((k) => k.id === d.kindId)?.name ?? i18n.t('dates.dayOff');
+  const said: readonly ((d: SchoolDate) => string)[] = [
+    (d) => d.title,
+    (d) => daysText(i18n, d),
+    (d) => timeText(i18n, d),
+    (d) => d.place,
+    (d) => placesText(i18n, d.places, names.sites, names.levels),
+    kind,
+    (d) => d.note,
+  ];
+  const parts = said
+    .map((say) => [say(before), say(after)] as const)
+    .filter(([a, b]) => a !== b)
+    .map(([a, b]) => `${a || '–'} → ${b || '–'}`);
+  if (before.teamOnly !== after.teamOnly)
+    parts.push(i18n.t(after.teamOnly ? 'dates.news.teamOnly' : 'dates.news.forAll'));
+  return `${after.title}: ${parts.join('; ')}`.slice(0, MAX_LINE);
+}
+
+/** How long a line of the collected notice may be (YearPartLine.text). */
+export const MAX_LINE = 300;

@@ -11,6 +11,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/command"
+	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	loginsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/logins/v1"
@@ -83,6 +84,10 @@ func (s *Services) SaveLoginSettings(ctx context.Context, req *loginsv1.SaveLogi
 			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO login_settings (log_reads) VALUES ($1) ON CONFLICT (only_row) DO UPDATE SET log_reads = excluded.log_reads`, req.GetLogReads()); err != nil {
+			return err
+		}
+		// The setting has no version of its own; who works in the overview reads there which of the two holds.
+		if err := changed(ctx, tx, now, &loginsv1.LoginsChanged{}, audit.SchoolID, now.UnixMicro(), events.ScopeOffice, events.ScopeTeachers); err != nil {
 			return err
 		}
 		return audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged, SubjectKind: audit.KindSchool,

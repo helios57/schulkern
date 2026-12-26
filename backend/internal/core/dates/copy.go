@@ -30,7 +30,7 @@ func (s *Service) CopySchoolDates(ctx context.Context, req *corev1.CopySchoolDat
 	out := &corev1.CopySchoolDatesResponse{}
 	return out, s.change(ctx, req.GetIdempotencyKey(), "CopySchoolDates", out, func(tx pgx.Tx, now time.Time, p session.Principal) error {
 		today := command.Today(now)
-		list, err := years(ctx, tx, p.Roles)
+		list, err := years(ctx, tx, p, now)
 		if err != nil {
 			return err
 		}
@@ -104,67 +104,75 @@ func (s *Service) ReleaseSchoolDates(ctx context.Context, req *corev1.ReleaseSch
 	}
 	out := &corev1.ReleaseSchoolDatesResponse{}
 	return out, s.change(ctx, req.GetIdempotencyKey(), "ReleaseSchoolDates", out, func(tx pgx.Tx, now time.Time, p session.Principal) error {
-		today := command.Today(now)
-		y, err := openYear(ctx, tx, req.GetYearId(), today)
+		y, err := openYear(ctx, tx, p, req.GetYearId(), now)
 		if err != nil {
 			return err
 		}
-		_, news, common, err := telling(ctx, tx, y, today)
-		if err != nil {
-			return err
-		}
-		all, err := read(ctx, tx, y.ID, "")
-		if err != nil {
-			return err
-		}
-		var plain, off []Date
-		together := false // the drafts of a copy are among them and the year had no common release yet: this is it, and it tells nobody
-		ids := []string{}
-		for _, d := range all {
-			switch {
-			case !d.Draft || !slices.ContainsFunc(req.GetDateIds(), func(id string) bool { return strings.EqualFold(id, d.ID) }):
-			case d.Outdated && !slices.ContainsFunc(req.GetOverwriteIds(), func(id string) bool { return strings.EqualFold(id, d.ID) }):
-				return command.Stale() // the holiday it changes was changed since: somebody chooses which one holds
-			case d.DayOff:
-				off = append(off, d) // from a file or not, it makes no other date quiet
-			default:
-				plain, ids, together = append(plain, d), append(ids, d.ID), together || d.Together && !common
-			}
-		}
-		if out.Released = int32(len(plain) + len(off)); out.Released == 0 {
-			return nil
-		}
-		t := newTeller(p.UserID, now)
-		if len(plain) > 0 {
-			if _, err := tx.Exec(ctx, `UPDATE school_dates SET draft = false, together = false, row_version = row_version + 1 WHERE date_id = ANY($1::uuid[])`, ids); err != nil {
-				return err
-			}
-			if y.Released && len(plain) > 1 {
-				if err := settle(ctx, tx, y.ID); err != nil {
-					return err
-				}
-			}
-			for _, d := range plain {
-				d.Draft = false
-				if err := t.about(ctx, tx, nil, &d, news && !together); err != nil {
-					return err
-				}
-			}
-		}
-		if len(off) > 0 {
-			if err := s.releaseDaysOff(ctx, tx, p, t, y, all, off); err != nil {
-				return err
-			}
-		}
-		out.Told = t.told
-		if err := t.batch.Close(ctx, tx); err != nil {
-			return err
-		}
-		if err := audited(ctx, tx, now, p, "release", "", y.Name+" · "+strconv.Itoa(int(out.Released))); err != nil {
-			return err
-		}
-		return changed(ctx, tx, now, events.ScopeSchool)
+		out.Released, out.Told, err = s.release(ctx, tx, p, now, y, req.GetDateIds(), req.GetOverwriteIds())
+		return err
 	})
+}
+
+// release makes the drafts with these IDs finished ones and tells whom they are for; overwrite are those that replace a holiday although it was changed since.
+func (s *Service) release(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, y Year, dateIDs, overwrite []string) (released, told int32, err error) {
+	_, news, common, err := telling(ctx, tx, y, command.Today(now))
+	if err != nil {
+		return 0, 0, err
+	}
+	all, err := read(ctx, tx, y.ID, "")
+	if err != nil {
+		return 0, 0, err
+	}
+	var plain, off []Date
+	together := false // the drafts of a copy are among them and the year had no common release yet: this is it, and it tells nobody
+	ids := []string{}
+	for _, d := range all {
+		named := func(id string) bool { return strings.EqualFold(id, d.ID) }
+		switch {
+		case !d.Draft || !slices.ContainsFunc(dateIDs, named):
+		case d.Outdated && !slices.ContainsFunc(overwrite, named):
+			return 0, 0, command.Stale() // the holiday it changes was changed since: somebody chooses which one holds
+		case d.DayOff:
+			off = append(off, d) // from a file or not, it makes no other date quiet
+		default:
+			plain, ids, together = append(plain, d), append(ids, d.ID), together || d.Together && !common
+		}
+	}
+	if released = int32(len(plain) + len(off)); released == 0 {
+		return 0, 0, nil
+	}
+	t := newTeller(p.UserID, now)
+	if len(plain) > 0 {
+		if _, err := tx.Exec(ctx, `UPDATE school_dates SET draft = false, together = false, row_version = row_version + 1 WHERE date_id = ANY($1::uuid[])`, ids); err != nil {
+			return 0, 0, err
+		}
+		if y.Released && len(plain) > 1 {
+			if err := settle(ctx, tx, y.ID); err != nil {
+				return 0, 0, err
+			}
+		}
+		for _, d := range plain {
+			d.Draft = false
+			if err := t.about(ctx, tx, nil, &d, news && !together); err != nil {
+				return 0, 0, err
+			}
+		}
+	}
+	if len(off) > 0 {
+		if err := s.releaseDaysOff(ctx, tx, p, t, y, all, off); err != nil {
+			return 0, 0, err
+		}
+	}
+	if err := t.team(ctx, tx, y.ID); err != nil {
+		return 0, 0, err
+	}
+	if err := t.batch.Close(ctx, tx); err != nil {
+		return 0, 0, err
+	}
+	if err := audited(ctx, tx, now, p, "release", "", y.Name+" · "+strconv.Itoa(int(released))); err != nil {
+		return 0, 0, err
+	}
+	return released, t.told, announce(ctx, tx, now, y)
 }
 
 // releaseDaysOff makes the drafts holidays of the school's calendar, each under its ID; one that changes a holiday changes that one. A new holiday has no
@@ -172,9 +180,6 @@ func (s *Service) ReleaseSchoolDates(ctx context.Context, req *corev1.ReleaseSch
 func (s *Service) releaseDaysOff(ctx context.Context, tx pgx.Tx, p session.Principal, t *teller, y Year, all, list []Date) error {
 	return s.calendar.ChangeCalendar(ctx, tx, p, t.now, func() error {
 		for _, d := range list {
-			if _, err := tx.Exec(ctx, `DELETE FROM school_dates WHERE date_id = $1::uuid`, d.ID); err != nil {
-				return err
-			}
 			at := slices.IndexFunc(all, func(o Date) bool { return d.Replaces != "" && o.ID == d.Replaces })
 			if at < 0 {
 				if err := room(ctx, tx, "school_holidays", y.ID, 1, MaxDaysOff); err != nil {
@@ -186,9 +191,20 @@ func (s *Service) releaseDaysOff(ctx context.Context, tx pgx.Tx, p session.Princ
 					d.ID, y.ID, d.Title, command.ISO(d.First), command.ISO(d.Last), d.KindID, d.Note, d.Version+1); err != nil {
 					return err
 				}
+				// Only now the draft goes: its team stays while the date is one of both (school_date_gone, migration 0581).
+				if _, err := tx.Exec(ctx, `DELETE FROM school_dates WHERE date_id = $1::uuid`, d.ID); err != nil {
+					return err
+				}
 				continue
 			}
 			was := all[at]
+			if _, err := tx.Exec(ctx, `
+				INSERT INTO school_date_team (date_id, user_id, told) SELECT $2::uuid, user_id, told FROM school_date_team WHERE date_id = $1::uuid ON CONFLICT DO NOTHING`, d.ID, was.ID); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `DELETE FROM school_dates WHERE date_id = $1::uuid`, d.ID); err != nil {
+				return err
+			}
 			if _, err := tx.Exec(ctx, `UPDATE school_date_imports SET date_id = $2::uuid WHERE date_id = $1::uuid`, d.ID, was.ID); err != nil {
 				return err
 			}

@@ -23,7 +23,7 @@ SECTIONS = [
         ('WeekPlanPdf', 'PDF: week plan (A4)'), ('CataloguePdf', 'PDF: module catalogue (A4)'), ('TimetablePdf', 'PDF: timetable of all offerings (A4)')]),
     ('Communication', [
         ('Announcements', 'Announcements'), ('AnnouncementEdit', 'Write an announcement'), ('AnnouncementDetail', 'Announcement: read, register, receipts'), ('Messages', 'Messages'),
-        ('Conferences', 'Conferences'), ('ChildCalendar', 'Child calendar'), ('Consents', 'Consents'), ('Volunteers', 'Volunteer shifts'), ('PhoneList', 'Phone numbers of the parents'), ('SchoolPhoneList', 'Phone numbers of the parents (team)'), ('PhoneListPdf', 'PDF: phone numbers of the parents (A4)')]),
+        ('Conferences', 'Conferences'), ('ConferenceRounds', 'Rounds of conferences'), ('ChildCalendar', 'Child calendar'), ('Consents', 'Consents'), ('Volunteers', 'Volunteer shifts'), ('PhoneList', 'Phone numbers of the parents'), ('SchoolPhoneList', 'Phone numbers of the parents (team)'), ('PhoneListPdf', 'PDF: phone numbers of the parents (A4)')]),
     ('Admission', [
         ('Inquiry', 'Public inquiry'), ('Applicant', 'Applicant page'), ('Admissions', 'Admissions'), ('TrialFeedback', 'Trial days and feedback'), ('ContractPdf', 'PDF: school contract (A4)')]),
     ('Teachers and coaches: create, release, decide', [
@@ -80,7 +80,7 @@ SECTIONS = [
     ('Week plan of a child', [
         ('WeekTasks', 'Team: week plans of the children'), ('WeekTaskPlan', 'Week plan of a child'), ('WeekTaskForm', 'Coach: make a week plan'), ('WeekTaskLevels', 'Week plans: levels and template')]),
     ('Dates of the school year', [
-        ('Dates', 'Dates of the school year'), ('DateForm', 'Dates: add or move'), ('DateKinds', 'Dates: the kinds'), ('DateLetters', 'Dates: who has the letter'), ('DateLetter', 'Dates: the letter'), ('DateImport', 'Dates: holidays from a calendar file')]),
+        ('Dates', 'Dates of the school year'), ('DatesPreview', 'Dates of the next school year, early for the team'), ('DateForm', 'Dates: add or move'), ('DateKinds', 'Dates: the kinds'), ('DateLetters', 'Dates: who has the letter'), ('DateLetter', 'Dates: the letter'), ('DateImport', 'Dates: holidays from a calendar file')]),
     ('The form of the families', [
         ('FormSettings', 'Form of the families: put together'), ('FamilyForms', 'Form: the children of a guardian'), ('FamilyForm', 'Form of a child'), ('FormChanges', 'Office: families that wait'),
         ('FormReview', 'Office: old beside new')]),

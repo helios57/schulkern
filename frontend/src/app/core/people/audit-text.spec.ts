@@ -219,10 +219,10 @@ describe('the texts of the audit trail', () => {
       after: '{"name":"Werken","colour":2}',
     });
     expect(text.change(e)).toBe(
-      'people.audit.subjectColour{"name":"Werken","before":"shell.palette.0","after":"shell.palette.2"}',
+      'people.audit.subjectColour{"name":"Werken","before":"people.palette.0","after":"people.palette.2"}',
     );
     expect(text.change(entry({ action: 'SETTINGS_CHANGED', field: 'subject_colour', before: 'x', after: '' }))).toBe(
-      'people.audit.subjectColour{"name":"","before":"shell.palette.0","after":"shell.palette.0"}',
+      'people.audit.subjectColour{"name":"","before":"people.palette.0","after":"people.palette.0"}',
     );
   });
 
@@ -345,6 +345,9 @@ describe('the texts of the audit trail', () => {
     );
     expect(text.action(changed)).toBe('people.trail.action.OFFERING_CHANGED');
     expect(text.offeringValues('max=6')).toBe('people.trail.offering.max 6');
+    expect(text.offeringValues('kind=STUDY_TIME; hours=')).toBe(
+      'people.trail.offering.kind people.trail.kind.studyTime, people.trail.offering.hours people.trail.offering.none',
+    );
     const draw = entry({
       action: 'DRAW_RUN',
       override: false,

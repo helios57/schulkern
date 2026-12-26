@@ -219,6 +219,7 @@ export class DateForm {
         movedFromLast: undefined,
         replaces: '',
         outdated: false,
+        team: [],
         together: false,
       };
       const answer = await this.api.save(this.state().yearId, date, this.moves() && !this.moved());

@@ -248,6 +248,7 @@
   </div>
 
   @if (admin()) {
+    <ng-container *ngComponentOutlet="missing(); inputs: missingInputs()" />
     <section class="sk-card sk-vstack" aria-labelledby="sy-again">
       <h2 class="sk-h3 sk-m0" id="sy-again">{{ i18n.t('schoolyear.again') }}</h2>
       <p class="sk-sm sk-m0">{{ i18n.t('schoolyear.again.text') }}</p>

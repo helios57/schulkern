@@ -320,8 +320,9 @@ func (l *leakTest) children() {
 		SELECT $1::uuid, e.student_id, CASE WHEN e.grade > 5 THEN 5 ELSE 11 END, true, (SELECT class_id FROM classes WHERE academic_year_id = $1::uuid ORDER BY name DESC LIMIT 1),
 		       (SELECT level_id FROM school_levels ORDER BY name LIMIT 1), true, (SELECT user_id FROM users WHERE email = $2), '', '2027-01-11T08:00:00Z'
 		FROM student_enrollments e WHERE e.active_period @> '2027-07-02'::date`, l.year, seed.Lukas.Email)
+	karin := l.karin() // one session opens six sockets at most
 	for _, c := range [][2]string{{"Noa", "ruth.zimmerli@example.ch"}, {"Ilan", seed.Mirjam.Email}, {"Ava", seed.Lukas.Email}} {
-		unary(l.t, l.karin(), "/schulkern.core.v1.SchoolYearService/AddYearStudent", &corev1.AddYearStudentRequest{IdempotencyKey: uuid.New().String(), YearId: l.year, FirstName: c[0], LastName: "Zimmerli",
+		unary(l.t, karin, "/schulkern.core.v1.SchoolYearService/AddYearStudent", &corev1.AddYearStudentRequest{IdempotencyKey: uuid.New().String(), YearId: l.year, FirstName: c[0], LastName: "Zimmerli",
 			BirthDate: &commonv1.LocalDate{Year: 2021, Month: 3, Day: 14}, Grade: 1, Locale: "de-CH", GuardianFirstName: "Ruth", GuardianLastName: "Zimmerli", GuardianEmail: c[1]}, &corev1.AddYearStudentResponse{})
 	}
 	l.quiesce()
@@ -418,6 +419,61 @@ func TestSchoolYear_aPreparationIsNoAnswerToAnybodyElse(t *testing.T) {
 		if n := h.count(`SELECT count(*) FROM domain_events WHERE (entity_id::text = $1 OR position(convert_to($1, 'UTF8') IN payload) > 0) AND NOT scopes <@ '{office,teachers}'::text[]`, id); n != 0 {
 			t.Errorf("%d live events name %s to others", n, id)
 		}
+	}
+
+	// The dates of the year are given to the whole team, with a draft that is finished in the same step (UJ-07.S37): the families get the same answers still.
+	// They sign in again: one session opens six sockets at most, and the comparisons above took most of them.
+	families := map[string]reader{"student": h.reader(osStudent(t))}
+	for _, p := range seed.People() {
+		if _, ok := others[p.Persona]; ok && p.Roles&authz.StaffRoles == 0 {
+			families[p.Persona] = h.reader(p)
+		}
+	}
+	if len(families) < 2 {
+		t.Fatalf("%d families", len(families))
+	}
+	quiet := func() string {
+		return one(`SELECT count(*)::text FROM notifications n JOIN users u USING (user_id) WHERE u.roles & $1 = 0`, int32(authz.StaffRoles))
+	}
+	reach := func() int {
+		return h.count(`SELECT count(*) FROM domain_events WHERE NOT scopes <@ (ARRAY['office', 'teachers'] || ARRAY(SELECT 'user:' || user_id FROM users WHERE roles & $1 <> 0))`, int32(authz.StaffRoles))
+	}
+	before, noticesBefore, eventsBefore := h.all(families), quiet(), reach()
+	const datesService = "/schulkern.core.v1.SchoolDatesService/"
+	date := &commonv1.LocalDate{Year: 2027, Month: 9, Day: 14}
+	karin := h.karin()
+	unary(t, karin, datesService+"SaveSchoolDate", &corev1.SaveSchoolDateRequest{IdempotencyKey: uuid.New().String(), YearId: h.year, Date: &corev1.SchoolDate{
+		KindId: one(`SELECT kind_id::text FROM date_kinds WHERE name = 'Elternabend'`), Title: "Elternabend im Herbst", FirstDay: date, LastDay: date, Draft: true}}, &corev1.SaveSchoolDateResponse{})
+	// A holiday of a calendar file is a draft too: finished, it changes the calendar of the settings.
+	file := []byte("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:h\r\nSUMMARY:Sportferien\r\nDTSTART;VALUE=DATE:20280214\r\nDTEND;VALUE=DATE:20280226\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")
+	var read corev1.PreviewHolidayFileResponse
+	unary(t, karin, datesService+"PreviewHolidayFile", &corev1.PreviewHolidayFileRequest{YearId: h.year, File: file}, &read)
+	take := &corev1.ImportHolidayFileRequest{IdempotencyKey: uuid.New().String(), YearId: h.year, File: file}
+	for _, e := range read.Entries {
+		take.Choices = append(take.Choices, &corev1.HolidayFileChoice{Key: e.Key, State: e.State, RowVersion: e.RowVersion})
+	}
+	unary(t, karin, datesService+"ImportHolidayFile", take, &corev1.ImportHolidayFileResponse{})
+	var given corev1.SaveYearPartResponse
+	unary(t, karin, "/schulkern.core.v1.YearPartService/SaveYearPart", &corev1.SaveYearPartRequest{IdempotencyKey: uuid.New().String(), YearId: h.year, Part: corev1.YearPart_YEAR_PART_DATES,
+		Audience: corev1.YearPartAudience_YEAR_PART_AUDIENCE_TEAM, FinishDrafts: true}, &given)
+	if given.GetFinished() != 2 {
+		t.Errorf("%d drafts finished", given.GetFinished())
+	}
+	h.quiesce()
+	differ(t, "with the dates given to the team", before, h.all(families))
+	if got := calendar(); got != feedBefore {
+		t.Errorf("the calendar of the family with the dates given to the team: %s, before %s", got, feedBefore)
+	}
+	if got := quiet(); got != noticesBefore {
+		t.Errorf("%s notices of the families, before %s", got, noticesBefore)
+	}
+	if got := reach(); got != eventsBefore {
+		t.Errorf("%d live events reach a family, before %d", got, eventsBefore)
+	}
+	unknown(families, "year_id")
+	if n := h.count(`SELECT count(*) FROM domain_events e WHERE (entity_id::text = $1 OR position(convert_to($1, 'UTF8') IN payload) > 0) AND NOT scopes <@ (ARRAY['office', 'teachers']
+		|| ARRAY(SELECT 'user:' || user_id FROM users WHERE roles & $2 <> 0))`, h.year, int32(authz.StaffRoles)); n != 0 {
+		t.Errorf("%d live events name the year to a family", n)
 	}
 }
 

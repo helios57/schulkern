@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import accountCss from '../../../styles/account.css' with { loader: 'file' };
 import familyCss from '../../../styles/family.css' with { loader: 'file' };
+import menuCss from '../../../styles/menu.css' with { loader: 'file' };
 import { accountDictionary } from '../account/account.i18n';
 import {
   careStart,
@@ -44,6 +45,7 @@ export const shellRoutes: Routes = [
     component: Shell,
     providers: [provideRpc(), SessionStore, EventStream, NotificationStore, RequestsApi, CalendarApi, OfflineReady],
     resolve: {
+      styles: () => loadStyles(menuCss),
       me: async () => {
         const session = inject(SessionStore);
         const stream = inject(EventStream);

@@ -47,7 +47,7 @@ type SettingsServiceClient interface {
 	// installation has no school yet (before `schulkern init`).
 	GetSchoolSettings(ctx context.Context, in *GetSchoolSettingsRequest, opts ...grpc.CallOption) (*GetSchoolSettingsResponse, error)
 	// Saves one section. Each change is audited (one row) and reaches every open client live
-	// (SchoolSettingsChanged, scope school); nobody gets a notice: PROFILES §3, "Changes and who is
+	// (SchoolSettingsChanged, scope school; scope office when only the calendar of the school year in preparation changed); nobody gets a notice: PROFILES §3, "Changes and who is
 	// informed", the row of the school name, short name, privacy notice, phone number, school year and holidays,
 	// sign-in methods and login grade ("live only"; students the login grade reaches are invited by a
 	// wave, slice 1A.7). ABORTED "stale" when the settings are not at the version the form opened with
@@ -224,7 +224,7 @@ type SettingsServiceServer interface {
 	// installation has no school yet (before `schulkern init`).
 	GetSchoolSettings(context.Context, *GetSchoolSettingsRequest) (*GetSchoolSettingsResponse, error)
 	// Saves one section. Each change is audited (one row) and reaches every open client live
-	// (SchoolSettingsChanged, scope school); nobody gets a notice: PROFILES §3, "Changes and who is
+	// (SchoolSettingsChanged, scope school; scope office when only the calendar of the school year in preparation changed); nobody gets a notice: PROFILES §3, "Changes and who is
 	// informed", the row of the school name, short name, privacy notice, phone number, school year and holidays,
 	// sign-in methods and login grade ("live only"; students the login grade reaches are invited by a
 	// wave, slice 1A.7). ABORTED "stale" when the settings are not at the version the form opened with

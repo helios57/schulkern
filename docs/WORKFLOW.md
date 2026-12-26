@@ -48,6 +48,7 @@ Reviews kept finding the same kinds of defects. The building agent checks each p
 19. **A rule over people and days comes with the table of its states** before the first review, and with a test that walks through it: every state with every action, and the text each person reads. The states include who belongs to whom on which day, the gap between two school years, a next school year that is not released yet, and somebody who leaves. A fix of such a rule changes the table first.
 20. **What belongs to the whole PostgreSQL server** (roles, passwords) is locked and tested as such: an advisory lock holds for one database only, and test packages run side by side. A test never changes the password of a role that others use.
 21. **After a crash of the computer** the compose projects are removed (`ci/clean.sh`; the test databases run without fsync), and the first run installs the frontend packages again.
+22. **Nothing new in the first package:** a text goes into the dictionary of the page that shows it, never into `shell.json` unless the frame shows it without a click; a class goes into the sheet of its area, one that only the shell has into `menu.css`; a sheet or dialog comes with `lazyCard`, or with the part that needs it without a network (FRONTEND-AND-UX §1).
 
 ## 4. Rounds
 

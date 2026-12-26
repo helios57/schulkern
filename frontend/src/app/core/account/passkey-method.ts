@@ -103,7 +103,7 @@ export class PasskeyMethod {
       return;
     }
     await this.act(async () => {
-      const answer = await this.stepUp.run(() => this.browser.add(label), 'shell.stepUp.action.passkeyAdd');
+      const answer = await this.stepUp.run(() => this.browser.add(label), 'stepUp.action.passkeyAdd');
       if (answer.ok) {
         this.reset(null);
         this.note.set('saved');

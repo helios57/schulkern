@@ -15,7 +15,7 @@ import { datesDictionary } from './dates.i18n';
 
 const mayLeave = afterLoading((page: { mayLeave(): Promise<boolean> | boolean } | null) => page?.mayLeave() ?? true);
 
-/** The dates of the school year (REQ-CUST-COMM-020 to -024; boards Dates, DateKinds, DateLetters, DateLetter, DateImport): the list for everyone signed in, the kinds for the
+/** The dates of the school year (REQ-CUST-COMM-020 to -024, -030, REQ-CUST-GOV-079; boards Dates, DatesPreview, DateKinds, DateLetters, DateLetter, DateImport): the list for everyone signed in, the kinds for the
  * school admin, the letters and the calendar file for the office. */
 export const datesRoutes: Routes = [
   {
@@ -29,11 +29,22 @@ export const datesRoutes: Routes = [
       styles: () => loadStyles(datesCss, listsCss, personCalendarsCss),
     },
     children: [
-      { path: '', pathMatch: 'full', loadComponent: () => import('./dates.page').then((m) => m.DatesPage) },
+      {
+        path: '',
+        pathMatch: 'full',
+        canDeactivate: [mayLeave],
+        loadComponent: () => import('./dates.page').then((m) => m.DatesPage),
+      },
       {
         path: 'kinds',
         canMatch: [adminOnly],
         loadComponent: () => import('./kinds.page').then((m) => m.DateKindsPage),
+      },
+      {
+        path: 'preview',
+        canMatch: [adminOnly],
+        canDeactivate: [mayLeave],
+        loadComponent: () => import('./preview.page').then((m) => m.DatesPreviewPage),
       },
       {
         path: 'letters',

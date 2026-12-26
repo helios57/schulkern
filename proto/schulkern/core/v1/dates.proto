@@ -27,6 +27,11 @@ service SchoolDatesService {
   // Removes a date; a released one that is not over tells everyone it was for that it is cancelled. FAILED_PRECONDITION "year_over"; ABORTED "stale";
   // NOT_FOUND "date".
   rpc RemoveSchoolDate(RemoveSchoolDateRequest) returns (RemoveSchoolDateResponse);
+  // Enters members of the team as there on a date, or takes them off (*Vom Team dabei*). The office enters anybody of today's staff, everybody else of the
+  // staff herself on a date she sees; whoever somebody else enters or takes off gets a notice, and the school admins hear when somebody does it herself. A
+  // family reads it nowhere. PERMISSION_DENIED "others" for somebody else without the office; NOT_FOUND "date", or "person" for an ID that is no UUID; FAILED_PRECONDITION "year_over"; INVALID_ARGUMENT
+  // "user_ids" (none, more than 200, or one both entered and taken off).
+  rpc ChangeDateTeam(ChangeDateTeamRequest) returns (ChangeDateTeamResponse);
   // Copies one date or every date of a school year into the next one, 52 weeks later on the same weekday, as drafts. Holidays and days off are not
   // copied, nor what has a copy already. FAILED_PRECONDITION "no_next_year" while the next school year has no days; INVALID_ARGUMENT "year_id"; NOT_FOUND "year" or "date".
   rpc CopySchoolDates(CopySchoolDatesRequest) returns (CopySchoolDatesResponse);
@@ -145,6 +150,26 @@ message SchoolDate {
   // The draft came with others, by a copy or from a file, and the dates of the year were not released together yet: its release tells nobody. The server
   // sets it.
   bool together = 20;
+  // Who of the team is there, by name; for the staff alone, never in the view of a guardian or a student. The server sets it.
+  repeated DateTeamMember team = 21;
+}
+
+// A member of the team who is there on a date.
+message DateTeamMember {
+  // The ID of the account.
+  string user_id = 1;
+  // First and last name.
+  string name = 2;
+}
+
+// A member of today's staff, for the office to choose from.
+message DateStaff {
+  // The ID of the account.
+  string user_id = 1;
+  // First and last name.
+  string name = 2;
+  // Where she works; none means everywhere.
+  repeated SchoolPlace places = 3;
 }
 
 // A school year.
@@ -159,7 +184,7 @@ message DatesYear {
   schulkern.common.v1.LocalDate first_day = 4;
   // The last school day.
   schulkern.common.v1.LocalDate last_day = 5;
-  // It is not released yet: only the office finds it, and nobody hears of its dates.
+  // It is not released yet: the office finds it, and whoever of the team has its dates early (YearPartService); nobody else hears of them.
   bool in_preparation = 6;
 }
 
@@ -191,6 +216,30 @@ message ListSchoolDatesResponse {
   bool new_tells = 8;
   // A draft that is released tells everyone it is for: the common release is over.
   bool release_tells = 9;
+  // Today's staff by name, for the office; empty for everybody else.
+  repeated DateStaff staff = 10;
+}
+
+// Asks to enter members of the team on a date or to take them off.
+message ChangeDateTeamRequest {
+  // A UUID per click: a repeated click or a retry changes once.
+  string idempotency_key = 1;
+  // The ID of the date.
+  string date_id = 2;
+  // Who is there from now on; whoever is entered already stays, and whoever is not of today's staff is left out (left_out_user_ids).
+  repeated string add_user_ids = 3;
+  // Who is not there any more; whoever is not entered is left out.
+  repeated string remove_user_ids = 4;
+  // The capacity the caller asks in (AGENTS.md §5 Transport); unset: every one she has.
+  optional Role view = 5;
+}
+
+// The answer to a change of who is there.
+message ChangeDateTeamResponse {
+  // How many people got a notice.
+  int32 told = 1;
+  // Who was to be entered and was left out, because she is not of the staff any more.
+  repeated string left_out_user_ids = 2;
 }
 
 // Asks to add or change a date.

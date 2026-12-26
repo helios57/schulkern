@@ -112,7 +112,7 @@ export class ApiKeysApi {
     };
     return this.stepUp.run(
       () => firstValueFrom(this.transport.request(s, s.methods.createApiKey, request)),
-      'shell.stepUp.action.apiKey',
+      'stepUp.action.apiKey',
     );
   }
 

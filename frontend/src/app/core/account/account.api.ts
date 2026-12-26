@@ -30,7 +30,7 @@ export class AccountApi {
     const request = { idempotencyKey: crypto.randomUUID(), passkeyId };
     await this.stepUp.run(
       () => firstValueFrom(this.transport.request(this.service, this.service.methods.removePasskey, request)),
-      'shell.stepUp.action.passkeyRemove',
+      'stepUp.action.passkeyRemove',
     );
   }
 
@@ -42,7 +42,7 @@ export class AccountApi {
     const request = { idempotencyKey: crypto.randomUUID() };
     await this.stepUp.run(
       () => firstValueFrom(this.transport.request(this.service, this.service.methods.endAllSessions, request)),
-      'shell.stepUp.action.signOutAll',
+      'stepUp.action.signOutAll',
     );
   }
 }

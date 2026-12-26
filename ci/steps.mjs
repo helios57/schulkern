@@ -1,8 +1,8 @@
 // e2e/steps.tsv and the step gate (AGENTS.md §6.3, PLAN §1 "Gate per milestone").
 //
-//   node ci/steps.mjs write   regenerate e2e/steps.tsv from PLAN §7 (orchestrator only)
+//   node ci/steps.mjs write   regenerate e2e/steps.tsv and the numbers of PLAN's phase overview from PLAN §7 (orchestrator only)
 //   node ci/steps.mjs check   the gate on the sources:
-//     1. e2e/steps.tsv equals what PLAN §7 generates, and every step exists in a journey;
+//     1. e2e/steps.tsv equals what PLAN §7 generates, so do the numbers of steps and slices of the phases, and every step exists in a journey;
 //     2. every @UJ-xx.Sy tag belongs to a row, sits in a test of the row's kind, and no step
 //        has two tests; a Playwright test carries @phone exactly when its journey lists the step
 //        under "Phone", and a Playwright test that is not test.fixme calls shot('<its step>', …);
@@ -569,11 +569,33 @@ function loadResults(phone) {
 
 // ---- commands -----------------------------------------------------------------------------------
 
+// The sentence of PLAN that says how many steps and slices the phases hold, as §7 and the journeys count them; null without one.
+function phaseNumbers(rows) {
+  const old = read('docs/PLAN.md').match(/^Phases 0–2 hold .*? steps are in no phase/m)?.[0];
+  if (!old) return null;
+  const of = (first, last) => rows.filter((r) => Number(r.phase) >= first && Number(r.phase) <= last);
+  const slices = (list) => new Set(list.map((r) => r.slice)).size;
+  const [early, third, later] = [of(0, 2), of(3, 3), of(4, 11)];
+  const each = [0, 1, 2].map((p) => of(p, p).length).join(' · ');
+  const now =
+    `Phases 0–2 hold ${early.length} steps (${each}) in ${slices(early)} slices, ` +
+    `Phase 3 holds ${third.length} in ${slices(third)} slices (§6a) and ` +
+    `phases 4–11 hold ${later.length} in ${slices(later)} slices (§6b); ` +
+    `${[...stepsInJourneys()].filter((s) => !rows.some((r) => r.step === s)).length} steps are in no phase`;
+  return { old, now };
+}
+
 const { rows, milestones, currentMilestone, finished } = parsePlan();
 const command = process.argv[2];
 
 if (command === 'write') {
   writeFileSync(join(root, 'e2e', 'steps.tsv'), toTsv(rows));
+  const numbers = phaseNumbers(rows);
+  if (numbers)
+    writeFileSync(
+      join(root, 'docs', 'PLAN.md'),
+      read('docs/PLAN.md').replace(numbers.old, () => numbers.now),
+    );
   console.log(`steps: wrote e2e/steps.tsv (${rows.length} steps)`);
 } else if (command === 'check') {
   // 1. the file, the plan and the journeys agree
@@ -585,6 +607,10 @@ if (command === 'write') {
   }
   if (file && file !== toTsv(rows))
     fail('e2e/steps.tsv differs from PLAN §7; the orchestrator runs: node ci/steps.mjs write');
+  const numbers = phaseNumbers(rows);
+  if (!numbers) fail('PLAN: the sentence "Phases 0–2 hold … steps are in no phase" is missing');
+  else if (numbers.old !== numbers.now)
+    fail(`PLAN says "${numbers.old}", counted: "${numbers.now}"; the orchestrator runs: node ci/steps.mjs write`);
 
   const seen = new Set();
   for (const r of rows) {

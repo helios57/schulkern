@@ -62,7 +62,7 @@ export class StaffApi {
     const request = { idempotencyKey: crypto.randomUUID(), userId, checkedInPerson, reason };
     const answer = await this.stepUp.run(
       () => firstValueFrom(this.transport.request(this.service, this.service.methods.openStaffRecovery, request)),
-      'shell.stepUp.action.recoveryOpen',
+      'stepUp.action.recoveryOpen',
     );
     this.recovery.set(answer.recovery ?? null);
     this.form.set(null);
@@ -80,7 +80,7 @@ export class StaffApi {
     const request = { idempotencyKey: crypto.randomUUID(), recoveryId };
     const answer = await this.stepUp.run(
       () => firstValueFrom(this.transport.request(this.service, this.service.methods.approveStaffRecovery, request)),
-      'shell.stepUp.action.recovery',
+      'stepUp.action.recovery',
     );
     this.recovery.set(answer.recovery ?? null);
   }
@@ -105,7 +105,7 @@ export class StaffApi {
     const request = { ...plan, idempotencyKey: crypto.randomUUID() };
     const answer = await this.stepUp.run(
       () => firstValueFrom(this.transport.request(this.service, this.service.methods.planStaffExit, request)),
-      'shell.stepUp.action.exit',
+      'stepUp.action.exit',
     );
     if (answer.warnings.length === 0) {
       this.exit.set(answer.exit ?? null);
@@ -122,7 +122,7 @@ export class StaffApi {
     const request = { ...handover, idempotencyKey: crypto.randomUUID() };
     const answer = await this.stepUp.run(
       () => firstValueFrom(this.transport.request(this.service, this.service.methods.completeStaffHandover, request)),
-      'shell.stepUp.action.handover',
+      'stepUp.action.handover',
     );
     if (answer.warnings.length === 0) this.exit.set(answer.exit ?? null);
     return answer.warnings;
@@ -133,7 +133,7 @@ export class StaffApi {
     const request = { idempotencyKey: crypto.randomUUID(), userId, version };
     await this.stepUp.run(
       () => firstValueFrom(this.transport.request(this.service, this.service.methods.liftStaffExit, request)),
-      'shell.stepUp.action.exitLift',
+      'stepUp.action.exitLift',
     );
     this.exit.set(null);
   }

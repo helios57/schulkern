@@ -1,5 +1,6 @@
 /* The menu with a width of its own (issue 504, core/shell/menu-width.ts). app.css has the width by the longest name; this sheet has the handle at the right
-   edge, the icons alone and the names beside the icons on a narrow window. Semantic tokens only. */
+   edge, the icons alone and the names beside the icons on a narrow window. The parts that only the
+   signed-in frame has stand below it: the route of the shell loads the sheet before the frame is drawn. Semantic tokens only. */
 .sk-menu-handle,
 .sk-menu-tip {
   display: none;
@@ -94,5 +95,97 @@
   .sk-menu-handle,
   .sk-menu-tip {
     display: none;
+  }
+}
+
+/* the school's name, and under it the view of a person with several roles; the rail (700 to 1023 px) has room for the view alone */
+.sk-brand-name {
+  min-width: 0;
+}
+.sk-brand-school,
+.sk-brand-view {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sk-brand-view {
+  font-weight: 500;
+}
+@media (min-width: 700px) and (max-width: 1023.98px) {
+  .sk-brand-name:not(.sk-brand-name--view),
+  .sk-brand-school {
+    display: none;
+  }
+  .sk-brand-name--view {
+    width: 100%;
+    padding: 0 2px;
+    text-align: center;
+  }
+  .sk-brand-view {
+    white-space: normal;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* the other views in the account menu keep the indent of the chosen one */
+.sk-account-spacer {
+  width: 20px;
+  flex: none;
+}
+
+/* Outside production the Feedback button floats over the page: the page ends below it, so its last
+   action (a form's Speichern) can always scroll clear of the button. */
+.sk-main--fb {
+  padding-bottom: 136px;
+}
+
+/* The Feedback button of a test build: on every page, above the bottom navigation. */
+.sk-fb-open {
+  position: fixed;
+  right: 16px;
+  bottom: 80px;
+  z-index: 1;
+  border-color: transparent;
+  border-radius: var(--sk-r-pill);
+  background: var(--sk-accent);
+  color: var(--sk-on-accent);
+  box-shadow: var(--sk-shadow-2);
+}
+
+/* From tablet width on there is no bottom bar, and the right-hand corner is where forms put their
+   actions: the button moves down there, and on the desktop into the empty sidebar above the person. */
+@media (min-width: 700px) {
+  .sk-fb-open {
+    bottom: 16px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .sk-fb-open {
+    left: 16px;
+    right: auto;
+    bottom: 88px;
+  }
+}
+
+/* The bar of a test build at the top of every signed-in page: Testversion, Demo, Rolle wechseln. */
+.sk-testbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.sk-testbar-note {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+@media print {
+  .sk-testbar,
+  .sk-fb-open {
+    display: none !important;
   }
 }

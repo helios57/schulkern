@@ -17,7 +17,7 @@ import (
 
 // writeNextYear creates the school year after the one of now, in preparation (slice 11A.2a, UJ-07.S3), the way the school admin does: with its
 // holidays and epochs, its classes copied and the proposal for every child, with a few choices by hand and a child who enters. Nothing in it is
-// released, so the demo always shows the preparation to the office and nothing of it to anybody else. A child who changes the level gets another
+// released, so the demo shows the preparation to the office alone, but its dates, which the team has early (writeEarlyDates). A child who changes the level gets another
 // coach here, as at the partner school.
 func writeNextYear(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[string]string) error {
 	if _, err := tx.Exec(ctx, `UPDATE school_settings SET coach_on_level_change = 'OPEN'`); err != nil {
@@ -42,6 +42,9 @@ func writeNextYear(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[s
 		if _, err := catalog.Insert(ctx, tx, y.ID, e.Dates, e.DrawSeed, catalog.Override{}); err != nil {
 			return fmt.Errorf("epoch %d: %w", e.Number, err)
 		}
+	}
+	if err := writeEarlyDates(ctx, tx, now, from, y.ID, accounts); err != nil {
+		return fmt.Errorf("the early dates: %w", err)
 	}
 	office := schoolyear.Actor{UserID: accounts[Andrea.Persona], Roles: Andrea.Roles}
 	children, err := schoolyear.Students(ctx, tx, y.ID, "")

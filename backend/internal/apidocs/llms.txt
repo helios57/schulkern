@@ -314,6 +314,7 @@
 
 ### SchoolDatesService
 
+- /api/v1/schulkern.core.v1.SchoolDatesService/ChangeDateTeam  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN,DPO_AUDITOR]: Enters members of the team as there on a date, or takes them off (*Vom Team dabei*).
 - /api/v1/schulkern.core.v1.SchoolDatesService/CopySchoolDates  [roles SCHOOL_ADMIN]: Copies one date or every date of a school year into the next one, 52 weeks later on the same weekday, as drafts.
 - /api/v1/schulkern.core.v1.SchoolDatesService/GetDateLetter  [roles SECRETARY,SCHOOL_ADMIN]: Reads the letter with the dates as a family gets it, or for a site and a level: the text of the school year and the released dates for the parents.
 - /api/v1/schulkern.core.v1.SchoolDatesService/GetStaffPlaces  [roles SECRETARY,SCHOOL_ADMIN]: Reads where a member of the staff works.
@@ -386,6 +387,16 @@
 - /api/v1/schulkern.core.v1.VisitService/ListVisits  [read only; roles TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: The visits of today and later, by day, with what the form offers.
 - /api/v1/schulkern.core.v1.VisitService/SaveVisit  [roles TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: Enters a visit (empty visit_id) or changes one.
 - /api/v1/schulkern.core.v1.VisitService/SaveVisitSettings  [roles SCHOOL_ADMIN]: Saves the kinds of visits and the time of the reminder; one audit row, nobody is told.
+
+### YearPartService
+
+- /api/v1/schulkern.core.v1.YearPartService/AddYearPartFeedback  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN,DPO_AUDITOR]: Writes back about an entry or the whole part; only the school admins read it, and they get a notice.
+- /api/v1/schulkern.core.v1.YearPartService/ConfirmYearPart  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN,DPO_AUDITOR]: Confirms the part as the caller has it on the page.
+- /api/v1/schulkern.core.v1.YearPartService/GetYearPart  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN,DPO_AUDITOR]: Reads a part of a school year: for a school admin the audience, the changes the team has not been told of, who has confirmed and what came back; for whoever has the part what she still owes and what she wrote.
+- /api/v1/schulkern.core.v1.YearPartService/SaveYearPart  [roles SCHOOL_ADMIN]: Releases a part for an audience, or changes the audience or the deadline.
+- /api/v1/schulkern.core.v1.YearPartService/SendYearPartNews  [roles SCHOOL_ADMIN]: Tells whoever has the part what is another one since she was told last, each what she may see, in the words of the school admin; from now on the changed entries are to be confirmed again.
+- /api/v1/schulkern.core.v1.YearPartService/SettleYearPartFeedback  [roles SCHOOL_ADMIN]: Marks what came back as settled, or opens it again; for a school admin.
+- /api/v1/schulkern.core.v1.YearPartService/WithdrawYearPart  [roles SCHOOL_ADMIN]: Takes a part back: its confirmations and what came back are deleted, and whoever had it gets a notice.
 
 ### CatalogImportService
 

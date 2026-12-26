@@ -5,6 +5,7 @@ import { I18n } from '../i18n/i18n';
 import { PageOwner } from '../page-owner';
 import { School } from '../school';
 import { Kept, SessionEnd } from '../session-end';
+import { LossSheet } from '../shell/loss.sheet';
 import { authDictionary } from './auth.i18n';
 import { AuthService } from './auth.service';
 import { LoginPage } from './login.page';
@@ -12,7 +13,7 @@ import { LoginPage } from './login.page';
 describe('LoginPage', () => {
   async function render(state?: object, kept?: Kept) {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
-    if (kept) TestBed.inject(SessionEnd).keep(kept);
+    if (kept) TestBed.inject(SessionEnd).keep(kept, LossSheet);
     if (state) TestBed.inject(Location).go('/login', '', state);
     const i18n = TestBed.inject(I18n);
     await i18n.use('de-CH');

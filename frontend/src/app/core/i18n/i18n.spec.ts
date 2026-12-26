@@ -71,7 +71,9 @@ describe('I18n', () => {
     expect(i18n.t('modules.kind.studyTime')).toBe('Atelierzeit');
     i18n.setRoleNames([]);
     expect(i18n.t('modules.kind.studyTime')).toBe('Atelierzeit');
+    expect(i18n.t('people.trail.kind.studyTime')).toBe('Atelierzeit');
     i18n.setStudyTimeName('');
+    expect(i18n.t('people.trail.kind.studyTime')).toBe('people.trail.kind.studyTime');
     expect(i18n.t('modules.kind.studyTime')).toBe(builtin);
   });
 
@@ -156,7 +158,7 @@ describe('I18n', () => {
   it('ships a shell dictionary for every locale', async () => {
     for (const locale of LOCALES) {
       const dictionary = await shellDictionary(locale);
-      expect(dictionary['start.title']).toContain('{name}');
+      expect(dictionary['account.label']).toContain('{name}');
       expect(dictionary['account.signout']).toBeTruthy();
     }
   });

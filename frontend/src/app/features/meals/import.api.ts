@@ -32,7 +32,7 @@ export class MealImportApi {
   async apply(runId: string, csv: Uint8Array): Promise<MealImportRun> {
     const send = () =>
       firstValueFrom(this.transport.request(this.service, this.service.methods.applyMealImport, { runId, csv }));
-    return (await this.stepUp.run(send, 'shell.stepUp.action.roster')).run!;
+    return (await this.stepUp.run(send, 'stepUp.action.roster')).run!;
   }
 }
 

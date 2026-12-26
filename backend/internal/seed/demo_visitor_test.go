@@ -30,6 +30,8 @@ var visitorSettings = [][2]string{
 	{"school_date_years", `UPDATE school_date_years SET letter_text = 'Text der Besucher', dates_released = true`},
 	{"school_date_imports", `INSERT INTO school_date_imports (academic_year_id, entry, date_id, title, first_day, last_day) SELECT academic_year_id, 'x', uuidv7(), 'x', '2026-11-02', '2026-11-02' FROM academic_years`},
 	{"school_date_places", `DELETE FROM school_date_places`},
+	{"year_parts", `UPDATE year_parts SET audience = 'PERSONS', deadline = NULL, reminded = true, round = 5`},
+	{"year_part_places", `INSERT INTO year_part_places (academic_year_id, part, site_id) SELECT academic_year_id, part, site_id FROM year_parts, sites`},
 	{"staff_places", `DELETE FROM staff_places`},
 	{"date_letter_receipts", `DELETE FROM date_letter_receipts`},
 	{"sites", `INSERT INTO sites (name) VALUES ('Neuer Standort')`},

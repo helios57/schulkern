@@ -59,6 +59,13 @@ func TestExit_theAccessEndsThoughTheHandoverFails(t *testing.T) {
 	held := f.count(t, coachees, lukas)
 	// Where he works goes with his roles, also when the handover fails: he holds no level back, and hired again he starts with nothing entered.
 	f.exec(t, `INSERT INTO staff_places (user_id, level_id) SELECT $1::uuid, level_id FROM school_levels`, lukas)
+	// So does that he was chosen to read the next year early and that he is there on a date to come; a date that is over keeps him.
+	f.exec(t, `INSERT INTO school_dates (kind_id, title, first_day, last_day, academic_year_id) SELECT (SELECT kind_id FROM date_kinds WHERE name = 'Elternabend'), x.title, x.day, x.day, academic_year_id
+		FROM academic_years, (VALUES ('Lichterfest', date '2027-01-05'), ('Elternabend', date '2027-06-04')) x (title, day)`)
+	f.exec(t, `INSERT INTO school_holidays (academic_year_id, name, first_day, last_day) SELECT academic_year_id, 'Brücke', '2027-05-07', '2027-05-07' FROM academic_years`)
+	f.exec(t, `INSERT INTO school_date_team (date_id, user_id) SELECT date_id, $1::uuid FROM school_dates UNION ALL SELECT holiday_id, $1::uuid FROM school_holidays WHERE name = 'Brücke'`, lukas)
+	f.exec(t, `INSERT INTO year_parts (academic_year_id, part, audience) SELECT academic_year_id, 'DATES', 'PERSONS' FROM academic_years`)
+	f.exec(t, `INSERT INTO year_part_people (academic_year_id, part, user_id) SELECT academic_year_id, 'DATES', $1::uuid FROM academic_years`, lukas)
 	if _, _, err := f.plan(karin, 1, &corev1.PlanStaffExitRequest{UserId: lukas, SuccessorUserId: petra}); err != nil {
 		t.Fatal(err)
 	}
@@ -70,6 +77,12 @@ func TestExit_theAccessEndsThoughTheHandoverFails(t *testing.T) {
 	}
 	if n := f.count(t, `SELECT count(*) FROM staff_places`); n != 0 {
 		t.Errorf("he still works at %d places", n)
+	}
+	if n := f.count(t, `SELECT count(*) FROM year_part_people`); n != 0 {
+		t.Error("he is still chosen to read the next year early")
+	}
+	if all, past := f.count(t, `SELECT count(*) FROM school_date_team`), f.count(t, `SELECT count(*) FROM school_date_team JOIN school_dates USING (date_id) WHERE title = 'Lichterfest'`); all != 1 || past != 1 {
+		t.Errorf("he is there on %d dates, %d of them over", all, past)
 	}
 	if _, _, err := f.auth.Refresh(context.Background(), tokens.Refresh); err == nil || !slices.Contains(f.ended, lukasID.SessionID) {
 		t.Fatal("his session goes on")

@@ -344,7 +344,9 @@ type SchoolDate struct {
 	Outdated bool `protobuf:"varint,19,opt,name=outdated,proto3" json:"outdated,omitempty"`
 	// The draft came with others, by a copy or from a file, and the dates of the year were not released together yet: its release tells nobody. The server
 	// sets it.
-	Together      bool `protobuf:"varint,20,opt,name=together,proto3" json:"together,omitempty"`
+	Together bool `protobuf:"varint,20,opt,name=together,proto3" json:"together,omitempty"`
+	// Who of the team is there, by name; for the staff alone, never in the view of a guardian or a student. The server sets it.
+	Team          []*DateTeamMember `protobuf:"bytes,21,rep,name=team,proto3" json:"team,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -519,6 +521,132 @@ func (x *SchoolDate) GetTogether() bool {
 	return false
 }
 
+func (x *SchoolDate) GetTeam() []*DateTeamMember {
+	if x != nil {
+		return x.Team
+	}
+	return nil
+}
+
+// A member of the team who is there on a date.
+type DateTeamMember struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the account.
+	UserId string `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// First and last name.
+	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DateTeamMember) Reset() {
+	*x = DateTeamMember{}
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DateTeamMember) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DateTeamMember) ProtoMessage() {}
+
+func (x *DateTeamMember) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DateTeamMember.ProtoReflect.Descriptor instead.
+func (*DateTeamMember) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *DateTeamMember) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *DateTeamMember) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+// A member of today's staff, for the office to choose from.
+type DateStaff struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the account.
+	UserId string `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// First and last name.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// Where she works; none means everywhere.
+	Places        []*SchoolPlace `protobuf:"bytes,3,rep,name=places,proto3" json:"places,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DateStaff) Reset() {
+	*x = DateStaff{}
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DateStaff) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DateStaff) ProtoMessage() {}
+
+func (x *DateStaff) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DateStaff.ProtoReflect.Descriptor instead.
+func (*DateStaff) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *DateStaff) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *DateStaff) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *DateStaff) GetPlaces() []*SchoolPlace {
+	if x != nil {
+		return x.Places
+	}
+	return nil
+}
+
 // A school year.
 type DatesYear struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -532,7 +660,7 @@ type DatesYear struct {
 	FirstDay *v1.LocalDate `protobuf:"bytes,4,opt,name=first_day,json=firstDay,proto3" json:"first_day,omitempty"`
 	// The last school day.
 	LastDay *v1.LocalDate `protobuf:"bytes,5,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
-	// It is not released yet: only the office finds it, and nobody hears of its dates.
+	// It is not released yet: the office finds it, and whoever of the team has its dates early (YearPartService); nobody else hears of them.
 	InPreparation bool `protobuf:"varint,6,opt,name=in_preparation,json=inPreparation,proto3" json:"in_preparation,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -540,7 +668,7 @@ type DatesYear struct {
 
 func (x *DatesYear) Reset() {
 	*x = DatesYear{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[4]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -552,7 +680,7 @@ func (x *DatesYear) String() string {
 func (*DatesYear) ProtoMessage() {}
 
 func (x *DatesYear) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[4]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -565,7 +693,7 @@ func (x *DatesYear) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DatesYear.ProtoReflect.Descriptor instead.
 func (*DatesYear) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{4}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *DatesYear) GetId() string {
@@ -623,7 +751,7 @@ type ListSchoolDatesRequest struct {
 
 func (x *ListSchoolDatesRequest) Reset() {
 	*x = ListSchoolDatesRequest{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[5]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -635,7 +763,7 @@ func (x *ListSchoolDatesRequest) String() string {
 func (*ListSchoolDatesRequest) ProtoMessage() {}
 
 func (x *ListSchoolDatesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[5]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -648,7 +776,7 @@ func (x *ListSchoolDatesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSchoolDatesRequest.ProtoReflect.Descriptor instead.
 func (*ListSchoolDatesRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{5}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ListSchoolDatesRequest) GetYearId() string {
@@ -685,14 +813,16 @@ type ListSchoolDatesResponse struct {
 	// A new date tells everyone it is for: the dates of the year are released, or the year has begun.
 	NewTells bool `protobuf:"varint,8,opt,name=new_tells,json=newTells,proto3" json:"new_tells,omitempty"`
 	// A draft that is released tells everyone it is for: the common release is over.
-	ReleaseTells  bool `protobuf:"varint,9,opt,name=release_tells,json=releaseTells,proto3" json:"release_tells,omitempty"`
+	ReleaseTells bool `protobuf:"varint,9,opt,name=release_tells,json=releaseTells,proto3" json:"release_tells,omitempty"`
+	// Today's staff by name, for the office; empty for everybody else.
+	Staff         []*DateStaff `protobuf:"bytes,10,rep,name=staff,proto3" json:"staff,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListSchoolDatesResponse) Reset() {
 	*x = ListSchoolDatesResponse{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[6]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -704,7 +834,7 @@ func (x *ListSchoolDatesResponse) String() string {
 func (*ListSchoolDatesResponse) ProtoMessage() {}
 
 func (x *ListSchoolDatesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[6]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -717,7 +847,7 @@ func (x *ListSchoolDatesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSchoolDatesResponse.ProtoReflect.Descriptor instead.
 func (*ListSchoolDatesResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{6}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ListSchoolDatesResponse) GetYears() []*DatesYear {
@@ -783,6 +913,150 @@ func (x *ListSchoolDatesResponse) GetReleaseTells() bool {
 	return false
 }
 
+func (x *ListSchoolDatesResponse) GetStaff() []*DateStaff {
+	if x != nil {
+		return x.Staff
+	}
+	return nil
+}
+
+// Asks to enter members of the team on a date or to take them off.
+type ChangeDateTeamRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID per click: a repeated click or a retry changes once.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The ID of the date.
+	DateId string `protobuf:"bytes,2,opt,name=date_id,json=dateId,proto3" json:"date_id,omitempty"`
+	// Who is there from now on; whoever is entered already stays, and whoever is not of today's staff is left out (left_out_user_ids).
+	AddUserIds []string `protobuf:"bytes,3,rep,name=add_user_ids,json=addUserIds,proto3" json:"add_user_ids,omitempty"`
+	// Who is not there any more; whoever is not entered is left out.
+	RemoveUserIds []string `protobuf:"bytes,4,rep,name=remove_user_ids,json=removeUserIds,proto3" json:"remove_user_ids,omitempty"`
+	// The capacity the caller asks in (AGENTS.md §5 Transport); unset: every one she has.
+	View          *Role `protobuf:"varint,5,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChangeDateTeamRequest) Reset() {
+	*x = ChangeDateTeamRequest{}
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangeDateTeamRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangeDateTeamRequest) ProtoMessage() {}
+
+func (x *ChangeDateTeamRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangeDateTeamRequest.ProtoReflect.Descriptor instead.
+func (*ChangeDateTeamRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ChangeDateTeamRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *ChangeDateTeamRequest) GetDateId() string {
+	if x != nil {
+		return x.DateId
+	}
+	return ""
+}
+
+func (x *ChangeDateTeamRequest) GetAddUserIds() []string {
+	if x != nil {
+		return x.AddUserIds
+	}
+	return nil
+}
+
+func (x *ChangeDateTeamRequest) GetRemoveUserIds() []string {
+	if x != nil {
+		return x.RemoveUserIds
+	}
+	return nil
+}
+
+func (x *ChangeDateTeamRequest) GetView() Role {
+	if x != nil && x.View != nil {
+		return *x.View
+	}
+	return Role_ROLE_UNSPECIFIED
+}
+
+// The answer to a change of who is there.
+type ChangeDateTeamResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// How many people got a notice.
+	Told int32 `protobuf:"varint,1,opt,name=told,proto3" json:"told,omitempty"`
+	// Who was to be entered and was left out, because she is not of the staff any more.
+	LeftOutUserIds []string `protobuf:"bytes,2,rep,name=left_out_user_ids,json=leftOutUserIds,proto3" json:"left_out_user_ids,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ChangeDateTeamResponse) Reset() {
+	*x = ChangeDateTeamResponse{}
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangeDateTeamResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangeDateTeamResponse) ProtoMessage() {}
+
+func (x *ChangeDateTeamResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangeDateTeamResponse.ProtoReflect.Descriptor instead.
+func (*ChangeDateTeamResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *ChangeDateTeamResponse) GetTold() int32 {
+	if x != nil {
+		return x.Told
+	}
+	return 0
+}
+
+func (x *ChangeDateTeamResponse) GetLeftOutUserIds() []string {
+	if x != nil {
+		return x.LeftOutUserIds
+	}
+	return nil
+}
+
 // Asks to add or change a date.
 type SaveSchoolDateRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -800,7 +1074,7 @@ type SaveSchoolDateRequest struct {
 
 func (x *SaveSchoolDateRequest) Reset() {
 	*x = SaveSchoolDateRequest{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[7]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -812,7 +1086,7 @@ func (x *SaveSchoolDateRequest) String() string {
 func (*SaveSchoolDateRequest) ProtoMessage() {}
 
 func (x *SaveSchoolDateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[7]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -825,7 +1099,7 @@ func (x *SaveSchoolDateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveSchoolDateRequest.ProtoReflect.Descriptor instead.
 func (*SaveSchoolDateRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{7}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *SaveSchoolDateRequest) GetIdempotencyKey() string {
@@ -869,7 +1143,7 @@ type SaveSchoolDateResponse struct {
 
 func (x *SaveSchoolDateResponse) Reset() {
 	*x = SaveSchoolDateResponse{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[8]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -881,7 +1155,7 @@ func (x *SaveSchoolDateResponse) String() string {
 func (*SaveSchoolDateResponse) ProtoMessage() {}
 
 func (x *SaveSchoolDateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[8]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -894,7 +1168,7 @@ func (x *SaveSchoolDateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveSchoolDateResponse.ProtoReflect.Descriptor instead.
 func (*SaveSchoolDateResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{8}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *SaveSchoolDateResponse) GetId() string {
@@ -926,7 +1200,7 @@ type RemoveSchoolDateRequest struct {
 
 func (x *RemoveSchoolDateRequest) Reset() {
 	*x = RemoveSchoolDateRequest{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[9]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -938,7 +1212,7 @@ func (x *RemoveSchoolDateRequest) String() string {
 func (*RemoveSchoolDateRequest) ProtoMessage() {}
 
 func (x *RemoveSchoolDateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[9]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -951,7 +1225,7 @@ func (x *RemoveSchoolDateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveSchoolDateRequest.ProtoReflect.Descriptor instead.
 func (*RemoveSchoolDateRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{9}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *RemoveSchoolDateRequest) GetIdempotencyKey() string {
@@ -986,7 +1260,7 @@ type RemoveSchoolDateResponse struct {
 
 func (x *RemoveSchoolDateResponse) Reset() {
 	*x = RemoveSchoolDateResponse{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[10]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -998,7 +1272,7 @@ func (x *RemoveSchoolDateResponse) String() string {
 func (*RemoveSchoolDateResponse) ProtoMessage() {}
 
 func (x *RemoveSchoolDateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[10]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1011,7 +1285,7 @@ func (x *RemoveSchoolDateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveSchoolDateResponse.ProtoReflect.Descriptor instead.
 func (*RemoveSchoolDateResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{10}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *RemoveSchoolDateResponse) GetTold() int32 {
@@ -1036,7 +1310,7 @@ type CopySchoolDatesRequest struct {
 
 func (x *CopySchoolDatesRequest) Reset() {
 	*x = CopySchoolDatesRequest{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[11]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1048,7 +1322,7 @@ func (x *CopySchoolDatesRequest) String() string {
 func (*CopySchoolDatesRequest) ProtoMessage() {}
 
 func (x *CopySchoolDatesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[11]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1061,7 +1335,7 @@ func (x *CopySchoolDatesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CopySchoolDatesRequest.ProtoReflect.Descriptor instead.
 func (*CopySchoolDatesRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{11}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *CopySchoolDatesRequest) GetIdempotencyKey() string {
@@ -1100,7 +1374,7 @@ type CopySchoolDatesResponse struct {
 
 func (x *CopySchoolDatesResponse) Reset() {
 	*x = CopySchoolDatesResponse{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[12]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1112,7 +1386,7 @@ func (x *CopySchoolDatesResponse) String() string {
 func (*CopySchoolDatesResponse) ProtoMessage() {}
 
 func (x *CopySchoolDatesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[12]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1125,7 +1399,7 @@ func (x *CopySchoolDatesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CopySchoolDatesResponse.ProtoReflect.Descriptor instead.
 func (*CopySchoolDatesResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{12}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *CopySchoolDatesResponse) GetCopied() int32 {
@@ -1166,7 +1440,7 @@ type ReleaseSchoolDatesRequest struct {
 
 func (x *ReleaseSchoolDatesRequest) Reset() {
 	*x = ReleaseSchoolDatesRequest{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[13]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1178,7 +1452,7 @@ func (x *ReleaseSchoolDatesRequest) String() string {
 func (*ReleaseSchoolDatesRequest) ProtoMessage() {}
 
 func (x *ReleaseSchoolDatesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[13]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1191,7 +1465,7 @@ func (x *ReleaseSchoolDatesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseSchoolDatesRequest.ProtoReflect.Descriptor instead.
 func (*ReleaseSchoolDatesRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{13}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ReleaseSchoolDatesRequest) GetIdempotencyKey() string {
@@ -1235,7 +1509,7 @@ type ReleaseSchoolDatesResponse struct {
 
 func (x *ReleaseSchoolDatesResponse) Reset() {
 	*x = ReleaseSchoolDatesResponse{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[14]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1247,7 +1521,7 @@ func (x *ReleaseSchoolDatesResponse) String() string {
 func (*ReleaseSchoolDatesResponse) ProtoMessage() {}
 
 func (x *ReleaseSchoolDatesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[14]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1260,7 +1534,7 @@ func (x *ReleaseSchoolDatesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseSchoolDatesResponse.ProtoReflect.Descriptor instead.
 func (*ReleaseSchoolDatesResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{14}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ReleaseSchoolDatesResponse) GetReleased() int32 {
@@ -1290,7 +1564,7 @@ type PreviewHolidayFileRequest struct {
 
 func (x *PreviewHolidayFileRequest) Reset() {
 	*x = PreviewHolidayFileRequest{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[15]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1302,7 +1576,7 @@ func (x *PreviewHolidayFileRequest) String() string {
 func (*PreviewHolidayFileRequest) ProtoMessage() {}
 
 func (x *PreviewHolidayFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[15]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1315,7 +1589,7 @@ func (x *PreviewHolidayFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewHolidayFileRequest.ProtoReflect.Descriptor instead.
 func (*PreviewHolidayFileRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{15}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *PreviewHolidayFileRequest) GetYearId() string {
@@ -1359,7 +1633,7 @@ type HolidayFileEntry struct {
 
 func (x *HolidayFileEntry) Reset() {
 	*x = HolidayFileEntry{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[16]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1371,7 +1645,7 @@ func (x *HolidayFileEntry) String() string {
 func (*HolidayFileEntry) ProtoMessage() {}
 
 func (x *HolidayFileEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[16]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1384,7 +1658,7 @@ func (x *HolidayFileEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HolidayFileEntry.ProtoReflect.Descriptor instead.
 func (*HolidayFileEntry) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{16}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *HolidayFileEntry) GetKey() string {
@@ -1465,7 +1739,7 @@ type PreviewHolidayFileResponse struct {
 
 func (x *PreviewHolidayFileResponse) Reset() {
 	*x = PreviewHolidayFileResponse{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[17]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1477,7 +1751,7 @@ func (x *PreviewHolidayFileResponse) String() string {
 func (*PreviewHolidayFileResponse) ProtoMessage() {}
 
 func (x *PreviewHolidayFileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[17]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1490,7 +1764,7 @@ func (x *PreviewHolidayFileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewHolidayFileResponse.ProtoReflect.Descriptor instead.
 func (*PreviewHolidayFileResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{17}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *PreviewHolidayFileResponse) GetEntries() []*HolidayFileEntry {
@@ -1529,7 +1803,7 @@ type HolidayFileChoice struct {
 
 func (x *HolidayFileChoice) Reset() {
 	*x = HolidayFileChoice{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[18]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1541,7 +1815,7 @@ func (x *HolidayFileChoice) String() string {
 func (*HolidayFileChoice) ProtoMessage() {}
 
 func (x *HolidayFileChoice) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[18]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1554,7 +1828,7 @@ func (x *HolidayFileChoice) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HolidayFileChoice.ProtoReflect.Descriptor instead.
 func (*HolidayFileChoice) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{18}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *HolidayFileChoice) GetKey() string {
@@ -1595,7 +1869,7 @@ type ImportHolidayFileRequest struct {
 
 func (x *ImportHolidayFileRequest) Reset() {
 	*x = ImportHolidayFileRequest{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[19]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1607,7 +1881,7 @@ func (x *ImportHolidayFileRequest) String() string {
 func (*ImportHolidayFileRequest) ProtoMessage() {}
 
 func (x *ImportHolidayFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[19]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1620,7 +1894,7 @@ func (x *ImportHolidayFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ImportHolidayFileRequest.ProtoReflect.Descriptor instead.
 func (*ImportHolidayFileRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{19}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ImportHolidayFileRequest) GetIdempotencyKey() string {
@@ -1664,7 +1938,7 @@ type ImportHolidayFileResponse struct {
 
 func (x *ImportHolidayFileResponse) Reset() {
 	*x = ImportHolidayFileResponse{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[20]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1676,7 +1950,7 @@ func (x *ImportHolidayFileResponse) String() string {
 func (*ImportHolidayFileResponse) ProtoMessage() {}
 
 func (x *ImportHolidayFileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[20]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1689,7 +1963,7 @@ func (x *ImportHolidayFileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ImportHolidayFileResponse.ProtoReflect.Descriptor instead.
 func (*ImportHolidayFileResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{20}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ImportHolidayFileResponse) GetAdded() int32 {
@@ -1719,7 +1993,7 @@ type SaveDateKindRequest struct {
 
 func (x *SaveDateKindRequest) Reset() {
 	*x = SaveDateKindRequest{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[21]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1731,7 +2005,7 @@ func (x *SaveDateKindRequest) String() string {
 func (*SaveDateKindRequest) ProtoMessage() {}
 
 func (x *SaveDateKindRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[21]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1744,7 +2018,7 @@ func (x *SaveDateKindRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveDateKindRequest.ProtoReflect.Descriptor instead.
 func (*SaveDateKindRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{21}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *SaveDateKindRequest) GetIdempotencyKey() string {
@@ -1772,7 +2046,7 @@ type SaveDateKindResponse struct {
 
 func (x *SaveDateKindResponse) Reset() {
 	*x = SaveDateKindResponse{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[22]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1784,7 +2058,7 @@ func (x *SaveDateKindResponse) String() string {
 func (*SaveDateKindResponse) ProtoMessage() {}
 
 func (x *SaveDateKindResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[22]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1797,7 +2071,7 @@ func (x *SaveDateKindResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveDateKindResponse.ProtoReflect.Descriptor instead.
 func (*SaveDateKindResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{22}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *SaveDateKindResponse) GetId() string {
@@ -1820,7 +2094,7 @@ type RemoveDateKindRequest struct {
 
 func (x *RemoveDateKindRequest) Reset() {
 	*x = RemoveDateKindRequest{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[23]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1832,7 +2106,7 @@ func (x *RemoveDateKindRequest) String() string {
 func (*RemoveDateKindRequest) ProtoMessage() {}
 
 func (x *RemoveDateKindRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[23]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1845,7 +2119,7 @@ func (x *RemoveDateKindRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveDateKindRequest.ProtoReflect.Descriptor instead.
 func (*RemoveDateKindRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{23}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *RemoveDateKindRequest) GetIdempotencyKey() string {
@@ -1873,7 +2147,7 @@ type RemoveDateKindResponse struct {
 
 func (x *RemoveDateKindResponse) Reset() {
 	*x = RemoveDateKindResponse{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[24]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1885,7 +2159,7 @@ func (x *RemoveDateKindResponse) String() string {
 func (*RemoveDateKindResponse) ProtoMessage() {}
 
 func (x *RemoveDateKindResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[24]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1898,7 +2172,7 @@ func (x *RemoveDateKindResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveDateKindResponse.ProtoReflect.Descriptor instead.
 func (*RemoveDateKindResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{24}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *RemoveDateKindResponse) GetKept() int32 {
@@ -1919,7 +2193,7 @@ type GetStaffPlacesRequest struct {
 
 func (x *GetStaffPlacesRequest) Reset() {
 	*x = GetStaffPlacesRequest{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[25]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1931,7 +2205,7 @@ func (x *GetStaffPlacesRequest) String() string {
 func (*GetStaffPlacesRequest) ProtoMessage() {}
 
 func (x *GetStaffPlacesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[25]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1944,7 +2218,7 @@ func (x *GetStaffPlacesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetStaffPlacesRequest.ProtoReflect.Descriptor instead.
 func (*GetStaffPlacesRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{25}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *GetStaffPlacesRequest) GetUserId() string {
@@ -1969,7 +2243,7 @@ type GetStaffPlacesResponse struct {
 
 func (x *GetStaffPlacesResponse) Reset() {
 	*x = GetStaffPlacesResponse{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[26]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1981,7 +2255,7 @@ func (x *GetStaffPlacesResponse) String() string {
 func (*GetStaffPlacesResponse) ProtoMessage() {}
 
 func (x *GetStaffPlacesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[26]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1994,7 +2268,7 @@ func (x *GetStaffPlacesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetStaffPlacesResponse.ProtoReflect.Descriptor instead.
 func (*GetStaffPlacesResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{26}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *GetStaffPlacesResponse) GetPlaces() []*SchoolPlace {
@@ -2035,7 +2309,7 @@ type SaveStaffPlacesRequest struct {
 
 func (x *SaveStaffPlacesRequest) Reset() {
 	*x = SaveStaffPlacesRequest{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[27]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2047,7 +2321,7 @@ func (x *SaveStaffPlacesRequest) String() string {
 func (*SaveStaffPlacesRequest) ProtoMessage() {}
 
 func (x *SaveStaffPlacesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[27]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2060,7 +2334,7 @@ func (x *SaveStaffPlacesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveStaffPlacesRequest.ProtoReflect.Descriptor instead.
 func (*SaveStaffPlacesRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{27}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *SaveStaffPlacesRequest) GetIdempotencyKey() string {
@@ -2100,7 +2374,7 @@ type SaveStaffPlacesResponse struct {
 
 func (x *SaveStaffPlacesResponse) Reset() {
 	*x = SaveStaffPlacesResponse{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[28]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2112,7 +2386,7 @@ func (x *SaveStaffPlacesResponse) String() string {
 func (*SaveStaffPlacesResponse) ProtoMessage() {}
 
 func (x *SaveStaffPlacesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[28]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2125,7 +2399,7 @@ func (x *SaveStaffPlacesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveStaffPlacesResponse.ProtoReflect.Descriptor instead.
 func (*SaveStaffPlacesResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{28}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{32}
 }
 
 // Asks for the families of a school year.
@@ -2139,7 +2413,7 @@ type ListDateLettersRequest struct {
 
 func (x *ListDateLettersRequest) Reset() {
 	*x = ListDateLettersRequest{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[29]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2151,7 +2425,7 @@ func (x *ListDateLettersRequest) String() string {
 func (*ListDateLettersRequest) ProtoMessage() {}
 
 func (x *ListDateLettersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[29]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2164,7 +2438,7 @@ func (x *ListDateLettersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDateLettersRequest.ProtoReflect.Descriptor instead.
 func (*ListDateLettersRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{29}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ListDateLettersRequest) GetYearId() string {
@@ -2189,7 +2463,7 @@ type ListDateLettersResponse struct {
 
 func (x *ListDateLettersResponse) Reset() {
 	*x = ListDateLettersResponse{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[30]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2201,7 +2475,7 @@ func (x *ListDateLettersResponse) String() string {
 func (*ListDateLettersResponse) ProtoMessage() {}
 
 func (x *ListDateLettersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[30]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2214,7 +2488,7 @@ func (x *ListDateLettersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDateLettersResponse.ProtoReflect.Descriptor instead.
 func (*ListDateLettersResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{30}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ListDateLettersResponse) GetYears() []*DatesYear {
@@ -2255,7 +2529,7 @@ type LetterFamily struct {
 
 func (x *LetterFamily) Reset() {
 	*x = LetterFamily{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[31]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2267,7 +2541,7 @@ func (x *LetterFamily) String() string {
 func (*LetterFamily) ProtoMessage() {}
 
 func (x *LetterFamily) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[31]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2280,7 +2554,7 @@ func (x *LetterFamily) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LetterFamily.ProtoReflect.Descriptor instead.
 func (*LetterFamily) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{31}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *LetterFamily) GetChildren() []*LetterChild {
@@ -2328,7 +2602,7 @@ type LetterChild struct {
 
 func (x *LetterChild) Reset() {
 	*x = LetterChild{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[32]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2340,7 +2614,7 @@ func (x *LetterChild) String() string {
 func (*LetterChild) ProtoMessage() {}
 
 func (x *LetterChild) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[32]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2353,7 +2627,7 @@ func (x *LetterChild) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LetterChild.ProtoReflect.Descriptor instead.
 func (*LetterChild) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{32}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *LetterChild) GetId() string {
@@ -2403,7 +2677,7 @@ type SetDateLetterRequest struct {
 
 func (x *SetDateLetterRequest) Reset() {
 	*x = SetDateLetterRequest{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[33]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2415,7 +2689,7 @@ func (x *SetDateLetterRequest) String() string {
 func (*SetDateLetterRequest) ProtoMessage() {}
 
 func (x *SetDateLetterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[33]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2428,7 +2702,7 @@ func (x *SetDateLetterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetDateLetterRequest.ProtoReflect.Descriptor instead.
 func (*SetDateLetterRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{33}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *SetDateLetterRequest) GetIdempotencyKey() string {
@@ -2475,7 +2749,7 @@ type SetDateLetterResponse struct {
 
 func (x *SetDateLetterResponse) Reset() {
 	*x = SetDateLetterResponse{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[34]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2487,7 +2761,7 @@ func (x *SetDateLetterResponse) String() string {
 func (*SetDateLetterResponse) ProtoMessage() {}
 
 func (x *SetDateLetterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[34]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2500,7 +2774,7 @@ func (x *SetDateLetterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetDateLetterResponse.ProtoReflect.Descriptor instead.
 func (*SetDateLetterResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{34}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{38}
 }
 
 // Asks for the letter of a family or of a site and a level.
@@ -2522,7 +2796,7 @@ type GetDateLetterRequest struct {
 
 func (x *GetDateLetterRequest) Reset() {
 	*x = GetDateLetterRequest{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[35]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2534,7 +2808,7 @@ func (x *GetDateLetterRequest) String() string {
 func (*GetDateLetterRequest) ProtoMessage() {}
 
 func (x *GetDateLetterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[35]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2547,7 +2821,7 @@ func (x *GetDateLetterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDateLetterRequest.ProtoReflect.Descriptor instead.
 func (*GetDateLetterRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{35}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *GetDateLetterRequest) GetYearId() string {
@@ -2614,7 +2888,7 @@ type GetDateLetterResponse struct {
 
 func (x *GetDateLetterResponse) Reset() {
 	*x = GetDateLetterResponse{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[36]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2626,7 +2900,7 @@ func (x *GetDateLetterResponse) String() string {
 func (*GetDateLetterResponse) ProtoMessage() {}
 
 func (x *GetDateLetterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[36]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2639,7 +2913,7 @@ func (x *GetDateLetterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDateLetterResponse.ProtoReflect.Descriptor instead.
 func (*GetDateLetterResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{36}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *GetDateLetterResponse) GetYears() []*DatesYear {
@@ -2723,7 +2997,7 @@ type ExportDateLetterPdfRequest struct {
 
 func (x *ExportDateLetterPdfRequest) Reset() {
 	*x = ExportDateLetterPdfRequest{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[37]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2735,7 +3009,7 @@ func (x *ExportDateLetterPdfRequest) String() string {
 func (*ExportDateLetterPdfRequest) ProtoMessage() {}
 
 func (x *ExportDateLetterPdfRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[37]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2748,7 +3022,7 @@ func (x *ExportDateLetterPdfRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExportDateLetterPdfRequest.ProtoReflect.Descriptor instead.
 func (*ExportDateLetterPdfRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{37}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ExportDateLetterPdfRequest) GetLetter() *GetDateLetterRequest {
@@ -2769,7 +3043,7 @@ type ExportDateLetterPdfResponse struct {
 
 func (x *ExportDateLetterPdfResponse) Reset() {
 	*x = ExportDateLetterPdfResponse{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[38]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2781,7 +3055,7 @@ func (x *ExportDateLetterPdfResponse) String() string {
 func (*ExportDateLetterPdfResponse) ProtoMessage() {}
 
 func (x *ExportDateLetterPdfResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[38]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2794,7 +3068,7 @@ func (x *ExportDateLetterPdfResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExportDateLetterPdfResponse.ProtoReflect.Descriptor instead.
 func (*ExportDateLetterPdfResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{38}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *ExportDateLetterPdfResponse) GetFile() *ListFile {
@@ -2821,7 +3095,7 @@ type SaveDateLetterTextRequest struct {
 
 func (x *SaveDateLetterTextRequest) Reset() {
 	*x = SaveDateLetterTextRequest{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[39]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2833,7 +3107,7 @@ func (x *SaveDateLetterTextRequest) String() string {
 func (*SaveDateLetterTextRequest) ProtoMessage() {}
 
 func (x *SaveDateLetterTextRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[39]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2846,7 +3120,7 @@ func (x *SaveDateLetterTextRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveDateLetterTextRequest.ProtoReflect.Descriptor instead.
 func (*SaveDateLetterTextRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{39}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *SaveDateLetterTextRequest) GetIdempotencyKey() string {
@@ -2886,7 +3160,7 @@ type SaveDateLetterTextResponse struct {
 
 func (x *SaveDateLetterTextResponse) Reset() {
 	*x = SaveDateLetterTextResponse{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[40]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2898,7 +3172,7 @@ func (x *SaveDateLetterTextResponse) String() string {
 func (*SaveDateLetterTextResponse) ProtoMessage() {}
 
 func (x *SaveDateLetterTextResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[40]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2911,7 +3185,7 @@ func (x *SaveDateLetterTextResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveDateLetterTextResponse.ProtoReflect.Descriptor instead.
 func (*SaveDateLetterTextResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{40}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{44}
 }
 
 // Something about the dates, the kinds or the letters changed: an open page reads again. It names nothing.
@@ -2923,7 +3197,7 @@ type SchoolDatesChanged struct {
 
 func (x *SchoolDatesChanged) Reset() {
 	*x = SchoolDatesChanged{}
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[41]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2935,7 +3209,7 @@ func (x *SchoolDatesChanged) String() string {
 func (*SchoolDatesChanged) ProtoMessage() {}
 
 func (x *SchoolDatesChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_dates_proto_msgTypes[41]
+	mi := &file_schulkern_core_v1_dates_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2948,7 +3222,7 @@ func (x *SchoolDatesChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SchoolDatesChanged.ProtoReflect.Descriptor instead.
 func (*SchoolDatesChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{41}
+	return file_schulkern_core_v1_dates_proto_rawDescGZIP(), []int{45}
 }
 
 var File_schulkern_core_v1_dates_proto protoreflect.FileDescriptor
@@ -2972,7 +3246,7 @@ const file_schulkern_core_v1_dates_proto_rawDesc = "" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x04 \x01(\tR\vdescription\x12\x17\n" +
 	"\aday_off\x18\x05 \x01(\bR\x06dayOff\x12\x18\n" +
-	"\aretired\x18\x06 \x01(\bR\aretired\"\xbf\x05\n" +
+	"\aretired\x18\x06 \x01(\bR\aretired\"\xf6\x05\n" +
 	"\n" +
 	"SchoolDate\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
@@ -2997,7 +3271,15 @@ const file_schulkern_core_v1_dates_proto_rawDesc = "" +
 	"\x0fmoved_from_last\x18\x11 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\rmovedFromLast\x12\x1a\n" +
 	"\breplaces\x18\x12 \x01(\tR\breplaces\x12\x1a\n" +
 	"\boutdated\x18\x13 \x01(\bR\boutdated\x12\x1a\n" +
-	"\btogether\x18\x14 \x01(\bR\btogether\"\xe2\x01\n" +
+	"\btogether\x18\x14 \x01(\bR\btogether\x125\n" +
+	"\x04team\x18\x15 \x03(\v2!.schulkern.core.v1.DateTeamMemberR\x04team\"=\n" +
+	"\x0eDateTeamMember\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"p\n" +
+	"\tDateStaff\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x126\n" +
+	"\x06places\x18\x03 \x03(\v2\x1e.schulkern.core.v1.SchoolPlaceR\x06places\"\xe2\x01\n" +
 	"\tDatesYear\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -3008,7 +3290,7 @@ const file_schulkern_core_v1_dates_proto_rawDesc = "" +
 	"\x16ListSchoolDatesRequest\x12\x17\n" +
 	"\ayear_id\x18\x01 \x01(\tR\x06yearId\x120\n" +
 	"\x04view\x18\x02 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
-	"\x05_view\"\xa0\x03\n" +
+	"\x05_view\"\xd4\x03\n" +
 	"\x17ListSchoolDatesResponse\x122\n" +
 	"\x05years\x18\x01 \x03(\v2\x1c.schulkern.core.v1.DatesYearR\x05years\x12\x17\n" +
 	"\ayear_id\x18\x02 \x01(\tR\x06yearId\x123\n" +
@@ -3018,7 +3300,20 @@ const file_schulkern_core_v1_dates_proto_rawDesc = "" +
 	"\x06levels\x18\x06 \x03(\v2\x1d.schulkern.core.v1.NamedPlaceR\x06levels\x12\"\n" +
 	"\rhas_next_year\x18\a \x01(\bR\vhasNextYear\x12\x1b\n" +
 	"\tnew_tells\x18\b \x01(\bR\bnewTells\x12#\n" +
-	"\rrelease_tells\x18\t \x01(\bR\freleaseTells\"\xac\x01\n" +
+	"\rrelease_tells\x18\t \x01(\bR\freleaseTells\x122\n" +
+	"\x05staff\x18\n" +
+	" \x03(\v2\x1c.schulkern.core.v1.DateStaffR\x05staff\"\xde\x01\n" +
+	"\x15ChangeDateTeamRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
+	"\adate_id\x18\x02 \x01(\tR\x06dateId\x12 \n" +
+	"\fadd_user_ids\x18\x03 \x03(\tR\n" +
+	"addUserIds\x12&\n" +
+	"\x0fremove_user_ids\x18\x04 \x03(\tR\rremoveUserIds\x120\n" +
+	"\x04view\x18\x05 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x05_view\"W\n" +
+	"\x16ChangeDateTeamResponse\x12\x12\n" +
+	"\x04told\x18\x01 \x01(\x05R\x04told\x12)\n" +
+	"\x11left_out_user_ids\x18\x02 \x03(\tR\x0eleftOutUserIds\"\xac\x01\n" +
 	"\x15SaveSchoolDateRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
 	"\ayear_id\x18\x02 \x01(\tR\x06yearId\x121\n" +
@@ -3171,11 +3466,12 @@ const file_schulkern_core_v1_dates_proto_rawDesc = "" +
 	"\x1aHOLIDAY_FILE_STATE_CHANGED\x10\x02\x12 \n" +
 	"\x1cHOLIDAY_FILE_STATE_UNCHANGED\x10\x03\x12\x1a\n" +
 	"\x16HOLIDAY_FILE_STATE_OWN\x10\x04\x12\x1e\n" +
-	"\x1aHOLIDAY_FILE_STATE_REMOVED\x10\x052\xc8\r\n" +
+	"\x1aHOLIDAY_FILE_STATE_REMOVED\x10\x052\xaf\x0e\n" +
 	"\x12SchoolDatesService\x12h\n" +
 	"\x0fListSchoolDates\x12).schulkern.core.v1.ListSchoolDatesRequest\x1a*.schulkern.core.v1.ListSchoolDatesResponse\x12e\n" +
 	"\x0eSaveSchoolDate\x12(.schulkern.core.v1.SaveSchoolDateRequest\x1a).schulkern.core.v1.SaveSchoolDateResponse\x12k\n" +
-	"\x10RemoveSchoolDate\x12*.schulkern.core.v1.RemoveSchoolDateRequest\x1a+.schulkern.core.v1.RemoveSchoolDateResponse\x12h\n" +
+	"\x10RemoveSchoolDate\x12*.schulkern.core.v1.RemoveSchoolDateRequest\x1a+.schulkern.core.v1.RemoveSchoolDateResponse\x12e\n" +
+	"\x0eChangeDateTeam\x12(.schulkern.core.v1.ChangeDateTeamRequest\x1a).schulkern.core.v1.ChangeDateTeamResponse\x12h\n" +
 	"\x0fCopySchoolDates\x12).schulkern.core.v1.CopySchoolDatesRequest\x1a*.schulkern.core.v1.CopySchoolDatesResponse\x12q\n" +
 	"\x12ReleaseSchoolDates\x12,.schulkern.core.v1.ReleaseSchoolDatesRequest\x1a-.schulkern.core.v1.ReleaseSchoolDatesResponse\x12q\n" +
 	"\x12PreviewHolidayFile\x12,.schulkern.core.v1.PreviewHolidayFileRequest\x1a-.schulkern.core.v1.PreviewHolidayFileResponse\x12n\n" +
@@ -3203,134 +3499,144 @@ func file_schulkern_core_v1_dates_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_core_v1_dates_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_schulkern_core_v1_dates_proto_msgTypes = make([]protoimpl.MessageInfo, 42)
+var file_schulkern_core_v1_dates_proto_msgTypes = make([]protoimpl.MessageInfo, 46)
 var file_schulkern_core_v1_dates_proto_goTypes = []any{
 	(HolidayFileState)(0),               // 0: schulkern.core.v1.HolidayFileState
 	(*SchoolPlace)(nil),                 // 1: schulkern.core.v1.SchoolPlace
 	(*NamedPlace)(nil),                  // 2: schulkern.core.v1.NamedPlace
 	(*DateKind)(nil),                    // 3: schulkern.core.v1.DateKind
 	(*SchoolDate)(nil),                  // 4: schulkern.core.v1.SchoolDate
-	(*DatesYear)(nil),                   // 5: schulkern.core.v1.DatesYear
-	(*ListSchoolDatesRequest)(nil),      // 6: schulkern.core.v1.ListSchoolDatesRequest
-	(*ListSchoolDatesResponse)(nil),     // 7: schulkern.core.v1.ListSchoolDatesResponse
-	(*SaveSchoolDateRequest)(nil),       // 8: schulkern.core.v1.SaveSchoolDateRequest
-	(*SaveSchoolDateResponse)(nil),      // 9: schulkern.core.v1.SaveSchoolDateResponse
-	(*RemoveSchoolDateRequest)(nil),     // 10: schulkern.core.v1.RemoveSchoolDateRequest
-	(*RemoveSchoolDateResponse)(nil),    // 11: schulkern.core.v1.RemoveSchoolDateResponse
-	(*CopySchoolDatesRequest)(nil),      // 12: schulkern.core.v1.CopySchoolDatesRequest
-	(*CopySchoolDatesResponse)(nil),     // 13: schulkern.core.v1.CopySchoolDatesResponse
-	(*ReleaseSchoolDatesRequest)(nil),   // 14: schulkern.core.v1.ReleaseSchoolDatesRequest
-	(*ReleaseSchoolDatesResponse)(nil),  // 15: schulkern.core.v1.ReleaseSchoolDatesResponse
-	(*PreviewHolidayFileRequest)(nil),   // 16: schulkern.core.v1.PreviewHolidayFileRequest
-	(*HolidayFileEntry)(nil),            // 17: schulkern.core.v1.HolidayFileEntry
-	(*PreviewHolidayFileResponse)(nil),  // 18: schulkern.core.v1.PreviewHolidayFileResponse
-	(*HolidayFileChoice)(nil),           // 19: schulkern.core.v1.HolidayFileChoice
-	(*ImportHolidayFileRequest)(nil),    // 20: schulkern.core.v1.ImportHolidayFileRequest
-	(*ImportHolidayFileResponse)(nil),   // 21: schulkern.core.v1.ImportHolidayFileResponse
-	(*SaveDateKindRequest)(nil),         // 22: schulkern.core.v1.SaveDateKindRequest
-	(*SaveDateKindResponse)(nil),        // 23: schulkern.core.v1.SaveDateKindResponse
-	(*RemoveDateKindRequest)(nil),       // 24: schulkern.core.v1.RemoveDateKindRequest
-	(*RemoveDateKindResponse)(nil),      // 25: schulkern.core.v1.RemoveDateKindResponse
-	(*GetStaffPlacesRequest)(nil),       // 26: schulkern.core.v1.GetStaffPlacesRequest
-	(*GetStaffPlacesResponse)(nil),      // 27: schulkern.core.v1.GetStaffPlacesResponse
-	(*SaveStaffPlacesRequest)(nil),      // 28: schulkern.core.v1.SaveStaffPlacesRequest
-	(*SaveStaffPlacesResponse)(nil),     // 29: schulkern.core.v1.SaveStaffPlacesResponse
-	(*ListDateLettersRequest)(nil),      // 30: schulkern.core.v1.ListDateLettersRequest
-	(*ListDateLettersResponse)(nil),     // 31: schulkern.core.v1.ListDateLettersResponse
-	(*LetterFamily)(nil),                // 32: schulkern.core.v1.LetterFamily
-	(*LetterChild)(nil),                 // 33: schulkern.core.v1.LetterChild
-	(*SetDateLetterRequest)(nil),        // 34: schulkern.core.v1.SetDateLetterRequest
-	(*SetDateLetterResponse)(nil),       // 35: schulkern.core.v1.SetDateLetterResponse
-	(*GetDateLetterRequest)(nil),        // 36: schulkern.core.v1.GetDateLetterRequest
-	(*GetDateLetterResponse)(nil),       // 37: schulkern.core.v1.GetDateLetterResponse
-	(*ExportDateLetterPdfRequest)(nil),  // 38: schulkern.core.v1.ExportDateLetterPdfRequest
-	(*ExportDateLetterPdfResponse)(nil), // 39: schulkern.core.v1.ExportDateLetterPdfResponse
-	(*SaveDateLetterTextRequest)(nil),   // 40: schulkern.core.v1.SaveDateLetterTextRequest
-	(*SaveDateLetterTextResponse)(nil),  // 41: schulkern.core.v1.SaveDateLetterTextResponse
-	(*SchoolDatesChanged)(nil),          // 42: schulkern.core.v1.SchoolDatesChanged
-	(*v1.LocalDate)(nil),                // 43: schulkern.common.v1.LocalDate
-	(Role)(0),                           // 44: schulkern.core.v1.Role
-	(*ListFile)(nil),                    // 45: schulkern.core.v1.ListFile
+	(*DateTeamMember)(nil),              // 5: schulkern.core.v1.DateTeamMember
+	(*DateStaff)(nil),                   // 6: schulkern.core.v1.DateStaff
+	(*DatesYear)(nil),                   // 7: schulkern.core.v1.DatesYear
+	(*ListSchoolDatesRequest)(nil),      // 8: schulkern.core.v1.ListSchoolDatesRequest
+	(*ListSchoolDatesResponse)(nil),     // 9: schulkern.core.v1.ListSchoolDatesResponse
+	(*ChangeDateTeamRequest)(nil),       // 10: schulkern.core.v1.ChangeDateTeamRequest
+	(*ChangeDateTeamResponse)(nil),      // 11: schulkern.core.v1.ChangeDateTeamResponse
+	(*SaveSchoolDateRequest)(nil),       // 12: schulkern.core.v1.SaveSchoolDateRequest
+	(*SaveSchoolDateResponse)(nil),      // 13: schulkern.core.v1.SaveSchoolDateResponse
+	(*RemoveSchoolDateRequest)(nil),     // 14: schulkern.core.v1.RemoveSchoolDateRequest
+	(*RemoveSchoolDateResponse)(nil),    // 15: schulkern.core.v1.RemoveSchoolDateResponse
+	(*CopySchoolDatesRequest)(nil),      // 16: schulkern.core.v1.CopySchoolDatesRequest
+	(*CopySchoolDatesResponse)(nil),     // 17: schulkern.core.v1.CopySchoolDatesResponse
+	(*ReleaseSchoolDatesRequest)(nil),   // 18: schulkern.core.v1.ReleaseSchoolDatesRequest
+	(*ReleaseSchoolDatesResponse)(nil),  // 19: schulkern.core.v1.ReleaseSchoolDatesResponse
+	(*PreviewHolidayFileRequest)(nil),   // 20: schulkern.core.v1.PreviewHolidayFileRequest
+	(*HolidayFileEntry)(nil),            // 21: schulkern.core.v1.HolidayFileEntry
+	(*PreviewHolidayFileResponse)(nil),  // 22: schulkern.core.v1.PreviewHolidayFileResponse
+	(*HolidayFileChoice)(nil),           // 23: schulkern.core.v1.HolidayFileChoice
+	(*ImportHolidayFileRequest)(nil),    // 24: schulkern.core.v1.ImportHolidayFileRequest
+	(*ImportHolidayFileResponse)(nil),   // 25: schulkern.core.v1.ImportHolidayFileResponse
+	(*SaveDateKindRequest)(nil),         // 26: schulkern.core.v1.SaveDateKindRequest
+	(*SaveDateKindResponse)(nil),        // 27: schulkern.core.v1.SaveDateKindResponse
+	(*RemoveDateKindRequest)(nil),       // 28: schulkern.core.v1.RemoveDateKindRequest
+	(*RemoveDateKindResponse)(nil),      // 29: schulkern.core.v1.RemoveDateKindResponse
+	(*GetStaffPlacesRequest)(nil),       // 30: schulkern.core.v1.GetStaffPlacesRequest
+	(*GetStaffPlacesResponse)(nil),      // 31: schulkern.core.v1.GetStaffPlacesResponse
+	(*SaveStaffPlacesRequest)(nil),      // 32: schulkern.core.v1.SaveStaffPlacesRequest
+	(*SaveStaffPlacesResponse)(nil),     // 33: schulkern.core.v1.SaveStaffPlacesResponse
+	(*ListDateLettersRequest)(nil),      // 34: schulkern.core.v1.ListDateLettersRequest
+	(*ListDateLettersResponse)(nil),     // 35: schulkern.core.v1.ListDateLettersResponse
+	(*LetterFamily)(nil),                // 36: schulkern.core.v1.LetterFamily
+	(*LetterChild)(nil),                 // 37: schulkern.core.v1.LetterChild
+	(*SetDateLetterRequest)(nil),        // 38: schulkern.core.v1.SetDateLetterRequest
+	(*SetDateLetterResponse)(nil),       // 39: schulkern.core.v1.SetDateLetterResponse
+	(*GetDateLetterRequest)(nil),        // 40: schulkern.core.v1.GetDateLetterRequest
+	(*GetDateLetterResponse)(nil),       // 41: schulkern.core.v1.GetDateLetterResponse
+	(*ExportDateLetterPdfRequest)(nil),  // 42: schulkern.core.v1.ExportDateLetterPdfRequest
+	(*ExportDateLetterPdfResponse)(nil), // 43: schulkern.core.v1.ExportDateLetterPdfResponse
+	(*SaveDateLetterTextRequest)(nil),   // 44: schulkern.core.v1.SaveDateLetterTextRequest
+	(*SaveDateLetterTextResponse)(nil),  // 45: schulkern.core.v1.SaveDateLetterTextResponse
+	(*SchoolDatesChanged)(nil),          // 46: schulkern.core.v1.SchoolDatesChanged
+	(*v1.LocalDate)(nil),                // 47: schulkern.common.v1.LocalDate
+	(Role)(0),                           // 48: schulkern.core.v1.Role
+	(*ListFile)(nil),                    // 49: schulkern.core.v1.ListFile
 }
 var file_schulkern_core_v1_dates_proto_depIdxs = []int32{
-	43, // 0: schulkern.core.v1.SchoolDate.first_day:type_name -> schulkern.common.v1.LocalDate
-	43, // 1: schulkern.core.v1.SchoolDate.last_day:type_name -> schulkern.common.v1.LocalDate
+	47, // 0: schulkern.core.v1.SchoolDate.first_day:type_name -> schulkern.common.v1.LocalDate
+	47, // 1: schulkern.core.v1.SchoolDate.last_day:type_name -> schulkern.common.v1.LocalDate
 	1,  // 2: schulkern.core.v1.SchoolDate.places:type_name -> schulkern.core.v1.SchoolPlace
-	43, // 3: schulkern.core.v1.SchoolDate.moved_from:type_name -> schulkern.common.v1.LocalDate
-	43, // 4: schulkern.core.v1.SchoolDate.moved_from_last:type_name -> schulkern.common.v1.LocalDate
-	43, // 5: schulkern.core.v1.DatesYear.first_day:type_name -> schulkern.common.v1.LocalDate
-	43, // 6: schulkern.core.v1.DatesYear.last_day:type_name -> schulkern.common.v1.LocalDate
-	44, // 7: schulkern.core.v1.ListSchoolDatesRequest.view:type_name -> schulkern.core.v1.Role
-	5,  // 8: schulkern.core.v1.ListSchoolDatesResponse.years:type_name -> schulkern.core.v1.DatesYear
-	4,  // 9: schulkern.core.v1.ListSchoolDatesResponse.dates:type_name -> schulkern.core.v1.SchoolDate
-	3,  // 10: schulkern.core.v1.ListSchoolDatesResponse.kinds:type_name -> schulkern.core.v1.DateKind
-	2,  // 11: schulkern.core.v1.ListSchoolDatesResponse.sites:type_name -> schulkern.core.v1.NamedPlace
-	2,  // 12: schulkern.core.v1.ListSchoolDatesResponse.levels:type_name -> schulkern.core.v1.NamedPlace
-	4,  // 13: schulkern.core.v1.SaveSchoolDateRequest.date:type_name -> schulkern.core.v1.SchoolDate
-	0,  // 14: schulkern.core.v1.HolidayFileEntry.state:type_name -> schulkern.core.v1.HolidayFileState
-	43, // 15: schulkern.core.v1.HolidayFileEntry.first_day:type_name -> schulkern.common.v1.LocalDate
-	43, // 16: schulkern.core.v1.HolidayFileEntry.last_day:type_name -> schulkern.common.v1.LocalDate
-	43, // 17: schulkern.core.v1.HolidayFileEntry.current_first_day:type_name -> schulkern.common.v1.LocalDate
-	43, // 18: schulkern.core.v1.HolidayFileEntry.current_last_day:type_name -> schulkern.common.v1.LocalDate
-	17, // 19: schulkern.core.v1.PreviewHolidayFileResponse.entries:type_name -> schulkern.core.v1.HolidayFileEntry
-	0,  // 20: schulkern.core.v1.HolidayFileChoice.state:type_name -> schulkern.core.v1.HolidayFileState
-	19, // 21: schulkern.core.v1.ImportHolidayFileRequest.choices:type_name -> schulkern.core.v1.HolidayFileChoice
-	3,  // 22: schulkern.core.v1.SaveDateKindRequest.kind:type_name -> schulkern.core.v1.DateKind
-	1,  // 23: schulkern.core.v1.GetStaffPlacesResponse.places:type_name -> schulkern.core.v1.SchoolPlace
-	2,  // 24: schulkern.core.v1.GetStaffPlacesResponse.sites:type_name -> schulkern.core.v1.NamedPlace
-	2,  // 25: schulkern.core.v1.GetStaffPlacesResponse.levels:type_name -> schulkern.core.v1.NamedPlace
-	1,  // 26: schulkern.core.v1.SaveStaffPlacesRequest.places:type_name -> schulkern.core.v1.SchoolPlace
-	1,  // 27: schulkern.core.v1.SaveStaffPlacesRequest.opened:type_name -> schulkern.core.v1.SchoolPlace
-	5,  // 28: schulkern.core.v1.ListDateLettersResponse.years:type_name -> schulkern.core.v1.DatesYear
-	32, // 29: schulkern.core.v1.ListDateLettersResponse.families:type_name -> schulkern.core.v1.LetterFamily
-	33, // 30: schulkern.core.v1.LetterFamily.children:type_name -> schulkern.core.v1.LetterChild
-	43, // 31: schulkern.core.v1.LetterFamily.received_on:type_name -> schulkern.common.v1.LocalDate
-	43, // 32: schulkern.core.v1.LetterChild.received_on:type_name -> schulkern.common.v1.LocalDate
-	43, // 33: schulkern.core.v1.SetDateLetterRequest.received_on:type_name -> schulkern.common.v1.LocalDate
-	5,  // 34: schulkern.core.v1.GetDateLetterResponse.years:type_name -> schulkern.core.v1.DatesYear
-	33, // 35: schulkern.core.v1.GetDateLetterResponse.children:type_name -> schulkern.core.v1.LetterChild
-	4,  // 36: schulkern.core.v1.GetDateLetterResponse.dates:type_name -> schulkern.core.v1.SchoolDate
-	2,  // 37: schulkern.core.v1.GetDateLetterResponse.sites:type_name -> schulkern.core.v1.NamedPlace
-	2,  // 38: schulkern.core.v1.GetDateLetterResponse.levels:type_name -> schulkern.core.v1.NamedPlace
-	36, // 39: schulkern.core.v1.ExportDateLetterPdfRequest.letter:type_name -> schulkern.core.v1.GetDateLetterRequest
-	45, // 40: schulkern.core.v1.ExportDateLetterPdfResponse.file:type_name -> schulkern.core.v1.ListFile
-	6,  // 41: schulkern.core.v1.SchoolDatesService.ListSchoolDates:input_type -> schulkern.core.v1.ListSchoolDatesRequest
-	8,  // 42: schulkern.core.v1.SchoolDatesService.SaveSchoolDate:input_type -> schulkern.core.v1.SaveSchoolDateRequest
-	10, // 43: schulkern.core.v1.SchoolDatesService.RemoveSchoolDate:input_type -> schulkern.core.v1.RemoveSchoolDateRequest
-	12, // 44: schulkern.core.v1.SchoolDatesService.CopySchoolDates:input_type -> schulkern.core.v1.CopySchoolDatesRequest
-	14, // 45: schulkern.core.v1.SchoolDatesService.ReleaseSchoolDates:input_type -> schulkern.core.v1.ReleaseSchoolDatesRequest
-	16, // 46: schulkern.core.v1.SchoolDatesService.PreviewHolidayFile:input_type -> schulkern.core.v1.PreviewHolidayFileRequest
-	20, // 47: schulkern.core.v1.SchoolDatesService.ImportHolidayFile:input_type -> schulkern.core.v1.ImportHolidayFileRequest
-	22, // 48: schulkern.core.v1.SchoolDatesService.SaveDateKind:input_type -> schulkern.core.v1.SaveDateKindRequest
-	24, // 49: schulkern.core.v1.SchoolDatesService.RemoveDateKind:input_type -> schulkern.core.v1.RemoveDateKindRequest
-	26, // 50: schulkern.core.v1.SchoolDatesService.GetStaffPlaces:input_type -> schulkern.core.v1.GetStaffPlacesRequest
-	28, // 51: schulkern.core.v1.SchoolDatesService.SaveStaffPlaces:input_type -> schulkern.core.v1.SaveStaffPlacesRequest
-	30, // 52: schulkern.core.v1.SchoolDatesService.ListDateLetters:input_type -> schulkern.core.v1.ListDateLettersRequest
-	34, // 53: schulkern.core.v1.SchoolDatesService.SetDateLetter:input_type -> schulkern.core.v1.SetDateLetterRequest
-	36, // 54: schulkern.core.v1.SchoolDatesService.GetDateLetter:input_type -> schulkern.core.v1.GetDateLetterRequest
-	38, // 55: schulkern.core.v1.SchoolDatesService.ExportDateLetterPdf:input_type -> schulkern.core.v1.ExportDateLetterPdfRequest
-	40, // 56: schulkern.core.v1.SchoolDatesService.SaveDateLetterText:input_type -> schulkern.core.v1.SaveDateLetterTextRequest
-	7,  // 57: schulkern.core.v1.SchoolDatesService.ListSchoolDates:output_type -> schulkern.core.v1.ListSchoolDatesResponse
-	9,  // 58: schulkern.core.v1.SchoolDatesService.SaveSchoolDate:output_type -> schulkern.core.v1.SaveSchoolDateResponse
-	11, // 59: schulkern.core.v1.SchoolDatesService.RemoveSchoolDate:output_type -> schulkern.core.v1.RemoveSchoolDateResponse
-	13, // 60: schulkern.core.v1.SchoolDatesService.CopySchoolDates:output_type -> schulkern.core.v1.CopySchoolDatesResponse
-	15, // 61: schulkern.core.v1.SchoolDatesService.ReleaseSchoolDates:output_type -> schulkern.core.v1.ReleaseSchoolDatesResponse
-	18, // 62: schulkern.core.v1.SchoolDatesService.PreviewHolidayFile:output_type -> schulkern.core.v1.PreviewHolidayFileResponse
-	21, // 63: schulkern.core.v1.SchoolDatesService.ImportHolidayFile:output_type -> schulkern.core.v1.ImportHolidayFileResponse
-	23, // 64: schulkern.core.v1.SchoolDatesService.SaveDateKind:output_type -> schulkern.core.v1.SaveDateKindResponse
-	25, // 65: schulkern.core.v1.SchoolDatesService.RemoveDateKind:output_type -> schulkern.core.v1.RemoveDateKindResponse
-	27, // 66: schulkern.core.v1.SchoolDatesService.GetStaffPlaces:output_type -> schulkern.core.v1.GetStaffPlacesResponse
-	29, // 67: schulkern.core.v1.SchoolDatesService.SaveStaffPlaces:output_type -> schulkern.core.v1.SaveStaffPlacesResponse
-	31, // 68: schulkern.core.v1.SchoolDatesService.ListDateLetters:output_type -> schulkern.core.v1.ListDateLettersResponse
-	35, // 69: schulkern.core.v1.SchoolDatesService.SetDateLetter:output_type -> schulkern.core.v1.SetDateLetterResponse
-	37, // 70: schulkern.core.v1.SchoolDatesService.GetDateLetter:output_type -> schulkern.core.v1.GetDateLetterResponse
-	39, // 71: schulkern.core.v1.SchoolDatesService.ExportDateLetterPdf:output_type -> schulkern.core.v1.ExportDateLetterPdfResponse
-	41, // 72: schulkern.core.v1.SchoolDatesService.SaveDateLetterText:output_type -> schulkern.core.v1.SaveDateLetterTextResponse
-	57, // [57:73] is the sub-list for method output_type
-	41, // [41:57] is the sub-list for method input_type
-	41, // [41:41] is the sub-list for extension type_name
-	41, // [41:41] is the sub-list for extension extendee
-	0,  // [0:41] is the sub-list for field type_name
+	47, // 3: schulkern.core.v1.SchoolDate.moved_from:type_name -> schulkern.common.v1.LocalDate
+	47, // 4: schulkern.core.v1.SchoolDate.moved_from_last:type_name -> schulkern.common.v1.LocalDate
+	5,  // 5: schulkern.core.v1.SchoolDate.team:type_name -> schulkern.core.v1.DateTeamMember
+	1,  // 6: schulkern.core.v1.DateStaff.places:type_name -> schulkern.core.v1.SchoolPlace
+	47, // 7: schulkern.core.v1.DatesYear.first_day:type_name -> schulkern.common.v1.LocalDate
+	47, // 8: schulkern.core.v1.DatesYear.last_day:type_name -> schulkern.common.v1.LocalDate
+	48, // 9: schulkern.core.v1.ListSchoolDatesRequest.view:type_name -> schulkern.core.v1.Role
+	7,  // 10: schulkern.core.v1.ListSchoolDatesResponse.years:type_name -> schulkern.core.v1.DatesYear
+	4,  // 11: schulkern.core.v1.ListSchoolDatesResponse.dates:type_name -> schulkern.core.v1.SchoolDate
+	3,  // 12: schulkern.core.v1.ListSchoolDatesResponse.kinds:type_name -> schulkern.core.v1.DateKind
+	2,  // 13: schulkern.core.v1.ListSchoolDatesResponse.sites:type_name -> schulkern.core.v1.NamedPlace
+	2,  // 14: schulkern.core.v1.ListSchoolDatesResponse.levels:type_name -> schulkern.core.v1.NamedPlace
+	6,  // 15: schulkern.core.v1.ListSchoolDatesResponse.staff:type_name -> schulkern.core.v1.DateStaff
+	48, // 16: schulkern.core.v1.ChangeDateTeamRequest.view:type_name -> schulkern.core.v1.Role
+	4,  // 17: schulkern.core.v1.SaveSchoolDateRequest.date:type_name -> schulkern.core.v1.SchoolDate
+	0,  // 18: schulkern.core.v1.HolidayFileEntry.state:type_name -> schulkern.core.v1.HolidayFileState
+	47, // 19: schulkern.core.v1.HolidayFileEntry.first_day:type_name -> schulkern.common.v1.LocalDate
+	47, // 20: schulkern.core.v1.HolidayFileEntry.last_day:type_name -> schulkern.common.v1.LocalDate
+	47, // 21: schulkern.core.v1.HolidayFileEntry.current_first_day:type_name -> schulkern.common.v1.LocalDate
+	47, // 22: schulkern.core.v1.HolidayFileEntry.current_last_day:type_name -> schulkern.common.v1.LocalDate
+	21, // 23: schulkern.core.v1.PreviewHolidayFileResponse.entries:type_name -> schulkern.core.v1.HolidayFileEntry
+	0,  // 24: schulkern.core.v1.HolidayFileChoice.state:type_name -> schulkern.core.v1.HolidayFileState
+	23, // 25: schulkern.core.v1.ImportHolidayFileRequest.choices:type_name -> schulkern.core.v1.HolidayFileChoice
+	3,  // 26: schulkern.core.v1.SaveDateKindRequest.kind:type_name -> schulkern.core.v1.DateKind
+	1,  // 27: schulkern.core.v1.GetStaffPlacesResponse.places:type_name -> schulkern.core.v1.SchoolPlace
+	2,  // 28: schulkern.core.v1.GetStaffPlacesResponse.sites:type_name -> schulkern.core.v1.NamedPlace
+	2,  // 29: schulkern.core.v1.GetStaffPlacesResponse.levels:type_name -> schulkern.core.v1.NamedPlace
+	1,  // 30: schulkern.core.v1.SaveStaffPlacesRequest.places:type_name -> schulkern.core.v1.SchoolPlace
+	1,  // 31: schulkern.core.v1.SaveStaffPlacesRequest.opened:type_name -> schulkern.core.v1.SchoolPlace
+	7,  // 32: schulkern.core.v1.ListDateLettersResponse.years:type_name -> schulkern.core.v1.DatesYear
+	36, // 33: schulkern.core.v1.ListDateLettersResponse.families:type_name -> schulkern.core.v1.LetterFamily
+	37, // 34: schulkern.core.v1.LetterFamily.children:type_name -> schulkern.core.v1.LetterChild
+	47, // 35: schulkern.core.v1.LetterFamily.received_on:type_name -> schulkern.common.v1.LocalDate
+	47, // 36: schulkern.core.v1.LetterChild.received_on:type_name -> schulkern.common.v1.LocalDate
+	47, // 37: schulkern.core.v1.SetDateLetterRequest.received_on:type_name -> schulkern.common.v1.LocalDate
+	7,  // 38: schulkern.core.v1.GetDateLetterResponse.years:type_name -> schulkern.core.v1.DatesYear
+	37, // 39: schulkern.core.v1.GetDateLetterResponse.children:type_name -> schulkern.core.v1.LetterChild
+	4,  // 40: schulkern.core.v1.GetDateLetterResponse.dates:type_name -> schulkern.core.v1.SchoolDate
+	2,  // 41: schulkern.core.v1.GetDateLetterResponse.sites:type_name -> schulkern.core.v1.NamedPlace
+	2,  // 42: schulkern.core.v1.GetDateLetterResponse.levels:type_name -> schulkern.core.v1.NamedPlace
+	40, // 43: schulkern.core.v1.ExportDateLetterPdfRequest.letter:type_name -> schulkern.core.v1.GetDateLetterRequest
+	49, // 44: schulkern.core.v1.ExportDateLetterPdfResponse.file:type_name -> schulkern.core.v1.ListFile
+	8,  // 45: schulkern.core.v1.SchoolDatesService.ListSchoolDates:input_type -> schulkern.core.v1.ListSchoolDatesRequest
+	12, // 46: schulkern.core.v1.SchoolDatesService.SaveSchoolDate:input_type -> schulkern.core.v1.SaveSchoolDateRequest
+	14, // 47: schulkern.core.v1.SchoolDatesService.RemoveSchoolDate:input_type -> schulkern.core.v1.RemoveSchoolDateRequest
+	10, // 48: schulkern.core.v1.SchoolDatesService.ChangeDateTeam:input_type -> schulkern.core.v1.ChangeDateTeamRequest
+	16, // 49: schulkern.core.v1.SchoolDatesService.CopySchoolDates:input_type -> schulkern.core.v1.CopySchoolDatesRequest
+	18, // 50: schulkern.core.v1.SchoolDatesService.ReleaseSchoolDates:input_type -> schulkern.core.v1.ReleaseSchoolDatesRequest
+	20, // 51: schulkern.core.v1.SchoolDatesService.PreviewHolidayFile:input_type -> schulkern.core.v1.PreviewHolidayFileRequest
+	24, // 52: schulkern.core.v1.SchoolDatesService.ImportHolidayFile:input_type -> schulkern.core.v1.ImportHolidayFileRequest
+	26, // 53: schulkern.core.v1.SchoolDatesService.SaveDateKind:input_type -> schulkern.core.v1.SaveDateKindRequest
+	28, // 54: schulkern.core.v1.SchoolDatesService.RemoveDateKind:input_type -> schulkern.core.v1.RemoveDateKindRequest
+	30, // 55: schulkern.core.v1.SchoolDatesService.GetStaffPlaces:input_type -> schulkern.core.v1.GetStaffPlacesRequest
+	32, // 56: schulkern.core.v1.SchoolDatesService.SaveStaffPlaces:input_type -> schulkern.core.v1.SaveStaffPlacesRequest
+	34, // 57: schulkern.core.v1.SchoolDatesService.ListDateLetters:input_type -> schulkern.core.v1.ListDateLettersRequest
+	38, // 58: schulkern.core.v1.SchoolDatesService.SetDateLetter:input_type -> schulkern.core.v1.SetDateLetterRequest
+	40, // 59: schulkern.core.v1.SchoolDatesService.GetDateLetter:input_type -> schulkern.core.v1.GetDateLetterRequest
+	42, // 60: schulkern.core.v1.SchoolDatesService.ExportDateLetterPdf:input_type -> schulkern.core.v1.ExportDateLetterPdfRequest
+	44, // 61: schulkern.core.v1.SchoolDatesService.SaveDateLetterText:input_type -> schulkern.core.v1.SaveDateLetterTextRequest
+	9,  // 62: schulkern.core.v1.SchoolDatesService.ListSchoolDates:output_type -> schulkern.core.v1.ListSchoolDatesResponse
+	13, // 63: schulkern.core.v1.SchoolDatesService.SaveSchoolDate:output_type -> schulkern.core.v1.SaveSchoolDateResponse
+	15, // 64: schulkern.core.v1.SchoolDatesService.RemoveSchoolDate:output_type -> schulkern.core.v1.RemoveSchoolDateResponse
+	11, // 65: schulkern.core.v1.SchoolDatesService.ChangeDateTeam:output_type -> schulkern.core.v1.ChangeDateTeamResponse
+	17, // 66: schulkern.core.v1.SchoolDatesService.CopySchoolDates:output_type -> schulkern.core.v1.CopySchoolDatesResponse
+	19, // 67: schulkern.core.v1.SchoolDatesService.ReleaseSchoolDates:output_type -> schulkern.core.v1.ReleaseSchoolDatesResponse
+	22, // 68: schulkern.core.v1.SchoolDatesService.PreviewHolidayFile:output_type -> schulkern.core.v1.PreviewHolidayFileResponse
+	25, // 69: schulkern.core.v1.SchoolDatesService.ImportHolidayFile:output_type -> schulkern.core.v1.ImportHolidayFileResponse
+	27, // 70: schulkern.core.v1.SchoolDatesService.SaveDateKind:output_type -> schulkern.core.v1.SaveDateKindResponse
+	29, // 71: schulkern.core.v1.SchoolDatesService.RemoveDateKind:output_type -> schulkern.core.v1.RemoveDateKindResponse
+	31, // 72: schulkern.core.v1.SchoolDatesService.GetStaffPlaces:output_type -> schulkern.core.v1.GetStaffPlacesResponse
+	33, // 73: schulkern.core.v1.SchoolDatesService.SaveStaffPlaces:output_type -> schulkern.core.v1.SaveStaffPlacesResponse
+	35, // 74: schulkern.core.v1.SchoolDatesService.ListDateLetters:output_type -> schulkern.core.v1.ListDateLettersResponse
+	39, // 75: schulkern.core.v1.SchoolDatesService.SetDateLetter:output_type -> schulkern.core.v1.SetDateLetterResponse
+	41, // 76: schulkern.core.v1.SchoolDatesService.GetDateLetter:output_type -> schulkern.core.v1.GetDateLetterResponse
+	43, // 77: schulkern.core.v1.SchoolDatesService.ExportDateLetterPdf:output_type -> schulkern.core.v1.ExportDateLetterPdfResponse
+	45, // 78: schulkern.core.v1.SchoolDatesService.SaveDateLetterText:output_type -> schulkern.core.v1.SaveDateLetterTextResponse
+	62, // [62:79] is the sub-list for method output_type
+	45, // [45:62] is the sub-list for method input_type
+	45, // [45:45] is the sub-list for extension type_name
+	45, // [45:45] is the sub-list for extension extendee
+	0,  // [0:45] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_core_v1_dates_proto_init() }
@@ -3341,14 +3647,15 @@ func file_schulkern_core_v1_dates_proto_init() {
 	file_schulkern_core_v1_lists_proto_init()
 	file_schulkern_core_v1_session_proto_init()
 	file_schulkern_core_v1_dates_proto_msgTypes[0].OneofWrappers = []any{}
-	file_schulkern_core_v1_dates_proto_msgTypes[5].OneofWrappers = []any{}
+	file_schulkern_core_v1_dates_proto_msgTypes[7].OneofWrappers = []any{}
+	file_schulkern_core_v1_dates_proto_msgTypes[9].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_core_v1_dates_proto_rawDesc), len(file_schulkern_core_v1_dates_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   42,
+			NumMessages:   46,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

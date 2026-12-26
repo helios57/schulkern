@@ -380,6 +380,10 @@ const (
 	// change of the calendar, SettingsChanged. StaffPlacesChanged: where a member of the staff works (subject her account, field "places").
 	SchoolDateChanged  Action = "SCHOOL_DATE_CHANGED"
 	StaffPlacesChanged Action = "STAFF_PLACES_CHANGED"
+	// YearPartChanged: a school admin released a part of the next school year for the team, changed for whom or by when, or took it back
+	// (REQ-CUST-GOV-079; subject the school, field the part, before and after "2027/28|PLACES|2|30.04.2027": the year, the audience, how many places or
+	// persons, the deadline; empty for none).
+	YearPartChanged Action = "YEAR_PART_CHANGED"
 
 	// BusRidesSet: the office set which bus a child takes (slice 6C.0, UJ-03.S71; subject the student, field "rides", before and after
 	// "2026-11-02: 1O Dorfplatz (Route Nord), 1H …"; reason and override when a trip has more children than seats).

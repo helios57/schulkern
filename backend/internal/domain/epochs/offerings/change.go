@@ -114,10 +114,22 @@ func formOf(before, after *epochsv1.Offering) []delta {
 	return diff(before, after, "kind", "hours")
 }
 
+// wholeHours writes tenths as weekly hours ("15" as "1.5"); a form without weekly hours has no value.
+func wholeHours(tenths string) string {
+	n, _ := strconv.Atoi(tenths)
+	if n == 0 {
+		return ""
+	}
+	return strconv.FormatFloat(float64(n)/10, 'f', 1, 64)
+}
+
 // auditLines writes the changes as the audit trail keeps them: "key=value" joined by "; ", before and after.
 func auditLines(changes []delta) (before, after string) {
 	var b, a []string
 	for _, c := range changes {
+		if c.key == "hours" {
+			c.old, c.new = wholeHours(c.old), wholeHours(c.new)
+		}
 		b, a = append(b, c.key+"="+c.old), append(a, c.key+"="+c.new)
 	}
 	return strings.Join(b, "; "), strings.Join(a, "; ")

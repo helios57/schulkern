@@ -17816,6 +17816,131 @@
   {
    "service": "SchoolDatesService",
    "package": "schulkern.core.v1",
+   "name": "ChangeDateTeam",
+   "path": "/api/v1/schulkern.core.v1.SchoolDatesService/ChangeDateTeam",
+   "summary": "Enters members of the team as there on a date, or takes them off (*Vom Team dabei*).",
+   "description": "Enters members of the team as there on a date, or takes them off (*Vom Team dabei*). The office enters anybody of today's staff, everybody else of the staff herself on a date she sees; whoever somebody else enters or takes off gets a notice, and the school admins hear when somebody does it herself. A family reads it nowhere. PERMISSION_DENIED \"others\" for somebody else without the office; NOT_FOUND \"date\", or \"person\" for an ID that is no UUID; FAILED_PRECONDITION \"year_over\"; INVALID_ARGUMENT \"user_ids\" (none, more than 200, or one both entered and taken off).",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "dates.team",
+    "row": "Who of the team is there on a date",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "KITCHEN_STAFF",
+     "CARE_STAFF",
+     "BUS_DRIVER",
+     "FINANCE_ADMIN",
+     "SCHOOL_ADMIN",
+     "DPO_AUDITOR"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "others",
+    "date",
+    "person",
+    "year_over",
+    "user_ids"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ChangeDateTeamRequest",
+    "fullName": "schulkern.core.v1.ChangeDateTeamRequest",
+    "description": "Asks to enter members of the team on a date or to take them off.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID per click: a repeated click or a retry changes once."
+     },
+     {
+      "name": "date_id",
+      "json": "dateId",
+      "type": "string",
+      "description": "The ID of the date."
+     },
+     {
+      "name": "add_user_ids",
+      "json": "addUserIds",
+      "type": "string[]",
+      "description": "Who is there from now on; whoever is entered already stays, and whoever is not of today's staff is left out (left_out_user_ids)."
+     },
+     {
+      "name": "remove_user_ids",
+      "json": "removeUserIds",
+      "type": "string[]",
+      "description": "Who is not there any more; whoever is not entered is left out."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The capacity the caller asks in (AGENTS.md §5 Transport); unset: every one she has.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
+     }
+    ]
+   },
+   "response": {
+    "name": "ChangeDateTeamResponse",
+    "fullName": "schulkern.core.v1.ChangeDateTeamResponse",
+    "description": "The answer to a change of who is there.",
+    "fields": [
+     {
+      "name": "told",
+      "json": "told",
+      "type": "int32",
+      "description": "How many people got a notice."
+     },
+     {
+      "name": "left_out_user_ids",
+      "json": "leftOutUserIds",
+      "type": "string[]",
+      "description": "Who was to be entered and was left out, because she is not of the staff any more."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "dateId": "\u003cid from a List... answer\u003e",
+    "addUserIds": [
+     "\u003cid from a List... answer\u003e"
+    ],
+    "removeUserIds": [
+     "\u003cid from a List... answer\u003e"
+    ],
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"dateId\":\"\u003cid from a List... answer\u003e\",\"addUserIds\":[\"\u003cid from a List... answer\u003e\"],\"removeUserIds\":[\"\u003cid from a List... answer\u003e\"],\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolDatesService/ChangeDateTeam"
+  },
+  {
+   "service": "SchoolDatesService",
+   "package": "schulkern.core.v1",
    "name": "CopySchoolDates",
    "path": "/api/v1/schulkern.core.v1.SchoolDatesService/CopySchoolDates",
    "summary": "Copies one date or every date of a school year into the next one, 52 weeks later on the same weekday, as drafts.",
@@ -18428,6 +18553,12 @@
       "json": "releaseTells",
       "type": "bool",
       "description": "A draft that is released tells everyone it is for: the common release is over."
+     },
+     {
+      "name": "staff",
+      "json": "staff",
+      "type": "DateStaff[]",
+      "description": "Today's staff by name, for the office; empty for everybody else."
      }
     ]
    },
@@ -19074,11 +19205,17 @@
      },
      "replaces": "\u003creplaces\u003e",
      "outdated": "\u003ctrue or false: ask the person\u003e",
-     "together": "\u003ctrue or false: ask the person\u003e"
+     "together": "\u003ctrue or false: ask the person\u003e",
+     "team": [
+      {
+       "userId": "\u003cid from a List... answer\u003e",
+       "name": "\u003cname\u003e"
+      }
+     ]
     },
     "correction": "\u003ctrue or false: ask the person\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"date\":{\"id\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"kindId\":\"\u003cid from a List... answer\u003e\",\"title\":\"\u003ctitle\u003e\",\"firstDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"startsAt\":\"\u003cstarts at\u003e\",\"endsAt\":\"\u003cends at\u003e\",\"place\":\"\u003cplace\u003e\",\"note\":\"\u003cfree text from the person\u003e\",\"places\":[{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"gone\":\"\u003cgone\u003e\"}],\"teamOnly\":\"\u003ctrue or false: ask the person\u003e\",\"draft\":\"\u003ctrue or false: ask the person\u003e\",\"dayOff\":\"\u003ctrue or false: ask the person\u003e\",\"children\":[\"\u003cchildren\u003e\"],\"movedFrom\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"movedFromLast\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"replaces\":\"\u003creplaces\u003e\",\"outdated\":\"\u003ctrue or false: ask the person\u003e\",\"together\":\"\u003ctrue or false: ask the person\u003e\"},\"correction\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolDatesService/SaveSchoolDate"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"date\":{\"id\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"kindId\":\"\u003cid from a List... answer\u003e\",\"title\":\"\u003ctitle\u003e\",\"firstDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"lastDay\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"startsAt\":\"\u003cstarts at\u003e\",\"endsAt\":\"\u003cends at\u003e\",\"place\":\"\u003cplace\u003e\",\"note\":\"\u003cfree text from the person\u003e\",\"places\":[{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"gone\":\"\u003cgone\u003e\"}],\"teamOnly\":\"\u003ctrue or false: ask the person\u003e\",\"draft\":\"\u003ctrue or false: ask the person\u003e\",\"dayOff\":\"\u003ctrue or false: ask the person\u003e\",\"children\":[\"\u003cchildren\u003e\"],\"movedFrom\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"movedFromLast\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"replaces\":\"\u003creplaces\u003e\",\"outdated\":\"\u003ctrue or false: ask the person\u003e\",\"together\":\"\u003ctrue or false: ask the person\u003e\",\"team\":[{\"userId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\"}]},\"correction\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SchoolDatesService/SaveSchoolDate"
   },
   {
    "service": "SchoolDatesService",
@@ -20537,7 +20674,7 @@
    "name": "SaveSchoolSettings",
    "path": "/api/v1/schulkern.core.v1.SettingsService/SaveSchoolSettings",
    "summary": "Saves one section.",
-   "description": "Saves one section. Each change is audited (one row) and reaches every open client live (SchoolSettingsChanged, scope school); nobody gets a notice: PROFILES §3, \"Changes and who is informed\", the row of the school name, short name, privacy notice, phone number, school year and holidays, sign-in methods and login grade (\"live only\"; students the login grade reaches are invited by a wave). ABORTED \"stale\" when the settings are not at the version the form opened with (expected_version), the school year being edited has ended, or a saved entry the request names (a subject, class or room) is gone: the form reloads. INVALID_ARGUMENT names the field: name (empty or over 100 characters), short_name (empty or over 40), privacy_url (not an https address, or over 500 characters), phone (not E.164), first_day, last_day (not after first_day, or before today), year_id (not a UUID), holiday (a name over 100 characters, or over 100 holidays), next_year_exists (a new year while one already lies ahead), last_overlap (the last day reaches the next year), login_grade (outside 1-12), api_access, id (an entry ID that is not a UUID), section (none set), idempotency_key (not a UUID, or used for another command). FAILED_PRECONDITION \"link_domain:\u003cdomain\u003e\" on the public demo for a privacy notice outside the demo's domain, \"year_in_use:\u003cnames\u003e\" when something children have of their own in the school year stands against its new days (an entry, an exit or a change of class that would be cut off, a lunch for the year that begins after its end; at most five names, joined by \"|\"), and \"not initialised\" while the installation has no school yet. PERMISSION_DENIED \"browser_only\" for the sections sign_in and api_access in a call with an API key. Switching Google or Microsoft off (section sign_in) tells everyone who connected such an account, with a notice and an email that the sign-in link works; the sign-in link itself has no switch, so nobody is locked out. The workload bands are one audit row; nobody gets a notice (PROFILES §3, the row of the workload bands, \"live only\"). The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or moved entry; nobody gets a notice (PROFILES §3, the row of rooms and subjects). INVALID_ARGUMENT \"\u003cwhat\u003e:\u003cname\u003e\" names the entry: room_duplicate, subject_duplicate, subject_prefix (not three letters), subject_prefix_duplicate, subject_prefix_fixed (a saved prefix never changes), site_duplicate, site_in_use, room_in_use and subject_in_use (an entry in use is kept); room_name, subject_name and site_name (empty or over 60 characters); site_unknown (a class or room assignment names a site that is not in the list); rooms, subjects and sites (over 200 entries).",
+   "description": "Saves one section. Each change is audited (one row) and reaches every open client live (SchoolSettingsChanged, scope school; scope office when only the calendar of the school year in preparation changed); nobody gets a notice: PROFILES §3, \"Changes and who is informed\", the row of the school name, short name, privacy notice, phone number, school year and holidays, sign-in methods and login grade (\"live only\"; students the login grade reaches are invited by a wave). ABORTED \"stale\" when the settings are not at the version the form opened with (expected_version), the school year being edited has ended, or a saved entry the request names (a subject, class or room) is gone: the form reloads. INVALID_ARGUMENT names the field: name (empty or over 100 characters), short_name (empty or over 40), privacy_url (not an https address, or over 500 characters), phone (not E.164), first_day, last_day (not after first_day, or before today), year_id (not a UUID), holiday (a name over 100 characters, or over 100 holidays), next_year_exists (a new year while one already lies ahead), last_overlap (the last day reaches the next year), login_grade (outside 1-12), api_access, id (an entry ID that is not a UUID), section (none set), idempotency_key (not a UUID, or used for another command). FAILED_PRECONDITION \"link_domain:\u003cdomain\u003e\" on the public demo for a privacy notice outside the demo's domain, \"year_in_use:\u003cnames\u003e\" when something children have of their own in the school year stands against its new days (an entry, an exit or a change of class that would be cut off, a lunch for the year that begins after its end; at most five names, joined by \"|\"), and \"not initialised\" while the installation has no school yet. PERMISSION_DENIED \"browser_only\" for the sections sign_in and api_access in a call with an API key. Switching Google or Microsoft off (section sign_in) tells everyone who connected such an account, with a notice and an email that the sign-in link works; the sign-in link itself has no switch, so nobody is locked out. The workload bands are one audit row; nobody gets a notice (PROFILES §3, the row of the workload bands, \"live only\"). The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or moved entry; nobody gets a notice (PROFILES §3, the row of rooms and subjects). INVALID_ARGUMENT \"\u003cwhat\u003e:\u003cname\u003e\" names the entry: room_duplicate, subject_duplicate, subject_prefix (not three letters), subject_prefix_duplicate, subject_prefix_fixed (a saved prefix never changes), site_duplicate, site_in_use, room_in_use and subject_in_use (an entry in use is kept); room_name, subject_name and site_name (empty or over 60 characters); site_unknown (a class or room assignment names a site that is not in the list); rooms, subjects and sites (over 200 entries).",
    "command": true,
    "template": true,
    "notes": [
@@ -23053,6 +23190,762 @@
     "remindAt": "\u003cremind at\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"expectedVersion\":\"\u003cnumber\u003e\",\"kinds\":[{\"id\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"removed\":\"\u003ctrue or false: ask the person\u003e\"}],\"remindAt\":\"\u003cremind at\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.VisitService/SaveVisitSettings"
+  },
+  {
+   "service": "YearPartService",
+   "package": "schulkern.core.v1",
+   "name": "AddYearPartFeedback",
+   "path": "/api/v1/schulkern.core.v1.YearPartService/AddYearPartFeedback",
+   "summary": "Writes back about an entry or the whole part; only the school admins read it, and they get a notice.",
+   "description": "Writes back about an entry or the whole part; only the school admins read it, and they get a notice. INVALID_ARGUMENT \"text\"; NOT_FOUND \"year\" or \"entry\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "year.part_read",
+    "row": "Parts of the next school year for the team",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "KITCHEN_STAFF",
+     "CARE_STAFF",
+     "BUS_DRIVER",
+     "FINANCE_ADMIN",
+     "SCHOOL_ADMIN",
+     "DPO_AUDITOR"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "text",
+    "year",
+    "entry"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "AddYearPartFeedbackRequest",
+    "fullName": "schulkern.core.v1.AddYearPartFeedbackRequest",
+    "description": "Asks to write back about a part.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID per form: a repeated click or a retry writes once."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The ID of the school year."
+     },
+     {
+      "name": "part",
+      "json": "part",
+      "type": "YearPart",
+      "description": "The part.",
+      "values": [
+       "YEAR_PART_UNSPECIFIED",
+       "YEAR_PART_DATES",
+       "YEAR_PART_COACHES",
+       "YEAR_PART_CLASSES",
+       "YEAR_PART_EPOCHS"
+      ]
+     },
+     {
+      "name": "entry_id",
+      "json": "entryId",
+      "type": "string",
+      "description": "The entry it is about; empty for the whole part."
+     },
+     {
+      "name": "text",
+      "json": "text",
+      "type": "string",
+      "description": "The text, at most 1000 characters."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The capacity the caller asks in (AGENTS.md §5 Transport); unset: every one she has.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
+     }
+    ]
+   },
+   "response": {
+    "name": "AddYearPartFeedbackResponse",
+    "fullName": "schulkern.core.v1.AddYearPartFeedbackResponse",
+    "description": "The answer to what was written back.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "yearId": "\u003cid from a List... answer\u003e",
+    "part": "\u003cone of: YEAR_PART_DATES, YEAR_PART_COACHES, YEAR_PART_CLASSES, YEAR_PART_EPOCHS\u003e",
+    "entryId": "\u003cid from a List... answer\u003e",
+    "text": "\u003ctext\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"part\":\"\u003cone of: YEAR_PART_DATES, YEAR_PART_COACHES, YEAR_PART_CLASSES, YEAR_PART_EPOCHS\u003e\",\"entryId\":\"\u003cid from a List... answer\u003e\",\"text\":\"\u003ctext\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.YearPartService/AddYearPartFeedback"
+  },
+  {
+   "service": "YearPartService",
+   "package": "schulkern.core.v1",
+   "name": "ConfirmYearPart",
+   "path": "/api/v1/schulkern.core.v1.YearPartService/ConfirmYearPart",
+   "summary": "Confirms the part as the caller has it on the page.",
+   "description": "Confirms the part as the caller has it on the page. What the team is told of later is to be confirmed again. NOT_FOUND \"year\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "year.part_read",
+    "row": "Parts of the next school year for the team",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "KITCHEN_STAFF",
+     "CARE_STAFF",
+     "BUS_DRIVER",
+     "FINANCE_ADMIN",
+     "SCHOOL_ADMIN",
+     "DPO_AUDITOR"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "year"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ConfirmYearPartRequest",
+    "fullName": "schulkern.core.v1.ConfirmYearPartRequest",
+    "description": "Asks to confirm a part.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID per click: a repeated click or a retry confirms once."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The ID of the school year."
+     },
+     {
+      "name": "part",
+      "json": "part",
+      "type": "YearPart",
+      "description": "The part.",
+      "values": [
+       "YEAR_PART_UNSPECIFIED",
+       "YEAR_PART_DATES",
+       "YEAR_PART_COACHES",
+       "YEAR_PART_CLASSES",
+       "YEAR_PART_EPOCHS"
+      ]
+     },
+     {
+      "name": "round",
+      "json": "round",
+      "type": "int32",
+      "description": "MyYearPart.round as the page showed it."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The capacity the caller asks in (AGENTS.md §5 Transport); unset: every one she has.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
+     }
+    ]
+   },
+   "response": {
+    "name": "ConfirmYearPartResponse",
+    "fullName": "schulkern.core.v1.ConfirmYearPartResponse",
+    "description": "The answer to a confirmation.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "yearId": "\u003cid from a List... answer\u003e",
+    "part": "\u003cone of: YEAR_PART_DATES, YEAR_PART_COACHES, YEAR_PART_CLASSES, YEAR_PART_EPOCHS\u003e",
+    "round": "\u003cnumber\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"part\":\"\u003cone of: YEAR_PART_DATES, YEAR_PART_COACHES, YEAR_PART_CLASSES, YEAR_PART_EPOCHS\u003e\",\"round\":\"\u003cnumber\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.YearPartService/ConfirmYearPart"
+  },
+  {
+   "service": "YearPartService",
+   "package": "schulkern.core.v1",
+   "name": "GetYearPart",
+   "path": "/api/v1/schulkern.core.v1.YearPartService/GetYearPart",
+   "summary": "Reads a part of a school year: for a school admin the audience, the changes the team has not been told of, who has confirmed and what came back; for whoever has the part what she still owes and what she wrote.",
+   "description": "Reads a part of a school year: for a school admin the audience, the changes the team has not been told of, who has confirmed and what came back; for whoever has the part what she still owes and what she wrote. INVALID_ARGUMENT \"year_id\"; NOT_FOUND \"year\".",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "year.part_read",
+    "row": "Parts of the next school year for the team",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "KITCHEN_STAFF",
+     "CARE_STAFF",
+     "BUS_DRIVER",
+     "FINANCE_ADMIN",
+     "SCHOOL_ADMIN",
+     "DPO_AUDITOR"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "year_id",
+    "year"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetYearPartRequest",
+    "fullName": "schulkern.core.v1.GetYearPartRequest",
+    "description": "Asks for a part of a school year.",
+    "fields": [
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The ID of the school year."
+     },
+     {
+      "name": "part",
+      "json": "part",
+      "type": "YearPart",
+      "description": "The part.",
+      "values": [
+       "YEAR_PART_UNSPECIFIED",
+       "YEAR_PART_DATES",
+       "YEAR_PART_COACHES",
+       "YEAR_PART_CLASSES",
+       "YEAR_PART_EPOCHS"
+      ]
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The capacity the caller asks in (AGENTS.md §5 Transport); unset: every one she has.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
+     }
+    ]
+   },
+   "response": {
+    "name": "GetYearPartResponse",
+    "fullName": "schulkern.core.v1.GetYearPartResponse",
+    "description": "A part of a school year.",
+    "fields": [
+     {
+      "name": "mine",
+      "json": "mine",
+      "type": "MyYearPart",
+      "description": "For whoever has the part and is to confirm it; unset for a school admin."
+     },
+     {
+      "name": "kept",
+      "json": "kept",
+      "type": "KeptYearPart",
+      "description": "For a school admin; unset for everybody else."
+     }
+    ]
+   },
+   "example": {
+    "yearId": "\u003cid from a List... answer\u003e",
+    "part": "\u003cone of: YEAR_PART_DATES, YEAR_PART_COACHES, YEAR_PART_CLASSES, YEAR_PART_EPOCHS\u003e",
+    "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"part\":\"\u003cone of: YEAR_PART_DATES, YEAR_PART_COACHES, YEAR_PART_CLASSES, YEAR_PART_EPOCHS\u003e\",\"view\":\"\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.YearPartService/GetYearPart"
+  },
+  {
+   "service": "YearPartService",
+   "package": "schulkern.core.v1",
+   "name": "SaveYearPart",
+   "path": "/api/v1/schulkern.core.v1.YearPartService/SaveYearPart",
+   "summary": "Releases a part for an audience, or changes the audience or the deadline.",
+   "description": "Releases a part for an audience, or changes the audience or the deadline. Whoever has it from now on gets a notice, also whoever has it no more; of another deadline hears who still owes a confirmation. INVALID_ARGUMENT \"audience\" (nobody chosen) or \"deadline\" (before today); NOT_FOUND \"year\"; ABORTED \"stale\"; FAILED_PRECONDITION \"year_released\" once the year is there for everybody.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "year.part_keep",
+    "row": "Parts of the next school year for the team",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "ABORTED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "audience",
+    "deadline",
+    "year",
+    "stale",
+    "year_released"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveYearPartRequest",
+    "fullName": "schulkern.core.v1.SaveYearPartRequest",
+    "description": "Asks to release a part or to change for whom it is.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID per form: a repeated click or a retry saves once."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The ID of the school year."
+     },
+     {
+      "name": "part",
+      "json": "part",
+      "type": "YearPart",
+      "description": "The part.",
+      "values": [
+       "YEAR_PART_UNSPECIFIED",
+       "YEAR_PART_DATES",
+       "YEAR_PART_COACHES",
+       "YEAR_PART_CLASSES",
+       "YEAR_PART_EPOCHS"
+      ]
+     },
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "The version the page shows; 0 for the first release."
+     },
+     {
+      "name": "audience",
+      "json": "audience",
+      "type": "YearPartAudience",
+      "description": "For whom.",
+      "values": [
+       "YEAR_PART_AUDIENCE_UNSPECIFIED",
+       "YEAR_PART_AUDIENCE_TEAM",
+       "YEAR_PART_AUDIENCE_PLACES",
+       "YEAR_PART_AUDIENCE_PERSONS"
+      ]
+     },
+     {
+      "name": "places",
+      "json": "places",
+      "type": "SchoolPlace[]",
+      "description": "The places of YEAR_PART_AUDIENCE_PLACES."
+     },
+     {
+      "name": "user_ids",
+      "json": "userIds",
+      "type": "string[]",
+      "description": "The accounts of YEAR_PART_AUDIENCE_PERSONS."
+     },
+     {
+      "name": "deadline",
+      "json": "deadline",
+      "type": "LocalDate",
+      "description": "By when it is to be confirmed; unset without a deadline."
+     },
+     {
+      "name": "finish_drafts",
+      "json": "finishDrafts",
+      "type": "bool",
+      "description": "Finishes the drafts first, as their own release does; the families hear nothing of a year in preparation."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveYearPartResponse",
+    "fullName": "schulkern.core.v1.SaveYearPartResponse",
+    "description": "The answer to a saved part.",
+    "fields": [
+     {
+      "name": "told",
+      "json": "told",
+      "type": "int32",
+      "description": "How many people got a notice."
+     },
+     {
+      "name": "finished",
+      "json": "finished",
+      "type": "int32",
+      "description": "How many drafts were finished."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "yearId": "\u003cid from a List... answer\u003e",
+    "part": "\u003cone of: YEAR_PART_DATES, YEAR_PART_COACHES, YEAR_PART_CLASSES, YEAR_PART_EPOCHS\u003e",
+    "rowVersion": "\u003cnumber\u003e",
+    "audience": "\u003cone of: YEAR_PART_AUDIENCE_TEAM, YEAR_PART_AUDIENCE_PLACES, YEAR_PART_AUDIENCE_PERSONS\u003e",
+    "places": [
+     {
+      "siteId": "\u003cid from a List... answer\u003e",
+      "levelId": "\u003cid from a List... answer\u003e",
+      "gone": "\u003cgone\u003e"
+     }
+    ],
+    "userIds": [
+     "\u003cid from a List... answer\u003e"
+    ],
+    "deadline": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "finishDrafts": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"part\":\"\u003cone of: YEAR_PART_DATES, YEAR_PART_COACHES, YEAR_PART_CLASSES, YEAR_PART_EPOCHS\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"audience\":\"\u003cone of: YEAR_PART_AUDIENCE_TEAM, YEAR_PART_AUDIENCE_PLACES, YEAR_PART_AUDIENCE_PERSONS\u003e\",\"places\":[{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"gone\":\"\u003cgone\u003e\"}],\"userIds\":[\"\u003cid from a List... answer\u003e\"],\"deadline\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"finishDrafts\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.YearPartService/SaveYearPart"
+  },
+  {
+   "service": "YearPartService",
+   "package": "schulkern.core.v1",
+   "name": "SendYearPartNews",
+   "path": "/api/v1/schulkern.core.v1.YearPartService/SendYearPartNews",
+   "summary": "Tells whoever has the part what is another one since she was told last, each what she may see, in the words of the school admin; from now on the changed entries are to be confirmed again.",
+   "description": "Tells whoever has the part what is another one since she was told last, each what she may see, in the words of the school admin; from now on the changed entries are to be confirmed again. ABORTED \"stale\" when a change is not among the lines or is another one now; INVALID_ARGUMENT \"message\" or \"lines\"; FAILED_PRECONDITION \"nothing_changed\" or \"year_released\"; NOT_FOUND \"year\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "year.part_keep",
+    "row": "Parts of the next school year for the team",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "ABORTED",
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "stale",
+    "message",
+    "lines",
+    "nothing_changed",
+    "year_released",
+    "year"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SendYearPartNewsRequest",
+    "fullName": "schulkern.core.v1.SendYearPartNewsRequest",
+    "description": "Asks to tell the team about the changes.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID per form: a repeated click or a retry sends once."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The ID of the school year."
+     },
+     {
+      "name": "part",
+      "json": "part",
+      "type": "YearPart",
+      "description": "The part.",
+      "values": [
+       "YEAR_PART_UNSPECIFIED",
+       "YEAR_PART_DATES",
+       "YEAR_PART_COACHES",
+       "YEAR_PART_CLASSES",
+       "YEAR_PART_EPOCHS"
+      ]
+     },
+     {
+      "name": "message",
+      "json": "message",
+      "type": "string",
+      "description": "A word to everybody, at most 1000 characters; may be empty."
+     },
+     {
+      "name": "lines",
+      "json": "lines",
+      "type": "YearPartLine[]",
+      "description": "One line for each change the page showed."
+     }
+    ]
+   },
+   "response": {
+    "name": "SendYearPartNewsResponse",
+    "fullName": "schulkern.core.v1.SendYearPartNewsResponse",
+    "description": "The answer to a sent notice.",
+    "fields": [
+     {
+      "name": "told",
+      "json": "told",
+      "type": "int32",
+      "description": "How many people got it."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "yearId": "\u003cid from a List... answer\u003e",
+    "part": "\u003cone of: YEAR_PART_DATES, YEAR_PART_COACHES, YEAR_PART_CLASSES, YEAR_PART_EPOCHS\u003e",
+    "message": "\u003cfree text from the person\u003e",
+    "lines": [
+     {
+      "state": "\u003cstate\u003e",
+      "text": "\u003ctext\u003e"
+     }
+    ]
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"part\":\"\u003cone of: YEAR_PART_DATES, YEAR_PART_COACHES, YEAR_PART_CLASSES, YEAR_PART_EPOCHS\u003e\",\"message\":\"\u003cfree text from the person\u003e\",\"lines\":[{\"state\":\"\u003cstate\u003e\",\"text\":\"\u003ctext\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.YearPartService/SendYearPartNews"
+  },
+  {
+   "service": "YearPartService",
+   "package": "schulkern.core.v1",
+   "name": "SettleYearPartFeedback",
+   "path": "/api/v1/schulkern.core.v1.YearPartService/SettleYearPartFeedback",
+   "summary": "Marks what came back as settled, or opens it again; for a school admin.",
+   "description": "Marks what came back as settled, or opens it again; for a school admin. NOT_FOUND \"feedback\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "year.part_keep",
+    "row": "Parts of the next school year for the team",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "feedback"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SettleYearPartFeedbackRequest",
+    "fullName": "schulkern.core.v1.SettleYearPartFeedbackRequest",
+    "description": "Asks to settle what came back.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID per click: a repeated click or a retry settles once."
+     },
+     {
+      "name": "id",
+      "json": "id",
+      "type": "string",
+      "description": "The ID."
+     },
+     {
+      "name": "settled",
+      "json": "settled",
+      "type": "bool",
+      "description": "Settled, or open again."
+     }
+    ]
+   },
+   "response": {
+    "name": "SettleYearPartFeedbackResponse",
+    "fullName": "schulkern.core.v1.SettleYearPartFeedbackResponse",
+    "description": "The answer to what was settled.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "id": "\u003cid from a List... answer\u003e",
+    "settled": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"\u003cid from a List... answer\u003e\",\"settled\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.YearPartService/SettleYearPartFeedback"
+  },
+  {
+   "service": "YearPartService",
+   "package": "schulkern.core.v1",
+   "name": "WithdrawYearPart",
+   "path": "/api/v1/schulkern.core.v1.YearPartService/WithdrawYearPart",
+   "summary": "Takes a part back: its confirmations and what came back are deleted, and whoever had it gets a notice.",
+   "description": "Takes a part back: its confirmations and what came back are deleted, and whoever had it gets a notice. NOT_FOUND \"year\"; ABORTED \"stale\"; FAILED_PRECONDITION \"year_released\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "year.part_keep",
+    "row": "Parts of the next school year for the team",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "ABORTED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "year",
+    "stale",
+    "year_released"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "WithdrawYearPartRequest",
+    "fullName": "schulkern.core.v1.WithdrawYearPartRequest",
+    "description": "Asks to take a part back.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID per form: a repeated click or a retry takes it back once."
+     },
+     {
+      "name": "year_id",
+      "json": "yearId",
+      "type": "string",
+      "description": "The ID of the school year."
+     },
+     {
+      "name": "part",
+      "json": "part",
+      "type": "YearPart",
+      "description": "The part.",
+      "values": [
+       "YEAR_PART_UNSPECIFIED",
+       "YEAR_PART_DATES",
+       "YEAR_PART_COACHES",
+       "YEAR_PART_CLASSES",
+       "YEAR_PART_EPOCHS"
+      ]
+     },
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "The version the page shows."
+     }
+    ]
+   },
+   "response": {
+    "name": "WithdrawYearPartResponse",
+    "fullName": "schulkern.core.v1.WithdrawYearPartResponse",
+    "description": "The answer to a part that was taken back.",
+    "fields": [
+     {
+      "name": "told",
+      "json": "told",
+      "type": "int32",
+      "description": "How many people got a notice."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "yearId": "\u003cid from a List... answer\u003e",
+    "part": "\u003cone of: YEAR_PART_DATES, YEAR_PART_COACHES, YEAR_PART_CLASSES, YEAR_PART_EPOCHS\u003e",
+    "rowVersion": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"yearId\":\"\u003cid from a List... answer\u003e\",\"part\":\"\u003cone of: YEAR_PART_DATES, YEAR_PART_COACHES, YEAR_PART_CLASSES, YEAR_PART_EPOCHS\u003e\",\"rowVersion\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.YearPartService/WithdrawYearPart"
   },
   {
    "service": "CatalogImportService",

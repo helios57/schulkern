@@ -1,0 +1,305 @@
+<sk-leave />
+<header class="sk-pagehead">
+  <div class="sk-vstack sk-vstack--tight">
+    <a
+      sk-back
+      skButton
+      variant="ghost"
+      [type]="null"
+      class="sk-btn--flush sk-self-start"
+      routerLink="/dates"
+      [queryParams]="{ year: yearId }"
+      data-e2e="preview.back"
+      >{{ i18n.t('dates.title') }}</a
+    >
+    <h1 class="sk-h1 sk-m0">{{ i18n.t('dates.preview.title', { year: year()?.name ?? '' }) }}</h1>
+    <p class="sk-sm sk-muted sk-m0 sk-dt-lead">{{ i18n.t('dates.preview.lead') }}</p>
+  </div>
+</header>
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="preview.failed">{{ i18n.t('dates.failed') }}</p>
+}
+<sk-save-note
+  class="sk-dt-narrow"
+  okId="preview.saved"
+  badId="preview.notSaved"
+  [saved]="saved()"
+  [failed]="notSaved()"
+  [stale]="stale.is()"
+  (reload)="reload()"
+/>
+@if (kept(); as k) {
+  @if (year() && !year()!.inPreparation) {
+    <p class="sk-card sk-empty sk-dt-narrow" data-e2e="preview.over">{{ i18n.t('dates.preview.over') }}</p>
+  } @else {
+    @if (k.drafts > 0 && !form()) {
+      <div class="sk-banner sk-dt-narrow" role="note" data-e2e="preview.drafts">
+        <sk-icon name="lock" />
+        <p class="sk-m0 sk-grow sk-min0">
+          {{ i18n.t(k.drafts === 1 ? 'dates.preview.drafts.one' : 'dates.preview.drafts.many', { n: k.drafts }) }}
+        </p>
+      </div>
+    }
+    @if (form(); as f) {
+      <form
+        class="sk-card sk-form sk-dt-narrow"
+        novalidate
+        (submit)="$event.preventDefault(); save()"
+        aria-labelledby="dt-p-form"
+        data-e2e="preview.form"
+      >
+        <h2 class="sk-h2 sk-m0" id="dt-p-form">
+          {{ i18n.t(k.released ? 'dates.preview.change' : 'dates.preview.release') }}
+        </h2>
+        <fieldset class="sk-dt-set">
+          <legend class="sk-label">{{ i18n.t('dates.preview.for') }}</legend>
+          @for (a of audiences; track a.id) {
+            <label class="sk-check"
+              ><input
+                type="radio"
+                name="audience"
+                [checked]="f.audience === a.id"
+                (change)="set({ audience: a.id })"
+                [attr.data-e2e]="a.e2e"
+              />{{ i18n.t(a.key) }}</label
+            >
+          }
+        </fieldset>
+        @if (placesMode()) {
+          <sk-place-picker
+            [legend]="i18n.t('dates.preview.where')"
+            [all]="i18n.t('dates.where.all')"
+            [sites]="state()!.sites"
+            [levels]="state()!.levels"
+            [places]="f.places"
+            [wrong]="tried() && noOne()"
+            (picked)="$event === null ? set({ audience: audiences[0]!.id, places: [] }) : set({ places: $event })"
+          />
+        }
+        @if (personsMode()) {
+          <sk-staff-picker
+            [legend]="i18n.t('dates.preview.who')"
+            [staff]="state()!.staff"
+            [chosen]="f.userIds"
+            (picked)="set({ userIds: $event })"
+          />
+          @if (tried() && noOne()) {
+            <p class="sk-error sk-m0" role="alert" data-e2e="preview.noOne">{{ i18n.t('dates.preview.noOne') }}</p>
+          }
+        }
+        <p class="sk-help sk-m0" role="status" data-e2e="preview.names">
+          {{ i18n.t('dates.preview.names', { n: names().length, names: names().join(', ') || '–' }) }}
+        </p>
+        <sk-field
+          [label]="i18n.t('dates.preview.deadline')"
+          [help]="i18n.t('dates.preview.deadline.help')"
+          [error]="tried() && badDeadline() ? i18n.t('dates.preview.deadline.wrong') : undefined"
+        >
+          <input
+            skInput
+            skDate
+            class="sk-num"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            [placeholder]="i18n.t('dates.form.day')"
+            [value]="f.deadline"
+            (input)="set({ deadline: value($event) })"
+            data-e2e="preview.deadline"
+          />
+        </sk-field>
+        @if (k.drafts > 0) {
+          <div class="sk-dt-set" data-e2e="preview.form.drafts">
+            <p class="sk-m0">
+              {{ i18n.t(k.drafts === 1 ? 'dates.preview.drafts.one' : 'dates.preview.drafts.many', { n: k.drafts }) }}
+            </p>
+            @if (k.finishable > 0) {
+              <label class="sk-check"
+                ><input
+                  type="checkbox"
+                  [checked]="f.finish"
+                  (change)="set({ finish: checked($event) })"
+                  data-e2e="preview.finish"
+                />{{ i18n.t('dates.preview.finish', { n: k.finishable }) }}</label
+              >
+            }
+          </div>
+        }
+        <p class="sk-help sk-m0">{{ i18n.t('dates.preview.quiet') }}</p>
+        <div class="sk-actions">
+          @if (k.released) {
+            <button skButton type="button" (click)="form.set(undefined)" data-e2e="preview.cancel">
+              {{ i18n.t('dates.cancel') }}
+            </button>
+          }
+          <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="preview.save">
+            {{ i18n.t(k.released ? 'dates.save' : 'dates.preview.go') }}
+          </button>
+        </div>
+      </form>
+    } @else if (k.released) {
+      <section class="sk-card sk-vstack sk-dt-narrow" aria-labelledby="dt-p-state" data-e2e="preview.state">
+        <h2 class="sk-h2 sk-m0" id="dt-p-state">{{ i18n.t('dates.preview.there') }}</h2>
+        <p class="sk-m0">
+          {{
+            k.deadline
+              ? i18n.t('dates.preview.there.deadline', { day: day(k.deadline) })
+              : i18n.t('dates.preview.there.none')
+          }}
+        </p>
+        @if (taking()) {
+          <div class="sk-banner" role="alertdialog" aria-labelledby="dt-p-take" data-e2e="preview.taking">
+            <sk-icon name="alert" />
+            <div class="sk-grow sk-min0 sk-vstack sk-vstack--tight">
+              <p class="sk-m0" id="dt-p-take">{{ i18n.t('dates.preview.withdraw.ask') }}</p>
+              <div class="sk-actions">
+                <button
+                  skButton
+                  variant="danger"
+                  [disabled]="busy()"
+                  (click)="withdraw()"
+                  data-e2e="preview.withdraw.go"
+                >
+                  {{ i18n.t('dates.preview.withdraw') }}
+                </button>
+                <button skButton (click)="taking.set(false)" data-e2e="preview.withdraw.cancel">
+                  {{ i18n.t('dates.cancel') }}
+                </button>
+              </div>
+            </div>
+          </div>
+        } @else {
+          <div class="sk-actions">
+            <button skButton (click)="edit()" data-e2e="preview.edit">
+              <sk-icon name="edit" />{{ i18n.t('dates.preview.change') }}
+            </button>
+            <button skButton variant="ghost" (click)="quiet(); taking.set(true)" data-e2e="preview.withdraw">
+              {{ i18n.t('dates.preview.withdraw') }}
+            </button>
+          </div>
+        }
+      </section>
+
+      <section class="sk-card sk-vstack sk-dt-narrow" aria-labelledby="dt-p-news" data-e2e="preview.news">
+        <h2 class="sk-h2 sk-m0" id="dt-p-news">{{ i18n.t('dates.news.title') }}</h2>
+        @if (k.changes.length === 0) {
+          <p class="sk-m0 sk-muted" data-e2e="preview.news.none">{{ i18n.t('dates.news.none') }}</p>
+        } @else {
+          <p class="sk-m0 sk-sm">{{ i18n.t('dates.news.lead') }}</p>
+          <form class="sk-vstack" novalidate (submit)="$event.preventDefault(); send()">
+            @for (c of k.changes; track c.state) {
+              <textarea
+                class="sk-input"
+                rows="2"
+                [attr.maxlength]="maxLine"
+                [attr.aria-label]="i18n.t('dates.news.line', { n: $index + 1 })"
+                [attr.aria-invalid]="empty(c)"
+                [attr.aria-describedby]="empty(c) ? `dt-p-line-${$index}` : null"
+                [value]="line(c)"
+                (input)="type(c, value($event))"
+                data-e2e="preview.news.line"
+              ></textarea>
+              @if (empty(c)) {
+                <span class="sk-error" role="alert" [id]="`dt-p-line-${$index}`" data-e2e="preview.news.empty">{{
+                  i18n.t('dates.news.empty', { n: $index + 1 })
+                }}</span>
+              }
+            }
+            <sk-field [label]="i18n.t('dates.news.message')">
+              <textarea
+                skInput
+                rows="2"
+                maxlength="1000"
+                [value]="message()"
+                (input)="message.set(value($event))"
+                data-e2e="preview.news.message"
+              ></textarea>
+            </sk-field>
+            <p class="sk-help sk-m0">{{ i18n.t('dates.news.help') }}</p>
+            <button
+              skButton
+              variant="primary"
+              type="submit"
+              class="sk-self-start"
+              [disabled]="busy()"
+              data-e2e="preview.news.send"
+            >
+              <sk-icon name="send" />{{ i18n.t('dates.news.send') }}
+            </button>
+          </form>
+        }
+      </section>
+
+      <section class="sk-card sk-vstack sk-dt-narrow" aria-labelledby="dt-p-who" data-e2e="preview.who">
+        <h2 class="sk-h2 sk-m0" id="dt-p-who">{{ i18n.t('dates.preview.confirmed') }}</h2>
+        <p class="sk-m0 sk-num" data-e2e="preview.count">
+          {{ i18n.t('dates.preview.count', { n: confirmed(), of: k.readers.length }) }}
+        </p>
+        @if (k.readers.length > 0) {
+          <sk-people-search
+            [search]="search"
+            by="names"
+            [shown]="open().length + done().length"
+            [of]="k.readers.length"
+            name="preview.search"
+          />
+        }
+        @if (open().length > 0) {
+          <h3 class="sk-label sk-m0">{{ i18n.t('dates.preview.missing') }}</h3>
+          <ul class="sk-dt-names">
+            @for (r of open(); track r.userId) {
+              <li data-e2e="preview.missing">
+                {{ r.open ? r.name : i18n.t('dates.preview.missing.one', { name: r.name, n: r.changed }) }}
+              </li>
+            }
+          </ul>
+        }
+        @if (done().length > 0) {
+          <h3 class="sk-label sk-m0">{{ i18n.t('dates.preview.done') }}</h3>
+          <ul class="sk-dt-names">
+            @for (r of done(); track r.userId) {
+              <li data-e2e="preview.done">{{ r.name }}</li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="sk-card sk-vstack sk-dt-narrow" aria-labelledby="dt-p-back" data-e2e="preview.feedback">
+        <h2 class="sk-h2 sk-m0" id="dt-p-back">{{ i18n.t('dates.preview.feedback') }}</h2>
+        <p class="sk-m0 sk-sm sk-muted">{{ i18n.t('dates.preview.feedback.who') }}</p>
+        <ul class="sk-dt-lines">
+          @for (f of k.feedback; track f.id) {
+            <li data-e2e="preview.entry">
+              <div class="sk-vstack sk-vstack--tight">
+                <span class="sk-strong">{{ f.name }}</span>
+                <span class="sk-sm sk-muted sk-num">{{ at(f.writtenAt) }}</span>
+              </div>
+              <div class="sk-vstack sk-vstack--tight">
+                <span class="sk-sm sk-strong">{{ f.about || i18n.t('dates.early.whole') }}</span>
+                <span class="sk-pre">{{ f.text }}</span>
+                @if (f.settled) {
+                  <span class="sk-cluster"
+                    ><span skChip tone="ok"><sk-icon name="check" />{{ i18n.t('dates.preview.settled') }}</span></span
+                  >
+                }
+                <button
+                  skButton
+                  variant="ghost"
+                  class="sk-btn--flush sk-self-start"
+                  [disabled]="busy()"
+                  (click)="settle(f)"
+                  data-e2e="preview.settle"
+                >
+                  {{ i18n.t(f.settled ? 'dates.preview.reopen' : 'dates.preview.settle')
+                  }}<span class="sk-vh">: {{ f.name }}</span>
+                </button>
+              </div>
+            </li>
+          } @empty {
+            <li class="sk-muted">{{ i18n.t('dates.preview.feedback.none') }}</li>
+          }
+        </ul>
+      </section>
+    }
+  }
+}
